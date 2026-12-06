@@ -1018,7 +1018,7 @@ P9 只有在指数元数据、复权净值总收益、费率、规模、流动�
 4. 用户只选一种资产时，系统不得加载另一种资产池；同时选择时，两池分别记录进度、成功数、失败数和结果。任一池失败不得中断另一池。
 5. 两池共用全局行情请求限流器、缓存适配器和取消令牌；不得各自建立互不协调的并发池。
 6. 结果在同一页面展示，按 assetType 标记或分组；内部证券行统一为 SecurityScanRow。ETF 专属字段（基金资产类别、跨境属性、指数基准元数据等）放入可选扩展，不得污染股票通用字段。
-7. 策略必须先按 assetType 过滤，再执行。NOT_APPLICABLE 策略不进入执行、不参与 AND/OR、不计入命中或未命中统计。
+7. 策略必须先按 assetType 过滤，再执行。N/A 策略不进入执行、不参与 AND/OR、不计入命中或未命中统计。
 8. 股票池必须显式提供 ST、北交所、退市整理期、新上市证券过滤选项，不能把这些规则隐藏在 Provider 或代码默认值中。
 9. 股票和 ETF 的策略启用项、参数、阈值和筛选配置分别持久化，互不覆盖；通用指标公式可以复用，但资产参数不得共用隐式默认值。
 10. 股票扫描结果只展示，不得调用 newFund() 或写入 AppData.funds。只有 ETF 可以由用户明确操作加入基金账本；加入行为不得自动发生，也不得覆盖既有档案。股票自选列表不在本阶段范围内。
@@ -1141,7 +1141,7 @@ export interface StrategyDefinition {
 ~~~
 
 1. 先以 supportedAssets 过滤，再校验字段 / 历史，再执行策略。未支持的策略不执行。
-2. 策略结果状态统一为 MATCH | NO_MATCH | UNKNOWN | NOT_APPLICABLE。NOT_APPLICABLE 在执行前确定，不进入 AND / OR 组合，不计入命中统计；NO_MATCH 表示数据充分但条件不满足；UNKNOWN 必须附具体原因。
+2. 策略结果状态统一为 MATCH | NO_MATCH | UNKNOWN | N/A。N/A 在执行前确定，不进入 AND / OR 组合，不计入命中统计；NO_MATCH 表示数据充分但条件不满足；UNKNOWN 必须附具体原因。
 3. UNKNOWN 原因至少包括 INSUFFICIENT_HISTORY、MISSING_FIELD、STALE_DATA、SOURCE_MISMATCH、LOW_UNIVERSE_COVERAGE、SOURCE_UNAVAILABLE。
 4. 股票与 ETF 的参数分别保存；成交额门槛、放量倍数、最小上市天数等不得共享隐式固定阈值。
 5. 第一批候选形态：MA 金叉 / 死叉 / 排列、成交量放大 / 缩量、N 日新高 / 新低突破、BOLL 收口 / 开口 / 突破、RSI 超买 / 超卖。每项必须先写数学定义、参数单位、边界处理和逐根测试，再接入生产策略注册表。
@@ -1193,7 +1193,7 @@ export interface StrategyDefinition {
 - [ ] 股票过滤配置显式展示 ST、北交所、退市整理期、新上市证券选项。
 - [ ] 股票复权三口径评估完成前，不把股票指标结果标为正常 MATCH。
 - [ ] BaoStock 覆盖、字段、单位、复权和 Python sidecar 决策均有实测记录；未通过则保持未启用。
-- [ ] 策略先按资产类型过滤；NOT_APPLICABLE 不执行、不参与 AND / OR、不计统计。
+- [ ] 策略先按资产类型过滤；N/A 不执行、不参与 AND / OR、不计统计。
 - [ ] 股票和 ETF 策略参数独立保存。
 - [ ] UNKNOWN 有明确原因；NO_MATCH 只用于数据充分但条件不满足。
 - [ ] RPS 使用完整、版本化的同资产基准池；覆盖率不足返回 UNKNOWN。
