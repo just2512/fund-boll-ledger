@@ -1,7 +1,8 @@
 # ETF Scanner Execution Ledger
 
 > 权威实施依据：[ETF 多周期指标扫描执行手册](ETF_SCANNER_EXECUTION_HANDBOOK.md)  
-> 基线 main SHA：14ea2a0059cb542839665d8c66cf9e4af7c39bb8  
+> 历史源码核验基线 SHA：14ea2a0059cb542839665d8c66cf9e4af7c39bb8  
+> v1.1 文档分支起点 main SHA：607e603b080e0e52243b6bec76c5601769fde580  
 > 当前状态：设计已固化；P0～P9 所有功能阶段尚未开始  
 > 更新时间：2026-12-06
 
