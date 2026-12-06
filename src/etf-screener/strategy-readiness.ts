@@ -28,6 +28,10 @@ export function resolveStrategyReadiness(
     return { status: 'N/A', reason: 'STRATEGY_NOT_SUPPORTED_FOR_ASSET' };
   }
 
+  if (!Number.isInteger(definition.requiredBars) || definition.requiredBars < 1) {
+    return { status: 'UNKNOWN', reason: 'INVALID_REQUIRED_HISTORY' };
+  }
+
   if (!definition.parametersByAsset[assetType]) {
     return { status: 'UNKNOWN', reason: 'MISSING_ASSET_PARAMETERS' };
   }
