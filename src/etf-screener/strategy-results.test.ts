@@ -80,7 +80,7 @@ describe('N/A exclusion and three-valued aggregation', () => {
       strategyId: 'missing-reason',
       assetType: 'etf',
       status: 'UNKNOWN',
-    } as StrategyResult;
+    } as unknown as StrategyResult;
     expect(aggregateStrategyResults('etf', [invalid], 'OR')).toMatchObject({
       status: 'UNKNOWN',
       reason: 'UNKNOWN_REASON_MISSING:missing-reason',
