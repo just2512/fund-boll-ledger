@@ -213,21 +213,25 @@ export default function ScannerPage({ funds, onAddFunds }: { funds: Fund[]; onAd
           {filtered.length === 0 ? <p className="scanner-empty">无符合当前条件的行。</p> : (
             <div className="table-scroll">
               <table className="scanner-table" data-testid="results">
-                <thead><tr><th>代码</th><th>名称</th><th>判断</th><th>月线</th><th>周线</th><th>日线</th><th>DIF/DEA</th><th>barCount</th><th>来源</th></tr></thead>
+                <thead><tr><th>代码</th><th>名称</th><th>判断</th><th>月线</th><th>周线</th><th>日线</th><th>DIF/DEA</th><th>barCount</th><th>来源</th><th>操作</th></tr></thead>
                 <tbody>
-                  {filtered.map(({ row, ev }) => (
-                    <tr key={`${row.exchange}:${row.code}`}>
-                      <td><strong>{row.code}</strong>{existingKeys.has(dedupKey(row.exchange, row.code)) ? '（已加入）' : ''}</td>
-                      <td>{row.name}</td>
-                      <td className={`scanner-verdict scanner-verdict-${ev.overall}`}>{statusLabel(ev.overall)}</td>
-                      {(['monthly', 'weekly', 'daily'] as PeriodKey[]).map((p) => (
-                        <td key={p}><span className={`scanner-period-verdict-${ev.periods[p]}`}>{PERIOD_LABEL[p]} {ev.periods[p]}</span></td>
-                      ))}
-                      <td>{num(row.periods.daily.dif)}/{num(row.periods.daily.dea)}</td>
-                      <td>{row.periods.daily.barCount}</td>
-                      <td>{row.historySource ?? '—'}</td>
-                    </tr>
-                  ))}
+                  {filtered.map(({ row, ev }) => {
+                    const already = existingKeys.has(dedupKey(row.exchange, row.code));
+                    return (
+                      <tr key={`${row.exchange}:${row.code}`}>
+                        <td><strong>{row.code}</strong>{already ? '（已加入）' : ''}</td>
+                        <td>{row.name}</td>
+                        <td className={`scanner-verdict scanner-verdict-${ev.overall}`}>{statusLabel(ev.overall)}</td>
+                        {(['monthly', 'weekly', 'daily'] as PeriodKey[]).map((p) => (
+                          <td key={p}><span className={`scanner-period-verdict-${ev.periods[p]}`}>{PERIOD_LABEL[p]} {ev.periods[p]}</span></td>
+                        ))}
+                        <td>{num(row.periods.daily.dif)}/{num(row.periods.daily.dea)}</td>
+                        <td>{row.periods.daily.barCount}</td>
+                        <td>{row.historySource ?? '—'}</td>
+                        <td><button type="button" className="text-button" disabled={already} onClick={() => onAddFunds([row])}>{already ? '已加入' : '加入'}</button></td>
+                      </tr>
+                    );
+                  })}
                 </tbody>
               </table>
             </div>
