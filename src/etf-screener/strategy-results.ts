@@ -2,7 +2,6 @@ import type {
   AssetType,
   StrategyCombine,
   StrategyDefinition,
-  StrategyOutcome,
   StrategyResult,
 } from './types';
 
@@ -86,14 +85,18 @@ export function aggregateStrategyResults(
   }
 
   const statuses = applicable.map((result) => result.status);
+  const unknownResult = applicable.find((result) => result.status === 'UNKNOWN');
   if (combine === 'AND') {
     if (statuses.includes('NO_MATCH')) {
       return { status: 'NO_MATCH', includedStrategyIds, excludedStrategyIds };
     }
     if (statuses.includes('UNKNOWN')) {
-      return { status: 'UNKNOWN', includedStrategyIds, excludedStrategyIds, reason: statuses.find((result) => result === 'UNKNOWN') === 'UNKNOWN'
-        ? applicable.find((result) => result.status === 'UNKNOWN')?.reason ?? 'STRATEGY_RESULT_UNKNOWN'
-        : 'STRATEGY_RESULT_UNKNOWN' };
+      return {
+        status: 'UNKNOWN',
+        includedStrategyIds,
+        excludedStrategyIds,
+        reason: unknownResult?.status === 'UNKNOWN' ? unknownResult.reason : 'STRATEGY_RESULT_UNKNOWN',
+      };
     }
     return { status: 'MATCH', includedStrategyIds, excludedStrategyIds };
   }
@@ -102,7 +105,12 @@ export function aggregateStrategyResults(
     return { status: 'MATCH', includedStrategyIds, excludedStrategyIds };
   }
   if (statuses.includes('UNKNOWN')) {
-    return { status: 'UNKNOWN', includedStrategyIds, excludedStrategyIds, reason: 'STRATEGY_RESULT_UNKNOWN' };
+    return {
+      status: 'UNKNOWN',
+      includedStrategyIds,
+      excludedStrategyIds,
+      reason: unknownResult?.status === 'UNKNOWN' ? unknownResult.reason : 'STRATEGY_RESULT_UNKNOWN',
+    };
   }
   return { status: 'NO_MATCH', includedStrategyIds, excludedStrategyIds };
 }
