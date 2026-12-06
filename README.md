@@ -97,6 +97,9 @@ cargo tauri icon public/icon.svg
 - [BOLL + MACD 验收标准](docs/BOLL_MACD_ACCEPTANCE.md)
 - [A 股 ETF 多周期指标扫描执行手册](docs/ETF_SCANNER_EXECUTION_HANDBOOK.md)
 - [ETF 扫描器执行台账](docs/ETF_SCANNER_EXECUTION_LEDGER.md)
+- [强制执行契约与 Agent 工作流程](docs/EXECUTION_CONTRACT.md)
+
+> ETF 扫描器属于独立授权工作流。实现前必须先读《ETF 多周期指标扫描执行手册》和《ETF 扫描执行台账》；手册定义范围和验收，台账定义阶段状态和证据，通用执行契约定义 Agent 的分支、文件所有权、集成与 CI 纪律。
 
 ## License
 
