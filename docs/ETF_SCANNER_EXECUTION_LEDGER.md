@@ -307,3 +307,12 @@ NOT_STARTED / IN_PROGRESS / PASS / FAIL / BLOCKED / MISSING / UNKNOWN。
 - 未启用 BaoStock；未启用股票池或股票指标；未改变 ETF `fqt=0`；未写入股票基金账本。
 - 未增加定时扫描、后台调度、常驻轮询、GitHub Actions schedule 或飞书推送。
 - P0 / P1 / P2 整体均不得因子任务 PASS 而标记完成；所有 UNKNOWN 保持 UNKNOWN。
+
+
+### 2026-12-06 P1 CI 复核与 SSE 请求形态补充
+
+- PR #37 分类归一化的最新 head 已更新为 `578ed592a2e6af196dae4720b3f76b124cffd20b`（在首轮代码提交后补齐 SZSE `tzlb=货币市场基金` 到 `currencyCategory=money_market` 的映射及测试）。最新 Frontend run `47660818659`：Unit tests / production build PASS，Browser E2E 运行中；Native run `47660817664`：Windows 与 Android Smoke 运行中，signed release 按 workflow 设计 skipped。
+- PR #38 官方名单快照变化审计 head：`b38501ee93ff149987875bcfe1bb4fff1daf295f`。Frontend run `47660317963` 的 Unit tests / production build、Browser E2E 均 PASS；Native run `47660317947` 的 Windows 与 Android Smoke 运行中，signed release 按 workflow 设计 skipped。
+- SSE 请求形态补充核正：本轮本地重拉使用了未带正确 JSONP callback 的请求参数，服务端返回 HTTP 200 JSON envelope（`jsonCallBack=null`）；失败发生在本地采集脚本把响应强制按 JSONP 解包，不代表 SSE 官方接口不可用，也不推翻此前浏览器捕获的 JSONP 页面请求证据。
+- Eastmoney clist 本轮重拉遇到代理连接中断（ProxyError），未取得新快照。316 条官方独有项继续使用此前同日成功抓取形成的历史差异统计；不声称本轮重抓成功，不推断退市、不删除记录。
+- 文档 PR #39 已合并到本执行文档分支，merge SHA：`35ea6e05ea5a33b891e69b6049e40446ccc57484`。本次只补充状态与请求形态核正，不改变阶段状态：P1 / P2 仍 IN_PROGRESS，UNKNOWN 保持 UNKNOWN。
