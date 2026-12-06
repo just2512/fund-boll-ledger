@@ -6,7 +6,7 @@ import type {
   StrategyDefinition,
   StrategyResult,
 } from './types';
-import { evaluateRow, PERIOD_KEYS, type PeriodEvaluation, type PeriodVerdict } from './filter';
+import { evaluateRow, PERIOD_KEYS, validateFilterConfig, type PeriodEvaluation, type PeriodVerdict } from './filter';
 import { executeReadyStrategy, type StrategyReadinessEvidence } from './strategy-readiness';
 
 /** The first concrete registry entry: the existing ETF MACD filter path. */
@@ -103,8 +103,8 @@ export function evaluateRegisteredEtfStrategy(
   adjustment: 'none' | 'qfq',
   config: FilterConfig,
 ): RegisteredStrategyEvaluation {
-  const validation = evaluateRow(row, config);
-  if (validation.overall === 'invalid_config') {
+  if (validateFilterConfig(config).length > 0) {
+    const validation: PeriodEvaluation = evaluateRow(row, config);
     return {
       result: {
         strategyId: ETF_MACD_FILTER_STRATEGY.id,
