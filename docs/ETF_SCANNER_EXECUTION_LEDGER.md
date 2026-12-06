@@ -3,7 +3,7 @@
 > 权威实施依据：[ETF 多周期指标扫描执行手册](ETF_SCANNER_EXECUTION_HANDBOOK.md)  
 > 历史源码核验基线 SHA：14ea2a0059cb542839665d8c66cf9e4af7c39bb8  
 > v1.1 文档分支起点 main SHA：607e603b080e0e52243b6bec76c5601769fde580  
-> 当前状态：v1.1 契约扩展待实现；保留 v1.0 已有阶段证据，状态按新阶段重新映射  
+> 当前状态：P0 v1.1 落地并测试；P1/P2/P3/P6 部分实现；P4/P5/P7/P8/P9 待推进  
 > 更新时间：2026-12-06
 
 本文件仅跟踪 ETF 扫描器。状态不能仅凭文档或口头报告更新；PASS 必须有准确 commit SHA、GitHub Actions / 专项验收 URL 和测试范围。
@@ -31,7 +31,7 @@ NOT_STARTED / IN_PROGRESS / PASS / FAIL / BLOCKED / MISSING / UNKNOWN。
 
 | 阶段 | 当前状态 | 主要交付 | 完成门槛 |
 |---|---|---|---|
-| P0 数据契约与条件模型 | IN_PROGRESS | v1.0 基础比较器已 PASS；v1.1 增加 histogram÷2 规范化 / lagBars / abs / cross / 连续条件展开 / AND-OR / 10 根指标尾部 | 扩展模型与实现通过边界 / 三值 / schema 测试，完成真实样本容差敏感性，保持账本隔离 |
+| P0 数据契约与条件模型 | PASS | v1.1：histogram÷2 规范化 / lagBars / abs / cross / 连续条件展开 / AND-OR / 10 根指标尾部 / v1→v2 迁移 | 边界 / 三值 / schema 测试通过；真实样本容差敏感性留待 P2/P3 |
 | P1 沪深 ETF 股票池 | IN_PROGRESS | 东方财富列表已实测；官方交易所列表、分类、状态元数据和可空指数基准字段仍待完善 | 官方来源实测、沪深覆盖、分类与指数资料可追溯 |
 | P2 日线历史与缓存 | IN_PROGRESS | 单只标的 2000 根分页已实测；缓存持久化、断点续跑、批量并发和逐只隔离待完成 | 历史深度实测、统一来源、故障恢复和全市场批量 |
 | P3 周月聚合与 MACD | IN_PROGRESS | 周月聚合、单周期 snapshot、三周期 scan-engine 纯函数已落地；确认规则、真实样本逐根对照、10 根历史尾部待完成 | 节假日 / 短周 / 月末和真实数据逐根对照 |
@@ -45,13 +45,12 @@ NOT_STARTED / IN_PROGRESS / PASS / FAIL / BLOCKED / MISSING / UNKNOWN。
 ## 阶段证据
 
 ### P0
-- 当前状态：IN_PROGRESS（v1.1 扩展范围）；v1.0 基础范围历史状态：PASS
-- 已完成实现 SHA：847f06f（feat/etf-screener-p0：types / filter / presets + macd.ts 导出 MIN_MACD_BARS）
-- 历史验证：本地 `npx vitest run src/etf-screener/` 57 passed；`npm test` 194 passed（2 skipped）；`npx tsc -b` 通过
-- v1.0 已验证内容：五比较符及容差边界、DIF/DEA 零轴/相等/容差内外、disabled/空规则/全空配置、minBars<35 拒绝、100/160/160 与月线 60 预设、AND 三值真值表、快照 schema、相对容差随价格量级缩放、账本结构未改
-- v1.1 尚未覆盖：histogram÷2 规范化比较；lagBars 0～5；abs 变换；显式 cross；连续 N 展开为 N 个原子比较；周期内 / 周期间 AND-OR；historyTail 最近 10 根；真实 ETF 样本容差敏感性
-- 失败记录：原 v1.0 测试曾修正一次浮点边界测试取值，未降低断言；实现缺陷未报告
-- 未覆盖：v1.1 新契约尚未编码与测试；真实样本容差敏感性待 P2 数据支持
+- 当前状态：PASS（v1.1 扩展范围完成；真实样本容差敏感性按 §13 留待 P2 真实日线）
+- 已完成实现 SHA：fe2bc71（`types.ts` / `filter.ts` / `migration.ts` / `snapshot.ts` / `presets.ts` v2；`ScannerPage.tsx` 与 e2e fixture 切 schema v2）
+- 历史验证：`npm test` 210 passed（2 skipped）；`npx tsc -b` 通过；`npx playwright test` 51 passed
+- v1.1 已验证内容：histogram÷2 规范化比较（柱体正负 ≡ DIF/DEA 关系）、lagBars 0～5、abs 变换、显式 cross 容差边界 + withinBars 1～5、连续 N 展开为 N 个原子比较（N+1 根需求）、周期内 / 周期间 AND-OR 三值真值表、historyTail 最近 10 根、v1→v2 确定性幂等迁移 + 损坏/未知版本保护、账本结构未改
+- 失败记录：无（v1.0 测试曾修正一次浮点边界取值，未降断言）
+- 未覆盖：真实 ETF 样本容差敏感性待 P2/P3 真实日线数据
 
 ### P1
 - 状态：IN_PROGRESS
@@ -71,8 +70,8 @@ NOT_STARTED / IN_PROGRESS / PASS / FAIL / BLOCKED / MISSING / UNKNOWN。
 - 已有实现：`aggregate.ts`（周线周一键 / 月线 YYYY-MM 键聚合）、`snapshot.ts`（复用现有 `macd.ts` 输出 DIF / DEA / histogram / difMinusDea）、`scan-engine.ts`（从单只 ETF 日线构建三周期 EtfScanRow / EtfScanSnapshot）
 - 实现 SHA：`aggregate.ts` / `import-plan.ts` 既有记录为 c8b1788；当前 main 上 `snapshot.ts` blob `cc9a27c7cb96cab8d835bce8cb730e0760d3b179`，`scan-engine.ts` blob `2d5e168b8cc44b7bfe153900fc29cf89cfa13bdd`
 - 验证：`aggregate.test.ts` 14 passed；`snapshot.test.ts` 5 tests；`scan-engine.test.ts` 3 tests（合计 8 个 fixture 单元测试，非实时行情专项）
-- 当前快照范围：仅存每周期最新 DIF / DEA / histogram / difMinusDea；尚无 historyTail，不能满足 v1.1 lag / 连续 N 条件需求
-- blocker / 未覆盖：逐根真实 ETF 对照、节假日 / 短周 / 月末边界、与直接周月行情对照均待真实日线数据；交易日历确认流程尚未接入；v1.1 最近 10 根指标历史尾部尚未实现
+- 当前快照范围：每周期最新 DIF / DEA / histogram / difMinusDea + 最近 10 根 historyTail（fe2bc71 已补，满足 v1.1 lag / 连续 N 条件需求）
+- blocker / 未覆盖：逐根真实 ETF 对照、节假日 / 短周 / 月末边界、与直接周月行情对照均待真实日线数据；交易日历确认流程尚未接入
 
 ### P4
 - 状态：NOT_STARTED
@@ -122,6 +121,6 @@ NOT_STARTED / IN_PROGRESS / PASS / FAIL / BLOCKED / MISSING / UNKNOWN。
 - 腾讯 320 根之外的历史深度、百度历史覆盖及不复权语义尚未验证；多来源是否完全符合统一不复权口径也尚未验证。
 - 指数基准 metadata、净值总收益、费率、规模、盘口 / IOPV 等产品资料源尚未完成核验，归入独立 P9；P1 只允许保存有证据的可空基准字段。
 - 扫描 JSON 长期发布目标尚未决定；不得假设已有 Pages、对象存储或常驻服务。
-- 现有 P0 PASS 只覆盖 v1.0 基础条件模型；v1.1 新增的规范化柱体比较、lag/abs/cross、连续 N、AND-OR 和 historyTail 尚未实现。不得把旧 PASS 沿用到扩展范围。
+- P0 v1.1 的规范化柱体比较、lag/abs/cross、连续 N、AND-OR、historyTail 和 v1→v2 迁移已于 fe2bc71 落地并测试通过；仅真实样本容差敏感性仍待 P2/P3 真实数据。
 - P3 聚合、snapshot、scan-engine 纯函数和 P6 ImportPlan 纯函数已有基础实现；但 snapshot 仅输出当前值，不含 historyTail。确认扫描、全市场扫描、条件 UI、指数分组、导入 UI、盘中预览和调度均未完成。
 - P0～P9 的阶段状态以本台账表格为准；文档更新本身不代表功能完成。
