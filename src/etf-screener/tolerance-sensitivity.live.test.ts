@@ -125,6 +125,8 @@ function summarize(code: string, name: string, interval: TechnicalInterval, hist
     let spreadNearZero = 0;
     let crossUp = 0;
     let crossDown = 0;
+    let histogramUp = 0;
+    let histogramDown = 0;
     for (let index = 0; index < valid.length; index += 1) {
       const point = valid[index];
       const epsilon = tolerance * Math.abs(point.close);
@@ -140,8 +142,11 @@ function summarize(code: string, name: string, interval: TechnicalInterval, hist
       const previousSpread = (previous.dif as number) - (previous.dea as number);
       if (previousSpread < -epsilon && spread > epsilon) crossUp += 1;
       if (previousSpread > epsilon && spread < -epsilon) crossDown += 1;
+      const histogramDelta = normalizedHistogram - (previous.histogram as number) / 2;
+      if (histogramDelta > epsilon) histogramUp += 1;
+      if (histogramDelta < -epsilon) histogramDown += 1;
     }
-    return { tolerance, difNearZero, spreadNearZero, crossUp, crossDown };
+    return { tolerance, difNearZero, spreadNearZero, crossUp, crossDown, histogramUp, histogramDown };
   });
 
   const baseline = byTolerance.find((item) => item.tolerance === TOLERANCE_VALUE);
@@ -152,6 +157,8 @@ function summarize(code: string, name: string, interval: TechnicalInterval, hist
     spreadNearZeroDelta: candidate.spreadNearZero - baseline.spreadNearZero,
     crossUpDelta: candidate.crossUp - baseline.crossUp,
     crossDownDelta: candidate.crossDown - baseline.crossDown,
+    histogramUpDelta: candidate.histogramUp - baseline.histogramUp,
+    histogramDownDelta: candidate.histogramDown - baseline.histogramDown,
   }));
 
   return {
