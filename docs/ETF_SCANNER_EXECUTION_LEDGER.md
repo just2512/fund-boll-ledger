@@ -3,7 +3,7 @@
 > 权威实施依据：[ETF 多周期指标扫描执行手册](ETF_SCANNER_EXECUTION_HANDBOOK.md)  
 > 历史源码核验基线 SHA：14ea2a0059cb542839665d8c66cf9e4af7c39bb8  
 > v1.1 文档分支起点 main SHA：607e603b080e0e52243b6bec76c5601769fde580  
-> 当前状态：P0 v1.1 PASS；P1/P2/P3/P4/P6 部分实现；P5/P7/P9 纯函数核心已落地(IN_PROGRESS)；P8 待推进  
+> 当前状态：P0 v1.1 PASS；P1/P2/P3/P4/P6 部分实现；P5/P7/P9 纯函数核心已落地(IN_PROGRESS)；P8 静态快照管线已落地(IN_PROGRESS)  
 > 更新时间：2026-12-06
 
 本文件仅跟踪 ETF 扫描器。状态不能仅凭文档或口头报告更新；PASS 必须有准确 commit SHA、GitHub Actions / 专项验收 URL 和测试范围。
@@ -39,7 +39,7 @@ NOT_STARTED / IN_PROGRESS / PASS / FAIL / BLOCKED / MISSING / UNKNOWN。
 | P5 同指数分组视图 | IN_PROGRESS | groupByIndex 纯函数按已核验指数元数据分组，缺失/冲突/待核验→待核实区 | UI 分组视图接入 + 不按名称猜测、不排名、不隐藏 no_match / unjudgeable |
 | P6 用户自主加入我的基金 | IN_PROGRESS | ImportPlan + 逐行「加入」UI 已落地；账本写入与回归待打包实测 | 由用户主动选择；不覆盖已有 Fund；任意 overall 均可主动加入 |
 | P7 盘中预览 | IN_PROGRESS | buildProvisionalBar 临时日线纯函数核心（不覆盖确认 K 线） | 交易时段轮询、限流退避、可信时间判定、三周期同源预览 |
-| P8 确认扫描调度与发布 | NOT_STARTED | 收盘调度、快照发布、失败回退 | 幂等、连续真实运行、发布可追溯 |
+| P8 确认扫描调度与发布 | IN_PROGRESS | 静态 confirmed-scan.json 快照管线（用户手动刷新，无常驻服务）；JSON 校验、失败回退待补 | 幂等、连续真实运行、发布可追溯 |
 | P9 同指数 ETF 产品质量比较 | IN_PROGRESS | TD/TE/折溢价/年化(252) 纯函数数学核心 + 缺省 MISSING | 产品资料源经核验；费率/规模/流动性数据接入；不排名、不自动推荐；不阻塞 P0～P8 |
 
 ## 阶段证据
@@ -64,8 +64,8 @@ NOT_STARTED / IN_PROGRESS / PASS / FAIL / BLOCKED / MISSING / UNKNOWN。
 - 状态：IN_PROGRESS
 - 实现 SHA：a57e342（`src/etf-screener/history.ts` + `scripts/etf-screener/fetch-history.mjs`）
 - 已验证：东方财富 `push2his` 使用 `klt=101, fqt=0, lmt<=1000`；以 `end` 参数向前翻页，下一页边界为本页最早交易日减一天；单只 510300 实测取得 2000 根，日期范围 2018-09-04 至 2026-12-04；当时 `node --check` 通过、全量 206 测试通过
-- 已有纯函数：分页边界、分页合并 / 重叠冲突检测、缓存键构造；`batch.ts`（30526d5）新增 `mapLimit` 有界并发 + 逐只失败隔离、`planResume` 断点续跑；脚本当前为单只 ETF 命令，不等于全市场批量管线
-- blocker / 未覆盖：缓存持久化存储适配器、全市场 1430 只批量脚本、受限并发下的真实退避/限流仍待落地；单只 2000 根验证不证明任意标的完整历史；腾讯 320 根之外、百度历史深度和复权语义仍未验证
+- 已有纯函数：分页边界、分页合并 / 重叠冲突检测、缓存键构造；`batch.ts`（30526d5）新增 `mapLimit` 有界并发 + 逐只失败隔离、`planResume` 断点续跑；`scan-batch.live.test.ts`（9756893）落地全市场批量 → confirmed 快照管线（有界并发 / resume / 逐只隔离 / 静态 JSON 发布）
+- blocker / 未覆盖：全市场 1430 只真实批量仍受阻于列表源（见下）；缓存持久化目前是扁平 `history-*.json` + resume，无版本溯源/失效；受限并发下对 429/5xx/错代码的逐源测试仍待验；腾讯 320 根之外、百度历史深度和复权语义仍未验证
 
 ### P3
 - 状态：IN_PROGRESS
@@ -103,11 +103,12 @@ NOT_STARTED / IN_PROGRESS / PASS / FAIL / BLOCKED / MISSING / UNKNOWN。
 - 未覆盖：交易时段轮询、限流/退避、可信时间判定（交易日历）、三周期同源预览、缓存隔离
 
 ### P8
-- 状态：NOT_STARTED
-- 实现 SHA：
-- CI / 验收 URL：
-- 失败记录：
-- 未覆盖：
+- 状态：IN_PROGRESS
+- 实现 SHA：9756893（`scan-batch.live.test.ts`）
+- 验证：`ETF_LIVE=1 ETF_BATCH_SAMPLE=1 ETF_BATCH_LIMIT=3` 端到端产出 `dist-etf-screener/confirmed-scan.json`（mode=confirmed、日线 2000/周线 422/月线 100/historyTail 10）；`npm test` 新增 1 个 skip 专项、全量 238 passed
+- 发布目标（2026-12-06 裁决）：静态快照文件，用户自行刷新获取，无常驻服务、无轮询
+- 失败记录：无
+- 未覆盖：交易日历调度（收盘确认）、同一 asOf 不重复污染、失败保留上次成功结果并标 stale、schema/asOf/checksum 校验、JSON 发布与回滚、连续多次真实运行记录
 
 ### P9
 - 状态：IN_PROGRESS
@@ -119,10 +120,11 @@ NOT_STARTED / IN_PROGRESS / PASS / FAIL / BLOCKED / MISSING / UNKNOWN。
 ## 当前已知阻断 / 未验证项
 
 - 上交所 / 深交所官方 ETF 列表自动化接口及参数尚未实测成功；东方财富 clist `b:MK0021,b:MK0022` 已实测约 1430 只场内 ETF，但不能替代交易所官方来源。2026-12-06 curl 探测：SSE `query.sse.com.cn/commonQuery.do` 可达（结构化 JSON），但 sqlId `COMMON_SSE_ZQPZ_HQ_FUND_LIST` 返回空（result:null/total:0）；SZSE report API 返回 50x 维护页。正确 sqlId/catalogid 待浏览器侦察核实。
-- 东方财富 `push2his` 的 `end` 分页已在单只 510300 上实测至 2000 根（2018-09-04 至 2026-12-04）；不代表全市场覆盖或无限历史。当前脚本仍缺缓存持久化、断点续跑、有界并发、逐只失败隔离和全市场批量。
+- 东方财富 `push2his` 的 `end` 分页已在单只 510300 上实测至 2000 根（2018-09-04 至 2026-12-04）；缓存持久化（扁平 `history-*.json`）、断点续跑、有界并发、逐只失败隔离和全市场批量管线已由 `scan-batch.live.test.ts`（9756893）落地。
+- 2026-12-06 外部源临时故障（§14.2 BLOCKED）：`push2.eastmoney.com/api/qt/clist/get` 列表接口从本机连接被重置/空返回（DNS 可达，push2his 历史接口同一时刻正常），故全市场 1430 只真实批量暂无法跑通；样本兜底（`ETF_BATCH_SAMPLE=1`）已验管道，恢复后重跑全量。
 - 腾讯 320 根之外的历史深度、百度历史覆盖及不复权语义尚未验证；多来源是否完全符合统一不复权口径也尚未验证。
 - 指数基准 metadata、净值总收益、费率、规模、盘口 / IOPV 等产品资料源尚未完成核验，归入独立 P9；P1 只允许保存有证据的可空基准字段。
-- 扫描 JSON 长期发布目标尚未决定；不得假设已有 Pages、对象存储或常驻服务。
+- 扫描 JSON 发布目标已定（2026-12-06 裁决）：静态快照文件，用户自行刷新获取，无常驻服务、无轮询。
 - P0 v1.1 的规范化柱体比较、lag/abs/cross、连续 N、AND-OR、historyTail 和 v1→v2 迁移已于 fe2bc71 落地并测试通过；仅真实样本容差敏感性仍待 P2/P3 真实数据。
 - P3 聚合、snapshot（含 historyTail）、scan-engine 纯函数和 P6 ImportPlan 纯函数已有实现；P0 条件模型 v2、v1→v2 迁移、P4 筛选 UI、P6 逐行加入 UI 已落地。确认扫描、全市场批量、官方股票池、指数分组、盘中预览和调度仍未完成。
 - P0～P9 的阶段状态以本台账表格为准；文档更新本身不代表功能完成。
