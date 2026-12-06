@@ -48,7 +48,24 @@ export function executeStrategyForAsset(
     return notApplicableResult(definition.id, assetType);
   }
 
+  if (!definition.parametersByAsset[assetType]) {
+    return {
+      strategyId: definition.id,
+      assetType,
+      status: 'UNKNOWN',
+      reason: 'MISSING_ASSET_PARAMETERS',
+    };
+  }
+
   const result = execute(definition, assetType);
+  if (result.status === 'N/A') {
+    return {
+      strategyId: definition.id,
+      assetType,
+      status: 'UNKNOWN',
+      reason: 'APPLICABLE_STRATEGY_RETURNED_NA',
+    };
+  }
   if (result.strategyId !== definition.id || result.assetType !== assetType) {
     return {
       strategyId: definition.id,
