@@ -235,3 +235,35 @@ NOT_STARTED / IN_PROGRESS / PASS / FAIL / BLOCKED / MISSING / UNKNOWN。
 - 772 个名称差异是简称 `fundAbbr` 与 Eastmoney `f14` 的字段口径直接比较，不构成已确认的名称冲突；需要全称 / 别名归一后再核验。
 - P1 仍 IN_PROGRESS：官方接口、分页、货币可选查询 PASS；316 个官方独有项、分类映射、退市 / 在市状态、名称回归、指数元数据和 Tauri 接入仍待完成。
 - 本地差异文件：`dist-etf-screener/official-universe-diff.json`，未提交，避免将时效性数据快照混入源码。
+
+### 2026-12-06 并行集成检查点（P0 / P1 / P2）
+
+#### 已进入 main
+
+- PR #30（P0 ETF 策略生产调用链）已合并；合并提交 `6a3ecf91480fe5f0266ee985ac53fb617039eb58`。
+- PR #32（官方 ETF 来源审计）已合并；当前 main 为 `6f6b3159c8373197b0f3c98a688b08e44a8db9fd`。
+- PR #30 合并后的 Frontend Unit / Production Build 与 Browser E2E 均 PASS；PR #32 合并后的 Frontend Unit / Production Build 与 Browser E2E 均 PASS。
+- PR #30 合并提交的 Native App Build 仍在运行；最终代码 PR 合并后仍须以最终 main SHA 重新核验。
+
+#### 并行 PR 状态
+
+| 工作流 | PR / head | 当前证据 | 状态 |
+|---|---|---|---|
+| P2 共享限流 / 双池隔离实际调用链 | PR #31 / `fae10bf3493e7b7fd14a00d91f49c24fec7a9f03` | Frontend Unit / Build、Browser E2E PASS；Native Windows / Android 仍在运行 | IN_PROGRESS |
+| P1 官方名单解析 / 货币可选纳入 | PR #34 / `96754958b2592f83d6a7797c52d650a7ae932c78` | Frontend Unit / Build、Browser E2E PASS；Native Windows / Android 仍在运行 | IN_PROGRESS |
+
+- PR #31 / #34 不得在 Native App Build 未完成前合并。
+- 任何工作流失败都要定位到具体 job 和最新 SHA；不得把旧 SHA 的检查结果沿用到新提交。
+
+#### P1 数据结论
+
+- 默认官方池 1,722；货币可选纳入后 1,746；Eastmoney clist 1,430。
+- `subClass=05` 的 24 条货币 ETF 与默认比较中的 Eastmoney-only 24 条完全一致；显式纳入后 Eastmoney-only 为 0。
+- 316 个官方独有代码仍待分类 / 在市状态核验，保持在差异清单中，不删除、不推断退市。
+- P1 来源接口与货币查询规则已验证；P1 整体仍 IN_PROGRESS。
+
+#### 当前主线验收边界
+
+- 当前 main SHA：`6f6b3159c8373197b0f3c98a688b08e44a8db9fd`。
+- 最终交付仍以 PR 检查通过、合并进入 main、合并后最终 main SHA 的 CI 全部通过为准。
+- P0、P1、P2 阶段不得因为某个子任务 PASS 就整体标记 PASS。
