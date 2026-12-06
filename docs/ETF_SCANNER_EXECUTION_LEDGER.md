@@ -169,3 +169,30 @@ NOT_STARTED / IN_PROGRESS / PASS / FAIL / BLOCKED / MISSING / UNKNOWN。
 - 文档分支起点：main SHA c48cbac4434230d3f444cc4d13d73d76f337d2c9。
 - 本次仅修改执行文档，不修改扫描器功能代码。
 - 文档分支提交、PR、CI 和合并状态以本次 PR 实际记录为准；不得把文档合并写成 P0-P9 功能 PASS。
+
+
+## 2026-12-06：P0 集成复核增量记录
+
+本节为本轮合并后的证据补充，不覆盖上文历史记录，也不改变 P0 的阶段门槛。
+
+### 已合并的 P0 子范围
+
+| PR | 合并 SHA | 变更范围 | 当前可确认的证据 |
+|---|---|---|---|
+| #16 | `6e9f0ec8da7a495174c8e1556bad41dc4cddc110` | `strategy-readiness.ts` 与对应测试；资产适用性、参数/字段/指标/历史长度/source/staleness 门禁；UNKNOWN 不执行 executor | 合并后 main SHA 的 Frontend Checks 与 Native App Build 均 PASS（run `47642504853`、`47642504857`）；长期签名 Android release 按 workflow 条件 SKIPPED |
+| #17 | `e6043f8045bd9a1aabd3097363128b793e96d350` | 新增 opt-in 真实 ETF 容差敏感性测试工具；不改变生产默认容差 `1e-4` | PR Head 的单测/构建、E2E、Android smoke、Windows installer 检查均 PASS；合并后 Frontend Checks PASS（run `47645748608`）；合并后 Native App Build run `47645748667` 在本记录生成时仍 IN_PROGRESS |
+| #18 | `fb9212758e3166e19f9b1305df93b28589921c20` | 新增配置持久化、快照内存隔离、账本/JSON 备份边界 E2E | PR Head 的单测/构建与 E2E PASS；合并后 main Frontend Checks PASS（run `47645762996`）。该 PR 只改 E2E 测试文件，本 SHA 没有对应 Native App Build run |
+
+### 当前准确主线
+
+- 当前 main SHA：`fb9212758e3166e19f9b1305df93b28589921c20`。
+- 当前 main SHA 的 Frontend Checks：PASS，run `47645762996`。
+- 当前 main SHA 的 Native App Build：本轮未发现该 SHA 对应的 push run；#17 合并 SHA 的 Native App Build（run `47645748667`）仍在执行，不能冒充当前 main SHA 的验收结果。
+- PR #10 合并后基线 `19835059bb6302c34130c7cebeb155f6be0ad3f9` 的 Frontend / Native 必需检查均 PASS（Native run `47639951647`；签名 release 条件跳过）。
+
+### P0 尚未关闭的事项
+
+- **真实行情容差敏感性实测：MISSING。** PR #17 只提交了 opt-in 测试工具；尚无 `ETF_TOLERANCE_LIVE=1 npx vitest run src/etf-screener/tolerance-sensitivity.live.test.ts` 的真实执行输出。必须取得 5 只 ETF × 日/周/月的请求时间、有效 bar 数、as-of 日期及容差分类对照结果，才能将该子项改为 PASS。
+- **生产策略注册表接入：MISSING。** PR #16 交付的是独立 readiness helper，不代表生产扫描策略已统一经过该门禁；需后续在不扩大本轮范围的前提下，审计真实调用链并补充集成测试。
+- 因上述未完成项，P0 继续保持 **IN_PROGRESS**；不得把 PR 合并或普通 CI 通过解释为 P0 完成。
+- 本轮没有启动 P1-P4 股票扩展；没有启用 BaoStock、定时扫描、飞书推送或股票账本写入。
