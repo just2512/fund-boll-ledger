@@ -94,3 +94,46 @@ describe('聚合输入校验', () => {
 function aggregateDailyList(list: DailyBar[]) {
   return aggregateWeekly(list);
 }
+
+describe('§6.1 边界：跨年周 / 月末周末 / 次月首交易日 / 缺口 / 未来不改过去', () => {
+  it('weekKey 跨年：12-31(周三) 与 1-01(周四) 同属 12-29 当周', () => {
+    expect(weekKey('2025-12-31')).toBe('2025-12-29');
+    expect(weekKey('2026-01-01')).toBe('2025-12-29');
+  });
+
+  it('monthKey 跨年：1-01 归次年 1 月，不落回 12 月', () => {
+    expect(monthKey('2026-01-01')).toBe('2026-01');
+    expect(monthKey('2025-12-31')).toBe('2025-12');
+  });
+
+  it('月末落在周末：取月末前最后交易日为月线收官', () => {
+    // 2026-02 最后一天 28 号是周六，实际最后交易日 28 号之前；这里 2-27 为末根，次月首交易日 3-02
+    const monthly = aggregateMonthly(bars([
+      ['2026-02-26', 1.2], ['2026-02-27', 1.3], ['2026-03-02', 1.4],
+    ]));
+    expect(monthly).toHaveLength(2);
+    expect(monthly[0]).toEqual({ date: '2026-02-27', close: 1.3 });
+    expect(monthly[1]).toEqual({ date: '2026-03-02', close: 1.4 });
+  });
+
+  it('数据缺口（缺失交易日）：周线仍取该周实际最后一根', () => {
+    // 跳过 12-03（周四），只剩 12-01、12-02、12-04
+    const weekly = aggregateWeekly(bars([
+      ['2026-12-01', 1.1], ['2026-12-02', 1.2], ['2026-12-04', 1.4],
+    ]));
+    expect(weekly).toHaveLength(1);
+    expect(weekly[0]).toEqual({ date: '2026-12-04', close: 1.4 });
+  });
+
+  it('未来 K 线不改过去周期键与收官值（幂等前缀）', () => {
+    const past = bars([['2026-12-01', 1.1], ['2026-12-04', 1.4]]);
+    const withFuture = bars([
+      ['2026-12-01', 1.1], ['2026-12-04', 1.4],
+      ['2026-12-07', 2.0], ['2026-12-11', 2.4],
+    ]);
+    const pastWeekly = aggregateWeekly(past);
+    const fullWeekly = aggregateWeekly(withFuture);
+    expect(fullWeekly[0]).toEqual(pastWeekly[0]); // 过去周不变
+    expect(fullWeekly).toHaveLength(2);
+  });
+});
