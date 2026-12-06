@@ -193,6 +193,6 @@ NOT_STARTED / IN_PROGRESS / PASS / FAIL / BLOCKED / MISSING / UNKNOWN。
 ### P0 尚未关闭的事项
 
 - **真实行情容差敏感性实测：MISSING。** PR #17 只提交了 opt-in 测试工具；尚无 `ETF_TOLERANCE_LIVE=1 npx vitest run src/etf-screener/tolerance-sensitivity.live.test.ts` 的真实执行输出。必须取得 5 只 ETF × 日/周/月的请求时间、有效 bar 数、as-of 日期及容差分类对照结果，才能将该子项改为 PASS。
-- **生产策略注册表接入：MISSING。** PR #16 交付的是独立 readiness helper，不代表生产扫描策略已统一经过该门禁；需后续在不扩大本轮范围的前提下，审计真实调用链并补充集成测试。
+- **生产策略调用链接入状态：MISSING（单独跟踪，不作为本轮 P0 容差验收的替代项）。** PR #16 交付的是独立 readiness helper；当前 ETF 扫描主流程仍是既有 MACD 条件筛选，尚无通用策略注册表消费该 helper。资产策略统一执行属于后续策略执行阶段，不能把 helper 单测写成生产接入 PASS。
 - 因上述未完成项，P0 继续保持 **IN_PROGRESS**；不得把 PR 合并或普通 CI 通过解释为 P0 完成。
 - 本轮没有启动 P1-P4 股票扩展；没有启用 BaoStock、定时扫描、飞书推送或股票账本写入。
