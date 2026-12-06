@@ -267,3 +267,43 @@ NOT_STARTED / IN_PROGRESS / PASS / FAIL / BLOCKED / MISSING / UNKNOWN。
 - 当前 main SHA：`6f6b3159c8373197b0f3c98a688b08e44a8db9fd`。
 - 最终交付仍以 PR 检查通过、合并进入 main、合并后最终 main SHA 的 CI 全部通过为准。
 - P0、P1、P2 阶段不得因为某个子任务 PASS 就整体标记 PASS。
+
+
+## 2026-12-06 后续并行执行记录（PR #31 / #34 合并及 P1 双分支推进）
+
+### 当前 main 基线与合并后验收
+
+- 当前 main SHA：`39872441c4d5ebf267e419b4b19c717f0ca9d3ff`。
+- PR #31（P2 双池共享限流与取消调用链）已合并，merge SHA：`181b953c5b96c706e5455942c3dfc7fd8024805c`。
+- PR #34（P1 SSE / SZSE 官方 ETF 列表解析、货币类别 opt-in）已合并，merge SHA：`39872441c4d5ebf267e419b4b19c717f0ca9d3ff`。
+- PR #31 合并前：Frontend run `47657659065` 与 Native run `47657659051` 均 success；Android signed release 按 workflow 设计 skipped。
+- PR #34 合并前：Frontend run `47657698013` 与 Native run `47657698058` 均 success；Android signed release 按 workflow 设计 skipped。
+- 最终 main SHA `39872441c4d5ebf267e419b4b19c717f0ca9d3ff` 的 Frontend run `47659193422`：Unit tests / production build、Browser E2E 均 success。
+- 同一最终 main SHA 的 Native run `47659193362`：Windows desktop installer、Android ARM64 ephemeral-signed smoke 均 success；signed release job 按 workflow 设计 skipped。
+- 因此该最终 main SHA 的 Frontend + Native 必要验收为 PASS。较早 PR #31 push 触发的另一个 main Native run `47659187676` 曾较晚完成；不以旧 push run 代替最终 SHA 验收。
+
+### P1 并行工作分支与 PR
+
+| 工作流 | PR / head SHA | 本地证据 | 云端状态 |
+|---|---|---|---|
+| 官方 ETF 分类归一化 | [PR #37](https://github.com/just2512/fund-boll-ledger/pull/37) / `9ec46b9effca9e4506ac4014b9bdc27cc0fde3f5` | 专项 13/13 PASS；生产构建 PASS；diff check PASS | Frontend run `47660312406` success；Native run `47660310635` 运行中 |
+| 官方名单快照变化审计 | [PR #38](https://github.com/just2512/fund-boll-ledger/pull/38) / `b38501ee93ff149987875bcfe1bb4fff1daf295f` | 专项 5/5 PASS；生产构建 PASS；diff check PASS | Frontend run `47660317963` success；Native run `47660317947` 运行中 |
+
+- PR #37 的分类映射以 SSE 官方脚本的 `subClass` 说明和 SZSE 全 781 条列表的 `tzlb` 实测值为依据。SZSE 观察到的标签为股票基金、债券基金、货币市场基金、其它基金；不从 `tzlb` 推断 domestic / cross_border。SSE 33/34/35 只证明 cross_border，不证明底层 assetClass，故 assetClass 保持 UNKNOWN。
+- PR #38 的 `missingFromLatest` 明确表示当前快照未返回，不代表 delisted；比较要求同一 sourceKey、递增日期、代码唯一。
+- PR #38 本地全量 Vitest：305 passed、6 skipped；另有既有 `scripts/etf-screener/fetch-universe.test.mjs` 在本机 Node 24 环境加载时报 `SyntaxError: Invalid or unexpected token`。该结果记为 REJECT / 环境阻断，不记全量 PASS；未删除或修改该测试。
+- 两个 PR 的 Native 检查未完成前不合并；必须以各自最新 head SHA 的全部必要 job 结果为准。
+
+### P1 官方名单差异：316 条仍未关闭
+
+- 既有同日成功数据的集合统计继续保留：默认官方非货币池 1,722、Eastmoney 1,430、交集 1,406、官方独有 316、Eastmoney 独有 24；显式加入 SSE `subClass=05` 后官方池 1,746、交集 1,430、官方独有 316、Eastmoney 独有 0。
+- 316 条官方独有项仍为 SSE 169、SZSE 147；SSE 子类分布 `33=127`、`02=22`、`37=4`、`06=8`、`32=8`。不删除、不推断退市。
+- 772 个旧名称差异仍不能作为名称冲突：原比较将 SSE `fundAbbr` 简称与 Eastmoney `f14` 展示名直接比较，字段语义不等价。
+- 本轮重新拉取时，SSE 当前请求返回 JSON（`jsonCallBack=null`），而不是此前脚本预期的 JSONP；Eastmoney 重拉遇到代理连接中断（ProxyError）。本轮没有取得新的 Eastmoney 1,430 条快照，也没有生成新的 316 代码清单。旧的同日成功差异统计保留为历史证据，不冒充本轮重抓成功。
+- P1 仍 IN_PROGRESS：分类归一化和快照变化审计在 PR #37 / #38；316 条逐项解释、名称字段语义对齐、在市 / 退市公告抽样、指数元数据来源、Tauri 运行时接入仍未完成。
+
+### 范围与执行纪律
+
+- 未启用 BaoStock；未启用股票池或股票指标；未改变 ETF `fqt=0`；未写入股票基金账本。
+- 未增加定时扫描、后台调度、常驻轮询、GitHub Actions schedule 或飞书推送。
+- P0 / P1 / P2 整体均不得因子任务 PASS 而标记完成；所有 UNKNOWN 保持 UNKNOWN。
