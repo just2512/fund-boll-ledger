@@ -22,6 +22,15 @@ async function openScanner(page: import('@playwright/test').Page) {
 }
 
 test('筛选配置保存在 app-meta，市场快照不进入账本或 JSON 备份', async ({ page }) => {
+  // 先建立一条真实账本记录，确保备份页处于完整工作区状态。
+  await page.goto('/');
+  await page.getByRole('button', { name: '新增基金档案' }).first().click();
+  await page.getByPlaceholder('例如：宽基 ETF').fill('隔离验收基金');
+  await page.getByPlaceholder('例如：510300').fill('510300');
+  await page.getByRole('button', { name: '保存档案' }).click();
+  await expect(page.getByText('已保存基金档案')).toBeVisible();
+  await expect(page.locator('.save-state.saved')).toBeVisible({ timeout: 10_000 });
+
   await openScanner(page);
 
   await page.locator('.scanner-actions input[type=file]').setInputFiles({
@@ -44,6 +53,8 @@ test('筛选配置保存在 app-meta，市场快照不进入账本或 JSON 备�
 
   // 导出的 AppData 仍只有既有账本四字段；扫描配置和市场指标快照不进入 JSON。
   await page.getByRole('button', { name: '历史与备份' }).click();
+  await expect(page.getByRole('heading', { name: '历史与备份' })).toBeVisible();
+  await expect(page.getByRole('button', { name: '导出 JSON' })).toBeVisible();
   const downloadPromise = page.waitForEvent('download');
   await page.getByRole('button', { name: '导出 JSON' }).click();
   const backup = JSON.parse(readFileSync(await (await downloadPromise).path(), 'utf8'));
