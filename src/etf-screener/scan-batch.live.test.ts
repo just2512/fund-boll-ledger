@@ -12,7 +12,7 @@
 import { describe, it, expect } from 'vitest';
 import { mkdirSync, writeFileSync, readFileSync, existsSync } from 'node:fs';
 import { join } from 'node:path';
-import { mapLimit } from './batch';
+import { runDualAssetPools } from './pool-orchestrator';
 import { buildEtfScanSnapshot, type ScanInputRow } from './scan-engine';
 import type { DailyBar } from './history';
 
@@ -30,11 +30,17 @@ const SAMPLE: UniverseRow[] = [
 
 const HEADERS = { 'User-Agent': 'Mozilla/5.0', Referer: 'https://quote.eastmoney.com/' };
 const UT = 'bd1d9ddb04089700cf9c27f6f7426281';
-const sleep = (ms: number) => new Promise((r) => setTimeout(r, ms));
+const sleep = (ms: number, signal?: AbortSignal) => new Promise<void>((resolve, reject) => {
+  if (signal?.aborted) { reject(signal.reason ?? new DOMException('Aborted', 'AbortError')); return; }
+  const onAbort = () => { clearTimeout(timer); reject(signal?.reason ?? new DOMException('Aborted', 'AbortError')); };
+  const timer = setTimeout(() => { signal?.removeEventListener('abort', onAbort); resolve(); }, ms);
+  signal?.addEventListener('abort', onAbort, { once: true });
+  if (signal?.aborted) onAbort();
+});
 
 interface UniverseRow { code: string; name: string; exchange: 'SH' | 'SZ'; }
 
-async function clistPage(pn: number, pz: number): Promise<{ total: number; rows: UniverseRow[] }> {
+async function clistPage(pn: number, pz: number, signal?: AbortSignal): Promise<{ total: number; rows: UniverseRow[] }> {
   const url = new URL('https://push2.eastmoney.com/api/qt/clist/get');
   url.search = new URLSearchParams({
     pn: String(pn), pz: String(pz), po: '1', np: '1', ut: UT, fltt: '2', invt: '2',
@@ -42,7 +48,7 @@ async function clistPage(pn: number, pz: number): Promise<{ total: number; rows:
   }).toString();
   for (let attempt = 0; attempt < 4; attempt += 1) {
     try {
-      const res = await fetch(url, { headers: HEADERS });
+      const res = await fetch(url, { headers: HEADERS, signal });
       if (!res.ok) throw new Error(`clist HTTP ${res.status}`);
       const json = await res.json();
       const data = json?.data;
@@ -56,31 +62,31 @@ async function clistPage(pn: number, pz: number): Promise<{ total: number; rows:
         .filter((r: UniverseRow) => /^\d{6}$/.test(r.code));
       return { total: Number(data.total ?? 0), rows };
     } catch (error) {
-      if (attempt === 3) throw error;
-      await sleep(600 * (2 ** attempt));
+      if (signal?.aborted || attempt === 3) throw error;
+      await sleep(600 * (2 ** attempt), signal);
     }
   }
   return { total: 0, rows: [] };
 }
 
-async function fetchUniverseRows(limit: number): Promise<UniverseRow[]> {
+async function fetchUniverseRows(limit: number, signal?: AbortSignal): Promise<UniverseRow[]> {
   const seen = new Set<string>();
   const out: UniverseRow[] = [];
   let pn = 1;
   while (out.length < limit && pn <= 200) {
-    const page = await clistPage(pn, 100);
+    const page = await clistPage(pn, 100, signal);
     if (page.rows.length === 0) break;
     for (const r of page.rows) {
       if (!seen.has(r.code)) { seen.add(r.code); out.push(r); }
       if (out.length >= limit) break;
     }
-    await sleep(150);
+    await sleep(150, signal);
     pn += 1;
   }
   return out;
 }
 
-async function klinePage(secid: string, end: string, lmt: number): Promise<DailyBar[]> {
+async function klinePage(secid: string, end: string, lmt: number, signal?: AbortSignal): Promise<DailyBar[]> {
   const url = new URL('https://push2his.eastmoney.com/api/qt/stock/kline/get');
   url.search = new URLSearchParams({
     secid, fields1: 'f1,f2,f3,f4,f5,f6', fields2: 'f51,f52,f53,f54,f55,f56,f57,f58,f59,f60,f61',
@@ -88,27 +94,27 @@ async function klinePage(secid: string, end: string, lmt: number): Promise<Daily
   }).toString();
   for (let attempt = 0; attempt < 4; attempt += 1) {
     try {
-      const res = await fetch(url, { headers: HEADERS });
+      const res = await fetch(url, { headers: HEADERS, signal });
       if (!res.ok) throw new Error(`kline HTTP ${res.status}`);
       const json = await res.json();
       const klines = json?.data?.klines;
       if (!Array.isArray(klines)) throw new Error('无 klines');
       return klines.map((line: string) => { const [date, , close] = line.split(','); return { date, close: Number(close) }; });
     } catch (error) {
-      if (attempt === 3) throw error;
-      await sleep(800 * (2 ** attempt));
+      if (signal?.aborted || attempt === 3) throw error;
+      await sleep(800 * (2 ** attempt), signal);
     }
   }
   return [];
 }
 
-async function fetchDaily(code: string, exchange: 'SH' | 'SZ', minBars: number): Promise<DailyBar[]> {
+async function fetchDaily(code: string, exchange: 'SH' | 'SZ', minBars: number, signal?: AbortSignal): Promise<DailyBar[]> {
   const secid = `${exchange === 'SH' ? '1' : '0'}.${code}`;
   const pages: DailyBar[][] = [];
   let end = '20500101';
   let total = 0;
   while (total < minBars && pages.length < 20) {
-    const bars = await klinePage(secid, end, 1000);
+    const bars = await klinePage(secid, end, 1000, signal);
     if (bars.length === 0) break;
     pages.push(bars);
     total += bars.length;
@@ -116,7 +122,7 @@ async function fetchDaily(code: string, exchange: 'SH' | 'SZ', minBars: number):
     for (const b of bars) if (b.date < earliest) earliest = b.date;
     const d = new Date(`${earliest}T00:00:00.000Z`); d.setUTCDate(d.getUTCDate() - 1);
     end = d.toISOString().slice(0, 10).replace(/-/g, '');
-    await sleep(200);
+    await sleep(200, signal);
   }
   const map = new Map<string, number>();
   for (const page of pages) for (const b of page) map.set(b.date, b.close);
@@ -128,28 +134,41 @@ const historyFile = (u: UniverseRow) => join(OUT_DIR, `history-${u.exchange}-${u
 describe.skipIf(!process.env.ETF_LIVE)('P2/P8 全市场批量 → 静态 confirmed 快照', () => {
   it(`批量 ${LIMIT} 只 → 聚合 → 快照 → 写 confirmed-scan.json`, async () => {
     mkdirSync(OUT_DIR, { recursive: true });
-    const universe = process.env.ETF_BATCH_SAMPLE ? SAMPLE.slice(0, LIMIT) : await fetchUniverseRows(LIMIT);
-    expect(universe.length).toBeGreaterThan(0);
-
-    const results = await mapLimit(universe, CONCURRENCY, async (u) => {
-      const file = historyFile(u);
-      try {
-        let daily: DailyBar[];
-        if (existsSync(file)) {
-          daily = (JSON.parse(readFileSync(file, 'utf8')).bars ?? []) as DailyBar[];
-        } else {
-          daily = await fetchDaily(u.code, u.exchange, MIN_BARS);
-          writeFileSync(file, JSON.stringify({
-            code: u.code, exchange: u.exchange, historySource: '东方财富', adjustment: 'none',
-            fetchedAt: new Date().toISOString(), barCount: daily.length,
-            firstBarDate: daily[0]?.date, lastBarDate: daily[daily.length - 1]?.date, bars: daily,
-          }, null, 2) + '\n', 'utf8');
+    const poolResults = await runDualAssetPools({
+      selectedAssets: ['etf'],
+      maxConcurrent: CONCURRENCY,
+      loadPool: async (_assetType, signal) => (
+        process.env.ETF_BATCH_SAMPLE ? SAMPLE.slice(0, LIMIT) : fetchUniverseRows(LIMIT, signal)
+      ),
+      scanOne: async (_assetType, u, _index, signal) => {
+        const file = historyFile(u);
+        try {
+          let daily: DailyBar[];
+          if (existsSync(file)) {
+            daily = (JSON.parse(readFileSync(file, 'utf8')).bars ?? []) as DailyBar[];
+          } else {
+            daily = await fetchDaily(u.code, u.exchange, MIN_BARS, signal);
+            writeFileSync(file, JSON.stringify({
+              code: u.code, exchange: u.exchange, historySource: '????', adjustment: 'none',
+              fetchedAt: new Date().toISOString(), barCount: daily.length,
+              firstBarDate: daily[0]?.date, lastBarDate: daily[daily.length - 1]?.date, bars: daily,
+            }, null, 2) + '\n', 'utf8');
+          }
+          return { u, daily, error: undefined as string | undefined };
+        } catch (error) {
+          if (signal?.aborted) throw error;
+          return { u, daily: [] as DailyBar[], error: String(error) };
         }
-        return { u, daily, error: undefined as string | undefined };
-      } catch (error) {
-        return { u, daily: [] as DailyBar[], error: String(error) };
-      }
+      },
+      onProgress: (progress) => {
+        if (progress.completed === progress.total || progress.completed % 50 === 0) {
+          console.log(`  ${progress.assetType} progress ${progress.completed}/${progress.total} ok=${progress.succeeded} failed=${progress.failed} cancelled=${progress.cancelled}`);
+        }
+      },
     });
+    const universeCount = poolResults.etf?.total ?? 0;
+    const results = poolResults.etf?.results ?? [];
+    expect(universeCount).toBeGreaterThan(0);
 
     const rows: ScanInputRow[] = [];
     const tooShort: string[] = [];
@@ -169,7 +188,7 @@ describe.skipIf(!process.env.ETF_LIVE)('P2/P8 全市场批量 → 静态 confirm
     const outFile = join(OUT_DIR, 'confirmed-scan.json');
     writeFileSync(outFile, JSON.stringify(snapshot, null, 2) + '\n', 'utf8');
 
-    console.log(`batch: universe=${universe.length} ok=${rows.length} tooShort=${tooShort.length} → ${outFile}`);
+    console.log(`batch: universe=${universeCount} ok=${rows.length} tooShort=${tooShort.length} → ${outFile}`);
     for (const t of tooShort) console.log(`  SHORT ${t}`);
     expect(rows.length).toBeGreaterThan(0);
     expect(snapshot.rows).toHaveLength(rows.length);
