@@ -10,7 +10,7 @@ export interface StrategyReadinessEvidence {
   /** ETF 当前契约固定不复权；股票必须显式提供已验证的复权口径。 */
   adjustment?: 'none' | 'qfq' | 'hfq';
   adjustmentVerification?:
-    | { status: 'verified'; adjustment: 'none' | 'qfq' | 'hfq'; evidenceRefs: readonly string[] }
+    | { status: 'verified'; adjustment: 'none' | 'qfq' | 'hfq'; evidenceRefsByAdjustment: Readonly<Record<'none' | 'qfq' | 'hfq', readonly string[]>> }
     | { status: 'unknown'; reason: string };
 }
 
@@ -44,8 +44,10 @@ export function resolveStrategyReadiness(
       verification.status !== 'verified' ||
       evidence.adjustment === undefined ||
       verification.adjustment !== evidence.adjustment ||
-      verification.evidenceRefs.length === 0 ||
-      verification.evidenceRefs.some((ref) => ref.trim().length === 0)
+      (['none', 'qfq', 'hfq'] as const).some((method) =>
+        verification.evidenceRefsByAdjustment[method].length === 0 ||
+        verification.evidenceRefsByAdjustment[method].some((ref) => ref.trim().length === 0)
+      )
     ) {
       return {
         status: 'UNKNOWN',
