@@ -15,7 +15,7 @@ const HEADERS = {
   Referer: 'https://quote.eastmoney.com/',
 };
 const UT = 'bd1d9ddb04089700cf9c27f6f7426281';
-const PARSER_VERSION = 'clist-v1';
+const PARSER_VERSION = 'clist-v2';
 
 function exchangeOf(market) {
   // Eastmoney secid market：1 = 沪，0 = 深（与 src/market-data.ts eastmoneyMarket 一致）
@@ -60,6 +60,9 @@ export async function fetchUniverse({ pz = 100 } = {}) {
   const total = first.total;
   if (!Number.isSafeInteger(total) || total <= 0) {
     throw new Error(`clist 返回无效 ETF 总数：${String(total)}`);
+  }
+  if (first.rows.length === 0) {
+    throw new Error('clist 第 1 页为空');
   }
   if (first.rows.length > pz) {
     throw new Error(`clist 第 1 页超过请求页容量：${first.rows.length} > ${pz}`);
