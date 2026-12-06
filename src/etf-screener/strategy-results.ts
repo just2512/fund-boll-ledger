@@ -8,12 +8,19 @@ import type {
 
 export type StrategyApplicability = 'APPLICABLE' | 'N/A';
 
-export interface StrategyAggregation {
-  status: Exclude<StrategyOutcome, 'N/A'>;
-  includedStrategyIds: string[];
-  excludedStrategyIds: string[];
-  reason?: string;
-}
+export type StrategyAggregation =
+  | {
+      status: 'MATCH' | 'NO_MATCH';
+      includedStrategyIds: string[];
+      excludedStrategyIds: string[];
+      reason?: string;
+    }
+  | {
+      status: 'UNKNOWN';
+      includedStrategyIds: string[];
+      excludedStrategyIds: string[];
+      reason: string;
+    };
 
 /** Applicability is resolved before strategy execution; unsupported strategies are N/A. */
 export function resolveStrategyApplicability(
@@ -66,13 +73,27 @@ export function aggregateStrategyResults(
     };
   }
 
+  const missingUnknownReason = applicable.find(
+    (result) => result.status === 'UNKNOWN' && !result.reason.trim(),
+  );
+  if (missingUnknownReason) {
+    return {
+      status: 'UNKNOWN',
+      includedStrategyIds,
+      excludedStrategyIds,
+      reason: `UNKNOWN_REASON_MISSING:${missingUnknownReason.strategyId}`,
+    };
+  }
+
   const statuses = applicable.map((result) => result.status);
   if (combine === 'AND') {
     if (statuses.includes('NO_MATCH')) {
       return { status: 'NO_MATCH', includedStrategyIds, excludedStrategyIds };
     }
     if (statuses.includes('UNKNOWN')) {
-      return { status: 'UNKNOWN', includedStrategyIds, excludedStrategyIds, reason: 'STRATEGY_RESULT_UNKNOWN' };
+      return { status: 'UNKNOWN', includedStrategyIds, excludedStrategyIds, reason: statuses.find((result) => result === 'UNKNOWN') === 'UNKNOWN'
+        ? applicable.find((result) => result.status === 'UNKNOWN')?.reason ?? 'STRATEGY_RESULT_UNKNOWN'
+        : 'STRATEGY_RESULT_UNKNOWN' };
     }
     return { status: 'MATCH', includedStrategyIds, excludedStrategyIds };
   }
