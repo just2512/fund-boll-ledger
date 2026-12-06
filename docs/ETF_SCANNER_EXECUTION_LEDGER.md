@@ -3,7 +3,7 @@
 > 权威实施依据：[ETF 多周期指标扫描执行手册](ETF_SCANNER_EXECUTION_HANDBOOK.md)  
 > 历史源码核验基线 SHA：14ea2a0059cb542839665d8c66cf9e4af7c39bb8  
 > v1.1 文档分支起点 main SHA：607e603b080e0e52243b6bec76c5601769fde580  
-> 当前状态：P0 v1.1 落地并测试；P1/P2/P3/P6 部分实现；P4/P5/P7/P8/P9 待推进  
+> 当前状态：P0 v1.1 PASS；P1/P2/P3/P4/P6 部分实现；P5/P7/P8/P9 待推进  
 > 更新时间：2026-12-06
 
 本文件仅跟踪 ETF 扫描器。状态不能仅凭文档或口头报告更新；PASS 必须有准确 commit SHA、GitHub Actions / 专项验收 URL 和测试范围。
@@ -35,9 +35,9 @@ NOT_STARTED / IN_PROGRESS / PASS / FAIL / BLOCKED / MISSING / UNKNOWN。
 | P1 沪深 ETF 股票池 | IN_PROGRESS | 东方财富列表已实测；官方交易所列表、分类、状态元数据和可空指数基准字段仍待完善 | 官方来源实测、沪深覆盖、分类与指数资料可追溯 |
 | P2 日线历史与缓存 | IN_PROGRESS | 单只标的 2000 根分页已实测；缓存持久化、断点续跑、批量并发和逐只隔离待完成 | 历史深度实测、统一来源、故障恢复和全市场批量 |
 | P3 周月聚合与 MACD | IN_PROGRESS | 周月聚合、单周期 snapshot、三周期 scan-engine 纯函数已落地；确认规则、真实样本逐根对照、10 根历史尾部待完成 | 节假日 / 短周 / 月末和真实数据逐根对照 |
-| P4 条件筛选 UI | NOT_STARTED | lag / abs / cross / 连续 N / AND-OR / 三值筛选界面 | 条件变更不触发行情请求、UI/E2E |
+| P4 条件筛选 UI | IN_PROGRESS | lag / abs / cross / 连续 N / AND-OR / 三值筛选界面已落地 | 条件变更不触发行情请求、UI/E2E 已过；窄屏与打包产物回归待补 |
 | P5 同指数分组视图 | NOT_STARTED | 基于已核验指数元数据分组，并显示所有 MACD 状态 | 不按名称猜测、不误并组、不排名、不隐藏 no_match / unjudgeable |
-| P6 用户自主加入我的基金 | IN_PROGRESS | ImportPlan 纯函数已落地；导入 UI、账本写入和回归待完成 | 由用户主动选择；不覆盖已有 Fund；match 状态不作为唯一导入门槛 |
+| P6 用户自主加入我的基金 | IN_PROGRESS | ImportPlan + 逐行「加入」UI 已落地；账本写入与回归待打包实测 | 由用户主动选择；不覆盖已有 Fund；任意 overall 均可主动加入 |
 | P7 盘中预览 | NOT_STARTED | provisional 日线、三周期预览、独立缓存 | confirmed 不被覆盖、交易时段轮询 |
 | P8 确认扫描调度与发布 | NOT_STARTED | 收盘调度、快照发布、失败回退 | 幂等、连续真实运行、发布可追溯 |
 | P9 同指数 ETF 产品质量比较 | NOT_STARTED | 复权净值总收益、跟踪偏离 / 误差、费率、规模、流动性和折溢价 | 产品资料源经核验；缺失不填零；不排名、不自动推荐；不阻塞 P0～P8 |
@@ -74,11 +74,11 @@ NOT_STARTED / IN_PROGRESS / PASS / FAIL / BLOCKED / MISSING / UNKNOWN。
 - blocker / 未覆盖：逐根真实 ETF 对照、节假日 / 短周 / 月末边界、与直接周月行情对照均待真实日线数据；交易日历确认流程尚未接入
 
 ### P4
-- 状态：NOT_STARTED
-- 实现 SHA：
-- CI / 验收 URL：
-- 失败记录：
-- 未覆盖：
+- 状态：IN_PROGRESS
+- 实现 SHA：fe2bc71（`ScannerPage.tsx` 切 schema v2）+ 48164af（逐行加入）
+- CI / 验收 URL：本地 `npx playwright test` 51 passed（scanner.spec：空配置阻止 / 预设求值 / 改条件不触发行情请求）
+- 失败记录：无
+- 未覆盖：窄屏 / Tauri WebView 打包产物回归；连续 N、cross 的图形编辑仍需在 UI 中补齐（当前可配置 compare 与 cross）
 
 ### P5
 - 状态：NOT_STARTED
@@ -89,9 +89,9 @@ NOT_STARTED / IN_PROGRESS / PASS / FAIL / BLOCKED / MISSING / UNKNOWN。
 
 ### P6
 - 状态：IN_PROGRESS
-- 实现 SHA：c8b1788（`src/etf-screener/import-plan.ts`：`planFundImports` 去重 / 幂等 / 字段映射 / 冲突确认）
-- 验证：本地 `src/etf-screener/import-plan.test.ts` 10 passed
-- blocker / 未覆盖：端到端写入 `AppData.funds` 的 UI、JSON 备份回归仍待完成；v1.1 要求用户可从 match / no_match / unjudgeable 的有效产品主动加入，现有交互约束需调整；不得自动导入
+- 实现 SHA：c8b1788（`planFundImports`）+ 48164af（逐行「加入」按钮，用户可从任意 overall 主动加入）
+- 验证：本地 `import-plan.test.ts` 10 passed；E2E 覆盖加入入口
+- blocker / 未覆盖：端到端写入 `AppData.funds` 后 JSON 备份与账本 CRUD / 盈亏回归需打包产物实测
 
 ### P7
 - 状态：NOT_STARTED
@@ -122,5 +122,5 @@ NOT_STARTED / IN_PROGRESS / PASS / FAIL / BLOCKED / MISSING / UNKNOWN。
 - 指数基准 metadata、净值总收益、费率、规模、盘口 / IOPV 等产品资料源尚未完成核验，归入独立 P9；P1 只允许保存有证据的可空基准字段。
 - 扫描 JSON 长期发布目标尚未决定；不得假设已有 Pages、对象存储或常驻服务。
 - P0 v1.1 的规范化柱体比较、lag/abs/cross、连续 N、AND-OR、historyTail 和 v1→v2 迁移已于 fe2bc71 落地并测试通过；仅真实样本容差敏感性仍待 P2/P3 真实数据。
-- P3 聚合、snapshot、scan-engine 纯函数和 P6 ImportPlan 纯函数已有基础实现；但 snapshot 仅输出当前值，不含 historyTail。确认扫描、全市场扫描、条件 UI、指数分组、导入 UI、盘中预览和调度均未完成。
+- P3 聚合、snapshot（含 historyTail）、scan-engine 纯函数和 P6 ImportPlan 纯函数已有实现；P0 条件模型 v2、v1→v2 迁移、P4 筛选 UI、P6 逐行加入 UI 已落地。确认扫描、全市场批量、官方股票池、指数分组、盘中预览和调度仍未完成。
 - P0～P9 的阶段状态以本台账表格为准；文档更新本身不代表功能完成。
