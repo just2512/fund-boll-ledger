@@ -4,6 +4,58 @@
  * 只声明类型；纯逻辑见 filter.ts / migration.ts。
  */
 
+/** v1.2 通用证券扫描契约。股票与 ETF 共用策略执行语义，行情字段按资产扩展。 */
+export type AssetType = 'stock' | 'etf';
+export type StrategyOutcome = 'MATCH' | 'NO_MATCH' | 'UNKNOWN' | 'N/A';
+export type StrategyCombine = 'AND' | 'OR';
+
+export interface StrategyDefinition {
+  id: string;
+  name: string;
+  algorithmVersion: string;
+  supportedAssets: readonly AssetType[];
+  requiredFields: readonly string[];
+  requiredIndicators: readonly string[];
+  requiredBars: number;
+  /** 股票与 ETF 参数必须显式分开；未声明的资产不允许继承另一资产参数。 */
+  parametersByAsset: Readonly<Partial<Record<AssetType, Readonly<Record<string, unknown>>>>>;
+}
+
+interface StrategyResultBase {
+  strategyId: string;
+  assetType: AssetType;
+}
+
+/** UNKNOWN 必须携带可追溯原因；不允许用无原因 UNKNOWN 或默认值伪装成可判断结果。 */
+export type StrategyResult =
+  | (StrategyResultBase & {
+      status: 'MATCH' | 'NO_MATCH' | 'N/A';
+      reason?: string;
+    })
+  | (StrategyResultBase & {
+      status: 'UNKNOWN';
+      reason: string;
+    });
+
+export interface SecurityScanRow {
+  assetType: AssetType;
+  exchange: string;
+  symbol: string;
+  name: string;
+  instrumentStatus: 'active' | 'suspended' | 'delisted' | 'stale' | 'unknown';
+  source: string;
+  adjustment: 'none' | 'qfq' | 'hfq';
+  quotedAt?: string;
+  lastBarDate?: string;
+  provisional?: boolean;
+  strategyResults: StrategyResult[];
+  etf?: {
+    assetClass?: EtfAssetClass;
+    marketScope?: EtfMarketScope;
+    benchmark?: EtfBenchmarkMetadata;
+  };
+}
+
 /** 比较运算符（五值，容差边界互补）。 */
 export type CompareOp = 'gt' | 'gte' | 'eq' | 'lte' | 'lt';
 
