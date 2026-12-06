@@ -12,7 +12,7 @@
 import { describe, it, expect } from 'vitest';
 import { mkdirSync, writeFileSync, readFileSync, existsSync } from 'node:fs';
 import { join } from 'node:path';
-import { mapLimit } from './batch';
+import { runAssetPools } from './dual-pool';
 import { buildEtfScanSnapshot, type ScanInputRow } from './scan-engine';
 import type { DailyBar } from './history';
 
@@ -131,26 +131,38 @@ describe.skipIf(!process.env.ETF_LIVE)('P2/P8 全市场批量 → 静态 confirm
     const universe = process.env.ETF_BATCH_SAMPLE ? SAMPLE.slice(0, LIMIT) : await fetchUniverseRows(LIMIT);
     expect(universe.length).toBeGreaterThan(0);
 
-    const results = await mapLimit(universe, CONCURRENCY, async (u) => {
-      const file = historyFile(u);
-      try {
-        let daily: DailyBar[];
-        if (existsSync(file)) {
-          daily = (JSON.parse(readFileSync(file, 'utf8')).bars ?? []) as DailyBar[];
-        } else {
-          daily = await fetchDaily(u.code, u.exchange, MIN_BARS);
-          writeFileSync(file, JSON.stringify({
-            code: u.code, exchange: u.exchange, historySource: '东方财富', adjustment: 'none',
-            fetchedAt: new Date().toISOString(), barCount: daily.length,
-            firstBarDate: daily[0]?.date, lastBarDate: daily[daily.length - 1]?.date, bars: daily,
-          }, null, 2) + '\n', 'utf8');
+    const batch = await runAssetPools<never, UniverseRow, { u: UniverseRow; daily: DailyBar[]; error?: string }>({
+      selectedAssets: ['etf'],
+      loadEtf: async () => universe,
+      concurrency: CONCURRENCY,
+      worker: async (_assetType, u) => {
+        const file = historyFile(u);
+        try {
+          let daily: DailyBar[];
+          if (existsSync(file)) {
+            daily = (JSON.parse(readFileSync(file, 'utf8')).bars ?? []) as DailyBar[];
+          } else {
+            daily = await fetchDaily(u.code, u.exchange, MIN_BARS);
+            writeFileSync(file, JSON.stringify({
+              code: u.code, exchange: u.exchange, historySource: '东方财富', adjustment: 'none',
+              fetchedAt: new Date().toISOString(), barCount: daily.length,
+              firstBarDate: daily[0]?.date, lastBarDate: daily[daily.length - 1]?.date, bars: daily,
+            }, null, 2) + '\n', 'utf8');
+          }
+          return { u, daily };
+        } catch (error) {
+          return { u, daily: [] as DailyBar[], error: String(error) };
         }
-        return { u, daily, error: undefined as string | undefined };
-      } catch (error) {
-        return { u, daily: [] as DailyBar[], error: String(error) };
-      }
+      },
+      onProgress: ({ stock, etf }) => {
+        console.log(`progress: stock=${stock.status} ${stock.completed}/${stock.total}; etf=${etf.status} ${etf.completed}/${etf.total}`);
+      },
     });
 
+    // The currently verified live provider is ETF-only. Stock remains unselected
+    // until its own universe and adjustment evidence are accepted.
+    expect(batch.stock.progress.status).toBe('not_selected');
+    const results = batch.etf.results;
     const rows: ScanInputRow[] = [];
     const tooShort: string[] = [];
     for (const r of results) {
