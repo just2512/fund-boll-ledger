@@ -164,7 +164,27 @@
 
 筛选配置可以放入 app-meta 独立键；扫描指标快照应使用独立存储适配器。不得将扫描指标写进 AppData 或修改现有账本 JSON 备份结构。
 
----
+### 2.5 当前 main 已有 ETF 扫描代码（v1.1 实施前必须复用与差异核对）
+
+截至 v1.1 文档分支起点 main SHA `607e603b080e0e52243b6bec76c5601769fde580`，仓库已存在以下纯函数 / 单标的适配代码：
+
+| 文件 | 当前能力 | 仍未覆盖 |
+|---|---|---|
+| `src/etf-screener/types.ts` | v1 FilterConfig / 快照类型 | v2 Operand、lag、abs、cross、AND/OR、historyTail |
+| `src/etf-screener/filter.ts` | 五比较符、相对容差、AND 三值求值 | v2 新规则与周期组合求值 |
+| `src/etf-screener/aggregate.ts` | 日线聚合周线 / 月线 | 交易日历核验、真实样本逐根验收 |
+| `src/etf-screener/snapshot.ts` | 调用现有 `macd.ts`，生成单周期 DIF / DEA / histogram / difMinusDea 快照 | 最近 10 根历史尾部、确认数据质量和真实源验收 |
+| `src/etf-screener/scan-engine.ts` | 从单只日线和基础资料构建三周期行与快照头字段 | 全市场扫描调度、持久化和发布 |
+| `src/etf-screener/history.ts` | 分页边界、合并、重叠差异检测、缓存键纯函数 | 持久化缓存、断点续跑、并发调度 |
+| `scripts/etf-screener/fetch-universe.mjs` | 东方财富 ETF 列表拉取 | 交易所官方数据、分类和状态核验 |
+| `scripts/etf-screener/fetch-history.mjs` | 单只 ETF 东方财富不复权历史拉取与分页 | 全市场批量和故障恢复 |
+| `src/etf-screener/import-plan.ts` | 用户选择行转成去重 / 冲突处理计划 | UI、AppData 写入及备份回归 |
+
+当前 `snapshot.test.ts` 和 `scan-engine.test.ts` 共覆盖 8 个单元测试；输入由本地测试 fixture 生成，不是实时行情验证。现有快照只输出最新指标值，没有 historyTail；不能将 v1.1 设计字段误写为已实现能力。
+
+实施时先在当前 main 重新读取这些文件和对应测试，增量扩展既有实现，不得平行重写第二套 MACD、聚合、历史分页或导入计划。原文件内的阶段注释可能仍沿用旧 P5 等编号，阶段归属以本 v1.1 手册和最新台账为准。
+
+--- 
 
 ## 3. 统一数据契约
 
