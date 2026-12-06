@@ -26,14 +26,6 @@ const SAMPLE: Array<[string, 'SH' | 'SZ', string]> = [
   ['513100', 'SH', '纳指ETF'],
 ];
 
-type Zone = 'positive' | 'negative' | 'within-epsilon';
-
-function classify(value: number, epsilon: number): Zone {
-  if (value > epsilon) return 'positive';
-  if (value < -epsilon) return 'negative';
-  return 'within-epsilon';
-}
-
 async function fetchDaily(code: string, exchange: 'SH' | 'SZ', minBars = 1000): Promise<DailyBar[]> {
   const secid = `${exchange === 'SH' ? '1' : '0'}.${code}`;
   const pages: DailyBar[][] = [];
