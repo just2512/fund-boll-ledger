@@ -1,16 +1,20 @@
-# A 股 ETF 多周期指标扫描执行手册
+# A 股证券多周期技术形态扫描执行手册
 
-> 版本：1.1  
-> 状态：v1.1 设计基线已批准；P0 / P1 / P2 / P3 / P6 存在部分实现，详细状态以执行台账为准  
+> 版本：1.2  
+> 状态：v1.2 产品与执行基线；实现状态以执行台账为准，文档更新不代表新增能力已实现  
 > 仓库：just2512/fund-boll-ledger  
 > 历史源码核验基线 SHA：14ea2a0059cb542839665d8c66cf9e4af7c39bb8  
 > v1.1 文档分支起点 main SHA：607e603b080e0e52243b6bec76c5601769fde580  
 > 本轮已复核：当前 main 的 src/macd.ts（blob 83a29288a442f16564beffc53a7740ab1f72f81e）仍使用 histogram = 2 × (DIF − DEA)；其他源码基线事实必须在 P0 启动前逐项对当前 main 复核  
+> v1.2 基线 main SHA：c48cbac4434230d3f444cc4d13d73d76f337d2c9  
 > 日期：2026-12-06
 
-本手册是新增 A 股场内 ETF 扫描器的唯一实施依据。任何 Agent、开发者或恢复会话都必须先读取本手册及配套执行台账，再核对当前 main、源码、分支和 CI。不得仅凭聊天摘要推断接口、计算规则、功能状态或验收结论。
+本手册是 A 股股票与沪深场内 ETF 多周期技术形态扫描器的唯一实施依据。任何 Agent、开发者或恢复会话都必须先读取本手册及配套执行台账，再核对当前 main、源码、分支和 CI。不得仅凭聊天摘要推断接口、计算规则、功能状态或验收结论。
 
 **本手册冻结的是产品范围、数据契约、阶段顺序和验收标准，不代表 P0～P9 已经实现。** 任何 PASS 都必须由实际代码、对应提交 SHA、测试和可追溯证据支持。
+
+> **v1.2 执行优先级声明**：本手册保留 v1.1 中仍适用的 MACD 公式、容差、条件求值、快照、账本隔离和历史验收规则；v1.2 新增章节对资产范围、运行方式、阶段顺序和数据源决策具有更高优先级。凡 v1.1 旧章节仍出现“仅 ETF”“自动调度 / 定时扫描 / 轮询”“后台发布”等与 v1.2 冲突的描述，一律以 v1.2 为准。Agent 必须按 v1.2 修订冲突文字，不得同时实现相互矛盾的运行方式。
+
 
 ---
 
@@ -18,7 +22,7 @@
 
 ### 0.1 本手册的授权范围
 
-本手册只约束新增 ETF 扫描工作流：沪深 ETF 股票池、日线历史获取与缓存、日线聚合周月、复用现有 MACD 计算、用户可配置条件、确认和预览快照、扫描结果展示、用户自主加入基金、自动扫描调度及其验收。
+本手册约束新增 A 股证券扫描工作流：沪深场内 ETF 与 A 股股票池、日线历史获取与缓存、周月聚合、复用现有 MACD、资产适配的策略条件、单页多选、手动刷新、结果展示，以及 ETF 用户主动加入基金。股票与 ETF 分阶段启用；具体顺序以本手册 v1.2 章节为准。
 
 既有基金账本、交易、持仓、费用、BOLL + MACD 单基金页面及其确认规则继续由原有文档和源码约束。本手册不授权重写或放宽既有功能。
 
@@ -28,7 +32,7 @@
 2. `docs/ETF_SCANNER_EXECUTION_LEDGER.md` 是阶段状态和证据的唯一权威记录；状态必须反映当前代码、SHA、测试和 CI，手册中的历史案例不自动构成当前 PASS。
 3. `docs/EXECUTION_CONTRACT.md` 负责仓库通用变更治理和 Agent 工作流程；ETF 扫描器的具体范围、阶段编号和技术规则以本手册为准。
 4. `docs/ROADMAP.md` 只是项目级索引，不是实施验收依据；如路线图文字与本手册 / 台账不一致，以本手册和台账为准。
-5. 本手册允许扫描器拥有独立数据管线、独立页面、独立 Node 扫描任务；这不是对既有单基金行情流程、账本或存储结构的授权变更。
+5. 本手册允许扫描器拥有独立数据管线和页面；正式运行宿主为现有 Tauri 应用。Node 脚本仅作开发期工具，未经批准不得新增常驻 Node 服务或 sidecar。
 6. 若出现未定义的复权口径、周期确认、交易所状态、来源兼容、不可逆账本迁移或数据冲突，停止受影响的修改并记录 BLOCKED / UNKNOWN，不得自行猜测。
 7. 不得以降低门槛、跳过失败、伪造行情、删除测试或更改验收标准制造通过结果。
 
@@ -52,7 +56,7 @@
 
 ## 1. 产品目标与职责边界
 
-新增独立的 A 股场内 ETF 多周期指标扫描器，从沪市和深市 ETF 股票池获取历史数据，计算月线、周线、日线 MACD 指标，并允许用户独立配置每个周期的比较条件。
+新增 A 股股票与沪深场内 ETF 多周期技术形态扫描器。用户通过同一多选入口选择资产类型并手动刷新；第一批优先完成 ETF 的月线、周线、日线 MACD 条件扫描，再按 v1.2 顺序扩展股票池、数据源适配和技术形态策略。
 
 后台负责股票池、行情、指标和快照；前端负责条件配置、条件求值、结果展示；只有用户主动选择后，才把 ETF 基本资料加入现有基金档案。
 
@@ -62,7 +66,7 @@
 | 条件筛选器 | 对完整快照按用户条件求值 | 不逐只请求行情，不重新计算 MACD |
 | 我的基金账本 | 保存用户主动加入的基金和原有交易 | 不自动接收扫描结果，不保存指标快照 |
 
-后台发布未按用户筛选条件过滤的全市场指标快照。用户改变比较符、周期开关或历史门槛时，前端立即重新筛选，不重新抓行情。
+每次用户手动刷新时获取所选资产池未按用户筛选条件裁剪的市场指标数据。用户改变已有缓存可计算的比较符、周期开关或历史门槛时，前端立即重新筛选，不重新抓行情。
 
 ### 1.1 明确不做
 
@@ -763,15 +767,15 @@ FilterConfig 保存于 IndexedDB app-meta 独立键，不进入 AppData / 账本
 
 confirmed / preview 使用独立快照、文件 / 缓存 key、asOf、quoteTime。preview 不覆盖 confirmed，页面明确标注临时。预览不生成确认事件，不写入账本或账本备份。
 
-只有 preview 需要盘中轮询。只在沪深交易时段运行，依据交易日历和可信时间；间隔受来源限流约束。假期、收盘、页面离开或报价源异常时停止或降级。不得承诺公开行情源 SLA。
+盘中预览（如启用）仅由用户手动触发，不运行盘中轮询。预览必须依据可信源端日期 / 时间和交易日历；假期、收盘或报价源异常时明确拒绝或降级。不得承诺公开行情源 SLA。
 
 ---
 
-## 12. P8：确认扫描与调度
+## 12. P8：手动刷新完整性与数据一致性验收
 
-确认模式不需要盘中轮询。每个交易日收盘后执行一次日线确认扫描；周 / 月数据是否更新取决于可信源端日期、交易日历和真实 K 线是否确认。未确认时保留上次快照并标注未更新原因。
+P8 不执行收盘后自动扫描或后台调度。用户手动点击刷新后，系统按所选资产池完成行情读取、历史增量、指标计算和本地快照更新；未确认 K 线不得覆盖确认快照。失败时保留上次成功结果并标注 stale / UNKNOWN 原因。
 
-运行环境可为本地 Node / cron、GitHub Actions scheduled workflow 或已配置 Worker，由实际可用环境决定。Actions 必须固定 Node 和 lockfile、最小权限、记录失败和重试、校验 schema / checksum / completeness；不把快照提交到 main，不把临时 artifact 当永久存储。远程发布必须有明确目标、读取方式、权限、保留期和回滚方式。
+验收覆盖：取消与断点续跑、单证券失败隔离、双资产池独立进度、全局并发限流、重复刷新幂等、缓存有效性、来源 / 复权口径一致性、结果快照校验与回滚。GitHub Actions 只执行代码 CI 和用户明确触发的构建 / 测试，不运行市场扫描；禁止 schedule 事件、cron、Worker 常驻任务和消息推送。
 
 ---
 
@@ -827,17 +831,15 @@ strategyType 和 replicationMethod 作为产品属性明确展示。增强、杠
 
 验收：交易所+代码唯一；已有 Fund 不变；market 未确认进入 needConfirm；批次去重和重复点击幂等；用户可从 match / no_match / unjudgeable 的有效产品中主动加入；价格全空；不产生交易 / 快照 / 持仓；JSON 备份及现有账本 CRUD / 盈亏回归；无不必要 IndexedDB schema 变更。
 
-### P7：盘中预览
+### P7：可选手动盘中预览
 
-批量报价、临时日线、同源日线预览、快照隔离、交易时段轮询。
+仅在用户主动刷新时读取可信最新报价并生成临时日线；不轮询、不自动刷新。临时日线与确认历史 / 快照隔离。
 
-验收：confirmed 不被覆盖；三周期同价格；provisional 正确；无可信时间拒绝临时 K 线；交易时段外停止；限流和退避；不写账本；真实快照回放。
+验收：confirmed 不被覆盖；三周期同一价格输入；provisional 标记正确；无可信时间拒绝生成；不写账本；真实快照回放。
 
-### P8：确认扫描调度与发布
+### P8：手动刷新完整性验收
 
-收盘扫描、周月确认、定时、JSON 校验、发布与回滚。
-
-验收：以交易日历调度；任务幂等；同一 asOf 不重复污染；失败保留上次成功结果并标 stale；schema / 来源 / asOf / adjustment / 版本 / checksum 可核验；不提交数据文件到 main；发布地址可追溯；连续多次真实调度有记录；一次成功不等于长期稳定。
+验收手动刷新、全局限流、双池独立进度、取消、断点续跑、失败隔离、缓存命中、重复刷新幂等、来源 / 复权一致性、快照校验与失败回滚。不配置定时扫描、收盘调度、常驻服务或消息推送。
 
 ### P9：同指数 ETF 产品质量比较（独立后续阶段）
 
@@ -1001,3 +1003,228 @@ P9 只有在指数元数据、复权净值总收益、费率、规模、流动�
 未满足对应范围的门槛时按真实状态报告，不得以“基本完成”替代证据。
 
 **最终产品行为：后台维护不按用户条件裁剪的市场指标快照，用户自行定义技术条件；同指数分组展示产品关系，但不以 MACD 柱体大小代替产品质量；用户主动决定哪些 ETF 加入个人基金档案。**
+
+---
+
+## v1.2 当前有效基线（覆盖所有冲突的 v1.1 旧条款）
+
+本节是 v1.2 的执行性规范。旧章节中的 MACD 数学契约、数据质量原则、账本隔离和证据要求继续有效；旧章节中与本节冲突的产品范围、调度、证券类型和阶段说明均被本节替代。
+
+### A. 产品范围与唯一交互入口
+
+1. 扫描对象包括 **A 股股票** 与 **沪深场内 ETF**。股票池和 ETF 池分别维护，不得混用证券元数据或将指数代码当作股票代码。
+2. UI 只有一个扫描入口、一个证券类型多选器和一个“刷新扫描”动作。用户可以只选股票、只选 ETF，也可以同时选择两者。
+3. selectedAssets 为空时显示明确校验提示，不启动证券池加载、行情请求或策略执行。
+4. 用户只选一种资产时，系统不得加载另一种资产池；同时选择时，两池分别记录进度、成功数、失败数和结果。任一池失败不得中断另一池。
+5. 两池共用全局行情请求限流器、缓存适配器和取消令牌；不得各自建立互不协调的并发池。
+6. 结果在同一页面展示，按 assetType 标记或分组；内部证券行统一为 SecurityScanRow。ETF 专属字段（基金资产类别、跨境属性、指数基准元数据等）放入可选扩展，不得污染股票通用字段。
+7. 策略必须先按 assetType 过滤，再执行。N/A 策略不进入执行、不参与 AND/OR、不计入命中或未命中统计。
+8. 股票池必须显式提供 ST、北交所、退市整理期、新上市证券过滤选项，不能把这些规则隐藏在 Provider 或代码默认值中。
+9. 股票和 ETF 的策略启用项、参数、阈值和筛选配置分别持久化，互不覆盖；通用指标公式可以复用，但资产参数不得共用隐式默认值。
+10. 股票扫描结果只展示，不得调用 newFund() 或写入 AppData.funds。只有 ETF 可以由用户明确操作加入基金账本；加入行为不得自动发生，也不得覆盖既有档案。股票自选列表不在本阶段范围内。
+
+统一配置最低契约：
+
+~~~typescript
+export type AssetType = 'stock' | 'etf';
+
+export interface ScanConfig {
+  selectedAssets: AssetType[];
+  enabledStrategyIds?: Partial<Record<AssetType, string[]>>;
+}
+~~~
+
+扫描入口示意（Agent 应接入现有架构，不得照抄后另建第二套扫描器）：
+
+~~~typescript
+for (const assetType of config.selectedAssets) {
+  const universe = await loadUniverse(assetType, signal);
+  const strategies = getApplicableStrategies(assetType, config);
+  await scanAssetPool({ assetType, universe, strategies, signal });
+}
+~~~
+
+### B. 手动刷新与运行形态
+
+1. 生产产品行为只由用户手动点击“刷新扫描”触发。一次点击可以并行处理所选资产池，但不产生定时扫描、后台自动调度、消息队列、飞书推送或常驻轮询。
+2. P7 盘中预览如未来启用，也只能由用户主动刷新触发；不得恢复自动轮询。临时行情必须标记 provisional，不得覆盖确认 K 线或确认快照。
+3. P8 不再代表收盘后调度或自动发布；P8 改为手动刷新完整性、性能、取消 / 断点续跑和数据一致性验收。
+4. GitHub Actions 仅用于代码 CI、测试和用户明确触发的构建 / 验收，不运行市场扫描，不配置 schedule 事件，不将 Actions 当作行情服务。
+5. 正式交互宿主是现有 Tauri 应用（Windows / Android）；React 页面负责配置、进度和展示。浏览器 PWA 仅为可选预览，不能假设行情接口在浏览器中没有 CORS 限制。
+6. 行情网络访问必须经过可替换的本地数据访问边界 MarketDataProvider，由当前 Tauri 宿主支持的 HTTP / native command 能力承载。开工前必须核对现有 Tauri 网络权限、Android / Windows 能力和调用约束；不得未经批准引入常驻 Node 服务或额外 Python 运行时。
+7. Node 脚本可用于开发期数据核验、批量任务和测试，不因此成为产品运行时依赖。若当前 Tauri 宿主无法在目标平台稳定请求行情，先提交运行时能力审计并标记 BLOCKED；不得偷偷改为浏览器直连、常驻 Node sidecar 或云端服务。
+8. 扫描缓存、用户筛选配置和结果快照全部本地保存。缓存使用独立存储适配器 / 独立 object store，不得进入账本 JSON 备份、AppData.funds、Trade 或价格快照实体。IndexedDB 是优先候选，但任何数据库版本升级必须先审计迁移与账本数据保留。
+9. 用户改变已有缓存可计算的条件时，只在本地重算，不请求行情。新条件需要超出缓存历史长度时，显示 UNKNOWN / INSUFFICIENT_HISTORY，等待用户下一次手动刷新补取。
+10. 扫描可取消、可恢复。首次补齐必须展示每个资产池的独立进度；单只证券失败隔离；继续 / 重试不得重新下载已校验且仍有效的历史。
+
+### C. 数据模型、缓存键与数据来源
+
+通用证券行目标语义如下，必须增量演进现有代码，不得建立平行第二套扫描模型：
+
+~~~typescript
+export interface SecurityScanRow {
+  assetType: AssetType;
+  exchange: string;
+  symbol: string;
+  name: string;
+  instrumentStatus: 'active' | 'suspended' | 'delisted' | 'stale' | 'unknown';
+  source: string;
+  adjustment: 'none' | 'qfq' | 'hfq';
+  quotedAt?: string;
+  lastBarDate?: string;
+  provisional?: boolean;
+  strategyResults: StrategyResult[];
+  etf?: {
+    assetClass?: string;
+    marketScope?: 'domestic' | 'cross_border';
+    benchmark?: EtfBenchmarkMetadata;
+  };
+}
+~~~
+
+缓存键至少包含资产类型、交易所、代码、来源、复权口径、周期和 schema 版本：
+
+~~~typescript
+export interface MarketDataCacheKey {
+  assetType: 'stock' | 'etf' | 'index';
+  exchange: string;
+  symbol: string;
+  provider: string;
+  adjustment: 'none' | 'qfq' | 'hfq';
+  timeframe: '1d' | '1w' | '1mo';
+  schemaVersion: number;
+}
+~~~
+
+1. 周线、月线优先由同一证券、同一 Provider、同一复权口径的日线序列聚合；不得将不同来源的日线逐根拼接。
+2. 每条历史序列记录 Provider、复权口径、证券身份、最后交易日、获取时间、数据版本和完整性状态。
+3. 同一证券切换 Provider 或 adjustment 时，必须隔离缓存；只有整段历史通过日期、OHLC、成交量单位和复权口径校验后才能重算，不能静默混接。
+4. 共享一个全局有界并发 / 限流器，覆盖股票和 ETF 的所有行情请求；处理 429、5xx、超时、无效代码、数据缺口和取消。
+5. 首次全市场补齐支持进度、取消、断点续跑和单证券失败隔离。进度分别统计证券池枚举、历史下载、指标计算和结果落盘。
+6. 股票池过滤配置至少包括 includeST、includeBeijingExchange、includeDelistingPeriod、includeNewListings，并明确显示当前设置。默认值必须写入版本化配置和 UI，不得在代码中隐式决定；首版默认建议全部关闭，用户可主动启用。
+7. 股票与 ETF 的证券身份必须包括 assetType + exchange + symbol；指数身份不能复用股票身份。证券列表覆盖范围由真实来源验证，不得硬编码预期总数作为 PASS 门槛。
+
+### D. 复权口径：ETF 与股票分别决策
+
+1. ETF 当前 MACD / BOLL 扫描序列继续沿用仓库已核实的东方财富 fqt=0 不复权口径；本次扩展股票不得顺带改变 ETF 口径。
+2. 股票不复权价格在送转、配股等公司行为附近可能出现非市场价格跳变，直接影响 EMA、MACD、BOLL、RSI 和 N 日高低点。因此股票启用前必须完成独立复权评估。
+3. 股票评估至少比较 none、前复权 qfq、后复权 hfq 三种口径，并选取真实除权、送转、配股和长期历史样本进行逐根对照。前复权是候选方案，不是已批准默认值。
+4. 前复权历史会随最新公司行为变化。若采用 qfq，缓存必须记录复权因子 / 数据版本 / 最近校验时间；发生公司行为或 Provider 修订时，失效受影响序列并按规则整段重取、重算。
+5. 在复权研究通过并冻结股票 adjustment contract 前，股票池可以进行证券列表和基础资料验证，但不得把未确认复权口径的股票 MACD / BOLL 结果标为正常 MATCH。
+6. 复权变更必须提升缓存 schema 或 adjustment version；不得覆盖 ETF 不复权缓存，不得把不同口径历史混成一条序列。
+
+### E. MarketDataProvider 与 BaoStock 准入
+
+1. 先完成现有东方财富数据调用链审计，再抽象 MarketDataProvider；Provider 抽象不得改变已验证的 ETF 行情参数、复权语义或 MACD 结果。
+2. 东方财富继续作为当前首选源。BaoStock 仅列为候选备选源，在实测通过前状态为 NOT_ENABLED / UNKNOWN，不得写成已经支持股票、北交所或 ETF。
+3. BaoStock 准入测试必须逐类覆盖：沪市股票、深市股票、北交所股票、沪深场内 ETF（按 ETF 分类抽样）、指数；记录证券覆盖率、缺失代码、日期范围、字段、停牌 / 上市 / 退市边界、成交量与成交额单位、复权字段和历史连续性。
+4. 同证券同日期与东方财富对照，至少核验交易日期、OHLC、成交量、成交额、复权口径和除权事件。无法证明口径一致的 Provider 不得回退到同一历史序列。
+5. BaoStock 是 Python 库。若启用必须单独评估 Python 运行时 / 侧车进程的部署、跨平台打包、进程生命周期、通信协议、错误隔离和版本固定；没有用户明确接受运行时依赖前，不引入 Python sidecar。
+6. 若 Python sidecar 不适合当前 Tauri Windows / Android 运行形态，BaoStock 可仅用于开发期离线核验，生产扫描继续使用已验证 Provider。不得为了“有备选源”而制造未验证回退。
+7. Provider 切换按整只证券 / 完整序列执行，不允许逐根 K 线混接。失败时保留明确 UNKNOWN / SOURCE_UNAVAILABLE，不能伪造数据或用零值填充。
+
+### F. 策略适用性与结果状态
+
+策略定义必须声明资产适用范围、算法版本、所需字段、指标、历史长度和参数：
+
+~~~typescript
+export interface StrategyDefinition {
+  id: string;
+  name: string;
+  algorithmVersion: string;
+  supportedAssets: AssetType[];
+  requiredFields: string[];
+  requiredIndicators: string[];
+  requiredBars: number;
+  parametersByAsset: Partial<Record<AssetType, Record<string, unknown>>>;
+}
+~~~
+
+1. 先以 supportedAssets 过滤，再校验字段 / 历史，再执行策略。未支持的策略不执行。
+2. 策略结果状态统一为 MATCH | NO_MATCH | UNKNOWN | N/A。N/A 在执行前确定，不进入 AND / OR 组合，不计入命中统计；NO_MATCH 表示数据充分但条件不满足；UNKNOWN 必须附具体原因。
+3. UNKNOWN 原因至少包括 INSUFFICIENT_HISTORY、MISSING_FIELD、STALE_DATA、SOURCE_MISMATCH、LOW_UNIVERSE_COVERAGE、SOURCE_UNAVAILABLE。
+4. 股票与 ETF 的参数分别保存；成交额门槛、放量倍数、最小上市天数等不得共享隐式固定阈值。
+5. 第一批候选形态：MA 金叉 / 死叉 / 排列、成交量放大 / 缩量、N 日新高 / 新低突破、BOLL 收口 / 开口 / 突破、RSI 超买 / 超卖。每项必须先写数学定义、参数单位、边界处理和逐根测试，再接入生产策略注册表。
+6. MACD 多周期与柱体条件是原有优先目标，先完成 ETF 的 P0～P4 既定目标；策略形态引擎不得提前扩张并推迟原目标。
+7. RPS 是横截面排名，不是单证券指标。股票与 ETF 分池计算；必须冻结基准池（过滤后证券集合）、有效样本数、覆盖率分母 / 分子、最低覆盖率和计算日期。覆盖率不足输出 UNKNOWN / LOW_UNIVERSE_COVERAGE。最低覆盖率阈值未通过真实数据敏感性验证前，RPS 不得启用为正式筛选条件。
+8. 高紧旗形等参数敏感策略放在基础形态验收之后；策略适用性需分别验证股票与 ETF，不得仅因技术形态名称相同就复用同一参数。
+9. Sequoia-X 只作为待核验的策略思路来源。不得引用聊天摘要中的策略清单、源代码行为或数据语义作为事实；Agent 必须实际读取目标仓库的对应实现后，记录数学规则、参数和适用资产。只重写经过核验的数学定义，不移植其行情同步、数据库、通知或自动任务层。个人本地使用项目不把商业分发许可审查列为当前实施阻塞项。
+10. 股票专属策略（例如依赖股票涨跌停制度或公司公告的形态）不得进入 ETF 策略执行；ETF 不适用策略不输出空白结果，不参与组合条件。
+
+### G. RPS 与股票池覆盖率
+
+1. RPS 排名基准池必须显式定义：先按资产类型和用户股票池过滤配置生成基准池，再在该完整基准池上计算横截面排名；不能只对当前页面已加载 / 用户临时勾选的少量结果排名。
+2. 记录 universeId、基准池版本、计划证券数、有效证券数、覆盖率、计算日期和算法版本。
+3. 证券缺失数据不进入有效排名分子，但必须保留在覆盖率分母；不得用零收益补齐。
+4. 最低覆盖率参数必须配置化，并通过真实全池 / 缺失模拟测试确定。阈值未冻结前 RPS 状态为 UNKNOWN，不得显示为正式百分位。
+5. 股票和 ETF 分别排名；跨资产的 RPS 数值不得直接混合比较。
+
+### H. 执行顺序：先完成 ETF 既定目标，再扩展股票与形态
+
+1. 第一批先完成原 ETF P0～P4：数据契约、ETF 池、历史缓存、周月聚合 / MACD / historyTail、条件筛选 UI。assetType 字段可以预留，但不得在股票复权口径未冻结时提前启用股票指标。
+2. ETF P0～P4 验收后，再完成股票池扩展：证券列表、ST / 北交所 / 退市整理期 / 新股过滤配置、股票复权研究与历史深度验证。
+3. 股票数据契约稳定后，再抽象并验收 MarketDataProvider；BaoStock 只有通过 E 节准入测试才可启用。
+4. 最后实施策略形态引擎：先 MA、成交量、N 日突破、BOLL、RSI；RPS 和高紧旗形后置。
+5. 各步骤可并行准备不互相冲突的资料审计和测试夹具，但同一文件只能有一个活跃修改者；不得让后续策略 UI 反向改变 P0 数据模型。
+6. P5 同指数分组、P6 ETF 用户加入基金、P7 手动盘中预览、P8 手动刷新验收、P9 同指数质量比较继续保持各自边界，不得因股票扩展而混入股票账本或指数产品比较。
+
+### I. 原 P0～P9 阶段编号的 v1.2 解释
+
+| 阶段 | v1.2 执行定义 | 关键边界 |
+|---|---|---|
+| P0 | ETF MACD 条件模型与数据契约；预留 assetType，股票复权作为后续启用前置决策 | v1.1 已完成内容保留历史证据；股票扩展不倒灌改变 ETF 口径 |
+| P1 | 沪深 ETF 池与元数据；ETF P0～P4 后增加股票池扩展子任务 | 股票池单独核验，不把 BaoStock 覆盖当事实 |
+| P2 | ETF 日线历史、缓存、限流、断点续跑；后续增加股票历史与 Provider 准入 | 一个全局限流器；缓存键含 assetType/exchange/symbol/provider/adjustment |
+| P3 | 同源日线聚合周月、MACD 快照与近期历史 | 复用现有 MACD；股票需先冻结复权 |
+| P4 | ETF 条件配置与筛选 UI；完成 ETF 目标后扩展策略注册表和股票 / ETF 分别配置 | 不适用策略不执行；策略算法版本化 |
+| P5 | ETF 同指数分组 + 单页双资产多选 / 统一结果视图 | 同指数分组仅 ETF；股票不参与 |
+| P6 | 用户主动将 ETF 加入基金账本 | 股票永不调用 newFund() |
+| P7 | 可选手动盘中预览 | 用户主动刷新，不轮询、不覆盖确认数据 |
+| P8 | 手动刷新完整性、性能、取消 / 恢复和数据一致性验收 | 不做定时扫描、后台调度或飞书推送 |
+| P9 | 独立 ETF 同指数产品质量比较 | 只适用于 ETF，不以 MACD 数值排名 |
+
+### J. v1.2 验收清单（每项必须有代码 / 测试证据）
+
+- [ ] 空 selectedAssets 阻止扫描，并显示可理解提示。
+- [ ] 只选股票不加载 ETF 池、不请求 ETF 行情、不执行 ETF 策略；只选 ETF 反向同理。
+- [ ] 同时选择时共用一个刷新入口和全局限流器；两个池的进度、失败和结果独立。
+- [ ] 单池失败不取消另一池；取消后可从已校验缓存断点续跑。
+- [ ] 缓存键含 assetType + exchange + symbol + provider + adjustment + timeframe + schemaVersion，股票 / ETF / 指数不会串数据。
+- [ ] 股票过滤配置显式展示 ST、北交所、退市整理期、新上市证券选项。
+- [ ] 股票复权三口径评估完成前，不把股票指标结果标为正常 MATCH。
+- [ ] BaoStock 覆盖、字段、单位、复权和 Python sidecar 决策均有实测记录；未通过则保持未启用。
+- [ ] 策略先按资产类型过滤；N/A 不执行、不参与 AND / OR、不计统计。
+- [ ] 股票和 ETF 策略参数独立保存。
+- [ ] UNKNOWN 有明确原因；NO_MATCH 只用于数据充分但条件不满足。
+- [ ] RPS 使用完整、版本化的同资产基准池；覆盖率不足返回 UNKNOWN。
+- [ ] 股票结果不调用 newFund()；ETF 加入基金必须由用户明确点击且不覆盖既有档案。
+- [ ] 同指数分组和产品质量比较只作用于 ETF。
+- [ ] 一次手动刷新触发所选资产池；无定时任务、无后台轮询、无飞书推送、无市场扫描 Actions schedule。
+- [ ] 本地缓存与扫描结果不进入基金账本 JSON 备份。
+- [ ] 所有测试绑定准确 head SHA；CI、真实行情和全市场覆盖分别报告，不互相替代。
+
+### K. Agent 交付模板（每个任务 / PR 必须填写）
+
+~~~markdown
+## Task Card
+- Workstream / Phase:
+- Goal:
+- Base SHA:
+- Branch:
+- Owned files (one active modifier per file):
+- Explicitly out of scope:
+- Dependencies / blockers:
+- Acceptance commands:
+- Expected evidence:
+
+## Delivery
+- Head SHA:
+- Changed files and responsibility:
+- Tests executed (exact command and result):
+- Typecheck / build / E2E:
+- Live-data scope (symbols, dates, source, adjustment):
+- CI run / job URLs for this exact SHA:
+- PASS / REJECT / MISSING / UNKNOWN:
+- Remaining gaps:
+- Ledger update:
+~~~
