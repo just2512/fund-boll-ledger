@@ -50,8 +50,8 @@ export interface FilterConfig {
   tolerance: TolerancePolicy;
 }
 
-export type EtfAssetClass = 'stock' | 'bond' | 'commodity' | 'money' | 'other';
-export type EtfMarketScope = 'domestic' | 'cross_border';
+export type EtfAssetClass = 'stock' | 'bond' | 'commodity' | 'money' | 'other' | 'unknown';
+export type EtfMarketScope = 'domestic' | 'cross_border' | 'unknown';
 export type EtfExchange = 'SH' | 'SZ';
 export type EtfInstrumentStatus = 'active' | 'suspended' | 'delisted' | 'stale' | 'unknown';
 
