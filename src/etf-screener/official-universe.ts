@@ -1,3 +1,5 @@
+import { resolveOfficialEtfClassification } from './official-classification';
+
 export type OfficialEtfExchange = 'SSE' | 'SZSE';
 export type OfficialEtfStyle = 'active' | 'passive' | 'unknown';
 
@@ -64,8 +66,10 @@ export interface OfficialEtfListing {
     fxHedged: null;
   };
   currencyCategory: 'money_market' | 'unknown';
+  assetClass: 'stock' | 'bond' | 'commodity' | 'money' | 'other' | 'unknown';
+  marketScope: 'domestic' | 'cross_border' | 'unknown';
+  classificationSource: { exchange: OfficialEtfExchange; field: 'subClass' | 'tzlb'; value: string; referenceUrl: string };
   listingStatus: 'unknown';
-  marketScope: 'unknown';
   strategyType: null;
   replicationMethod: null;
   currentScaleText: string | null;
@@ -220,9 +224,9 @@ export function normalizeSseEtfRow(
       currency: null,
       fxHedged: null,
     },
+    ...resolveOfficialEtfClassification('SSE', categoryCode, null),
     currencyCategory: categoryCode === '05' ? 'money_market' : 'unknown',
     listingStatus: 'unknown',
-    marketScope: 'unknown',
     strategyType: null,
     replicationMethod: null,
     currentScaleText: null,
@@ -249,6 +253,7 @@ export function normalizeSzseEtfRow(
   const shortName = underlinedText(requiredString(input, 'jjjcurl'), 'SZSE name');
   const scaleHtml = asString(input, 'dqgm');
   const navHtml = asString(input, 'zxjjjz');
+  const categoryLabel = asString(input, 'tzlb') || null;
   return {
     assetType: 'etf',
     exchange: 'SZSE',
@@ -260,7 +265,7 @@ export function normalizeSzseEtfRow(
     fundManager: null,
     trusteeName: null,
     categoryCode: null,
-    categoryLabel: asString(input, 'tzlb') || null,
+    categoryLabel,
     etfStyle: 'unknown',
     benchmark: {
       indexCode: null,
@@ -271,9 +276,9 @@ export function normalizeSzseEtfRow(
       currency: null,
       fxHedged: null,
     },
-    currencyCategory: 'unknown',
+    ...resolveOfficialEtfClassification('SZSE', null, categoryLabel),
+    currencyCategory: categoryLabel === '货币市场基金' ? 'money_market' : 'unknown',
     listingStatus: 'unknown',
-    marketScope: 'unknown',
     strategyType: null,
     replicationMethod: null,
     currentScaleText: scaleHtml ? htmlText(scaleHtml) : null,

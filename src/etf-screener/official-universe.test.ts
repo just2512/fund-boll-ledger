@@ -71,7 +71,8 @@ describe('official ETF source normalization', () => {
       listingDate: '2009-12-15', categoryCode: '01', etfStyle: 'passive',
       managerCompany: '交银施罗德基金管理有限公司',
       benchmark: { indexCode: '000021', indexName: '上证180公司治理指数', provider: null, methodologyVersion: null },
-      currencyCategory: 'unknown', listingStatus: 'unknown', marketScope: 'unknown',
+      currencyCategory: 'unknown', listingStatus: 'unknown', assetClass: 'stock', marketScope: 'domestic',
+      classificationSource: { exchange: 'SSE', field: 'subClass', value: '01', referenceUrl: expect.any(String) },
     });
     expect(row.sourceEvidence.requestedAt).toBe('2026-12-06');
   });
@@ -83,8 +84,9 @@ describe('official ETF source normalization', () => {
       listingDate: '2026-08-26', categoryLabel: '股票基金',
       managerCompany: '鹏华基金管理有限公司', currentScaleText: '2,192.58',
       navDetailParameter: '/ShowReport/data?CATALOGID=fund_jjjz&txtDm=158000',
-      currencyCategory: 'unknown', listingStatus: 'unknown',
+      currencyCategory: 'unknown', listingStatus: 'unknown', assetClass: 'stock', marketScope: 'unknown',
     });
+    expect(row.classificationSource.value).toBe(row.categoryLabel);
   });
 
   it('rejects malformed or non-ETF source rows instead of silently normalizing them', () => {
