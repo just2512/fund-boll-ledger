@@ -40,6 +40,7 @@ describe('Eastmoney ETF universe pagination integrity', () => {
 
     expect(snapshot).toMatchObject({
       source: 'eastmoney-clist',
+      parserVersion: 'clist-v2',
       total: 3,
       count: 3,
     });
@@ -58,6 +59,12 @@ describe('Eastmoney ETF universe pagination integrity', () => {
     ]);
 
     await expect(fetchUniverse({ pz: 1 })).rejects.toThrow('分页期间总数变化');
+  });
+
+  it('rejects an empty first page for a non-empty universe', async () => {
+    stubPages([{ total: 1, diff: [] }]);
+
+    await expect(fetchUniverse()).rejects.toThrow('第 1 页为空');
   });
 
   it('rejects an empty page before the reported total is reached', async () => {
