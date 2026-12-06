@@ -7,9 +7,9 @@
  * MACD 对照，并把 confirmed 快照写到 dist-etf-screener/（不提交）。外部源临时故障
  * 不得改记 PASS；如实失败并留证据。
  */
+declare const process: { env: Record<string, string | undefined> };
+
 import { describe, it, expect } from 'vitest';
-import { writeFileSync, mkdirSync } from 'node:fs';
-import { join } from 'node:path';
 import { buildEtfScanSnapshot, type ScanInputRow } from './scan-engine';
 import type { DailyBar } from './history';
 
@@ -82,9 +82,6 @@ describe.skipIf(!process.env.ETF_LIVE)('真实行情：日线→周/月聚合→
       expect(row.periods.daily.historyTail.length).toBeGreaterThanOrEqual(6);
       expect(row.periods.daily.dif).toBeTypeOf('number');
     }
-    const outDir = join(process.cwd(), 'dist-etf-screener');
-    mkdirSync(outDir, { recursive: true });
-    writeFileSync(join(outDir, 'confirmed-scan.live.json'), JSON.stringify(snapshot, null, 2) + '\n', 'utf8');
     console.log(`live confirmed snapshot: ${snapshot.rows.length} ETFs, weekly barCounts=${snapshot.rows.map((r) => r.periods.weekly.barCount).join(',')}`);
   }, 120_000);
 });
