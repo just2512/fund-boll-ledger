@@ -112,7 +112,7 @@ export function aggregateStrategyResults(
   }
 
   const missingUnknownReason = applicable.find(
-    (result) => result.status === 'UNKNOWN' && !result.reason.trim(),
+    (result) => result.status === 'UNKNOWN' && !result.reason?.trim(),
   );
   if (missingUnknownReason) {
     return {
