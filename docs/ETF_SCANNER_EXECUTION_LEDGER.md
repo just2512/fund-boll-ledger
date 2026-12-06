@@ -69,9 +69,9 @@ NOT_STARTED / IN_PROGRESS / PASS / FAIL / BLOCKED / MISSING / UNKNOWN。
 - 状态：IN_PROGRESS
 - 已有实现：`aggregate.ts`（周线周一键 / 月线 YYYY-MM 键聚合）、`snapshot.ts`（复用现有 `macd.ts` 输出 DIF / DEA / histogram / difMinusDea）、`scan-engine.ts`（从单只 ETF 日线构建三周期 EtfScanRow / EtfScanSnapshot）
 - 实现 SHA：`aggregate.ts` / `import-plan.ts` 既有记录为 c8b1788；当前 main 上 `snapshot.ts` blob `cc9a27c7cb96cab8d835bce8cb730e0760d3b179`，`scan-engine.ts` blob `2d5e168b8cc44b7bfe153900fc29cf89cfa13bdd`
-- 验证：`aggregate.test.ts` 14 passed；`snapshot.test.ts` 5 tests；`scan-engine.test.ts` 3 tests（合计 8 个 fixture 单元测试，非实时行情专项）
-- 当前快照范围：每周期最新 DIF / DEA / histogram / difMinusDea + 最近 10 根 historyTail（fe2bc71 已补，满足 v1.1 lag / 连续 N 条件需求）
-- blocker / 未覆盖：逐根真实 ETF 对照、节假日 / 短周 / 月末边界、与直接周月行情对照均待真实日线数据；交易日历确认流程尚未接入
+- 验证：`aggregate.test.ts` 14 passed；`snapshot.test.ts` 5 tests；`scan-engine.test.ts` 3 tests；`real-data.live.test.ts` 1 passed（ETF_LIVE=1 实测 5 只真实 ETF：日线 1000 根 → 周线 211 根 / 月线 51 根，historyTail=10，MACD 计算成功，产出 `dist-etf-screener/confirmed-scan.live.json`）
+- 当前快照范围：每周期最新 DIF / DEA / histogram / difMinusDea + 最近 10 根 historyTail（fe2bc71，满足 v1.1 lag / 连续 N 条件需求）
+- blocker / 未覆盖：聚合结果与直连 klt=102/103 周月行情的逐根对照、节假日 / 短周 / 月末边界、交易日历确认流程尚未接入
 
 ### P4
 - 状态：IN_PROGRESS
