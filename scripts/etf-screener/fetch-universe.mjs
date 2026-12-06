@@ -15,11 +15,14 @@ const HEADERS = {
   Referer: 'https://quote.eastmoney.com/',
 };
 const UT = 'bd1d9ddb04089700cf9c27f6f7426281';
-const PARSER_VERSION = 'clist-v1';
+const PARSER_VERSION = 'clist-v2';
 
 function exchangeOf(market) {
   // Eastmoney secid market：1 = 沪，0 = 深（与 src/market-data.ts eastmoneyMarket 一致）
-  return String(market) === '1' ? 'SH' : 'SZ';
+  const value = String(market);
+  if (value === '1') return 'SH';
+  if (value === '0') return 'SZ';
+  throw new Error(`clist 返回未知市场代码：${value}`);
 }
 
 async function fetchOnePage(pn, pz) {
@@ -49,27 +52,61 @@ async function fetchOnePage(pn, pz) {
 const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
 
 export async function fetchUniverse({ pz = 100 } = {}) {
+  if (!Number.isInteger(pz) || pz < 1 || pz > 100) {
+    throw new Error('pz 必须为 1～100 的整数');
+  }
+
   const first = await fetchOnePage(1, pz);
   const total = first.total;
+  if (!Number.isSafeInteger(total) || total <= 0) {
+    throw new Error(`clist 返回无效 ETF 总数：${String(total)}`);
+  }
+  if (first.rows.length === 0) {
+    throw new Error('clist 第 1 页为空');
+  }
+  if (first.rows.length > pz) {
+    throw new Error(`clist 第 1 页超过请求页容量：${first.rows.length} > ${pz}`);
+  }
+
   const rows = [...first.rows];
   let pn = 2;
-  // 实测：clist 单页 pz 有上限（约 100），故按 total 累积循环，直到取齐或空页/超页数为止。
-  while (rows.length < total && rows.length > 0 && pn <= 200) {
+  // 分页过程中 total 必须稳定；空页、超页数或总数变化都不能静默发布不完整池。
+  while (rows.length < total && pn <= 200) {
     await sleep(150); // 温和限流，避免「远端关闭连接」
     const page = await fetchOnePage(pn, pz);
-    if (page.rows.length === 0) break;
+    if (page.total !== total) {
+      throw new Error(`clist 分页期间总数变化：page 1=${total}, page ${pn}=${page.total}`);
+    }
+    if (page.rows.length === 0) {
+      throw new Error(`clist 提前返回空页：page ${pn}, received=${rows.length}, expected=${total}`);
+    }
+    if (page.rows.length > pz) {
+      throw new Error(`clist 第 ${pn} 页超过请求页容量：${page.rows.length} > ${pz}`);
+    }
     rows.push(...page.rows);
     pn += 1;
   }
+
+  if (rows.length !== total) {
+    throw new Error(`clist ETF 列表不完整：received=${rows.length}, expected=${total}`);
+  }
+
   const seen = new Set();
   const universe = [];
   for (const r of rows) {
     const code = String(r.f12 ?? '').trim();
-    if (!/^\d{6}$/.test(code) || seen.has(code)) continue;
+    const name = String(r.f14 ?? '').trim();
+    if (!/^\d{6}$/.test(code)) {
+      throw new Error(`clist 返回非法 ETF 代码：${code || '(empty)'}`);
+    }
+    if (seen.has(code)) {
+      throw new Error(`clist 分页出现重复 ETF 代码：${code}`);
+    }
+    if (!name) throw new Error(`clist ETF ${code} 缺少名称`);
     seen.add(code);
     universe.push({
       code,
-      name: String(r.f14 ?? '').trim(),
+      name,
       exchange: exchangeOf(r.f13),
       // 资产类别 / 市场范围 / 上市日期 / 交易状态：官方来源未提供，先标 unknown（手册 §4.2）
       assetClass: 'unknown',
@@ -80,6 +117,11 @@ export async function fetchUniverse({ pz = 100 } = {}) {
       sourceUpdatedAt: new Date().toISOString(),
     });
   }
+
+  if (universe.length !== total) {
+    throw new Error(`clist ETF 唯一代码数与总数不一致：parsed=${universe.length}, expected=${total}`);
+  }
+
   const snapshot = {
     schemaVersion: 1,
     source: 'eastmoney-clist',
@@ -91,7 +133,6 @@ export async function fetchUniverse({ pz = 100 } = {}) {
   };
   return snapshot;
 }
-
 const isMain = process.argv[1] && process.argv[1].replaceAll('\\', '/').endsWith('scripts/etf-screener/fetch-universe.mjs');
 if (isMain) {
   const outDir = process.argv[2] ?? join(process.cwd(), 'dist-etf-screener');
