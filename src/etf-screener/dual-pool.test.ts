@@ -31,10 +31,10 @@ describe('P2 dual asset pools share one bounded queue and isolate progress', () 
       loadStock: async () => ['600000', '000001'],
       loadEtf: async () => ['510300', '159915'],
       concurrency: 2,
-      worker: async (_asset, item) => {
+      worker: async (assetType, item) => {
         active += 1;
         peak = Math.max(peak, active);
-        await sleep(8);
+        await sleep(assetType === 'stock' ? 20 : 5);
         active -= 1;
         return item;
       },
