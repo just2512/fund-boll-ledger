@@ -316,3 +316,31 @@ NOT_STARTED / IN_PROGRESS / PASS / FAIL / BLOCKED / MISSING / UNKNOWN。
 - SSE 请求形态补充核正：本轮本地重拉使用了未带正确 JSONP callback 的请求参数，服务端返回 HTTP 200 JSON envelope（`jsonCallBack=null`）；失败发生在本地采集脚本把响应强制按 JSONP 解包，不代表 SSE 官方接口不可用，也不推翻此前浏览器捕获的 JSONP 页面请求证据。
 - Eastmoney clist 本轮重拉遇到代理连接中断（ProxyError），未取得新快照。316 条官方独有项继续使用此前同日成功抓取形成的历史差异统计；不声称本轮重抓成功，不推断退市、不删除记录。
 - 文档 PR #39 已合并到本执行文档分支，merge SHA：`35ea6e05ea5a33b891e69b6049e40446ccc57484`。本次只补充状态与请求形态核正，不改变阶段状态：P1 / P2 仍 IN_PROGRESS，UNKNOWN 保持 UNKNOWN。
+
+
+## 2026-12-06 后续复核（PR #38 合并与 PR #37 重基线）
+
+### 最新主线与合并后验收
+
+- 当前 main merge commit：`85ff98fef5e94f45e51b3b0c7e2ad2074a69dc22`（PR #38）。
+- PR #38「官方名单快照变化审计」已合并；合并前 head `b38501ee93ff149987875bcfe1bb4fff1daf295f` 的 Frontend run `47660317963`、Native run `47660317947` 均 success；Native Windows Installer、Android ARM64 Smoke success，signed release 按 workflow 设计 skipped。
+- PR #38 合并后准确 main SHA 的 Frontend run `47662249744` 已 success（Unit tests / production build、Browser E2E）；Native run `47662249710` 仍 in_progress。故合并后 main 整体验收尚非 PASS。
+
+### PR #37 分类归一化重基线
+
+- PR #37 分支已重基线到当前 main：base SHA `85ff98fef5e94f45e51b3b0c7e2ad2074a69dc22`，最新 head SHA `c9498d11b116df3a81b07d24855a59559f2ecec8`；compare 结果 ahead 1 / behind 0，PR mergeable=true。
+- 旧 head `578ed592a2e6af196dae4720b3f76b124cffd20b` 的 Frontend run `47660818659` 与 Native run `47660817664` 均 success，但不作为新 head 的 CI 证据。
+- 新 head 的 Frontend run `47662567137`、Native run `47662567160` 均已触发，当前 in_progress。必须等待这两个 run 的必要 job 对准确 head SHA 全部完成后再合并。
+
+### 316 条官方独有差异的证据边界
+
+- 既有历史统计不变：官方非货币池 1,722、Eastmoney 1,430、交集 1,406、官方独有 316（SSE 169、SZSE 147）、Eastmoney 独有 24；显式纳入 SSE `subClass=05` 后官方池 1,746、交集 1,430、官方独有 316、Eastmoney 独有 0。
+- 316 条仍未逐项解释；不删除、不推断退市、不把旧统计冒充本轮重新抓取。
+- 本轮检查本地 `dist-etf-screener` 目录仅发现 `universe.json`、confirmed scan 与三只 ETF 历史文件，未发现 `official-universe-diff.json`；因此当前不能声称已重新读取 316 条逐项清单。Eastmoney 本轮重抓仍受此前 ProxyError 阻断。
+- SSE `fundAbbr` 与 Eastmoney `f14` 字段语义不等价；772 个旧名称差异不构成真实名称冲突。后续必须分别核对 SSE `secNameFull`、SSE `fundAbbr`、SZSE `jjjcurl` 与 Eastmoney 字段，不做模糊推断。
+
+### 范围约束与资源
+
+- 股票复权、BaoStock、股票 Provider、股票账本写入继续保持未启用；ETF 仍为 `fqt=0`；不增加定时扫描、飞书推送或常驻服务。
+- Desktop Commander 最新 usage stats 显示本月 Remote MCP usage 剩余 2%；本轮停止进一步消耗本地调用额度，CI 继续由 GitHub Actions 查询。该资源限制不改变测试门槛，也不将缺失数据记为 PASS。
+- P0 / P1 / P2 仍按台账各自状态管理，不因 PR #37 / #38 子任务通过而整体标记 PASS。
