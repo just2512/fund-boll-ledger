@@ -45,12 +45,15 @@
 任何同步功能都必须先明确数据授权、加密、冲突处理、删除语义和服务成本，不能将本地账本无提示上传。
 
 
-## 已批准规划：A 股 ETF 多周期指标扫描器（尚未实现）
+## 已批准规划：A 股 ETF 多周期指标扫描器（分阶段实施中）
 
-本工作流已批准独立实施，但以下项目均为规划项，不代表当前版本已经具备全市场扫描能力。
+本工作流已批准独立实施。当前部分纯函数、单标的数据适配和扫描组装代码已经存在，但尚未完成全市场扫描、条件 UI、指数分组、用户导入 UI、盘中预览和收盘调度。实际阶段状态与证据只看执行台账，不以本路线图勾选或文字推断完成。
 
-- 执行标准：[ETF_SCANNER_EXECUTION_HANDBOOK.md](ETF_SCANNER_EXECUTION_HANDBOOK.md)
-- 阶段台账：[ETF_SCANNER_EXECUTION_LEDGER.md](ETF_SCANNER_EXECUTION_LEDGER.md)
+- 唯一实施规范：[ETF_SCANNER_EXECUTION_HANDBOOK.md](ETF_SCANNER_EXECUTION_HANDBOOK.md)
+- 唯一阶段状态与证据：[ETF_SCANNER_EXECUTION_LEDGER.md](ETF_SCANNER_EXECUTION_LEDGER.md)
+- 通用 Agent 约束：[EXECUTION_CONTRACT.md](EXECUTION_CONTRACT.md)
+
+任何 Agent 在修改 ETF 扫描器前，必须先读取上述三份文件并核对当前 main SHA、源码、工作分支、PR 和 CI。路线图只作阶段索引；与执行手册或台账冲突时，以执行手册和台账为准。
 - P0：数据契约、histogram÷2 规范化比较与容差、lagBars / abs / cross / 连续条件、AND-OR 与历史尾部
 - P1：沪深官方 ETF 股票池与分类核验，并为指数基准元数据预留可空字段
 - P2：日线历史分段获取、缓存、增量与限流
