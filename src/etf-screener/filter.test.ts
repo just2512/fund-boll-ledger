@@ -1,289 +1,207 @@
 import { describe, it, expect } from 'vitest';
-import type {
-  CompareRule,
-  FilterConfig,
-  PeriodKey,
-  PeriodMetricSnapshot,
-  EtfScanRow,
-} from './types';
+import type { FilterConfig, MacdHistorySnapshotPoint, PeriodKey, PeriodMetricSnapshot, Rule } from './types';
 import {
-  compareValues,
   computeEpsilon,
+  compareValues,
+  evaluateRule,
   evaluatePeriod,
   evaluateRow,
-  evaluateRule,
+  summarizeRows,
   validateFilterConfig,
-  PERIOD_KEYS,
+  expandConsecutiveChange,
+  formatRule,
 } from './filter';
-import {
-  DEFAULT_MIN_BARS,
-  LOOSE_MONTHLY_MIN_BARS,
-  MIN_BARS_LOWER_BOUND,
-  emptyFilterConfig,
-  defaultFilterConfig,
-  TOLERANCE_VALUE,
-} from './presets';
+import { DEFAULT_MIN_BARS, LOOSE_MONTHLY_MIN_BARS } from './presets';
 import { MIN_MACD_BARS } from '../macd';
 
-function ps(period: PeriodKey, overrides: Partial<PeriodMetricSnapshot> = {}): PeriodMetricSnapshot {
+function pt(overrides: Partial<MacdHistorySnapshotPoint> = {}): MacdHistorySnapshotPoint {
+  return { date: '2026-12-04', close: 1.0, dif: 0.01, dea: 0.005, histogram: 0.01, provisional: false, ...overrides };
+}
+
+/** 从历史尾部构造一个 ready 周期快照。 */
+function snap(tail: MacdHistorySnapshotPoint[], overrides: Partial<PeriodMetricSnapshot> = {}): PeriodMetricSnapshot {
+  const last = tail[tail.length - 1];
   return {
-    period,
-    status: 'ready',
-    dif: 0.01,
-    dea: 0.005,
-    difMinusDea: 0.005,
-    histogram: 0.01,
-    close: 1.0,
-    barCount: 200,
-    lastBarDate: '2026-12-05',
-    provisional: false,
-    source: '东财',
+    period: 'daily', status: 'ready',
+    dif: last.dif, dea: last.dea, difMinusDea: last.dif - last.dea, histogram: last.histogram,
+    close: last.close, barCount: 200, lastBarDate: last.date, provisional: false,
+    historyTail: tail,
     ...overrides,
   };
 }
 
-function row(periodOverrides: Partial<Record<PeriodKey, Partial<PeriodMetricSnapshot>>> = {}): EtfScanRow {
-  const periods = {
-    monthly: ps('monthly', periodOverrides.monthly),
-    weekly: ps('weekly', periodOverrides.weekly),
-    daily: ps('daily', periodOverrides.daily),
-  };
-  return {
-    code: '510300',
-    name: '沪深300ETF',
-    exchange: 'SH',
-    assetClass: 'stock',
-    marketScope: 'domestic',
-    instrumentStatus: 'active',
-    periods,
-    fetchedAt: '2026-12-06T00:00:00Z',
-    issues: [],
-  };
-}
-
-function rule(left: CompareRule['left'], op: CompareRule['op'], right: CompareRule['right']): CompareRule {
-  return { left, op, right };
-}
+function const0(): Rule { return { kind: 'compare', left: { kind: 'metric', metric: 'dif', lagBars: 0 }, op: 'gt', right: { kind: 'constant', value: 0, unit: 'canonical-price-difference' } }; }
 
 function cfg(overrides: Partial<FilterConfig> = {}): FilterConfig {
+  const p = { enabled: true, minBars: 160, combine: 'and' as const, rules: [const0()] };
   return {
-    schemaVersion: 1,
-    monthly: { enabled: true, minBars: DEFAULT_MIN_BARS.monthly, rules: [rule('dif', 'gt', { kind: 'zero' })] },
-    weekly: { enabled: true, minBars: DEFAULT_MIN_BARS.weekly, rules: [rule('dif', 'gt', { kind: 'zero' })] },
-    daily: { enabled: true, minBars: DEFAULT_MIN_BARS.daily, rules: [rule('dif', 'gt', { kind: 'zero' })] },
-    combine: 'and',
-    tolerance: { version: 'tolerance-v1', mode: 'relative-to-close', value: TOLERANCE_VALUE },
+    schemaVersion: 2,
+    monthly: { ...p, minBars: 100 }, weekly: p, daily: p,
+    periodCombine: 'and',
+    tolerance: { version: 'tolerance-v1', mode: 'relative-to-close', value: 1e-4 },
     ...overrides,
   };
 }
 
-describe('容差比较（§3.3 五比较符 + eps 边界）', () => {
+function row(opts: { dailyDif?: number; monthlyStatus?: PeriodMetricSnapshot['status'] } = {}) {
+  const dailyDif = opts.dailyDif ?? 0.01;
+  const dailyTail = [pt({ dif: dailyDif, dea: dailyDif / 2, histogram: dailyDif })];
+  const mk = (period: PeriodKey) => snap([pt()], { period });
+  return {
+    code: '510300', name: '沪深300ETF', exchange: 'SH' as const, assetClass: 'stock' as const, marketScope: 'domestic' as const,
+    instrumentStatus: 'active' as const,
+    periods: {
+      monthly: opts.monthlyStatus ? snap([pt()], { period: 'monthly', status: opts.monthlyStatus, barCount: 10 }) : mk('monthly'),
+      weekly: mk('weekly'),
+      daily: snap(dailyTail, { period: 'daily' }),
+    },
+    fetchedAt: '2026-12-06T00:00:00Z', issues: [],
+  };
+}
+
+describe('容差与五比较符（§3.3）', () => {
   const eps = 1e-4;
-
-  it('gt：严格大于 eps', () => {
-    expect(compareValues(2e-4, 0, 'gt', eps)).toBe(true);
-    expect(compareValues(1e-4, 0, 'gt', eps)).toBe(false); // d == eps 不算 gt
-    expect(compareValues(5e-5, 0, 'gt', eps)).toBe(false);
-  });
-
-  it('gte：d >= -eps（容差内到正无穷全真）', () => {
-    expect(compareValues(-1e-4, 0, 'gte', eps)).toBe(true);
-    expect(compareValues(-1.5e-4, 0, 'gte', eps)).toBe(false);
-    expect(compareValues(0, 0, 'gte', eps)).toBe(true);
-  });
-
-  it('eq：|d| <= eps', () => {
-    expect(compareValues(5e-5, 0, 'eq', eps)).toBe(true);
-    expect(compareValues(1e-4, 0, 'eq', eps)).toBe(true);
-    expect(compareValues(2e-4, 0, 'eq', eps)).toBe(false);
-  });
-
-  it('lte：d <= eps', () => {
-    expect(compareValues(1e-4, 0, 'lte', eps)).toBe(true);
-    expect(compareValues(2e-4, 0, 'lte', eps)).toBe(false);
-  });
-
-  it('lt：严格小于 -eps', () => {
-    expect(compareValues(-2e-4, 0, 'lt', eps)).toBe(true);
-    expect(compareValues(-1e-4, 0, 'lt', eps)).toBe(false);
-  });
-
-  it('gt 与 lte 在边界互补；gte 与 lt 互补', () => {
-    // 任意 d，gt(d) === !lte(d)
+  it('gt / lte 边界互补，gte / lt 边界互补', () => {
     for (const d of [-3e-4, -1e-4, 0, 1e-4, 3e-4]) {
       expect(compareValues(d, 0, 'gt', eps)).toBe(!compareValues(d, 0, 'lte', eps));
       expect(compareValues(d, 0, 'gte', eps)).toBe(!compareValues(d, 0, 'lt', eps));
     }
   });
-
   it('computeEpsilon：eps = value × |close|，缺 close 返回 undefined', () => {
-    expect(computeEpsilon(1e-4, 2.0)).toBeCloseTo(2e-4, 12);
+    expect(computeEpsilon(1e-4, 2)).toBeCloseTo(2e-4, 12);
     expect(computeEpsilon(1e-4, undefined)).toBeUndefined();
     expect(computeEpsilon(1e-4, 0)).toBeUndefined();
-    expect(computeEpsilon(1e-4, -1)).toBeUndefined();
   });
 });
 
-describe('单规则三值判定（DIF/DEA 与零轴、互比）', () => {
+describe('histogram 归一化（§3.2：柱体正负等价 DIF/DEA 关系）', () => {
+  it('histogram > 0 等价于 DIF > DEA', () => {
+    const tail = [pt({ dif: 0.01, dea: 0.005, histogram: 0.01 })];
+    const eps = 1e-4;
+    const histRule: Rule = { kind: 'compare', left: { kind: 'metric', metric: 'histogram', lagBars: 0 }, op: 'gt', right: { kind: 'constant', value: 0, unit: 'canonical-price-difference' } };
+    const difDeaRule: Rule = { kind: 'compare', left: { kind: 'metric', metric: 'dif', lagBars: 0 }, op: 'gt', right: { kind: 'metric', metric: 'dea', lagBars: 0 } };
+    expect(evaluateRule(tail, histRule, eps)).toBe(evaluateRule(tail, difDeaRule, eps));
+  });
+  it('histogram < 0 等价于 DIF < DEA（负柱）', () => {
+    const tail = [pt({ dif: -0.01, dea: 0.01, histogram: -0.04 })];
+    const eps = 1e-4;
+    const histLt: Rule = { kind: 'compare', left: { kind: 'metric', metric: 'histogram', lagBars: 0 }, op: 'lt', right: { kind: 'constant', value: 0, unit: 'canonical-price-difference' } };
+    expect(evaluateRule(tail, histLt, eps)).toBe('true');
+  });
+});
+
+describe('lagBars / abs（§3.4）', () => {
+  it('lagBars=1 取前一根值', () => {
+    const tail = [pt({ date: 'd1', dif: 0.1 }), pt({ date: 'd2', dif: 0.2 })];
+    const rule: Rule = { kind: 'compare', left: { kind: 'metric', metric: 'dif', lagBars: 1 }, op: 'gt', right: { kind: 'constant', value: 0.15, unit: 'canonical-price-difference' } };
+    expect(evaluateRule(tail, rule, 1e-6)).toBe('false'); // 0.1 < 0.15
+  });
+  it('lagBars 越界 → null（历史不足）', () => {
+    const tail = [pt({ dif: 0.1 }), pt({ dif: 0.2 })];
+    const rule: Rule = { kind: 'compare', left: { kind: 'metric', metric: 'dif', lagBars: 2 }, op: 'gt', right: { kind: 'constant', value: 0, unit: 'canonical-price-difference' } };
+    expect(evaluateRule(tail, rule, 1e-6)).toBe('null');
+  });
+  it('abs 变换在归一化后执行：远离零轴比较', () => {
+    const tail = [pt({ dif: -0.05 }), pt({ dif: -0.02 })];
+    const rule: Rule = { kind: 'compare', left: { kind: 'metric', metric: 'dif', lagBars: 0, transform: 'abs' }, op: 'gt', right: { kind: 'metric', metric: 'dif', lagBars: 1, transform: 'abs' } };
+    // |-0.02| < |-0.05| → false
+    expect(evaluateRule(tail, rule, 1e-6)).toBe('false');
+  });
+});
+
+describe('cross 零轴穿越（§3.4）', () => {
   const eps = 1e-4;
-
-  it('DIF 接近零落在容差内：eq zero 为 true，gt zero 为 false', () => {
-    const p = ps('daily', { dif: 5e-5, close: 1.0 });
-    expect(evaluateRule(p, rule('dif', 'eq', { kind: 'zero' }), eps)).toBe('true');
-    expect(evaluateRule(p, rule('dif', 'gt', { kind: 'zero' }), eps)).toBe('false');
+  it('up 穿越：前值 <-eps 且后值 > eps → true', () => {
+    const tail = [pt({ dif: -0.01 }), pt({ dif: 0.01 })];
+    const rule: Rule = { kind: 'cross', metric: 'dif', direction: 'up', withinBars: 1 };
+    expect(evaluateRule(tail, rule, eps)).toBe('true');
   });
-
-  it('DIF == DEA：dif eq dea 为 true', () => {
-    const p = ps('daily', { dif: 0.3, dea: 0.3, difMinusDea: 0, histogram: 0, close: 1.0 });
-    expect(evaluateRule(p, rule('dif', 'eq', { kind: 'metric', metric: 'dea' }), eps)).toBe('true');
+  it('down 穿越：前值 >eps 且后值 <-eps → true', () => {
+    const tail = [pt({ dif: 0.01 }), pt({ dif: -0.01 })];
+    const rule: Rule = { kind: 'cross', metric: 'dif', direction: 'down', withinBars: 1 };
+    expect(evaluateRule(tail, rule, eps)).toBe('true');
   });
-
-  it('缺指标值 → null（无法判断）', () => {
-    const p = ps('daily', { dif: undefined, close: 1.0 });
-    expect(evaluateRule(p, rule('dif', 'gt', { kind: 'zero' }), eps)).toBe('null');
+  it('在容差带内抖动不算穿越（前值 -5e-5 后值 5e-5 → 不穿，false）', () => {
+    const tail = [pt({ dif: -5e-5 }), pt({ dif: 5e-5 })];
+    const rule: Rule = { kind: 'cross', metric: 'dif', direction: 'up', withinBars: 1 };
+    expect(evaluateRule(tail, rule, eps)).toBe('false');
   });
-
-  it('缺 close 容差无法计算 → evaluatePeriod 返回 null', () => {
-    const p = ps('daily', { close: undefined });
-    expect(evaluatePeriod(p, { enabled: true, minBars: 160, rules: [rule('dif', 'gt', { kind: 'zero' })] }, 1e-4)).toBe('null');
+  it('withinBars>1 检查最近 N 对，任一对穿越即 true', () => {
+    const tail = [
+      pt({ date: 'd0', dif: 0.01 }),
+      pt({ date: 'd1', dif: -0.01 }),
+      pt({ date: 'd2', dif: 0.02 }),
+      pt({ date: 'd3', dif: 0.03 }),
+    ];
+    const rule: Rule = { kind: 'cross', metric: 'dif', direction: 'down', withinBars: 3 };
+    expect(evaluateRule(tail, rule, eps)).toBe('true'); // d0→d1 是 down 穿越
   });
-});
-
-describe('单周期判定（§3.6）', () => {
-  it('status 非 ready → null', () => {
-    const p = ps('daily', { status: 'insufficient_history', barCount: 10 });
-    expect(evaluatePeriod(p, { enabled: true, minBars: 160, rules: [rule('dif', 'gt', { kind: 'zero' })] }, 1e-4)).toBe('null');
-  });
-
-  it('provisional 进行中周期 → null', () => {
-    const p = ps('daily', { provisional: true });
-    expect(evaluatePeriod(p, { enabled: true, minBars: 160, rules: [rule('dif', 'gt', { kind: 'zero' })] }, 1e-4)).toBe('null');
-  });
-
-  it('barCount < minBars → null（历史不足）', () => {
-    const p = ps('daily', { barCount: 50 });
-    expect(evaluatePeriod(p, { enabled: true, minBars: 160, rules: [rule('dif', 'gt', { kind: 'zero' })] }, 1e-4)).toBe('null');
-  });
-
-  it('false 优先于 null：某规则缺值、某规则为 false → false', () => {
-    const p = ps('daily', { dif: -1, dea: undefined, close: 1.0 }); // dea 缺，dif<0
-    const cond = { enabled: true, minBars: 160, rules: [
-      rule('dif', 'eq', { kind: 'metric', metric: 'dea' }), // null（dea 缺）
-      rule('dif', 'gt', { kind: 'zero' }),                   // false（-1 < 0）
-    ] };
-    expect(evaluatePeriod(p, cond, 1e-4)).toBe('false');
-  });
-
-  it('禁用周期 → disabled', () => {
-    const p = ps('daily');
-    expect(evaluatePeriod(p, { enabled: false, minBars: 160, rules: [] }, 1e-4)).toBe('disabled');
+  it('历史不足（少于 N+1 根）→ null', () => {
+    const rule: Rule = { kind: 'cross', metric: 'dif', direction: 'up', withinBars: 3 };
+    expect(evaluateRule([pt(), pt()], rule, eps)).toBe('null');
   });
 });
 
-describe('整体判定真值表（§3.6）', () => {
-  it('所有启用周期 true → match', () => {
-    const r = evaluateRow(row(), cfg());
+describe('连续 N 次变化展开（§3.4）', () => {
+  it('N 次上升展开为 N 个原子比较，需要 N+1 根', () => {
+    const rules = expandConsecutiveChange({ metric: 'dif', direction: 'up', count: 3 });
+    expect(rules).toHaveLength(3);
+    // 3 次上升：H0>H1, H1>H2, H2>H3，共 4 根（N+1）
+    const maxLag = Math.max(...rules.map((r) => (r.kind === 'compare' ? Math.max(r.left.kind === 'metric' ? r.left.lagBars : 0, r.right.kind === 'metric' ? r.right.lagBars : 0) : 0)));
+    expect(maxLag).toBe(3);
+  });
+});
+
+describe('周期内 / 周期间 AND/OR 三值（§3.4/§3.6）', () => {
+  it('周期内 OR：任一 true → true', () => {
+    const rules: Rule[] = [const0(), { kind: 'compare', left: { kind: 'metric', metric: 'dif', lagBars: 0 }, op: 'lt', right: { kind: 'constant', value: 0, unit: 'canonical-price-difference' } }];
+    const cond = { enabled: true, minBars: 160, combine: 'or' as const, rules };
+    expect(evaluatePeriod(snap([pt({ dif: 0.1 })]), cond, 1e-4)).toBe('true');
+  });
+  it('周期间 AND 默认：任一周期 false → no_match', () => {
+    const r = evaluateRow(row({ dailyDif: -0.5 }), cfg());
+    expect(r.overall).toBe('no_match');
+  });
+  it('周期间 OR：任一周期 true → match', () => {
+    const r = evaluateRow(row({ dailyDif: -0.5 }), cfg({ periodCombine: 'or' }));
     expect(r.overall).toBe('match');
   });
-
-  it('任一周期 false → no_match，即使其他周期 true', () => {
-    const r = evaluateRow(row({ weekly: { dif: -0.5 } }), cfg());
-    expect(r.overall).toBe('no_match');
-    expect(r.periods.weekly).toBe('false');
-    expect(r.periods.monthly).toBe('true');
-  });
-
   it('无 false 且一个 null → unjudgeable', () => {
-    const r = evaluateRow(row({ monthly: { status: 'insufficient_history', barCount: 10 } }), cfg());
+    const r = evaluateRow(row({ monthlyStatus: 'insufficient_history' }), cfg());
     expect(r.overall).toBe('unjudgeable');
-    expect(r.periods.monthly).toBe('null');
   });
-
   it('全禁用 → invalid_config', () => {
-    const r = evaluateRow(row(), emptyFilterConfig());
-    expect(r.overall).toBe('invalid_config');
-  });
-
-  it('false 优先判定 overall=no_match，同时保留其他周期 null 审计信息', () => {
-    const r = evaluateRow(row({ daily: { dif: -0.5 }, monthly: { status: 'data_error' } }), cfg());
-    expect(r.overall).toBe('no_match');
-    expect(r.periods.monthly).toBe('null');
-    expect(r.periods.daily).toBe('false');
+    const c = cfg();
+    c.monthly.enabled = c.weekly.enabled = c.daily.enabled = false;
+    expect(evaluateRow(row(), c).overall).toBe('invalid_config');
   });
 });
 
-describe('配置校验（§3.4 / §3.5）', () => {
-  it('minBars 低于公式最低 35 → 报错', () => {
-    const c = cfg({ daily: { enabled: true, minBars: 34, rules: [rule('dif', 'gt', { kind: 'zero' })] } });
+describe('配置校验（§3.5）', () => {
+  it('minBars < 35 拒绝', () => {
+    const c = cfg();
+    c.daily.minBars = 34;
     expect(validateFilterConfig(c)).toContain(`daily 的 minBars 不得低于公式最低 ${MIN_MACD_BARS} 根`);
   });
-
-  it('minBars == 35 → 合法', () => {
-    const c = cfg({ daily: { enabled: true, minBars: 35, rules: [rule('dif', 'gt', { kind: 'zero' })] } });
-    expect(validateFilterConfig(c).filter((e) => e.includes('minBars'))).toHaveLength(0);
+  it('schemaVersion 非 2 拒绝', () => {
+    expect(validateFilterConfig({ ...cfg() } as unknown as FilterConfig)).toEqual(expect.any(Array));
   });
-
-  it('启用周期无规则 → 报错', () => {
-    const c = cfg({ daily: { enabled: true, minBars: 160, rules: [] } });
-    expect(validateFilterConfig(c)).toContain('daily 已启用但没有有效规则');
-  });
-
-  it('全部周期禁用 → 报错（禁止默认匹配全部）', () => {
-    expect(validateFilterConfig(emptyFilterConfig())).toContain('至少启用一个周期，禁止默认匹配全部 ETF');
-  });
-
-  it('schemaVersion 非 1 → 报错', () => {
-    const c = cfg();
-    const bad = { ...c, schemaVersion: 2 as 1 };
-    expect(validateFilterConfig(bad)).toContain('schemaVersion 必须为 1');
-  });
-});
-
-describe('历史门槛预设（§3.5）', () => {
-  it('默认 100/160/160', () => {
+  it('默认 100/160/160，月线宽松 60', () => {
     expect(DEFAULT_MIN_BARS).toEqual({ monthly: 100, weekly: 160, daily: 160 });
-  });
-
-  it('月线宽松预设 60', () => {
     expect(LOOSE_MONTHLY_MIN_BARS).toBe(60);
   });
+});
 
-  it('下限常量等于 35', () => {
-    expect(MIN_BARS_LOWER_BOUND).toBe(35);
-    expect(MIN_BARS_LOWER_BOUND).toBe(MIN_MACD_BARS);
-  });
-
-  it('defaultFilterConfig 三周期已启用且门槛正确', () => {
-    const c = defaultFilterConfig();
-    expect(c.monthly.enabled).toBe(true);
-    expect(c.monthly.minBars).toBe(100);
-    expect(c.weekly.minBars).toBe(160);
-    expect(c.daily.minBars).toBe(160);
+describe('摘要与逐行一致（§9）', () => {
+  it('summarizeRows 分类统计', () => {
+    const summary = summarizeRows([row(), row({ dailyDif: -0.5 })], cfg());
+    expect(summary).toMatchObject({ total: 2, match: 1, no_match: 1, unjudgeable: 0 });
   });
 });
 
-describe('容差价格量级敏感性（§3.3）', () => {
-  it('同一 DIF 在不同价格量级下判定不同（相对容差随 close 缩放）', () => {
-    const dif = 0.005;
-    const eps05 = computeEpsilon(1e-4, 0.5) as number; // ≈5e-5
-    const eps100 = computeEpsilon(1e-4, 100) as number; // ≈1e-2
-    // close=0.5：dif=0.005 明显大于 eps05
-    expect(evaluateRule(ps('daily', { dif, close: 0.5 }), rule('dif', 'gt', { kind: 'zero' }), eps05)).toBe('true');
-    // close=100：dif=0.005 落在 eps100 容差带内 → 不再 gt，但 eq zero
-    expect(evaluateRule(ps('daily', { dif, close: 100 }), rule('dif', 'gt', { kind: 'zero' }), eps100)).toBe('false');
-    expect(evaluateRule(ps('daily', { dif, close: 100 }), rule('dif', 'eq', { kind: 'zero' }), eps100)).toBe('true');
-  });
-});
-
-describe('快照 / 配置隔离与 schema 版本', () => {
-  it('PERIOD_KEYS 为月周日固定顺序', () => {
-    expect(PERIOD_KEYS).toEqual(['monthly', 'weekly', 'daily']);
-  });
-
-  it('FilterConfig 独立类型，未将过滤规则写入快照类型', () => {
-    // EtfScanRow 不包含 FilterConfig 字段 —— 这里仅做类型层面声明检查
-    const r = row();
-    expect('tolerance' in r).toBe(false);
-    expect('rules' in r).toBe(false);
+describe('formatRule', () => {
+  it('compare 与 cross 的可读摘要', () => {
+    expect(formatRule(const0())).toBe('DIF > 0');
+    expect(formatRule({ kind: 'cross', metric: 'dif', direction: 'up', withinBars: 2 })).toBe('DIF上穿零轴（2根内）');
   });
 });

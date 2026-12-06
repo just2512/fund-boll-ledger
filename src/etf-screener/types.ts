@@ -1,36 +1,39 @@
-/** ETF 多周期扫描器 —— 数据契约类型（P0）。
+/** ETF 多周期扫描器 —— 数据契约类型（P0 v1.1）。
  *
- * 依据 docs/ETF_SCANNER_EXECUTION_HANDBOOK.md §3、§4、§7。
- * 本模块只声明类型，不包含任何运行时逻辑；纯逻辑见 filter.ts。
+ * 依据 docs/ETF_SCANNER_EXECUTION_HANDBOOK.md v1.1 §3.4、§4、§7。
+ * 只声明类型；纯逻辑见 filter.ts / migration.ts。
  */
 
-/** 比较运算符（§3.4）。gt / lte 与 gte / lt 在容差边界上分别互补。 */
+/** 比较运算符（五值，容差边界互补）。 */
 export type CompareOp = 'gt' | 'gte' | 'eq' | 'lte' | 'lt';
 
-/** 可参与比较的 MACD 指标（§3.4）。difMinusDea 是独立字段，不属于比较指标。 */
+/** 可参与比较的 MACD 指标。histogram 进入比较前会归一化为 H/2（DIF-DEA）。 */
 export type MacdMetric = 'dif' | 'dea' | 'histogram';
 
-/** 比较规则右值：零轴，或另一个指标。 */
-export type RuleRight =
-  | { kind: 'zero' }
-  | { kind: 'metric'; metric: MacdMetric };
+export type MetricTransform = 'identity' | 'abs';
 
-export interface CompareRule {
-  left: MacdMetric;
-  op: CompareOp;
-  right: RuleRight;
-}
+/** 滞后根数：0=最新一根，1=前一根，…最大 5。 */
+export type LagBars = 0 | 1 | 2 | 3 | 4 | 5;
 
-export type PeriodKey = 'monthly' | 'weekly' | 'daily';
+/** 规范化后处于价格差值尺度。constant 的 unit 固定为 canonical-price-difference。 */
+export type Operand =
+  | { kind: 'metric'; metric: MacdMetric; lagBars: LagBars; transform?: MetricTransform }
+  | { kind: 'constant'; value: number; unit: 'canonical-price-difference' };
+
+export type Rule =
+  | { kind: 'compare'; left: Operand; op: CompareOp; right: Operand }
+  | { kind: 'cross'; metric: 'dif' | 'histogram'; direction: 'up' | 'down'; withinBars: 1 | 2 | 3 | 4 | 5 };
 
 export interface PeriodCondition {
   enabled: boolean;
   /** 用户历史资格门槛，不得低于 MIN_MACD_BARS（35）。 */
   minBars: number;
-  rules: CompareRule[];
+  /** 周期内规则组合。 */
+  combine: 'and' | 'or';
+  rules: Rule[];
 }
 
-/** 版本化容差（§3.3）：mode=relative-to-close，eps = value * abs(close)。 */
+/** 版本化容差：eps = value × |close|。 */
 export interface TolerancePolicy {
   version: string;
   mode: 'relative-to-close';
@@ -38,38 +41,65 @@ export interface TolerancePolicy {
 }
 
 export interface FilterConfig {
-  schemaVersion: 1;
+  schemaVersion: 2;
   monthly: PeriodCondition;
   weekly: PeriodCondition;
   daily: PeriodCondition;
-  combine: 'and';
+  /** 启用周期之间的组合。 */
+  periodCombine: 'and' | 'or';
   tolerance: TolerancePolicy;
 }
 
-/** 资产分类（§4.1）。跨境不是独立类别，可与股票 ETF 同时成立。 */
 export type EtfAssetClass = 'stock' | 'bond' | 'commodity' | 'money' | 'other';
 export type EtfMarketScope = 'domestic' | 'cross_border';
 export type EtfExchange = 'SH' | 'SZ';
-export type EtfInstrumentStatus =
-  | 'active' | 'suspended' | 'delisted' | 'stale' | 'unknown';
+export type EtfInstrumentStatus = 'active' | 'suspended' | 'delisted' | 'stale' | 'unknown';
+
+/** 指数基准元数据（P1 预留，可选；未核验不得猜测）。 */
+export interface EtfBenchmarkMetadata {
+  verification: 'verified' | 'pending' | 'conflict';
+  indexProvider?: string;
+  indexCode?: string;
+  indexName?: string;
+  indexMethodologyVersion?: string;
+  returnType?: 'price_return' | 'total_return' | 'net_total_return' | 'unknown';
+  currency?: string;
+  fxHedged?: boolean;
+  strategyType?: 'passive' | 'enhanced' | 'leveraged' | 'inverse' | 'other' | 'unknown';
+  replicationMethod?: 'full' | 'sampling' | 'synthetic' | 'other' | 'unknown';
+  evidenceSource?: string;
+  sourceUpdatedAt?: string;
+  verifiedAt?: string;
+}
 
 export type ScanMode = 'confirmed' | 'preview';
-export type PeriodDataStatus =
-  | 'ready' | 'insufficient_history' | 'data_error' | 'unavailable';
+export type PeriodDataStatus = 'ready' | 'insufficient_history' | 'data_error' | 'unavailable';
+export type PeriodKey = 'monthly' | 'weekly' | 'daily';
+
+/** 指标历史尾部单根。histogram 为原始两倍定义值。 */
+export interface MacdHistorySnapshotPoint {
+  date: string;
+  close: number;
+  dif: number;
+  dea: number;
+  histogram: number;
+  provisional: boolean;
+}
 
 export interface PeriodMetricSnapshot {
   period: PeriodKey;
   status: PeriodDataStatus;
   dif?: number;
   dea?: number;
-  /** DIF - DEA，独立字段，绝不能与 histogram（2DIF-2DEA）混同。 */
+  /** DIF - DEA，独立字段，与 histogram（2DIF-2DEA）不可混同。 */
   difMinusDea?: number;
   histogram?: number;
   close?: number;
   barCount: number;
   lastBarDate?: string;
-  /** preview 模式下进行中周期为 true；confirmed 恒为 false。 */
   provisional: boolean;
+  /** 最近 10 根指标历史，用于 lag / cross 判断（§7）。 */
+  historyTail: MacdHistorySnapshotPoint[];
   source?: string;
   reason?: string;
 }
@@ -82,6 +112,7 @@ export interface EtfScanRow {
   marketScope: EtfMarketScope;
   listingDate?: string;
   instrumentStatus: EtfInstrumentStatus;
+  benchmark?: EtfBenchmarkMetadata;
   periods: Record<PeriodKey, PeriodMetricSnapshot>;
   historySource?: string;
   quoteSource?: string;
@@ -93,7 +124,6 @@ export interface EtfScanRow {
 export interface EtfScanSnapshot {
   schemaVersion: number;
   mode: ScanMode;
-  /** 指标确认 / 预览数据日期，不得用生成时间代替。 */
   asOf: string;
   generatedAt: string;
   adjustment: 'none' | 'qfq';

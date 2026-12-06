@@ -13,9 +13,9 @@ function row(overrides: Partial<EtfScanRow>): EtfScanRow {
     marketScope: 'domestic',
     instrumentStatus: 'active',
     periods: {
-      monthly: { period: 'monthly', status: 'ready', barCount: 120, provisional: false, close: 4.0 },
-      weekly: { period: 'weekly', status: 'ready', barCount: 160, provisional: false, close: 4.0 },
-      daily: { period: 'daily', status: 'ready', barCount: 200, provisional: false, close: 4.0 },
+      monthly: { period: 'monthly', status: 'ready', barCount: 120, provisional: false, close: 4.0, historyTail: [] },
+      weekly: { period: 'weekly', status: 'ready', barCount: 160, provisional: false, close: 4.0, historyTail: [] },
+      daily: { period: 'daily', status: 'ready', barCount: 200, provisional: false, close: 4.0, historyTail: [] },
     },
     fetchedAt: '2026-12-06T00:00:00Z',
     issues: [],
