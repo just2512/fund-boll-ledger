@@ -371,3 +371,11 @@ NOT_STARTED / IN_PROGRESS / PASS / FAIL / BLOCKED / MISSING / UNKNOWN。
 - 不启用 BaoStock；不扩展股票池；不改变 ETF 不复权口径；不将股票写入基金账本。
 - 不恢复定时扫描、后台调度、常驻轮询或飞书推送。
 - P1 阶段整体继续 IN_PROGRESS；P0 / P1 / P2 不因单个子任务合并而整体 PASS。
+
+
+### PR #41 最新基线修正（15:08 UTC）
+- PR #37 合并后，PR #41 已重基线到 main 合并提交 `ad531b92ef355e9a38971647cdcff7fec7d713cd`；最新 head `969451774f3c567e4572696b2960655ea7d36f51`。
+- compare：ahead 1 / behind 0；仅包含两份对账实现与测试文件。
+- 最新 head 的 Frontend push run `47665138745` 正在执行；Native manual workflow 对该准确 SHA 尚无 run 记录，状态 MISSING。不得沿用先前 SHA 的 Native 结果；合并前必须补齐该 SHA 的 Native 必要 job。
+- 先前 CI 的两次失败分别由正则转义与测试 fixture provenance 不一致造成，已按日志修复；失败历史保留。
+- PR #41 的代码测试不等于原始 316 条数据已核实；SSE 169 / SZSE 147 逐项核验仍 MISSING / UNKNOWN。
