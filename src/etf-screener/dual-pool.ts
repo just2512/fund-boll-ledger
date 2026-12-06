@@ -151,7 +151,7 @@ export async function runAssetPools<TStock, TEtf, R>(
 
   batchResults.forEach((result, taskIndex) => {
     const task = tasks[taskIndex];
-    markCompleted(taskIndex, task.assetType, result.cancelled ? 'cancelled' : result.ok ? 'succeeded' : 'failed');
+    markCompleted(taskIndex, task.assetType, !result.ok && result.cancelled === true ? 'cancelled' : result.ok ? 'succeeded' : 'failed');
     if (task.assetType === 'stock') stockResults[task.poolIndex] = result;
     else etfResults[task.poolIndex] = result;
   });
