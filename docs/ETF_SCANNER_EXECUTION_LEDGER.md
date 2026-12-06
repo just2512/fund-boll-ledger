@@ -60,7 +60,10 @@ NOT_STARTED / IN_PROGRESS / PASS / FAIL / BLOCKED / MISSING / UNKNOWN。
 - 已验证：东方财富 clist `b:MK0021,b:MK0022` 返回约 1430 只场内 ETF；`f12=代码 / f14=名称 / f13=市场（1=沪市/0=深市）`；验证日期 2026-12-06
 - blocker / 未覆盖：上交所 / 深交所官方列表接口仍未定位并实测；assetClass / marketScope / listingDate / instrumentStatus 仍为 unknown，需要官方来源补充；P1 指数基准元数据须逐字段保留 source/evidence，缺失为 pending，不得按名称推断
   - 2026-12-06 curl 实测：SSE `query.sse.com.cn/commonQuery.do` 可达并返回结构化 JSON 封套（POST/GET 皆通），sqlId `COMMON_SSE_ZQPZ_HQ_FUND_LIST` 被识别但 `result:null / total:0`（需正确 sqlId 或隐秘 `validateCode` 参数）；SZSE `www.szse.cn/api/report/ShowReport?SHOWTYPE=JSON&CATALOGID=1945` 返回 50x 维护页。下一步需经浏览器侦察两所基金列表页的真实 XHR（web-access/Scrapling）拿到权威 sqlId/catalogid，不得靠猜 sqlId
-  - 2026-12-06 Scrapling 实抓补充：SSE 基金列表页 `www.sse.com.cn/assortment/fund/list/` 为服务端渲染 HTML 表格，页面 HTML 内无 sqlId/commonQuery 数据调用（`DataUrl` 仅是翻译接口 `channelDataUrl`）；SZSE 产品列表页 `www.szse.cn/market/product/list/index.html` 返回空 body（JS 渲染）。官方向要么做 HTML 解析、要么从渲染后网络面板抓真实数据 URL
+  - 2026-12-06 后续直接 HTTP 复核（Windows 终端，User-Agent=Mozilla/5.0）修正前述初步判断：
+    - SSE ETF 列表页 `https://www.sse.com.cn/assortment/fund/etf/list/` 返回 HTTP 200、HTML 26,170 bytes；页面包含分类控件和空表格骨架，原始 HTML 未包含样本代码 510050 / 159915，不能按静态 SSR 表格直接解析。页面加载 `/xhtml/js/app/sse_menufun_2021.js`、`/xhtml/js/app/main_2021`、RequireJS 等脚本；真正数据模块 / 请求 URL 尚未定位。
+    - SZSE 投资者基金入口 `https://investor.szse.cn/fund/dynamic/index.html` 返回 HTTP 200、HTML 67,808 bytes；页面导航指向官方 ETF 列表 `https://investor.szse.cn/fund/marketdata/etf/index.html`。该 ETF 列表页返回 HTTP 200、HTML 10,660 bytes，但只有 `data-s-catalog-id="fund_etf"`、空 `data-s-data-url` 的 report 容器及脚本引用，没有 ETF 代码行；数据需由前端报表模块加载。对 `investor.szse.cn/modules/report/js/report_new.js` 的直接探测返回 404 页面，不能据此推断正确脚本主机 / 路径。
+    - 结论：两所官方页面可达，但本轮没有取得可解析的完整官方证券列表或可复现的数据接口；P1 官方列表来源继续 UNKNOWN / BLOCKED。不得把 HTTP 200、页面导航或代码区间规范当作完整在市 ETF 清单。下一步必须从浏览器实际加载的脚本 / XHR 追踪数据 URL，再对比分页、总数、沪深样本代码和在市状态。
 
 ### P2
 - 状态：IN_PROGRESS
