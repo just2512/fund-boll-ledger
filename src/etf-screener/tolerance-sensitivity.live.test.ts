@@ -93,11 +93,15 @@ async function fetchDaily(code: string, exchange: 'SH' | 'SZ', minBars = 1000): 
 }
 
 function intervalHistory(daily: readonly DailyBar[], interval: TechnicalInterval) {
-  const bars = interval === 'daily'
-    ? [...daily]
+  // 历史接口没有可信 quoteTime / period-close 证明：保守排除最新日线，
+  // 周/月聚合后再排除最新周期，避免把进行中周期当作 confirmed 样本。
+  const confirmedDaily = daily.slice(0, -1);
+  const aggregated = interval === 'daily'
+    ? confirmedDaily
     : interval === 'weekly'
-      ? aggregateWeekly(daily)
-      : aggregateMonthly(daily);
+      ? aggregateWeekly(confirmedDaily)
+      : aggregateMonthly(confirmedDaily);
+  const bars = interval === 'daily' ? aggregated : aggregated.slice(0, -1);
   const last = bars.at(-1);
   if (!last) throw new Error(`${interval} 无聚合数据`);
   const series: ConfirmedTechnicalSeries = {
