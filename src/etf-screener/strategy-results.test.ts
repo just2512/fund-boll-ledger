@@ -8,18 +8,19 @@ import {
 
 const stockOnly: StrategyDefinition = {
   id: 'stock-limit-up-reversal',
-  supportedAssets: ['stock'],
-  requiredIndicators: ['daily.close', 'daily.volume'],
-  minimumHistoryBars: 20,
-  parameterSchema: {},
+  name: 'Stock limit-up reversal',
   algorithmVersion: '1',
+  supportedAssets: ['stock'],
+  requiredFields: ['daily.close', 'daily.volume'],
+  requiredIndicators: ['daily.close', 'daily.volume'],
+  requiredBars: 20,
+  parametersByAsset: { stock: { lookbackBars: 20, minTurnover: 1_000_000 } },
 };
 
-const result = (strategyId: string, status: StrategyResult['status']): StrategyResult => ({
-  strategyId,
-  assetType: 'etf',
-  status,
-});
+const result = (strategyId: string, status: StrategyResult['status']): StrategyResult =>
+  status === 'UNKNOWN'
+    ? { strategyId, assetType: 'etf', status, reason: 'TEST_UNKNOWN_REASON' }
+    : { strategyId, assetType: 'etf', status };
 
 describe('asset-aware strategy applicability', () => {
   it('returns N/A for an ETF when the strategy supports stocks only', () => {
@@ -65,6 +66,25 @@ describe('N/A exclusion and three-valued aggregation', () => {
       result('a', 'MATCH'),
       result('b', 'UNKNOWN'),
     ], 'OR').status).toBe('MATCH');
+  });
+
+  it('preserves the concrete reason attached to UNKNOWN', () => {
+    const outcome = aggregateStrategyResults('etf', [
+      { strategyId: 'stale-feed', assetType: 'etf', status: 'UNKNOWN', reason: 'STALE_DATA' },
+    ], 'AND');
+    expect(outcome).toMatchObject({ status: 'UNKNOWN', reason: 'STALE_DATA' });
+  });
+
+  it('does not accept a runtime UNKNOWN result without a reason', () => {
+    const invalid = {
+      strategyId: 'missing-reason',
+      assetType: 'etf',
+      status: 'UNKNOWN',
+    } as StrategyResult;
+    expect(aggregateStrategyResults('etf', [invalid], 'OR')).toMatchObject({
+      status: 'UNKNOWN',
+      reason: 'UNKNOWN_REASON_MISSING:missing-reason',
+    });
   });
 
   it('preserves UNKNOWN when no decisive result exists', () => {
