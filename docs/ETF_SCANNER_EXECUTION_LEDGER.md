@@ -236,3 +236,15 @@ NOT_STARTED / IN_PROGRESS / PASS / FAIL / BLOCKED / MISSING / UNKNOWN。
 - P0 生产策略调用链仍待当前独立 PR #28 验收；不得把 readiness helper 合并等同于生产调用链完成。
 - P2 取消原语已合并；共享双资产池调度协调器由独立 PR #27 验收，尚未接入实际行情 Provider / 手动刷新 UI，不能标记 P2 PASS。
 - P1 SSE / SZSE 官方 ETF 列表真实 XHR URL、请求参数、分页与完整在市证券池仍 UNKNOWN；搜索引擎渲染结果不作为 API 证据。
+
+
+### 2026-12-06：PR #24 官方来源调查合并及下一批并行验收
+
+- PR #24 官方 ETF 来源调查已 squash merge：merge SHA `63f84f05772e8db1dba552de8ef8a2f75e61b500`；Head SHA `38a9f333f39cbc458e9992711f6832a56b2d7228`；Frontend Checks run `47655403018` SUCCESS。
+- PR #24 仅更新 `docs/ETF_OFFICIAL_UNIVERSE_SOURCE_AUDIT.md`。新增记录：SSE 搜索索引摘要可见 ETF 行，但直接打开页面没有可复核的行数据 / XHR；两者不构成接口证据。SSE / SZSE 的真实请求 URL、参数、分页和完整在市证券池仍 UNKNOWN。
+- PR #24 合并后 main SHA：`63f84f05772e8db1dba552de8ef8a2f75e61b500`。合并后 main push CI 尚未取得终态结果，本 SHA 不得标记验收 PASS。
+- P0 真实容差测试已在本地 Windows 开发机实际执行，但当时本地 checkout 为旧 SHA `368a4e40bf7841b569940bbc0913be162f6dc0c1`。原测试请求 1,000 根日线，`510300` 月线仅得到 16 根有效 MACD 历史，未满足 35 根门槛；测试失败，不能作为 15 组实测报告。
+- PR #29（Head `8ee37c29e6e7ee07673297793635fc80747bf516`）只将真实样本日线请求目标提高到 2,100 根，并保留 35 根有效历史断言；CI 尚未完成，修正后的真实实测尚未复跑。P0 真实容差子项继续 MISSING。
+- PR #28（ETF MACD 策略注册表接入 readiness）Frontend Checks run `47655201591`：Unit/build 与 Browser E2E 均 SUCCESS；Native App Build run `47655201604` 尚 IN_PROGRESS。未合并前，当前 main 的生产策略调用链接入仍为 MISSING。
+- PR #27（双资产池共享调度器）已将 `runAssetPools` 接入 P2/P8 live batch runner；当前真实数据源仅 ETF，因此 runner 显式只选择 ETF，股票池保持 `not_selected`。双池同时调度、独立进度、失败隔离和取消由单测覆盖。最新 Head `b27ea0d8ab8a13e68d1ab742e306563d35f26be4` 的 CI 尚未终态；不把 P2 标为 PASS。
+- 本批继续并行推进 P0 策略调用链、P0 容差实测修正、P1 官方来源证据和 P2 双池调度；各分支文件所有权互斥。没有启用 BaoStock、股票池、股票复权策略、定时任务、后台调度、飞书推送或股票账本写入。
