@@ -64,16 +64,16 @@ NOT_STARTED / IN_PROGRESS / PASS / FAIL / BLOCKED / MISSING / UNKNOWN。
 - 状态：IN_PROGRESS
 - 实现 SHA：a57e342（`src/etf-screener/history.ts` + `scripts/etf-screener/fetch-history.mjs`）
 - 已验证：东方财富 `push2his` 使用 `klt=101, fqt=0, lmt<=1000`；以 `end` 参数向前翻页，下一页边界为本页最早交易日减一天；单只 510300 实测取得 2000 根，日期范围 2018-09-04 至 2026-12-04；当时 `node --check` 通过、全量 206 测试通过
-- 已有纯函数：分页边界、分页合并 / 重叠冲突检测、缓存键构造；脚本当前为单只 ETF 命令，不等于全市场批量管线
-- blocker / 未覆盖：缓存持久化、断点续跑、有界并发、逐只失败隔离、全市场批量尚未实现；单只 2000 根验证不证明任意标的完整历史；腾讯 320 根之外、百度历史深度和复权语义仍未验证
+- 已有纯函数：分页边界、分页合并 / 重叠冲突检测、缓存键构造；`batch.ts`（30526d5）新增 `mapLimit` 有界并发 + 逐只失败隔离、`planResume` 断点续跑；脚本当前为单只 ETF 命令，不等于全市场批量管线
+- blocker / 未覆盖：缓存持久化存储适配器、全市场 1430 只批量脚本、受限并发下的真实退避/限流仍待落地；单只 2000 根验证不证明任意标的完整历史；腾讯 320 根之外、百度历史深度和复权语义仍未验证
 
 ### P3
 - 状态：IN_PROGRESS
 - 已有实现：`aggregate.ts`（周线周一键 / 月线 YYYY-MM 键聚合）、`snapshot.ts`（复用现有 `macd.ts` 输出 DIF / DEA / histogram / difMinusDea）、`scan-engine.ts`（从单只 ETF 日线构建三周期 EtfScanRow / EtfScanSnapshot）
 - 实现 SHA：`aggregate.ts` / `import-plan.ts` 既有记录为 c8b1788；当前 main 上 `snapshot.ts` blob `cc9a27c7cb96cab8d835bce8cb730e0760d3b179`，`scan-engine.ts` blob `2d5e168b8cc44b7bfe153900fc29cf89cfa13bdd`
-- 验证：`aggregate.test.ts` 14 passed；`snapshot.test.ts` 5 tests；`scan-engine.test.ts` 3 tests；`real-data.live.test.ts` 1 passed（ETF_LIVE=1 实测 5 只真实 ETF：日线 1000 根 → 周线 211 根 / 月线 51 根，historyTail=10，MACD 计算成功，产出 `dist-etf-screener/confirmed-scan.live.json`）；`aggregate-direct.live.test.ts` 1 passed（4838e8b：沪深300 / 创业板 / 证券 3 只 ETF 各对齐周线 100 根 + 月线 26 根，378 组收盘价与直连 klt=102/103 全一致，0 不一致）
+- 验证：`aggregate.test.ts` 19 passed（30526d5 增补跨年周 / 月末周末 / 次月首交易日 / 数据缺口 / 未来 K 线不改过去）；`snapshot.test.ts` 5 tests；`scan-engine.test.ts` 3 tests；`real-data.live.test.ts` 1 passed（ETF_LIVE=1 实测 5 只真实 ETF：日线 1000 根 → 周线 211 根 / 月线 51 根，historyTail=10，MACD 计算成功，产出 `dist-etf-screener/confirmed-scan.live.json`）；`aggregate-direct.live.test.ts` 1 passed（4838e8b：沪深300 / 创业板 / 证券 3 只 ETF 各对齐周线 100 根 + 月线 26 根，378 组收盘价与直连 klt=102/103 全一致，0 不一致）
 - 当前快照范围：每周期最新 DIF / DEA / histogram / difMinusDea + 最近 10 根 historyTail（fe2bc71，满足 v1.1 lag / 连续 N 条件需求）
-- blocker / 未覆盖：节假日 / 短周 / 月末边界、交易日历确认流程尚未接入；逐根对照已用真实数据关闭（378 组全一致）
+- blocker / 未覆盖：交易日历确认流程尚未接入；节假日 / 短周 / 月末边界已用边界测试覆盖，逐根对照已用真实数据关闭（378 组全一致）
 
 ### P4
 - 状态：IN_PROGRESS
