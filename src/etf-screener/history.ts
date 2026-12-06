@@ -1,0 +1,91 @@
+/** ETF 扫描器 —— 日线历史分段 / 合并 / 重叠 / 缓存键（P2 核心，§5.2 / §5.3 / §5.4）。
+ *
+ * 纯函数，不请求网络、不写文件。fetch 适配器在 scripts/etf-screener 注入，
+ * 这里只负责分页规划、跨页合并、重叠校验与缓存键。
+ */
+
+export interface DailyBar {
+  date: string; // YYYY-MM-DD
+  close: number;
+}
+
+/** 计算下一页的 end 参数：本页最早一根交易日再向前一天（YYYYMMDD）。
+ *  东方财富 push2his 的 end 为含该日的结束边界，返回 lmt 根、含 end 本身。 */
+export function nextPageEndFromBars(bars: readonly DailyBar[]): string | null {
+  if (bars.length === 0) return null;
+  let earliest = bars[0].date;
+  for (const bar of bars) {
+    if (!/^\d{4}-\d{2}-\d{2}$/.test(bar.date)) throw new Error(`无效日期：${bar.date}`);
+    if (bar.date < earliest) earliest = bar.date;
+  }
+  const d = new Date(earliest + 'T00:00:00.000Z');
+  if (!Number.isFinite(d.getTime())) throw new Error(`无效日期：${earliest}`);
+  d.setUTCDate(d.getUTCDate() - 1);
+  return d.toISOString().slice(0, 10).replace(/-/g, '');
+}
+
+/** 合并多页日线：按日期去重并升序输出。相邻页重叠的那一根 must 收盘价一致，否则抛错
+ *  （§5.3 禁止把两个来源 / 两个版本逐根拼接混用）。 */
+export function mergeKlinePages(pages: readonly (readonly DailyBar[])[]): DailyBar[] {
+  const byDate = new Map<string, number>();
+  for (const page of pages) {
+    for (const bar of page) {
+      if (!Number.isFinite(bar.close) || bar.close <= 0) throw new Error(`无效收盘价：${bar.date}`);
+      const previous = byDate.get(bar.date);
+      if (previous !== undefined && previous !== bar.close) {
+        throw new Error(`分页重叠处收盘价冲突：${bar.date}（${previous} vs ${bar.close}）`);
+      }
+      byDate.set(bar.date, bar.close);
+    }
+  }
+  return [...byDate.entries()]
+    .sort(([a], [b]) => a.localeCompare(b))
+    .map(([date, close]) => ({ date, close }));
+}
+
+export interface OverlapChange {
+  date: string;
+  oldClose: number;
+  newClose: number;
+}
+
+/** 重叠校验（§5.4）：existing 与同源 incoming 的共有日期里，收盘价变化的样本。
+ *  变化原因（修订/复权/源端修正/解析错误）在新来源无解释时由调用方整只重取或标 data_error。 */
+export function detectOverlapChanges(
+  existing: readonly DailyBar[],
+  incoming: readonly DailyBar[],
+): OverlapChange[] {
+  const incomingByDate = new Map(incoming.map((bar) => [bar.date, bar.close] as const));
+  const changed: OverlapChange[] = [];
+  for (const bar of existing) {
+    const newClose = incomingByDate.get(bar.date);
+    if (newClose !== undefined && newClose !== bar.close) {
+      changed.push({ date: bar.date, oldClose: bar.close, newClose });
+    }
+  }
+  return changed;
+}
+
+export interface HistoryCacheKeyFields {
+  code: string;
+  exchange: 'SH' | 'SZ';
+  historySource: string;
+  adjustment: 'none' | 'qfq';
+  schemaVersion: number;
+  parserVersion: string;
+  lastBarDate: string;
+}
+
+/** 缓存键（§5.4）：包含 code/exchange/来源/复权/schema/parser/最新 bar 日期，不能只按 code 命中。 */
+export function makeHistoryCacheKey(fields: HistoryCacheKeyFields): string {
+  const { code, exchange, historySource, adjustment, schemaVersion, parserVersion, lastBarDate } = fields;
+  return [code, exchange, historySource, adjustment, `v${schemaVersion}`, parserVersion, lastBarDate].join('|');
+}
+
+/** 分页规划（§5.3）：给定目标根数下限与单页上限，返回需要的页数。end 参数由逐页数据驱动，
+ *  第一页 end 用 20500101（至今），后续用 nextPageEndFromBars。 */
+export function requiredPageCount(minBars: number, maxBarsPerPage: number): number {
+  if (!Number.isInteger(minBars) || minBars < 0) throw new Error('minBars 必须为非负整数');
+  if (!Number.isInteger(maxBarsPerPage) || maxBarsPerPage <= 0) throw new Error('maxBarsPerPage 必须为正整数');
+  return Math.ceil(minBars / maxBarsPerPage);
+}

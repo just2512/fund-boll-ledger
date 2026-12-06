@@ -31,3 +31,6 @@ src-tauri/gen/android/keystore.properties
 
 # Local ledger backup exports (user financial data — never commit)
 backup/
+
+# ETF screener generated market data (public market data, but never commit per handbook §8.2)
+dist-etf-screener/

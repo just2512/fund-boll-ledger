@@ -1,0 +1,92 @@
+import { describe, it, expect } from 'vitest';
+import {
+  nextPageEndFromBars,
+  mergeKlinePages,
+  detectOverlapChanges,
+  makeHistoryCacheKey,
+  requiredPageCount,
+  type DailyBar,
+} from './history';
+
+function bars(pairs: Array<[string, number]>): DailyBar[] {
+  return pairs.map(([date, close]) => ({ date, close }));
+}
+
+describe('分页 end 计算（§5.2 / §5.3）', () => {
+  it('下一页 end = 本页最早交易日的前一天', () => {
+    // 本页 20 根，最早 2022-09-20
+    const page = bars([['2022-10-24', 3.9], ['2022-09-20', 3.1]]);
+    expect(nextPageEndFromBars(page)).toBe('20220919');
+  });
+
+  it('空页返回 null', () => {
+    expect(nextPageEndFromBars([])).toBeNull();
+  });
+
+  it('跨月 / 跨年边界正确', () => {
+    expect(nextPageEndFromBars(bars([['2022-01-04', 1.0]]))).toBe('20220103');
+    expect(nextPageEndFromBars(bars([['2022-01-01', 1.0]]))).toBe('20211231');
+  });
+});
+
+describe('多页合并（§5.3）', () => {
+  it('相邻页重叠的同一根 close 一致 → 去重并升序', () => {
+    const page1 = bars([['2022-10-24', 3.9], ['2022-10-21', 3.8]]);
+    const page2 = bars([['2022-10-21', 3.8], ['2022-10-20', 3.7]]); // 重叠 10-21
+    const merged = mergeKlinePages([page1, page2]);
+    expect(merged).toEqual(bars([
+      ['2022-10-20', 3.7], ['2022-10-21', 3.8], ['2022-10-24', 3.9],
+    ]));
+  });
+
+  it('重叠处收盘价冲突 → 抛错（禁止逐根拼接不同来源/口径）', () => {
+    const page1 = bars([['2022-10-21', 3.8]]);
+    const page2 = bars([['2022-10-21', 3.9]]);
+    expect(() => mergeKlinePages([page1, page2])).toThrow(/冲突/);
+  });
+
+  it('非正收盘价 → 抛错', () => {
+    expect(() => mergeKlinePages([bars([['2022-10-21', 0]])])).toThrow(/无效收盘价/);
+  });
+});
+
+describe('重叠校验（§5.4）', () => {
+  it('同源无变化 → 空数组', () => {
+    const existing = bars([['2022-10-21', 3.8], ['2022-10-20', 3.7]]);
+    const incoming = bars([['2022-10-21', 3.8], ['2022-10-19', 3.6]]);
+    expect(detectOverlapChanges(existing, incoming)).toEqual([]);
+  });
+
+  it('共有日期收盘价变化 → 记录样本', () => {
+    const existing = bars([['2022-10-21', 3.8]]);
+    const incoming = bars([['2022-10-21', 3.9]]);
+    expect(detectOverlapChanges(existing, incoming)).toEqual([
+      { date: '2022-10-21', oldClose: 3.8, newClose: 3.9 },
+    ]);
+  });
+});
+
+describe('缓存键（§5.4）', () => {
+  it('包含全部关键维度且稳定', () => {
+    const key = makeHistoryCacheKey({
+      code: '510300', exchange: 'SH', historySource: '东方财富', adjustment: 'none',
+      schemaVersion: 1, parserVersion: 'kline-v1', lastBarDate: '2026-12-04',
+    });
+    expect(key).toBe('510300|SH|东方财富|none|v1|kline-v1|2026-12-04');
+  });
+});
+
+describe('分页页数规划（§5.3）', () => {
+  it('月线 100 根需约 1200 根日线，最多 1000/页 → 2 页', () => {
+    expect(requiredPageCount(1200, 1000)).toBe(2);
+  });
+
+  it('数量恰好整除单页 -> 页数正确', () => {
+    expect(requiredPageCount(2000, 1000)).toBe(2);
+    expect(requiredPageCount(2001, 1000)).toBe(3);
+  });
+
+  it('非法参数抛错', () => {
+    expect(() => requiredPageCount(0, 0)).toThrow();
+  });
+});
