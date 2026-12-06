@@ -3,7 +3,7 @@
 > 权威实施依据：[ETF 多周期指标扫描执行手册](ETF_SCANNER_EXECUTION_HANDBOOK.md)  
 > 历史源码核验基线 SHA：14ea2a0059cb542839665d8c66cf9e4af7c39bb8  
 > v1.1 文档分支起点 main SHA：607e603b080e0e52243b6bec76c5601769fde580  
-> 当前状态：v1.1 原有实现证据保留；v1.2 股票扩展、多选入口、策略适用性与手动刷新约束尚未实现，具体状态按下表与新增记录  
+> 当前状态：v1.2 按 P0-P9 分阶段推进；2026-12-06 新增证据：P0 ETF 策略执行链 PR #30、P1 沪深两所官方 ETF 列表接口分页核验 PASS、P2 双池调度链 PR #31；均以最新 SHA 的云端 CI 与合并后 main 验收为准，未完成项见本台账最新执行记录  
 > v1.2 基线 main SHA：c48cbac4434230d3f444cc4d13d73d76f337d2c9  
 > 更新时间：2026-12-06
 
@@ -32,9 +32,9 @@ NOT_STARTED / IN_PROGRESS / PASS / FAIL / BLOCKED / MISSING / UNKNOWN。
 
 | 阶段 | 当前状态 | v1.2 主要交付 | 完成门槛 |
 |---|---|---|---|
-| P0 数据契约与条件模型 | IN_PROGRESS（v1.1 子范围 PASS） | 保留 MACD v2 条件模型；预留 assetType；冻结 ETF 口径与股票扩展边界 | v1.1 既有测试证据保留；v1.2 资产身份、结果状态和股票复权启用门槛需补契约与测试 |
-| P1 证券池 | IN_PROGRESS | 先完成沪深 ETF 池；ETF P0-P4 验收后再扩展 A 股股票池及过滤配置 | ETF 官方列表与元数据证据；股票证券池、ST/北交所/退市整理期/新股配置单独验收 |
-| P2 历史数据与缓存 | IN_PROGRESS | 日线历史、缓存、全局限流、进度、取消、断点续跑；后续接入股票和 Provider 适配 | 缓存键完整；同源同复权；股票复权研究；BaoStock 实测准入 |
+| P0 数据契约与条件模型 | IN_PROGRESS（ETF 策略执行链 PR #30；股票复权真实样本仍 UNKNOWN） | 保留 MACD v2 条件模型；预留 assetType；冻结 ETF 口径与股票扩展边界 | v1.1 既有测试证据保留；v1.2 资产身份、结果状态和股票复权启用门槛需补契约与测试 |
+| P1 证券池 | IN_PROGRESS（官方 ETF 列表接口追踪 PASS；在市语义与运行时接入待验） | 先完成沪深 ETF 池；ETF P0-P4 验收后再扩展 A 股股票池及过滤配置 | ETF 官方列表与元数据证据；股票证券池、ST/北交所/退市整理期/新股配置单独验收 |
+| P2 历史数据与缓存 | IN_PROGRESS（双池全局限流调用链 PR #31；云端 CI / 合并待验） | 日线历史、缓存、全局限流、进度、取消、断点续跑；后续接入股票和 Provider 适配 | 缓存键完整；同源同复权；股票复权研究；BaoStock 实测准入 |
 | P3 周月聚合与指标 | IN_PROGRESS | 先完成 ETF 同源日线聚合、MACD、historyTail；股票启用需先冻结复权 | 真实数据逐根对照、周期确认、历史深度与数据质量测试 |
 | P4 条件与策略配置 | IN_PROGRESS | 保留 ETF MACD 条件 UI；后续增加策略注册表、资产适用性及股票/ETF 独立参数 | 条件本地重算；策略算法版本、所需字段/指标/历史长度和逐根测试 |
 | P5 统一入口、结果视图与 ETF 同指数分组 | IN_PROGRESS | 单页股票/ETF 多选、单次刷新、双池独立进度与统一 SecurityScanRow；同指数分组仍仅 ETF | 空选择阻止；资产池与策略隔离；双池共用限流器；ETF 分组不排名 |
@@ -47,7 +47,8 @@ NOT_STARTED / IN_PROGRESS / PASS / FAIL / BLOCKED / MISSING / UNKNOWN。
 
 ### P0
 - v1.1 历史状态：PASS（该结论只覆盖 v1.1 MACD 条件模型范围；真实样本容差敏感性按 §13 留待 P2 真实日线）
-- v1.2 当前状态：IN_PROGRESS（股票 / ETF 统一资产契约、股票复权门槛和手动刷新边界尚需实现与验收）
+- v1.2 当前状态：IN_PROGRESS（ETF 生产策略链已进入 PR #30；股票 none/qfq/hfq 真实样本和股票策略启用门槛仍 UNKNOWN）
+- 2026-12-06 新增：PR #30 head `4ee5870244e5510d239a5a204450c4576fc5e54e` 将 `ScannerPage` 现有 ETF 筛选接入 `runStrategyPipeline` → `executeReadyStrategy` → `aggregateStrategyResults`；7/7 专项单测、生产构建 PASS，PR 云端 CI 运行中。
 - 已完成实现 SHA：fe2bc71（`types.ts` / `filter.ts` / `migration.ts` / `snapshot.ts` / `presets.ts` v2；`ScannerPage.tsx` 与 e2e fixture 切 schema v2）
 - 历史验证：`npm test` 210 passed（2 skipped）；`npx tsc -b` 通过；`npx playwright test` 51 passed
 - v1.1 已验证内容：histogram÷2 规范化比较（柱体正负 ≡ DIF/DEA 关系）、lagBars 0～5、abs 变换、显式 cross 容差边界 + withinBars 1～5、连续 N 展开为 N 个原子比较（N+1 根需求）、周期内 / 周期间 AND-OR 三值真值表、historyTail 最近 10 根、v1→v2 确定性幂等迁移 + 损坏/未知版本保护、账本结构未改
@@ -55,16 +56,18 @@ NOT_STARTED / IN_PROGRESS / PASS / FAIL / BLOCKED / MISSING / UNKNOWN。
 - 未覆盖：真实 ETF 样本容差敏感性待 P2/P3 真实日线数据
 
 ### P1
-- 状态：IN_PROGRESS
+- 状态：IN_PROGRESS（官方接口追踪子任务 PASS；证券池产品接入仍待验）
 - 实现 SHA：a57e342（`scripts/etf-screener/fetch-universe.mjs`）
+- 2026-12-06 新增：SSE `FUND_LIST` 全量 941 条 / 38 页 / 941 唯一代码；SZSE `CATALOGID=1000_lf` 全量 781 条 / 40 页 / 781 唯一代码；跨所代码交集 0，合并 1,722 个唯一代码。详细请求和分页证据见 PR #32 / `docs/ETF_OFFICIAL_UNIVERSE_SOURCE_AUDIT.md`。
 - 已验证：东方财富 clist `b:MK0021,b:MK0022` 返回约 1430 只场内 ETF；`f12=代码 / f14=名称 / f13=市场（1=沪市/0=深市）`；验证日期 2026-12-06
 - blocker / 未覆盖：上交所 / 深交所官方列表接口仍未定位并实测；assetClass / marketScope / listingDate / instrumentStatus 仍为 unknown，需要官方来源补充；P1 指数基准元数据须逐字段保留 source/evidence，缺失为 pending，不得按名称推断
   - 2026-12-06 curl 实测：SSE `query.sse.com.cn/commonQuery.do` 可达并返回结构化 JSON 封套（POST/GET 皆通），sqlId `COMMON_SSE_ZQPZ_HQ_FUND_LIST` 被识别但 `result:null / total:0`（需正确 sqlId 或隐秘 `validateCode` 参数）；SZSE `www.szse.cn/api/report/ShowReport?SHOWTYPE=JSON&CATALOGID=1945` 返回 50x 维护页。下一步需经浏览器侦察两所基金列表页的真实 XHR（web-access/Scrapling）拿到权威 sqlId/catalogid，不得靠猜 sqlId
   - 2026-12-06 Scrapling 实抓补充：SSE 基金列表页 `www.sse.com.cn/assortment/fund/list/` 为服务端渲染 HTML 表格，页面 HTML 内无 sqlId/commonQuery 数据调用（`DataUrl` 仅是翻译接口 `channelDataUrl`）；SZSE 产品列表页 `www.szse.cn/market/product/list/index.html` 返回空 body（JS 渲染）。官方向要么做 HTML 解析、要么从渲染后网络面板抓真实数据 URL
 
 ### P2
-- 状态：IN_PROGRESS
+- 状态：IN_PROGRESS（共享双池调度链 PR #31；云端 CI / 合并待验）
 - 实现 SHA：a57e342（`src/etf-screener/history.ts` + `scripts/etf-screener/fetch-history.mjs`）
+- 2026-12-06 新增：PR #31 head `9c0e4c7dc71ca133d1db84c7ae94ebae5b5a730b` 增加 `runDualAssetPools`，全局 FIFO 限流覆盖 pool loader 与 scan worker，进度 / 结果 / 失败 / 取消按池隔离；AbortSignal 贯穿真实 ETF 批量管线的 universe/history fetch 和 retry sleep。6/6 专项单测、生产构建 PASS；3 只 ETF 真实集成 3/3 成功，生成 confirmed-scan.json。
 - 已验证：东方财富 `push2his` 使用 `klt=101, fqt=0, lmt<=1000`；以 `end` 参数向前翻页，下一页边界为本页最早交易日减一天；单只 510300 实测取得 2000 根，日期范围 2018-09-04 至 2026-12-04；当时 `node --check` 通过、全量 206 测试通过
 - 已有纯函数：分页边界、分页合并 / 重叠冲突检测、缓存键构造；`batch.ts`（30526d5）新增 `mapLimit` 有界并发 + 逐只失败隔离、`planResume` 断点续跑；`scan-batch.live.test.ts`（9756893）落地全市场批量 → confirmed 快照管线（有界并发 / resume / 逐只隔离 / 静态 JSON 发布）
 - blocker / 未覆盖：全市场 1430 只真实批量仍受阻于列表源（见下）；缓存持久化目前是扁平 `history-*.json` + resume，无版本溯源/失效；受限并发下对 429/5xx/错代码的逐源测试仍待验；腾讯 320 根之外、百度历史深度和复权语义仍未验证
@@ -121,7 +124,7 @@ NOT_STARTED / IN_PROGRESS / PASS / FAIL / BLOCKED / MISSING / UNKNOWN。
 
 ## 当前已知阻断 / 未验证项
 
-- 上交所 / 深交所官方 ETF 列表自动化接口及参数尚未实测成功；东方财富 clist `b:MK0021,b:MK0022` 已实测约 1430 只场内 ETF，但不能替代交易所官方来源。2026-12-06 curl 探测：SSE `query.sse.com.cn/commonQuery.do` 可达（结构化 JSON），但 sqlId `COMMON_SSE_ZQPZ_HQ_FUND_LIST` 返回空（result:null/total:0）；SZSE report API 返回 50x 维护页。正确 sqlId/catalogid 待浏览器侦察核实。
+- 官方 ETF 列表接口追踪已取得真实请求并完成全分页：SSE `FUND_LIST` 941 条 / 38 页，SZSE `CATALOGID=1000_lf` 781 条 / 40 页，跨所代码交集 0；P1 接口追踪子任务 PASS。仍待核验：列表的在市 / 退市状态语义、Tauri WebView origin 的 CORS，以及 Native HTTP 运行时接入。东方财富 clist 仍只作为既有临时来源，不替代交易所官方来源。
 - 东方财富 `push2his` 的 `end` 分页已在单只 510300 上实测至 2000 根（2018-09-04 至 2026-12-04）；缓存持久化（扁平 `history-*.json`）、断点续跑、有界并发、逐只失败隔离和全市场批量管线已由 `scan-batch.live.test.ts`（9756893）落地。
 - 2026-12-06 外部源临时故障（§14.2 BLOCKED）：`push2.eastmoney.com/api/qt/clist/get` 列表接口从本机连接被重置/空返回（DNS 可达，push2his 历史接口同一时刻正常），故全市场 1430 只真实批量暂无法跑通；样本兜底（`ETF_BATCH_SAMPLE=1`）已验管道，恢复后重跑全量。
 - 腾讯 320 根之外的历史深度、百度历史覆盖及不复权语义尚未验证；多来源是否完全符合统一不复权口径也尚未验证。
@@ -166,3 +169,59 @@ NOT_STARTED / IN_PROGRESS / PASS / FAIL / BLOCKED / MISSING / UNKNOWN。
 - 文档分支起点：main SHA c48cbac4434230d3f444cc4d13d73d76f337d2c9。
 - 本次仅修改执行文档，不修改扫描器功能代码。
 - 文档分支提交、PR、CI 和合并状态以本次 PR 实际记录为准；不得把文档合并写成 P0-P9 功能 PASS。
+
+## 2026-12-06 多分支并行执行记录（本节为最新状态）
+
+### 基线与前置集成
+
+- 当前 main：\`63f84f05772e8db1dba552de8ef8a2f75e61b500\`。
+- PR #24（官方来源审计文档）、PR #25（股票复权 readiness）、PR #26（AbortSignal 取消原语）均已合并；PR #25 merge SHA：\`4923f434ce6a701b3570615b0c2c357ee8269df5\`；PR #26 merge SHA：\`a7da642433de9770fd80e0f3fe35a9c31155a996\`。
+- main SHA \`63f84f0\` 的 Frontend Checks：Unit Tests、Browser E2E、TypeScript / production build 全部 PASS；Native manual run \`47654267985\` 的 Windows installer 与 Android ARM64 ephemeral-signed smoke PASS，signed release 按 workflow 设计 SKIPPED。
+
+### P0：真实容差样本与生产策略调用链
+
+- PR #30：<https://github.com/just2512/fund-boll-ledger/pull/30>；head \`4ee5870244e5510d239a5a204450c4576fc5e54e\`；状态 IN_PROGRESS，Frontend Checks 与 Native Build 均覆盖该 head，尚未全部完成。
+- 生产调用链：现有 ETF ScannerPage 使用 readiness-aware adapter；summary 与展示结果来自同一 pipeline。N/A 不执行策略、不进入聚合。
+- 专项测试：strategy pipeline 3/3、ETF adapter 4/4；生产构建 PASS。
+- 真实容差样本：5 只 ETF × 日 / 周 / 月 3 周期共 15 组；每只拉取至少 1,800 根日线以保证月线有效 MACD 历史达到 35 根门槛；候选容差 \`5e-5 / 1e-4 / 2e-4 / 5e-4\` 已输出对照。未修改默认容差，未将候选值直接定为生产策略。
+- 股票 none/qfq/hfq 真实对照样本仍 UNKNOWN；未启用股票策略、股票 Provider 或 BaoStock。P0 整体不标 PASS。
+
+### P1：沪深官方 ETF 列表源追踪
+
+- 官方接口追踪子任务：PASS；审计文档更新 PR #32：<https://github.com/just2512/fund-boll-ledger/pull/32>。
+- SSE：\`query.sse.com.cn/commonSoaQuery.do\`，\`sqlId=FUND_LIST\`；完整类别查询 941 条 / 38 页，932 条 \`etfApType=0\`、9 条 \`etfApType=1\`；941 个唯一代码，无重复；主动 ETF 9 条子集全部包含于全量。
+- SZSE：\`fund.szse.cn/api/report/ShowReport/data\`，\`CATALOGID=1000_lf\`、\`TABKEY=tab1\`、\`selectJjlb=ETF\`；781 条 / 40 页，781 个唯一代码，无重复；metadata \`subname=2026-12-04\`。
+- 两所证券代码交集 0，合并 1,722 个唯一代码。
+- 未覆盖：退市剔除 / 当前在市语义的公告级抽样；Tauri WebView origin 的 CORS；Native HTTP 产品接入。P1 证券池整体仍 IN_PROGRESS，未把“接口发现”冒充“运行时接入”。
+
+### P2：共享全局限流与双池进度隔离
+
+- PR #31：<https://github.com/just2512/fund-boll-ledger/pull/31>；head \`9c0e4c7dc71ca133d1db84c7ae94ebae5b5a730b\`；状态 IN_PROGRESS，Frontend Checks / Native Build 尚未全部完成。
+- \`runDualAssetPools\` 仅加载所选池；pool loader 和 scan worker 共用 FIFO 全局限流；各池的总量、进度、成功、失败、取消和结果独立。
+- AbortSignal 已接入现有 ETF 批量调用链，传递到 universe/history HTTP fetch 和重试等待。
+- 专项测试 6/6、生产构建 PASS；真实 ETF live integration 3/3 成功、0 失败，生成 confirmed-scan.json。
+- 股票池仍未选择或启用；股票数据源未验证前不得加入真实股票 Provider。P2 整体仍 IN_PROGRESS。
+
+### CI 监测与本地差异
+
+- PR #30 Frontend run：\`47655804185\`；Native run：\`47655804143\`。
+- PR #31 Frontend run：\`47655808119\`；Native run：\`47655808172\`。
+- PR #32 Frontend run：\`47656294436\`。
+- 上述 PR 运行状态以 GitHub Actions 对应最新 head SHA 的最终结论为准；本节记录时 PR #30 / #31 仍在运行，PR #32 排队。
+- 本地 Windows Node 24.14.1 全量 Vitest 曾出现既有 \`fetch-universe.test.mjs\` loader 的 \`Invalid or unexpected token\`；该现象未作为 PASS 或合并依据。main SHA 的 GitHub-hosted 完整 Unit Tests、Browser E2E 与生产构建已 PASS；各 PR 仍必须以其最新 SHA 的云端 CI 验收。
+- 本轮未加入定时扫描、后台调度、飞书推送、未验证 BaoStock 回退、股票基金账本写入或降低测试门槛。
+
+### P1 / P2 剩余验收项补充
+
+- 日期边界：SSE 全量接口于 2026-12-06 请求；SZSE metadata `subname=2026-12-04`。1,722 个唯一代码是两个官方列表的接口发现结果，不是同一有效时点的同步快照。
+- P1 未完成：东方财富与官方名单差异清单、交易所分类归一化、货币默认排除 / 可选纳入规则、在市 / 退市状态来源、名称 / 分类 / 新增 / 退市回归样本、指数基准字段来源证据。官方接口追踪 PASS 不等于证券池阶段 PASS。
+- P2 未完成：历史分段补齐、缓存有效性与增量更新、重叠校验、100 根月线所需日线深度的真实验证、429 / 超时 / 5xx / 错代码 / 空数据 / 缺口 / 返回结构变化测试、断点续跑和第二次运行仅请求增量。PR #31 只交付共享限流 / 双池进度 / 取消调用链，不把 P2 整体标为 PASS。
+
+### P1 字段级证据与新解析器
+
+- PR #34：<https://github.com/just2512/fund-boll-ledger/pull/34>；head `b937f32167f0b25250c64f57451ac717d6e2708e`；新增 SSE JSONP / SZSE report 分页解析、字段归一化、跨所重复检测、官方名单与 Eastmoney 代码差异 helper；6/6 专项测试与生产构建 PASS，云端 CI 待验。
+- SSE 已验证字段：`fundCode`、`fundAbbr`、`secNameFull`、`fundType`、`subClass`、`etfApType`、`listingDate`、`companyName`、`fundManager`、`TRUSTEE_NAME`、`INDEX_CODE`、`INDEX_NAME`。
+- SZSE 已验证字段：`sys_key`、`jjjcurl`、`jjlb`、`tzlb`、`ssrq`、`dqgm`、`glrmc`、`zxjjjz`。其中 `dqgm` 暂保留原始规模文本；`zxjjjz` 是净值详情链接，不是 NAV 数值。
+- 两所接口均未提供可独立确认的货币分类和在市 / 退市状态；解析器将其保留为 UNKNOWN，不按代码或名称推断。SSE 的指数代码 / 名称可解析；SZSE 当前列表未提供同类字段。
+- 日期边界：SSE 全量请求日 2026-12-06；SZSE metadata `subname=2026-12-04`。1,722 个唯一代码不是同一有效时点的同步快照。
+- P1 未完成：真实 Eastmoney 差异清单尚未生成；原始分类码到统一分类的映射、货币默认排除规则、状态来源、名称 / 分类 / 新增 / 退市回归样本、指数提供方 / 方法版本证据仍待完成。
