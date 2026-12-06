@@ -69,10 +69,19 @@ describe('重叠校验（§5.4）', () => {
 describe('缓存键（§5.4）', () => {
   it('包含全部关键维度且稳定', () => {
     const key = makeHistoryCacheKey({
-      code: '510300', exchange: 'SH', historySource: '东方财富', adjustment: 'none',
-      schemaVersion: 1, parserVersion: 'kline-v1', lastBarDate: '2026-12-04',
+      assetType: 'etf', code: '510300', exchange: 'SH', historySource: '东方财富', adjustment: 'none',
+      timeframe: '1d', schemaVersion: 1, parserVersion: 'kline-v1', lastBarDate: '2026-12-04',
     });
-    expect(key).toBe('510300|SH|东方财富|none|v1|kline-v1|2026-12-04');
+    expect(key).toBe('etf|510300|SH|东方财富|none|1d|v1|kline-v1|2026-12-04');
+  });
+
+  it('assetType / timeframe / adjustment 任一不同都不得命中共键（v1.2 §C）', () => {
+    const base = { code: '600000', exchange: 'SH' as const, historySource: '东方财富', schemaVersion: 1, parserVersion: 'kline-v1', lastBarDate: '2026-12-04' };
+    const a = makeHistoryCacheKey({ ...base, assetType: 'stock', timeframe: '1d', adjustment: 'none' });
+    const b = makeHistoryCacheKey({ ...base, assetType: 'etf', timeframe: '1d', adjustment: 'none' });
+    const c = makeHistoryCacheKey({ ...base, assetType: 'stock', timeframe: '1w', adjustment: 'none' });
+    const d = makeHistoryCacheKey({ ...base, assetType: 'stock', timeframe: '1d', adjustment: 'qfq' });
+    expect(new Set([a, b, c, d]).size).toBe(4);
   });
 });
 

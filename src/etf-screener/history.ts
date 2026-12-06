@@ -67,19 +67,23 @@ export function detectOverlapChanges(
 }
 
 export interface HistoryCacheKeyFields {
+  /** v1.2 §C：缓存键至少含资产类型；预留 stock/etf/index，避免跨资产串数据。 */
+  assetType: 'stock' | 'etf' | 'index';
   code: string;
   exchange: 'SH' | 'SZ';
   historySource: string;
-  adjustment: 'none' | 'qfq';
+  adjustment: 'none' | 'qfq' | 'hfq';
+  /** v1.2 §C：周期分键。 */
+  timeframe: '1d' | '1w' | '1mo';
   schemaVersion: number;
   parserVersion: string;
   lastBarDate: string;
 }
 
-/** 缓存键（§5.4）：包含 code/exchange/来源/复权/schema/parser/最新 bar 日期，不能只按 code 命中。 */
+/** 缓存键（§5.4 / v1.2 §C）：含 assetType/code/exchange/来源/复权/周期/schema/parser/最新 bar 日期，不能只按 code 命中。 */
 export function makeHistoryCacheKey(fields: HistoryCacheKeyFields): string {
-  const { code, exchange, historySource, adjustment, schemaVersion, parserVersion, lastBarDate } = fields;
-  return [code, exchange, historySource, adjustment, `v${schemaVersion}`, parserVersion, lastBarDate].join('|');
+  const { assetType, code, exchange, historySource, adjustment, timeframe, schemaVersion, parserVersion, lastBarDate } = fields;
+  return [assetType, code, exchange, historySource, adjustment, timeframe, `v${schemaVersion}`, parserVersion, lastBarDate].join('|');
 }
 
 /** 分页规划（§5.3）：给定目标根数下限与单页上限，返回需要的页数。end 参数由逐页数据驱动，
