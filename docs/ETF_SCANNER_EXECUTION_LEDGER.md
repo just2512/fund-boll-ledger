@@ -183,12 +183,15 @@ NOT_STARTED / IN_PROGRESS / PASS / FAIL / BLOCKED / MISSING / UNKNOWN。
 | #17 | `e6043f8045bd9a1aabd3097363128b793e96d350` | 新增 opt-in 真实 ETF 容差敏感性测试工具；不改变生产默认容差 `1e-4` | PR Head 的单测/构建、E2E、Android smoke、Windows installer 检查均 PASS；合并后 Frontend Checks PASS（run `47645748608`）；合并后 Native App Build run `47645748667`：Android ARM64 ephemeral-signed smoke APK PASS；Windows desktop installer PASS；Android ARM64 signed release 按 workflow 条件 SKIPPED |
 | #18 | `fb9212758e3166e19f9b1305df93b28589921c20` | 新增配置持久化、快照内存隔离、账本/JSON 备份边界 E2E | PR Head 的单测/构建与 E2E PASS；合并后 main Frontend Checks PASS（run `47645762996`）。该 PR 只改 E2E 测试文件，本 SHA 没有对应 Native App Build run |
 
-### 当前准确主线
+### 当前准确主线（PR #20 合并后复核更新）
 
-- PR #19 合并后当前 main SHA：`1a1712eb2a9e465add38f13bb45811648e6c45e5`。
-- 该 main SHA 的 Frontend Checks：run `47647947993`，截至本次台账修订时仍为 IN_PROGRESS；必须以该 run 终态更新，不得沿用前一 SHA 的 PASS。
-- 当前 main SHA 的 Native App Build：本轮未发现该 SHA 对应的 push run；#17 合并 SHA 的 Native App Build（run `47645748667`）已完成，Android smoke 与 Windows installer PASS、Android signed release 条件 SKIPPED。该结果不冒充当前 main SHA 的 Native 验收。
-- PR #10 合并后基线 `19835059bb6302c34130c7cebeb155f6be0ad3f9` 的 Frontend / Native 必需检查均 PASS（Native run `47639951647`；签名 release 条件跳过）。
+- 当前 main SHA：`312778b5f45b3cb2c7e009de17fabc3c46724347`（PR #20 squash merge）。
+- 该 main SHA 的 Frontend Checks：run [47648407670](https://github.com/just2512/fund-boll-ledger/actions/runs/47648407670)，终态 SUCCESS：
+  - Unit tests and production build：PASS（单测、BOLL/MACD history reuse benchmark、type-check / production build、执行契约与技术状态需求矩阵）。
+  - Browser end-to-end regression：PASS（Playwright E2E）。
+- 该 SHA 的 push workflow runs 复核仅发现 Frontend Checks run `47648407670`；没有发现对应 Native App Build push run。PR #20 为文档证据纠偏变更，不将其他 SHA 的 Native run 冒充当前 SHA 验收。
+- PR #17 合并 SHA `e6043f8045bd9a1aabd3097363128b793e96d350` 的 Native App Build run `47645748667` 仍只证明该历史 SHA：Android ARM64 ephemeral-signed smoke APK PASS、Windows desktop installer PASS、Android signed release 按 workflow 条件 SKIPPED。
+- PR #10 合并基线 `19835059bb6302c34130c7cebeb155f6be0ad3f9` 的历史 Frontend / Native 必需检查证据继续保留，但不覆盖当前 main SHA。
 
 ### P0 尚未关闭的事项
 
