@@ -187,7 +187,7 @@ NOT_STARTED / IN_PROGRESS / PASS / FAIL / BLOCKED / MISSING / UNKNOWN。
 
 - 当前 main SHA：`fb9212758e3166e19f9b1305df93b28589921c20`。
 - 当前 main SHA 的 Frontend Checks：PASS，run `47645762996`。
-- 当前 main SHA 的 Native App Build：本轮未发现该 SHA 对应的 push run；#17 合并 SHA 的 Native App Build（run `47645748667`）仍在执行，不能冒充当前 main SHA 的验收结果。
+- 当前 main SHA 的 Native App Build：本轮未发现该 SHA 对应的 push run；#17 合并 SHA 的 Native App Build（run `47645748667`）已完成，Android smoke 与 Windows installer PASS、Android signed release 条件 SKIPPED。该结果不冒充当前 main SHA 的 Native 验收。
 - PR #10 合并后基线 `19835059bb6302c34130c7cebeb155f6be0ad3f9` 的 Frontend / Native 必需检查均 PASS（Native run `47639951647`；签名 release 条件跳过）。
 
 ### P0 尚未关闭的事项
