@@ -18,6 +18,7 @@ Explicitly excluded: strategy backtesting, order/fill simulation, position/capit
 6. [BOLL_MACD_CALIBRATION_REPORT.md](BOLL_MACD_CALIBRATION_REPORT.md)
 7. [TECHNICAL_STATE_REQUIREMENTS.json](TECHNICAL_STATE_REQUIREMENTS.json)
 8. Current main commit, working tree, latest frontend CI, latest technical-state calibration run, and native build/device acceptance status
+9. For the independent ETF screener workstream, read docs/ETF_SCANNER_EXECUTION_HANDBOOK.md and docs/ETF_SCANNER_EXECUTION_LEDGER.md before implementation or status changes
 
 Do not continue from chat memory alone. Reconcile the matrix with the actual current source and CI before changing any status.
 
@@ -166,3 +167,16 @@ The frontend browser CI runs on PR updates. `.github/workflows/native-build.yml`
 - **最终文档 head（`60b1ebab97e5f455db77ca4ce995d1b4d0713dcb`）复验：**Frontend Checks [Run 43347936534](https://github.com/just2512/fund-boll-ledger/actions/runs/43347936534) completed/success；14 个测试文件通过，137 passed / 2 skipped（2 项 live-data 按设计跳过），technical-state engine 17/17，TypeScript、benchmark、生产构建、执行契约/需求矩阵和升级契约通过，Playwright 48/48。
 - **最终 head 原生构建：**Native App Build [Run 43347936789](https://github.com/just2512/fund-boll-ledger/actions/runs/43347936789) completed/success；Windows installer 与 Android ARM64 ephemeral-signed Debug APK 构建、签名/校验和上传均成功；Android system-bar Insets 脚本在 Debug 构建中执行成功。Android persistent-signing Release 为 SKIPPED（未启用签名开关）。
 - **最终 head 产物：**Windows `fund-boll-ledger-windows-x64` artifact ID `14003207044`，SHA-256 `ed4cc88c3606b44e4682a75fce3569fbddefb4964ca3171998c8e2cc9a1220ac`；Android `fund-boll-ledger-android-arm64-debug-only` artifact ID `14002229486`，SHA-256 `b9b476fab1e07df48c802d638f26e5a2cf6a61ddb2a92d54a389399c0e8a119e`。两项均于 2026-11-27（UTC）到期。
+
+
+## 独立工作流：A 股 ETF 多周期扫描器
+
+新增 ETF 扫描器是经用户批准的独立工作流，不替代或扩展本台账原有 BOLL + MACD 单基金技术状态范围。
+
+- 强制手册：[ETF_SCANNER_EXECUTION_HANDBOOK.md](ETF_SCANNER_EXECUTION_HANDBOOK.md)
+- 阶段状态：[ETF_SCANNER_EXECUTION_LEDGER.md](ETF_SCANNER_EXECUTION_LEDGER.md)
+- 当前设计基线：main SHA 14ea2a0059cb542839665d8c66cf9e4af7c39bb8
+- 当前阶段：设计与执行标准固化；P0～P7 尚未实现。
+- ETF 扫描的独立 Node 数据管线、确认 / 预览快照、条件筛选和用户自主加入基金，均只按上述手册实施。
+- 不得把 ETF 扫描授权扩展为既有单基金自动刷新、云端账本同步、自动交易或修改账本 schema。
+- 具体阶段 PASS 必须更新 ETF_SCANNER_EXECUTION_LEDGER.md，并附准确 commit SHA、CI / live 验收 URL 和实际覆盖范围。
