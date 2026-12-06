@@ -45,6 +45,38 @@ describe('asset-aware strategy applicability', () => {
     expect(execute).not.toHaveBeenCalled();
   });
 
+  it('does not execute when the supported asset has no explicit parameter set', () => {
+    const definition: StrategyDefinition = {
+      ...stockOnly,
+      parametersByAsset: {},
+    };
+    const execute = vi.fn(() => ({
+      strategyId: definition.id,
+      assetType: 'stock' as const,
+      status: 'MATCH' as const,
+    }));
+
+    const outcome = executeStrategyForAsset(definition, 'stock', execute);
+
+    expect(outcome).toMatchObject({ status: 'UNKNOWN', reason: 'MISSING_ASSET_PARAMETERS' });
+    expect(execute).not.toHaveBeenCalled();
+  });
+
+  it('converts N/A returned by an applicable strategy into UNKNOWN', () => {
+    const execute = vi.fn(() => ({
+      strategyId: stockOnly.id,
+      assetType: 'stock' as const,
+      status: 'N/A' as const,
+    }));
+
+    const outcome = executeStrategyForAsset(stockOnly, 'stock', execute);
+
+    expect(outcome).toMatchObject({
+      status: 'UNKNOWN',
+      reason: 'APPLICABLE_STRATEGY_RETURNED_NA',
+    });
+  });
+
   it('calls the strategy executor only for a supported asset', () => {
     const execute = vi.fn(() => ({
       strategyId: stockOnly.id,
