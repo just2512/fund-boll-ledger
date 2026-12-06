@@ -127,7 +127,7 @@ describe('strategy readiness gate', () => {
     const mismatch = {
       ...readyEvidence,
       adjustment: 'qfq' as const,
-      adjustmentVerification: { status: 'verified' as const, adjustment: 'hfq' as const, evidenceRefs: ['sample-1'] },
+      adjustmentVerification: { status: 'verified' as const, adjustment: 'hfq' as const, evidenceRefsByAdjustment: { none: ['none-sample'], qfq: ['qfq-sample'], hfq: ['hfq-sample'] } },
     };
     expect(resolveStrategyReadiness(definition, 'stock', mismatch)).toMatchObject({
       status: 'UNKNOWN',
@@ -137,7 +137,7 @@ describe('strategy readiness gate', () => {
     const noEvidence = {
       ...readyEvidence,
       adjustment: 'qfq' as const,
-      adjustmentVerification: { status: 'verified' as const, adjustment: 'qfq' as const, evidenceRefs: ['  '] },
+      adjustmentVerification: { status: 'verified' as const, adjustment: 'qfq' as const, evidenceRefsByAdjustment: { none: ['none-sample'], qfq: ['  '], hfq: ['hfq-sample'] } },
     };
     expect(resolveStrategyReadiness(definition, 'stock', noEvidence)).toMatchObject({
       status: 'UNKNOWN',
@@ -149,7 +149,7 @@ describe('strategy readiness gate', () => {
     const evidence: StrategyReadinessEvidence = {
       ...readyEvidence,
       adjustment: 'qfq',
-      adjustmentVerification: { status: 'verified', adjustment: 'qfq', evidenceRefs: ['eastmoney-sample-600000'] },
+      adjustmentVerification: { status: 'verified', adjustment: 'qfq', evidenceRefsByAdjustment: { none: ['sample-none-600000'], qfq: ['sample-qfq-600000'], hfq: ['sample-hfq-600000'] } },
     };
     expect(resolveStrategyReadiness(definition, 'stock', evidence)).toEqual({ status: 'READY' });
   });
