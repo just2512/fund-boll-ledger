@@ -141,7 +141,7 @@ NOT_STARTED / IN_PROGRESS / PASS / FAIL / BLOCKED / MISSING / UNKNOWN。
 - 一个扫描入口、一个股票/场内 ETF 多选器、一次手动刷新；空选择阻止执行。
 - 股票池和 ETF 池分别维护；只加载用户选择的池；同时选择时两池进度、失败、结果独立。
 - 两池共用全局限流器、缓存适配器和取消/恢复机制。
-- 策略先按 assetType 过滤；NOT_APPLICABLE 不执行、不进入 AND/OR、不计命中统计。
+- 策略先按 assetType 过滤；N/A 不执行、不进入 AND/OR、不计命中统计。
 - 结果统一为 SecurityScanRow；ETF 专属元数据可选；股票只展示，只有 ETF 可由用户主动加入基金账本。
 - 同指数分组和产品质量比较仅适用于 ETF。
 - 不做定时扫描、后台调度、市场扫描 Actions schedule、消息队列或飞书推送。
