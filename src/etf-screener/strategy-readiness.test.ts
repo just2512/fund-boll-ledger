@@ -37,6 +37,14 @@ describe('strategy readiness gate', () => {
     });
   });
 
+  it('returns UNKNOWN when the strategy declares an invalid required history count', () => {
+    const invalidHistory = { ...definition, requiredBars: 19.5 };
+    expect(resolveStrategyReadiness(invalidHistory, 'etf', readyEvidence)).toEqual({
+      status: 'UNKNOWN',
+      reason: 'INVALID_REQUIRED_HISTORY',
+    });
+  });
+
   it('returns UNKNOWN when the asset-specific parameter set is absent', () => {
     const noEtfParams = { ...definition, parametersByAsset: { stock: { window: 20 } } };
     expect(resolveStrategyReadiness(noEtfParams, 'etf', readyEvidence)).toEqual({
