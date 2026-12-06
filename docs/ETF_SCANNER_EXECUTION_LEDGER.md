@@ -1,9 +1,10 @@
-# ETF Scanner Execution Ledger
+# A 股证券扫描执行台账（ETF + 股票）
 
 > 权威实施依据：[ETF 多周期指标扫描执行手册](ETF_SCANNER_EXECUTION_HANDBOOK.md)  
 > 历史源码核验基线 SHA：14ea2a0059cb542839665d8c66cf9e4af7c39bb8  
 > v1.1 文档分支起点 main SHA：607e603b080e0e52243b6bec76c5601769fde580  
-> 当前状态：P0 v1.1 PASS；P1/P2/P3/P4/P6 部分实现；P5/P7/P9 纯函数核心已落地(IN_PROGRESS)；P8 静态快照管线已落地(IN_PROGRESS)  
+> 当前状态：v1.1 原有实现证据保留；v1.2 股票扩展、多选入口、策略适用性与手动刷新约束尚未实现，具体状态按下表与新增记录  
+> v1.2 基线 main SHA：c48cbac4434230d3f444cc4d13d73d76f337d2c9  
 > 更新时间：2026-12-06
 
 本文件仅跟踪 ETF 扫描器。状态不能仅凭文档或口头报告更新；PASS 必须有准确 commit SHA、GitHub Actions / 专项验收 URL 和测试范围。
@@ -29,18 +30,18 @@ NOT_STARTED / IN_PROGRESS / PASS / FAIL / BLOCKED / MISSING / UNKNOWN。
 
 ## 阶段状态
 
-| 阶段 | 当前状态 | 主要交付 | 完成门槛 |
+| 阶段 | 当前状态 | v1.2 主要交付 | 完成门槛 |
 |---|---|---|---|
-| P0 数据契约与条件模型 | PASS | v1.1：histogram÷2 规范化 / lagBars / abs / cross / 连续条件展开 / AND-OR / 10 根指标尾部 / v1→v2 迁移 | 边界 / 三值 / schema 测试通过；真实样本容差敏感性留待 P2/P3 |
-| P1 沪深 ETF 股票池 | IN_PROGRESS | 东方财富列表已实测；官方交易所列表、分类、状态元数据和可空指数基准字段仍待完善 | 官方来源实测、沪深覆盖、分类与指数资料可追溯 |
-| P2 日线历史与缓存 | IN_PROGRESS | 单只标的 2000 根分页已实测；缓存持久化、断点续跑、批量并发和逐只隔离待完成 | 历史深度实测、统一来源、故障恢复和全市场批量 |
-| P3 周月聚合与 MACD | IN_PROGRESS | 周月聚合、单周期 snapshot、三周期 scan-engine 纯函数已落地；确认规则、真实样本逐根对照、10 根历史尾部待完成 | 节假日 / 短周 / 月末和真实数据逐根对照 |
-| P4 条件筛选 UI | IN_PROGRESS | lag / abs / cross / 连续 N / AND-OR / 三值筛选界面已落地 | 条件变更不触发行情请求、UI/E2E 已过；窄屏与打包产物回归待补 |
-| P5 同指数分组视图 | IN_PROGRESS | groupByIndex 纯函数按已核验指数元数据分组，缺失/冲突/待核验→待核实区 | UI 分组视图接入 + 不按名称猜测、不排名、不隐藏 no_match / unjudgeable |
-| P6 用户自主加入我的基金 | IN_PROGRESS | ImportPlan + 逐行「加入」UI 已落地；账本写入与回归待打包实测 | 由用户主动选择；不覆盖已有 Fund；任意 overall 均可主动加入 |
-| P7 盘中预览 | IN_PROGRESS | buildProvisionalBar 临时日线纯函数核心（不覆盖确认 K 线） | 交易时段轮询、限流退避、可信时间判定、三周期同源预览 |
-| P8 确认扫描调度与发布 | IN_PROGRESS | 静态 confirmed-scan.json 快照管线（用户手动刷新，无常驻服务）；JSON 校验、失败回退待补 | 幂等、连续真实运行、发布可追溯 |
-| P9 同指数 ETF 产品质量比较 | IN_PROGRESS | TD/TE/折溢价/年化(252) 纯函数数学核心 + 缺省 MISSING | 产品资料源经核验；费率/规模/流动性数据接入；不排名、不自动推荐；不阻塞 P0～P8 |
+| P0 数据契约与条件模型 | IN_PROGRESS（v1.1 子范围 PASS） | 保留 MACD v2 条件模型；预留 assetType；冻结 ETF 口径与股票扩展边界 | v1.1 既有测试证据保留；v1.2 资产身份、结果状态和股票复权启用门槛需补契约与测试 |
+| P1 证券池 | IN_PROGRESS | 先完成沪深 ETF 池；ETF P0-P4 验收后再扩展 A 股股票池及过滤配置 | ETF 官方列表与元数据证据；股票证券池、ST/北交所/退市整理期/新股配置单独验收 |
+| P2 历史数据与缓存 | IN_PROGRESS | 日线历史、缓存、全局限流、进度、取消、断点续跑；后续接入股票和 Provider 适配 | 缓存键完整；同源同复权；股票复权研究；BaoStock 实测准入 |
+| P3 周月聚合与指标 | IN_PROGRESS | 先完成 ETF 同源日线聚合、MACD、historyTail；股票启用需先冻结复权 | 真实数据逐根对照、周期确认、历史深度与数据质量测试 |
+| P4 条件与策略配置 | IN_PROGRESS | 保留 ETF MACD 条件 UI；后续增加策略注册表、资产适用性及股票/ETF 独立参数 | 条件本地重算；策略算法版本、所需字段/指标/历史长度和逐根测试 |
+| P5 统一入口、结果视图与 ETF 同指数分组 | IN_PROGRESS | 单页股票/ETF 多选、单次刷新、双池独立进度与统一 SecurityScanRow；同指数分组仍仅 ETF | 空选择阻止；资产池与策略隔离；双池共用限流器；ETF 分组不排名 |
+| P6 用户自主加入我的基金 | IN_PROGRESS | 仅用户主动将 ETF 加入基金账本；股票结果只展示 | 股票不调用 newFund；ETF 不覆盖既有 Fund；账本 CRUD / 备份回归 |
+| P7 可选手动盘中预览 | IN_PROGRESS | 仅用户主动刷新临时行情；不轮询 | provisional 隔离、不覆盖确认数据、可信时间与三周期同源 |
+| P8 手动刷新完整性验收 | IN_PROGRESS | 手动刷新、进度、取消/恢复、失败隔离、性能和数据一致性 | 不含定时扫描、后台调度、飞书推送或市场扫描 Actions schedule |
+| P9 同指数 ETF 产品质量比较 | IN_PROGRESS | 独立 ETF 产品质量比较 | 仅 ETF；产品数据源与算法口径核验；不使用 MACD 排名，不阻塞 P0-P8 |
 
 ## 阶段证据
 
@@ -100,7 +101,7 @@ NOT_STARTED / IN_PROGRESS / PASS / FAIL / BLOCKED / MISSING / UNKNOWN。
 - 实现 SHA：f9ee49a（`preview.ts`）
 - 验证：`preview.test.ts` 4 用例通过（晚于确认最后一根→生成 / 不覆盖确认 K 线 / 非法价拒绝 / isProvisionalNewer）；`npm test` 228 passed
 - 失败记录：无
-- 未覆盖：交易时段轮询、限流/退避、可信时间判定（交易日历）、三周期同源预览、缓存隔离
+- 未覆盖：手动触发预览的数据源、可信时间判定（交易日历）、三周期同源预览、缓存隔离；不得实现交易时段自动轮询
 
 ### P8
 - 状态：IN_PROGRESS
@@ -108,7 +109,7 @@ NOT_STARTED / IN_PROGRESS / PASS / FAIL / BLOCKED / MISSING / UNKNOWN。
 - 验证：`ETF_LIVE=1 ETF_BATCH_SAMPLE=1 ETF_BATCH_LIMIT=3` 端到端产出 `dist-etf-screener/confirmed-scan.json`（mode=confirmed、日线 2000/周线 422/月线 100/historyTail 10）；`snapshot-publish.test.ts` 5 用例（结构校验 / 校验和决定论 / same-asOf 幂等 noop / same-asOf 冲突 / 更旧拒）；`npm test` 全量 243 passed / 5 skipped
 - 发布目标（2026-12-06 裁决）：静态快照文件，用户自行刷新获取，无常驻服务、无轮询
 - 失败记录：无
-- 未覆盖：交易日历调度（收盘确认，机制 ab9b1f 已落地、假日数据源待接）、失败保留上次成功结果并标 stale、JSON 发布与回滚、连续多次真实运行记录
+- 未覆盖：手动刷新完整性、取消/恢复、失败保留上次成功结果并标 stale、JSON/本地快照一致性与回滚；不实施收盘调度
 
 ### P9
 - 状态：IN_PROGRESS
@@ -124,7 +125,43 @@ NOT_STARTED / IN_PROGRESS / PASS / FAIL / BLOCKED / MISSING / UNKNOWN。
 - 2026-12-06 外部源临时故障（§14.2 BLOCKED）：`push2.eastmoney.com/api/qt/clist/get` 列表接口从本机连接被重置/空返回（DNS 可达，push2his 历史接口同一时刻正常），故全市场 1430 只真实批量暂无法跑通；样本兜底（`ETF_BATCH_SAMPLE=1`）已验管道，恢复后重跑全量。
 - 腾讯 320 根之外的历史深度、百度历史覆盖及不复权语义尚未验证；多来源是否完全符合统一不复权口径也尚未验证。
 - 指数基准 metadata、净值总收益、费率、规模、盘口 / IOPV 等产品资料源尚未完成核验，归入独立 P9；P1 只允许保存有证据的可空基准字段。
-- 扫描 JSON 发布目标已定（2026-12-06 裁决）：静态快照文件，用户自行刷新获取，无常驻服务、无轮询。
+- 扫描数据采用用户手动刷新；不运行常驻服务、定时任务或轮询。现有静态快照管线是否作为最终运行时交付，需按 v1.2 Tauri 宿主能力审计结果确认。
 - P0 v1.1 的规范化柱体比较、lag/abs/cross、连续 N、AND-OR、historyTail 和 v1→v2 迁移已于 fe2bc71 落地并测试通过；仅真实样本容差敏感性仍待 P2/P3 真实数据。
 - P3 聚合、snapshot（含 historyTail）、scan-engine 纯函数和 P6 ImportPlan 纯函数已有实现；P0 条件模型 v2、v1→v2 迁移、P4 筛选 UI、P6 逐行加入 UI 已落地。确认扫描、全市场批量、官方股票池、指数分组、盘中预览和调度仍未完成。
 - P0～P9 的阶段状态以本台账表格为准；文档更新本身不代表功能完成。
+
+
+## v1.2 设计基线与新增验证状态
+
+本节记录 v1.2 设计已批准的边界，不代表新增能力已实现。准确实现状态仍由上方阶段表和下方证据决定。
+
+### 已冻结的产品约束
+
+- 一个扫描入口、一个股票/场内 ETF 多选器、一次手动刷新；空选择阻止执行。
+- 股票池和 ETF 池分别维护；只加载用户选择的池；同时选择时两池进度、失败、结果独立。
+- 两池共用全局限流器、缓存适配器和取消/恢复机制。
+- 策略先按 assetType 过滤；NOT_APPLICABLE 不执行、不进入 AND/OR、不计命中统计。
+- 结果统一为 SecurityScanRow；ETF 专属元数据可选；股票只展示，只有 ETF 可由用户主动加入基金账本。
+- 同指数分组和产品质量比较仅适用于 ETF。
+- 不做定时扫描、后台调度、市场扫描 Actions schedule、消息队列或飞书推送。
+- 现有 ETF MACD / BOLL 数据口径保持不复权；股票复权须独立评估 none/qfq/hfq 后才允许启用股票指标。
+- BaoStock 为未启用候选源。ETF、北交所、成交量单位、复权字段和 Python sidecar 均未实测前不得宣称支持。
+- Sequoia-X 的具体策略与代码行为不作为已核实事实；仅在实际检查源码并提取数学定义后，允许用 TypeScript 独立实现和测试。个人本地使用不把许可证审查作为当前阻塞项。
+
+### 新增事实核验与阻断项
+
+| 项目 | 状态 | 处理规则 |
+|---|---|---|
+| A 股股票池覆盖（含北交所） | UNKNOWN | 逐数据源实测；不得硬编码证券总数或假定 BaoStock 覆盖 |
+| 股票复权口径 | UNKNOWN | 比较不复权/前复权/后复权真实样本；冻结前不启用股票指标 MATCH |
+| BaoStock 股票 / ETF 覆盖 | UNKNOWN / NOT_ENABLED | 完成覆盖、字段、单位、复权和历史连续性对照后再准入 |
+| Python sidecar 运行时 | NOT_APPROVED | 未经用户明确接受不引入产品运行时 Python 依赖 |
+| Tauri Windows / Android 行情网络能力 | MISSING | 先审计现有 HTTP / native command 能力，不得擅自引入常驻 Node 服务 |
+| RPS 基准池与最低覆盖率 | UNKNOWN | 完整基准池、有效样本、覆盖率阈值冻结前不启用 RPS |
+| 股票策略参数 | NOT_STARTED | 与 ETF 分开配置；每项数学定义、单位、历史长度和逐根测试齐备后接入 |
+
+### v1.2 基线提交
+
+- 文档分支起点：main SHA c48cbac4434230d3f444cc4d13d73d76f337d2c9。
+- 本次仅修改执行文档，不修改扫描器功能代码。
+- 文档分支提交、PR、CI 和合并状态以本次 PR 实际记录为准；不得把文档合并写成 P0-P9 功能 PASS。
