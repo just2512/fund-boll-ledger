@@ -2,6 +2,7 @@ import { describe, expect, it } from 'vitest';
 import type { StrategyDefinition, StrategyResult } from './types';
 import {
   aggregateStrategyResults,
+  executeStrategyForAsset,
   notApplicableResult,
   resolveStrategyApplicability,
 } from './strategy-results';
@@ -29,6 +30,32 @@ describe('asset-aware strategy applicability', () => {
 
   it('marks a stock-only strategy applicable to stocks', () => {
     expect(resolveStrategyApplicability(stockOnly, 'stock')).toBe('APPLICABLE');
+  });
+
+  it('does not call the strategy executor for an unsupported asset', () => {
+    const execute = vi.fn(() => result('stock-limit-up-reversal', 'MATCH'));
+
+    const outcome = executeStrategyForAsset(stockOnly, 'etf', execute);
+
+    expect(outcome).toMatchObject({
+      strategyId: stockOnly.id,
+      assetType: 'etf',
+      status: 'N/A',
+    });
+    expect(execute).not.toHaveBeenCalled();
+  });
+
+  it('calls the strategy executor only for a supported asset', () => {
+    const execute = vi.fn(() => ({
+      strategyId: stockOnly.id,
+      assetType: 'stock' as const,
+      status: 'MATCH' as const,
+    }));
+
+    const outcome = executeStrategyForAsset(stockOnly, 'stock', execute);
+
+    expect(execute).toHaveBeenCalledTimes(1);
+    expect(outcome).toMatchObject({ status: 'MATCH', assetType: 'stock' });
   });
 
   it('creates N/A without executing a strategy', () => {
