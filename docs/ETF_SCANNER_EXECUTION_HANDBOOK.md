@@ -1,14 +1,16 @@
 # A 股 ETF 多周期指标扫描执行手册
 
-> 版本：1.0  
-> 状态：设计基线已批准；实施尚未开始  
+> 版本：1.1  
+> 状态：v1.1 设计基线已批准；P0 / P1 / P2 / P3 / P6 存在部分实现，详细状态以执行台账为准  
 > 仓库：just2512/fund-boll-ledger  
-> 基线 SHA：14ea2a0059cb542839665d8c66cf9e4af7c39bb8  
+> 历史源码核验基线 SHA：14ea2a0059cb542839665d8c66cf9e4af7c39bb8  
+> v1.1 文档分支起点 main SHA：607e603b080e0e52243b6bec76c5601769fde580  
+> 本轮已复核：当前 main 的 src/macd.ts（blob 83a29288a442f16564beffc53a7740ab1f72f81e）仍使用 histogram = 2 × (DIF − DEA)；其他源码基线事实必须在 P0 启动前逐项对当前 main 复核  
 > 日期：2026-12-06
 
 本手册是新增 A 股场内 ETF 扫描器的唯一实施依据。任何 Agent、开发者或恢复会话都必须先读取本手册及配套执行台账，再核对当前 main、源码、分支和 CI。不得仅凭聊天摘要推断接口、计算规则、功能状态或验收结论。
 
-**本手册冻结的是产品范围、数据契约、阶段顺序和验收标准，不代表 P0～P7 已经实现。** 任何 PASS 都必须由实际代码、对应提交 SHA、测试和可追溯证据支持。
+**本手册冻结的是产品范围、数据契约、阶段顺序和验收标准，不代表 P0～P9 已经实现。** 任何 PASS 都必须由实际代码、对应提交 SHA、测试和可追溯证据支持。
 
 ---
 
@@ -20,17 +22,19 @@
 
 既有基金账本、交易、持仓、费用、BOLL + MACD 单基金页面及其确认规则继续由原有文档和源码约束。本手册不授权重写或放宽既有功能。
 
-### 0.2 文档冲突处理
+### 0.2 文档权威关系和冲突处理
 
-1. 新 ETF 扫描器的专属范围以本手册为准。
-2. 既有账本和单基金技术状态继续遵守 EXECUTION_CONTRACT.md、TECHNICAL_STATE_COMPUTATION_CONTRACT.md 等原有约束。
-3. 本手册允许扫描器拥有独立数据管线、独立页面、独立 Node 扫描任务；这不是对既有单基金行情流程、账本或存储结构的授权变更。
-4. 若出现未定义的复权口径、周期确认、交易所状态、来源兼容、不可逆账本迁移或数据冲突，停止受影响的修改并记录 BLOCKED / UNKNOWN，不得自行猜测。
-5. 不得以降低门槛、跳过失败、伪造行情、删除测试或更改验收标准制造通过结果。
+1. 本手册是 ETF 扫描器的唯一产品 / 数据 / 技术 / 阶段 / 验收规范；任何 Agent 不得以聊天记录、PR 描述、路线图摘要或自行理解替换本手册。
+2. `docs/ETF_SCANNER_EXECUTION_LEDGER.md` 是阶段状态和证据的唯一权威记录；状态必须反映当前代码、SHA、测试和 CI，手册中的历史案例不自动构成当前 PASS。
+3. `docs/EXECUTION_CONTRACT.md` 负责仓库通用变更治理和 Agent 工作流程；ETF 扫描器的具体范围、阶段编号和技术规则以本手册为准。
+4. `docs/ROADMAP.md` 只是项目级索引，不是实施验收依据；如路线图文字与本手册 / 台账不一致，以本手册和台账为准。
+5. 本手册允许扫描器拥有独立数据管线、独立页面、独立 Node 扫描任务；这不是对既有单基金行情流程、账本或存储结构的授权变更。
+6. 若出现未定义的复权口径、周期确认、交易所状态、来源兼容、不可逆账本迁移或数据冲突，停止受影响的修改并记录 BLOCKED / UNKNOWN，不得自行猜测。
+7. 不得以降低门槛、跳过失败、伪造行情、删除测试或更改验收标准制造通过结果。
 
 ### 0.3 每个 Agent / 新会话必读
 
-开始工作前按顺序读取：
+开始工作前按顺序读取以下文档和代码；不得只阅读摘要或只挑选与当前任务直接相关的一段：
 
 1. 本手册：docs/ETF_SCANNER_EXECUTION_HANDBOOK.md
 2. 执行台账：docs/ETF_SCANNER_EXECUTION_LEDGER.md
@@ -42,7 +46,7 @@
 8. src/types.ts、src/storage.ts、src/App.tsx
 9. .github/workflows/frontend-checks.yml 和相关测试
 
-随后重新核对当前 main SHA、工作分支和工作区、MACD 签名与 EMA seed、收盘确认规则、行情源参数和历史覆盖、IndexedDB 结构、Fund 写入调用链，以及覆盖当前 SHA 的 CI。旧 PR、旧绿灯和聊天记录不能代替核验。
+随后重新核对当前 main SHA、工作分支和工作区、相关 PR 的 base/head/diff/ahead-behind、MACD 签名与 EMA seed、收盘确认规则、行情源参数和历史覆盖、IndexedDB 结构、Fund 写入调用链，以及覆盖当前 SHA 的 CI。逐一检查手册和台账中的代码路径、函数名、接口参数和已有实现是否仍存在；旧 PR、旧绿灯和聊天记录不能代替核验。若相关文件已被改动，先以当前 main 重新建立事实基线，再编写阶段任务卡。
 
 ---
 
@@ -99,17 +103,36 @@
 
 ### 2.2 行情源
 
-当前 src/market-data.ts 已核实：
+本节区分历史基线与当前 main 的验证结果，防止把历史限制误写成当前代码事实。
 
-- 东方财富历史 K 线使用 fqt=0，即不复权；
-- 东方财富当前历史请求 lmt=1000；
-- 腾讯历史接口当前请求 320 根；
-- 当前行情流程按单只基金和周期调用，不是全市场批量扫描；
-- 现有回退是按请求序列切换来源，不授权逐根混合来源；
+历史基线 SHA `14ea2a0059cb542839665d8c66cf9e4af7c39bb8` 已核实：
+
+- 东方财富历史 K 线使用 `fqt=0`，即不复权；
+- 东方财富历史请求使用 `lmt=1000`；
+- 腾讯历史请求当时使用 320 根；
+- 原有单基金行情流程按单只基金和周期调用，不是全市场批量扫描；
+- 原有来源回退不授权逐根混合来源；
 - 百度报价缺少可信源端日期时，不参与确认收盘判断；
-- 当前代码没有证明任一来源已支持任意长度日线分页。
+- 当时尚无已验证的历史分页实现。
 
-不得把完整上市以来历史、1000 根以上分页、来源复权一致或全市场接口稳定性写成现成功能；P1 / P2 必须实测。
+当前 main 分支起点 SHA `607e603b080e0e52243b6bec76c5601769fde580` 已额外核实：
+
+- `scripts/etf-screener/fetch-history.mjs` 已实现东方财富 `push2his` 历史日线分页：`klt=101`、`fqt=0`、单页 `lmt<=1000`；
+- 后续分页使用本页最早交易日减一天作为 `end`，向更早日期获取；
+- 2026-12-06 对单只 ETF `510300` 实测取得 2000 根，范围为 2018-09-04 至 2026-12-04；
+- `src/etf-screener/history.ts` 已有分页边界、分页合并、重叠冲突检测和缓存键纯函数；
+- 当前网络脚本仍是单只 ETF 命令，最多循环 20 页；该结果只证明这只标的该次分页成功，不能推导全市场覆盖、任意上市历史完整或长期源稳定。
+
+仍未证明：
+
+- 全市场批量获取和所有 ETF 的历史覆盖；
+- 持久化缓存、断点续跑、有界并发、逐只失败隔离；
+- 腾讯超过当前已知 320 根请求的历史覆盖；
+- 百度历史深度及其复权语义；
+- 不同来源能否严格满足同一不复权序列契约；
+- 官方上交所 / 深交所 ETF 列表是否已有稳定可用的自动化接入。
+
+不得把单只 510300 的 2000 根实测扩大解释为全市场分页验收。P1 / P2 后续必须按实际当前 main 重新核验源码和真实请求结果。
 
 ### 2.3 收盘确认
 
@@ -143,13 +166,33 @@
 
 筛选配置可以放入 app-meta 独立键；扫描指标快照应使用独立存储适配器。不得将扫描指标写进 AppData 或修改现有账本 JSON 备份结构。
 
----
+### 2.5 当前 main 已有 ETF 扫描代码（v1.1 实施前必须复用与差异核对）
+
+截至 v1.1 文档分支起点 main SHA `607e603b080e0e52243b6bec76c5601769fde580`，仓库已存在以下纯函数 / 单标的适配代码：
+
+| 文件 | 当前能力 | 仍未覆盖 |
+|---|---|---|
+| `src/etf-screener/types.ts` | v1 FilterConfig / 快照类型 | v2 Operand、lag、abs、cross、AND/OR、historyTail |
+| `src/etf-screener/filter.ts` | 五比较符、相对容差、AND 三值求值 | v2 新规则与周期组合求值 |
+| `src/etf-screener/aggregate.ts` | 日线聚合周线 / 月线 | 交易日历核验、真实样本逐根验收 |
+| `src/etf-screener/snapshot.ts` | 调用现有 `macd.ts`，生成单周期 DIF / DEA / histogram / difMinusDea 快照 | 最近 10 根历史尾部、确认数据质量和真实源验收 |
+| `src/etf-screener/scan-engine.ts` | 从单只日线和基础资料构建三周期行与快照头字段 | 全市场扫描调度、持久化和发布 |
+| `src/etf-screener/history.ts` | 分页边界、合并、重叠差异检测、缓存键纯函数 | 持久化缓存、断点续跑、并发调度 |
+| `scripts/etf-screener/fetch-universe.mjs` | 东方财富 ETF 列表拉取 | 交易所官方数据、分类和状态核验 |
+| `scripts/etf-screener/fetch-history.mjs` | 单只 ETF 东方财富不复权历史拉取与分页 | 全市场批量和故障恢复 |
+| `src/etf-screener/import-plan.ts` | 用户选择行转成去重 / 冲突处理计划 | UI、AppData 写入及备份回归 |
+
+当前 `snapshot.test.ts` 和 `scan-engine.test.ts` 共覆盖 8 个单元测试；输入由本地测试 fixture 生成，不是实时行情验证。现有快照只输出最新指标值，没有 historyTail；不能将 v1.1 设计字段误写为已实现能力。
+
+实施时先在当前 main 重新读取这些文件和对应测试，增量扩展既有实现，不得平行重写第二套 MACD、聚合、历史分页或导入计划。原文件内的阶段注释可能仍沿用旧 P5 等编号，阶段归属以本 v1.1 手册和最新台账为准。
+
+--- 
 
 ## 3. 统一数据契约
 
 ### 3.1 第一阶段复权
 
-P0～P3 沿用当前不复权口径：
+P0～P8 的价格序列扫描沿用当前不复权口径；P9 的基金净值总收益比较是独立数据序列，不得混入 MACD 价格序列：
 
 - 当前东方财富 fqt=0 是基线；
 - 扫描器不得自行改为前复权；
@@ -168,7 +211,15 @@ MACD 值在计算和比较阶段保持原始 number 精度，不得先格式化�
 - difMinusDea = DIF − DEA
 - histogram = 2 × (DIF − DEA)
 
-如需筛选 difMinusDea，必须作为独立指标字段；histogram 必须沿用项目现有两倍定义。改变公式或 EMA seed 属于算法版本变更，不属于扫描器实现。
+展示、快照和导出继续保留项目原始柱体值；规则求值统一使用规范化比较尺度：
+
+- DIF、DEA、difMinusDea 的比较值保持原值；
+- histogram 在进入比较器前先转换为 histogram / 2，即 DIF − DEA；
+- abs 变换在上述规范化之后执行；
+- 用户界面输入柱体数值阈值时，负责按同一规则转换，不能把展示单位直接当成内部比较单位；
+- 规范化后所有比较值都处于价格差值尺度，容差只定义一次，避免 histogram 的两倍系数造成阈值不一致。
+
+因此，“柱体正负”与“DIF/DEA 关系”完全等价：`histogram > 0` 与 `DIF > DEA` 同义，`histogram < 0` 与 `DIF < DEA` 同义；柱体穿越零轴也对应 DIF / DEA 线关系穿越。柱体零轴与 DIF/DEA 关系不能被界面描述为两份相互独立的趋势证据，不能因同时满足而重复计作双重确认。项目 histogram 的实际展示口径仍然是两倍，不得为了比较方便改写快照值。
 
 ### 3.3 版本化容差
 
@@ -178,7 +229,9 @@ v1 初始候选策略：
 - epsRel = 1e-4
 - eps = epsRel × abs(close)
 
-close 是同一周期最后一根实际参与计算的正数收盘价。比较两个数 a、b，令 d=a-b：
+容差统一定义在规范化后的 DIF − DEA 价格差值尺度上。DIF / DEA 比较、柱体比较、abs 变换后的比较和 cross 事件都先转换到该尺度，再使用同一周期的 eps。histogram 原始值先除以 2；不能直接拿原始两倍柱体值与未放大的 eps 比较。
+
+close 是同一周期最后一根实际参与计算的正数收盘价。比较两个规范化数值 a、b，令 d=a-b：
 
 | 比较符 | 规则 |
 |---|---|
@@ -188,11 +241,13 @@ close 是同一周期最后一根实际参与计算的正数收盘价。比较�
 | lte | d <= eps |
 | lt | d < -eps |
 
-gt / lte 和 gte / lt 在容差边界上分别互补；eq 表示容差带内。
+常数 Operand 使用规范化价格差值尺度存储；UI 若按柱体展示单位输入，应先除以 2 再写入配置。比较器不得因 UI 展示格式不同而重新定义 EPS。
 
-1e-4 是 v1 候选值，不是已验证的最优值。P0 必须以不同价格量级、周期、DIF 接近零、DIF 接近 DEA 的真实 ETF 样本做敏感性验证。若不合适，P0 结束前修订默认值并升级 tolerance version，不得在不同模块私设 EPS。
+1e-4 是 v1 候选值，不是已验证的最优值。P0 必须以不同价格量级、周期、DIF 接近零、DIF 接近 DEA、柱体接近零和柱体连续变化的真实 ETF 样本做敏感性验证。若不合适，P0 结束前修订默认值并升级 tolerance version，不得在不同模块私设 EPS。
 
-界面展示的 DIF / DEA 精度必须足以核对实际判定，并同时说明容差数值或版本。格式化只影响展示，不影响比较。
+变化条件和零轴条件不另设未经验证的固定容差。只有数据测试证明需要不同容差族时，才允许新增独立 tolerance policy/version，并提供冲突边界和回归样本；不能在 UI 或扫描服务里私设 magic number。
+
+界面展示的 DIF / DEA / histogram 精度必须足以核对实际判定，并同时说明容差尺度、换算规则和版本。格式化只影响展示，不影响比较。
 
 ### 3.4 可配置条件数据模型
 
@@ -201,29 +256,49 @@ gt / lte 和 gte / lt 在容差边界上分别互补；eq 表示容差带内。
 ~~~typescript
 export type CompareOp = 'gt' | 'gte' | 'eq' | 'lte' | 'lt';
 export type MacdMetric = 'dif' | 'dea' | 'histogram';
+export type MetricTransform = 'identity' | 'abs';
+export type LagBars = 0 | 1 | 2 | 3 | 4 | 5;
 
-export type RuleRight =
-  | { kind: 'zero' }
-  | { kind: 'metric'; metric: MacdMetric };
+export type Operand =
+  | {
+      kind: 'metric';
+      metric: MacdMetric;
+      lagBars: LagBars;
+      transform?: MetricTransform;
+    }
+  | {
+      kind: 'constant';
+      value: number;
+      unit: 'canonical-price-difference';
+    };
 
-export interface CompareRule {
-  left: MacdMetric;
-  op: CompareOp;
-  right: RuleRight;
-}
+export type Rule =
+  | {
+      kind: 'compare';
+      left: Operand;
+      op: CompareOp;
+      right: Operand;
+    }
+  | {
+      kind: 'cross';
+      metric: 'dif' | 'histogram';
+      direction: 'up' | 'down';
+      withinBars: 1 | 2 | 3 | 4 | 5;
+    };
 
 export interface PeriodCondition {
   enabled: boolean;
   minBars: number;
-  rules: CompareRule[];
+  combine: 'and' | 'or';
+  rules: Rule[];
 }
 
 export interface FilterConfig {
-  schemaVersion: 1;
+  schemaVersion: 2;
   monthly: PeriodCondition;
   weekly: PeriodCondition;
   daily: PeriodCondition;
-  combine: 'and';
+  periodCombine: 'and' | 'or';
   tolerance: {
     version: string;
     mode: 'relative-to-close';
@@ -232,20 +307,69 @@ export interface FilterConfig {
 }
 ~~~
 
-规则：
+字段语义：
 
-1. 月、周、日分别启用 / 停用；
-2. 每个已启用周期可配置一条或多条条件，同周期规则取 AND；
-3. 指标可相对零轴，也可互相比较；
-4. 运算符包含大于、大于等于、等于、小于等于、小于；
-5. 未启用周期不约束筛选，也不因其历史不足阻止判断；
-6. 已启用周期没有有效规则时，配置无效；
-7. 全部周期未启用或没有有效规则时，禁止默认匹配全部 ETF；
-8. 第一阶段整体组合固定 AND，OR 不在本期范围；
+- lagBars=0 表示当前快照模式下最新一根指标 K 线；1 表示前一根，依次类推；
+- confirmed 模式的历史尾部只包含已确认 K 线；preview 模式可包含临时最新 K 线，且必须带 provisional 标记；
+- compare 的左右双方都可以独立指定 metric、lagBars 和 transform；
+- transform='abs' 表示对规范化后的指标值取绝对值；
+- cross 是明确的零轴穿越事件，不用单次滞后比较模拟；
+- withinBars=N 表示检查最近 N 对相邻指标值，至少需要 N+1 根历史值；
+- cross up 要求前值低于 -eps、后值高于 +eps；cross down 反之。穿越必须离开容差带，不能把在零轴附近抖动当作有效穿越；
+- cross 的 withinBars=N 检查最近 N 对相邻指标值：任一对满足穿越条件即为 true；全部 N 对均有有效数据且没有穿越才为 false；历史不足或存在无法核验的数据且没有已确认穿越时为 null。
+- cross 不可判断所需历史不足时返回 null，而不是 false。
+
+柱体变化的 UI 应使用不歧义的名称：
+
+| UI 名称 | 编译后的条件 |
+|---|---|
+| 柱体上升（带符号） | H0 > H1 |
+| 柱体下降（带符号） | H0 < H1 |
+| 远离零轴 | abs(H0) > abs(H1) |
+| 靠近零轴 | abs(H0) < abs(H1) |
+| 柱体基本不变 | abs(H0-H1) <= eps（在规范化尺度求值） |
+
+说明：负柱从 -0.05 变为 -0.02 时，柱体数值上升但绝对值缩小；从 -0.05 变为 +0.03 时，发生向上穿越，但绝对值也缩小。UI 必须分别解释带符号方向、绝对值变化和穿越事件，不能把三者合并成“动能增强 / 减弱”。
+
+连续 N 次变化不是单个比较。它必须编译为 N 个原子比较并在该连续条件内部取 AND：
+
+- 连续 N 次上升：H0>H1、H1>H2……H(N-1)>HN；
+- 连续 N 次下降：反向比较；
+- 连续 N 次远离零轴：对 abs(H) 展开 N 个连续比较；
+- 连续 N 次靠近零轴：对 abs(H) 展开 N 个连续比较。
+
+N 的 v1 范围为 1～5。N 次连续变化需要 N+1 根指标值。不得把“连续 5 次变化”解释成 5 根 K 线。
+
+组合逻辑：
+
+1. 月、周、日分别启用 / 停用；每周期独立配置 minBars、rules 和周期内 combine；
+2. 周期内 AND / OR 可配置，默认 AND；
+3. 启用周期之间的 AND / OR 可配置，默认 AND；
+4. 对 AND：任一子项 false 则 false；全部 true 才 true；其余为 null；
+5. 对 OR：任一子项 true 则 true；全部 false 才 false；其余为 null；
+6. disabled 周期不参与整体求值，也不因其历史不足阻止判断；
+7. 已启用周期没有有效规则时，配置无效；
+8. 全部周期未启用或没有有效规则时，禁止默认匹配全部 ETF；
 9. 改变条件只重新执行前端求值，不重新抓行情；
 10. FilterConfig 与市场指标快照分开保存。
 
-第一期 UI 必须覆盖 DIF 与零轴、DIF 与 DEA 的全部比较符；类型应允许以后增加 DEA 与零轴、柱体与零轴等条件，不得把规则逻辑写成不可扩展的字符串拼接。
+历史不足以支撑任一 lag 或 cross window 时，该规则为 null。其他规则和周期仍需完整求值并保留诊断，不能短路丢失审计信息。
+
+#### v1 → v2 配置迁移
+
+当前 main 已存在 `FilterConfig schemaVersion: 1` 的类型和求值器。升级到 v2 不能只改 TypeScript interface；必须提供确定性迁移函数和测试：
+
+- `schemaVersion: 1` 映射为 `schemaVersion: 2`；
+- 旧 `combine: 'and'` 映射为 `periodCombine: 'and'`；
+- 每个旧 `PeriodCondition` 的组合映射为 `combine: 'and'`；
+- 旧规则左值指标转换为 `{ kind: 'metric', metric: oldLeft, lagBars: 0, transform: 'identity' }`；
+- 旧右值 `{ kind: 'zero' }` 转换为 `{ kind: 'constant', value: 0, unit: 'canonical-price-difference' }`；
+- 旧右值 `{ kind: 'metric', metric }` 转换为 `{ kind: 'metric', metric, lagBars: 0, transform: 'identity' }`；
+- 比较符和 tolerance 的数值 / version 原样保留；迁移不得暗中调整用户原有阈值；
+- 旧配置全部关闭或启用周期无有效规则时，迁移后仍标为无效配置，不得自动匹配全部 ETF；
+- 未知 schemaVersion、字段损坏或无法完整映射时，保留原始配置数据并报告迁移失败 / 需人工处理，不得静默覆盖。
+
+P0 验收必须覆盖 v1→v2 正常迁移、重复迁移幂等、损坏配置保护、未知版本保护、迁移前后既有规则语义一致。
 
 ### 3.5 历史门槛
 
@@ -307,6 +431,35 @@ export type EtfExchange = 'SH' | 'SZ';
 
 至少保留 code、name、exchange、assetClass、marketScope、listingDate、instrumentStatus、classificationSource、sourceUpdatedAt、firstSeenAt、lastSeenAt。
 
+P1 同时为同指数分组预留可空资料字段。只有可信产品资料明确支持时才能赋值：
+
+~~~typescript
+export interface EtfBenchmarkMetadata {
+  verification: 'verified' | 'pending' | 'conflict';
+  indexProvider?: string;
+  indexCode?: string;
+  indexName?: string;
+  indexMethodologyVersion?: string;
+  returnType?: 'price_return' | 'total_return' | 'net_total_return' | 'unknown';
+  currency?: string;
+  fxHedged?: boolean;
+  strategyType?: 'passive' | 'enhanced' | 'leveraged' | 'inverse' | 'other' | 'unknown';
+  replicationMethod?: 'full' | 'sampling' | 'synthetic' | 'other' | 'unknown';
+  evidenceSource?: string;
+  sourceUpdatedAt?: string;
+  verifiedAt?: string;
+}
+~~~
+
+规则：
+
+- 指数编制机构 + 指数代码是识别基准的必要字段；名称相似不能作为归组依据；
+- 价格指数、全收益 / 净收益指数、计价币种、汇率对冲状态和指数方法版本必须明确；
+- passive / enhanced / leveraged / inverse 等策略类型与复制方式必须单独记录，不能仅凭指数相同推断产品策略相同；
+- 资料缺失时 verification='pending'，冲突时为 conflict；不得补零、猜测或自动归组；
+- 每个关键字段必须能追溯到来源和更新时间；来源证据不足时保持 unknown / pending；
+- 这些字段是可选元数据，不得成为 P0～P4 全市场 MACD 扫描的前置依赖。
+
 官方来源未提供的字段必须标 unknown，不得通过代码名称猜测。
 
 ### 4.3 默认范围
@@ -350,7 +503,16 @@ export type EtfExchange = 'SH' | 'SZ';
 
 月线 100 根约需 8 年以上自然月历史，粗略折算 2000 根以上交易日日线；月线 60 根通常也需约 1200 根以上日线。这里只是规划估算，不是行情接口保证。
 
-P2 必须实测东方财富、腾讯、百度实际可取历史长度、分页参数、日期范围、缺失行为和复权语义。当前东方财富 1000 根、腾讯 320 根请求上限不能视为已有完整历史分页能力。
+当前 main 已有单只标的分页实测，不应再把“完全没有分页实现”当作现状：
+
+- 东方财富 `push2his`：`klt=101`、`fqt=0`、`lmt<=1000`；
+- 翻页方式：下一页 `end = 本页最早交易日 - 1 天`；
+- 实测样本：510300，2000 根，2018-09-04 至 2026-12-04，记录于 2026-12-06；
+- 对应实现：`scripts/etf-screener/fetch-history.mjs`；分页与合并纯函数位于 `src/etf-screener/history.ts`。
+
+该实测只能证明单只 510300 在该次运行中取到 2000 根，不能证明所有 ETF 都能取到相同深度，也不能证明目标上市以来的完整历史。当前脚本尚无持久化缓存、断点续跑、有界并发、单只失败隔离和全市场扫描。
+
+P2 仍需实测不同上市年份、不同资产类别的历史深度、分页边界和返回缺口；同时验证重叠日期、错误代码、空页、限流、源端修订和中断恢复。腾讯、百度不得沿用东方财富的分页参数或语义，必须分别验证。
 
 ### 5.3 首次补齐与断点续跑
 
@@ -410,7 +572,7 @@ MACD 只依赖收盘价。周线以周一作为周期键，月线以 YYYY-MM 作
 
 ## 7. 指标快照契约
 
-后台不执行用户条件过滤，发布完整指标快照。建议类型：
+后台不执行用户条件过滤，发布完整指标快照。前端根据用户本地 FilterConfig 求值。建议类型：
 
 ~~~typescript
 export type ScanMode = 'confirmed' | 'preview';
@@ -418,6 +580,15 @@ export type PeriodKey = 'monthly' | 'weekly' | 'daily';
 
 export type PeriodDataStatus =
   | 'ready' | 'insufficient_history' | 'data_error' | 'unavailable';
+
+export interface MacdHistorySnapshotPoint {
+  date: string;
+  close: number;
+  dif: number;
+  dea: number;
+  histogram: number;
+  provisional: boolean;
+}
 
 export interface PeriodMetricSnapshot {
   period: PeriodKey;
@@ -430,6 +601,7 @@ export interface PeriodMetricSnapshot {
   barCount: number;
   lastBarDate?: string;
   provisional: boolean;
+  historyTail: MacdHistorySnapshotPoint[];
   source?: string;
   reason?: string;
 }
@@ -443,6 +615,7 @@ export interface EtfScanRow {
   listingDate?: string;
   instrumentStatus:
     | 'active' | 'suspended' | 'delisted' | 'stale' | 'unknown';
+  benchmark?: EtfBenchmarkMetadata;
   periods: Record<PeriodKey, PeriodMetricSnapshot>;
   historySource?: string;
   quoteSource?: string;
@@ -466,22 +639,23 @@ export interface EtfScanSnapshot {
 }
 ~~~
 
-要求：
+快照历史尾部规则：
 
-- asOf 是指标确认 / 预览数据日期，不能用生成时间代替；
-- generatedAt 单独记录任务生成时间；
-- historySource 和 quoteSource 分开；
-- lastBarDate 是实际最后参与计算的 K 线日期；
-- barCount 是真实输入根数，不补齐；
-- confirmed 中 provisional 必须为 false；preview 当前未完成周期为 true；
-- 缺失数值不写 0；
-- reason / issues 保留历史不足、来源错误、stale 等原因；
-- adjustment、公式版本、EMA seed、聚合版本和容差版本必须显式记录；
-- FilterConfig 不写入市场快照。
+- P0 v1 最多支持 lagBars / withinBars=5；每周期必须至少保存最近 6 根指标值；
+- 实际快照统一保留最近 10 根作为实现余量，且 schema / UI 不得允许超过快照能力的 lookback；
+- barCount 表示参与本次指标计算的完整有效历史根数，不等于 historyTail.length；
+- historyTail 只保存用于近期条件判断的末端指标，不代替完整历史计算，也不承担前端重新计算 EMA；
+- 若将来 lookback 最大值提高，必须同步提高尾部长度、升级 schemaVersion 并增加边界测试；
+- historyTail 中每根都记录日期、close、DIF、DEA、原始 histogram 和 provisional；
+- confirmed 快照的 historyTail 全部 provisional=false；preview 只允许最新临时 K 线标 provisional=true；
+- 任何 lag / cross 所需值缺失时，相关规则返回 null；
+- 缺失数值不写 0，指标历史不足不补值。
+
+整体条件结果是用户配置的派生值，不属于市场数据。禁止在 EtfScanRow / EtfScanSnapshot 持久化 overall、match、no_match、unjudgeable、matchedRules 或针对某个用户的筛选结果。FilterConfig 也不得写入市场快照。
+
+asOf 是指标确认 / 预览数据日期，不能用生成时间代替；generatedAt 单独记录任务生成时间。historySource 和 quoteSource 分开；lastBarDate 是实际最后参与计算的 K 线日期；adjustment、公式版本、EMA seed、聚合版本和容差版本必须显式记录。
 
 confirmed 和 preview 使用不同文件、缓存 key、存储槽；不得互相覆盖。
-
----
 
 ## 8. 扫描执行架构、限流与发布
 
@@ -511,25 +685,35 @@ confirmed 和 preview 使用不同文件、缓存 key、存储槽；不得互相
 
 P0～P3 不改现有 UI。P4 新增扫描页面和条件编辑器。
 
-至少支持月 / 周 / 日启用开关、每周期一条或多条指标比较、五种比较符、零轴 / 其他指标作为右值、各周期 minBars、容差说明、有效规则摘要。空配置时禁止筛选。
+至少支持：
 
-FilterConfig 保存于 IndexedDB app-meta 独立键，不进入 AppData / 账本 JSON。
+- 月 / 周 / 日启用开关、各周期 minBars；
+- DIF / DEA / histogram 指标选择；
+- 比较规则左右 Operand 的 lagBars 和 identity / abs 变换；
+- 大于、大于等于、等于、小于等于、小于；
+- cross up / down 与 withinBars；
+- 柱体上升 / 下降、远离零轴 / 靠近零轴、连续 N 次变化的可读预设；
+- 周期内 AND / OR、启用周期之间 AND / OR；
+- 规范化容差说明及配置版本；
+- confirmed / preview 模式标记和临时数据说明。
 
-建议预设：空白配置、三周期同一条件、三个周期分别配置、月线宽松 60 根、用户自定义配置。预设只是配置模板，不改变公式或快照。
+FilterConfig 保存于 IndexedDB app-meta 独立键，不进入 AppData / 账本 JSON。schemaVersion 从 v2 起包含 lagBars、transform、cross、规则组合逻辑和容差规范化口径。
 
-结果显示名称、代码、交易所、资产类别、国内 / 跨境、三周期状态、DIF / DEA / histogram、barCount / requiredBars、lastBarDate、来源、源端报价时间、instrumentStatus、问题原因和是否已加入。
+建议预设：空白配置、三周期同一条件、三个周期分别配置、月线宽松 60 根、柱体变化条件、用户自定义配置。预设只是配置模板，不改变公式或快照。
 
-支持代码 / 名称搜索、类型和市场范围过滤、overall 状态过滤、指标排序。默认显示 match，可切换显示 no_match / unjudgeable。历史不足、stale、data_error 不能伪装成 no_match。
+结果显示名称、代码、交易所、资产类别、国内 / 跨境、指数核验状态、三周期当前值及近期历史尾部、barCount / requiredBars、lastBarDate、来源、源端报价时间、instrumentStatus、问题原因和是否已加入。
 
----
+支持代码 / 名称搜索、类型和市场范围过滤、overall 状态过滤、指标排序。overall 由前端实时派生：match / no_match / unjudgeable。历史不足、stale、data_error 或历史尾部缺失不能伪装成 no_match。
 
-## 10. P5：用户自主加入我的基金
+改动 FilterConfig 不得触发行情请求；摘要和逐行结果必须一致。
 
-扫描器只发现 ETF；只有用户明确点击单只加入或批量加入，才创建 Fund。默认只允许从 overall=match 的行加入。不得扫描到就自动创建。
+## 10. P6：用户自主加入我的基金
+
+扫描器只发现 ETF；只有用户明确点击单只加入或批量加入，才创建 Fund。加入是把产品登记到个人基金档案，不是买入操作，也不代表当前 MACD 条件满足。match / no_match / unjudgeable 均不得自动触发加入；用户可从任一状态的有效标的明确选择加入。不得扫描到就自动创建。
 
 ### 10.1 交互
 
-支持单只加入、多选批量加入、已加入标记、“仅看尚未加入”过滤，以及新增 / 已存在 / 需确认数量反馈。
+支持单只加入、多选批量加入、已加入标记、“仅看尚未加入”过滤，以及新增 / 已存在 / 需确认数量反馈。MACD 状态应作为独立信息显示；不因 no_match 或 unjudgeable 隐藏产品，也不把 match 当成导入资格证明。
 
 ### 10.2 去重
 
@@ -569,7 +753,7 @@ FilterConfig 保存于 IndexedDB app-meta 独立键，不进入 AppData / 账本
 
 ---
 
-## 11. P6：盘中预览
+## 11. P7：盘中预览
 
 预览与确认模式是两套独立数据生命周期。
 
@@ -583,7 +767,7 @@ confirmed / preview 使用独立快照、文件 / 缓存 key、asOf、quoteTime�
 
 ---
 
-## 12. P7：确认扫描与调度
+## 12. P8：确认扫描与调度
 
 确认模式不需要盘中轮询。每个交易日收盘后执行一次日线确认扫描；周 / 月数据是否更新取决于可信源端日期、交易日历和真实 K 线是否确认。未确认时保留上次快照并标注未更新原因。
 
@@ -591,23 +775,23 @@ confirmed / preview 使用独立快照、文件 / 缓存 key、asOf、quoteTime�
 
 ---
 
-## 13. P0～P7 阶段和门槛
+## 13. P0～P9 阶段和门槛
 
-阶段顺序不可跳过。需要并行时按文件边界拆分短生命周期分支，依赖已冻结契约。
+阶段顺序不可跳过。P0～P8 是 MACD 全市场扫描主线；P9 同指数 ETF 产品质量比较依赖额外产品资料源，单独排期，不得阻塞 P0～P8。需要并行时按文件边界拆分短生命周期分支，依赖已冻结契约。
 
 ### P0：数据契约和条件模型
 
-范围：MACD 公式 / EMA seed / 35 根公式下限；不复权口径；版本化容差；FilterConfig / CompareRule / 三值判定；历史门槛；快照 schema；配置、快照与账本隔离。
+范围：MACD 公式 / EMA seed / 35 根公式下限；不复权口径；规范化比较尺度与版本化容差；lagBars / abs / compare / cross 条件模型；连续 N 次变化的原子规则展开；周期内与周期间 AND / OR；三值判定；历史门槛；快照 schema；近期历史尾部；配置、快照与账本隔离。
 
-验收：公式与 histogram 定义；五种比较符及容差边界；DIF / DEA 为零、相等、容差内外；disabled / 空规则 / 全空配置；minBars<35 拒绝；100/160/160 默认及月60宽松预设；AND 三值完整真值表；JSON schema 版本测试；真实数据容差敏感性；AppData / Fund / Trade / PriceSnapshot 结构不变。
+验收：公式与 histogram 原始两倍定义；histogram / 2 规范化比较；五种比较符及容差边界；不同指标与常数的规范化；lagBars=0～5；abs 变换；cross up / down 的容差边界和 withinBars=1～5；连续 N 的展开与 N+1 根需求；周期内 / 周期间 AND / OR 的三值真值表；disabled / 空规则 / 全空配置；minBars<35 拒绝；100/160/160 默认及月60宽松预设；最近 10 根尾部快照；真实数据容差敏感性；AppData / Fund / Trade / PriceSnapshot 结构不变。
 
 P0 交付必须包含可执行纯函数、测试、契约、运行说明和台账证据，不能只有 interface 类型。
 
-### P1：ETF 股票池
+### P1：ETF 股票池与基准元数据
 
-接入上交所、深交所官方列表；东方财富交叉核验；分类 / 上市日期 / 交易状态来源；股票池版本。
+接入上交所、深交所官方列表；东方财富交叉核验；分类 / 上市日期 / 交易状态来源；股票池版本；为 indexProvider、indexCode、indexMethodologyVersion、returnType、currency、fxHedged、strategyType、replicationMethod 预留可空字段及来源证据。
 
-验收：官方接口真实成功、沪深分别验证、字段可解析、分类可追溯、差异清单存在、货币默认排除但可纳入、不确定状态为 unknown、新增 / 退市 / 名称 / 分类变化有回归样本；不得硬编码预期数量充当全量验收。
+验收：官方接口真实成功、沪深分别验证、字段可解析、分类可追溯、差异清单存在、货币默认排除但可纳入、不确定状态为 unknown、新增 / 退市 / 名称 / 分类变化有回归样本。指数字段只有来源证据充分才标 verified；资料缺失为 pending，冲突为 conflict。不得硬编码预期数量充当全量验收。指数元数据缺失不能阻断 MACD 股票池扫描。
 
 ### P2：日线、缓存与限流
 
@@ -617,43 +801,67 @@ P0 交付必须包含可执行纯函数、测试、契约、运行说明和台�
 
 ### P3：周月聚合与 MACD 对照
 
-从同一日线聚合周月；复用 MACD；收盘确认；输出确认快照。
+从同一日线聚合周月；复用 MACD；收盘确认；输出完整确认快照和最近 10 根指标历史尾部。
 
-验收：5～10 只真实 ETF 逐根对照，覆盖股票、债券、商品、跨境、较新上市和有分红 / 除息历史的样本（实际存在时）；比较周期键、lastBarDate、close、barCount、DIF、DEA、histogram；与当前直接周 / 月行情对照；说明节假日、短周、月末差异；测试周末、周一、短周、月末最后交易日、次月首个交易日、数据延迟和缺失；批量与前缀计算一致；未来 K 线不改变过去结果；真实样本不得用模拟值替代。
+验收：5～10 只真实 ETF 逐根对照，覆盖股票、债券、商品、跨境、较新上市和有分红 / 除息历史的样本（实际存在时）；比较周期键、lastBarDate、close、barCount、DIF、DEA、原始 histogram、规范化比较值和最近历史尾部；与当前直接周 / 月行情对照；说明节假日、短周、月末差异；测试周末、周一、短周、月末最后交易日、次月首个交易日、数据延迟和缺失；批量与前缀计算一致；未来 K 线不改变过去结果；真实样本不得用模拟值替代。
 
-**P3 未 PASS 前，不开始 P4 正式条件 UI，也不开始 P5 加入基金。**
+**P3 未 PASS 前，不开始 P4 正式条件 UI，也不开始 P5 指数分组视图或 P6 加入基金。**
 
-### P4：条件筛选 UI
+### P4：可配置条件筛选 UI
 
-条件编辑、预设、配置保存、前端求值、三种 overall、搜索排序、数据质量显示。
+条件编辑、预设、lag / abs / cross、连续 N 条件、规则 AND / OR、配置保存、前端求值、三种 overall、搜索排序和数据质量显示。
 
-验收：改条件不产生行情请求；周期独立启停；空配置阻止；显示 raw 指标、barCount、minBars、lastBarDate 和来源；历史不足 / stale / data_error 不伪装成 no_match；摘要与逐行一致；桌面、窄屏和 Tauri WebView 回归；Playwright 覆盖条件操作。
+验收：改条件不产生行情请求；周期独立启停；周期内 / 周期间 AND / OR 正确；空配置阻止；历史不足和 lag 不足判为 unjudgeable；显示 raw 指标与规范化判定说明、historyTail、barCount、minBars、lastBarDate 和来源；历史不足 / stale / data_error 不伪装成 no_match；摘要与逐行一致；桌面、窄屏和 Tauri WebView 回归；Playwright 覆盖条件操作。
 
-### P5：自主加入我的基金
+### P5：同指数分组视图（只分组，不比较、不排名）
 
-单只加入、批量加入、ImportPlan、去重、冲突确认、字段映射和已加入状态。
+根据已核验的指数基准元数据建立分组视图。核心分组键至少包括 indexProvider、indexCode、indexMethodologyVersion、returnType、currency、fxHedged；不能只按名称或代码前缀归组。
 
-验收：交易所+代码唯一；已有 Fund 不变；market 未确认进入 needConfirm；批次去重和重复点击幂等；只加入用户选择的 match；价格全空；不产生交易 / 快照 / 持仓；JSON 备份及现有账本 CRUD / 盈亏回归；无不必要 IndexedDB schema 变更。
+strategyType 和 replicationMethod 作为产品属性明确展示。增强、杠杆、反向、汇率对冲或复制方式不同的产品，不得在界面上被暗示为完全同质的可比产品；后续比较阶段须按策略 / 复制方式分层。
 
-### P6：盘中预览
+验收：同一指数不同名称仍能按权威字段分组；指数代码、收益口径、币种、对冲状态或方法版本不同不得误并组；信息缺失 / 冲突进入“指数信息待核实”区域；同组同时显示 match、no_match、unjudgeable 和未配置条件的 ETF，不得只显示当前 MACD 命中行；不按原始 MACD 值排序、不打分、不自动选唯一产品。
+
+### P6：用户自主加入我的基金
+
+单只加入、批量加入、ImportPlan、去重、冲突确认、字段映射和已加入状态。任何 MACD overall 状态都不自动触发加入；只有用户主动选择才写账本。
+
+验收：交易所+代码唯一；已有 Fund 不变；market 未确认进入 needConfirm；批次去重和重复点击幂等；用户可从 match / no_match / unjudgeable 的有效产品中主动加入；价格全空；不产生交易 / 快照 / 持仓；JSON 备份及现有账本 CRUD / 盈亏回归；无不必要 IndexedDB schema 变更。
+
+### P7：盘中预览
 
 批量报价、临时日线、同源日线预览、快照隔离、交易时段轮询。
 
 验收：confirmed 不被覆盖；三周期同价格；provisional 正确；无可信时间拒绝临时 K 线；交易时段外停止；限流和退避；不写账本；真实快照回放。
 
-### P7：确认调度和发布
+### P8：确认扫描调度与发布
 
 收盘扫描、周月确认、定时、JSON 校验、发布与回滚。
 
 验收：以交易日历调度；任务幂等；同一 asOf 不重复污染；失败保留上次成功结果并标 stale；schema / 来源 / asOf / adjustment / 版本 / checksum 可核验；不提交数据文件到 main；发布地址可追溯；连续多次真实调度有记录；一次成功不等于长期稳定。
 
----
+### P9：同指数 ETF 产品质量比较（独立后续阶段）
+
+该阶段不参与 MACD 命中判断，不用同指数产品比较替换 MACD 技术筛选，也不阻塞 P0～P8。必须先完成产品资料来源核验，只有字段可追溯时才开发相应指标；来源尚未验证的字段保持 MISSING / UNKNOWN。
+
+数据与口径：
+
+1. 基金端使用考虑分红的复权单位净值收益序列，或经核实确实按分红再投资口径计算的累计净值序列。不得把场内交易价格的前复权 K 线直接当作基金净值总收益。若累计净值口径、分红处理方式或再投资假设无法核实，该基金总收益为 UNKNOWN。
+2. 指数端必须使用与基金跟踪基准完全一致的指数编制机构、指数代码、方法版本、收益口径（价格 / 全收益 / 净收益）、币种和日期区间。价格指数只能与价格指数口径比较，全收益 / 净收益指数也必须严格对应。
+3. 对固定观察窗口，跟踪偏离 TD = ETF 净值总收益 − 同口径指数收益。展示有符号值和绝对值，并标明观察窗口、起止日期、数据根数和更新时间。正负号用于描述过去实际相对收益方向；绝对值用于描述偏离幅度。不要把“偏离数值越低”写成适用于所有目的的结论。
+4. 跟踪误差 TE 使用对齐日度主动收益差的标准差年化：`TE = std(activeDailyReturns) × sqrt(annualizationTradingDays)`，其中 `activeDailyReturn = ETF total-NAV daily return − index daily return`。样本标准差口径（例如 ddof）、日收益对齐规则、最小有效样本数和年化交易日因子必须写入同一 metricsVersion。年化因子 v1 可先以 252 作为候选；在 P9 开工前统一锁定一个因子，所有产品和页面共用，不得有的用 250、有的用 252。因子只改变年化尺度，不改变未年化的日主动收益序列。
+5. TD / TE 计算所用的历史净值和指数收益必须日期对齐、币种一致、分红处理一致。缺少任何必要输入、停牌 / 休市造成非同步、样本不足或来源不可信时，应返回 MISSING / UNKNOWN，不得用零填充或向前填补来制造连续收益序列。
+6. 历史跟踪偏离已经反映过去实际发生的费用影响；管理费、托管费、指数使用费和其他公开运营费率应作为未来持有成本单独展示，不能再对历史收益重复扣减或重复计分。费率需保留生效日期和来源，不能只显示一个未注明期间的当前数值。
+7. 交易质量展示近 20 / 60 个交易日的日均成交额、买卖价差统计、盘口深度、折溢价和采样时间。成交额不能替代价差或深度；单次盘口快照不能代表长期流动性。用户的典型订单规模若未配置，不得推断其可成交性。成交额、价差、深度的窗口定义必须版本化且采样时间可追溯。
+8. 折溢价必须展示参考值类型（IOPV / NAV / 其他）、参考值时间戳及对应市场时段。跨境 ETF 遇到境外休市、时差或参考净值陈旧时，必须标记 stale / reference-market-closed，不能把不可靠折溢价解释为实时套利信号。
+9. AUM、成立时间、费率、流动性和跟踪数据均保留原始字段、来源、时间窗口和更新时间。缺失值不能填零；官方披露时间和当前市场时间不可混为一谈。
+
+比较界面以同指数组呈现原始数据及样本口径，不设加权总分、不自动排名、不自动推荐唯一产品。不同策略类型或复制方式需要分层显示。不得横向比较不同 ETF 的原始 MACD 柱体大小；MACD 只用于单只产品自身的时机条件。
 
 ## 14. 测试、证据和状态
 
 ### 14.1 测试范围
 
-单测必须覆盖 MACD 公式 / EMA seed、五种比较符、相对容差、空配置、禁用周期、三值 AND、历史不足、日期归一化、周月聚合、节假日 / 短周、进行中周期、stale、来源隔离、缓存重叠、断点续跑和 ImportPlan。
+单测必须覆盖 MACD 公式 / EMA seed、histogram 规范化比较、五种比较符、lagBars、abs、cross、连续 N 原子规则展开、周期内 / 周期间 AND / OR 三值逻辑、v1→v2 配置迁移 / 幂等 / 损坏保护、空配置、禁用周期、历史尾部不足、日期归一化、周月聚合、节假日 / 短周、进行中周期、stale、来源隔离、缓存重叠、断点续跑和 ImportPlan。P9 另测收益口径对齐、复权净值 / 分红、跟踪偏离符号、跟踪误差年化、年化因子版本、缺失数据、盘口采样时间和跨境参考值 stale。
 
 集成测试必须覆盖股票池→日线→缓存→聚合→MACD→快照；快照→FilterConfig→overall；match→ImportPlan→AppData.funds；confirmed / preview 隔离；单只失败不影响全批；AppData 不包含扫描指标。
 
@@ -687,37 +895,66 @@ P0 交付必须包含可执行纯函数、测试、契约、运行说明和台�
 - 并行分支不得同时修改相同文件；
 - 共享类型和数据契约先冻结，再启动依赖分支；
 - 跨分支接口通过已合并契约或固定 commit SHA；
-- 不创建没有明确职责和文件边界的额外 Reviewer / Integrator 角色。
+- 不创建没有明确职责和文件边界的额外 Reviewer / Integrator 角色；
+- 如果任务没有真实并行价值，使用一个分支完成，避免制造长期互等依赖。
 
-### 15.2 工作流拆分建议
+### 15.2 强制任务卡（每个 Agent 开始前必须形成）
+
+任务卡至少包含：
+
+| 字段 | 必填内容 |
+|---|---|
+| 阶段 | P0～P9 的唯一目标阶段；跨阶段任务须拆成多个可验收批次 |
+| 基线 | 当前 main SHA、工作分支 base SHA |
+| 目标 | 本批次可验证的最小交付，不写宽泛目标 |
+| 文件所有权 | 本分支唯一可修改的路径清单；同时列出明确禁止修改路径 |
+| 前置依赖 | 依赖的已 PASS 阶段、契约版本、上游提交 SHA |
+| 验收 | 精确命令、fixture / live 样本、预期断言及 CI job |
+| 失败策略 | 如何保留失败证据、恢复或标记 BLOCKED |
+| 交付 | commit SHA、PR、测试 / CI / live 证据、未覆盖范围 |
+
+缺少前置依赖或文件所有权有冲突时，不开始受影响的代码写入；可先完成不冲突的源码审计、测试设计或数据源验证。
+
+### 15.3 工作流拆分建议
 
 | 工作流 | 文件范围 | 不得修改 |
 |---|---|---|
 | 股票池适配 | universe provider、分类、股票池测试 | MACD 公式、账本类型 |
 | 日线 Provider / Cache | 历史抓取、分页、缓存、限流 | UI、账本 |
 | 聚合与指标适配 | 周月聚合、MACD adapter、指标测试 | 行情来源实现、Fund |
-| 前端筛选与导入 | 扫描 UI、FilterConfig、ImportPlan | MACD 公式、行情抓取 |
+| 条件求值 / 配置迁移 | filter、FilterConfig、迁移函数、纯函数测试 | 行情抓取、账本 |
+| 前端筛选与导入 | 扫描 UI、用户配置 UI、ImportPlan 调用链 | MACD 公式、行情抓取 |
+| 同指数分组 / 产品比较 | benchmark metadata、分组视图、P9 指标适配 | MACD 筛选逻辑、账本 |
 | 集成负责人 | 合并、冲突处理、全回归、台账 | 不得臆造分支验收结果 |
 
-只在确实有并行收益时拆分；不要将强依赖任务拆成长期互等分支。
+只在确实有并行收益时拆分；P0 契约和 P3 输出结构未冻结前，不启动依赖这些字段的长期 UI / Provider 分支。P9 不得成为 P0～P8 的前置依赖。
 
-### 15.3 分支交付字段
+### 15.4 阶段执行顺序与停止条件
+
+1. 按 P0 → P1 → P2 → P3 → P4 → P5 → P6 → P7 → P8 顺序推进；每阶段必须满足手册验收门槛后才能进入依赖阶段。
+2. P0～P4 构成 MACD 扫描主链；P5 同指数分组依赖 P1 已核验的基准字段和 P4 的结果视图；P6 用户导入依赖已完成的产品选择 / 导入流程，但不以 match 作为唯一入选条件；P7/P8 依赖 confirmed / preview 快照契约。
+3. P9 是独立后续能力；数据源核验未通过时保留 MISSING / UNKNOWN，不得阻塞 P0～P8。
+4. 遇到单标的 live 失败，隔离该标的并记录原因，不得让它伪装成 no_match；遇到数据源普遍故障，保留失败证据并 BLOCKED，其他无依赖任务可继续。
+5. 若变更涉及账本 schema、历史数据破坏、来源 / 复权规则变更或确认边界放宽，必须先形成独立变更提案与迁移 / 回归证明，不得混入当前小批次。
+
+### 15.5 分支交付字段
 
 每个分支交付必须包含分支名、base SHA、负责范围、实际变更文件、新增测试、定向测试结果、完整构建结果、阻断和未覆盖范围、commit SHA。
 
 集成后检查 PR diff、ahead / behind、冲突和重复实现。
 
-### 15.4 CI 和完成声明
+### 15.6 CI 和完成声明
 
 - 新提交必须有针对准确 SHA 的 CI；
 - CI 运行时可继续推进无文件冲突的其他任务；
-- 失败定位到具体 job / step，做最小修复；
+- 失败定位到具体 job / step 和日志，做最小修复；
 - 不删除测试、不降低断言、不把失败改成 skip；
 - merge 后核对 main merge commit 及其 CI；
 - PR open、CI green、已提交、已合并是不同状态；
-- 只有已合并且必需的合并后门禁通过，阶段才能标 PASS。
+- 只有已合并且必需的合并后门禁通过，阶段才能标 PASS；
+- live 专项必须记录来源、请求时刻、asOf、样本代码、K 线数量、日期范围和当前 head SHA；fixture 测试不能替代 live 专项；
+- 每次状态变更都同步台账；失败记录不得删除，恢复后追加新的证据而不是抹掉历史。
 
----
 
 ## 16. 建议模块边界
 
@@ -742,19 +979,25 @@ Provider、cache、snapshot repository、scheduler 用适配器隔离。纯函�
 
 ## 17. 完成定义
 
-全部交付必须同时满足：
+### 核心 MACD 扫描器完成定义（P0～P8）
 
-1. P0～P7 必需验收均 PASS；
-2. 当前 main 包含实现；
+核心扫描器必须同时满足：
+
+1. P0～P8 必需验收均 PASS；
+2. 当前 main 包含相应实现；
 3. 合并后 CI 覆盖准确 main SHA；
 4. 真实行情专项证据可追溯；
 5. 股票池、历史覆盖、来源、复权和确认范围如实披露；
-6. 月 / 周 / 日条件可独立配置；
-7. 用户可单只或批量自主加入 ETF；
+6. 月 / 周 / 日条件可独立配置，且连续条件历史完整；
+7. 用户可从任一有效技术状态中主动选择单只或批量加入 ETF；
 8. 加入操作不覆盖、不污染原账本；
 9. confirmed / preview 完全隔离；
 10. 不存在未解决的必需 FAIL、BLOCKED、MISSING 或 UNKNOWN。
 
-未满足时按真实状态报告，不得以“基本完成”替代证据。
+### 同指数产品比较完成定义（P9，独立后续范围）
 
-**最终产品行为：后台维护全市场指标快照，用户自行定义筛选条件，筛选器呈现可判断结果，用户主动决定哪些 ETF 加入个人基金档案。**
+P9 只有在指数元数据、复权净值总收益、费率、规模、流动性和折溢价的数据源与时间语义均得到验证后，才可单独宣布完成。P9 不阻塞核心扫描器 P0～P8；P9 未完成时，不得宣称同指数产品质量比较已可用。
+
+未满足对应范围的门槛时按真实状态报告，不得以“基本完成”替代证据。
+
+**最终产品行为：后台维护不按用户条件裁剪的市场指标快照，用户自行定义技术条件；同指数分组展示产品关系，但不以 MACD 柱体大小代替产品质量；用户主动决定哪些 ETF 加入个人基金档案。**
