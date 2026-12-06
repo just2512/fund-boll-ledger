@@ -72,7 +72,7 @@ export interface MacdMultiTimeframeState {
 const FAST_PERIOD = 12;
 const SLOW_PERIOD = 26;
 const SIGNAL_PERIOD = 9;
-const MIN_MACD_BARS = SLOW_PERIOD + SIGNAL_PERIOD;
+export const MIN_MACD_BARS = SLOW_PERIOD + SIGNAL_PERIOD;
 
 /** Empirically observed stability gate from 4 ETFs × 3 intervals, rolling seed comparison. */
 export const MACD_STABILITY_MIN_BARS: Readonly<Record<MacdInterval, number>> = {
