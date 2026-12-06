@@ -58,6 +58,7 @@ NOT_STARTED / IN_PROGRESS / PASS / FAIL / BLOCKED / MISSING / UNKNOWN。
 - 已验证：东方财富 clist `b:MK0021,b:MK0022` 返回约 1430 只场内 ETF；`f12=代码 / f14=名称 / f13=市场（1=沪市/0=深市）`；验证日期 2026-12-06
 - blocker / 未覆盖：上交所 / 深交所官方列表接口仍未定位并实测；assetClass / marketScope / listingDate / instrumentStatus 仍为 unknown，需要官方来源补充；P1 指数基准元数据须逐字段保留 source/evidence，缺失为 pending，不得按名称推断
   - 2026-12-06 curl 实测：SSE `query.sse.com.cn/commonQuery.do` 可达并返回结构化 JSON 封套（POST/GET 皆通），sqlId `COMMON_SSE_ZQPZ_HQ_FUND_LIST` 被识别但 `result:null / total:0`（需正确 sqlId 或隐秘 `validateCode` 参数）；SZSE `www.szse.cn/api/report/ShowReport?SHOWTYPE=JSON&CATALOGID=1945` 返回 50x 维护页。下一步需经浏览器侦察两所基金列表页的真实 XHR（web-access/Scrapling）拿到权威 sqlId/catalogid，不得靠猜 sqlId
+  - 2026-12-06 Scrapling 实抓补充：SSE 基金列表页 `www.sse.com.cn/assortment/fund/list/` 为服务端渲染 HTML 表格，页面 HTML 内无 sqlId/commonQuery 数据调用（`DataUrl` 仅是翻译接口 `channelDataUrl`）；SZSE 产品列表页 `www.szse.cn/market/product/list/index.html` 返回空 body（JS 渲染）。官方向要么做 HTML 解析、要么从渲染后网络面板抓真实数据 URL
 
 ### P2
 - 状态：IN_PROGRESS
