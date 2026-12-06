@@ -3,7 +3,8 @@
 > 权威实施依据：[ETF 多周期指标扫描执行手册](ETF_SCANNER_EXECUTION_HANDBOOK.md)  
 > 历史源码核验基线 SHA：14ea2a0059cb542839665d8c66cf9e4af7c39bb8  
 > v1.1 文档分支起点 main SHA：607e603b080e0e52243b6bec76c5601769fde580  
-> 当前状态：P0 v1.1 PASS；P1/P2/P3/P4/P6 部分实现；P5/P7/P9 纯函数核心已落地(IN_PROGRESS)；P8 静态快照管线已落地(IN_PROGRESS)  
+> v1.2 基线 main SHA：c48cbac（PR #9 分支 `docs/etf-screener-execution-v1.2`，待合并）；ETF P0~P9 原目标不变、股票后置、不做定时扫描  
+> 当前状态：P0 v1.1 PASS；P3/P4/P5 已落地+实测；P2 管线+缓存键(assetType/timeframe)已落地；P6/P7/P9 纯函数已落地；P1 BLOCKED(官方源)
 > 更新时间：2026-12-06
 
 本文件仅跟踪 ETF 扫描器。状态不能仅凭文档或口头报告更新；PASS 必须有准确 commit SHA、GitHub Actions / 专项验收 URL 和测试范围。
@@ -64,7 +65,7 @@ NOT_STARTED / IN_PROGRESS / PASS / FAIL / BLOCKED / MISSING / UNKNOWN。
 - 状态：IN_PROGRESS
 - 实现 SHA：a57e342（`src/etf-screener/history.ts` + `scripts/etf-screener/fetch-history.mjs`）
 - 已验证：东方财富 `push2his` 使用 `klt=101, fqt=0, lmt<=1000`；以 `end` 参数向前翻页，下一页边界为本页最早交易日减一天；单只 510300 实测取得 2000 根，日期范围 2018-09-04 至 2026-12-04；当时 `node --check` 通过、全量 206 测试通过
-- 已有纯函数：分页边界、分页合并 / 重叠冲突检测、缓存键构造；`batch.ts`（30526d5）新增 `mapLimit` 有界并发 + 逐只失败隔离、`planResume` 断点续跑；`scan-batch.live.test.ts`（9756893）落地全市场批量 → confirmed 快照管线（有界并发 / resume / 逐只隔离 / 静态 JSON 发布）
+- 已有纯函数：分页边界、分页合并 / 重叠冲突检测、缓存键构造（0493321 起含 assetType/timeframe，对齐 v1.2 §C）；`batch.ts`（30526d5）新增 `mapLimit` 有界并发 + 逐只失败隔离、`planResume` 断点续跑；`scan-batch.live.test.ts`（9756893）落地全市场批量 → confirmed 快照管线（有界并发 / resume / 逐只隔离 / 静态 JSON 发布）
 - blocker / 未覆盖：全市场 1430 只真实批量仍受阻于列表源（见下）；缓存持久化目前是扁平 `history-*.json` + resume，无版本溯源/失效；受限并发下对 429/5xx/错代码的逐源测试仍待验；腾讯 320 根之外、百度历史深度和复权语义仍未验证
 
 ### P3
@@ -84,10 +85,10 @@ NOT_STARTED / IN_PROGRESS / PASS / FAIL / BLOCKED / MISSING / UNKNOWN。
 
 ### P5
 - 状态：IN_PROGRESS
-- 实现 SHA：f9ee49a（`group-by-index.ts`）
-- 验证：`group-by-index.test.ts` 5 用例通过（同指数不同名称归组 / indexCode·returnType·currency·fxHedged·方法版本任一不同不并组 / strategy·replication 不拆组 / 缺失·冲突·待核验·字段不完整→待核实 / 不按名称或代码前缀归组）；`npm test` 228 passed
-- 失败记录：无
-- 未覆盖：UI 分组视图接入（同组显示全部 match / no_match / unjudgeable / 未配置，不按 MACD 值排序）；指数元数据可靠来源仍待 P1 核验
+- 实现 SHA：f9ee49a（`group-by-index.ts`）+ 01e9f88（`ScannerPage.tsx` 分组视图）
+- 验证：`group-by-index.test.ts` 5 用例通过（同指数不同名称归组 / indexCode·returnType·currency·fxHedged·方法版本任一不同不并组 / strategy·replication 不拆组 / 缺失·冲突·待核验·字段不完整→待核实 / 不按名称或代码前缀归组）；e2e 新增分组视图回归（同指数不同名称归同组、无基准进待核实、同组显示全部判定态）；全量 Playwright 52 通过；`npm test` 247 passed
+- 失败记录：无（修正「分组视图按判定态过滤致同组漏显示 no_match」语义 bug：分组基于仅搜索过滤的全集）
+- 未覆盖：指数元数据可靠来源仍待 P1 核验（当前 benchmark 来自快照，未核验进待核实区）
 
 ### P6
 - 状态：IN_PROGRESS
