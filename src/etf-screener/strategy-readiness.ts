@@ -7,6 +7,11 @@ export interface StrategyReadinessEvidence {
   availableBars: number;
   stale?: boolean;
   sourceMismatch?: boolean;
+  /** ETF 当前契约固定不复权；股票必须显式提供已验证的复权口径。 */
+  adjustment?: 'none' | 'qfq' | 'hfq';
+  adjustmentVerification?:
+    | { status: 'verified'; adjustment: 'none' | 'qfq' | 'hfq'; evidenceRefsByAdjustment: Readonly<Record<'none' | 'qfq' | 'hfq', readonly string[]>> }
+    | { status: 'unknown'; reason: string };
 }
 
 export type StrategyReadiness =
@@ -16,7 +21,7 @@ export type StrategyReadiness =
 
 /**
  * Validate the v1.2 strategy execution prerequisites in order:
- * applicability -> asset-specific parameters -> source/freshness -> fields/indicators -> history.
+ * applicability -> adjustment -> asset-specific parameters -> source/freshness -> fields/indicators -> history.
  * This function does not fetch data and never converts missing evidence into NO_MATCH.
  */
 export function resolveStrategyReadiness(
@@ -26,6 +31,31 @@ export function resolveStrategyReadiness(
 ): StrategyReadiness {
   if (!definition.supportedAssets.includes(assetType)) {
     return { status: 'N/A', reason: 'STRATEGY_NOT_SUPPORTED_FOR_ASSET' };
+  }
+
+  if (assetType === 'etf') {
+    if (evidence.adjustment !== undefined && evidence.adjustment !== 'none') {
+      return { status: 'UNKNOWN', reason: 'ETF_ADJUSTMENT_MUST_REMAIN_UNADJUSTED' };
+    }
+  } else {
+    const verification = evidence.adjustmentVerification;
+    if (
+      !verification ||
+      verification.status !== 'verified' ||
+      evidence.adjustment === undefined ||
+      verification.adjustment !== evidence.adjustment ||
+      (['none', 'qfq', 'hfq'] as const).some((method) =>
+        verification.evidenceRefsByAdjustment[method].length === 0 ||
+        verification.evidenceRefsByAdjustment[method].some((ref) => ref.trim().length === 0)
+      )
+    ) {
+      return {
+        status: 'UNKNOWN',
+        reason: verification?.status === 'unknown'
+          ? `STOCK_ADJUSTMENT_UNVERIFIED:${verification.reason}`
+          : 'STOCK_ADJUSTMENT_UNVERIFIED',
+      };
+    }
   }
 
   if (!Number.isInteger(definition.requiredBars) || definition.requiredBars < 1) {
