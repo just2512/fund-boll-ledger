@@ -115,7 +115,7 @@ function intervalHistory(daily: readonly DailyBar[], interval: TechnicalInterval
 
 function summarize(code: string, name: string, interval: TechnicalInterval, history: ReturnType<typeof calculateMacdHistoryFromConfirmedSeries>) {
   const valid = history.filter((point) =>
-    Number.isFinite(point.close) && Number.isFinite(point.dif) &&
+    point.formulaReady && Number.isFinite(point.close) && Number.isFinite(point.dif) &&
     Number.isFinite(point.dea) && Number.isFinite(point.histogram),
   );
   if (valid.length < 35) throw new Error(`${code} ${interval} 有效 MACD 历史不足 35 根：${valid.length}`);
