@@ -18,6 +18,8 @@ import { TOLERANCE_VALUE } from './presets';
 const HEADERS = { 'User-Agent': 'Mozilla/5.0', Referer: 'https://quote.eastmoney.com/' };
 const UT = 'bd1d9ddb04089700cf9c27f6f7426281';
 const CANDIDATE_TOLERANCES = [5e-5, 1e-4, 2e-4, 5e-4] as const;
+// Request enough daily history for 35 formula-ready monthly MACD observations after warm-up.
+const REQUESTED_DAILY_BARS_FOR_MONTHLY = 2100;
 const SAMPLE: Array<[string, 'SH' | 'SZ', string]> = [
   ['510300', 'SH', '沪深300ETF'],
   ['159915', 'SZ', '创业板ETF'],
@@ -179,7 +181,7 @@ describe.skipIf(!process.env.ETF_TOLERANCE_LIVE)('P0 真实 ETF 容差敏感性�
     const report = [];
     for (const [code, exchange, name] of SAMPLE) {
       const requestedAt = new Date().toISOString();
-      const daily = await fetchDaily(code, exchange, 1000);
+      const daily = await fetchDaily(code, exchange, REQUESTED_DAILY_BARS_FOR_MONTHLY);
       expect(daily.length, `${code} 日线历史不足`).toBeGreaterThanOrEqual(1000);
       for (const interval of ['daily', 'weekly', 'monthly'] as const) {
         const { history } = intervalHistory(daily, interval);
@@ -195,6 +197,7 @@ describe.skipIf(!process.env.ETF_TOLERANCE_LIVE)('P0 真实 ETF 容差敏感性�
       toleranceVersion: 'tolerance-v1',
       currentDefault: TOLERANCE_VALUE,
       candidates: CANDIDATE_TOLERANCES,
+      requestedDailyBarsForMonthly: REQUESTED_DAILY_BARS_FOR_MONTHLY,
       sampleCount: SAMPLE.length,
       intervalCount: 3,
       observations: report,
