@@ -34,7 +34,7 @@ NOT_STARTED / IN_PROGRESS / PASS / FAIL / BLOCKED / MISSING / UNKNOWN。
 | P0 数据契约与条件模型 | IN_PROGRESS | v1.0 基础比较器已 PASS；v1.1 增加 histogram÷2 规范化 / lagBars / abs / cross / 连续条件展开 / AND-OR / 10 根指标尾部 | 扩展模型与实现通过边界 / 三值 / schema 测试，完成真实样本容差敏感性，保持账本隔离 |
 | P1 沪深 ETF 股票池 | IN_PROGRESS | 东方财富列表已实测；官方交易所列表、分类、状态元数据和可空指数基准字段仍待完善 | 官方来源实测、沪深覆盖、分类与指数资料可追溯 |
 | P2 日线历史与缓存 | IN_PROGRESS | 单只标的 2000 根分页已实测；缓存持久化、断点续跑、批量并发和逐只隔离待完成 | 历史深度实测、统一来源、故障恢复和全市场批量 |
-| P3 周月聚合与 MACD | IN_PROGRESS | 周月聚合纯函数已落地；确认规则、真实样本逐根对照、10 根历史尾部待完成 | 节假日 / 短周 / 月末和真实数据逐根对照 |
+| P3 周月聚合与 MACD | IN_PROGRESS | 周月聚合、单周期 snapshot、三周期 scan-engine 纯函数已落地；确认规则、真实样本逐根对照、10 根历史尾部待完成 | 节假日 / 短周 / 月末和真实数据逐根对照 |
 | P4 条件筛选 UI | NOT_STARTED | lag / abs / cross / 连续 N / AND-OR / 三值筛选界面 | 条件变更不触发行情请求、UI/E2E |
 | P5 同指数分组视图 | NOT_STARTED | 基于已核验指数元数据分组，并显示所有 MACD 状态 | 不按名称猜测、不误并组、不排名、不隐藏 no_match / unjudgeable |
 | P6 用户自主加入我的基金 | IN_PROGRESS | ImportPlan 纯函数已落地；导入 UI、账本写入和回归待完成 | 由用户主动选择；不覆盖已有 Fund；match 状态不作为唯一导入门槛 |
@@ -68,9 +68,11 @@ NOT_STARTED / IN_PROGRESS / PASS / FAIL / BLOCKED / MISSING / UNKNOWN。
 
 ### P3
 - 状态：IN_PROGRESS
-- 实现 SHA：c8b1788（`src/etf-screener/aggregate.ts`：周线周一键 / 月线 YYYY-MM 键聚合，取周期内最后交易日收盘）
-- 验证：本地 `src/etf-screener/aggregate.test.ts` 14 passed
-- blocker / 未覆盖：逐根真实 ETF 对照、节假日 / 短周 / 月末边界、与直接周月行情对照均待真实日线数据；确认规则尚未接入；v1.1 最近 10 根指标历史尾部尚未实现
+- 已有实现：`aggregate.ts`（周线周一键 / 月线 YYYY-MM 键聚合）、`snapshot.ts`（复用现有 `macd.ts` 输出 DIF / DEA / histogram / difMinusDea）、`scan-engine.ts`（从单只 ETF 日线构建三周期 EtfScanRow / EtfScanSnapshot）
+- 实现 SHA：`aggregate.ts` / `import-plan.ts` 既有记录为 c8b1788；当前 main 上 `snapshot.ts` blob `cc9a27c7cb96cab8d835bce8cb730e0760d3b179`，`scan-engine.ts` blob `2d5e168b8cc44b7bfe153900fc29cf89cfa13bdd`
+- 验证：`aggregate.test.ts` 14 passed；`snapshot.test.ts` 5 tests；`scan-engine.test.ts` 3 tests（合计 8 个 fixture 单元测试，非实时行情专项）
+- 当前快照范围：仅存每周期最新 DIF / DEA / histogram / difMinusDea；尚无 historyTail，不能满足 v1.1 lag / 连续 N 条件需求
+- blocker / 未覆盖：逐根真实 ETF 对照、节假日 / 短周 / 月末边界、与直接周月行情对照均待真实日线数据；交易日历确认流程尚未接入；v1.1 最近 10 根指标历史尾部尚未实现
 
 ### P4
 - 状态：NOT_STARTED
@@ -121,5 +123,5 @@ NOT_STARTED / IN_PROGRESS / PASS / FAIL / BLOCKED / MISSING / UNKNOWN。
 - 指数基准 metadata、净值总收益、费率、规模、盘口 / IOPV 等产品资料源尚未完成核验，归入独立 P9；P1 只允许保存有证据的可空基准字段。
 - 扫描 JSON 长期发布目标尚未决定；不得假设已有 Pages、对象存储或常驻服务。
 - 现有 P0 PASS 只覆盖 v1.0 基础条件模型；v1.1 新增的规范化柱体比较、lag/abs/cross、连续 N、AND-OR 和 historyTail 尚未实现。不得把旧 PASS 沿用到扩展范围。
-- P3 聚合纯函数和 P6 ImportPlan 纯函数已有基础实现，但确认扫描、全市场扫描、条件 UI、指数分组、导入 UI、盘中预览和调度均未完成。
+- P3 聚合、snapshot、scan-engine 纯函数和 P6 ImportPlan 纯函数已有基础实现；但 snapshot 仅输出当前值，不含 historyTail。确认扫描、全市场扫描、条件 UI、指数分组、导入 UI、盘中预览和调度均未完成。
 - P0～P9 的阶段状态以本台账表格为准；文档更新本身不代表功能完成。
