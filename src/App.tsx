@@ -12,12 +12,16 @@ import type { TechnicalMultiTimeframeState, TechnicalStateSnapshot } from './tec
 import { describeTechnicalMultiTimeframeState } from './technical-state/engine';
 
 import { createId, emptyAppData, newFund, type AppData, type Fund, type FundCategory, type FundPrices, type LadderDirection, type PriceBasisKey, type PriceSnapshot, type Trade, type TradeSide } from './types';
+import ScannerPage from './etf-screener/ScannerPage';
+import { planFundImports } from './etf-screener/import-plan';
+import type { EtfScanRow } from './etf-screener/types';
 
 const NAV_ITEMS = [
   { id: 'calculator', label: '价格计算', caption: 'BOLL 与十档定位' },
   { id: 'ledger', label: '交易账本', caption: '逐笔买卖与费用' },
   { id: 'portfolio', label: '持仓盈亏', caption: '成本与已实现盈亏' },
   { id: 'history', label: '历史与备份', caption: '价格快照与数据迁移' },
+  { id: 'scanner', label: 'ETF 扫描', caption: '多周期条件筛选' },
 ] as const;
 type PageId = (typeof NAV_ITEMS)[number]['id'];
 type QuoteViewState = { requestedCode: string; status: 'loading' | 'success' | 'error'; quote?: MarketQuote; message?: string; hasManualEdits?: boolean; token?: number };
@@ -547,8 +551,17 @@ export default function App() {
           {activePage === 'calculator' && <CalculatorPage fund={selectedFund} comparisons={comparisons} ladderBasis={ladderBasis} setLadderBasis={setLadderBasis} ladderDirection={ladderDirection} setLadderDirection={setLadderDirection} ladderRows={ladderRows} onPriceChange={(key, value) => { mutatePrices(selectedFund.id, { [key]: value }); setMarketQuotes((old) => { const prior = old[selectedFund.id]; if (!prior || prior.requestedCode !== selectedFund.code) return old; return { ...old, [selectedFund.id]: { ...prior, hasManualEdits: true } }; }); }} quoteState={currentQuoteState} onRefreshQuote={() => void refreshMarketQuote(selectedFund)} onUseLatestTrade={() => { const price = lastTradePriceForFund(selectedFund.id); if (price) mutatePrices(selectedFund.id, { lastTradePrice: price }); else setNotification('当前基金还没有交易记录，请手动输入上一次成交价。'); }} onSaveSnapshot={handleSaveSnapshot} snapshotNote={snapshotNote} setSnapshotNote={setSnapshotNote} onGoLedger={() => { setActivePage('ledger'); setShowTradeForm(true); }}/>}
           {activePage === 'ledger' && <LedgerPage fund={selectedFund} funds={data.funds} trades={allTrades} position={position!} onAdd={() => { setEditingTradeId(null); setShowTradeForm(true); }} onEdit={(trade) => { setSelectedFundId(trade.fundId); setEditingTradeId(trade.id); setShowTradeForm(true); }} onDelete={handleDeleteTrade}/>} 
           {activePage === 'portfolio' && <PortfolioPage funds={data.funds} trades={data.trades} onSelect={(id) => { setSelectedFundId(id); setActivePage('calculator'); }}/>} 
-          {activePage === 'history' && <HistoryPage data={data} filter={historyFundFilter} setFilter={setHistoryFundFilter} lastBackupAt={lastBackupAt} onDeleteSnapshot={(id) => { if (window.confirm('确定删除这条价格快照吗？')) setData((old) => ({ ...old, snapshots: old.snapshots.filter((s) => s.id !== id) })); }} onExportCsv={exportCsv} onExportJson={exportJson} onImport={() => void handleImportClick()} onDeleteFund={handleDeleteFund}/>} 
+          {activePage === 'history' && <HistoryPage data={data} filter={historyFundFilter} setFilter={setHistoryFundFilter} lastBackupAt={lastBackupAt} onDeleteSnapshot={(id) => { if (window.confirm('确定删除这条价格快照吗？')) setData((old) => ({ ...old, snapshots: old.snapshots.filter((s) => s.id !== id) })); }} onExportCsv={exportCsv} onExportJson={exportJson} onImport={() => void handleImportClick()} onDeleteFund={handleDeleteFund}/>}
         </>}
+        {activePage === 'scanner' && <ScannerPage funds={data.funds} onAddFunds={(rows: EtfScanRow[]) => {
+            const plan = planFundImports(rows, data.funds);
+            const created = plan.candidates.filter((c) => c.disposition === 'toAdd' && c.fund).map((c) => {
+              const base = newFund(c.fund!.name);
+              return { ...base, ...c.fund! };
+            });
+            if (created.length > 0) setData((old) => ({ ...old, funds: [...old.funds, ...created] }));
+            return created.length > 0;
+          }}/>}
         <footer className="app-footer"><span>仅在点击时获取公开行情，不自动轮询、不连接券商账户。</span><span>计算价格不代表买卖建议。</span></footer>
       </main></div>
     {showFundForm && <FundForm initial={editingFundId ? data.funds.find((f) => f.id === editingFundId) : undefined} onSave={handleSaveFund} onCancel={() => { setShowFundForm(false); setEditingFundId(null); }}/ >}

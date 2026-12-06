@@ -159,3 +159,36 @@ export function validateFilterConfig(config: FilterConfig): string[] {
 
   return errors;
 }
+
+/** 扫描摘要（§9 摘要与逐行一致）。invalid_config 时不执行任何求值。 */
+export interface ScanSummary {
+  total: number;
+  match: number;
+  no_match: number;
+  unjudgeable: number;
+  invalid_config: boolean;
+}
+
+export function summarizeRows(rows: readonly EtfScanRow[], config: FilterConfig): ScanSummary {
+  const summary: ScanSummary = { total: rows.length, match: 0, no_match: 0, unjudgeable: 0, invalid_config: false };
+  if (validateFilterConfig(config).length > 0) {
+    summary.invalid_config = true;
+    return summary;
+  }
+  for (const row of rows) {
+    const overall = evaluateRow(row, config).overall;
+    if (overall === 'match') summary.match += 1;
+    else if (overall === 'no_match') summary.no_match += 1;
+    else if (overall === 'unjudgeable') summary.unjudgeable += 1;
+  }
+  return summary;
+}
+
+const METRIC_LABEL: Record<MacdMetric, string> = { dif: 'DIF', dea: 'DEA', histogram: 'MACD柱体' };
+const OP_LABEL: Record<CompareOp, string> = { gt: '>', gte: '≥', eq: '=', lte: '≤', lt: '<' };
+
+/** 单条规则的人类可读摘要（§9 有效规则摘要），只做展示不做求值。 */
+export function formatRule(rule: CompareRule): string {
+  const right = rule.right.kind === 'zero' ? '0（零轴）' : METRIC_LABEL[rule.right.metric];
+  return `${METRIC_LABEL[rule.left]} ${OP_LABEL[rule.op]} ${right}`;
+}

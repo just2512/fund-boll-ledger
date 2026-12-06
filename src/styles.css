@@ -269,3 +269,40 @@
 .technical-history-section{grid-template-columns:minmax(0,1fr);width:100%;max-width:100%}
 .technical-history-section>*:not(summary){min-width:0;max-width:100%}
 .technical-history-scroll{width:100%;max-width:100%;min-width:0;overflow-x:auto}
+
+/* ETF 扫描器（P4）：条件编辑 + 结果表 */
+.scanner-page{display:grid;gap:16px}
+.scanner-config,.scanner-results{border:1px solid #e2e7ed;border-radius:12px;padding:14px;background:#fbfcfd;display:grid;gap:12px}
+.scanner-config-error{color:#a34b40;font-size:11px;background:#fff5f3;border:1px solid #e7c2bd;padding:8px 10px;border-radius:8px}
+.scanner-periods{display:grid;gap:12px}
+.scanner-period{border:1px solid #e6eaf0;border-radius:10px;padding:10px;background:#fff}
+.scanner-period-head{display:flex;align-items:center;gap:10px;flex-wrap:wrap}
+.scanner-period-head strong{font-size:13px;color:#273143}
+.scanner-minbars-label{font-size:11px;color:#657184;display:inline-flex;align-items:center;gap:5px}
+.scanner-minbars-label input{width:64px;padding:4px 6px;border:1px solid #d6dee7;border-radius:6px}
+.scanner-rules{display:grid;gap:6px;margin-top:8px}
+.scanner-rule{display:flex;gap:6px;align-items:center;flex-wrap:wrap}
+.scanner-rule select{padding:4px 6px;border:1px solid #d6dee7;border-radius:6px;font-size:11px}
+.scanner-rule-summary{margin-left:auto;font-size:11px;color:#596579}
+.scanner-config-actions,.scanner-actions{display:flex;gap:8px;flex-wrap:wrap;align-items:center}
+.scanner-summary{display:flex;gap:12px;flex-wrap:wrap;font-size:12px;color:#596579}
+.scanner-summary strong{color:#263449}
+.scanner-toolbar{display:flex;gap:8px;flex-wrap:wrap;align-items:center}
+.scanner-toolbar input[type=search]{padding:6px 10px;border:1px solid #d6dee7;border-radius:8px;min-width:180px}
+.scanner-toolbar .active{color:#263449;font-weight:700}
+.scanner-notice{font-size:11px;color:#24734f}
+.scanner-empty{font-size:12px;color:#838d9b;margin:0}
+.scanner-table{width:100%;border-collapse:collapse;font-size:11px}
+.scanner-table th,.scanner-table td{padding:6px 8px;border-bottom:1px solid #eef1f4;text-align:left;white-space:nowrap}
+.scanner-table thead th{color:#7a8493;font-weight:700}
+.scanner-verdict{font-weight:700}
+.scanner-verdict-match{color:#c62828}
+.scanner-verdict-no_match{color:#16804a}
+.scanner-verdict-unjudgeable{color:#a85d00}
+.scanner-verdict-invalid_config{color:#87909d}
+.scanner-period-verdict{display:block;font-size:10px;color:#657184}
+.scanner-period-verdict small{display:block;color:#a0a9b6}
+.scanner-period-verdict-true{color:#c62828}
+.scanner-period-verdict-false{color:#16804a}
+.scanner-period-verdict-null{color:#a85d00}
+.scanner-row-unjudgeable td{opacity:.72}
