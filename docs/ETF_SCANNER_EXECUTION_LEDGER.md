@@ -185,10 +185,10 @@ NOT_STARTED / IN_PROGRESS / PASS / FAIL / BLOCKED / MISSING / UNKNOWN。
 | #17 | `e6043f8045bd9a1aabd3097363128b793e96d350` | 新增 opt-in 真实 ETF 容差敏感性测试工具；不改变生产默认容差 `1e-4` | PR Head 的单测/构建、E2E、Android smoke、Windows installer 检查均 PASS；合并后 Frontend Checks PASS（run `47645748608`）；合并后 Native App Build run `47645748667`：Android ARM64 ephemeral-signed smoke APK PASS；Windows desktop installer PASS；Android ARM64 signed release 按 workflow 条件 SKIPPED |
 | #18 | `fb9212758e3166e19f9b1305df93b28589921c20` | 新增配置持久化、快照内存隔离、账本/JSON 备份边界 E2E | PR Head 的单测/构建与 E2E PASS；合并后 main Frontend Checks PASS（run `47645762996`）。该 PR 只改 E2E 测试文件，本 SHA 没有对应 Native App Build run |
 
-### 当前准确主线（PR #21 合并后复核更新）
+### 最近一次主线验收点（PR #22 合并后）
 
-- 当前 main SHA：`1eb3d31db4a742f510fdb85994d551b89720ce46`（PR #21 squash merge）。
-- 该 main SHA 的 Frontend Checks：run [47649779792](https://github.com/just2512/fund-boll-ledger/actions/runs/47649779792)，终态 SUCCESS：
+- 主线验收点 SHA：`368a4e40bf7841b569940bbc0913be162f6dc0c1`（PR #22 squash merge；本条记录为该批次基线，不把后续台账 PR 的新 SHA 混入本次证据）。
+- 该 SHA 的 Frontend Checks：run [47651457605](https://github.com/just2512/fund-boll-ledger/actions/runs/47651457605)，截至本台账更新时 Unit tests and production build 已 SUCCESS，Browser end-to-end regression 仍 IN_PROGRESS；必须以后续终态轮询结果为准：
   - Unit tests and production build：PASS（单测、BOLL/MACD history reuse benchmark、type-check / production build、执行契约与技术状态需求矩阵）。
   - Browser end-to-end regression：PASS（Playwright E2E）。
 - 该 SHA 的 push workflow runs 复核仅发现 Frontend Checks run `47649779792`；没有发现对应 Native App Build push run。PR #21 为文档证据纠偏变更，不将其他 SHA 的 Native run 冒充当前 SHA 验收。
@@ -210,3 +210,11 @@ NOT_STARTED / IN_PROGRESS / PASS / FAIL / BLOCKED / MISSING / UNKNOWN。
 - 当前 SHA 未发现 Native App Build push run；本次台账仅文档修订，不将历史 SHA 的 Native 结果移作当前 SHA 证据。
 - P0 真实行情容差敏感性实测仍为 MISSING；普通 CI 对 opt-in live test 的默认跳过不构成实测证据。P0 保持 IN_PROGRESS。
 - PR #14 的 P1/P2 运行时证据已从其旧 head 提取；旧 PR 已关闭，不再作为可合并候选。有效证据已并入本台账。
+
+
+### 2026-12-06：PR #22 合并与后续主线验收
+
+- PR #22 `docs: correct scanner ledger main SHA and runtime evidence` 已 squash merge，merge SHA `368a4e40bf7841b569940bbc0913be162f6dc0c1`；其 head `0b374785327bbfc5844eac80a94dab21698f7c46` 的 Frontend Checks run `47650987343` 终态 SUCCESS，Unit tests and production build、Browser end-to-end regression 均 PASS。
+- PR #22 只修改执行台账，不改变扫描器业务代码、默认容差或 workflow。
+- 合并后 push Frontend Checks run `47651457605`：Unit tests and production build 已 SUCCESS；Browser end-to-end regression 在本次记录时仍 IN_PROGRESS，未将该 run 记为整体 PASS。后续必须轮询到终态并据此更新。
+- P0 真实行情容差敏感性实测仍为 MISSING；P0 保持 IN_PROGRESS。
