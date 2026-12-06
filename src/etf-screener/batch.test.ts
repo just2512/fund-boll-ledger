@@ -33,8 +33,46 @@ describe('P2 有界并发 / 逐只隔离 / 断点续跑（§5.5）', () => {
     expect(await mapLimit([], 3, async (n) => n)).toEqual([]);
   });
 
-  it('mapLimit：limit <= 0 抛错', async () => {
+  it('mapLimit：limit 必须为正整数', async () => {
     await expect(mapLimit([1], 0, async (n) => n)).rejects.toThrow(/正整数/);
+    await expect(mapLimit([1], 1.5, async (n) => n)).rejects.toThrow(/正整数/);
+  });
+
+  it('mapLimit：取消后不再启动排队任务，并将取消状态与普通失败区分', async () => {
+    const controller = new AbortController();
+    let started = 0;
+    let signalSeen: AbortSignal | undefined;
+    let resolveStarted!: () => void;
+    const startedPromise = new Promise<void>((resolve) => { resolveStarted = resolve; });
+    const pending = mapLimit([1, 2, 3, 4], 1, async (_n, _index, signal) => {
+      started += 1;
+      signalSeen = signal;
+      resolveStarted();
+      return new Promise<number>((_resolve, reject) => {
+        signal?.addEventListener('abort', () => reject(new Error('fetch aborted')), { once: true });
+      });
+    }, controller.signal);
+
+    await startedPromise;
+    controller.abort();
+    const results = await pending;
+
+    expect(signalSeen).toBe(controller.signal);
+    expect(started).toBe(1);
+    expect(results).toHaveLength(4);
+    expect(results.every((result) => !result.ok && result.cancelled === true)).toBe(true);
+  });
+
+  it('mapLimit：开始前已取消时不调用 worker', async () => {
+    const controller = new AbortController();
+    controller.abort();
+    let called = false;
+    const results = await mapLimit([1, 2], 2, async () => {
+      called = true;
+      return 1;
+    }, controller.signal);
+    expect(called).toBe(false);
+    expect(results.every((result) => !result.ok && result.cancelled === true)).toBe(true);
   });
 
   it('planResume：跳过已缓存键，返回仍待抓的键', () => {
