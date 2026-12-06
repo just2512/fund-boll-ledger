@@ -51,7 +51,7 @@
 
 - 执行标准：[ETF_SCANNER_EXECUTION_HANDBOOK.md](ETF_SCANNER_EXECUTION_HANDBOOK.md)
 - 阶段台账：[ETF_SCANNER_EXECUTION_LEDGER.md](ETF_SCANNER_EXECUTION_LEDGER.md)
-- P0：数据契约、规范化容差、lagBars / abs / cross / 连续条件、AND-OR 与历史尾部
+- P0：数据契约、histogram÷2 规范化比较与容差、lagBars / abs / cross / 连续条件、AND-OR 与历史尾部
 - P1：沪深官方 ETF 股票池与分类核验，并为指数基准元数据预留可空字段
 - P2：日线历史分段获取、缓存、增量与限流
 - P3：日线聚合周月、复用 MACD、最近 10 根指标历史与逐根真实数据对照
