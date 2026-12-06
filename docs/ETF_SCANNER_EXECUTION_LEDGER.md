@@ -31,8 +31,8 @@ NOT_STARTED / IN_PROGRESS / PASS / FAIL / BLOCKED / MISSING / UNKNOWN。
 | 阶段 | 当前状态 | 主要交付 | 完成门槛 |
 |---|---|---|---|
 | P0 数据契约与条件模型 | PASS | 公式 / EMA seed / adjustment / tolerance / FilterConfig / 快照 schema | 容差真实样本验证、纯函数测试、账本结构不变 |
-| P1 沪深 ETF 股票池 | NOT_STARTED | 交易所列表、分类、上市与状态元数据、差异清单 | 官方来源实测、沪深覆盖、分类可追溯 |
-| P2 日线历史与缓存 | NOT_STARTED | 分段历史、断点续跑、增量、重叠校验、限流 | 历史深度实测、来源整段一致、故障恢复 |
+| P1 沪深 ETF 股票池 | IN_PROGRESS | 交易所列表、分类、上市与状态元数据、差异清单 | 官方来源实测、沪深覆盖、分类可追溯 |
+| P2 日线历史与缓存 | IN_PROGRESS | 分段历史、断点续跑、增量、重叠校验、限流 | 历史深度实测、来源整段一致、故障恢复 |
 | P3 周月聚合与 MACD | IN_PROGRESS | 日线聚合周月、确认规则、MACD 快照 | 5～10 只 ETF 逐根对照、节假日 / 除权边界 |
 | P4 条件筛选 UI | NOT_STARTED | 月周日独立条件、三值筛选、结果视图 | 更改条件不触发行情请求、UI/E2E |
 | P5 自主加入我的基金 | IN_PROGRESS | 单只 / 批量加入、去重、冲突处理 | 不覆盖已有 Fund、不创建交易 / 持仓 |
@@ -50,18 +50,16 @@ NOT_STARTED / IN_PROGRESS / PASS / FAIL / BLOCKED / MISSING / UNKNOWN。
 - 未覆盖：真实 ETF 样本的容差敏感性留待 P2 真实日线数据补充
 
 ### P1
-- 状态：NOT_STARTED
-- 实现 SHA：
-- CI / 验收 URL：
-- 失败记录：
-- 未覆盖：
+- 状态：IN_PROGRESS
+- 实现 SHA：a57e342（scripts/etf-screener/fetch-universe.mjs）
+- CI / 验收 URL：本地实测 clist `b:MK0021,b:MK0022` total=1430 只场内 ETF（f12=代码 / f14=名称 / f13=市场）
+- blocker / 未覆盖：上交所 / 深交所官方列表接口未定位（§4.4 优先级 1/2 未做）；assetClass / marketScope / listingDate / instrumentStatus 仍为 unknown，需官方来源补充
 
 ### P2
-- 状态：NOT_STARTED
-- 实现 SHA：
-- CI / 验收 URL：
-- 失败记录：
-- 未覆盖：
+- 状态：IN_PROGRESS
+- 实现 SHA：a57e342（src/etf-screener/history.ts + scripts/etf-screener/fetch-history.mjs）
+- CI / 验收 URL：本地实测 kline push2his 以 end 参数翻页，510300 取到 2000 根（2018-09-04 .. 2026-12-04）；`node --check` 通过；全量 206 测试通过
+- blocker / 未覆盖：缓存持久化、断点续跑、有界并发、逐只失败隔离、全市场批量尚未实现
 
 ### P3
 - 状态：IN_PROGRESS
@@ -98,10 +96,8 @@ NOT_STARTED / IN_PROGRESS / PASS / FAIL / BLOCKED / MISSING / UNKNOWN。
 
 ## 当前已知阻断 / 未验证项
 
-- 官方交易所 ETF 列表的自动化接口及参数尚未实测。
-- 东方财富日线 1000 根以上的真实分页参数尚未验证。
-- 腾讯当前 320 根历史请求之外的深度尚未验证。
-- 百度历史覆盖及其不复权语义尚未验证。
+- 上交所 / 深交所官方 ETF 列表接口仍未实测；东方财富 clist `b:MK0021,b:MK0022` 已实测（1430 只）。
+- 已实测：东方财富 kline push2his 用 end 参数翻页到 2000 根（分页可用）；腾讯 320 根、百度历史深度及其不复权语义仍未验证。
 - 多来源是否完全符合统一不复权口径尚未验证。
 - 扫描 JSON 的长期发布目标尚未决定；当前不得假设已有 Pages、对象存储或常驻服务。
 - P0 数据契约 / 容差 / 三值筛选、P3 周月聚合纯函数、P5 加入计划纯函数已实现并单测通过；全市场行情抓取（P1/P2）、条件 UI（P4）、预览（P6）、调度（P7）尚未实现，仍不能宣称已有完整的全市场扫描或自动加入功能。
