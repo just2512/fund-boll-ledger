@@ -1,0 +1,87 @@
+import type {
+  AssetType,
+  StrategyCombine,
+  StrategyDefinition,
+  StrategyOutcome,
+  StrategyResult,
+} from './types';
+
+export type StrategyApplicability = 'APPLICABLE' | 'N/A';
+
+export interface StrategyAggregation {
+  status: Exclude<StrategyOutcome, 'N/A'>;
+  includedStrategyIds: string[];
+  excludedStrategyIds: string[];
+  reason?: string;
+}
+
+/** Applicability is resolved before strategy execution; unsupported strategies are N/A. */
+export function resolveStrategyApplicability(
+  definition: StrategyDefinition,
+  assetType: AssetType,
+): StrategyApplicability {
+  return definition.supportedAssets.includes(assetType) ? 'APPLICABLE' : 'N/A';
+}
+
+/** Build an explicit N/A result without invoking the strategy implementation. */
+export function notApplicableResult(
+  strategyId: string,
+  assetType: AssetType,
+  reason = 'STRATEGY_NOT_SUPPORTED_FOR_ASSET',
+): StrategyResult {
+  return { strategyId, assetType, status: 'N/A', reason };
+}
+
+/**
+ * Three-valued strategy composition. N/A is excluded before AND/OR.
+ * A result tagged for another asset type is a contract error and yields UNKNOWN.
+ */
+export function aggregateStrategyResults(
+  assetType: AssetType,
+  results: readonly StrategyResult[],
+  combine: StrategyCombine,
+): StrategyAggregation {
+  const mismatched = results.filter((result) => result.assetType !== assetType);
+  if (mismatched.length > 0) {
+    return {
+      status: 'UNKNOWN',
+      includedStrategyIds: [],
+      excludedStrategyIds: results.map((result) => result.strategyId),
+      reason: 'ASSET_TYPE_MISMATCH',
+    };
+  }
+
+  const excludedStrategyIds = results
+    .filter((result) => result.status === 'N/A')
+    .map((result) => result.strategyId);
+  const applicable = results.filter((result) => result.status !== 'N/A');
+  const includedStrategyIds = applicable.map((result) => result.strategyId);
+
+  if (applicable.length === 0) {
+    return {
+      status: 'UNKNOWN',
+      includedStrategyIds,
+      excludedStrategyIds,
+      reason: 'NO_APPLICABLE_STRATEGY',
+    };
+  }
+
+  const statuses = applicable.map((result) => result.status);
+  if (combine === 'AND') {
+    if (statuses.includes('NO_MATCH')) {
+      return { status: 'NO_MATCH', includedStrategyIds, excludedStrategyIds };
+    }
+    if (statuses.includes('UNKNOWN')) {
+      return { status: 'UNKNOWN', includedStrategyIds, excludedStrategyIds, reason: 'STRATEGY_RESULT_UNKNOWN' };
+    }
+    return { status: 'MATCH', includedStrategyIds, excludedStrategyIds };
+  }
+
+  if (statuses.includes('MATCH')) {
+    return { status: 'MATCH', includedStrategyIds, excludedStrategyIds };
+  }
+  if (statuses.includes('UNKNOWN')) {
+    return { status: 'UNKNOWN', includedStrategyIds, excludedStrategyIds, reason: 'STRATEGY_RESULT_UNKNOWN' };
+  }
+  return { status: 'NO_MATCH', includedStrategyIds, excludedStrategyIds };
+}
