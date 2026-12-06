@@ -44,6 +44,20 @@ test('筛选配置保存在 app-meta，市场快照不进入账本或 JSON 备�
   await page.getByRole('button', { name: '月线宽松 60 预设' }).click();
   const minBars = page.locator('.scanner-minbars-label input');
   await expect(minBars.first()).toHaveValue('60');
+  await page.waitForFunction(() => new Promise<boolean>((resolve) => {
+    const request = indexedDB.open('fund-boll-ledger', 2);
+    request.onerror = () => resolve(false);
+    request.onsuccess = () => {
+      const db = request.result;
+      const read = db.transaction('app-meta', 'readonly').objectStore('app-meta').get('etf-screener-filter-config');
+      read.onsuccess = () => {
+        const value = read.result as { monthly?: { minBars?: number } } | undefined;
+        db.close();
+        resolve(value?.monthly?.minBars === 60);
+      };
+      read.onerror = () => { db.close(); resolve(false); };
+    };
+  }));
 
   // 页面重载后配置恢复，但仅存在于内存的市场快照不恢复。
   await page.reload();
