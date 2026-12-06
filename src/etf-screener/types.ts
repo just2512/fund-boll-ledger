@@ -11,19 +11,31 @@ export type StrategyCombine = 'AND' | 'OR';
 
 export interface StrategyDefinition {
   id: string;
-  supportedAssets: readonly AssetType[];
-  requiredIndicators: readonly string[];
-  minimumHistoryBars: number;
-  parameterSchema: Readonly<Record<string, unknown>>;
+  name: string;
   algorithmVersion: string;
+  supportedAssets: readonly AssetType[];
+  requiredFields: readonly string[];
+  requiredIndicators: readonly string[];
+  requiredBars: number;
+  /** 股票与 ETF 参数必须显式分开；未声明的资产不允许继承另一资产参数。 */
+  parametersByAsset: Readonly<Partial<Record<AssetType, Readonly<Record<string, unknown>>>>>;
 }
 
-export interface StrategyResult {
+interface StrategyResultBase {
   strategyId: string;
   assetType: AssetType;
-  status: StrategyOutcome;
-  reason?: string;
 }
+
+/** UNKNOWN 必须携带可追溯原因；不允许用无原因 UNKNOWN 或默认值伪装成可判断结果。 */
+export type StrategyResult =
+  | (StrategyResultBase & {
+      status: 'MATCH' | 'NO_MATCH' | 'N/A';
+      reason?: string;
+    })
+  | (StrategyResultBase & {
+      status: 'UNKNOWN';
+      reason: string;
+    });
 
 export interface SecurityScanRow {
   assetType: AssetType;
