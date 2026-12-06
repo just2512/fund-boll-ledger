@@ -93,28 +93,38 @@ export async function runAssetPools<TStock, TEtf, R>(
       : Promise.resolve({ items: [] as readonly TEtf[] }),
   ]);
 
-  if ('error' in stockLoad) {
-    stock.loadError = stockLoad.error;
-    stock.progress.status = 'failed';
-  } else {
-    stock.items = stockLoad.items;
-    stock.progress.total = stock.items.length;
-    stock.progress.status = stock.items.length ? 'running' : 'completed';
+  if (stock.selected) {
+    if ('error' in stockLoad) {
+      stock.loadError = stockLoad.error;
+      stock.progress.status = 'failed';
+    } else {
+      stock.items = stockLoad.items;
+      stock.progress.total = stock.items.length;
+      stock.progress.status = stock.items.length ? 'running' : 'completed';
+    }
   }
-  if ('error' in etfLoad) {
-    etf.loadError = etfLoad.error;
-    etf.progress.status = 'failed';
-  } else {
-    etf.items = etfLoad.items;
-    etf.progress.total = etf.items.length;
-    etf.progress.status = etf.items.length ? 'running' : 'completed';
+  if (etf.selected) {
+    if ('error' in etfLoad) {
+      etf.loadError = etfLoad.error;
+      etf.progress.status = 'failed';
+    } else {
+      etf.items = etfLoad.items;
+      etf.progress.total = etf.items.length;
+      etf.progress.status = etf.items.length ? 'running' : 'completed';
+    }
   }
   publish();
 
-  const tasks: Array<Task<TStock, TEtf>> = [
-    ...stock.items.map((item, poolIndex) => ({ assetType: 'stock' as const, item, poolIndex })),
-    ...etf.items.map((item, poolIndex) => ({ assetType: 'etf' as const, item, poolIndex })),
-  ];
+  const tasks: Array<Task<TStock, TEtf>> = [];
+  const poolLength = Math.max(stock.items.length, etf.items.length);
+  for (let index = 0; index < poolLength; index += 1) {
+    if (index < stock.items.length) {
+      tasks.push({ assetType: 'stock', item: stock.items[index], poolIndex: index });
+    }
+    if (index < etf.items.length) {
+      tasks.push({ assetType: 'etf', item: etf.items[index], poolIndex: index });
+    }
+  }
   const stockResults = new Array<BatchResult<R>>(stock.items.length);
   const etfResults = new Array<BatchResult<R>>(etf.items.length);
   const counted = new Set<number>();
