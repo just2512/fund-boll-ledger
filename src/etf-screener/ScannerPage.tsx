@@ -12,6 +12,7 @@ import type {
 } from './types';
 import { evaluateRow, formatRule, summarizeRows, validateFilterConfig, type OverallVerdict, type PeriodVerdict } from './filter';
 import { migrateFilterConfig } from './migration';
+import { groupByIndex } from './group-by-index';
 import { emptyFilterConfig, DEFAULT_MIN_BARS, LOOSE_MONTHLY_MIN_BARS } from './presets';
 import { loadScannerFilterConfig, saveScannerFilterConfig } from '../storage';
 import { planFundImports, dedupKey } from './import-plan';
@@ -88,6 +89,7 @@ export default function ScannerPage({ funds, onAddFunds }: { funds: Fund[]; onAd
   const [snapshot, setSnapshot] = useState<EtfScanSnapshot | null>(null);
   const [search, setSearch] = useState('');
   const [overallFilter, setOverallFilter] = useState<'all' | OverallVerdict>('match');
+  const [viewMode, setViewMode] = useState<'flat' | 'grouped'>('flat');
   const [notice, setNotice] = useState('');
   const fileRef = useRef<HTMLInputElement | null>(null);
 
@@ -115,11 +117,41 @@ export default function ScannerPage({ funds, onAddFunds }: { funds: Fund[]; onAd
   const summary = useMemo(() => summarizeRows(rows, config), [rows, config]);
   const existingKeys = useMemo(() => new Set(funds.map((f) => dedupKey(f.market === '沪市' ? 'SH' : f.market === '深市' ? 'SZ' : 'SH', f.code))), [funds]);
 
-  const filtered = evaluated.filter(({ row, ev }) => {
-    if (search) { const q = search.trim().toLowerCase(); if (!row.name.toLowerCase().includes(q) && !row.code.includes(q)) return false; }
-    if (overallFilter !== 'all' && ev.overall !== overallFilter) return false;
-    return true;
-  });
+  const searched = useMemo(() => evaluated.filter(({ row }) => {
+    if (!search) return true;
+    const q = search.trim().toLowerCase();
+    return row.name.toLowerCase().includes(q) || row.code.includes(q);
+  }), [evaluated, search]);
+
+  const filtered = searched.filter(({ ev }) => overallFilter === 'all' || ev.overall === overallFilter);
+
+  // 分组视图基于「仅搜索过滤」的全集，不按判定态过滤 —— P5 要求同组显示 match/no_match/unjudgeable 全部
+  const groupedView = useMemo(() => groupByIndex(searched.map(({ row }) => row)), [searched]);
+
+  const renderRow = ({ row, ev }: {
+    row: import('./types').EtfScanRow;
+    ev: { overall: OverallVerdict; periods: Record<PeriodKey, PeriodVerdict> };
+  }) => {
+    const already = existingKeys.has(dedupKey(row.exchange, row.code));
+    return (
+      <tr key={`${row.exchange}:${row.code}`}>
+        <td><strong>{row.code}</strong>{already ? '（已加入）' : ''}</td>
+        <td>{row.name}</td>
+        <td className={`scanner-verdict scanner-verdict-${ev.overall}`}>{statusLabel(ev.overall)}</td>
+        {(['monthly', 'weekly', 'daily'] as PeriodKey[]).map((p) => (
+          <td key={p}><span className={`scanner-period-verdict-${ev.periods[p]}`}>{PERIOD_LABEL[p]} {ev.periods[p]}</span></td>
+        ))}
+        <td>{num(row.periods.daily.dif)}/{num(row.periods.daily.dea)}</td>
+        <td>{row.periods.daily.barCount}</td>
+        <td>{row.historySource ?? '—'}</td>
+        <td><button type="button" className="text-button" disabled={already} onClick={() => onAddFunds([row])}>{already ? '已加入' : '加入'}</button></td>
+      </tr>
+    );
+  };
+
+  const tableHead = (
+    <thead><tr><th>代码</th><th>名称</th><th>判断</th><th>月线</th><th>周线</th><th>日线</th><th>DIF/DEA</th><th>barCount</th><th>来源</th><th>操作</th></tr></thead>
+  );
 
   const setPeriod = (period: PeriodKey, patch: Partial<FilterConfig[PeriodKey]>) => updateConfig({ ...config, [period]: { ...config[period], ...patch } });
   const addRule = (period: PeriodKey) => setPeriod(period, { rules: [...config[period].rules, emptyCompareRule()] });
@@ -209,29 +241,40 @@ export default function ScannerPage({ funds, onAddFunds }: { funds: Fund[]; onAd
             {(['all', 'match', 'no_match', 'unjudgeable'] as const).map((f) => (
               <button key={f} type="button" className={overallFilter === f ? 'text-button active' : 'text-button'} onClick={() => setOverallFilter(f)}>{f === 'all' ? '全部' : statusLabel(f as OverallVerdict)}</button>
             ))}
+            <button type="button" className={viewMode === 'grouped' ? 'text-button active' : 'text-button'} onClick={() => setViewMode(viewMode === 'grouped' ? 'flat' : 'grouped')}>{viewMode === 'grouped' ? '平铺列表' : '按指数分组'}</button>
           </div>
-          {filtered.length === 0 ? <p className="scanner-empty">无符合当前条件的行。</p> : (
+          {(viewMode === 'grouped' ? searched.length === 0 : filtered.length === 0) ? <p className="scanner-empty">无符合当前条件的行。</p> : viewMode === 'grouped' ? (
+            (() => {
+              const rowEv = new Map(searched.map(({ row, ev }) => [`${row.exchange}:${row.code}`, { row, ev }]));
+              return (
+                <div className="table-scroll scanner-groups" data-testid="grouped">
+                  {groupedView.groups.map((g) => (
+                    <section className="scanner-group" key={`${g.indexProvider}|${g.indexCode}|${g.returnType}|${g.currency}|${g.fxHedged}`}>
+                      <h3>{g.rows[0]?.benchmark?.indexName ?? g.indexCode} <small>{g.indexProvider} · {g.indexCode} · {g.returnType} · {g.currency}{g.fxHedged ? ' · 汇率对冲' : ''}</small></h3>
+                      <table className="scanner-table">
+                        {tableHead}
+                        <tbody>{g.rows.map((row) => rowEv.get(`${row.exchange}:${row.code}`)).filter(Boolean).map((f) => renderRow(f!))}</tbody>
+                      </table>
+                    </section>
+                  ))}
+                  {groupedView.unresolved.length > 0 && (
+                    <section className="scanner-group scanner-group-unresolved">
+                      <h3>指数信息待核实 <small>缺失 / 冲突 / 待核验</small></h3>
+                      <table className="scanner-table">
+                        {tableHead}
+                        <tbody>{groupedView.unresolved.map((row) => rowEv.get(`${row.exchange}:${row.code}`)).filter(Boolean).map((f) => renderRow(f!))}</tbody>
+                      </table>
+                    </section>
+                  )}
+                </div>
+              );
+            })()
+          ) : (
             <div className="table-scroll">
               <table className="scanner-table" data-testid="results">
-                <thead><tr><th>代码</th><th>名称</th><th>判断</th><th>月线</th><th>周线</th><th>日线</th><th>DIF/DEA</th><th>barCount</th><th>来源</th><th>操作</th></tr></thead>
+                {tableHead}
                 <tbody>
-                  {filtered.map(({ row, ev }) => {
-                    const already = existingKeys.has(dedupKey(row.exchange, row.code));
-                    return (
-                      <tr key={`${row.exchange}:${row.code}`}>
-                        <td><strong>{row.code}</strong>{already ? '（已加入）' : ''}</td>
-                        <td>{row.name}</td>
-                        <td className={`scanner-verdict scanner-verdict-${ev.overall}`}>{statusLabel(ev.overall)}</td>
-                        {(['monthly', 'weekly', 'daily'] as PeriodKey[]).map((p) => (
-                          <td key={p}><span className={`scanner-period-verdict-${ev.periods[p]}`}>{PERIOD_LABEL[p]} {ev.periods[p]}</span></td>
-                        ))}
-                        <td>{num(row.periods.daily.dif)}/{num(row.periods.daily.dea)}</td>
-                        <td>{row.periods.daily.barCount}</td>
-                        <td>{row.historySource ?? '—'}</td>
-                        <td><button type="button" className="text-button" disabled={already} onClick={() => onAddFunds([row])}>{already ? '已加入' : '加入'}</button></td>
-                      </tr>
-                    );
-                  })}
+                  {filtered.map(({ row, ev }) => renderRow({ row, ev }))}
                 </tbody>
               </table>
             </div>

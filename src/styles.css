@@ -306,3 +306,7 @@
 .scanner-period-verdict-false{color:#16804a}
 .scanner-period-verdict-null{color:#a85d00}
 .scanner-row-unjudgeable td{opacity:.72}
+.scanner-groups{display:flex;flex-direction:column;gap:16px}
+.scanner-group h3{font-size:13px;color:#263449;margin:0 0 6px}
+.scanner-group h3 small{font-size:11px;color:#7a8493;font-weight:400}
+.scanner-group-unresolved h3{color:#a85d00}

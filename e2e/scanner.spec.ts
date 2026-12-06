@@ -75,3 +75,51 @@ test('改条件只重求值，不触发行情请求', async ({ page }) => {
   expect(eastmoneyRequests).toBe(before);
   expect(eastmoneyRequests).toBe(0);
 });
+
+const GROUP_SNAPSHOT = {
+  ...SNAPSHOT,
+  rows: [
+    {
+      code: '510300', name: '沪深300ETF', exchange: 'SH', assetClass: 'stock', marketScope: 'domestic', instrumentStatus: 'active',
+      benchmark: { verification: 'verified', indexProvider: '中证指数', indexCode: '000300', indexName: '沪深300', indexMethodologyVersion: '2020-06', returnType: 'price_return', currency: 'CNY', fxHedged: false },
+      periods: {
+        monthly: { ...period(0.02, 0.01, 4.0, 120), period: 'monthly' },
+        weekly: { ...period(0.015, 0.008, 4.0, 160), period: 'weekly' },
+        daily: { ...period(0.01, 0.005, 4.0, 200), period: 'daily' },
+      }, fetchedAt: '2026-12-06T00:00:00Z', issues: [],
+    },
+    {
+      code: '510310', name: '沪深300ETF易方达', exchange: 'SH', assetClass: 'stock', marketScope: 'domestic', instrumentStatus: 'active',
+      benchmark: { verification: 'verified', indexProvider: '中证指数', indexCode: '000300', indexName: '沪深300', indexMethodologyVersion: '2020-06', returnType: 'price_return', currency: 'CNY', fxHedged: false },
+      periods: {
+        monthly: { ...period(-0.01, -0.005, 4.0, 120), period: 'monthly' },
+        weekly: { ...period(-0.008, -0.004, 4.0, 160), period: 'weekly' },
+        daily: { ...period(-0.005, -0.0025, 4.0, 200), period: 'daily' },
+      }, fetchedAt: '2026-12-06T00:00:00Z', issues: [],
+    },
+    {
+      code: '159915', name: '创业板ETF', exchange: 'SZ', assetClass: 'stock', marketScope: 'domestic', instrumentStatus: 'active',
+      periods: {
+        monthly: { ...period(-0.02, -0.01, 2.0, 120), period: 'monthly' },
+        weekly: { ...period(-0.015, -0.008, 2.0, 160), period: 'weekly' },
+        daily: { ...period(-0.01, -0.005, 2.0, 200), period: 'daily' },
+      }, fetchedAt: '2026-12-06T00:00:00Z', issues: [],
+    },
+  ],
+};
+
+test('按指数分组：同指数不同名称归同组，缺失基准进待核实', async ({ page }) => {
+  await openScanner(page);
+  await page.locator('.scanner-actions input[type=file]').setInputFiles({
+    name: 'group.json', mimeType: 'application/json', buffer: Buffer.from(JSON.stringify(GROUP_SNAPSHOT)),
+  });
+  await expect(page.getByText(/已加载快照：3 只 ETF/)).toBeVisible();
+  await page.getByRole('button', { name: '月线宽松 60 预设' }).click();
+  await page.getByRole('button', { name: '按指数分组' }).click();
+  await expect(page.getByTestId('grouped')).toBeVisible();
+  // 同指数两只 ETF 归入同一组（组头显示指数名 / 指数代码）
+  await expect(page.locator('.scanner-group', { hasText: '中证指数' })).toContainText('510300');
+  await expect(page.locator('.scanner-group', { hasText: '中证指数' })).toContainText('510310');
+  // 无基准的创业板 ETF 进入「指数信息待核实」
+  await expect(page.locator('.scanner-group-unresolved')).toContainText('159915');
+});
