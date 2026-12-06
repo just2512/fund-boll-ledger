@@ -104,11 +104,11 @@ NOT_STARTED / IN_PROGRESS / PASS / FAIL / BLOCKED / MISSING / UNKNOWN。
 
 ### P8
 - 状态：IN_PROGRESS
-- 实现 SHA：9756893（`scan-batch.live.test.ts`）
-- 验证：`ETF_LIVE=1 ETF_BATCH_SAMPLE=1 ETF_BATCH_LIMIT=3` 端到端产出 `dist-etf-screener/confirmed-scan.json`（mode=confirmed、日线 2000/周线 422/月线 100/historyTail 10）；`npm test` 新增 1 个 skip 专项、全量 238 passed
+- 实现 SHA：9756893（`scan-batch.live.test.ts`）+ 59672c8（`snapshot-publish.ts`）
+- 验证：`ETF_LIVE=1 ETF_BATCH_SAMPLE=1 ETF_BATCH_LIMIT=3` 端到端产出 `dist-etf-screener/confirmed-scan.json`（mode=confirmed、日线 2000/周线 422/月线 100/historyTail 10）；`snapshot-publish.test.ts` 5 用例（结构校验 / 校验和决定论 / same-asOf 幂等 noop / same-asOf 冲突 / 更旧拒）；`npm test` 全量 243 passed / 5 skipped
 - 发布目标（2026-12-06 裁决）：静态快照文件，用户自行刷新获取，无常驻服务、无轮询
 - 失败记录：无
-- 未覆盖：交易日历调度（收盘确认）、同一 asOf 不重复污染、失败保留上次成功结果并标 stale、schema/asOf/checksum 校验、JSON 发布与回滚、连续多次真实运行记录
+- 未覆盖：交易日历调度（收盘确认）、失败保留上次成功结果并标 stale、JSON 发布与回滚、连续多次真实运行记录
 
 ### P9
 - 状态：IN_PROGRESS
