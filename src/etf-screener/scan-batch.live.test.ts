@@ -5,7 +5,7 @@
  * 全市场（1430 只 / 月线深度）：
  *   ETF_LIVE=1 ETF_BATCH_LIMIT=1430 ETF_BATCH_MIN_BARS=2100 npx vitest run src/etf-screener/scan-batch.live.test.ts
  *
- * 复用已测 TS（buildEtfScanSnapshot / mapLimit）；仅内联东方财富 HTTP 适配器（与 fetch-universe /
+ * 复用已测 TS（buildEtfScanSnapshot / runAssetPools）；ETF 当前使用共享全局队列，股票池保持未选中（与 fetch-universe /
  * fetch-history 一致）。断点续跑：已存在的 dist-etf-screener/history-*.json 不重抓。产物写
  * dist-etf-screener/confirmed-scan.json（静态发布，用户手动刷新）。
  */
