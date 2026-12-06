@@ -147,7 +147,7 @@ export async function runAssetPools<TStock, TEtf, R>(
   });
 
   for (const pool of [stock, etf]) {
-    if (!pool.selected || pool.loadError !== undefined) continue;
+    if (!pool.selected || pool.progress.status === 'failed') continue;
     pool.progress.status = pool.progress.cancelled > 0 ? 'cancelled' : 'completed';
   }
   stock.results = stockResults;
