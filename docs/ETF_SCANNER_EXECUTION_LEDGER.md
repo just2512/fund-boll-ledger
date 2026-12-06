@@ -216,3 +216,12 @@ NOT_STARTED / IN_PROGRESS / PASS / FAIL / BLOCKED / MISSING / UNKNOWN。
 - 日期边界：SSE 全量接口于 2026-12-06 请求；SZSE metadata `subname=2026-12-04`。1,722 个唯一代码是两个官方列表的接口发现结果，不是同一有效时点的同步快照。
 - P1 未完成：东方财富与官方名单差异清单、交易所分类归一化、货币默认排除 / 可选纳入规则、在市 / 退市状态来源、名称 / 分类 / 新增 / 退市回归样本、指数基准字段来源证据。官方接口追踪 PASS 不等于证券池阶段 PASS。
 - P2 未完成：历史分段补齐、缓存有效性与增量更新、重叠校验、100 根月线所需日线深度的真实验证、429 / 超时 / 5xx / 错代码 / 空数据 / 缺口 / 返回结构变化测试、断点续跑和第二次运行仅请求增量。PR #31 只交付共享限流 / 双池进度 / 取消调用链，不把 P2 整体标为 PASS。
+
+### P1 字段级证据与新解析器
+
+- PR #34：<https://github.com/just2512/fund-boll-ledger/pull/34>；head `b937f32167f0b25250c64f57451ac717d6e2708e`；新增 SSE JSONP / SZSE report 分页解析、字段归一化、跨所重复检测、官方名单与 Eastmoney 代码差异 helper；6/6 专项测试与生产构建 PASS，云端 CI 待验。
+- SSE 已验证字段：`fundCode`、`fundAbbr`、`secNameFull`、`fundType`、`subClass`、`etfApType`、`listingDate`、`companyName`、`fundManager`、`TRUSTEE_NAME`、`INDEX_CODE`、`INDEX_NAME`。
+- SZSE 已验证字段：`sys_key`、`jjjcurl`、`jjlb`、`tzlb`、`ssrq`、`dqgm`、`glrmc`、`zxjjjz`。其中 `dqgm` 暂保留原始规模文本；`zxjjjz` 是净值详情链接，不是 NAV 数值。
+- 两所接口均未提供可独立确认的货币分类和在市 / 退市状态；解析器将其保留为 UNKNOWN，不按代码或名称推断。SSE 的指数代码 / 名称可解析；SZSE 当前列表未提供同类字段。
+- 日期边界：SSE 全量请求日 2026-12-06；SZSE metadata `subname=2026-12-04`。1,722 个唯一代码不是同一有效时点的同步快照。
+- P1 未完成：真实 Eastmoney 差异清单尚未生成；原始分类码到统一分类的映射、货币默认排除规则、状态来源、名称 / 分类 / 新增 / 退市回归样本、指数提供方 / 方法版本证据仍待完成。
