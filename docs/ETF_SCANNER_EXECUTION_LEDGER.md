@@ -218,3 +218,21 @@ NOT_STARTED / IN_PROGRESS / PASS / FAIL / BLOCKED / MISSING / UNKNOWN。
 - PR #22 只修改执行台账，不改变扫描器业务代码、默认容差或 workflow。
 - 合并后 push Frontend Checks run `47651457605`：Unit tests and production build 已 SUCCESS；Browser end-to-end regression 在本次记录时仍 IN_PROGRESS，未将该 run 记为整体 PASS。后续必须轮询到终态并据此更新。
 - P0 真实行情容差敏感性实测仍为 MISSING；P0 保持 IN_PROGRESS。
+
+
+### 2026-12-06：PR #25 / #26 小批量代码集成
+
+- PR #26（P2 AbortSignal 有界批量取消原语）已 squash merge：merge SHA `a7da642433de9770fd80e0f3fe35a9c31155a996`；PR Head SHA `395d58a0e73ff0624191c550fb67f56823b5b604`。
+  - PR Head Frontend Checks run `47652172129`：Unit tests and production build、Browser E2E 均 SUCCESS。
+  - PR Head Native run `47652172149`：Windows installer、Android ephemeral-signed smoke PASS；Android signed release 条件 SKIPPED。
+- PR #25（P0 股票复权 readiness gate）随后 squash merge：merge SHA `4923f434ce6a701b3570615b0c2c357ee8269df5`；PR Head SHA `fd3ed0e0f5628b52074d09d49b45f20d57958963`。
+  - PR Head Frontend Checks run `47652323879`：Unit tests and production build、Browser E2E 均 SUCCESS。
+  - PR Head Native run `47652323855`：Windows installer、Android ephemeral-signed smoke PASS；Android signed release 条件 SKIPPED。
+- PR #25/#26 分支分别只修改 `strategy-readiness.ts` 与 `batch.ts` 及对应测试，文件所有权互斥；按小批量集成进入 main。
+- PR #25/#26 合并后 main SHA：`4923f434ce6a701b3570615b0c2c357ee8269df5`。
+  - Frontend Checks run `47654268009`：Unit tests and production build、Browser E2E 均 SUCCESS。
+  - Native App Build run `47654267985`：Android ARM64 ephemeral-signed smoke PASS；Windows installer 截至本记录时仍 IN_PROGRESS；Android signed release 条件 SKIPPED。
+- P0 仍 IN_PROGRESS：股票复权 gate 仅约束未来股票策略准入，不代表 none/qfq/hfq 真实样本已验证；5 ETF × 日/周/月容差敏感性实测仍 MISSING。
+- P0 生产策略调用链仍待当前独立 PR #28 验收；不得把 readiness helper 合并等同于生产调用链完成。
+- P2 取消原语已合并；共享双资产池调度协调器由独立 PR #27 验收，尚未接入实际行情 Provider / 手动刷新 UI，不能标记 P2 PASS。
+- P1 SSE / SZSE 官方 ETF 列表真实 XHR URL、请求参数、分页与完整在市证券池仍 UNKNOWN；搜索引擎渲染结果不作为 API 证据。
