@@ -89,7 +89,7 @@ async function fetchDaily(code: string, exchange: 'SH' | 'SZ', minBars = 1000): 
   const byDate = new Map<string, number>();
   for (const page of pages) {
     for (const bar of page) {
-      if (!/^\\d{4}-\\d{2}-\\d{2}$/.test(bar.date) || !Number.isFinite(bar.close) || bar.close <= 0) {
+      if (!/^\d{4}-\d{2}-\d{2}$/.test(bar.date) || !Number.isFinite(bar.close) || bar.close <= 0) {
         throw new Error(`${code} 存在无效日线：${JSON.stringify(bar)}`);
       }
       const previous = byDate.get(bar.date);
