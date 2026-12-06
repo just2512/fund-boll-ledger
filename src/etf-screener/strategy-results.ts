@@ -38,6 +38,28 @@ export function notApplicableResult(
   return { strategyId, assetType, status: 'N/A', reason };
 }
 
+/** Enforce applicability at the execution boundary: unsupported strategies never invoke the callback. */
+export function executeStrategyForAsset(
+  definition: StrategyDefinition,
+  assetType: AssetType,
+  execute: (definition: StrategyDefinition, assetType: AssetType) => StrategyResult,
+): StrategyResult {
+  if (resolveStrategyApplicability(definition, assetType) === 'N/A') {
+    return notApplicableResult(definition.id, assetType);
+  }
+
+  const result = execute(definition, assetType);
+  if (result.strategyId !== definition.id || result.assetType !== assetType) {
+    return {
+      strategyId: definition.id,
+      assetType,
+      status: 'UNKNOWN',
+      reason: 'STRATEGY_RESULT_ID_OR_ASSET_MISMATCH',
+    };
+  }
+  return result;
+}
+
 /**
  * Three-valued strategy composition. N/A is excluded before AND/OR.
  * A result tagged for another asset type is a contract error and yields UNKNOWN.
