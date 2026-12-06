@@ -344,3 +344,30 @@ NOT_STARTED / IN_PROGRESS / PASS / FAIL / BLOCKED / MISSING / UNKNOWN。
 - 股票复权、BaoStock、股票 Provider、股票账本写入继续保持未启用；ETF 仍为 `fqt=0`；不增加定时扫描、飞书推送或常驻服务。
 - Desktop Commander 最新 usage stats 显示本月 Remote MCP usage 剩余 2%；本轮停止进一步消耗本地调用额度，CI 继续由 GitHub Actions 查询。该资源限制不改变测试门槛，也不将缺失数据记为 PASS。
 - P0 / P1 / P2 仍按台账各自状态管理，不因 PR #37 / #38 子任务通过而整体标记 PASS。
+
+
+## 2026-12-06 本轮并行执行记录（PR #37 合并 / PR #41 对账实现）
+
+### P1 分类归一化集成
+- PR #37 已在最新 head `c9498d11b116df3a81b07d24855a59559f2ecec8` 的 Frontend run `47662567137` 与 Native run `47662567160` 必要 job 全部 success 后合并。
+- 合并提交：`ad531b92ef355e9a38971647cdcff7fec7d713cd`。
+- 合并后 main SHA 的 Frontend run `47664539060` 已 success；Native run `47664539040` 的 Windows / Android smoke 仍 in_progress。故合并后 main 整体验收仍 IN_PROGRESS，不得以 PR CI 代替 main CI。
+
+### P1 官方名单与 Eastmoney 对账代码（独立分支）
+- 新增 PR #41：`https://github.com/just2512/fund-boll-ledger/pull/41`，分支 `feat/p1-official-eastmoney-reconciliation-20261206`。
+- 文件：`src/etf-screener/official-eastmoney-reconciliation.ts`、`src/etf-screener/official-eastmoney-reconciliation.test.ts`。
+- 设计范围：按 SSE / SZSE 单独对账；输出 officialOnly / eastmoneyOnly / common；分别记录 official shortName、official fullName、Eastmoney displayName 的比较结果；保留双方 snapshotDate 与官方分类 provenance；listingStatus 固定 UNKNOWN。
+- 不将简称与展示名的差异命名为名称冲突；不从官方列表缺失推断退市；不把代码逻辑 PR 误写成 316 条数据逐项核验完成。
+- CI 过程保留：首轮因日期正则转义错误失败；修正后第二轮发现分类来源测试 fixture 不一致；已再次修正，最新 head 为 `ad4f84f1e6ef970154cc30878ca606a1692f7410`。Frontend run `47665041215` 与 Native run `47665041330` 正在执行，未 PASS。
+- PR #41 创建时基线为 `85ff98fef5e94f45e51b3b0c7e2ad2074a69dc22`；PR #37 合并后 main 已前进到 `ad531b92ef355e9a38971647cdcff7fec7d713cd`。该分支需在合并前核对 ahead/behind 并对最新 main SHA 重新验收。
+
+### 316 条差异的真实数据状态
+- 历史集合统计仍为 SSE 官方独有 169、SZSE 官方独有 147，总计 316；该数据不是本轮新抓取。
+- 本轮未使用 Desktop Commander，遵守 usage stats 剩余 2% 的资源限制；本地原始 SSE / SZSE / Eastmoney 快照重抓、公告抽样及本地构建仍交由本地 Claude Code 执行。
+- 当前逐项代码存在性、官方分类字段、Eastmoney 筛选范围解释、上市 / 终止上市公告抽样均为 MISSING / UNKNOWN；不删除 316 条，不推断退市，不将 UNKNOWN 改为 PASS。
+- PR #41 只提供后续可复核的分所对账逻辑，不构成原始数据证据。
+
+### 范围约束
+- 不启用 BaoStock；不扩展股票池；不改变 ETF 不复权口径；不将股票写入基金账本。
+- 不恢复定时扫描、后台调度、常驻轮询或飞书推送。
+- P1 阶段整体继续 IN_PROGRESS；P0 / P1 / P2 不因单个子任务合并而整体 PASS。
