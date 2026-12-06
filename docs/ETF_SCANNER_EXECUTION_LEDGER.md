@@ -30,7 +30,7 @@ NOT_STARTED / IN_PROGRESS / PASS / FAIL / BLOCKED / MISSING / UNKNOWN。
 
 | 阶段 | 当前状态 | 主要交付 | 完成门槛 |
 |---|---|---|---|
-| P0 数据契约与条件模型 | NOT_STARTED | 公式 / EMA seed / 规范化容差 / lagBars / abs / cross / 连续条件展开 / AND-OR / 10 根指标尾部 | 比较口径敏感性、三值组合测试、schema 与账本隔离 |
+| P0 数据契约与条件模型 | NOT_STARTED | 公式 / EMA seed / histogram÷2 规范化 / 容差 / lagBars / abs / cross / 连续条件展开 / AND-OR / 10 根指标尾部 | 比较口径敏感性、三值组合测试、schema 与账本隔离 |
 | P1 沪深 ETF 股票池 | NOT_STARTED | 交易所列表、分类、上市与状态元数据、可空指数基准字段、差异清单 | 官方来源实测、沪深覆盖、分类与指数资料可追溯；缺失字段保持 pending |
 | P2 日线历史与缓存 | NOT_STARTED | 分段历史、断点续跑、增量、重叠校验、限流 | 历史深度实测、来源整段一致、故障恢复 |
 | P3 周月聚合与 MACD | NOT_STARTED | 日线聚合周月、确认规则、MACD 快照及最近 10 根历史尾部 | 5～10 只 ETF 逐根对照、节假日 / 除权边界、尾部完整性 |
@@ -99,14 +99,14 @@ NOT_STARTED / IN_PROGRESS / PASS / FAIL / BLOCKED / MISSING / UNKNOWN。
 - 失败记录：
 - 未覆盖：
 
-## P8
+### P8
 - 状态：NOT_STARTED
 - 实现 SHA：
 - CI / 验收 URL：
 - 失败记录：
 - 未覆盖：
 
-## P9
+### P9
 - 状态：NOT_STARTED
 - 实现 SHA：
 - CI / 验收 URL：
