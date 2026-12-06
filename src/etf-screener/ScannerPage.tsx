@@ -10,7 +10,8 @@ import type {
   PeriodKey,
   Rule,
 } from './types';
-import { evaluateRow, formatRule, summarizeRows, validateFilterConfig, type OverallVerdict, type PeriodVerdict } from './filter';
+import { formatRule, validateFilterConfig, type OverallVerdict, type PeriodVerdict } from './filter';
+import { evaluateEtfRowWithStrategyPipeline } from './etf-strategy-adapter';
 import { migrateFilterConfig } from './migration';
 import { groupByIndex } from './group-by-index';
 import { emptyFilterConfig, DEFAULT_MIN_BARS, LOOSE_MONTHLY_MIN_BARS } from './presets';
@@ -111,10 +112,20 @@ export default function ScannerPage({ funds, onAddFunds }: { funds: Fund[]; onAd
 
   const evaluated = useMemo(() => rows.map((row) => ({
     row,
-    ev: isConfigValid ? evaluateRow(row, config) : { overall: 'invalid_config' as OverallVerdict, periods: { monthly: 'disabled', weekly: 'disabled', daily: 'disabled' } as Record<PeriodKey, PeriodVerdict> },
-  })), [rows, config, isConfigValid]);
+    ev: isConfigValid
+      ? evaluateEtfRowWithStrategyPipeline(row, config, snapshot?.adjustment ?? 'none')
+      : { overall: 'invalid_config' as OverallVerdict, periods: { monthly: 'disabled', weekly: 'disabled', daily: 'disabled' } as Record<PeriodKey, PeriodVerdict> },
+  })), [rows, config, isConfigValid, snapshot?.adjustment]);
 
-  const summary = useMemo(() => summarizeRows(rows, config), [rows, config]);
+  const summary = useMemo(() => {
+    const counts = { total: evaluated.length, match: 0, no_match: 0, unjudgeable: 0, invalid_config: !isConfigValid };
+    for (const { ev } of evaluated) {
+      if (ev.overall === 'match') counts.match += 1;
+      else if (ev.overall === 'no_match') counts.no_match += 1;
+      else if (ev.overall === 'unjudgeable') counts.unjudgeable += 1;
+    }
+    return counts;
+  }, [evaluated, isConfigValid]);
   const existingKeys = useMemo(() => new Set(funds.map((f) => dedupKey(f.market === '沪市' ? 'SH' : f.market === '深市' ? 'SZ' : 'SH', f.code))), [funds]);
 
   const searched = useMemo(() => evaluated.filter(({ row }) => {
