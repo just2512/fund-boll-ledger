@@ -58,6 +58,7 @@ NOT_STARTED / IN_PROGRESS / PASS / FAIL / BLOCKED / MISSING / UNKNOWN。
 - 状态：IN_PROGRESS
 - 实现 SHA：a57e342（`scripts/etf-screener/fetch-universe.mjs`）
 - 已验证：东方财富 clist `b:MK0021,b:MK0022` 返回约 1430 只场内 ETF；`f12=代码 / f14=名称 / f13=市场（1=沪市/0=深市）`；验证日期 2026-12-06
+- 完整性保护：PR #13（合并 SHA `860c3e2292819a096674cded1c3e4da35907a2bf`）将列表解析器升为 `clist-v2`，增加分页总数稳定、空页 / 超页 / 页容量、代码唯一性、名称和市场代码校验；异常时拒绝生成快照。新增脚本测试已纳入 `npm test`，PR 检查及合并后 main CI（run `47636400828`）均 PASS。该证据只证明解析完整性保护，不证明当前 Eastmoney 实时列表持续可用，也不替代交易所官方证券池。
 - blocker / 未覆盖：上交所 / 深交所官方列表接口仍未定位并实测；assetClass / marketScope / listingDate / instrumentStatus 仍为 unknown，需要官方来源补充；P1 指数基准元数据须逐字段保留 source/evidence，缺失为 pending，不得按名称推断
   - 2026-12-06 curl 实测：SSE `query.sse.com.cn/commonQuery.do` 可达并返回结构化 JSON 封套（POST/GET 皆通），sqlId `COMMON_SSE_ZQPZ_HQ_FUND_LIST` 被识别但 `result:null / total:0`（需正确 sqlId 或隐秘 `validateCode` 参数）；SZSE `www.szse.cn/api/report/ShowReport?SHOWTYPE=JSON&CATALOGID=1945` 返回 50x 维护页。下一步需经浏览器侦察两所基金列表页的真实 XHR（web-access/Scrapling）拿到权威 sqlId/catalogid，不得靠猜 sqlId
   - 2026-12-06 后续直接 HTTP 复核（Windows 终端，User-Agent=Mozilla/5.0）修正前述初步判断：
@@ -68,6 +69,7 @@ NOT_STARTED / IN_PROGRESS / PASS / FAIL / BLOCKED / MISSING / UNKNOWN。
 ### P2
 - 状态：IN_PROGRESS
 - 实现 SHA：a57e342（`src/etf-screener/history.ts` + `scripts/etf-screener/fetch-history.mjs`）
+- Tauri 宿主审计：PR #12（合并 SHA `cf03b6c119f5979c7e22cf9f223d6272740a61f2`）新增 `docs/TAURI_MARKET_DATA_RUNTIME_AUDIT.md`。当前 Cargo 未声明 HTTP 插件 / reqwest，Rust Builder 未注册行情 native command，capability 未授权 Tauri HTTP 插件；Native HTTP = MISSING。WebView fetch 及 Windows / Android 实包请求能力 = UNKNOWN，尚无目标平台实测，不得把开发浏览器可用等同于桌面 / Android 可用。
 - 已验证：东方财富 `push2his` 使用 `klt=101, fqt=0, lmt<=1000`；以 `end` 参数向前翻页，下一页边界为本页最早交易日减一天；单只 510300 实测取得 2000 根，日期范围 2018-09-04 至 2026-12-04；当时 `node --check` 通过、全量 206 测试通过
 - 已有纯函数：分页边界、分页合并 / 重叠冲突检测、缓存键构造（0493321 起含 assetType/timeframe，对齐 v1.2 §C）；`batch.ts`（30526d5）新增 `mapLimit` 有界并发 + 逐只失败隔离、`planResume` 断点续跑；`scan-batch.live.test.ts`（9756893）落地全市场批量 → confirmed 快照管线（有界并发 / resume / 逐只隔离 / 静态 JSON 发布）
 - blocker / 未覆盖：全市场 1430 只真实批量仍受阻于列表源（见下）；缓存持久化目前是扁平 `history-*.json` + resume，无版本溯源/失效；受限并发下对 429/5xx/错代码的逐源测试仍待验；腾讯 320 根之外、百度历史深度和复权语义仍未验证
@@ -129,7 +131,7 @@ NOT_STARTED / IN_PROGRESS / PASS / FAIL / BLOCKED / MISSING / UNKNOWN。
 - 2026-12-06 外部源临时故障（§14.2 BLOCKED）：`push2.eastmoney.com/api/qt/clist/get` 列表接口从本机连接被重置/空返回（DNS 可达，push2his 历史接口同一时刻正常），故全市场 1430 只真实批量暂无法跑通；样本兜底（`ETF_BATCH_SAMPLE=1`）已验管道，恢复后重跑全量。
 - 腾讯 320 根之外的历史深度、百度历史覆盖及不复权语义尚未验证；多来源是否完全符合统一不复权口径也尚未验证。
 - 指数基准 metadata、净值总收益、费率、规模、盘口 / IOPV 等产品资料源尚未完成核验，归入独立 P9；P1 只允许保存有证据的可空基准字段。
-- 扫描数据采用用户手动刷新；不运行常驻服务、定时任务或轮询。现有静态快照管线是否作为最终运行时交付，需按 v1.2 Tauri 宿主能力审计结果确认。
+- 扫描数据采用用户手动刷新；不运行常驻服务、定时任务或轮询。Tauri 运行时审计已完成源码核验，但 WebView fetch 与 Windows / Android 实包网络请求仍为 UNKNOWN；静态快照管线不能据此认定为最终运行时交付。
 - P0 v1.1 的规范化柱体比较、lag/abs/cross、连续 N、AND-OR、historyTail 和 v1→v2 迁移已于 fe2bc71 落地并测试通过；仅真实样本容差敏感性仍待 P2/P3 真实数据。
 - P3 聚合、snapshot（含 historyTail）、scan-engine 纯函数和 P6 ImportPlan 纯函数已有实现；P0 条件模型 v2、v1→v2 迁移、P4 筛选 UI、P6 逐行加入 UI 已落地。确认扫描、全市场批量、官方股票池、指数分组、盘中预览和调度仍未完成。
 - P0～P9 的阶段状态以本台账表格为准；文档更新本身不代表功能完成。
@@ -160,7 +162,7 @@ NOT_STARTED / IN_PROGRESS / PASS / FAIL / BLOCKED / MISSING / UNKNOWN。
 | 股票复权口径 | UNKNOWN | 比较不复权/前复权/后复权真实样本；冻结前不启用股票指标 MATCH |
 | BaoStock 股票 / ETF 覆盖 | UNKNOWN / NOT_ENABLED | 完成覆盖、字段、单位、复权和历史连续性对照后再准入 |
 | Python sidecar 运行时 | NOT_APPROVED | 未经用户明确接受不引入产品运行时 Python 依赖 |
-| Tauri Windows / Android 行情网络能力 | MISSING | 先审计现有 HTTP / native command 能力，不得擅自引入常驻 Node 服务 |
+| Tauri Windows / Android 行情网络能力 | Native HTTP=MISSING；WebView fetch=UNKNOWN | 见 `docs/TAURI_MARKET_DATA_RUNTIME_AUDIT.md`；先完成 Windows / Android 同 URL 实测，不得擅自引入常驻 Node 服务 |
 | RPS 基准池与最低覆盖率 | UNKNOWN | 完整基准池、有效样本、覆盖率阈值冻结前不启用 RPS |
 | 股票策略参数 | NOT_STARTED | 与 ETF 分开配置；每项数学定义、单位、历史长度和逐根测试齐备后接入 |
 
