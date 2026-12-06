@@ -3,7 +3,7 @@
 > 权威实施依据：[ETF 多周期指标扫描执行手册](ETF_SCANNER_EXECUTION_HANDBOOK.md)  
 > 历史源码核验基线 SHA：14ea2a0059cb542839665d8c66cf9e4af7c39bb8  
 > v1.1 文档分支起点 main SHA：607e603b080e0e52243b6bec76c5601769fde580  
-> 当前状态：P0 v1.1 PASS；P1/P2/P3/P4/P6 部分实现；P5/P7/P8/P9 待推进  
+> 当前状态：P0 v1.1 PASS；P1/P2/P3/P4/P6 部分实现；P5/P7/P9 纯函数核心已落地(IN_PROGRESS)；P8 待推进  
 > 更新时间：2026-12-06
 
 本文件仅跟踪 ETF 扫描器。状态不能仅凭文档或口头报告更新；PASS 必须有准确 commit SHA、GitHub Actions / 专项验收 URL 和测试范围。
@@ -36,11 +36,11 @@ NOT_STARTED / IN_PROGRESS / PASS / FAIL / BLOCKED / MISSING / UNKNOWN。
 | P2 日线历史与缓存 | IN_PROGRESS | 单只标的 2000 根分页已实测；缓存持久化、断点续跑、批量并发和逐只隔离待完成 | 历史深度实测、统一来源、故障恢复和全市场批量 |
 | P3 周月聚合与 MACD | IN_PROGRESS | 周月聚合、单周期 snapshot、三周期 scan-engine 纯函数已落地；确认规则、真实样本逐根对照、10 根历史尾部待完成 | 节假日 / 短周 / 月末和真实数据逐根对照 |
 | P4 条件筛选 UI | IN_PROGRESS | lag / abs / cross / 连续 N / AND-OR / 三值筛选界面已落地 | 条件变更不触发行情请求、UI/E2E 已过；窄屏与打包产物回归待补 |
-| P5 同指数分组视图 | NOT_STARTED | 基于已核验指数元数据分组，并显示所有 MACD 状态 | 不按名称猜测、不误并组、不排名、不隐藏 no_match / unjudgeable |
+| P5 同指数分组视图 | IN_PROGRESS | groupByIndex 纯函数按已核验指数元数据分组，缺失/冲突/待核验→待核实区 | UI 分组视图接入 + 不按名称猜测、不排名、不隐藏 no_match / unjudgeable |
 | P6 用户自主加入我的基金 | IN_PROGRESS | ImportPlan + 逐行「加入」UI 已落地；账本写入与回归待打包实测 | 由用户主动选择；不覆盖已有 Fund；任意 overall 均可主动加入 |
-| P7 盘中预览 | NOT_STARTED | provisional 日线、三周期预览、独立缓存 | confirmed 不被覆盖、交易时段轮询 |
+| P7 盘中预览 | IN_PROGRESS | buildProvisionalBar 临时日线纯函数核心（不覆盖确认 K 线） | 交易时段轮询、限流退避、可信时间判定、三周期同源预览 |
 | P8 确认扫描调度与发布 | NOT_STARTED | 收盘调度、快照发布、失败回退 | 幂等、连续真实运行、发布可追溯 |
-| P9 同指数 ETF 产品质量比较 | NOT_STARTED | 复权净值总收益、跟踪偏离 / 误差、费率、规模、流动性和折溢价 | 产品资料源经核验；缺失不填零；不排名、不自动推荐；不阻塞 P0～P8 |
+| P9 同指数 ETF 产品质量比较 | IN_PROGRESS | TD/TE/折溢价/年化(252) 纯函数数学核心 + 缺省 MISSING | 产品资料源经核验；费率/规模/流动性数据接入；不排名、不自动推荐；不阻塞 P0～P8 |
 
 ## 阶段证据
 
@@ -81,11 +81,11 @@ NOT_STARTED / IN_PROGRESS / PASS / FAIL / BLOCKED / MISSING / UNKNOWN。
 - 未覆盖：窄屏 / Tauri WebView 打包产物回归；连续 N、cross 的图形编辑仍需在 UI 中补齐（当前可配置 compare 与 cross）
 
 ### P5
-- 状态：NOT_STARTED
-- 实现 SHA：
-- CI / 验收 URL：
-- 失败记录：
-- 未覆盖：指数编制机构、指数代码、收益口径、计价币种、汇率对冲、方法版本和策略 / 复制方式的可靠资料来源尚未接入；不得以名称相似代替归组依据
+- 状态：IN_PROGRESS
+- 实现 SHA：f9ee49a（`group-by-index.ts`）
+- 验证：`group-by-index.test.ts` 5 用例通过（同指数不同名称归组 / indexCode·returnType·currency·fxHedged·方法版本任一不同不并组 / strategy·replication 不拆组 / 缺失·冲突·待核验·字段不完整→待核实 / 不按名称或代码前缀归组）；`npm test` 228 passed
+- 失败记录：无
+- 未覆盖：UI 分组视图接入（同组显示全部 match / no_match / unjudgeable / 未配置，不按 MACD 值排序）；指数元数据可靠来源仍待 P1 核验
 
 ### P6
 - 状态：IN_PROGRESS
@@ -94,11 +94,11 @@ NOT_STARTED / IN_PROGRESS / PASS / FAIL / BLOCKED / MISSING / UNKNOWN。
 - blocker / 未覆盖：端到端写入 `AppData.funds` 后 JSON 备份与账本 CRUD / 盈亏回归需打包产物实测
 
 ### P7
-- 状态：NOT_STARTED
-- 实现 SHA：
-- CI / 验收 URL：
-- 失败记录：
-- 未覆盖：
+- 状态：IN_PROGRESS
+- 实现 SHA：f9ee49a（`preview.ts`）
+- 验证：`preview.test.ts` 4 用例通过（晚于确认最后一根→生成 / 不覆盖确认 K 线 / 非法价拒绝 / isProvisionalNewer）；`npm test` 228 passed
+- 失败记录：无
+- 未覆盖：交易时段轮询、限流/退避、可信时间判定（交易日历）、三周期同源预览、缓存隔离
 
 ### P8
 - 状态：NOT_STARTED
@@ -108,11 +108,11 @@ NOT_STARTED / IN_PROGRESS / PASS / FAIL / BLOCKED / MISSING / UNKNOWN。
 - 未覆盖：
 
 ### P9
-- 状态：NOT_STARTED
-- 实现 SHA：
-- CI / 验收 URL：
-- 失败记录：
-- 未覆盖：
+- 状态：IN_PROGRESS
+- 实现 SHA：f9ee49a（`product-compare.ts`）
+- 验证：`product-compare.test.ts` 9 用例通过（日度收益 / 对齐非同步跳过不填零 / 跟踪偏离符号·绝对值·n / 观测不足·同日期冲突→undefined / 跟踪误差 std×sqrt(252) / 折溢价参考值 0 拒绝 / 跨境参考值 staleness / 年化）；`npm test` 228 passed
+- 失败记录：无
+- 未覆盖：产品资料源（复权净值总收益 / 费率 / AUM / 流动性 / IOPV）尚未核验接入；年化因子 252 为候选值，P9 开工前须统一锁定；策略 / 复制方式分层展示
 
 ## 当前已知阻断 / 未验证项
 
