@@ -171,16 +171,18 @@ describe.skipIf(!process.env.ETF_TOLERANCE_LIVE)('P0 真实 ETF 容差敏感性�
   it('覆盖 5 只 ETF × 日/周/月，并输出 EPS 候选对分类边界的影响', async () => {
     const report = [];
     for (const [code, exchange, name] of SAMPLE) {
+      const requestedAt = new Date().toISOString();
       const daily = await fetchDaily(code, exchange, 1000);
       expect(daily.length, `${code} 日线历史不足`).toBeGreaterThanOrEqual(1000);
       for (const interval of ['daily', 'weekly', 'monthly'] as const) {
         const { history } = intervalHistory(daily, interval);
-        report.push(summarize(code, name, interval, history));
+        report.push({ requestedAt, ...summarize(code, name, interval, history) });
       }
     }
 
     expect(report).toHaveLength(SAMPLE.length * 3);
     console.log(JSON.stringify({
+      runAt: new Date().toISOString(),
       source: 'Eastmoney push2his',
       adjustment: 'none',
       toleranceVersion: 'tolerance-v1',
