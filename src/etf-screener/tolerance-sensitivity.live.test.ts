@@ -22,7 +22,7 @@ const SAMPLE: Array<[string, 'SH' | 'SZ', string]> = [
   ['510300', 'SH', '沪深300ETF'],
   ['159915', 'SZ', '创业板ETF'],
   ['512880', 'SH', '证券ETF'],
-  ['588000', 'SH', '科创50ETF'],
+  ['510050', 'SH', 'ETF-510050'],
   ['513100', 'SH', '纳指ETF'],
 ];
 
@@ -179,8 +179,8 @@ describe.skipIf(!process.env.ETF_TOLERANCE_LIVE)('P0 真实 ETF 容差敏感性�
     const report = [];
     for (const [code, exchange, name] of SAMPLE) {
       const requestedAt = new Date().toISOString();
-      const daily = await fetchDaily(code, exchange, 1000);
-      expect(daily.length, `${code} 日线历史不足`).toBeGreaterThanOrEqual(1000);
+      const daily = await fetchDaily(code, exchange, 1800);
+      expect(daily.length, `${code} 日线历史不足`).toBeGreaterThanOrEqual(1800);
       for (const interval of ['daily', 'weekly', 'monthly'] as const) {
         const { history } = intervalHistory(daily, interval);
         report.push({ requestedAt, ...summarize(code, name, interval, history) });
