@@ -115,4 +115,49 @@ describe('strategy readiness gate', () => {
       availableBars: 19.5,
     })).toMatchObject({ status: 'UNKNOWN', reason: 'INSUFFICIENT_HISTORY:required=20,available=19.5' });
   });
+
+  it('blocks stock strategy execution until adjustment evidence is verified', () => {
+    expect(resolveStrategyReadiness(definition, 'stock', readyEvidence)).toEqual({
+      status: 'UNKNOWN',
+      reason: 'STOCK_ADJUSTMENT_UNVERIFIED',
+    });
+  });
+
+  it('requires the verified stock adjustment to match the selected adjustment and cite evidence', () => {
+    const mismatch = {
+      ...readyEvidence,
+      adjustment: 'qfq' as const,
+      adjustmentVerification: { status: 'verified' as const, adjustment: 'hfq' as const, evidenceRefs: ['sample-1'] },
+    };
+    expect(resolveStrategyReadiness(definition, 'stock', mismatch)).toMatchObject({
+      status: 'UNKNOWN',
+      reason: 'STOCK_ADJUSTMENT_UNVERIFIED',
+    });
+
+    const noEvidence = {
+      ...readyEvidence,
+      adjustment: 'qfq' as const,
+      adjustmentVerification: { status: 'verified' as const, adjustment: 'qfq' as const, evidenceRefs: ['  '] },
+    };
+    expect(resolveStrategyReadiness(definition, 'stock', noEvidence)).toMatchObject({
+      status: 'UNKNOWN',
+      reason: 'STOCK_ADJUSTMENT_UNVERIFIED',
+    });
+  });
+
+  it('allows stock strategy readiness only with matching, non-empty adjustment evidence', () => {
+    const evidence: StrategyReadinessEvidence = {
+      ...readyEvidence,
+      adjustment: 'qfq',
+      adjustmentVerification: { status: 'verified', adjustment: 'qfq', evidenceRefs: ['eastmoney-sample-600000'] },
+    };
+    expect(resolveStrategyReadiness(definition, 'stock', evidence)).toEqual({ status: 'READY' });
+  });
+
+  it('keeps ETF price history unadjusted', () => {
+    expect(resolveStrategyReadiness(definition, 'etf', {
+      ...readyEvidence,
+      adjustment: 'qfq',
+    })).toMatchObject({ status: 'UNKNOWN', reason: 'ETF_ADJUSTMENT_MUST_REMAIN_UNADJUSTED' });
+  });
 });
