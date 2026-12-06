@@ -118,3 +118,16 @@
 - 验收会使用一次现价时间戳，分别获取日/周/月最多 320 根真实 K 线，记录每个周期实际 K 线来源，并运行 BOLL+MACD 联合逐根回放。
 - 验收必须确认每个周期有足够的确认历史、无未来 K 线、批量最终结果与逐根回放一致；任一数据源失败或数据不足均应失败，不使用模拟数据回填。
 - 该验收不纳入常规 CI，避免把外部行情服务的可用性变成每次代码提交的构建门槛。
+
+
+## 10. 独立 ETF 扫描器的数据管线边界
+
+本契约第 1～9 节约束既有价格对比页中的 BOLL + MACD 技术状态计算。新增 ETF 扫描器的数据契约由 docs/ETF_SCANNER_EXECUTION_HANDBOOK.md 约束，两者不得混为一条生产调用链。
+
+扫描器被明确授权采用独立日线历史 Provider / Cache，并由同一条日线序列聚合周线和月线。该独立管线不是对既有单基金 market-data 流程的替换，也不得改变既有 BOLL 页面、收盘确认规则或账本存储。
+
+扫描器必须继续复用现有 MACD 纯计算能力，包括 calculateMacdHistoryFromConfirmedSeries 和 calculateMacdFromConfirmedSeries；不得复制或重新实现 MACD / EMA 算法，不得改变公式和 EMA seed。扫描器的可配置 minBars 是扫描资格门槛，不得反向改变既有技术状态引擎固定的状态发布门槛。
+
+扫描器的 confirmed / preview 快照、FilterConfig、缓存和运行记录均为独立数据；不得进入 AppData、Fund / Trade / PriceSnapshot 或既有 JSON 账本备份。用户明确选择“加入我的基金”时，只允许按 ETF 扫描器手册新增 Fund 基本档案，不允许覆盖已有基金或生成交易、价格快照和持仓。
+
+既有 BOLL + MACD 页面继续遵守本契约第 1～9 节；扫描器仅在其自己的 P0～P7 阶段内实施和验收。
