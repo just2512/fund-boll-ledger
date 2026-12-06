@@ -95,8 +95,8 @@ cargo tauri icon public/icon.svg
 - [数据模型与公式](docs/DATA_AND_FORMULAS.md)
 - [BOLL + MACD 信息架构与技术约束](docs/BOLL_MACD_INFORMATION_ARCHITECTURE.md)
 - [BOLL + MACD 验收标准](docs/BOLL_MACD_ACCEPTANCE.md)
-- [A 股 ETF 多周期指标扫描执行手册](docs/ETF_SCANNER_EXECUTION_HANDBOOK.md)
-- [ETF 扫描器执行台账](docs/ETF_SCANNER_EXECUTION_LEDGER.md)
+- [A 股证券多周期技术形态扫描执行手册 v1.2（股票 + 场内 ETF）](docs/ETF_SCANNER_EXECUTION_HANDBOOK.md)
+- [A 股证券扫描执行台账](docs/ETF_SCANNER_EXECUTION_LEDGER.md)
 - [强制执行契约与 Agent 工作流程](docs/EXECUTION_CONTRACT.md)
 
 > ETF 扫描器属于独立授权工作流。实现前必须先读《ETF 多周期指标扫描执行手册》和《ETF 扫描执行台账》；手册定义范围和验收，台账定义阶段状态和证据，通用执行契约定义 Agent 的分支、文件所有权、集成与 CI 纪律。
@@ -104,3 +104,8 @@ cargo tauri icon public/icon.svg
 ## License
 
 暂未指定开源许可证。公开发布前，请先决定是否使用 MIT 等许可证；没有许可证并不代表别人可以自由复制和再发布。
+
+
+## A 股证券扫描器执行标准
+
+扫描器支持 A 股股票与沪深场内 ETF，通过同一多选入口由用户手动刷新；策略按资产类型适用性执行。股票结果不写入基金账本；ETF 只有用户主动选择才可加入。产品不运行定时扫描、后台调度或飞书推送。任何 Agent 修改扫描器前，必须先读取 v1.2 执行手册、执行台账和执行契约，并以台账中的当前 SHA / CI / 专项验收证据为准。BaoStock 与股票复权口径均为待验证事项，不能视为已接入能力。
