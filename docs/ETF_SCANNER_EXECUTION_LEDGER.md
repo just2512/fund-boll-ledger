@@ -211,3 +211,8 @@ NOT_STARTED / IN_PROGRESS / PASS / FAIL / BLOCKED / MISSING / UNKNOWN。
 - 本地 Windows Node 24.14.1 全量 Vitest 曾出现既有 \`fetch-universe.test.mjs\` loader 的 \`Invalid or unexpected token\`；该现象未作为 PASS 或合并依据。main SHA 的 GitHub-hosted 完整 Unit Tests、Browser E2E 与生产构建已 PASS；各 PR 仍必须以其最新 SHA 的云端 CI 验收。
 - 本轮未加入定时扫描、后台调度、飞书推送、未验证 BaoStock 回退、股票基金账本写入或降低测试门槛。
 
+### P1 / P2 剩余验收项补充
+
+- 日期边界：SSE 全量接口于 2026-12-06 请求；SZSE metadata `subname=2026-12-04`。1,722 个唯一代码是两个官方列表的接口发现结果，不是同一有效时点的同步快照。
+- P1 未完成：东方财富与官方名单差异清单、交易所分类归一化、货币默认排除 / 可选纳入规则、在市 / 退市状态来源、名称 / 分类 / 新增 / 退市回归样本、指数基准字段来源证据。官方接口追踪 PASS 不等于证券池阶段 PASS。
+- P2 未完成：历史分段补齐、缓存有效性与增量更新、重叠校验、100 根月线所需日线深度的真实验证、429 / 超时 / 5xx / 错代码 / 空数据 / 缺口 / 返回结构变化测试、断点续跑和第二次运行仅请求增量。PR #31 只交付共享限流 / 双池进度 / 取消调用链，不把 P2 整体标为 PASS。
