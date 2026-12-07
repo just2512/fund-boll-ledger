@@ -39,12 +39,26 @@ export function createIndexedDbHistoryCacheDriver(
         request.result.createObjectStore(STORE_NAME);
       }
     };
-    request.onsuccess = () => {
-      request.result.onversionchange = () => request.result.close();
-      resolve(request.result);
+    let settled = false;
+    const rejectOnce = (error: unknown) => {
+      if (settled) return;
+      settled = true;
+      reject(error);
     };
-    request.onerror = () => reject(request.error ?? new Error('打开扫描历史缓存失败'));
-    request.onblocked = () => reject(new Error('扫描历史缓存升级被其他窗口阻塞'));
+    request.onsuccess = () => {
+      const db = request.result;
+      // A blocked open may later succeed after the caller has already received
+      // a rejection. Close that late connection so it cannot block future upgrades.
+      if (settled) {
+        db.close();
+        return;
+      }
+      settled = true;
+      db.onversionchange = () => db.close();
+      resolve(db);
+    };
+    request.onerror = () => rejectOnce(request.error ?? new Error('打开扫描历史缓存失败'));
+    request.onblocked = () => rejectOnce(new Error('扫描历史缓存升级被其他窗口阻塞'));
   });
 
   return {
