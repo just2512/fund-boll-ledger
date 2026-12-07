@@ -1,5 +1,7 @@
-import { describe, expect, it } from 'vitest';
-import { parseEastmoneyEtfUniversePage } from './eastmoney-universe';
+import { afterEach, describe, expect, it, vi } from 'vitest';
+import { fetchEastmoneyEtfUniverse, parseEastmoneyEtfUniversePage } from './eastmoney-universe';
+
+afterEach(() => vi.unstubAllGlobals());
 
 describe('Eastmoney ETF universe parser', () => {
   it('maps six-digit codes and exchange while keeping unsupported classification unknown', () => {
@@ -35,4 +37,26 @@ describe('Eastmoney ETF universe parser', () => {
       data: { total: 0, diff: [] },
     })).toThrow('总数无效');
   });
+  it('rejects an incomplete intermediate page instead of masking it with later rows', async () => {
+    const fetchMock = vi.fn(async (input: RequestInfo | URL) => {
+      const page = Number(new URL(String(input)).searchParams.get('pn'));
+      const start = page === 1 ? 0 : page === 2 ? 100 : 101;
+      const count = page === 1 ? 100 : 1;
+      const diff = Array.from({ length: count }, (_, index) => ({
+        f12: String(510000 + start + index).padStart(6, '0'),
+        f13: 1,
+        f14: `ETF ${start + index}`,
+      }));
+      return new Response(JSON.stringify({ data: { total: 102, diff } }), {
+        status: 200,
+        headers: { 'content-type': 'application/json' },
+      });
+    });
+    vi.stubGlobal('fetch', fetchMock);
+
+    await expect(fetchEastmoneyEtfUniverse(new AbortController().signal))
+      .rejects.toThrow('第 2 页行数不完整：1/2');
+    expect(fetchMock).toHaveBeenCalledTimes(2);
+  });
+
 });
