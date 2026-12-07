@@ -517,3 +517,34 @@ NOT_STARTED / IN_PROGRESS / PASS / FAIL / BLOCKED / MISSING / UNKNOWN。
 - 真实 SSE / SZSE / Eastmoney 快照重抓、316 条逐项核验、公告抽样仍 MISSING / UNKNOWN。
 - 本轮未调用 Desktop Commander；本地真实数据重抓、本地构建和 live 行情专项由本地 Claude Code执行。
 - 未启用 BaoStock、股票行情回退、股票账本写入、定时扫描、后台调度、常驻轮询或飞书推送；ETF 仍使用 `fqt=0`。
+
+## 2026-12-07 PR #43 小批量集成及其他分支重基线
+
+### PR #43 合并
+- PR #43（P2 缓存键输入校验）已在其准确 head `44c2b9558e8f9749a2c0f0dd086fe3ca102c8162` 的 Frontend / Native 必需 job 全部 success 后 squash 合并。
+- merge commit / 当前 main SHA：`9930a2b5de23adf95cadec0e58be6f4f54a2fab1`。
+- PR #43 Frontend run `47722245666`：Unit tests / production build、Browser E2E success；Native run `47722245736`：Windows installer 与 Android ARM64 smoke success；Android signed release 按 workflow 设计 skipped。
+- main 新 SHA 已触发 Frontend run `47724208743`、Native run `47724208751`；查询时两者 IN_PROGRESS，合并后 main 验收未 PASS。
+
+### 并行分支更新到新 main
+- 为避免旧 base 上的检查被误用，PR #42 / #44 / #45 / #46 分支均已通过带双父提交的非冲突基线合并接入 main `9930a2b5de23adf95cadec0e58be6f4f54a2fab1`。
+- 四条分支 compare 均为 `behind 0`，文件范围仍与各自任务卡一致；未把 #43 的 `history.ts` / `history.test.ts` 文件修改混入各 PR 的差异文件列表。
+- 当前 PR 与最新 head：
+
+| PR | 最新 head SHA | compare | Frontend / Native 新运行 |
+|---|---|---|---|
+| #42 P1 对账适配器 | `df5326270217c84f9eaa3860edf282f6d9b37beb` | ahead 3 / behind 0 | `47724399674` / `47724399662`，均 QUEUED |
+| #44 P2 缓存 provenance | `368b691734af68eb3f70bc77487f93da27243703` | ahead 10 / behind 0 | `47724404532` / `47724404574`，均 QUEUED |
+| #45 P0 周期级三值修复 | `7922932fd54a8a2b45ddb6614c016ed771d2e3bc` | ahead 4 / behind 0 | `47724413104` / `47724413119`，均 QUEUED |
+| #46 P0 filter 边界矩阵测试 | `c1d9dbf05944556e7f873fe7d07b3e36c509cee3` | ahead 2 / behind 0 | `47724414467` / `47724414456`，均 QUEUED |
+
+- PR #42、#44、#45、#46 均保持 OPEN，最新 head 必需 CI 未完成，不得合并。
+- 先前各 PR 旧 head 的 Frontend / Native 运行结果不能替代本表新 head 对应 CI。
+
+### 当前阶段状态
+- P0：IN_PROGRESS。PR #45 / #46 尚未通过当前 head CI，ETF P0 不标 PASS；股票复权与策略启用门槛继续 UNKNOWN。
+- P1：IN_PROGRESS。PR #42 尚未通过更新基线后的全部必需 CI；316 条差异真实逐项核验继续 MISSING / UNKNOWN。
+- P2：IN_PROGRESS。PR #43 的缓存键字段校验子任务已合并；PR #44 持久化 provenance / 安全复用仍待新 head CI，不能将 P2 阶段整体标 PASS。
+- 本轮 main SHA 已变化，合并后验收以 `9930a2b5de23adf95cadec0e58be6f4f54a2fab1` 的 Frontend + Native 运行完成情况为准。
+- 本轮未使用 Desktop Commander；本地市场数据重抓、真实 live test 和本地构建仍由本地 Claude Code 负责。
+- BaoStock、股票池、股票账本写入、自动/定时扫描、后台调度及飞书推送均未启用；ETF 口径仍为 `fqt=0`。
