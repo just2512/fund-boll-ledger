@@ -774,3 +774,11 @@ NOT_STARTED / IN_PROGRESS / PASS / FAIL / BLOCKED / MISSING / UNKNOWN。
 - P2：IN_PROGRESS；#56 仅完成缓存键枚举维度运行时校验，不等于持久化 provenance、增量更新、缓存新鲜度或全市场历史数据验收 PASS。
 - 不启用 BaoStock，不启用股票扫描或股票账本写入；ETF 仍保持 `fqt=0`。不恢复定时扫描、后台轮询、飞书推送或常驻服务。
 - 本轮未调用 Desktop Commander / Remote MCP；本地真实数据重抓、本地构建和专项 live 测试继续由本地 Claude Code 执行。
+
+
+### 2026-12-07 CI 轮询状态更正（追加记录）
+- 上一节记录 main SHA `1b7c84fd56443a9abe9b402ddab8d897cef579c0` 的 push runs 查询为空，是该次查询时的瞬时结果；随后重新查询已返回 Frontend run `47737410917` 与 Native run `47737410869`。以本条更正为准，最新 main CI 为 IN_PROGRESS，不是 MISSING。
+- main Frontend run `47737410917`：Unit tests / production build success；Browser E2E IN_PROGRESS。
+- main Native run `47737410869`：Windows installer、Android ARM64 smoke IN_PROGRESS；Android signed release skipped。
+- PR #55 merge SHA `7a1e56adfd9fe736c7ece46b210b993352953e2c`：Frontend run `47737396371` Unit/build success、Browser E2E IN_PROGRESS；Native run `47737396417` Windows / Android smoke IN_PROGRESS，signed release skipped。
+- 最新 main `1b7c84fd56443a9abe9b402ddab8d897cef579c0` 的合并后 CI 尚未终态，不得标 PASS。后续只按 run/job 终态更新。
