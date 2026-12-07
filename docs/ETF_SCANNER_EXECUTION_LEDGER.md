@@ -716,3 +716,11 @@ NOT_STARTED / IN_PROGRESS / PASS / FAIL / BLOCKED / MISSING / UNKNOWN。
 - PR #53 Head `eb67b940c112911b8cb603fd7c241f0cd32d375e` 的 Frontend Checks run `47732768681` SUCCESS；Native Build run `47732768679` IN_PROGRESS。该 PR 的 live 容差数据仍未执行，不能据代码修正宣称真实样本验收完成。
 - 新增 PR #54：`fix/p2-history-adapter-input-contract-20261207`，最新 Head `0ee47296e2fe1b98826a4840674d6e8ceff479e8`，基线 `9e708519937e94d771f972f2fc39f4a4fe96df7b`；独占 `scripts/etf-screener/fetch-history.mjs` 与新增 `scripts/etf-screener/fetch-history.test.mjs`。增加 code / SH|SZ / minBars / maxBarsPerPage 参数门禁，阻止错误市场映射与空历史请求；Frontend run `47733205059` IN_PROGRESS。Native workflow 的路径过滤不覆盖纯 scripts 变更，因此本 PR 当前无 Native run；其变更通过 Frontend 的 Vitest/build 及其他适用检查验收。
 - 合并后 main `9e708519937e94d771f972f2fc39f4a4fe96df7b` 的 Frontend run `47732523383` SUCCESS；Native run `47732523467` 仍 IN_PROGRESS。当前不得合并 #52/#53（Native 未终态），也不得宣布该 main SHA 全部验收通过。
+
+
+### 2026-12-07 并行批次 CI 轮询续记
+- PR #52 最新 Head `3a4eda4101117d3f27a528d92c39b5ec4e3d89b4`：Frontend Checks run `47732945886` 已 SUCCESS（Unit tests / production build 与 Browser E2E 均 SUCCESS）；Native Build run `47732945845` 仍 IN_PROGRESS。
+- PR #53 Head `eb67b940c112911b8cb603fd7c241f0cd32d375e`：Frontend Checks run `47732768681` 已 SUCCESS（Unit tests / production build 与 Browser E2E 均 SUCCESS）；Native Build run `47732768679` 仍 IN_PROGRESS。
+- PR #54 最新 Head `0ee47296e2fe1b98826a4840674d6e8ceff479e8`：Frontend run `47733205059` 的 Unit tests / production build 已 SUCCESS，Browser E2E 仍 IN_PROGRESS。Native Build 不适用：该 PR 只改 `scripts/etf-screener/**`，当前 `.github/workflows/native-build.yml` 的路径过滤不包含该目录；不把 N/A 记为 PASS。
+- main SHA `9e708519937e94d771f972f2fc39f4a4fe96df7b`：Frontend SUCCESS；Native Build run `47732523467` 仍 IN_PROGRESS。main、#52、#53 的 Native workflow 当前均在 Tauri CLI 安装阶段，尚未进入最终构建步骤。
+- 本轮仍不合并 #52/#53，等待 Native 终态；#54 等待 Frontend E2E 终态。真实 ETF 容差 live 测试未执行，状态保持 MISSING。
