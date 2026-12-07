@@ -268,6 +268,19 @@ export default function ScannerPage({ funds, onAddFunds, onRefreshScan }: { fund
         </div>
         {notice && <p className="scanner-notice">{notice}</p>}
         {scanning && scanProgress && <p className="scanner-notice" role="status">扫描进度：{scanProgress.completed}/{scanProgress.total || '…'}，失败 {scanProgress.failed}</p>}
+        {snapshot?.rows.some((row) => row.issues.length > 0) && (
+          <section className="scanner-issues" aria-label="扫描失败和数据异常标的">
+            <h3>失败 / 数据异常标的</h3>
+            <ul>
+              {snapshot.rows.filter((row) => row.issues.length > 0).map((row) => (
+                <li key={`${row.exchange}:${row.code}`}>
+                  <strong>{row.code} · {row.name}</strong>
+                  <span>：{row.issues.join('；')}</span>
+                </li>
+              ))}
+            </ul>
+          </section>
+        )}
         {!snapshot && <p className="scanner-empty">{onRefreshScan ? '尚未扫描。点击“手动刷新扫描”获取当前 ETF 行情。' : '尚未加载快照。用 scripts/etf-screener 生成 confirmed JSON 后在此加载。'}</p>}
         {snapshot && (<>
           <div className="scanner-summary" data-testid="summary">
