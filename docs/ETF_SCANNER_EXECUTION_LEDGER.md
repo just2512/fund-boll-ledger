@@ -811,3 +811,10 @@ NOT_STARTED / IN_PROGRESS / PASS / FAIL / BLOCKED / MISSING / UNKNOWN。
 - 已在 PR #60 分支修复正则，产生新 Head `a5b4b29d1d5940bc96d3ea7402d321893d375a63`。该准确 Head 的新 Frontend run `47739565813` 与 Native run `47739565778` 已排队；旧 Head 的失败 CI 不覆盖新 Head，新 Head 尚无 PASS 结论。
 - PR #59/#60 的 base 均为 main `1b7c84fd56443a9abe9b402ddab8d897cef579c0`，compare 显示均 ahead 2 / behind 0，文件差异分别限定在 P1 reconciliation 两文件与 P2 history 两文件，互不重叠。
 - 继续禁止合并，直到各自最新 head 的适用 PR CI 终态通过；合并后必须重新读取 main SHA 并验证该 SHA 的 push CI。
+
+
+### 2026-12-07 最新 Head 修正与主线 E2E 重跑
+- PR #60 第二次失败已定位为测试断言先触发 barCount 长度门禁，未真正进入 malformed-date 分支；已将异常样本的 barCount / firstBarDate / lastBarDate 调整为一致，使测试实际覆盖日期校验。最新 head：`dcd1a75ee683d8f304bb2dd6d6603c5fb6f5eb5b`。该 head 的 Frontend run `47739723680`、Native run `47739723690` 均 QUEUED，等待执行；此前两个 head 的失败不覆盖此新 head。
+- PR #59 head `9c9d7138d65e217229d9b8e4e2b00f5531542b09` 的 Frontend run `47739431197` 已整体 SUCCESS（Unit/build 与 Browser E2E）；Native run `47739431183` 的 Windows installer 与 Android ARM64 smoke 查询时仍 IN_PROGRESS，signed release SKIPPED。
+- main SHA `1b7c84fd56443a9abe9b402ddab8d897cef579c0` 后续出现 Frontend run `47739132862` 的 Browser E2E 单测失败（53 项中 52 passed，失败为“空状态引导创建第一只基金”超时；Unit/build SUCCESS）。同 SHA 另一 Frontend run `47739128553` 与原 run `47737410917` 均 SUCCESS，Native run `47737410869` SUCCESS。已对失败 run `47739132862` 发起仅重跑失败 job；当前重跑仍 IN_PROGRESS，故 main 最终状态暂记 IN_PROGRESS，待重跑终态后再确认。
+- PR #59/#60 继续保持不合并，直到最新 head 的适用 CI 全部终态通过；main 的重跑也不得与 PR Head CI 混为一谈。
