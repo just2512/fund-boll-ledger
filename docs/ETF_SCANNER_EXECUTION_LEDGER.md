@@ -1012,3 +1012,10 @@ NOT_STARTED / IN_PROGRESS / PASS / FAIL / BLOCKED / MISSING / UNKNOWN。
 - PR #72：`https://github.com/just2512/fund-boll-ledger/pull/72`，Head `832e2f8a0a48534cd3099b1af7a3992b84e36f35`，只修改 `ScannerPage.tsx`，逐项显示 issues。Frontend run `47767395635` SUCCESS；Native run `47767395036` Windows / Android smoke IN_PROGRESS。PR 未合并。
 - 当前 main 仍为 `9deb270ae3d1a9405d6a81425f648ec9378e146b`；Frontend run `47766155931` SUCCESS，Native run `47766155948` Windows / Android smoke IN_PROGRESS。另有该 SHA 的后续 Frontend run `47767714640` IN_PROGRESS；必须确认终态。main 全部 CI 不得标 PASS。
 - #72 与 #73 分别独占 `ScannerPage.tsx` 与 `App.tsx` / runner 文件，允许并行验收；合并前检查 PR #73 对 #72 UI 文件无改动，避免文件所有权冲突。
+
+
+#### PR #73 最新 Head 复核（14:59 UTC+8）
+
+- PR #73 最新 Head 已推进到 `b56035a1a0c3058ae9cfbc591d4fb7451d9b630f`，新增 `src/etf-screener/scan-runner.test.ts`，只覆盖一个关键闭环风险：两只 ETF 分别失败时，代码/名称/各自原因仍进入快照，进度回调的 completed/total/failed 正确。避免再为内部 helper 扩展测试矩阵。
+- PR #73 最新 Head Frontend run `47768034367`、Native run `47768034376` 均 QUEUED；此前 Head `208b4d...` 的 CI 不可替代最新 Head 验收。
+- PR #73 当前改动文件：行情源与解析测试、扫描 runner 与单一失败隔离测试、`App.tsx`。App glue 尚未通过最新 Head CI，不合并、不宣称端到端 PASS。
