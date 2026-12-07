@@ -60,8 +60,11 @@ test('手动刷新真实调用 ETF 池和同源日线，并隔离单只失败', 
   });
 
   await page.route('**/api/qt/stock/kline/get**', async (route) => {
+    const end = new URL(route.request().url()).searchParams.get('end');
+    // The first page has 120 historical bars. Subsequent earlier-page requests
+    // return an empty page to model the actual end of available history.
     await route.fulfill({
-      json: { data: { code: '510300', klines: dailyKlines(120, tradingDate) } },
+      json: { data: { code: '510300', klines: end === '20500101' ? dailyKlines(120, tradingDate) : [] } },
     });
   });
 
@@ -135,8 +138,11 @@ test('手动刷新失败时保留上次成功快照并标记过期，禁止继�
     });
   });
   await page.route('**/api/qt/stock/kline/get**', async (route) => {
+    const end = new URL(route.request().url()).searchParams.get('end');
+    // The first page has 120 historical bars. Subsequent earlier-page requests
+    // return an empty page to model the actual end of available history.
     await route.fulfill({
-      json: { data: { code: '510300', klines: dailyKlines(120, tradingDate) } },
+      json: { data: { code: '510300', klines: end === '20500101' ? dailyKlines(120, tradingDate) : [] } },
     });
   });
 
