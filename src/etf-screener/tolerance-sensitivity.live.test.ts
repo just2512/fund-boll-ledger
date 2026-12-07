@@ -140,11 +140,15 @@ function summarize(code: string, name: string, interval: TechnicalInterval, hist
       if (index === 0) continue;
       const previous = valid[index - 1];
       const previousSpread = (previous.dif as number) - (previous.dea as number);
-      if (previousSpread < -epsilon && spread > epsilon) crossUp += 1;
-      if (previousSpread > epsilon && spread < -epsilon) crossDown += 1;
+      const previousEpsilon = tolerance * Math.abs(previous.close as number);
+      // A cross is a transition between two independently scaled observations:
+      // use the previous bar's threshold on its side and the current bar's on this side.
+      if (previousSpread < -previousEpsilon && spread > epsilon) crossUp += 1;
+      if (previousSpread > previousEpsilon && spread < -epsilon) crossDown += 1;
       const histogramDelta = normalizedHistogram - (previous.histogram as number) / 2;
-      if (histogramDelta > epsilon) histogramUp += 1;
-      if (histogramDelta < -epsilon) histogramDown += 1;
+      const deltaEpsilon = Math.max(epsilon, previousEpsilon);
+      if (histogramDelta > deltaEpsilon) histogramUp += 1;
+      if (histogramDelta < -deltaEpsilon) histogramDown += 1;
     }
     return { tolerance, difNearZero, spreadNearZero, crossUp, crossDown, histogramUp, histogramDown };
   });
