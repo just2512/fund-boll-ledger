@@ -2,7 +2,7 @@ import { describe, it, expect } from 'vitest';
 import type { Fund } from '../types';
 import { EMPTY_PRICES } from '../types';
 import type { EtfScanRow } from './types';
-import { mapCategory, mapMarket, dedupKey, planFundImports } from './import-plan';
+import { mapCategory, mapMarket, dedupKey, knownMarketFundKeys, planFundImports } from './import-plan';
 
 function row(overrides: Partial<EtfScanRow>): EtfScanRow {
   return {
@@ -58,6 +58,17 @@ describe('交易所与类别映射（§10.3）', () => {
   it('去重主键为交易所+代码', () => {
     expect(dedupKey('SH', '510300')).toBe('SH:510300');
     expect(dedupKey('SZ', '159915')).toBe('SZ:159915');
+  });
+
+  it('未知市场不被假定为沪市，保留 ImportPlan 的需确认路径', () => {
+    const unknownMarketFund = fund({ market: '其他/未确认' });
+    const keys = knownMarketFundKeys([unknownMarketFund]);
+    expect(keys.has('SH:510300')).toBe(false);
+    expect(keys.has('SZ:510300')).toBe(false);
+
+    const plan = planFundImports([row({ exchange: 'SH' })], [unknownMarketFund]);
+    expect(plan.needConfirmCount).toBe(1);
+    expect(plan.candidates[0].disposition).toBe('needConfirm');
   });
 });
 

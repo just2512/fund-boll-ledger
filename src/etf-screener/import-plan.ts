@@ -61,6 +61,16 @@ export function dedupKey(exchange: 'SH' | 'SZ', code: string): string {
   return `${exchange}:${code}`;
 }
 
+/** Build UI dedup keys only from funds whose exchange is known. Unknown markets must go through ImportPlan's needConfirm path. */
+export function knownMarketFundKeys(funds: readonly Fund[]): Set<string> {
+  const keys = new Set<string>();
+  for (const fund of funds) {
+    if (fund.market === '沪市') keys.add(dedupKey('SH', fund.code));
+    else if (fund.market === '深市') keys.add(dedupKey('SZ', fund.code));
+  }
+  return keys;
+}
+
 /**
  * 生成基金加入计划（§10.2）。rows 为用户选择的扫描行（通常仅 overall=match）。
  * 批次内按 dedupKey 去重；同市场同代码已存在 → alreadyAdded；
