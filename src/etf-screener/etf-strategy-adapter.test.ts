@@ -123,7 +123,7 @@ describe('ETF production strategy adapter', () => {
     const config = readyConfig();
     config.weekly.rules = [{
       kind: 'compare',
-      left: { kind: 'metric', metric: 'dea', lagBars: 0 },
+      left: { kind: 'metric', metric: 'histogram', lagBars: 0 },
       op: 'gt',
       right: { kind: 'constant', value: 0, unit: 'canonical-price-difference' },
     }];
