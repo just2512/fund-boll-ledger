@@ -912,3 +912,14 @@ NOT_STARTED / IN_PROGRESS / PASS / FAIL / BLOCKED / MISSING / UNKNOWN。
 - 未增加定时扫描、后台轮询、飞书推送、市场扫描 Actions schedule 或常驻 Node/sidecar。
 - 未使用 Desktop Commander / Remote MCP；本轮 GitHub Actions 和仓库操作只通过 GitHub 端完成。真实行情重抓、本地构建和 live 测试仍交由本地 Claude Code，不记为本轮已执行。
 
+
+
+### 2026-12-07 P1 官方分页收集器与最新 CI 轮询
+
+- PR #67：`https://github.com/just2512/fund-boll-ledger/pull/67`，分支 `feat/p1-official-universe-page-collector-main-20261207`，基于 main `6154dd945d6360b14c5c36ad2c51b9e6c3485e86`，Head `88a444c53e7f27fb04c9f77856f43bdc1acf85b7`。新增 `official-universe-page-collector.ts` 与对应测试。该 collector 对调用方提供的 SSE/SZSE 已解析分页执行同一 pageSize/pageCount/total/snapshotDate 校验、页序列校验、空页/超页检查、跨页代码去重和最终 total 对账；请求时间由调用方显式提供，不制造来源快照日期。它不包含 HTTP transport，不声称官方实时名单已经抓取。Frontend push run `47756736918` 与 PR run `47756761153` 均 QUEUED；尚未验收。
+- PR #64 当前 Head `5c0c1d6296dfc7da56935234cf3fa931890bb8e2`，base `6154dd945d6360b14c5c36ad2c51b9e6c3485e86`；push Frontend run `47756324442`、PR Frontend run `47756329717` QUEUED；Native PR run `47756329691` Android smoke IN_PROGRESS、Windows QUEUED。旧 Head CI不替代新Head。
+- PR #66 当前 Head `fa68826d115adbf7407dbdadc24865c771e4ab76`，base `6154dd945d6360b14c5c36ad2c51b9e6c3485e86`；push/PR Frontend run `47756244431` QUEUED；Native PR run `47756244414` Windows / Android smoke IN_PROGRESS。初始 Head `325cec...` 的测试漏导入问题已补齐并同步至当前 main；等待新 Head CI。
+- main `6154dd945d6360b14c5c36ad2c51b9e6c3485e86` 的 Frontend run `47755990417` Browser E2E SUCCESS、Unit/build QUEUED。该 SHA 的变更只增加浏览器测试；Native build run `47755465479` 对前一 main `971104...` 仍 Windows IN_PROGRESS、Android smoke因 Maven Central HTTP 429 FAILED；失败日志确认是远端限流，不是源代码编译错误。当前 Native workflow 尚未结束，GitHub拒绝重跑失败job（run仍有其他job运行），待workflow终态后重试。
+- 以上各PR均保持 OPEN，只有PR #61、#63、#65已合并；P1/P2总体均保持 IN_PROGRESS。#67 的纯分页聚合逻辑不等于实时源接入或真实官方池覆盖验收。
+- 股票复权、BaoStock、股票池启用、股票账本写入仍 UNKNOWN / NOT_ENABLED；未增加定时扫描、推送或后台服务。
+
