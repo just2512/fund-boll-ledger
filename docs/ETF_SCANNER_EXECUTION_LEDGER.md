@@ -1334,3 +1334,17 @@ NOT_STARTED / IN_PROGRESS / PASS / FAIL / BLOCKED / MISSING / UNKNOWN。
 ### main CI 轮询
 - main SHA `6e8eeb2af384f0bb581e4d989c58c5090ae7ff14`：Frontend run `47807517528` 的 Unit/build、Browser E2E 均 SUCCESS。
 - Native run `47807517551`：Windows installer 处于 Test and build；Android ARM64 smoke 处于 Build ARM64 APK；signed release SKIPPED。Native 未终态，main 完整 CI 仍 IN_PROGRESS。
+
+### 11:22 UTC+8 CI 轮询更新（不改变验收等级）
+- PR #83 Head `685a4cea3ef49fbc7a533bcee59166033399cddf`：
+  - Frontend run `47808905464`：Unit/build SUCCESS，Browser E2E SUCCESS，workflow SUCCESS。
+  - Native run `47808905547`：Windows installer、Android ARM64 smoke 仍 IN_PROGRESS；signed release SKIPPED。
+  - PR compare ahead 6 / behind 0，mergeable true；尚未合并，等待两个 Native 适用 job。
+- PR #85 Head `fe8df59d9cacd3f2ba88a208b788ebb427cf2f25`：
+  - Frontend run `47808571466`：Unit/build、Browser E2E 均 SUCCESS，workflow SUCCESS。
+  - Native run `47808571411`：Windows / Android ARM64 smoke IN_PROGRESS；signed release SKIPPED。
+  - PR compare ahead 1 / behind 0，mergeable true；尚未合并。
+- main SHA `6e8eeb2af384f0bb581e4d989c58c5090ae7ff14`：
+  - Frontend push run `47807517528` 两项 SUCCESS。
+  - Native push run `47807517551`：Android ARM64 smoke SUCCESS；Windows installer仍 IN_PROGRESS（Test and build）；signed release SKIPPED。main 整体仍 IN_PROGRESS。
+- PR #83 / #85 文件所有权不冲突：前者只改页面与手动刷新 E2E，后者只改 P3 live 对照测试。
