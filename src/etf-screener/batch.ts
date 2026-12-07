@@ -1,4 +1,4 @@
-/** ETF 扫描器 —— P2 有界并发 / 逐只失败隔离 / 断点续跑（§5.5）。 */
+/** ETF 扫描器 —— P2 有界并发 / 逐只失败隔离 / 取消（§5.5）。 */
 
 export type BatchResult<T> =
   | { ok: true; value: T }
@@ -61,16 +61,3 @@ export async function mapLimit<T, R>(
   return results;
 }
 
-/** 断点续跑规划：给定全市场缓存键与「已缓存」判定，返回仍需抓取的键。 */
-export function planResume(args: { universeKeys: readonly string[]; isDone: (key: string) => boolean }): {
-  remaining: string[];
-  doneCount: number;
-} {
-  const remaining: string[] = [];
-  let doneCount = 0;
-  for (const key of args.universeKeys) {
-    if (args.isDone(key)) doneCount += 1;
-    else remaining.push(key);
-  }
-  return { remaining, doneCount };
-}

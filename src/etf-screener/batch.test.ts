@@ -1,9 +1,9 @@
 import { describe, it, expect } from 'vitest';
-import { mapLimit, planResume } from './batch';
+import { mapLimit } from './batch';
 
 const sleep = (ms: number) => new Promise((r) => setTimeout(r, ms));
 
-describe('P2 有界并发 / 逐只隔离 / 断点续跑（§5.5）', () => {
+describe('P2 有界并发 / 逐只隔离 / 取消（§5.5）', () => {
   it('mapLimit：并发不超过 limit，结果顺序与输入一致', async () => {
     let active = 0;
     let peak = 0;
@@ -75,12 +75,4 @@ describe('P2 有界并发 / 逐只隔离 / 断点续跑（§5.5）', () => {
     expect(results.every((result) => !result.ok && result.cancelled === true)).toBe(true);
   });
 
-  it('planResume：跳过已缓存键，返回仍待抓的键', () => {
-    const doneSet = new Set(['510300|SH|done', '159915|SZ|done']);
-    const universe = ['510300|SH|done', '159915|SZ|done', '512880|SH|todo', '588000|SH|todo'];
-    expect(planResume({ universeKeys: universe, isDone: (k) => doneSet.has(k) })).toEqual({
-      remaining: ['512880|SH|todo', '588000|SH|todo'],
-      doneCount: 2,
-    });
-  });
 });
