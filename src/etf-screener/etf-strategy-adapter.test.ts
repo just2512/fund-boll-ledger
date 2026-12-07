@@ -55,14 +55,73 @@ describe('ETF production strategy adapter', () => {
     expect(result.periods).toMatchObject({ monthly: 'null', weekly: 'null', daily: 'null' });
   });
 
-  it('does not turn an insufficient period into a match', () => {
-    const insufficient: EtfScanRow = {
+  it('keeps one insufficient period null while evaluating the other ready periods', () => {
+    const partial: EtfScanRow = {
       ...row,
-      periods: { ...row.periods, monthly: period('monthly', 'insufficient_history') },
+      periods: {
+        ...row.periods,
+        monthly: { ...period('monthly', 'insufficient_history'), barCount: 10 },
+      },
     };
-    const result = evaluateEtfRowWithStrategyPipeline(insufficient, readyConfig(), 'none');
+    const result = evaluateEtfRowWithStrategyPipeline(partial, readyConfig(), 'none');
+    expect(result.overall).toBe('unjudgeable');
+    expect(result.reason).toBe('FILTER_DATA_UNJUDGEABLE');
+    expect(result.periods).toMatchObject({ monthly: 'null', weekly: 'true', daily: 'true' });
+  });
+
+  it('AND composition lets a definite false override another period null', () => {
+    const config = readyConfig();
+    config.periodCombine = 'and';
+    const mixed: EtfScanRow = {
+      ...row,
+      periods: {
+        ...row.periods,
+        monthly: { ...period('monthly', 'insufficient_history'), barCount: 10 },
+        weekly: {
+          ...period('weekly'),
+          dif: -0.2,
+          historyTail: period('weekly').historyTail.map((point) => ({ ...point, dif: -0.2 })),
+        },
+      },
+    };
+    const result = evaluateEtfRowWithStrategyPipeline(mixed, config, 'none');
+    expect(result.periods).toMatchObject({ monthly: 'null', weekly: 'false', daily: 'true' });
+    expect(result.overall).toBe('no_match');
+  });
+
+  it('OR composition lets a definite true override another period null', () => {
+    const config = readyConfig();
+    config.periodCombine = 'or';
+    const mixed: EtfScanRow = {
+      ...row,
+      periods: {
+        ...row.periods,
+        monthly: { ...period('monthly', 'insufficient_history'), barCount: 10 },
+        weekly: {
+          ...period('weekly'),
+          dif: -0.2,
+          historyTail: period('weekly').historyTail.map((point) => ({ ...point, dif: -0.2 })),
+        },
+      },
+    };
+    const result = evaluateEtfRowWithStrategyPipeline(mixed, config, 'none');
+    expect(result.periods).toMatchObject({ monthly: 'null', weekly: 'false', daily: 'true' });
+    expect(result.overall).toBe('match');
+  });
+
+  it('keeps the shared readiness gate when every enabled period lacks usable data', () => {
+    const unavailable: EtfScanRow = {
+      ...row,
+      periods: {
+        monthly: { ...period('monthly', 'insufficient_history'), barCount: 10 },
+        weekly: { ...period('weekly', 'insufficient_history'), barCount: 20 },
+        daily: { ...period('daily', 'insufficient_history'), barCount: 30 },
+      },
+    };
+    const result = evaluateEtfRowWithStrategyPipeline(unavailable, readyConfig(), 'none');
     expect(result.overall).toBe('unjudgeable');
     expect(result.reason).toContain('MISSING_FIELD');
+    expect(result.periods).toMatchObject({ monthly: 'null', weekly: 'null', daily: 'null' });
   });
 
   it('preserves invalid filter configuration as invalid_config', () => {
