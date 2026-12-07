@@ -1361,3 +1361,26 @@ NOT_STARTED / IN_PROGRESS / PASS / FAIL / BLOCKED / MISSING / UNKNOWN。
 - PR #83 Head `685a4cea3ef49fbc7a533bcee59166033399cddf`；当前 main 基线 `6e8eeb2af384f0bb581e4d989c58c5090ae7ff14`；compare ahead 6 / behind 0；mergeable true。
 - PR #85 Head `fe8df59d9cacd3f2ba88a208b788ebb427cf2f25`；当前 main 基线相同；compare ahead 1 / behind 0；mergeable true。
 - 两个 PR 均尚未合并；PR #83 Frontend workflow SUCCESS、Native workflow IN_PROGRESS；PR #85 Frontend workflow SUCCESS、Native workflow IN_PROGRESS。
+
+### PR #85 已合并，main 基线前移
+- PR #85 merge SHA / 新 main：`0ef4f338762fc2d2ed4148dacc446db5697bdaf0`。
+- PR #85 exact Head `fe8df59d9cacd3f2ba88a208b788ebb427cf2f25`：Frontend run `47808571466` Unit/build + Browser E2E SUCCESS；Native run `47808571411` Windows installer + Android ARM64 smoke SUCCESS；signed release SKIPPED。PR #85 已于 2026-12-07 19:29 UTC+8 squash merge。
+- 合并后 main Frontend run `47810689599` SUCCESS；main Native run `47810689628` 当时仍 IN_PROGRESS。合并后 main 完整 CI 保持 IN_PROGRESS，等 Native 终态。
+
+### PR #83 被新基线替代，新的 PR #87
+- PR #83 原 Head `685a4cea3ef49fbc7a533bcee59166033399cddf` 的 Frontend run `47808905464` 和 Native run `47808905547` 最后均 SUCCESS；但 #85 合并后 #83 变成 behind 1，因此没有直接合并。
+- 为避免旧基线 CI 被误用，从新 main `0ef4f338762fc2d2ed4148dacc446db5697bdaf0` 新建分支 `fix/scanner-cancelled-notice-main-20261207`，只带入 #83 的两个文件改动，创建 PR #87：<https://github.com/just2512/fund-boll-ledger/pull/87>。
+- PR #87 Head `3cb088a25adbba914da9cfbe6aa471b9d2ea15d1`，ahead 2 / behind 0，mergeable true；只修改 `ScannerPage.tsx` 与 `scanner-manual-refresh.spec.ts`。
+- PR #87 Frontend run `47811067411`：Unit/build + Browser E2E SUCCESS；Native run `47811067415`：Windows / Android ARM64 smoke IN_PROGRESS；signed release SKIPPED。
+- 旧 PR #83 已关闭并注明被 #87 替代，不代表合并或验收失败。
+
+### PR #86：清理未启用股票阶段的双池调度器
+- PR #86：<https://github.com/just2512/fund-boll-ledger/pull/86>；base main `0ef4f338762fc2d2ed4148dacc446db5697bdaf0`；当前 Head `e972dcd25ca3dd4ae7b3f701b72db2e671fceb54`，ahead 3 / behind 0，mergeable true。
+- 首版 Head `744d0d63152aea3ee8a6bb1aa79cc94a53f03f79` 的 Frontend CI FAILURE：发现唯一隐藏调用点是 opt-in ETF-only `scan-batch.live.test.ts`，其仅选择 etf，却引用了未来双池调度器。故不能仅删除两个模块文件。
+- 当前 Head 将该 live-only ETF 批量测试迁移到现有 `mapLimit`，保留并发、逐只隔离、缓存、进度与 snapshot 输出；删除未被生产 App / ETF runner 调用的双池调度器和仅针对该未来框架的独立测试。
+- 当前 Head exact CI：Frontend run `47811450238` 的 Unit/build 与 Browser E2E IN_PROGRESS；Native run `47811450401` Windows / Android smoke IN_PROGRESS；signed release SKIPPED。
+- 该 PR 不改生产 ETF 手动扫描；若仍有未覆盖 import 或构建失败，不合并。股票扩展达到真实调用时再实现双池共享限流，不预置闲置框架。
+
+### PR #87 / #86 并行状态
+- #87 独占 `ScannerPage.tsx` 与 `scanner-manual-refresh.spec.ts`；Frontend 两项 SUCCESS，Native 两项 IN_PROGRESS。
+- #86 独占 `pool-orchestrator.ts`、对应测试和 `scan-batch.live.test.ts`；Frontend/Native 均运行中。文件所有权互不重叠。
