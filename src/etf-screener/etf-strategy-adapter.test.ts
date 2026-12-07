@@ -48,6 +48,14 @@ describe('ETF production strategy adapter', () => {
     expect(result.periods).toMatchObject({ monthly: 'true', weekly: 'true', daily: 'true' });
   });
 
+  it('does not return MATCH while the listing status is unknown', () => {
+    const unverified: EtfScanRow = { ...row, instrumentStatus: 'unknown' };
+    const result = evaluateEtfRowWithStrategyPipeline(unverified, readyConfig(), 'none');
+    expect(result.overall).toBe('unjudgeable');
+    expect(result.reason).toBe('INSTRUMENT_STATUS_UNKNOWN');
+    expect(result.periods).toMatchObject({ monthly: 'null', weekly: 'null', daily: 'null' });
+  });
+
   it('blocks qfq ETF snapshots before the filter executor runs', () => {
     const result = evaluateEtfRowWithStrategyPipeline(row, readyConfig(), 'qfq');
     expect(result.overall).toBe('unjudgeable');
