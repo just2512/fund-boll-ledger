@@ -709,3 +709,10 @@ NOT_STARTED / IN_PROGRESS / PASS / FAIL / BLOCKED / MISSING / UNKNOWN。
 - P2 全市场批量、断点续跑与持久化端到端：IN_PROGRESS；股票复权 none/qfq/hfq 与 BaoStock 准入：UNKNOWN / NOT_ENABLED。
 - 本批次未引入股票扫描启用、股票账本写入、定时扫描、后台轮询或飞书推送。
 - 验收顺序：PR #52 / #53 各自 Head Frontend + Native 均 PASS 后分别合并；每次合并后重新读取 main SHA 并验收该 SHA 的 Frontend + Native。禁止把旧 SHA CI 复用到新 SHA。
+
+
+### 2026-12-07 并行批次追加记录（状态复核）
+- PR #52 最新 Head 已更新为 `3a4eda4101117d3f27a528d92c39b5ec4e3d89b4`（基线仍为 `9e708519937e94d771f972f2fc39f4a4fe96df7b`）。首轮 Frontend CI 发现 lookback=0 测试错误地把交易日预期为非交易日；已按“含当日”的函数契约修正为周六样本。修正后 Frontend Checks run `47732945886` SUCCESS；Native Build run `47732945845` IN_PROGRESS。首轮失败记录保留，不把旧 Head 失败覆盖为 PASS。
+- PR #53 Head `eb67b940c112911b8cb603fd7c241f0cd32d375e` 的 Frontend Checks run `47732768681` SUCCESS；Native Build run `47732768679` IN_PROGRESS。该 PR 的 live 容差数据仍未执行，不能据代码修正宣称真实样本验收完成。
+- 新增 PR #54：`fix/p2-history-adapter-input-contract-20261207`，最新 Head `0ee47296e2fe1b98826a4840674d6e8ceff479e8`，基线 `9e708519937e94d771f972f2fc39f4a4fe96df7b`；独占 `scripts/etf-screener/fetch-history.mjs` 与新增 `scripts/etf-screener/fetch-history.test.mjs`。增加 code / SH|SZ / minBars / maxBarsPerPage 参数门禁，阻止错误市场映射与空历史请求；Frontend run `47733205059` IN_PROGRESS。Native workflow 的路径过滤不覆盖纯 scripts 变更，因此本 PR 当前无 Native run；其变更通过 Frontend 的 Vitest/build 及其他适用检查验收。
+- 合并后 main `9e708519937e94d771f972f2fc39f4a4fe96df7b` 的 Frontend run `47732523383` SUCCESS；Native run `47732523467` 仍 IN_PROGRESS。当前不得合并 #52/#53（Native 未终态），也不得宣布该 main SHA 全部验收通过。
