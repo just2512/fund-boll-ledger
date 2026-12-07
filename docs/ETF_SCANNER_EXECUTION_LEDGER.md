@@ -935,3 +935,26 @@ NOT_STARTED / IN_PROGRESS / PASS / FAIL / BLOCKED / MISSING / UNKNOWN。
 - PR #66 Head `fa68826d115adbf7407dbdadc24865c771e4ab76`：Frontend PR run `47756244431` Unit/build / Browser E2E QUEUED；Native PR run `47756244414` Windows / Android smoke IN_PROGRESS，signed release SKIPPED。
 - PR #67 Head `88a444c53e7f27fb04c9f77856f43bdc1acf85b7`：Frontend PR run `47756761153` Unit/build / Browser E2E QUEUED；Native PR run `47756761107` Android ARM64 smoke IN_PROGRESS、Windows QUEUED，signed release SKIPPED。
 - main 源代码基线 `971104ac131e2d5bf31f4f0d436c6f38034c0995` 的 Native run `47755465479` 已 Windows SUCCESS；Android job因 Maven Central HTTP 429 FAILED，已在 workflow 结束后成功提交重跑，重跑 job `146422610985` 当前 QUEUED。该重跑仍是前一个源代码 SHA，不覆盖后来仅改动 e2e 文件的 main SHA `6154dd945d6360b14c5c36ad2c51b9e6c3485e86`；当前 main Frontend已PASS，Native依赖PR源代码分支验收和后续合并后main验收。
+
+
+### 2026-12-07 项目目标复核与范围收敛
+
+#### 端到端目标复核（以当前 main 源码为准）
+- **结论：ETF 扫描器尚未达到可交付的基本目标。** `src/etf-screener/ScannerPage.tsx` 的结果区仍要求用户手动加载由 `scripts/etf-screener` 生成的 JSON；页面没有发起市场扫描的手动刷新入口。`scripts/etf-screener/fetch-universe.mjs` / `fetch-history.mjs` 是 Node 开发脚本，不能视为 Tauri 应用内的生产扫描调用链。
+- 当前 UI 仅为 ETF 筛选配置和结果展示；统一股票/ETF 多选入口、双池进度/失败隔离、手动刷新和统一 SecurityScanRow 尚未接入。股票池仍 UNKNOWN / NOT_ENABLED。
+- P3 聚合与 MACD 快照纯逻辑、P4 条件编辑、ETF 分组和用户主动加入基金已有实现；它们只能处理已加载快照，不能替代端到端扫描。
+- 官方 SSE/SZSE 列表解析器已存在，但官方接口自动获取和完整覆盖未实测成功。Eastmoney clist 的历史约 1430 只记录不能替代官方名单验收。
+- P2 新增的持久化/增量缓存代码仍未接入 Tauri 扫描调用链。它们是基础设施，不是用户可见功能完成证据。
+
+#### 工程收敛决定
+- 不再新增独立缓存层、通用分页抽象、Provider 框架或额外边界测试，除非实际扫描主流程证明有必要。
+- 先完成 ETF-only 的单次手动刷新闭环：取得当前 ETF 池 → 同源不复权日线分页 → 收盘日期确认 → 复用现有 aggregate/snapshot/scan-engine → 在现有 ScannerPage 显示结果 → 用户主动加入基金。
+- 只保留支撑主流程的必要验证：行情解析/分页与重叠冲突、MACD/周月聚合、数据确认、关键缓存隔离、一个核心 UI E2E，以及 Windows/Android 冒烟。避免为内部 helper 的所有组合重复建立大规模验证矩阵。
+- ETF 闭环端到端可用后，才扩展股票池。股票复权和 BaoStock 继续保持 UNKNOWN / NOT_ENABLED，不做预先实现。
+- 不恢复定时扫描、后台轮询、飞书推送或任何未经批准的 sidecar。
+
+#### 本轮 GitHub 落地和验收
+- PR #64 已 squash 合并，merge/main SHA：`2e7678c873c0cb266d04d6d5210fa952ed457f87`。改动 `history-cache-update.ts` 与测试；PR Head Frontend run `47756329717`、Native run `47756329691` 均成功。该合并仅提供增量更新纯逻辑，仍不代表 P2 生产接入 PASS。
+- PR #66 原 base 已因 #64 合并而落后，未强行合并。改动已移植到新分支并建立 PR #68，Head `1671d65ae5fe513216443a2832783192a085045a`，base `2e7678c873c0cb266d04d6d5210fa952ed457f87`；Frontend run `47759336445` 的 Unit/build SUCCESS、Browser E2E IN_PROGRESS；Native run `47759336459` Windows / Android smoke IN_PROGRESS。未终态，不合并。
+- PR #67 官方分页通用收集器因其未接入生产调用链、增加抽象层且最新 Head 单测失败（错误的转义正则导致合法六位代码被拒绝），已关闭，不合并；不把此前早期提交的绿灯算作当前 PR 验收。
+- 当前 main `2e7678c873c0cb266d04d6d5210fa952ed457f87`：Frontend run `47759093181` Unit/build 与 Browser E2E SUCCESS；Native run `47759093197` Windows / Android smoke IN_PROGRESS。Main 全部 CI 暂未 PASS。
