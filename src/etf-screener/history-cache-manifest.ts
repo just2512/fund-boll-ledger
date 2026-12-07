@@ -1,5 +1,7 @@
 /** P2 历史缓存记录契约：将资产身份、数据来源和解析版本绑定到持久化日线。 */
 
+import { makeHistoryCacheKey } from './history';
+
 export interface CachedDailyBar {
   date: string;
   close: number;
@@ -51,18 +53,19 @@ function assertIdentity(identity: HistoryCacheIdentity): void {
   if (!identity.parserVersion.trim()) throw new Error('缓存 parserVersion 不能为空');
 }
 
+/** 复用 history.ts 的唯一缓存键实现；provider 映射到该接口的 historySource 维度。 */
 function serializeCacheKey(identity: HistoryCacheIdentity, lastBarDate: string): string {
-  return JSON.stringify([
-    identity.assetType,
-    identity.exchange,
-    identity.code,
-    identity.provider,
-    identity.adjustment,
-    identity.timeframe,
-    identity.schemaVersion,
-    identity.parserVersion,
+  return makeHistoryCacheKey({
+    assetType: identity.assetType,
+    code: identity.code,
+    exchange: identity.exchange,
+    historySource: identity.provider,
+    adjustment: identity.adjustment,
+    timeframe: identity.timeframe,
+    schemaVersion: identity.schemaVersion,
+    parserVersion: identity.parserVersion,
     lastBarDate,
-  ]);
+  });
 }
 
 /** 创建可持久化缓存记录；空序列、非法日期、非正价格或乱序数据拒绝落盘。 */
