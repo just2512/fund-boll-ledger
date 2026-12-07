@@ -1552,10 +1552,10 @@ NOT_STARTED / IN_PROGRESS / PASS / FAIL / BLOCKED / MISSING / UNKNOWN。
   - 独占 `src/etf-screener/eastmoney-universe.ts` 与对应测试。
   - 当前生产 ETF 池仍使用 Eastmoney clist；之前只验证页面非空 / 不超过 100 行与累计总数，未验证每一页是否返回该页应有的准确行数。
   - 新代码按 `min(PAGE_SIZE, remaining)` 校验每页行数；新增回归测试模拟中间页少返回、后续页累计后总数仍可能凑齐的情况，要求在短页处立即拒绝。
-  - 最新 Head Frontend Unit/build SUCCESS，Browser E2E IN_PROGRESS；Native Windows / Android smoke IN_PROGRESS；signed release SKIPPED。PR mergeable true，未合并。
+  - 最新 Head Frontend Unit/build 与 Browser E2E 均 SUCCESS；Native Windows / Android smoke IN_PROGRESS（当前均在安装固定版本 Tauri CLI）；signed release SKIPPED。PR mergeable true，未合并。
 - PR #99：`test/p2-cache-resume-after-cancel-main-deb8b95`，base `deb8b95492596505ce83d23dd0aa25c5735ac98e`，Head `62056dd4216e976abd85949c2489bded44908153`。
   - 独占 `src/etf-screener/manual-scan.test.ts`，仅增加一个缓存取消 / 再次手动刷新回归用例。
-  - 最新 Head Frontend Unit/build SUCCESS，Browser E2E IN_PROGRESS；Native Windows / Android smoke IN_PROGRESS；signed release SKIPPED。PR mergeable true，未合并。
+  - 最新 Head Frontend Unit/build 与 Browser E2E 均 SUCCESS；Native Windows / Android smoke IN_PROGRESS（当前均在安装固定版本 Tauri CLI）；signed release SKIPPED。PR mergeable true，未合并。
 - PR #98 / #99 文件所有权互斥，可并行推进；均必须以各自最新 Head 的终态 CI 为合并条件。
 
 ### 阶段边界与当前结论
