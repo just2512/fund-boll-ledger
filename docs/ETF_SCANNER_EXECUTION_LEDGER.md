@@ -444,3 +444,43 @@ NOT_STARTED / IN_PROGRESS / PASS / FAIL / BLOCKED / MISSING / UNKNOWN。
 - PR #43 head `44c2b9558e8f9749a2c0f0dd086fe3ca102c8162`：Frontend Unit tests / production build PASS；Browser E2E IN_PROGRESS；Native Windows installer 与 Android ARM64 smoke IN_PROGRESS，signed release SKIPPED。
 - 两个 PR 均仍以各自准确 head SHA 验收；当前没有合并。不得以部分 Frontend job 成功替代所有必要检查。
 - PR #42 / #43 分别只修改各自任务卡所列文件，没有重叠文件所有权。
+
+## 2026-12-07 多分支并行执行记录（PR #42 / #43 / #44）
+
+### 基线
+- 当前 main SHA 复核为 `2b7d3bfe287081332681cd77ed386fca833167c0`；本轮查询未发现 main 漂移。
+- PR #42、#43、#44 均以该 main SHA 为 base；均未合并。
+- 三条代码分支文件所有权分离：#42 官方名单适配器；#43 `history.ts` 缓存键输入校验；#44 历史缓存持久化记录与安全复用。
+
+### PR #42：P1 官方名单 / Eastmoney 适配器
+- PR：<https://github.com/just2512/fund-boll-ledger/pull/42>。
+- head SHA：`1000438f1c3d91426046adeb662bd2c1642c695a`。
+- Frontend run `47721850016`：Unit tests / production build 与 Browser E2E 均 PASS。
+- Native run `47721850029`：Windows installer job `146314836750` PASS；Android ARM64 smoke 首次失败 job `146311065084`，日志显示 Gradle 从 Maven Central 解析 Kotlin 依赖时 HTTP 429 Too Many Requests，属于依赖仓库限流，不是已证实的源码构建错误。
+- 已仅重跑失败 Android job；新 job `146314834418` 当前 IN_PROGRESS。Android signed release 按 workflow 设计 SKIPPED。
+- PR 保持 OPEN；Native 必需检查未全部完成，不得合并或标记 P1 PASS。
+
+### PR #43：P2 缓存键维度输入校验
+- PR：<https://github.com/just2512/fund-boll-ledger/pull/43>。
+- head SHA：`44c2b9558e8f9749a2c0f0dd086fe3ca102c8162`。
+- Frontend run `47722245666`：Unit tests / production build 与 Browser E2E 均 PASS。
+- Native run `47722245736`：Windows installer 和 Android ARM64 smoke 均 IN_PROGRESS；Android signed release 按 workflow 设计 SKIPPED。
+- PR 保持 OPEN；Native 必需检查未全部完成，不得合并。该任务只验证缓存键字段，不代表持久化、增量更新或 P2 整体完成。
+
+### PR #44：P2 持久化历史缓存 provenance 与复用校验
+- PR：<https://github.com/just2512/fund-boll-ledger/pull/44>。
+- 分支：`feat/p2-history-cache-provenance-20261207`；最新已核对 head SHA：`201d0df0871e155275a101f5a5195ad7e5d5c5ef`；compare 相对 main 为 ahead 7 / behind 0（提交数以 PR 最新元数据为准）。
+- 文件所有权：
+  - `src/etf-screener/history-cache-manifest.ts`：创建和校验带完整身份信息的缓存记录，复用既有 `makeHistoryCacheKey`；
+  - `src/etf-screener/history-cache-manifest.test.ts`：覆盖资产 / 交易所 / 代码 / Provider / 复权 / 周期 / schema / parser 维度隔离、日期边界、数据损坏及分隔符注入；
+  - `src/etf-screener/scan-batch.live.test.ts`：批量续跑只复用元数据及日线结构验证通过的缓存；旧格式 / 错误来源 / 损坏记录转 cache miss，重新获取后以同目录临时文件 + rename 落盘。
+- ETF 数据仍限定 Eastmoney `fqt=0`；未引入其它来源回退、股票启用、定时任务或账本写入。
+- 截至本条记录查询，最新 head 尚未检索到对应的 Frontend / Native workflow run，状态 MISSING；不能沿用更早 head 的任何 CI 结果。新 head 的必要检查必须覆盖准确 SHA。
+- 本 PR 不证明缓存新鲜度、尾部重叠增量更新、源端修订归因或全市场真实数据完成；这些仍需后续专项验证。
+
+### 本轮阶段状态及边界
+- P1、P2 均保持 IN_PROGRESS；任何子任务 PR 的代码落地或局部 CI PASS 不代表阶段整体 PASS。
+- 当前仍未合并 PR #42 / #43 / #44；不存在本轮新的 main merge SHA，也不存在合并后 main 验收结论。
+- 316 条官方独有差异的本轮逐项复核、真实 SSE / SZSE / Eastmoney 数据重抓、在市状态与公告抽样仍 MISSING / UNKNOWN；不得从 listingDate 或列表缺失推断退市。
+- 本地真实数据重抓、本地构建和本地 live 测试继续由本地 Claude Code 执行；本轮没有调用 Desktop Commander，不消耗其剩余 Remote MCP 额度。
+- 不启用 BaoStock，不启用股票扫描或股票复权，不将股票写入基金账本；不改变 ETF `fqt=0`；不恢复定时扫描、后台调度、常驻轮询或飞书推送。
