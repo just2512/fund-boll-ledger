@@ -268,7 +268,7 @@ export default function ScannerPage({ funds, onAddFunds, onRefreshScan }: { fund
         </div>
         {notice && <p className="scanner-notice">{notice}</p>}
         {scanning && scanProgress && <p className="scanner-notice" role="status">扫描进度：{scanProgress.completed}/{scanProgress.total || '…'}，失败 {scanProgress.failed}</p>}
-        {!snapshot && <p className="scanner-empty">{onRefreshScan ? '尚未扫描。点击“手动刷新扫描”获取当前 ETF 行情。' : '尚未加载快照。当前运行入口尚未接入行情刷新。'}</p>}
+        {!snapshot && <p className="scanner-empty">{onRefreshScan ? '尚未扫描。点击“手动刷新扫描”获取当前 ETF 行情。' : '尚未加载快照。用 scripts/etf-screener 生成 confirmed JSON 后在此加载。'}</p>}
         {snapshot && (<>
           <div className="scanner-summary" data-testid="summary">
             <span>总数 <strong>{summary.total}</strong></span>
