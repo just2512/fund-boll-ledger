@@ -43,14 +43,17 @@ export interface ScanSnapshotOptions {
 
 export function buildEtfScanRow(input: ScanInputRow, expectedTradingDate?: string): EtfScanRow {
   const sameSource = Boolean(input.historySource && input.quoteSource && input.historySource === input.quoteSource);
-  const quoteContext: MacdQuoteContext | undefined = sameSource && input.tradingDate
+  const dateMatchesSnapshot = !expectedTradingDate || input.tradingDate === expectedTradingDate;
+  const quoteContext: MacdQuoteContext | undefined = sameSource && dateMatchesSnapshot && input.tradingDate
     ? { tradingDate: input.tradingDate, quotedAt: input.quoteTime }
     : undefined;
   const unavailableReason = !input.tradingDate
     ? '缺少可信源端交易日期，拒绝将历史 K 线标记为已确认'
-    : !sameSource
-      ? '报价来源与历史 K 线来源不一致，拒绝确认该序列'
-      : undefined;
+    : !dateMatchesSnapshot
+      ? '报价交易日期与扫描快照 asOf 不一致，拒绝确认该序列'
+      : !sameSource
+        ? '报价来源与历史 K 线来源不一致，拒绝确认该序列'
+        : undefined;
   return {
     code: input.code,
     name: input.name,
