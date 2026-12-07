@@ -135,6 +135,7 @@ export async function fetchEastmoneyEtfScanInput(
       tradingDate: quote.tradingDate,
     };
   } catch (error) {
+    if (signal?.aborted) throw new Error('ETF 扫描已取消');
     if (controller.signal.aborted) throw new Error('东方财富 ETF 扫描行情请求超时');
     throw error;
   } finally {

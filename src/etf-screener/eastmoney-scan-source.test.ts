@@ -1,5 +1,5 @@
-import { describe, expect, it } from 'vitest';
-import { parseEastmoneyScanDailyPage, parseEastmoneyScanQuote } from './eastmoney-scan-source';
+import { describe, expect, it, vi } from 'vitest';
+import { fetchEastmoneyEtfScanInput, parseEastmoneyScanDailyPage, parseEastmoneyScanQuote } from './eastmoney-scan-source';
 
 describe('Eastmoney ETF scan response parsing', () => {
   it('requires quote code and a trusted source timestamp', () => {
@@ -48,5 +48,17 @@ describe('Eastmoney ETF scan response parsing', () => {
     expect(() => parseEastmoneyScanDailyPage({
       data: { code: '159915', klines: [] },
     }, '510300')).toThrow('代码不匹配');
+  });
+  it('reports user cancellation separately from request timeout', async () => {
+    vi.stubGlobal('fetch', vi.fn((_url: string | URL | Request, init?: RequestInit) =>
+      new Promise<Response>((_resolve, reject) => {
+        init?.signal?.addEventListener('abort', () => reject(new DOMException('Aborted', 'AbortError')), { once: true });
+      }),
+    ));
+    const controller = new AbortController();
+    const pending = fetchEastmoneyEtfScanInput('510300', 'SH', '沪深300ETF', controller.signal);
+    controller.abort();
+    await expect(pending).rejects.toThrow('ETF 扫描已取消');
+    vi.unstubAllGlobals();
   });
 });
