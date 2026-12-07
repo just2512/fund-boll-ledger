@@ -421,3 +421,10 @@ NOT_STARTED / IN_PROGRESS / PASS / FAIL / BLOCKED / MISSING / UNKNOWN。
 - main 合并后验收整体仍 IN_PROGRESS。不得以 PR #41 检查代替 main SHA 验收。
 - 316 条历史官方独有差异、在市状态、分类和公告抽样继续 MISSING / UNKNOWN；本轮未重抓真实数据。
 - Desktop Commander 剩余 2% 调用额度继续冻结；本地真实数据重抓和本地构建由本地 Claude Code 执行。
+
+
+### 2026-12-07 主线 SHA 验收结果补记
+- main SHA `2b7d3bfe287081332681cd77ed386fca833167c0` 的 Native run `47720067493` 最终完成：Windows desktop installer PASS；Android ARM64 ephemeral-signed smoke PASS；Android signed release 按 workflow 设计 SKIPPED。
+- 同一 main SHA 的 Frontend run `47721810848` 最终 Unit tests / production build PASS、Browser E2E PASS；此前 run `47720067611` 也为 success。
+- 因此 PR #41 合并后的 main SHA `2b7d3bfe287081332681cd77ed386fca833167c0` 必需 Frontend + Native 检查现为 PASS。该结论只针对此 main SHA，不代表 P0-P9 阶段整体 PASS，也不覆盖 PR #42。
+- PR #42 head `1000438f1c3d91426046adeb662bd2c1642c695a` 的 Unit tests / production build PASS；Browser E2E、Windows installer、Android ARM64 smoke 仍 IN_PROGRESS。
