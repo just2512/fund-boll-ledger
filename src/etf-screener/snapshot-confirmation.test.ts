@@ -113,7 +113,7 @@ describe('confirmed scan snapshots require source-side close confirmation (P0)',
       tradingDate: lastDate,
       quotedAt: lastDate + ' 15:30:00（北京时间）',
     });
-    expect(result.status).toBe('unavailable');
+    expect(result.status).toBe('data_error');
     expect(result.reason).toContain('晚于可信行情交易日期');
   });
 });
