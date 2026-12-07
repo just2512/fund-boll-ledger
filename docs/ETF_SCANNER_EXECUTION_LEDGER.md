@@ -1666,3 +1666,11 @@ NOT_STARTED / IN_PROGRESS / PASS / FAIL / BLOCKED / MISSING / UNKNOWN。
 
 #### 新 main CI 状态
 - main SHA `13e2199d0d9e834501d9c0126fae67367eb142ea`：Frontend run `47853844164` 的 Unit/build + Browser E2E SUCCESS；Native run `47853735265` 中 Windows / Android ARM64 smoke 仍 IN_PROGRESS，signed release SKIPPED。main 全部适用 CI 尚未终态。
+
+
+### PR #106 E2E 失败定位与新 Head 修正（保留旧失败证据）
+- 原 Head `34065872af2f853e517fb3e13a6e496d11424d8f` 的 Frontend Unit/build SUCCESS，但 Browser E2E FAILURE（run `47854112480`）。日志显示原有两条手动扫描 E2E 都超时，断言无法看到“扫描完成”。
+- 根因：分页生产逻辑现在会在短非空页后继续请求更早历史；原浏览器 mock 无论请求 URL 中的 `end` 参数为何，始终返回同一批 120 根 K 线，使测试桩没有模拟后续历史页 / 空页终点。
+- 已在 PR #106 分支修正两处 K 线 mock：`end=20500101` 的首次请求返回 120 根历史；更早页请求返回空 `klines`，使生产分页在明确空页处结束。生产分页行为没有回退。
+- 新 Head：`5194828ce688544fe86102ea891479e67248918f`；当前 PR #106 文件为 `eastmoney-scan-source.ts`、对应测试及 `e2e/scanner-manual-refresh.spec.ts`。
+- 新 Head Frontend run `47855629755`（Unit/build + Browser E2E）与 Native run `47855629624` 已启动；最后轮询时 Unit/build 在 benchmark、Browser E2E 在安装 Chromium、Windows / Android Native 仍在执行；signed release SKIPPED。必须等新 Head 终态，旧失败 run 保留且不用于新 Head 的验收。
