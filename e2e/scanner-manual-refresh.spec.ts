@@ -1,0 +1,62 @@
+import { expect, test } from '@playwright/test';
+
+function dailyKlines(count: number, lastDate: string): string[] {
+  const rows: string[] = [];
+  const cursor = new Date(`${lastDate}T00:00:00.000Z`);
+  while (rows.length < count) {
+    const day = cursor.getUTCDay();
+    if (day !== 0 && day !== 6) {
+      const date = cursor.toISOString().slice(0, 10);
+      rows.push(`${date},4.50,4.55,4.60,4.48,1000,4550000,0,0,0,0`);
+    }
+    cursor.setUTCDate(cursor.getUTCDate() - 1);
+  }
+  return rows.reverse();
+}
+
+test('手动刷新真实调用 ETF 池和同源日线，并隔离单只失败', async ({ page }) => {
+  const tradingDate = '2026-12-07';
+  const quoteTimestamp = String(Math.floor(Date.parse('2026-12-07T07:00:00.000Z') / 1000));
+
+  await page.route('**/api/qt/clist/get**', async (route) => {
+    await route.fulfill({
+      json: {
+        data: {
+          total: 2,
+          diff: [
+            { f12: '510300', f13: 1, f14: '沪深300ETF' },
+            { f12: '159915', f13: 0, f14: '创业板ETF' },
+          ],
+        },
+      },
+    });
+  });
+
+  await page.route('**/api/qt/stock/get**', async (route) => {
+    const secid = new URL(route.request().url()).searchParams.get('secid') ?? '';
+    if (secid.endsWith('159915')) {
+      await route.fulfill({ status: 503, body: 'temporary quote failure' });
+      return;
+    }
+    await route.fulfill({
+      json: { data: { f57: '510300', f58: '沪深300ETF', f86: quoteTimestamp } },
+    });
+  });
+
+  await page.route('**/api/qt/stock/kline/get**', async (route) => {
+    await route.fulfill({
+      json: { data: { code: '510300', klines: dailyKlines(120, tradingDate) } },
+    });
+  });
+
+  await page.goto('/');
+  await page.getByRole('button', { name: 'ETF 扫描' }).click();
+  await page.getByRole('button', { name: '手动刷新扫描' }).click();
+
+  await expect(page.getByText('扫描完成：2 只 ETF')).toBeVisible({ timeout: 15000 });
+  await expect(page.getByTestId('results').getByText('沪深300ETF')).toBeVisible();
+  await expect(page.getByTestId('results').getByText('创业板ETF')).toBeVisible();
+  await expect(page.getByTestId('results').getByText('失败：东方财富行情 HTTP 503')).toBeVisible();
+  await expect(page.getByTestId('results')).toContainText('510300');
+  await expect(page.getByTestId('results')).toContainText('159915');
+});
