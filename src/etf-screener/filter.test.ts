@@ -91,10 +91,23 @@ describe('histogram 归一化（§3.2：柱体正负等价 DIF/DEA 关系）', (
 });
 
 describe('lagBars / abs（§3.4）', () => {
-  it('lagBars=1 取前一根值', () => {
-    const tail = [pt({ date: 'd1', dif: 0.1 }), pt({ date: 'd2', dif: 0.2 })];
-    const rule: Rule = { kind: 'compare', left: { kind: 'metric', metric: 'dif', lagBars: 1 }, op: 'gt', right: { kind: 'constant', value: 0.15, unit: 'canonical-price-difference' } };
-    expect(evaluateRule(tail, rule, 1e-6)).toBe('false'); // 0.1 < 0.15
+  it.each([
+    [0, 'true'],
+    [1, 'false'],
+    [2, 'true'],
+    [3, 'true'],
+    [4, 'false'],
+    [5, 'false'],
+  ] as const)('lagBars=%i 精确读取第 N 根历史', (lagBars, expected) => {
+    const values = [-0.3, -0.2, 0.2, 0.1, -0.1, 0.3];
+    const tail = values.map((dif, index) => pt({ date: `d${index}`, dif }));
+    const rule: Rule = {
+      kind: 'compare',
+      left: { kind: 'metric', metric: 'dif', lagBars },
+      op: 'gt',
+      right: { kind: 'constant', value: 0, unit: 'canonical-price-difference' },
+    };
+    expect(evaluateRule(tail, rule, 1e-6)).toBe(expected);
   });
   it('lagBars 越界 → null（历史不足）', () => {
     const tail = [pt({ dif: 0.1 }), pt({ dif: 0.2 })];
@@ -126,15 +139,19 @@ describe('cross 零轴穿越（§3.4）', () => {
     const rule: Rule = { kind: 'cross', metric: 'dif', direction: 'up', withinBars: 1 };
     expect(evaluateRule(tail, rule, eps)).toBe('false');
   });
-  it('withinBars>1 检查最近 N 对，任一对穿越即 true', () => {
-    const tail = [
-      pt({ date: 'd0', dif: 0.01 }),
-      pt({ date: 'd1', dif: -0.01 }),
-      pt({ date: 'd2', dif: 0.02 }),
-      pt({ date: 'd3', dif: 0.03 }),
-    ];
-    const rule: Rule = { kind: 'cross', metric: 'dif', direction: 'down', withinBars: 3 };
-    expect(evaluateRule(tail, rule, eps)).toBe('true'); // d0→d1 是 down 穿越
+  it.each([1, 2, 3, 4, 5] as const)('withinBars=%i 覆盖最近 N 对且不越界', (withinBars) => {
+    const up = Array.from({ length: withinBars + 1 }, (_, index) =>
+      pt({ date: `u${index}`, dif: index === 0 ? -0.01 : 0.01 }),
+    );
+    const down = Array.from({ length: withinBars + 1 }, (_, index) =>
+      pt({ date: `d${index}`, dif: index === 0 ? 0.01 : -0.01 }),
+    );
+    const outsideWindow = Array.from({ length: withinBars + 2 }, (_, index) =>
+      pt({ date: `o${index}`, dif: index === 0 ? -0.01 : 0.01 }),
+    );
+    expect(evaluateRule(up, { kind: 'cross', metric: 'dif', direction: 'up', withinBars }, eps)).toBe('true');
+    expect(evaluateRule(down, { kind: 'cross', metric: 'dif', direction: 'down', withinBars }, eps)).toBe('true');
+    expect(evaluateRule(outsideWindow, { kind: 'cross', metric: 'dif', direction: 'up', withinBars }, eps)).toBe('false');
   });
   it('历史不足（少于 N+1 根）→ null', () => {
     const rule: Rule = { kind: 'cross', metric: 'dif', direction: 'up', withinBars: 3 };
@@ -143,12 +160,18 @@ describe('cross 零轴穿越（§3.4）', () => {
 });
 
 describe('连续 N 次变化展开（§3.4）', () => {
-  it('N 次上升展开为 N 个原子比较，需要 N+1 根', () => {
-    const rules = expandConsecutiveChange({ metric: 'dif', direction: 'up', count: 3 });
-    expect(rules).toHaveLength(3);
-    // 3 次上升：H0>H1, H1>H2, H2>H3，共 4 根（N+1）
-    const maxLag = Math.max(...rules.map((r) => (r.kind === 'compare' ? Math.max(r.left.kind === 'metric' ? r.left.lagBars : 0, r.right.kind === 'metric' ? r.right.lagBars : 0) : 0)));
-    expect(maxLag).toBe(3);
+  it.each([1, 2, 3, 4, 5] as const)('N=%i 展开为 N 个原子比较并需要 N+1 根', (count) => {
+    const rules = expandConsecutiveChange({ metric: 'dif', direction: 'up', count });
+    expect(rules).toHaveLength(count);
+    const maxLag = Math.max(...rules.map((rule) => (
+      rule.kind === 'compare'
+        ? Math.max(
+          rule.left.kind === 'metric' ? rule.left.lagBars : 0,
+          rule.right.kind === 'metric' ? rule.right.lagBars : 0,
+        )
+        : 0
+    )));
+    expect(maxLag).toBe(count);
   });
 });
 
@@ -177,6 +200,72 @@ describe('周期内 / 周期间 AND/OR 三值（§3.4/§3.6）', () => {
   });
 });
 
+describe('周期间三值真值表（§3.6）', () => {
+  const states = ['true', 'false', 'null'] as const;
+  const makeRow = (monthly: typeof states[number], weekly: typeof states[number]) => {
+    const makePeriod = (period: PeriodKey, state: typeof states[number]) => {
+      const dif = state === 'false' ? -0.01 : 0.01;
+      return snap([pt({ dif })], {
+        period,
+        status: state === 'null' ? 'insufficient_history' : 'ready',
+        barCount: state === 'null' ? 10 : 200,
+      });
+    };
+    return {
+      code: '510300',
+      name: '沪深300ETF',
+      exchange: 'SH' as const,
+      assetClass: 'stock' as const,
+      marketScope: 'domestic' as const,
+      instrumentStatus: 'active' as const,
+      periods: {
+        monthly: makePeriod('monthly', monthly),
+        weekly: makePeriod('weekly', weekly),
+        daily: snap([pt()], { period: 'daily', status: 'insufficient_history', barCount: 10 }),
+      },
+      fetchedAt: '2026-12-06T00:00:00Z',
+      issues: [],
+    };
+  };
+  const andCases = [
+    ['true', 'true', 'match'],
+    ['true', 'false', 'no_match'],
+    ['true', 'null', 'unjudgeable'],
+    ['false', 'true', 'no_match'],
+    ['false', 'false', 'no_match'],
+    ['false', 'null', 'no_match'],
+    ['null', 'true', 'unjudgeable'],
+    ['null', 'false', 'no_match'],
+    ['null', 'null', 'unjudgeable'],
+  ] as const;
+
+  it.each(andCases)('AND: %s + %s => %s', (monthly, weekly, expected) => {
+    const config = cfg();
+    config.daily.enabled = false;
+    config.periodCombine = 'and';
+    expect(evaluateRow(makeRow(monthly, weekly), config).overall).toBe(expected);
+  });
+
+  const orCases = [
+    ['true', 'true', 'match'],
+    ['true', 'false', 'match'],
+    ['true', 'null', 'match'],
+    ['false', 'true', 'match'],
+    ['false', 'false', 'no_match'],
+    ['false', 'null', 'unjudgeable'],
+    ['null', 'true', 'match'],
+    ['null', 'false', 'unjudgeable'],
+    ['null', 'null', 'unjudgeable'],
+  ] as const;
+
+  it.each(orCases)('OR: %s + %s => %s', (monthly, weekly, expected) => {
+    const config = cfg();
+    config.daily.enabled = false;
+    config.periodCombine = 'or';
+    expect(evaluateRow(makeRow(monthly, weekly), config).overall).toBe(expected);
+  });
+});
+
 describe('配置校验（§3.5）', () => {
   it('minBars < 35 拒绝', () => {
     const c = cfg();
@@ -184,7 +273,7 @@ describe('配置校验（§3.5）', () => {
     expect(validateFilterConfig(c)).toContain(`daily 的 minBars 不得低于公式最低 ${MIN_MACD_BARS} 根`);
   });
   it('schemaVersion 非 2 拒绝', () => {
-    expect(validateFilterConfig({ ...cfg() } as unknown as FilterConfig)).toEqual(expect.any(Array));
+    expect(validateFilterConfig({ ...cfg(), schemaVersion: 3 })).toContain('schemaVersion 必须为 2');
   });
   it('默认 100/160/160，月线宽松 60', () => {
     expect(DEFAULT_MIN_BARS).toEqual({ monthly: 100, weekly: 160, daily: 160 });
