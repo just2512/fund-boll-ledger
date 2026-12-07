@@ -428,3 +428,12 @@ NOT_STARTED / IN_PROGRESS / PASS / FAIL / BLOCKED / MISSING / UNKNOWN。
 - 同一 main SHA 的 Frontend run `47721810848` 最终 Unit tests / production build PASS、Browser E2E PASS；此前 run `47720067611` 也为 success。
 - 因此 PR #41 合并后的 main SHA `2b7d3bfe287081332681cd77ed386fca833167c0` 必需 Frontend + Native 检查现为 PASS。该结论只针对此 main SHA，不代表 P0-P9 阶段整体 PASS，也不覆盖 PR #42。
 - PR #42 head `1000438f1c3d91426046adeb662bd2c1642c695a` 的 Unit tests / production build PASS；Browser E2E、Windows installer、Android ARM64 smoke 仍 IN_PROGRESS。
+
+
+### 第二条并行代码分支：P2 缓存键完整性
+- PR #43：<https://github.com/just2512/fund-boll-ledger/pull/43>，分支 `feat/p2-cache-key-integrity-20261207`。
+- 基线 main SHA：`2b7d3bfe287081332681cd77ed386fca833167c0`；PR head：`44c2b9558e8f9749a2c0f0dd086fe3ca102c8162`；compare ahead 2 / behind 0。
+- 独立文件所有权：`src/etf-screener/history.ts` 与 `src/etf-screener/history.test.ts`，不与 PR #42 文件重叠。
+- 变更：缓存键生成拒绝分隔符注入、非法六位代码、非正 schemaVersion、无效日期；合法现有键序列化格式保持不变。
+- PR #43 Frontend / Native checks 已排队，尚未取得 PASS；不合并。
+- 该变更只加固纯缓存键，不代表缓存持久化、失效策略、断点恢复或 P2 整体完成。
