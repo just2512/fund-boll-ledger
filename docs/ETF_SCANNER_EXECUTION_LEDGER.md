@@ -958,3 +958,22 @@ NOT_STARTED / IN_PROGRESS / PASS / FAIL / BLOCKED / MISSING / UNKNOWN。
 - PR #66 原 base 已因 #64 合并而落后，未强行合并。改动已移植到新分支并建立 PR #68，Head `1671d65ae5fe513216443a2832783192a085045a`，base `2e7678c873c0cb266d04d6d5210fa952ed457f87`；Frontend run `47759336445` 的 Unit/build SUCCESS、Browser E2E IN_PROGRESS；Native run `47759336459` Windows / Android smoke IN_PROGRESS。未终态，不合并。
 - PR #67 官方分页通用收集器因其未接入生产调用链、增加抽象层且最新 Head 单测失败（错误的转义正则导致合法六位代码被拒绝），已关闭，不合并；不把此前早期提交的绿灯算作当前 PR 验收。
 - 当前 main `2e7678c873c0cb266d04d6d5210fa952ed457f87`：Frontend run `47759093181` Unit/build 与 Browser E2E SUCCESS；Native run `47759093197` Windows / Android smoke IN_PROGRESS。Main 全部 CI 暂未 PASS。
+
+
+### 2026-12-07 ETF 手动扫描闭环并行实现续记
+
+#### 最新基线与上一批验收
+- PR #68（IndexedDB blocked-open 迟到连接清理）Frontend run `47759336445` Unit/build、Browser E2E 均 SUCCESS；Native run `47759336459` Windows installer、Android ARM64 smoke 均 SUCCESS，signed release SKIPPED。已 squash 合并，merge commit / 当前 main 基线：`5c8bf2052cd43e9855f9c3534335310d4002a6e5`。
+- 该 main SHA 的 Frontend run `47761354791` SUCCESS；Native run `47761354790` Windows / Android ARM64 smoke 仍 IN_PROGRESS，故 main 全部必需 CI 尚未 PASS。
+
+#### 从同一 main SHA 启动的并行代码分支
+- PR #69 `feat/etf-manual-scan-market-source-20261207`：新增 `src/etf-screener/eastmoney-scan-source.ts` 与测试。行情/历史均固定东方财富，历史 fqt=0，分页上限 2,500 根；校验证券代码、源端报价时间和历史 K 线，不允许跨源回退。首轮测试文件因换行转义导致单测编译失败，已修复。最新 Head：`fbc640266f794f7d304d89575ebb5344dfadfb09`；最新 Frontend run 尚待排队/执行。该代码尚未接入 App，也未做实时全市场行情验收。
+- PR #70 `feat/etf-manual-scan-page-controls-20261207`：仅修改 `ScannerPage.tsx`，新增可选手动刷新回调、进度、AbortSignal 取消和成功后快照替换。首轮 E2E 因旧空状态文案被修改而失败；已恢复旧文案以保持兼容。最新 Head：`586e85448bccb6dac9b816ac158f5763605c1d62`；修复后 CI 待验。App 尚未传入回调，因此不能声明 UI 已接通真实行情。
+- PR #71 `feat/etf-manual-scan-universe-source-20261207`：新增 `eastmoney-universe.ts` 与测试，把现有 Node ETF 列表分页逻辑移入运行时；检查分页总数稳定、代码唯一和交易所映射。分类、市场范围、上市日期和交易状态均保持 unknown。数据源明确为 Eastmoney clist，不冒称交易所官方名单。最新 Head：`9508deb52874821c2677d6ecd592c2b3466f771d`；CI 排队中。
+- 三个分支均从 `5c8bf2052cd43e9855f9c3534335310d4002a6e5` 建立，文件所有权分别隔离；PR 均未合并。PR #69 首轮单测失败和 PR #70 首轮 E2E 失败均已定位并提交修复；不沿用修复前 CI 作为验收。
+
+#### 当前阶段状态与未完成边界
+- ETF 手动扫描闭环仍 IN_PROGRESS：行情源、ETF 池运行时模块和页面回调契约已分别开始落代码，但尚未由 App.tsx 接通，尚未实现一次手动点击触发全流程、逐只失败隔离和端到端真实行情验收。
+- 后续集成顺序：先等待 PR #69/#70/#71 各自最新 Head CI；通过后按独立文件小批量合并，再以合并后的最新 main 建立 App glue 分支，将 universe → 顺序/限流扫描 → scan-engine → ScannerPage 回调接通。缓存只在该调用链证明需要时接入。
+- 本轮没有使用 Desktop Commander / Remote MCP。真实行情重抓、本地构建及本地专项验收仍交由本地 Claude Code，不记为已完成。
+- 股票池、股票复权、BaoStock、股票正常 MATCH、双池扫描和股票账本写入仍 UNKNOWN / NOT_ENABLED；未恢复定时扫描、后台轮询或飞书推送。
