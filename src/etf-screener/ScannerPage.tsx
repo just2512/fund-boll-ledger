@@ -16,7 +16,7 @@ import { migrateFilterConfig } from './migration';
 import { groupByIndex } from './group-by-index';
 import { emptyFilterConfig, applyLooseMonthlyPreset } from './presets';
 import { loadScannerFilterConfig, saveScannerFilterConfig } from '../storage';
-import { planFundImports, dedupKey } from './import-plan';
+import { planFundImports, knownMarketFundKeys, dedupKey } from './import-plan';
 
 const PERIOD_LABEL: Record<PeriodKey, string> = { monthly: '月线', weekly: '周线', daily: '日线' };
 const METRICS: MacdMetric[] = ['dif', 'dea', 'histogram'];
@@ -131,7 +131,7 @@ export default function ScannerPage({ funds, onAddFunds, onRefreshScan }: { fund
     }
     return counts;
   }, [evaluated, isConfigValid]);
-  const existingKeys = useMemo(() => new Set(funds.map((f) => dedupKey(f.market === '沪市' ? 'SH' : f.market === '深市' ? 'SZ' : 'SH', f.code))), [funds]);
+  const existingKeys = useMemo(() => knownMarketFundKeys(funds), [funds]);
 
   const searched = useMemo(() => evaluated.filter(({ row }) => {
     if (!search) return true;
@@ -160,7 +160,13 @@ export default function ScannerPage({ funds, onAddFunds, onRefreshScan }: { fund
         <td>{num(row.periods.daily.dif)}/{num(row.periods.daily.dea)}</td>
         <td>{row.periods.daily.barCount}</td>
         <td>{row.historySource ?? '—'}</td>
-        <td><button type="button" className="text-button" disabled={already} onClick={() => onAddFunds([row])}>{already ? '已加入' : '加入'}</button></td>
+        <td><button type="button" className="text-button" disabled={already} onClick={() => {
+          const candidate = planFundImports([row], funds).candidates[0];
+          onAddFunds([row]);
+          setNotice(candidate?.disposition === 'needConfirm'
+            ? `${row.code} 暂未加入：${candidate.reason ?? '需要确认基金资料'}`
+            : `${row.code} 已加入基金账本`);
+        }}>{already ? '已加入' : '加入'}</button></td>
       </tr>
     );
   };
