@@ -1674,3 +1674,13 @@ NOT_STARTED / IN_PROGRESS / PASS / FAIL / BLOCKED / MISSING / UNKNOWN。
 - 已在 PR #106 分支修正两处 K 线 mock：`end=20500101` 的首次请求返回 120 根历史；更早页请求返回空 `klines`，使生产分页在明确空页处结束。生产分页行为没有回退。
 - 新 Head：`5194828ce688544fe86102ea891479e67248918f`；当前 PR #106 文件为 `eastmoney-scan-source.ts`、对应测试及 `e2e/scanner-manual-refresh.spec.ts`。
 - 新 Head Frontend run `47855629755`（Unit/build + Browser E2E）与 Native run `47855629624` 已启动；最后轮询时 Unit/build 在 benchmark、Browser E2E 在安装 Chromium、Windows / Android Native 仍在执行；signed release SKIPPED。必须等新 Head 终态，旧失败 run 保留且不用于新 Head 的验收。
+
+
+### 2026-12-07 UTC+8：PR #106 新 Head E2E 复验成功
+- PR #106 新 Head `5194828ce688544fe86102ea891479e67248918f`：
+  - Frontend run `47855629755`：Unit/build SUCCESS；Browser E2E SUCCESS（包含前一 Head 曾因 mock 不模拟后续历史页而超时的两条扫描用例）。
+  - Native run `47855629624`：Windows / Android ARM64 smoke 仍 IN_PROGRESS（最后轮询均在安装固定版本 Tauri CLI）；signed release SKIPPED。
+  - 原 Head `34065872...` E2E FAILURE 已保留为历史记录，不影响新 Head；新 Head 的 Frontend E2E 已成功。
+- PR #105 Head `d7f8a72cf65e8f35a3f909193cc6077c3e47b92e`：Frontend Unit/build + Browser E2E SUCCESS；Native Windows installer SUCCESS；Android ARM64 smoke IN_PROGRESS（Build ARM64 APK）；signed release SKIPPED。
+- PR #104 Head `22286218500ff6a72945ed87a7730991696f64c3`：Frontend Unit/build + Browser E2E SUCCESS；Native Windows installer / Android ARM64 smoke IN_PROGRESS（Windows Test and build、Android Build ARM64 APK）；signed release SKIPPED。
+- main SHA `13e2199d0d9e834501d9c0126fae67367eb142ea` 的 Frontend Unit/build + Browser E2E、Native Windows installer + Android ARM64 smoke 均 SUCCESS；signed release SKIPPED。该 SHA 的适用 CI 已终态成功。
