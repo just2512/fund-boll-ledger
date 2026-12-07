@@ -1092,3 +1092,31 @@ NOT_STARTED / IN_PROGRESS / PASS / FAIL / BLOCKED / MISSING / UNKNOWN。
 - PR #76 Frontend run 47778953792、Native run 47778953978 均 IN_PROGRESS；尚未验收，不合并。
 - main f05420a4e3f1143a082784e00280c07c560abcd0 的 Frontend run 47778773294、Native run 47778773359 均 IN_PROGRESS；必须等待合并后 main SHA 的两条 workflow 终态。
 - 该修复不改变行情、策略、并发和缓存行为，仅修正取消原因；本地 Tauri / 真实行情验收仍 MISSING。
+
+
+## 2026-12-07 并行执行记录（PR #76 集成与 PR #77 重基线）
+
+### 当前 main 与 PR #76 验收
+
+- PR #76（`fix(scanner): preserve manual scan cancellation reason`）已合并，合并 SHA：`d7cc8c0bd38f277bb49dc8516de72c68c507cb81`。
+- PR #76 Head `b4a14f7f4f69a61508dcc9cc0dd9ad19cc416d77` 的 Frontend run `47778953792`：Unit tests / production build、Browser E2E 均 SUCCESS；Native run `47778953978`：Windows installer 与 Android ARM64 ephemeral smoke 均 SUCCESS；Android signed release 按 workflow 设计 SKIPPED。
+- PR #76 仅区分外部 AbortSignal 用户取消和 Provider 内部请求超时；没有修改请求策略、并发、缓存或用户账本。
+- 合并后 main SHA `d7cc8c0bd38f277bb49dc8516de72c68c507cb81` 的 Frontend run `47781598344` 与 Native run `47781598290` 已触发，当前为 IN_PROGRESS；必须等两条工作流终态后记录 main 验收。
+
+### P6：ETF 用户主动加入基金 UI 去重修正（独立分支）
+
+- PR #77：<https://github.com/just2512/fund-boll-ledger/pull/77>；分支 `fix/scanner-import-unknown-market-ui-20261207`。
+- 初始提交 `90479f2c65bfb7acb9a7847ddec6a14450ceda92` 基于旧 main `f05420a4e3f1143a082784e00280c07c560abcd0`；PR #76 合并后，已将 PR #77 重基线到当前 main `d7cc8c0bd38f277bb49dc8516de72c68c507cb81`。
+- 当前 Head：`d9451bcfe0e271b1a705a34e46416869b509b90c`；compare 为 ahead 1 / behind 0。
+- 修改文件：`src/etf-screener/ScannerPage.tsx`、`src/etf-screener/import-plan.ts`、`src/etf-screener/import-plan.test.ts`。
+- 修正：未知 / 未确认市场不得默认映射为沪市去重键；让同代码未知市场冲突继续进入 ImportPlan 的 `needConfirm` 分支，行级“加入”反馈需确认原因。没有更改 Fund / Trade / IndexedDB schema。
+- 回归断言覆盖未知市场不生成 SH/SZ 已加入键、同代码冲突仍为 `needConfirm`。
+- 新 Head 的 Frontend run `47781717400`、Native run `47781717380` 当前为 QUEUED；旧 Head `90479f2...` 的运行不作为当前验收证据。尚未本地执行测试，等待新 Head 云端 CI。
+
+### 阶段边界与风险状态
+
+- ETF 手动刷新生产调用链已进入 main；PR #76 的取消原因修正已进入 main；PR #77 的加入基金市场冲突 UI 修正待验收。
+- ETF 第一阶段整体仍为 IN_PROGRESS：真实东方财富全池行情、Tauri WebView 网络行为、真实周期确认及 Windows 安装包本地运行仍为 MISSING，交由本地 Claude Code。
+- P0～P4 不因单个 PR 合并而整体 PASS；缓存接入、增量续跑与股票扩展继续暂停，直到 ETF 第一阶段真实闭环验收。
+- 股票复权与 BaoStock 准入保持 UNKNOWN / NOT_ENABLED；股票指标 MATCH、股票账本写入、定时扫描、后台轮询和飞书推送均未启用。
+- 当前只保留与真实业务闭环直接相关的单测、Browser E2E、构建 CI 和本地真实行情 / Tauri 验收；不增加重复测试矩阵或无调用方基础设施。
