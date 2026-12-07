@@ -206,6 +206,60 @@ describe('周期内 / 周期间 AND/OR 三值（§3.4/§3.6）', () => {
   });
 });
 
+describe('周期内规则三值真值表（§3.4）', () => {
+  const stateRule = (state: 'true' | 'false' | 'null'): Rule => {
+    if (state === 'null') {
+      return {
+        kind: 'compare',
+        left: { kind: 'metric', metric: 'dif', lagBars: 1 },
+        op: 'gt',
+        right: { kind: 'constant', value: 0, unit: 'canonical-price-difference' },
+      };
+    }
+    return {
+      kind: 'compare',
+      left: { kind: 'metric', metric: 'dif', lagBars: 0 },
+      op: state === 'true' ? 'gt' : 'lt',
+      right: { kind: 'constant', value: 0, unit: 'canonical-price-difference' },
+    };
+  };
+  const periodSnapshot = snap([pt({ dif: 0.01 })], { period: 'daily', barCount: 200 });
+  const andCases = [
+    ['true', 'true', 'true'],
+    ['true', 'false', 'false'],
+    ['true', 'null', 'null'],
+    ['false', 'true', 'false'],
+    ['false', 'false', 'false'],
+    ['false', 'null', 'false'],
+    ['null', 'true', 'null'],
+    ['null', 'false', 'false'],
+    ['null', 'null', 'null'],
+  ] as const;
+  const orCases = [
+    ['true', 'true', 'true'],
+    ['true', 'false', 'true'],
+    ['true', 'null', 'true'],
+    ['false', 'true', 'true'],
+    ['false', 'false', 'false'],
+    ['false', 'null', 'null'],
+    ['null', 'true', 'true'],
+    ['null', 'false', 'null'],
+    ['null', 'null', 'null'],
+  ] as const;
+
+  it.each(andCases)('AND: %s + %s => %s', (left, right, expected) => {
+    expect(evaluatePeriod(periodSnapshot, {
+      enabled: true, minBars: 35, combine: 'and', rules: [stateRule(left), stateRule(right)],
+    }, 1e-4)).toBe(expected);
+  });
+
+  it.each(orCases)('OR: %s + %s => %s', (left, right, expected) => {
+    expect(evaluatePeriod(periodSnapshot, {
+      enabled: true, minBars: 35, combine: 'or', rules: [stateRule(left), stateRule(right)],
+    }, 1e-4)).toBe(expected);
+  });
+});
+
 describe('周期间三值真值表（§3.6）', () => {
   const states = ['true', 'false', 'null'] as const;
   const makeRow = (monthly: typeof states[number], weekly: typeof states[number]) => {
@@ -273,6 +327,11 @@ describe('周期间三值真值表（§3.6）', () => {
 });
 
 describe('配置校验（§3.5）', () => {
+  it('周期已启用但规则为空时拒绝配置', () => {
+    const config = cfg();
+    config.daily.rules = [];
+    expect(validateFilterConfig(config)).toContain('daily 已启用但没有有效规则');
+  });
   it('minBars < 35 拒绝', () => {
     const c = cfg();
     c.daily.minBars = 34;
