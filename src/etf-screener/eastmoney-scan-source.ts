@@ -7,7 +7,7 @@ const MAX_BARS = 2500;
 
 type Exchange = 'SH' | 'SZ';
 
-interface EastmoneyQuote {
+export interface EastmoneyEtfScanQuote {
   code: string;
   name?: string;
   tradingDate: string;
@@ -16,7 +16,7 @@ interface EastmoneyQuote {
 
 function shanghaiTimestamp(value: unknown): { date: string; time: string } {
   const raw = String(value ?? '').trim();
-  if (!/^\d{10,13}$/.test(raw)) throw new Error('东方财富报价缺少可信源端时间戳');
+  if (!/^\\d{10,13}$/.test(raw)) throw new Error('东方财富报价缺少可信源端时间戳');
   const seconds = raw.length === 13 ? Number(raw) / 1000 : Number(raw);
   const date = new Date(seconds * 1000);
   if (!Number.isFinite(date.getTime())) throw new Error('东方财富报价时间戳无效');
@@ -29,7 +29,7 @@ function shanghaiTimestamp(value: unknown): { date: string; time: string } {
   return { date: tradingDate, time: `${tradingDate} ${get('hour')}:${get('minute')}:${get('second')}（北京时间）` };
 }
 
-export function parseEastmoneyScanQuote(payload: unknown, expectedCode: string): EastmoneyQuote {
+export function parseEastmoneyScanQuote(payload: unknown, expectedCode: string): EastmoneyEtfScanQuote {
   if (!payload || typeof payload !== 'object') throw new Error('东方财富报价响应无效');
   const data = (payload as { data?: unknown }).data;
   if (!data || typeof data !== 'object') throw new Error('东方财富未返回报价数据');
@@ -45,7 +45,7 @@ export function parseEastmoneyScanQuote(payload: unknown, expectedCode: string):
 }
 
 function isIsoCalendarDate(value: string | undefined): value is string {
-  if (!value || !/^\d{4}-\d{2}-\d{2}$/.test(value)) return false;
+  if (!value || !/^\\d{4}-\\d{2}-\\d{2}$/.test(value)) return false;
   const parsed = new Date(`${value}T00:00:00.000Z`);
   return Number.isFinite(parsed.getTime()) && parsed.toISOString().slice(0, 10) === value;
 }
@@ -81,59 +81,27 @@ function previousCalendarDay(date: string): string {
   return value.toISOString().slice(0, 10).replace(/-/g, '');
 }
 
-/** ETF 扫描专用：报价和历史都固定使用东方财富；任何一端失败都拒绝跨源拼接。 */
-export async function fetchEastmoneyEtfScanInput(
-  code: string,
-  exchange: Exchange,
-  name = code,
-  signal?: AbortSignal,
-): Promise<ScanInputRow> {
-  const normalizedCode = code.trim();
-  if (!/^\d{6}$/.test(normalizedCode)) throw new Error('ETF 代码必须是 6 位数字');
-  const secid = (exchange === 'SH' ? '1.' : '0.') + normalizedCode;
+function normalizeCode(code: string): string {
+  const normalized = code.trim();
+  if (!/^\\d{6}$/.test(normalized)) throw new Error('ETF 代码必须是 6 位数字');
+  return normalized;
+}
+
+function securityId(code: string, exchange: Exchange): string {
+  return (exchange === 'SH' ? '1.' : '0.') + normalizeCode(code);
+}
+
+async function withEastmoneyRequest<T>(
+  signal: AbortSignal | undefined,
+  action: (requestSignal: AbortSignal) => Promise<T>,
+): Promise<T> {
+  if (signal?.aborted) throw new Error('ETF 扫描已取消');
   const controller = new AbortController();
   const onAbort = () => controller.abort();
-  if (signal?.aborted) throw new Error('ETF 扫描已取消');
   signal?.addEventListener('abort', onAbort, { once: true });
   const timeout = setTimeout(() => controller.abort(), 12000);
   try {
-    const quoteParams = new URLSearchParams({ secid, fields: 'f57,f58,f86', _: String(Date.now()) });
-    const quotePayload = await eastmoneyJson('https://push2.eastmoney.com/api/qt/stock/get?' + quoteParams, controller.signal);
-    const quote = parseEastmoneyScanQuote(quotePayload, normalizedCode);
-    const bars = new Map<string, DailyBar>();
-    let end = '20500101';
-    for (let page = 0; page < 20 && bars.size < MAX_BARS; page += 1) {
-      const params = new URLSearchParams({
-        secid, fields1: 'f1,f2,f3,f4,f5,f6',
-        fields2: 'f51,f52,f53,f54,f55,f56,f57,f58,f59,f60,f61',
-        ut: 'fa5fd1943c7b386f172d6893dbbd1d0c', klt: '101', fqt: '0',
-        end, lmt: String(Math.min(PAGE_SIZE, MAX_BARS - bars.size)), _: String(Date.now()),
-      });
-      const payload = await eastmoneyJson('https://push2his.eastmoney.com/api/qt/stock/kline/get?' + params, controller.signal);
-      const pageBars = parseEastmoneyScanDailyPage(payload, normalizedCode);
-      for (const bar of pageBars) bars.set(bar.date, bar);
-      if (pageBars.length < PAGE_SIZE) break;
-      const oldest = pageBars[0]?.date;
-      if (!oldest) break;
-      const nextEnd = previousCalendarDay(oldest);
-      if (nextEnd >= end) throw new Error('东方财富历史分页游标未向前推进');
-      end = nextEnd;
-    }
-    const daily = [...bars.values()].sort((a, b) => a.date.localeCompare(b.date)).slice(-MAX_BARS);
-    if (daily.length === 0) throw new Error('东方财富未返回有效不复权日线');
-    return {
-      code: normalizedCode,
-      name: quote.name ?? name,
-      exchange,
-      assetClass: 'unknown',
-      marketScope: 'unknown',
-      instrumentStatus: 'unknown',
-      daily,
-      historySource: EASTMONEY_SOURCE,
-      quoteSource: EASTMONEY_SOURCE,
-      quoteTime: quote.quoteTime,
-      tradingDate: quote.tradingDate,
-    };
+    return await action(controller.signal);
   } catch (error) {
     if (signal?.aborted) throw new Error('ETF 扫描已取消');
     if (controller.signal.aborted) throw new Error('东方财富 ETF 扫描行情请求超时');
@@ -142,4 +110,87 @@ export async function fetchEastmoneyEtfScanInput(
     clearTimeout(timeout);
     signal?.removeEventListener('abort', onAbort);
   }
+}
+
+/** 只读取东方财富报价；缓存命中时无需再次下载全部历史日线。 */
+export async function fetchEastmoneyEtfScanQuote(
+  code: string,
+  exchange: Exchange,
+  signal?: AbortSignal,
+): Promise<EastmoneyEtfScanQuote> {
+  const normalizedCode = normalizeCode(code);
+  const secid = securityId(normalizedCode, exchange);
+  return withEastmoneyRequest(signal, async (requestSignal) => {
+    const params = new URLSearchParams({ secid, fields: 'f57,f58,f86', _: String(Date.now()) });
+    const payload = await eastmoneyJson('https://push2.eastmoney.com/api/qt/stock/get?' + params, requestSignal);
+    return parseEastmoneyScanQuote(payload, normalizedCode);
+  });
+}
+
+/**
+ * 获取东方财富不复权日线。传入 fromDate 时只请求含该日期的最新增量页，
+ * 调用方必须用 updateHistoryCacheRecord 验证最新缓存尾部重叠；缺失重叠时整只重取。
+ */
+export async function fetchEastmoneyEtfDailyHistory(
+  code: string,
+  exchange: Exchange,
+  signal?: AbortSignal,
+  fromDate?: string,
+): Promise<DailyBar[]> {
+  const normalizedCode = normalizeCode(code);
+  const secid = securityId(normalizedCode, exchange);
+  if (fromDate && !isIsoCalendarDate(fromDate)) throw new Error('增量历史起始日期无效');
+  return withEastmoneyRequest(signal, async (requestSignal) => {
+    const bars = new Map<string, DailyBar>();
+    let end = '20500101';
+    const incremental = Boolean(fromDate);
+    const maxPages = incremental ? 1 : 20;
+    for (let page = 0; page < maxPages && bars.size < MAX_BARS; page += 1) {
+      const params = new URLSearchParams({
+        secid, fields1: 'f1,f2,f3,f4,f5,f6',
+        fields2: 'f51,f52,f53,f54,f55,f56,f57,f58,f59,f60,f61',
+        ut: 'fa5fd1943c7b386f172d6893dbbd1d0c', klt: '101', fqt: '0',
+        beg: fromDate ? fromDate.replace(/-/g, '') : '0',
+        end, lmt: String(Math.min(PAGE_SIZE, MAX_BARS - bars.size)), _: String(Date.now()),
+      });
+      const payload = await eastmoneyJson('https://push2his.eastmoney.com/api/qt/stock/kline/get?' + params, requestSignal);
+      const pageBars = parseEastmoneyScanDailyPage(payload, normalizedCode);
+      for (const bar of pageBars) bars.set(bar.date, bar);
+      if (incremental || pageBars.length < PAGE_SIZE) break;
+      const oldest = pageBars[0]?.date;
+      if (!oldest) break;
+      const nextEnd = previousCalendarDay(oldest);
+      if (nextEnd >= end) throw new Error('东方财富历史分页游标未向前推进');
+      end = nextEnd;
+    }
+    return [...bars.values()].sort((a, b) => a.date.localeCompare(b.date)).slice(-MAX_BARS);
+  });
+}
+
+/** ETF 扫描兼容入口：报价与历史都固定使用东方财富，不跨源拼接。 */
+export async function fetchEastmoneyEtfScanInput(
+  code: string,
+  exchange: Exchange,
+  name = code,
+  signal?: AbortSignal,
+): Promise<ScanInputRow> {
+  const normalizedCode = normalizeCode(code);
+  const [quote, daily] = await Promise.all([
+    fetchEastmoneyEtfScanQuote(normalizedCode, exchange, signal),
+    fetchEastmoneyEtfDailyHistory(normalizedCode, exchange, signal),
+  ]);
+  if (daily.length === 0) throw new Error('东方财富未返回有效不复权日线');
+  return {
+    code: normalizedCode,
+    name: quote.name ?? name,
+    exchange,
+    assetClass: 'unknown',
+    marketScope: 'unknown',
+    instrumentStatus: 'unknown',
+    daily,
+    historySource: EASTMONEY_SOURCE,
+    quoteSource: EASTMONEY_SOURCE,
+    quoteTime: quote.quoteTime,
+    tradingDate: quote.tradingDate,
+  };
 }
