@@ -191,6 +191,10 @@ export default function ScannerPage({ funds, onAddFunds, onRefreshScan }: { fund
 
   const handleRefreshScan = async () => {
     if (!onRefreshScan || scanning) return;
+    if (!isConfigValid) {
+      setNotice(`配置无效：${configErrors.join('；')}`);
+      return;
+    }
     const controller = new AbortController();
     scanControllerRef.current = controller;
     setScanning(true);
@@ -205,6 +209,7 @@ export default function ScannerPage({ funds, onAddFunds, onRefreshScan }: { fund
     } catch (error) {
       if (!controller.signal.aborted) setNotice('扫描失败：' + (error instanceof Error ? error.message : String(error)));
     } finally {
+      if (controller.signal.aborted) setNotice('扫描已取消');
       if (scanControllerRef.current === controller) scanControllerRef.current = null;
       setScanning(false);
     }
@@ -266,7 +271,7 @@ export default function ScannerPage({ funds, onAddFunds, onRefreshScan }: { fund
           <div className="scanner-actions">
             {onRefreshScan && (scanning
               ? <button type="button" className="button ghost" onClick={cancelScan}>取消扫描</button>
-              : <button type="button" className="button primary" onClick={() => void handleRefreshScan()}>手动刷新扫描</button>)}
+              : <button type="button" className="button primary" onClick={() => void handleRefreshScan()} disabled={!isConfigValid}>手动刷新扫描</button>)}
             <button type="button" className="button ghost" onClick={() => fileRef.current?.click()}>加载快照 JSON</button>
             <button type="button" className="button primary" onClick={addMatched} disabled={!isConfigValid || summary?.match === 0}>加入匹配基金</button>
             <input ref={fileRef} type="file" accept=".json,application/json" hidden onChange={(e) => void handleFile(e.target.files?.[0])} />
