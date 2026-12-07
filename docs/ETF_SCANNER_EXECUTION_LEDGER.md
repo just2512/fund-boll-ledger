@@ -1141,3 +1141,25 @@ NOT_STARTED / IN_PROGRESS / PASS / FAIL / BLOCKED / MISSING / UNKNOWN。
 - PR #77 Head `d9451bcfe0e271b1a705a34e46416869b509b90c` 的 Frontend run `47781717400`：Unit tests / production build SUCCESS，Browser E2E SUCCESS。
 - Native run `47781717380`：Windows installer 与 Android ARM64 smoke 仍 IN_PROGRESS；签名 release SKIPPED（预期）。
 - 合并后 main `d7cc8c0bd38f277bb49dc8516de72c68c507cb81` 的 Frontend run `47781598344`：Unit/build 与 Browser E2E SUCCESS；Native run `47781598290` 的 Windows / Android smoke 仍 IN_PROGRESS。
+
+
+## 2026-12-07 PR #77 合并与 P2 双分支接入
+
+### 最新 main 基线
+- PR #77（ETF 加入基金时的未知市场去重误判）已通过 exact-head Frontend / Browser E2E / Windows / Android smoke，并合并；merge SHA / 当前 main 基线：`8caa99d60a9c29cbf38783b82c5a372a2bbe08a4`。
+- 该 main SHA 的 Frontend runs `47784258527`、`47784669126`、`47784673572` 均 SUCCESS；Native run `47784258418` 的 Windows installer 和 Android ARM64 smoke 仍 IN_PROGRESS，不能写成 main 全部 CI PASS。
+
+### P2 并行分支 A：生产扫描链缓存接入
+- PR #78：<https://github.com/just2512/fund-boll-ledger/pull/78>；分支 `feat/p2-etf-runtime-cache-integration-20261207`。
+- 当前 Head：`7595b33e2c5c8e11a8f6ca00b777956661b93522`；base `8caa99d60a9c29cbf38783b82c5a372a2bbe08a4`；文件所有权为行情源 / 行情源测试 / manual-scan runner / runner 测试。
+- 将原本未接入生产链的独立 IndexedDB HistoryCacheRepository 和 `updateHistoryCacheRecord` 接入 `runManualEtfScan`；缓存键绑定 ETF / 证券代码 / 交易所 / Eastmoney / none / 日线 / schema / parser；命中时请求含 lastBarDate 的增量页，重叠变更或缺失时整只完整重取；缓存 I/O 故障降级为本轮完整 live scan；缓存数据独立于账本 DB。
+- 旧 Head `73b1636744e3e5255aae65480b524adec0424c1a` 的 Frontend run `47785211069` 曾失败。日志确认原因是新文件中的正则双重转义导致代码、日期和报价时间解析失败，以及 full-history 测试参数缺少显式 undefined。没有隐藏该失败；已修正后更新至当前 Head。
+- 当前 Head 的 Frontend run `47785602718`：Unit tests / production build SUCCESS，Browser E2E IN_PROGRESS；Native run `47785602593`：Windows / Android ARM64 smoke IN_PROGRESS，signed release SKIPPED（预期）。
+- P2 整体仍 IN_PROGRESS；缓存跨进程断点续跑、真实全市场历史覆盖和 Tauri live 验收仍 MISSING。
+
+### P2 并行分支 B：缓存进度显示
+- PR #79：<https://github.com/just2512/fund-boll-ledger/pull/79>；分支 `feat/p2-scanner-cache-progress-ui-20261207`。
+- Head：`94c430b51dcee06474236ddf9ab522025f431018`；base 与 PR #78 相同；仅拥有 `src/etf-screener/ScannerPage.tsx`，与 PR #78 的四个文件不重叠。
+- 页面新增可选的 cacheHits / cacheMisses / cacheErrors 展示；旧 runner 未提供这些值时不改变既有进度展示。
+- Frontend run `47785217129`：Unit/build、Browser E2E 均 SUCCESS；Native run `47785217077`：Windows / Android ARM64 smoke 仍 IN_PROGRESS，signed release SKIPPED（预期）。
+- PR #78 / #79 均尚未合并；等待各自 exact-head 的必要 Native job 终态成功。不得从一个 PR 的通过结果推导另一个 PR 或 main 的验收。
