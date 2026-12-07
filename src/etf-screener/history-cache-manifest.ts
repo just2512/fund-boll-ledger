@@ -46,11 +46,11 @@ function assertIdentity(identity: HistoryCacheIdentity): void {
   if (!['stock', 'etf', 'index'].includes(identity.assetType)) throw new Error('无效缓存资产类型');
   if (!/^\d{6}$/.test(identity.code)) throw new Error('缓存证券代码必须为六位数字');
   if (identity.exchange !== 'SH' && identity.exchange !== 'SZ') throw new Error('无效缓存交易所');
-  if (!identity.provider.trim()) throw new Error('缓存 Provider 不能为空');
+  if (!identity.provider.trim() || identity.provider.includes('|')) throw new Error('缓存 Provider 必须非空且不能包含分隔符 |');
   if (!['none', 'qfq', 'hfq'].includes(identity.adjustment)) throw new Error('无效缓存复权口径');
   if (!['1d', '1w', '1mo'].includes(identity.timeframe)) throw new Error('无效缓存周期');
   if (!Number.isSafeInteger(identity.schemaVersion) || identity.schemaVersion <= 0) throw new Error('缓存 schemaVersion 必须为正整数');
-  if (!identity.parserVersion.trim()) throw new Error('缓存 parserVersion 不能为空');
+  if (!identity.parserVersion.trim() || identity.parserVersion.includes('|')) throw new Error('缓存 parserVersion 必须非空且不能包含分隔符 |');
 }
 
 /** 复用 history.ts 的唯一缓存键实现；provider 映射到该接口的 historySource 维度。 */
