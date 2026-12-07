@@ -1317,3 +1317,20 @@ NOT_STARTED / IN_PROGRESS / PASS / FAIL / BLOCKED / MISSING / UNKNOWN。
 - #83：手动扫描取消反馈 + 空配置阻止请求，CI 运行中。
 - #85：生产分页路径 + 默认历史根数的 opt-in live 对照，等待 CI 触发状态确认。
 - #84 已关闭并整合至 #83；没有保留重叠分支对相同文件持续修改。
+
+### PR #83 失败诊断与最新 Head CI 更正
+- 前一 Head `a27b7b637b5642186e69fd1619b000ca9cd5ff5c` 的 Frontend run `47808119279`：Unit/build SUCCESS；Browser E2E FAILURE。日志显示原手动刷新 E2E 在默认空配置下仍直接点击刷新按钮；新保护逻辑正确禁用按钮，故用例前置条件过时。取消扫描 E2E 同样无法发起请求。
+- 已修复测试前置条件：两条需要实际行情请求的 E2E 均先选择“月线宽松 60 预设”；空配置阻止请求的用例保持默认空配置。生产 guard 不回退。
+- PR #83 当前 Head `685a4cea3ef49fbc7a533bcee59166033399cddf`，main 基线仍为 `6e8eeb2af384f0bb581e4d989c58c5090ae7ff14`，compare ahead 6 / behind 0，仅修改两个既有 UI / E2E 文件。
+- 当前 Head Frontend run `47808905464`：Unit/build SUCCESS，Browser E2E IN_PROGRESS；Native run `47808905547` QUEUED。最新 Head 尚未验收，不合并。
+- 前一 Head 失败保留为真实失败记录；不能因新 Head 已触发 CI 就抹掉旧记录，也不能把运行中的步骤标 PASS。
+
+### PR #85 CI 轮询更新
+- Head `fe8df59d9cacd3f2ba88a208b788ebb427cf2f25` 保持 ahead 1 / behind 0，单独拥有 `aggregate-direct.live.test.ts`。
+- Frontend run `47808571466`：Unit/build SUCCESS、Browser E2E SUCCESS。
+- Native run `47808571411`：Windows installer 与 Android ARM64 smoke 仍 IN_PROGRESS（Tauri CLI 安装阶段）；signed release SKIPPED（预期）。
+- 该 PR 只有 live 测试调用路径 / 历史深度门槛改变，真实 `ETF_LIVE=1` 执行仍 MISSING。必须等 Native 完成后才评估合并。
+
+### main CI 轮询
+- main SHA `6e8eeb2af384f0bb581e4d989c58c5090ae7ff14`：Frontend run `47807517528` 的 Unit/build、Browser E2E 均 SUCCESS。
+- Native run `47807517551`：Windows installer 处于 Test and build；Android ARM64 smoke 处于 Build ARM64 APK；signed release SKIPPED。Native 未终态，main 完整 CI 仍 IN_PROGRESS。
