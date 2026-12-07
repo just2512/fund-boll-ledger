@@ -1428,7 +1428,7 @@ NOT_STARTED / IN_PROGRESS / PASS / FAIL / BLOCKED / MISSING / UNKNOWN。
 - PR #86 / #87 与当前 main 均未取得完整 Native 终态；不合并、不标记完整验收 PASS。
 
 
-## 2026-12-07 20:0x UTC+8：当前轮并行收敛与最新验收状态
+## 2026-12-07 20:01 UTC+8：当前轮并行收敛与最新验收状态
 
 ### main 基线与 PR #86 已合并
 - 开工时重新读取 v1.2 执行手册、执行台账与执行契约；当前 main 基线为 `0ef4f338762fc2d2ed4148dacc446db5697bdaf0`。
@@ -1441,11 +1441,11 @@ NOT_STARTED / IN_PROGRESS / PASS / FAIL / BLOCKED / MISSING / UNKNOWN。
 - PR #87 以 `0ef4f338762fc2d2ed4148dacc446db5697bdaf0` 为基线。PR #86 合并后 GitHub 将其标记 `mergeable=false`，未强行合并；旧 PR 已关闭，由 #88 替代。
 - PR #88：<https://github.com/just2512/fund-boll-ledger/pull/88>；分支 `fix/scanner-cancelled-notice-main-20261207-r2`；base `172fca9eb4530f02e177167bcf64aea41249ef9c`；Head `4b6d1be27219ff6de0ae45579ba83312d22fdad4`；compare ahead 2 / behind 0；最后读取 mergeable true。
 - 仅修改 `src/etf-screener/ScannerPage.tsx` 与 `e2e/scanner-manual-refresh.spec.ts`：无效 / 空配置禁用手动刷新，handler 再次守卫；取消后显示“扫描已取消”并恢复刷新入口；E2E 覆盖空配置不请求 ETF 池和有效预设下取消行为。
-- PR #88 exact-head Frontend run `47816239546`：Unit tests 与 Browser E2E 均 IN_PROGRESS（Unit 已进入测试，E2E 正在安装 Chromium）；Native run `47816239471`：Windows / Android ARM64 smoke IN_PROGRESS；signed release SKIPPED。
+- PR #88 exact-head Frontend run `47816239546`：Unit/build 与 Browser E2E 均 SUCCESS；Native run `47816239471`：Windows installer 与 Android ARM64 smoke IN_PROGRESS（均在 Install pinned Tauri CLI）；signed release SKIPPED。
 - PR #87 的旧 Head CI 不用于 #88 验收。#88 未达到合并门槛。
 
 ### 合并后 main CI
-- main SHA `172fca9eb4530f02e177167bcf64aea41249ef9c`：Frontend push run `47816081011`，Unit/build SUCCESS、Browser E2E IN_PROGRESS；Native push run `47816081159`，Windows installer / Android ARM64 smoke IN_PROGRESS，signed release SKIPPED。
+- main SHA `172fca9eb4530f02e177167bcf64aea41249ef9c`：Frontend push run `47816081011`，Unit/build 与 Browser E2E 均 SUCCESS；Native push run `47816081159`，Windows installer / Android ARM64 smoke IN_PROGRESS（均在 Install pinned Tauri CLI），signed release SKIPPED。
 - 因 main 的 Native 与 E2E 尚未终态，当前 main 完整 CI 为 IN_PROGRESS，不标记 PASS。
 
 ### 阶段结论与下一步
