@@ -634,3 +634,15 @@ NOT_STARTED / IN_PROGRESS / PASS / FAIL / BLOCKED / MISSING / UNKNOWN。
 - PR #47 head `4b193d3c13fd174d919cf12666a904c8f7f17a90`：Frontend run `47724930843` 两项 QUEUED；Native run `47724930819` Android smoke `146320868113` 正在 Install Linux build dependencies，Windows `146320868491` 正在 Install pinned Tauri CLI。
 - PR #48 head `21204b4bef6e888e9c9671030628d668ec4ab70c`：Frontend run `47725330707` 两项 QUEUED；Native run `47725330711` Android smoke `146322183570` 正在 Install pinned Tauri CLI，Windows `146322183102` QUEUED。
 - PR #49 head `9af53f2855d738bd636ed24a2b50dd4d3d143c12`：Frontend run `47725820365` 两项 QUEUED；Native run `47725820342` Windows / Android smoke QUEUED，signed release skipped。
+
+### 2026-12-07 新 head CI 校正与 P1/P2 子任务状态
+
+- main `9930a2b5de23adf95cadec0e58be6f4f54a2fab1` 的 Frontend run `47724208743` 与 Native run `47724208751` 所有必需 job 均 success；合并后验收维持 PASS。
+- PR #42 当前 head `df5326270217c84f9eaa3860edf282f6d9b37beb`：Frontend `47724399674`、Native `47724399662` 的所有必需 job 均 success；signed release skipped。P1 适配器任务 CI PASS，但 P0 尚未通过，暂不合并。
+- PR #44 当前 head `368b691734af68eb3f70bc77487f93da27243703`：Frontend `47724404532`、Native `47724404574` 的所有必需 job 均 success；signed release skipped。P2 provenance 子任务 CI PASS，但 P0/P1 尚未完成，暂不合并。
+- PR #45 最新 head 因按周期隔离指标 / history depth 并修复 sourceMismatch 引用，已变更为 `6bf5704a902f60877e6f379daa1afe122cbda628`；新 Frontend `47726179418` / Native `47726179486` 均 QUEUED。不得沿用更早 head CI。
+- PR #48 旧 head `21204b4bef6e888e9c9671030628d668ec4ab70c` 的 Android build 曾因测试 fixture 中非法 `source: 'fixture'` 触发 TS2322；该字段不是合法 `TechnicalQuoteSource`。新 head `e282ed29023ded5cef4054c13e4289b7a5b716f8` 已删除不必要 source 字段，并有新 Frontend `47726064841` / Native `47726064943` 两轮排队。旧 head 失败保留，不作为新 head 失败，也不作为新 head PASS。
+- PR #46 head `f2a53d99bc9450df2bb90a94fdb561c6ad9607d9`：Frontend `47725886799` / Native `47725886735` QUEUED。
+- PR #47 head `4b193d3c13fd174d919cf12666a904c8f7f17a90`：Frontend `47724930843` QUEUED；Native `47724930819` IN_PROGRESS。
+- PR #49 head `9af53f2855d738bd636ed24a2b50dd4d3d143c12`：Frontend `47725820365` / Native `47725820342` QUEUED。
+- P0 仍 IN_PROGRESS；PR #45/#46/#47/#48/#49 均未通过准确 head 的全部必需 CI。P1/P2 任务的当前 head CI虽已 PASS，仍按 P0→P1→P2 顺序暂缓集成。
