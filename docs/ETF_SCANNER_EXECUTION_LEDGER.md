@@ -655,7 +655,7 @@ NOT_STARTED / IN_PROGRESS / PASS / FAIL / BLOCKED / MISSING / UNKNOWN。
 - 集成前 main SHA：`9930a2b5de23adf95cadec0e58be6f4f54a2fab1`。
 - 六个互不重叠文件所有权的 PR 已通过各自 PR Head 的 Frontend Checks 与 Native App Build，并已 Squash Merge。
 - 当前 main SHA：`20a3e3184457e4425978f00d81978cff75cc9558`。
-- 当前 main 的必需 push CI：Frontend Checks run `47730250202`、Native App Build run `47730250195`；本记录生成时均为 QUEUED，不能标为 PASS。
+- 当前 main 的必需 push CI：Frontend Checks run `47730250202` 已 SUCCESS；Native App Build run `47730250195` 仍 IN_PROGRESS。Main 尚未达到完整 CI PASS。
 - 当前 main 的 Live Technical Acceptance and Multi-ETF Calibration run `47730250134` 已 SUCCESS；覆盖该 workflow 实际执行的 510300 真实行情技术验收与多 ETF 校准。该结果不替代扫描器专属 `tolerance-sensitivity.live.test.ts` 的真实行情容差验收，也不证明全市场 ETF 覆盖。
 
 ### 已合并代码
@@ -673,7 +673,7 @@ NOT_STARTED / IN_PROGRESS / PASS / FAIL / BLOCKED / MISSING / UNKNOWN。
 
 ### 仍在进行 / 明确不合并
 
-- PR #45：`fix/p0-etf-period-tristate-readiness-20261207`。首次 Frontend CI 失败原因为测试配置写 DEA、测试数据却缺失 histogram，属于测试断言与测试意图不一致。已在独立分支仅将该测试规则指标修正为 histogram，提交 SHA `f0b7ce5f28da1f155ef6629a5cac7a382e91b563`；该新 SHA 的 Frontend Checks 已 PASS，Native App Build run `47730200380` 当时仍 IN_PROGRESS。未取得 Native 终态前不得合并。
+- PR #45：旧 base `9930a2b5...` 的分支已关闭（superseded），不合并旧 head。修正后的两文件变更已基于当前 main `20a3e318...` 重建为 PR #51，head `54539c4758ef2451cda45cf464138dfb246c08b1`，仅涉及 `etf-strategy-adapter.ts` 与对应测试。PR #51 Frontend Checks run `47730968675`、Native App Build run `47730968642` 均 IN_PROGRESS；待两项精确 head CI 终态后再合并。
 - 旧 PR #27/#28/#29 仍基于旧 main SHA `4923f434ce6a701b3570615b0c2c357ee8269df5`，且分别存在与当前已合并实现的重复或文件重叠（dual-pool 调度、ScannerPage、批量 live 测试）。不直接合并；须以当前 main 重新拆分文件所有权并核对是否仍有独立增量。
 - `pool-orchestrator.ts` / `pool-orchestrator.test.ts` 和 `history.ts` / `history.test.ts` 的 P2 双池全局限流与缓存键实现已在当前 main 存在。旧分支上相同内容不得重复合并或重复实现。
 
