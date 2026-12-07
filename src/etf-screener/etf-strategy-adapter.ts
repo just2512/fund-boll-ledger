@@ -89,18 +89,23 @@ export function evaluateEtfRowWithStrategyPipeline(
   const periods = enabled.map((period) => row.periods[period]);
   const requiredTailBars = requiredRuleHistory(config);
   const indicators = requiredIndicators(config);
-  const availableFields = periods.every((period) =>
+  // Strategy readiness is a shared execution gate, but period history is evaluated
+  // independently by evaluateRow(). At least one usable period is enough to enter the
+  // executor; missing periods must remain null so another period can still determine
+  // an AND/OR result (for example, false AND null => false).
+  const usablePeriods = periods.filter((period) =>
     period.status === 'ready' &&
     Number.isFinite(period.close) &&
-    period.historyTail.length >= requiredTailBars,
-  ) ? ['close', 'historyTail'] : [];
-  const availableIndicators = indicators.every((indicator) =>
-    periods.every((period) => hasIndicator(period, indicator, requiredTailBars)),
-  ) ? indicators : [];
+    period.historyTail.length >= requiredTailBars &&
+    indicators.every((indicator) => hasIndicator(period, indicator, requiredTailBars)),
+  );
+  const hasUsablePeriod = usablePeriods.length > 0;
+  const availableFields = hasUsablePeriod ? ['close', 'historyTail'] : [];
+  const availableIndicators = hasUsablePeriod ? indicators : [];
   const evidence = {
     availableFields,
     availableIndicators,
-    availableBars: Math.min(...periods.map((period) => period.barCount)),
+    availableBars: usablePeriods.reduce((max, period) => Math.max(max, period.barCount), 0),
     stale: row.instrumentStatus === 'stale',
     sourceMismatch: periods.some((period) =>
       Boolean(row.historySource && period.source && row.historySource !== period.source),
