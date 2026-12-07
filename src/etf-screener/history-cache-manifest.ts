@@ -19,7 +19,7 @@ export interface HistoryCacheIdentity {
 }
 
 export interface HistoryCacheRecord extends HistoryCacheIdentity {
-  /** JSON 编码的完整缓存键；包括最新 bar 日期，避免仅按代码命中。 */
+  /** 复用 history.ts 的完整缓存键；包括最新 bar 日期，避免仅按代码命中。 */
   cacheKey: string;
   fetchedAt: string;
   barCount: number;
