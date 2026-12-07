@@ -1693,3 +1693,24 @@ NOT_STARTED / IN_PROGRESS / PASS / FAIL / BLOCKED / MISSING / UNKNOWN。
 - 当前三个 Native job 每次都重复 `cargo install tauri-cli --version 2.11.4 --locked`，Windows / Android 多分支并行时会反复编译同一个固定 CLI，造成明显等待。
 - 新增按 runner OS、Rust 编译器版本、Tauri CLI 2.11.4 分键的已安装 `cargo-tauri` 二进制缓存；仅缓存命中时跳过该安装步骤，缓存未命中仍执行原锁定安装。Windows、Android smoke、Android signed release 构建及全部验收 job 均保留，不降低门槛。
 - 最新 Head Frontend run `47856629678` 仍 IN_PROGRESS（Unit/build 当前位于 benchmark；Browser E2E 正在安装 Chromium）。尚未看到该 PR Head 的 Native workflow run，需继续核对是否由 workflow 路径过滤触发；不得将缺少 Native 运行记成 PASS。
+
+
+### 2026-12-07 UTC+8：PR #104 合并 / 后续三项新基线重建
+
+#### PR #104 已合并
+- PR #104 exact Head `22286218500ff6a72945ed87a7730991696f64c3`：Frontend Unit/build + Browser E2E SUCCESS；Native Windows installer + Android ARM64 ephemeral smoke SUCCESS；signed release SKIPPED。
+- PR #104 已 squash merge，merge SHA / 新 main：`a362e96af411c7ff520d30952998b6773bad8a66`。
+- 加入回归测试：已完成 ETF 的独立历史缓存，在扫描取消后保留；下一次手动刷新继续复用并获取尾部增量。测试不代表 Tauri IndexedDB 跨重启实机验收。
+
+#### 旧 PR #105 / #106 / #107 基线替换
+- PR #104 合并后旧 PR 的 base `13e2199...` 落后，GitHub 对旧 PR #105/#106/#107 返回 mergeable=false；未强行合并。
+- 三项工作分别移植到新 main `a362e96af411c7ff520d30952998b6773bad8a66` 的独立分支，并关闭旧 PR。旧记录保留，关闭只代表基线替换。
+
+#### 当前新 PR
+- PR #108：<https://github.com/just2512/fund-boll-ledger/pull/108>；base `a362e96...`；Head `5ed6fa8a276e70e026463fa7d4f12e5b97b8f095`；只改 `manual-scan.ts` 与新增 `manual-scan.progress.test.ts`；取消的标的不得计入行情失败数。
+- PR #109：<https://github.com/just2512/fund-boll-ledger/pull/109>；base `a362e96...`；Head `98a35a5fb0d6adf4d6ff1d151aaf85306f680c09`；改 `eastmoney-scan-source.ts`、对应单测及手动扫描 E2E mock；短非空历史页后继续分页，直到空页或达到 2500 根上限。
+- PR #110：<https://github.com/just2512/fund-boll-ledger/pull/110>；base `a362e96...`；Head `e116075cde6fb611aa5212a4e544b8f32abe536b`；只改 `.github/workflows/native-build.yml`，为 Tauri CLI 2.11.4 的安装二进制按 runner OS / Rust 版本缓存；不跳过后续 Windows / Android 构建。
+- 三条 PR 文件所有权互不重叠，均从新 main 建立，当前 GitHub 均报告 mergeable=true。各自最新 Head CI 均已启动，尚未达到合并门槛。
+
+#### PR #106 新 Head E2E 旧失败纠正
+- PR #106 旧 Head `34065872...` 的 E2E 失败根因及修正记录见上一节；新 Head `5194828...` 的 Unit/build、Browser E2E 已 SUCCESS；Native仍运行中。PR #109 是该修复的新 main 基线副本。
