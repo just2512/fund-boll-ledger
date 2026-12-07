@@ -83,7 +83,21 @@ export interface HistoryCacheKeyFields {
 /** 缓存键（§5.4 / v1.2 §C）：含 assetType/code/exchange/来源/复权/周期/schema/parser/最新 bar 日期，不能只按 code 命中。 */
 export function makeHistoryCacheKey(fields: HistoryCacheKeyFields): string {
   const { assetType, code, exchange, historySource, adjustment, timeframe, schemaVersion, parserVersion, lastBarDate } = fields;
-  return [assetType, code, exchange, historySource, adjustment, timeframe, `v${schemaVersion}`, parserVersion, lastBarDate].join('|');
+  const parts = [
+    assetType, code, exchange, historySource, adjustment, timeframe,
+    `v${schemaVersion}`, parserVersion, lastBarDate,
+  ];
+  if (parts.some((part) => typeof part !== 'string' || part.length === 0 || part.includes('|'))) {
+    throw new Error('缓存键字段必须为非空字符串且不能包含分隔符 |');
+  }
+  if (!/^\d{6}$/.test(code)) throw new Error('缓存键 code 必须为六位证券代码');
+  if (!Number.isSafeInteger(schemaVersion) || schemaVersion < 1) throw new Error('缓存键 schemaVersion 必须为正整数');
+  if (!/^\d{4}-\d{2}-\d{2}$/.test(lastBarDate)
+    || !Number.isFinite(Date.parse(`${lastBarDate}T00:00:00.000Z`))
+    || new Date(`${lastBarDate}T00:00:00.000Z`).toISOString().slice(0, 10) !== lastBarDate) {
+    throw new Error('缓存键 lastBarDate 必须为有效 YYYY-MM-DD 日期');
+  }
+  return parts.join('|');
 }
 
 /** 分页规划（§5.3）：给定目标根数下限与单页上限，返回需要的页数。end 参数由逐页数据驱动，
