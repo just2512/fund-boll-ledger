@@ -85,7 +85,7 @@ function RuleEditor({ rule, onChange, onRemove }: { rule: Rule; onChange: (r: Ru
   );
 }
 
-export interface ScannerProgress { completed: number; total: number; failed: number; }
+export interface ScannerProgress { completed: number; total: number; failed: number; cacheHits?: number; cacheMisses?: number; cacheErrors?: number; }
 
 export default function ScannerPage({ funds, onAddFunds, onRefreshScan }: { funds: Fund[]; onAddFunds: (rows: import('./types').EtfScanRow[]) => void; onRefreshScan?: (signal: AbortSignal, onProgress: (progress: ScannerProgress) => void) => Promise<EtfScanSnapshot> }) {
   const [config, setConfig] = useState<FilterConfig>(emptyFilterConfig());
@@ -273,7 +273,7 @@ export default function ScannerPage({ funds, onAddFunds, onRefreshScan }: { fund
           </div>
         </div>
         {notice && <p className="scanner-notice">{notice}</p>}
-        {scanning && scanProgress && <p className="scanner-notice" role="status">扫描进度：{scanProgress.completed}/{scanProgress.total || '…'}，失败 {scanProgress.failed}</p>}
+        {scanProgress && <p className="scanner-notice" role="status">{scanning ? '扫描进度' : '上次扫描'}：{scanProgress.completed}/{scanProgress.total || '…'}，失败 {scanProgress.failed}{typeof scanProgress.cacheHits === 'number' && <>，缓存命中 {scanProgress.cacheHits}、未命中 {scanProgress.cacheMisses ?? 0}、缓存异常 {scanProgress.cacheErrors ?? 0}</>}</p>}
         {snapshot?.rows.some((row) => row.issues.length > 0) && (
           <section className="scanner-issues" aria-label="扫描失败和数据异常标的">
             <h3>失败 / 数据异常标的</h3>
