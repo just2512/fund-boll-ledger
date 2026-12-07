@@ -156,7 +156,13 @@ export async function fetchEastmoneyEtfDailyHistory(
       });
       const payload = await eastmoneyJson('https://push2his.eastmoney.com/api/qt/stock/kline/get?' + params, requestSignal);
       const pageBars = parseEastmoneyScanDailyPage(payload, normalizedCode);
-      for (const bar of pageBars) bars.set(bar.date, bar);
+      for (const bar of pageBars) {
+        const previous = bars.get(bar.date);
+        if (previous && previous.close !== bar.close) {
+          throw new Error(`东方财富历史分页日期 ${bar.date} 收盘价冲突：${previous.close} vs ${bar.close}`);
+        }
+        bars.set(bar.date, bar);
+      }
       if (incremental || pageBars.length < PAGE_SIZE) break;
       const oldest = pageBars[0]?.date;
       if (!oldest) break;
