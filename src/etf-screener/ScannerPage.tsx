@@ -85,7 +85,9 @@ function RuleEditor({ rule, onChange, onRemove }: { rule: Rule; onChange: (r: Ru
   );
 }
 
-export default function ScannerPage({ funds, onAddFunds }: { funds: Fund[]; onAddFunds: (rows: import('./types').EtfScanRow[]) => void }) {
+export interface ScannerProgress { completed: number; total: number; failed: number; }
+
+export default function ScannerPage({ funds, onAddFunds, onRefreshScan }: { funds: Fund[]; onAddFunds: (rows: import('./types').EtfScanRow[]) => void; onRefreshScan?: (signal: AbortSignal, onProgress: (progress: ScannerProgress) => void) => Promise<EtfScanSnapshot> }) {
   const [config, setConfig] = useState<FilterConfig>(emptyFilterConfig());
   const [snapshot, setSnapshot] = useState<EtfScanSnapshot | null>(null);
   const [search, setSearch] = useState('');
@@ -93,6 +95,9 @@ export default function ScannerPage({ funds, onAddFunds }: { funds: Fund[]; onAd
   const [viewMode, setViewMode] = useState<'flat' | 'grouped'>('flat');
   const [notice, setNotice] = useState('');
   const fileRef = useRef<HTMLInputElement | null>(null);
+  const scanControllerRef = useRef<AbortController | null>(null);
+  const [scanning, setScanning] = useState(false);
+  const [scanProgress, setScanProgress] = useState<ScannerProgress | null>(null);
 
   useEffect(() => {
     loadScannerFilterConfig()
@@ -178,6 +183,31 @@ export default function ScannerPage({ funds, onAddFunds }: { funds: Fund[]; onAd
     } catch (error) { setNotice('快照加载失败：' + (error instanceof Error ? error.message : String(error))); }
   };
 
+  const handleRefreshScan = async () => {
+    if (!onRefreshScan || scanning) return;
+    const controller = new AbortController();
+    scanControllerRef.current = controller;
+    setScanning(true);
+    setScanProgress({ completed: 0, total: 0, failed: 0 });
+    setNotice('正在手动刷新 ETF 行情…');
+    try {
+      const next = await onRefreshScan(controller.signal, setScanProgress);
+      if (!controller.signal.aborted) {
+        setSnapshot(next);
+        setNotice(`扫描完成：${next.rows.length} 只 ETF（asOf ${next.asOf}）`);
+      }
+    } catch (error) {
+      if (!controller.signal.aborted) setNotice('扫描失败：' + (error instanceof Error ? error.message : String(error)));
+    } finally {
+      if (scanControllerRef.current === controller) scanControllerRef.current = null;
+      setScanning(false);
+    }
+  };
+
+  const cancelScan = () => scanControllerRef.current?.abort();
+
+  useEffect(() => () => scanControllerRef.current?.abort(), []);
+
   const addMatched = () => {
     const matched = evaluated.filter(({ ev }) => ev.overall === 'match').map(({ row }) => row);
     if (matched.length === 0) { setNotice('当前没有 match 行可加入'); return; }
@@ -228,13 +258,17 @@ export default function ScannerPage({ funds, onAddFunds }: { funds: Fund[]; onAd
         <div className="section-title-row">
           <div><h2>扫描结果</h2><p>加载快照 JSON 后按条件求值；仅展示公开指标。</p></div>
           <div className="scanner-actions">
+            {onRefreshScan && (scanning
+              ? <button type="button" className="button ghost" onClick={cancelScan}>取消扫描</button>
+              : <button type="button" className="button primary" onClick={() => void handleRefreshScan()}>手动刷新扫描</button>)}
             <button type="button" className="button ghost" onClick={() => fileRef.current?.click()}>加载快照 JSON</button>
             <button type="button" className="button primary" onClick={addMatched} disabled={!isConfigValid || summary?.match === 0}>加入匹配基金</button>
             <input ref={fileRef} type="file" accept=".json,application/json" hidden onChange={(e) => void handleFile(e.target.files?.[0])} />
           </div>
         </div>
         {notice && <p className="scanner-notice">{notice}</p>}
-        {!snapshot && <p className="scanner-empty">尚未加载快照。用 scripts/etf-screener 生成 confirmed JSON 后在此加载。</p>}
+        {scanning && scanProgress && <p className="scanner-notice" role="status">扫描进度：{scanProgress.completed}/{scanProgress.total || '…'}，失败 {scanProgress.failed}</p>}
+        {!snapshot && <p className="scanner-empty">{onRefreshScan ? '尚未扫描。点击“手动刷新扫描”获取当前 ETF 行情。' : '尚未加载快照。用 scripts/etf-screener 生成 confirmed JSON 后在此加载。'}</p>}
         {snapshot && (<>
           <div className="scanner-summary" data-testid="summary">
             <span>总数 <strong>{summary.total}</strong></span>
