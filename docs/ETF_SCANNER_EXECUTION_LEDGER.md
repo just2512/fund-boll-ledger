@@ -1384,3 +1384,33 @@ NOT_STARTED / IN_PROGRESS / PASS / FAIL / BLOCKED / MISSING / UNKNOWN。
 ### PR #87 / #86 并行状态
 - #87 独占 `ScannerPage.tsx` 与 `scanner-manual-refresh.spec.ts`；Frontend 两项 SUCCESS，Native 两项 IN_PROGRESS。
 - #86 独占 `pool-orchestrator.ts`、对应测试和 `scan-batch.live.test.ts`；Frontend/Native 均运行中。文件所有权互不重叠。
+
+### 2026-12-07 19:36 UTC+8：P2/P3 并行整合与清理修复后的准确状态
+
+#### 最新 main 与 PR #85
+- 当前 main SHA：`0ef4f338762fc2d2ed4148dacc446db5697bdaf0`（PR #85 合并）。
+- PR #85 exact Head CI：Frontend `47808571466` Unit/build + Browser E2E SUCCESS；Native `47808571411` Windows installer + Android ARM64 smoke SUCCESS；signed release SKIPPED（预期）。
+- 合并后 main：Frontend push run `47810689599` SUCCESS；Native push run `47810689628` Windows / Android ARM64 smoke 当时仍 IN_PROGRESS（均在 Install pinned Tauri CLI）。因此新 main 完整 CI 暂为 IN_PROGRESS，不引用 PR #85 CI 替代。
+
+#### PR #87：空配置 / 取消状态 UI 缺陷
+- 当前 Head：`3cb088a25adbba914da9cfbe6aa471b9d2ea15d1`；基线 main `0ef4f338762fc2d2ed4148dacc446db5697bdaf0`；ahead 2 / behind 0，mergeable true。
+- 文件所有权：`src/etf-screener/ScannerPage.tsx`、`e2e/scanner-manual-refresh.spec.ts`。
+- Frontend run `47811067411`：Unit/build SUCCESS；Browser E2E SUCCESS。
+- Native run `47811067415`：Windows installer 与 Android ARM64 smoke 仍 IN_PROGRESS；signed release SKIPPED。
+- 旧 PR #83 基于旧 main，虽然其旧 Head Frontend/Native 均最终 SUCCESS，但因 behind 1 未合并；现已关闭，由 #87 新基线替代。
+
+#### PR #86：删掉提前建设的双池调度框架
+- 当前 Head：`e972dcd25ca3dd4ae7b3f701b72db2e671fceb54`；基线 main `0ef4f338762fc2d2ed4148dacc446db5697bdaf0`；ahead 3 / behind 0，mergeable true。
+- 文件范围：删除 `pool-orchestrator.ts`（165 行）与 `pool-orchestrator.test.ts`（123 行）；修改 `scan-batch.live.test.ts` 34 行，将 ETF-only live 批量调用迁移为已有 `mapLimit`。
+- 首版 Head `744d0d63152aea3ee8a6bb1aa79cc94a53f03f79` 的 Unit/E2E FAILURE：错误来自 `scan-batch.live.test.ts` 的唯一隐藏 import。当前版本已修复该调用点，保留 ETF 批量测试、逐只隔离、4 路有界并发、进度和缓存行为。
+- 当前 Head Frontend run `47811450238`：Unit/build SUCCESS；Browser E2E IN_PROGRESS。
+- 当前 Head Native run `47811450401`：Windows / Android ARM64 smoke IN_PROGRESS；signed release SKIPPED。
+- 不合并失败旧 Head；只以当前 Head 的终态和合并后 main CI 为准。
+
+#### 并行状态与下一阶段边界
+- #86 与 #87 文件所有权互斥，分别处理未来双池死代码和手动刷新 UI 边界；目前均正在跑自身 Native CI。
+- ETF 手动扫描主体链路已实现；P2 缓存接入、增量、单证券失败隔离和取消已有代码。尚缺真实全池历史深度、真实源限流 / 故障恢复、断网重启、Tauri IndexedDB 持久性证据。完整全局任务游标仍 MISSING，不额外建任务队列。
+- P3 的 live 测试门槛已调整为周线 160 / 月线 100，并走生产日线分页，但 `ETF_LIVE=1 npx vitest run src/etf-screener/aggregate-direct.live.test.ts` 尚需本地实际执行；真实行情逐根对照仍 MISSING。
+- P1 官方池目前只完成来源解析 / 分页追踪和对账组件；实际 App 扫描仍调用 Eastmoney clist。官方名单运行时接入、两所差异逐项解释、状态语义与 Tauri 网络限制仍 IN_PROGRESS / MISSING。下一优先项应是 P1 的官方 ETF 池接入和真实证据，而非股票扩展。
+- `runDualAssetPools` 是给尚未启用的双资产池设计的闲置设施；其唯一当前消费者为 ETF-only live 脚本。迁移该脚本使用现有 `mapLimit` 后删除框架，不改变当前 ETF 运行时。只有到股票池实际接入时，才根据真实双池调用链重建最小共享限流实现。
+- 不恢复定时扫描、后台轮询、飞书推送、未经验证 BaoStock 或股票写基金账本。所有 UNKNOWN 保持 UNKNOWN。
