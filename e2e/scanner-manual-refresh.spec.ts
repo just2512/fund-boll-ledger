@@ -107,3 +107,52 @@ test('取消手动刷新后显示取消状态并恢复刷新入口', async ({ pa
     releaseUniverse();
   }
 });
+
+
+test('手动刷新失败时保留上次成功快照并标记过期，禁止继续加入基金', async ({ page }) => {
+  let universeCalls = 0;
+  const tradingDate = '2026-12-07';
+  const quoteTimestamp = String(Math.floor(Date.parse('2026-12-07T07:00:00.000Z') / 1000));
+
+  await page.route('**/api/qt/clist/get**', async (route) => {
+    universeCalls += 1;
+    if (universeCalls > 1) {
+      await route.fulfill({ status: 503, body: 'temporary universe failure' });
+      return;
+    }
+    await route.fulfill({
+      json: {
+        data: {
+          total: 1,
+          diff: [{ f12: '510300', f13: 1, f14: '沪深300ETF' }],
+        },
+      },
+    });
+  });
+  await page.route('**/api/qt/stock/get**', async (route) => {
+    await route.fulfill({
+      json: { data: { f57: '510300', f58: '沪深300ETF', f86: quoteTimestamp } },
+    });
+  });
+  await page.route('**/api/qt/stock/kline/get**', async (route) => {
+    await route.fulfill({
+      json: { data: { code: '510300', klines: dailyKlines(120, tradingDate) } },
+    });
+  });
+
+  await page.goto('/');
+  await page.getByRole('button', { name: 'ETF 扫描' }).click();
+  await page.getByRole('button', { name: '月线宽松 60 预设' }).click();
+  await page.getByRole('button', { name: '手动刷新扫描' }).click();
+  await expect(page.getByText('扫描完成：1 只 ETF')).toBeVisible({ timeout: 15000 });
+
+  const row = page.getByTestId('results');
+  await expect(row.getByText('沪深300ETF')).toBeVisible();
+  await expect(row.getByRole('button', { name: '加入' })).toBeEnabled();
+
+  await page.getByRole('button', { name: '手动刷新扫描' }).click();
+  await expect(page.getByTestId('scanner-stale')).toBeVisible({ timeout: 20000 });
+  await expect(page.getByText(/扫描失败：东方财富 ETF 列表 HTTP 503/)).toBeVisible();
+  await expect(row.getByText('沪深300ETF')).toBeVisible();
+  await expect(row.getByRole('button', { name: '数据过期' })).toBeDisabled();
+});
