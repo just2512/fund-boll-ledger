@@ -10,6 +10,7 @@ declare const process: { env: Record<string, string | undefined> };
 
 import { describe, it, expect } from 'vitest';
 import { aggregateWeekly, aggregateMonthly, weekKey, monthKey, type DailyBar } from './aggregate';
+import { calculateMacdFromConfirmedSeries, calculateMacdHistoryFromConfirmedSeries, MIN_MACD_BARS } from '../macd';
 
 const HEADERS = { 'User-Agent': 'Mozilla/5.0', Referer: 'https://quote.eastmoney.com/' };
 const UT = 'bd1d9ddb04089700cf9c27f6f7426281';
@@ -37,9 +38,17 @@ async function klinePage(secid: string, klt: string, lmt: number): Promise<Daily
   return [];
 }
 
+// 覆盖宽基股票、成长股票、行业、债券、商品、跨境六类真实场内 ETF。
 const SAMPLE: Array<[string, 'SH' | 'SZ', string]> = [
-  ['510300', 'SH', '沪深300ETF'], ['159915', 'SZ', '创业板ETF'], ['512880', 'SH', '证券ETF'],
+  ['510300', 'SH', '沪深300ETF'],
+  ['159915', 'SZ', '创业板ETF'],
+  ['512880', 'SH', '证券ETF'],
+  ['511010', 'SH', '国债ETF'],
+  ['518880', 'SH', '黄金ETF'],
+  ['513100', 'SH', '纳指ETF'],
 ];
+const MIN_WEEKLY_OVERLAP = 35;
+const MIN_MONTHLY_OVERLAP = 35;
 
 function toKeyMap(bars: DailyBar[], keyOf: (d: string) => string): Map<string, number> {
   const m = new Map<string, number>();
@@ -47,22 +56,82 @@ function toKeyMap(bars: DailyBar[], keyOf: (d: string) => string): Map<string, n
   return m;
 }
 
+function assertMacdParity(
+  aggregateBars: DailyBar[],
+  directBars: DailyBar[],
+  keyOf: (date: string) => string,
+  interval: 'weekly' | 'monthly',
+  name: string,
+): void {
+  const directByKey = new Map(directBars.map((bar) => [keyOf(bar.date), bar]));
+  const overlap = aggregateBars.flatMap((bar) => {
+    const direct = directByKey.get(keyOf(bar.date));
+    return direct ? [{ aggregate: bar, direct }] : [];
+  });
+  expect(overlap.length, `${name} ${interval} MACD 对照样本`).toBeGreaterThanOrEqual(MIN_MACD_BARS);
+
+  const aggregateSeriesBars = overlap.map(({ aggregate }) => aggregate);
+  const directSeriesBars = overlap.map(({ aggregate, direct }) => ({
+    date: aggregate.date,
+    close: direct.close,
+  }));
+  for (const { aggregate, direct } of overlap) {
+    expect(direct.date, `${name} ${interval} lastBarDate`).toBe(aggregate.date);
+    expect(direct.close, `${name} ${interval} close`).toBeCloseTo(aggregate.close, 10);
+  }
+
+  const calculate = (bars: DailyBar[]) => {
+    const series = {
+      interval,
+      asOfDate: bars[bars.length - 1].date,
+      bars,
+      excludedInProgressBar: false,
+    };
+    return {
+      state: calculateMacdFromConfirmedSeries(series),
+      history: calculateMacdHistoryFromConfirmedSeries(series),
+    };
+  };
+  const aggregateResult = calculate(aggregateSeriesBars);
+  const directResult = calculate(directSeriesBars);
+  expect(aggregateResult.state.availability, `${name} ${interval} 聚合 MACD`).toBe('ready');
+  expect(directResult.state.availability, `${name} ${interval} 直连 MACD`).toBe('ready');
+
+  for (const field of ['barsUsed', 'asOfDate', 'emaSeedDate'] as const) {
+    expect(directResult.state[field], `${name} ${interval} ${field}`)
+      .toBe(aggregateResult.state[field]);
+  }
+  for (const field of ['dif', 'dea', 'histogram'] as const) {
+    expect(directResult.state[field], `${name} ${interval} ${field}`)
+      .toBeCloseTo(aggregateResult.state[field] as number, 10);
+  }
+  const tail = (points: typeof aggregateResult.history) => points.slice(-10).map((point) => ({
+    date: point.date, close: point.close, dif: point.dif, dea: point.dea, histogram: point.histogram,
+  }));
+  expect(tail(directResult.history), `${name} ${interval} historyTail`)
+    .toEqual(tail(aggregateResult.history));
+}
+
 describe.skipIf(!process.env.ETF_LIVE)('P3 周/月聚合 vs 直连行情逐根对照', () => {
   it('日线聚合的周线/月线收盘价与直连 klt=102/103 一致', async () => {
     const mismatches: string[] = [];
     for (const [code, exchange, name] of SAMPLE) {
       const secid = `${exchange === 'SH' ? '1' : '0'}.${code}`;
-      const daily = await klinePage(secid, '101', 500);
+      const daily = await klinePage(secid, '101', 1000);
       const weeklyAgg = aggregateWeekly(daily);
       const monthlyAgg = aggregateMonthly(daily);
-      const weeklyDirect = await klinePage(secid, '102', 100);
-      const monthlyDirect = await klinePage(secid, '103', 30);
+      const weeklyDirect = await klinePage(secid, '102', 200);
+      const monthlyDirect = await klinePage(secid, '103', 60);
       await sleep(250);
 
       const wkAgg = toKeyMap(weeklyAgg, weekKey);
       const moAgg = toKeyMap(monthlyAgg, monthKey);
       const wkDir = toKeyMap(weeklyDirect, weekKey);
       const moDir = toKeyMap(monthlyDirect, monthKey);
+
+      expect(daily.length, `${name} 日线历史覆盖`).toBeGreaterThanOrEqual(800);
+      expect(weeklyDirect.length, `${name} 直连周线历史覆盖`).toBeGreaterThanOrEqual(MIN_WEEKLY_OVERLAP);
+      expect(monthlyDirect.length, `${name} 直连月线历史覆盖`).toBeGreaterThanOrEqual(MIN_MONTHLY_OVERLAP);
 
       let wkSame = 0, wkDiff = 0, moSame = 0, moDiff = 0;
       for (const [k, v] of wkAgg) {
@@ -75,11 +144,15 @@ describe.skipIf(!process.env.ETF_LIVE)('P3 周/月聚合 vs 直连行情逐根�
         if (d === undefined) continue;
         if (Math.abs(d - v) < 1e-9) moSame += 1; else { moDiff += 1; mismatches.push(`${name} 月 ${k}: 聚合 ${v} vs 直连 ${d}`); }
       }
-      console.log(`${name}: 周线对齐仅比对交集 → 一致 ${wkSame} / 不一致 ${wkDiff}；月线 → 一致 ${moSame} / 不一致 ${moDiff}`);
+      expect(wkSame + wkDiff, `${name} 周线有效对照交集`).toBeGreaterThanOrEqual(MIN_WEEKLY_OVERLAP);
+      expect(moSame + moDiff, `${name} 月线有效对照交集`).toBeGreaterThanOrEqual(MIN_MONTHLY_OVERLAP);
+      console.log(`${name}: 周线对照 ${wkSame} / ${wkDiff}；月线对照 ${moSame} / ${moDiff}`);
       expect(wkDiff).toBe(0);
       expect(moDiff).toBe(0);
+      assertMacdParity(weeklyAgg, weeklyDirect, weekKey, 'weekly', name);
+      assertMacdParity(monthlyAgg, monthlyDirect, monthKey, 'monthly', name);
     }
     expect(mismatches).toEqual([]);
-    console.log('P3 逐根对照：3 只 ETF 周线/月线聚合收盘价与直连行情在交集上全部一致');
+    console.log('P3 逐根对照：6 类 ETF 周线/月线聚合收盘价与直连行情在交集上全部一致');
   }, 120_000);
 });
