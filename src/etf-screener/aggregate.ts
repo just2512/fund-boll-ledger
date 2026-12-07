@@ -11,6 +11,7 @@ export interface DailyBar {
 
 /** 周线周期键：该日期所在周的周一（ISO 周，周一为起点）。 */
 export function weekKey(date: string): string {
+  if (!isValidDate(date)) throw new Error(`无效日期：${date}`);
   const parsed = new Date(date + 'T00:00:00.000Z');
   const daysSinceMonday = (parsed.getUTCDay() + 6) % 7;
   parsed.setUTCDate(parsed.getUTCDate() - daysSinceMonday);
@@ -19,6 +20,7 @@ export function weekKey(date: string): string {
 
 /** 月线周期键：YYYY-MM。 */
 export function monthKey(date: string): string {
+  if (!isValidDate(date)) throw new Error(`无效日期：${date}`);
   return date.slice(0, 7);
 }
 
