@@ -1218,3 +1218,18 @@ NOT_STARTED / IN_PROGRESS / PASS / FAIL / BLOCKED / MISSING / UNKNOWN。
 - 之前把“接口或辅助算法存在”误当成“生产能力已实现”的风险已经暴露；本轮把缓存接入生产 runner，删除无调用方的 `planResume()`，纠正“全局断点续跑”表述。
 - 后续测试保留对真实产品链直接有证明力的范围：行情解析 / 增量重叠、缓存隔离和失败回退、取消与失败隔离、周月聚合 / MACD 快照、一个手动扫描 E2E、必要的前端及 Native CI，以及本地真实行情 / Tauri 验收。没有实际缺陷证据，不再为内部 helper 扩建重复测试矩阵。
 - 阶段总状态不因这几项合并改变：ETF 基本调用链已落入代码并有 fixture CI，但 Phase 1 真实数据和 Tauri 验收仍 IN_PROGRESS / MISSING；P2 生产缓存接入已合并，但 P2 整体仍 IN_PROGRESS；P3 真实数据核对仍 MISSING。
+
+
+### 本轮后续 P2 代码分支：Eastmoney 有界瞬时重试
+
+- PR #81：<https://github.com/just2512/fund-boll-ledger/pull/81>；分支 `fix/p2-eastmoney-transient-retry-20261207`；当前 Head `de1c70e797d94ba5f20132c5d7d83db0fb867d40`，基于 main `e47c63e3f07fc19e9aee298d919a930953d374f6`，compare ahead 4 / behind 0。
+- 代码文件：新增 `src/etf-screener/eastmoney-request.ts` 和其专用测试；修改 `eastmoney-scan-source.ts`、`eastmoney-universe.ts` 两个既有生产请求入口。
+- 对瞬时网络失败及 HTTP 408/425/429/500/502/503/504 最多执行 3 次总尝试；解析 Retry-After 秒数或 HTTP 日期，单次等待上限 10 秒；永久 4xx 不重试；等待期间尊重 AbortSignal。未改变 Eastmoney 来源、`fqt=0`、4 路并发、手动刷新入口或账本边界。
+- PR #81 Frontend run `47796444392`：Unit/build SUCCESS，Browser E2E 本次最后轮询时 IN_PROGRESS；Native run `47796444454` 的 Windows / Android smoke IN_PROGRESS。尚未验收，不合并。
+
+### 同轮 CI 轮询快照（2026-12-07）
+- main `e47c63e3f07fc19e9aee298d919a930953d374f6`：Frontend `47795222677` 全部 SUCCESS；Native `47795222764` 的 Windows 已到 Test and build、Android 已到 Build ARM64 APK，仍 IN_PROGRESS。
+- PR #79 Head `ec4e074789d6085e840530f52a82e30cf41ed04e`：Frontend `47795308007` 全部 SUCCESS；Native `47795307987` 的 Android 已到 Build ARM64 APK、Windows 仍在 Install pinned Tauri CLI，仍 IN_PROGRESS。
+- PR #80 Head `bd7f468adb8bcbfdfbf1c7388c3833846795a599`：Frontend `47795785095` 的 Unit/build 与 Browser E2E 均 SUCCESS；Native `47795785166` 的 Windows / Android 仍 IN_PROGRESS。
+- PR #81 Head `de1c70e797d94ba5f20132c5d7d83db0fb867d40`：Frontend `47796444392` 的 Unit/build SUCCESS、Browser E2E IN_PROGRESS；Native `47796444454` 的 Windows / Android IN_PROGRESS。
+- 所有 Native signed release 均按 workflow 设计 SKIPPED；Windows installer / Android ephemeral smoke 才是当前适用的原生构建门槛。上述运行尚未全部终态，不把 IN_PROGRESS 改为 PASS。
