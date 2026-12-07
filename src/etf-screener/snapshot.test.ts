@@ -1,5 +1,6 @@
 import { describe, it, expect } from 'vitest';
 import { buildPeriodSnapshot } from './snapshot';
+import { aggregateMonthly, aggregateWeekly } from './aggregate';
 import type { DailyBar } from './history';
 
 /** 生成 count 个连续交易日（跳过周末），起始 2024-01-01（周一）。 */
@@ -34,6 +35,32 @@ describe('buildPeriodSnapshot（§7）', () => {
     expect(snap.difMinusDea).toBeCloseTo((snap.dif as number) - (snap.dea as number), 10);
     expect(snap.histogram).toBeCloseTo(2 * (snap.difMinusDea as number), 10);
     expect(snap.provisional).toBe(false);
+  });
+
+  it('日/周/月 historyTail 精确保留最近 10 根已确认周期并与快照头对齐', () => {
+    const daily = genTradingBars(780);
+    const expected = {
+      daily,
+      weekly: aggregateWeekly(daily),
+      monthly: aggregateMonthly(daily),
+    };
+
+    for (const key of ['daily', 'weekly', 'monthly'] as const) {
+      const snapshot = buildPeriodSnapshot(key, daily);
+      const expectedBars = expected[key];
+      expect(snapshot.status).toBe('ready');
+      expect(snapshot.historyTail).toHaveLength(10);
+      expect(snapshot.historyTail.map((point) => point.date))
+        .toEqual(expectedBars.slice(-10).map((bar) => bar.date));
+
+      const latestTail = snapshot.historyTail[snapshot.historyTail.length - 1];
+      expect(latestTail.date).toBe(snapshot.lastBarDate);
+      expect(latestTail.close).toBe(snapshot.close);
+      expect(latestTail.dif).toBe(snapshot.dif);
+      expect(latestTail.dea).toBe(snapshot.dea);
+      expect(latestTail.histogram).toBe(snapshot.histogram);
+      expect(snapshot.historyTail.every((point) => point.provisional === false)).toBe(true);
+    }
   });
 
   it('日线少于公式最低 35 → insufficient_history，不产出指标', () => {
