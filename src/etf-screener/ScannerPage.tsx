@@ -205,6 +205,7 @@ export default function ScannerPage({ funds, onAddFunds, onRefreshScan }: { fund
     } catch (error) {
       if (!controller.signal.aborted) setNotice('扫描失败：' + (error instanceof Error ? error.message : String(error)));
     } finally {
+      if (controller.signal.aborted) setNotice('扫描已取消');
       if (scanControllerRef.current === controller) scanControllerRef.current = null;
       setScanning(false);
     }
