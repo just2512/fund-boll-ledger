@@ -1172,3 +1172,13 @@ NOT_STARTED / IN_PROGRESS / PASS / FAIL / BLOCKED / MISSING / UNKNOWN。
 - PR #79 的当前 UI 版本在扫描时显示“扫描进度”，完成后保留“上次扫描”与缓存命中 / 未命中 / I/O 异常摘要；旧 Head `94c430b...` 的 CI 不覆盖新 Head。
 - main `8caa99d60a9c29cbf38783b82c5a372a2bbe08a4`：Frontend SUCCESS；Native Android smoke SUCCESS，Windows installer 仍 IN_PROGRESS。
 - PR #78 / #79 未合并；两条分支文件所有权不重叠，继续并行验收。P2 尚未 PASS，真实全市场与本地 Tauri 行情仍 MISSING。
+
+
+### PR #78 / PR #79 前端终态与 main 合并后 Native 终态
+
+- main `8caa99d60a9c29cbf38783b82c5a372a2bbe08a4` 的 Native run `47784258418` 已终态成功：Windows desktop installer SUCCESS、Android ARM64 ephemeral smoke SUCCESS、signed release SKIPPED（预期）。结合 Frontend runs `47784258527` / `47784669126` / `47784673572` 成功，当前该 main SHA 所需 Frontend + Native CI 均 PASS。
+- PR #78 当前 Head `7595b33e2c5c8e11a8f6ca00b777956661b93522`：Frontend run `47785602718` 的 Unit/build、Browser E2E 均 SUCCESS；Native run `47785602593` 的 Windows / Android smoke 仍 IN_PROGRESS（Tauri CLI 安装阶段）。
+- PR #79 当前 Head `5f3e8de9d84316c8c475d1b712e0fdf5eb788c4c`：Frontend run `47786363233` 的 Unit/build、Browser E2E 均 SUCCESS；Native run `47786363210` 的 Windows / Android smoke 仍 IN_PROGRESS（Tauri CLI 安装阶段）。
+- PR #79 Head 的 UI 已修正为扫描完成后保留“上次扫描”统计；旧 Head CI 不用于当前 Head。
+- PR #78 与 PR #79 compare 均相对当前 main ahead、behind 0，文件集合不重叠。两条 Native CI 均终态成功前不合并。
+- P2 仍为 IN_PROGRESS：本次只把缓存/增量逻辑接入生产调用链并接入进度摘要；真实全池数据、Tauri WebView、跨进程断点续跑专项验证仍 MISSING。
