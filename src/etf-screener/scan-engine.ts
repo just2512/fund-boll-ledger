@@ -44,7 +44,14 @@ export interface ScanSnapshotOptions {
 export function buildEtfScanRow(input: ScanInputRow, expectedTradingDate?: string): EtfScanRow {
   const sameSource = Boolean(input.historySource && input.quoteSource && input.historySource === input.quoteSource);
   const dateMatchesSnapshot = !expectedTradingDate || input.tradingDate === expectedTradingDate;
-  const quoteContext: MacdQuoteContext | undefined = sameSource && dateMatchesSnapshot && input.tradingDate
+  const quoteClock = input.quoteTime?.match(/^(\d{4}-\d{2}-\d{2}) (\d{2}:\d{2}:\d{2})/);
+  const quoteAfterClose = Boolean(
+    quoteClock && quoteClock[1] === input.tradingDate && quoteClock[2] >= '15:00:00',
+  );
+  const latestDailyDate = input.daily.at(-1)?.date;
+  const missingAfterCloseBar = quoteAfterClose && latestDailyDate !== input.tradingDate;
+  const quoteContext: MacdQuoteContext | undefined = sameSource && dateMatchesSnapshot
+    && !missingAfterCloseBar && input.tradingDate
     ? { tradingDate: input.tradingDate, quotedAt: input.quoteTime }
     : undefined;
   const unavailableReason = !input.tradingDate
@@ -53,7 +60,9 @@ export function buildEtfScanRow(input: ScanInputRow, expectedTradingDate?: strin
       ? '报价交易日期与扫描快照 asOf 不一致，拒绝确认该序列'
       : !sameSource
         ? '报价来源与历史 K 线来源不一致，拒绝确认该序列'
-        : undefined;
+        : missingAfterCloseBar
+          ? `收盘后报价日期 ${input.tradingDate} 缺少对应日线，最新历史为 ${latestDailyDate ?? '无'}，拒绝确认该序列`
+          : undefined;
   return {
     code: input.code,
     name: input.name,
