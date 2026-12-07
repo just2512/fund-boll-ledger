@@ -1,4 +1,4 @@
-import { describe, expect, it } from 'vitest';
+import { describe, expect, it, vi } from 'vitest';
 import { fetchEastmoneyEtfScanInput, parseEastmoneyScanDailyPage, parseEastmoneyScanQuote } from './eastmoney-scan-source';
 
 describe('Eastmoney ETF scan response parsing', () => {
