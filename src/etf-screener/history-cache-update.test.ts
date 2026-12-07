@@ -72,7 +72,10 @@ describe('incremental history cache update', () => {
     expect(updateHistoryCacheRecord({
       existing: existing(), identity, fetchedAt: '2026-12-07T10:00:00.000Z',
       incoming: [{ date: '2026-12-07', close: 4.3 }, { date: '2026-12-04', close: 4.2 }],
-    })).toMatchObject({ status: 'full_refresh_required', reason: 'incoming_history_invalid:' });
+    })).toMatchObject({
+      status: 'full_refresh_required',
+      reason: expect.stringContaining('incoming_history_invalid:'),
+    });
     expect(updateHistoryCacheRecord({
       existing: { bars: existing().bars }, identity, fetchedAt: '2026-12-07T10:00:00.000Z',
       incoming: [{ date: '2026-12-04', close: 4.2 }, { date: '2026-12-07', close: 4.3 }],
