@@ -48,16 +48,16 @@ export function defaultFilterConfig(): FilterConfig {
 
 /** 月线宽松预设：只降低月线历史门槛，保留当前容差与周期间组合。 */
 export function applyLooseMonthlyPreset(config: FilterConfig): FilterConfig {
-  const defaultRule: Rule = {
+  const createDefaultRule = (): Rule => ({
     kind: 'compare',
     left: { kind: 'metric', metric: 'dif', lagBars: 0 },
     op: 'gt',
     right: { kind: 'constant', value: 0, unit: 'canonical-price-difference' },
-  };
+  });
   return {
     ...config,
-    monthly: { enabled: true, minBars: LOOSE_MONTHLY_MIN_BARS, combine: 'and', rules: [defaultRule] },
-    weekly: { enabled: true, minBars: DEFAULT_MIN_BARS.weekly, combine: 'and', rules: [defaultRule] },
-    daily: { enabled: true, minBars: DEFAULT_MIN_BARS.daily, combine: 'and', rules: [defaultRule] },
+    monthly: { enabled: true, minBars: LOOSE_MONTHLY_MIN_BARS, combine: 'and', rules: [createDefaultRule()] },
+    weekly: { enabled: true, minBars: DEFAULT_MIN_BARS.weekly, combine: 'and', rules: [createDefaultRule()] },
+    daily: { enabled: true, minBars: DEFAULT_MIN_BARS.daily, combine: 'and', rules: [createDefaultRule()] },
   };
 }
