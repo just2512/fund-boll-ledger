@@ -53,6 +53,9 @@ export function updateHistoryCacheRecord(input: {
   if (overlapCount === 0) {
     return { status: 'full_refresh_required', reason: 'overlap_missing' };
   }
+  if (!incomingDates.has(current.record.lastBarDate)) {
+    return { status: 'full_refresh_required', reason: 'tail_overlap_missing' };
+  }
 
   try {
     const bars = mergeKlinePages([current.record.bars, incomingRecord.bars]);
