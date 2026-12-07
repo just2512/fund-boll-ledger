@@ -1684,3 +1684,12 @@ NOT_STARTED / IN_PROGRESS / PASS / FAIL / BLOCKED / MISSING / UNKNOWN。
 - PR #105 Head `d7f8a72cf65e8f35a3f909193cc6077c3e47b92e`：Frontend Unit/build + Browser E2E SUCCESS；Native Windows installer SUCCESS；Android ARM64 smoke IN_PROGRESS（Build ARM64 APK）；signed release SKIPPED。
 - PR #104 Head `22286218500ff6a72945ed87a7730991696f64c3`：Frontend Unit/build + Browser E2E SUCCESS；Native Windows installer / Android ARM64 smoke IN_PROGRESS（Windows Test and build、Android Build ARM64 APK）；signed release SKIPPED。
 - main SHA `13e2199d0d9e834501d9c0126fae67367eb142ea` 的 Frontend Unit/build + Browser E2E、Native Windows installer + Android ARM64 smoke 均 SUCCESS；signed release SKIPPED。该 SHA 的适用 CI 已终态成功。
+
+
+### 2026-12-07 UTC+8：Native CI 重复工具链安装成本优化（PR #107）
+- PR #107：<https://github.com/just2512/fund-boll-ledger/pull/107>；branch `perf/ci-cache-pinned-tauri-cli-main-13e2199`。
+- Base `13e2199d0d9e834501d9c0126fae67367eb142ea`；Head `23106ef2a48321eb40a7eb1b4b7d0673f5e49073`；当前 mergeable=true。
+- 独占文件：`.github/workflows/native-build.yml`。
+- 当前三个 Native job 每次都重复 `cargo install tauri-cli --version 2.11.4 --locked`，Windows / Android 多分支并行时会反复编译同一个固定 CLI，造成明显等待。
+- 新增按 runner OS、Rust 编译器版本、Tauri CLI 2.11.4 分键的已安装 `cargo-tauri` 二进制缓存；仅缓存命中时跳过该安装步骤，缓存未命中仍执行原锁定安装。Windows、Android smoke、Android signed release 构建及全部验收 job 均保留，不降低门槛。
+- 最新 Head Frontend run `47856629678` 仍 IN_PROGRESS（Unit/build 当前位于 benchmark；Browser E2E 正在安装 Chromium）。尚未看到该 PR Head 的 Native workflow run，需继续核对是否由 workflow 路径过滤触发；不得将缺少 Native 运行记成 PASS。
