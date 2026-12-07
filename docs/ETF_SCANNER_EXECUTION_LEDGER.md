@@ -5,7 +5,7 @@
 > v1.1 文档分支起点 main SHA：607e603b080e0e52243b6bec76c5601769fde580  
 > 当前状态：v1.2 按 P0-P9 分阶段推进；2026-12-06 新增证据：P0 ETF 策略执行链 PR #30、P1 沪深两所官方 ETF 列表接口分页核验 PASS、P2 双池调度链 PR #31；均以最新 SHA 的云端 CI 与合并后 main 验收为准，未完成项见本台账最新执行记录  
 > v1.2 基线 main SHA：c48cbac4434230d3f444cc4d13d73d76f337d2c9  
-> 更新时间：2026-12-06
+> 更新时间：2026-12-07
 
 本文件跟踪 A 股股票与沪深场内 ETF 扫描器。状态不能仅凭文档或口头报告更新；PASS 必须有准确 commit SHA、GitHub Actions / 专项验收 URL 和测试范围。
 
@@ -887,3 +887,28 @@ NOT_STARTED / IN_PROGRESS / PASS / FAIL / BLOCKED / MISSING / UNKNOWN。
 - PR #61 重跑的 Android job `146381132232` 仍 IN_PROGRESS（Tauri CLI 安装阶段）；Windows installer SUCCESS，Frontend SUCCESS。最初 Android Gradle 失败原因是 Maven Central HTTP 429；重跑尚无终态。
 - main SHA `b688ab195e2093b0db830b62de9fe443a3331d0d` 的 Frontend run `47743682358` 与 `47743769507` 的 Unit/build、Browser E2E 均 SUCCESS；run `47743886451` Unit/build SUCCESS、Browser E2E IN_PROGRESS。Native run `47743682367` Windows installer、Android ARM64 smoke IN_PROGRESS。main 合并后 CI 整体仍未终态。
 - 当前三条代码 PR 均未合并；#63/#64 同基线、不同文件，可并行；PR #61 以 `4c3a39f9...` 为 base，因 #62 合并已落后 main 一个提交（仅 `aggregate.ts` 变更），合并前须复核 diff 与 mergeability。
+
+
+## 2026-12-07 本轮续批（PR #61 / #63 / #65 合并，#64 / #66 并行验收）
+
+### 当前主线
+- 当前 main SHA：`6154dd945d6360b14c5c36ad2c51b9e6c3485e86`。
+- PR #61 已合并，merge SHA `5b0a645bd0a900253428ecd6f4e4024ced0fc376`。新增 Eastmoney clist → reconciliation adapter 与测试；snapshotDate 必须显式来自调用方，不推断 listingStatus，不启用未验证自动回退。
+- PR #63 已合并，merge SHA `971104ac131e2d5bf31f4f0d436c6f38034c0995`。新增独立 IndexedDB 历史缓存数据库与 repository，缓存读取/写入均校验完整 identity / manifest；不触碰基金账本数据库。
+- PR #65 已合并，merge SHA `6154dd945d6360b14c5c36ad2c51b9e6c3485e86`。新增 Playwright 浏览器端真实 IndexedDB 集成测试：一个 repository 写入后，由新 driver/repository 实例读回；不同 adjustment identity 返回 cache miss。PR #65 Frontend PR run `47755656231` 的 Unit/build 与 Browser E2E 均 SUCCESS。
+- 当前 main SHA `6154dd945d6360b14c5c36ad2c51b9e6c3485e86` 的 Frontend run `47755990417`：Browser E2E SUCCESS，Unit/build QUEUED；尚不能标记 main 全部验收 PASS。Native run `47755465479` 是前一 main SHA `971104ac131e2d5bf31f4f0d436c6f38034c0995` 的 Windows / Android smoke，仍 IN_PROGRESS；不得覆盖当前 main 最新 SHA 的验收缺口。
+
+### P2 并行 PR
+- PR #64：`https://github.com/just2512/fund-boll-ledger/pull/64`。当前分支 `feat/p2-incremental-history-cache-update-main-20261207`，Head `5c0c1d6296dfc7da56935234cf3fa931890bb8e2`，base SHA 已同步至 main `6154dd945d6360b14c5c36ad2c51b9e6c3485e86`。独占文件：`src/etf-screener/history-cache-update.ts`、`src/etf-screener/history-cache-update.test.ts`。增量页必须严格升序、身份匹配、重叠到缓存最新一根；重叠价格变化、断页、缺尾部重叠或非法数据均要求整只重取。早期 Head `032dfff...` / `27b60c...` 的断言失败均已修正，不能将旧 Head CI 复用到当前 SHA。当前 Head Frontend push run `47756324442` QUEUED；PR Frontend run `47756329717` QUEUED；PR Native run `47756329691` Android ARM64 smoke IN_PROGRESS、Windows QUEUED，signed release SKIPPED。
+- PR #66：`https://github.com/just2512/fund-boll-ledger/pull/66`。当前分支 `fix/p2-indexeddb-blocked-open-cleanup-main-20261207`，Head `fa68826d115adbf7407dbdadc24865c771e4ab76`，base SHA 同步至 main `6154dd945d6360b14c5c36ad2c51b9e6c3485e86`。独占文件：`src/etf-screener/history-cache-storage.ts`、`src/etf-screener/history-cache-storage.test.ts`。修复 open request 已向调用方 reject（blocked）但后续才触发 success 时未关闭 DB connection 的资源泄漏；一次性 settle，迟到 success 立即 close。Head `325cec0...` 的 CI 曾因测试漏导入 `createIndexedDbHistoryCacheDriver` 失败，已补齐 import，并将分支同步到当前 main。最新 Head Frontend run `47756244431` Unit/build 与 Browser E2E QUEUED；Native run `47756244414` Windows / Android smoke QUEUED，signed release SKIPPED。尚未验收通过。
+- #64 与 #66 分别拥有不同文件集合，可并行构建和验收；不能把一个 PR 的测试结果用于另一个 PR。
+
+### 阶段状态与边界
+- P0：IN_PROGRESS；真实 ETF 容差敏感性仍不足以调整默认值，EPS `1e-4` 保持不变。
+- P1：IN_PROGRESS；#61 adapter 已合并，但官方名单的全量在市语义、来源快照、运行时调用链及全部差异解释仍未验收。
+- P2：IN_PROGRESS；#63 IndexedDB repository 与 #65 真实 IndexedDB 浏览器测试已合并，#64 增量策略和 #66 lifecycle 修复仍待最新 Head CI。缓存模块仍未进入 Tauri 扫描器真实行情调用链；全市场历史深度、分页中断恢复、增量刷新、来源/复权一致性及真实数据 live 验收仍 MISSING。
+- P3：IN_PROGRESS；#62 日期键验证已合并；交易日历权威数据源与剩余真实数据验收按实际证据跟踪，不将历史单项逐根对照误写为全部 P3 完成。
+- 股票复权 none/qfq/hfq、BaoStock、Python sidecar、股票池启用及股票账本写入继续 UNKNOWN / NOT_ENABLED。
+- 未增加定时扫描、后台轮询、飞书推送、市场扫描 Actions schedule 或常驻 Node/sidecar。
+- 未使用 Desktop Commander / Remote MCP；本轮 GitHub Actions 和仓库操作只通过 GitHub 端完成。真实行情重抓、本地构建和 live 测试仍交由本地 Claude Code，不记为本轮已执行。
+
