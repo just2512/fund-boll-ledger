@@ -617,3 +617,20 @@ NOT_STARTED / IN_PROGRESS / PASS / FAIL / BLOCKED / MISSING / UNKNOWN。
 - PR #44 head `368b691734af68eb3f70bc77487f93da27243703`：Frontend PASS；Native run `47724404574` Android smoke job `146319209577` success，Windows job `146319210487` 正在 Test and build。
 - 合并后 main SHA `9930a2b5de23adf95cadec0e58be6f4f54a2fab1` Native run `47724208751` Android smoke job `146318587470` success，Windows installer job `146318587264` 正在 Test and build；Frontend run `47724208743` success，另一个 push Frontend run `47724559335` 尚有 Browser E2E queued。
 - P0、P1、P2 当前仍 IN_PROGRESS；#42 虽 CI 完成，#44 仍未通过 Windows Native，#45/#46/#47/#48/#49 的最新 head CI 未全部通过。
+
+### 2026-12-07 合并后 main 验收通过（PR #43）
+
+- 已确认当前 main HEAD 仍为 `9930a2b5de23adf95cadec0e58be6f4f54a2fab1`。
+- 对该 SHA 的 Frontend run `47724208743`：Unit tests / production build 与 Browser E2E 均 success。
+- 对该 SHA 的 Native run `47724208751`：Windows desktop installer job `146318587264` success；Android ARM64 ephemeral-signed smoke job `146318587470` success；Android signed release job `146318588727` 按 workflow 设计 skipped。
+- 因此 **该 main SHA 合并后 CI 验收 PASS**。这只证明 PR #43 合并后的当前 main，不代表 P0、P1 或 P2 阶段整体完成，也不覆盖其他未合并 PR。
+
+### 2026-12-07 其余分支最新 CI 复核
+
+- PR #42 head `df5326270217c84f9eaa3860edf282f6d9b37beb`：Frontend run `47724399674` 两项 job success；Native run `47724399662` Windows `146319195068` 与 Android ARM64 smoke `146319194323` 均 success。P1 适配器子任务的当前 head CI PASS，但 P0 仍未结项，故不合并。
+- PR #44 head `368b691734af68eb3f70bc77487f93da27243703`：Frontend run `47724404532` 两项 job success；Native run `47724404574` Android smoke `146319209577` success，Windows `146319210487` 仍在 Test and build。P2 缓存 provenance 未通过全部当前 head 检查。
+- PR #45 最新 head `3e064e681c267928778e90e6ec53e70f277632dc`：Frontend run `47725588735` 两项 QUEUED；Native run `47725588820` Android smoke `146322997454` 正在 Install Android SDK components，Windows `146322997821` QUEUED。
+- PR #46 最新 head `f2a53d99bc9450df2bb90a94fdb561c6ad9607d9`：Frontend run `47725886799` 两项 QUEUED；Native run `47725886735` Windows / Android smoke QUEUED，signed release skipped。
+- PR #47 head `4b193d3c13fd174d919cf12666a904c8f7f17a90`：Frontend run `47724930843` 两项 QUEUED；Native run `47724930819` Android smoke `146320868113` 正在 Install Linux build dependencies，Windows `146320868491` 正在 Install pinned Tauri CLI。
+- PR #48 head `21204b4bef6e888e9c9671030628d668ec4ab70c`：Frontend run `47725330707` 两项 QUEUED；Native run `47725330711` Android smoke `146322183570` 正在 Install pinned Tauri CLI，Windows `146322183102` QUEUED。
+- PR #49 head `9af53f2855d738bd636ed24a2b50dd4d3d143c12`：Frontend run `47725820365` 两项 QUEUED；Native run `47725820342` Windows / Android smoke QUEUED，signed release skipped。
