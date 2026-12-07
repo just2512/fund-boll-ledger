@@ -53,7 +53,7 @@ describe('official ETF source normalization', () => {
       'cb({"pageHelp":{"pageNo":1,"pageSize":25,"pageCount":1,"total":1,"data":[{"fundCode":"510010"}]}});',
       'cb',
     );
-    expect(page).toMatchObject({ pageNo: 1, pageSize: 25, pageCount: 38, total: 941, snapshotDate: null });
+    expect(page).toMatchObject({ pageNo: 1, pageSize: 25, pageCount: 1, total: 1, snapshotDate: null });
     expect(page.rows).toHaveLength(1);
   });
 
