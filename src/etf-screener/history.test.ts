@@ -162,7 +162,7 @@ describe('P2 history cache manifest', () => {
       .toMatchObject({ valid: false, reason: 'date_bounds_mismatch' });
     expect(validateHistoryCacheRecord({ ...makeRecord(), cacheKey: 'bad' }, cacheIdentity()))
       .toMatchObject({ valid: false, reason: 'cache_key_mismatch' });
-    expect(validateHistoryCacheRecord({ ...makeRecord(), bars: [{ date: '2026-13-40', close: 1 }] }, cacheIdentity()))
+    expect(validateHistoryCacheRecord({ ...makeRecord(), barCount: 1, firstBarDate: '2026-13-40', lastBarDate: '2026-13-40', bars: [{ date: '2026-13-40', close: 1 }] }, cacheIdentity()))
       .toMatchObject({ valid: false, reason: 'bar_invalid:0' });
   });
   it('refuses empty, unordered, non-positive and invalid timestamp records', () => {
