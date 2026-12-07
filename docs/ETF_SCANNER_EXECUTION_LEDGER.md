@@ -1714,3 +1714,18 @@ NOT_STARTED / IN_PROGRESS / PASS / FAIL / BLOCKED / MISSING / UNKNOWN。
 
 #### PR #106 新 Head E2E 旧失败纠正
 - PR #106 旧 Head `34065872...` 的 E2E 失败根因及修正记录见上一节；新 Head `5194828...` 的 Unit/build、Browser E2E 已 SUCCESS；Native仍运行中。PR #109 是该修复的新 main 基线副本。
+
+
+### 2026-12-07 UTC+8：PR #110 Native Workflow YAML 失败修正
+- PR #110 初始 Head `e116075cde6fb611aa5212a4e544b8f32abe536b` 的 push 触发 Native run `47857401589` FAILED，GitHub 返回该 run `total_count=0`，没有创建任何 job。
+- 根因：缓存步骤被插入到 Android 的 `dtolnay/rust-toolchain@stable` 与其 `with: targets: aarch64-linux-android` 中间，导致 Android 原有 `with` 块错误地附在 cache action 下，整个 Native workflow YAML 无效。
+- 已修正两个 Android job 的步骤顺序：Rust toolchain 的 `with.targets` 重新紧跟 toolchain action；缓存步骤放在其后。Windows job 原步骤不受影响。
+- 修正后的新 Head：`5588020073261899d23d0f57035f5d1f4a55bca7`。
+- 新 Head Native run `47858087394` 已成功创建 Windows、Android smoke 两个 job（不再是零 job 的 workflow parse failure），当前仍 IN_PROGRESS；Frontend run `47858087362` 当前仍 IN_PROGRESS。旧 Head 的 Native failure 记录保留，不用于新 Head 验收。
+
+### 新基线 PR #108 / #109 / #110 当前 CI
+- main `a362e96af411c7ff520d30952998b6773bad8a66`：Frontend Unit/build + Browser E2E SUCCESS；Native Windows / Android smoke IN_PROGRESS；signed release SKIPPED。
+- PR #108 Head `5ed6fa8a276e70e026463fa7d4f12e5b97b8f095`：Frontend Unit/build + Browser E2E SUCCESS；Native Windows / Android smoke IN_PROGRESS；signed release SKIPPED。
+- PR #109 Head `98a35a5fb0d6adf4d6ff1d151aaf85306f680c09`：Frontend Unit/build + Browser E2E SUCCESS；Native Windows / Android smoke IN_PROGRESS；signed release SKIPPED。
+- PR #110 Head `5588020073261899d23d0f57035f5d1f4a55bca7`：Frontend Unit/build / Browser E2E IN_PROGRESS；Native Windows / Android smoke IN_PROGRESS；signed release SKIPPED。
+- 三条 PR 以当前 main 为 base 且互不重叠，mergeable=true；需各自最新 Head 适用 CI 全部成功后再合并。
