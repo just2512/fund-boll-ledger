@@ -984,3 +984,12 @@ NOT_STARTED / IN_PROGRESS / PASS / FAIL / BLOCKED / MISSING / UNKNOWN。
 - PR #70 最新 Head `586e85448bccb6dac9b816ac158f5763605c1d62`：首轮 Browser E2E 因空状态提示文案改变而 FAIL，已恢复旧文案；修复后 Frontend run `47762234064` QUEUED。Unit/build 在修复前 Head 已 SUCCESS，但不替代最新 Head 的整体验收。
 - PR #71 Head `9508deb52874821c2677d6ecd592c2b3466f771d`：Frontend run `47762150207` QUEUED。
 - main `5c8bf2052cd43e9855f9c3534335310d4002a6e5` Frontend PASS；Native run `47761354790` Windows / Android smoke 仍 IN_PROGRESS。main 尚不能标记全体 CI PASS。
+
+
+### 2026-12-07 14:42（UTC+8）并行批次 CI 复核与小批量集成
+
+- 最新 main 已依次合并两个文件互不冲突的 PR：PR #70 squash merge SHA `8f85bf318746eba8bfbdd395a2214d5b4f84759e`，PR #71 squash merge SHA / 最新 main 基线 `9deb270ae3d1a9405d6a81425f648ec9378e146b`。#70 的页面回调/进度/取消 UI 与 #71 的 Eastmoney ETF 池运行时数据源已进入 main；两者 PR Head 的 Frontend Unit/build、Browser E2E、Native Windows/Android smoke 均 SUCCESS。合并后的 main CI 必须以各 merge SHA 的 push run 为准，当前 #70 merge run `47766144341` Native、`47766144572` Frontend；#71 merge run `47766155931` Frontend、`47766155948` Native，均 IN_PROGRESS，不能提前标记 main CI PASS。
+- PR #69 日期正则缺陷已在原独立分支修复，新增提交 `e06a776fdbd9b5a4c5404859801e45c4c8c21b42`。根因是正则字面量写成双反斜杠，导致合法 YYYY-MM-DD 日期不匹配；修复仅将日期校验恢复为正确的 `\\d` 字符类，不放宽日期/价格断言。该 Head 的 Frontend run `47766054128` 和 Native run `47766054118` 当前 IN_PROGRESS，待终态复核。由于 main 已合并 #70/#71，PR #69 当前 mergeable=false / base 落后；需在 CI 通过后同步最新 main，再重新验收最新 Head，不能直接合并旧基线 PR。
+- main 基线从 `5c8bf2052cd43e9855f9c3534335310d4002a6e5` 前进到 `9deb270ae3d1a9405d6a81425f648ec9378e146b`。旧 main 的 Frontend run `47761354791` 与 Native run `47761354790` 均已 SUCCESS；这不覆盖新 merge SHA 的 CI。
+- 当前生产闭环仍未完成：App.tsx 尚未把 `fetchEastmoneyEtfUniverse`、`fetchEastmoneyEtfScanInput`、既有 `scan-engine.ts` 与 ScannerPage 的手动刷新回调接通；不能把 #70/#71 单独合并视为端到端 PASS。下一个代码批次仍是 App glue，并必须在 #69 同步 main 后以最新 main 建立独立分支；只做 ETF-only 手动刷新，不提前做股票入口、缓存框架或后台调度。
+- 本轮没有使用 Desktop Commander / Remote MCP。真实行情重抓、本地构建和 live 验收仍由本地 Claude Code 执行；未把这些状态记为 PASS。P0 容差敏感性验证继续 IN_PROGRESS，EPS `1e-4` 不变；股票复权、BaoStock、股票池启用、股票 MATCH、双池运行和股票账本写入继续 UNKNOWN / NOT_ENABLED。
