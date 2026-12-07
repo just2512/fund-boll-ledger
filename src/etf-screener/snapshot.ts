@@ -3,7 +3,7 @@
  * 纯函数：日线 → 日/周/月聚合 → 复用 macd.ts 计算 dif/dea/histogram 及
  * 最近 10 根指标历史尾部（historyTail，供 lag / cross 判断）。不网络、不写文件。
  */
-import { calculateMacdFromConfirmedSeries, calculateMacdHistoryFromConfirmedSeries, MIN_MACD_BARS } from '../macd';
+import { calculateMacdFromConfirmedSeries, calculateMacdHistoryFromConfirmedSeries, MIN_MACD_BARS, selectConfirmedMacdBars, type MacdQuoteContext } from '../macd';
 import type { ConfirmedTechnicalSeries, TechnicalInterval } from '../technical-state/types';
 import { aggregateWeekly, aggregateMonthly } from './aggregate';
 import type { DailyBar } from './history';
@@ -17,8 +17,38 @@ function periodBars(daily: readonly DailyBar[], period: PeriodKey): DailyBar[] {
   return aggregateMonthly(daily);
 }
 
-export function buildPeriodSnapshot(period: PeriodKey, daily: readonly DailyBar[]): PeriodMetricSnapshot {
-  const bars = periodBars(daily, period);
+export function buildPeriodSnapshot(
+  period: PeriodKey,
+  daily: readonly DailyBar[],
+  quoteContext?: MacdQuoteContext,
+  unavailableReason?: string,
+): PeriodMetricSnapshot {
+  if (!quoteContext?.tradingDate) {
+    return {
+      period,
+      status: 'unavailable',
+      barCount: 0,
+      provisional: false,
+      historyTail: [],
+      reason: unavailableReason ?? '缺少可信行情交易日期，拒绝将未确认 K 线标记为 confirmed',
+    };
+  }
+
+  const interval = period as TechnicalInterval;
+  const rawBars = periodBars(daily, period);
+  const selection = selectConfirmedMacdBars(rawBars, interval, quoteContext);
+  if (!selection.valid) {
+    return {
+      period,
+      status: selection.availability === 'invalid-data' ? 'data_error' : 'unavailable',
+      barCount: 0,
+      provisional: false,
+      historyTail: [],
+      reason: selection.reason,
+    };
+  }
+
+  const bars = selection.bars;
   const last = bars[bars.length - 1];
   const base = {
     period,
@@ -28,16 +58,23 @@ export function buildPeriodSnapshot(period: PeriodKey, daily: readonly DailyBar[
     historyTail: [] as MacdHistorySnapshotPoint[],
   };
 
-  if (bars.length < MIN_MACD_BARS) {
-    return { ...base, status: 'insufficient_history' as PeriodDataStatus, reason: `确认历史不足 ${MIN_MACD_BARS} 根` };
+  if (bars.length === 0) {
+    return { ...base, status: 'unavailable', reason: '当前周期没有已确认收盘的 K 线' };
   }
 
-  const interval = period as TechnicalInterval;
+  if (bars.length < MIN_MACD_BARS) {
+    return {
+      ...base,
+      status: 'insufficient_history',
+      reason: `已确认历史不足 MACD 公式最低 ${MIN_MACD_BARS} 根`,
+    };
+  }
+
   const series: ConfirmedTechnicalSeries = {
     interval,
     asOfDate: last!.date,
-    bars: bars.map((bar) => ({ date: bar.date, close: bar.close })),
-    excludedInProgressBar: false,
+    bars,
+    excludedInProgressBar: selection.excludedInProgressBar,
   };
 
   const macd = calculateMacdFromConfirmedSeries(series);
@@ -60,7 +97,7 @@ export function buildPeriodSnapshot(period: PeriodKey, daily: readonly DailyBar[
   const dea = macd.dea as number;
   return {
     ...base,
-    status: 'ready' as PeriodDataStatus,
+    status: 'ready',
     dif,
     dea,
     difMinusDea: dif - dea,

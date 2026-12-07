@@ -231,25 +231,71 @@ function isClosedLatestPeriod(
   return Number(timeMatch[1]) * 60 + Number(timeMatch[2]) >= 15 * 60;
 }
 
+export type ConfirmedMacdBarsSelection =
+  | {
+      valid: true;
+      bars: Array<{ date: string; close: number }>;
+      excludedInProgressBar: boolean;
+    }
+  | { valid: false; reason: string; availability: 'unavailable' | 'invalid-data' };
+
+function isCalendarDate(value: string): boolean {
+  if (!/^\d{4}-\d{2}-\d{2}$/.test(value)) return false;
+  const date = new Date(value + 'T00:00:00.000Z');
+  return Number.isFinite(date.getTime()) && date.toISOString().slice(0, 10) === value;
+}
+
+/**
+ * Selects only source-date-confirmed bars. Missing/invalid source dates fail closed;
+ * a same-day daily bar requires a same-day Beijing timestamp >= 15:00, and a weekly
+ * or monthly bar in the quote's current period is always excluded.
+ */
+export function selectConfirmedMacdBars(
+  sourceBars: readonly MacdBar[],
+  interval: MacdInterval,
+  context: MacdQuoteContext,
+): ConfirmedMacdBarsSelection {
+  const tradingDate = context.tradingDate;
+  if (!tradingDate || !isCalendarDate(tradingDate)) {
+    return { valid: false, reason: '缺少有效可信行情交易日期，无法确认 K 线收盘状态', availability: 'unavailable' };
+  }
+
+  const byDate = new Map<string, number>();
+  for (const bar of sourceBars) {
+    if (!isCalendarDate(bar.date)) return { valid: false, reason: 'K 线日期无效', availability: 'invalid-data' };
+    const close = typeof bar.close === 'number' ? bar.close : Number(String(bar.close).trim());
+    if (!Number.isFinite(close) || close <= 0) return { valid: false, reason: 'K 线收盘价无效', availability: 'invalid-data' };
+    const existing = byDate.get(bar.date);
+    if (existing !== undefined && existing !== close) {
+      return { valid: false, reason: '同一交易日期存在冲突收盘价', availability: 'invalid-data' };
+    }
+    byDate.set(bar.date, close);
+  }
+
+  const normalized = [...byDate.entries()]
+    .sort(([a], [b]) => a.localeCompare(b))
+    .map(([date, close]) => ({ date, close }));
+  if (normalized.length === 0) return { valid: false, reason: '没有可用的历史 K 线', availability: 'unavailable' };
+
+  const last = normalized[normalized.length - 1];
+  if (last.date > tradingDate) {
+    return { valid: false, reason: '历史 K 线日期晚于可信行情交易日期', availability: 'invalid-data' };
+  }
+
+  const latestClosed = isClosedLatestPeriod(normalized, interval, context);
+  const bars = latestClosed ? normalized : normalized.slice(0, -1);
+  return { valid: true, bars, excludedInProgressBar: !latestClosed };
+}
+
 export function calculateMacdPeriod(
   sourceBars: MacdBar[],
   interval: MacdInterval,
   context: MacdQuoteContext = {},
 ): MacdPeriodState {
-  const byDate = new Map<string, number>();
-  for (const bar of sourceBars) {
-    if (!/^\d{4}-\d{2}-\d{2}$/.test(bar.date)) return emptyPeriod(interval, 'K 线日期格式无效');
-    const close = typeof bar.close === 'number' ? bar.close : Number(String(bar.close).trim());
-    if (!Number.isFinite(close) || close <= 0) return emptyPeriod(interval, 'K 线收盘价无效');
-    const existing = byDate.get(bar.date);
-    if (existing !== undefined && existing !== close) return emptyPeriod(interval, '同一交易日期存在冲突收盘价');
-    byDate.set(bar.date, close);
-  }
-  const normalized = [...byDate.entries()].sort(([a], [b]) => a.localeCompare(b)).map(([date, close]) => ({ date, close }));
-  if (normalized.length === 0) return emptyPeriod(interval, '没有可用的历史 K 线', 'unavailable');
-  if (!context.tradingDate) return emptyPeriod(interval, '缺少可信行情日期，无法确认 K 线收盘状态', 'unavailable');
-  const latestClosed = isClosedLatestPeriod(normalized, interval, context);
-  const bars = latestClosed ? normalized : normalized.slice(0, -1);
+  const selection = selectConfirmedMacdBars(sourceBars, interval, context);
+  if (!selection.valid) return emptyPeriod(interval, selection.reason, selection.availability);
+  const bars = selection.bars;
+  if (bars.length === 0) return emptyPeriod(interval, '没有已确认收盘的历史 K 线', 'unavailable');
   const minimumStableBars = minimumMacdHistoryBars(interval);
   if (bars.length < minimumStableBars) {
     return insufficientMacdPeriod(interval, '已确认历史 K 线不足 ' + minimumStableBars + ' 根，当前周期 MACD 状态不发布');
@@ -258,8 +304,9 @@ export function calculateMacdPeriod(
     interval,
     asOfDate: bars[bars.length - 1].date,
     bars,
-    excludedInProgressBar: !latestClosed,
+    excludedInProgressBar: selection.excludedInProgressBar,
   });
+
 }
 
 /** MACD calculation entry point for the shared, already-confirmed historical series. */
