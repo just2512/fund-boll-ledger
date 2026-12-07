@@ -44,6 +44,12 @@ export function parseEastmoneyScanQuote(payload: unknown, expectedCode: string):
   };
 }
 
+function isIsoCalendarDate(value: string | undefined): value is string {
+  if (!value || !/^\\d{4}-\\d{2}-\\d{2}$/.test(value)) return false;
+  const parsed = new Date(`${value}T00:00:00.000Z`);
+  return Number.isFinite(parsed.getTime()) && parsed.toISOString().slice(0, 10) === value;
+}
+
 export function parseEastmoneyScanDailyPage(payload: unknown, expectedCode: string): DailyBar[] {
   if (!payload || typeof payload !== 'object') throw new Error('东方财富历史响应无效');
   const data = (payload as { data?: unknown }).data;
