@@ -215,7 +215,7 @@ export async function runManualEtfScan(
         }
         return await dependencies.loadInput(item, itemSignal);
       } catch (error) {
-        failed += 1;
+        if (!itemSignal.aborted) failed += 1;
         throw error;
       } finally {
         completed += 1;
