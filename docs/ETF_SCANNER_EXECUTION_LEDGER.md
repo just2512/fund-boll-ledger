@@ -1454,3 +1454,24 @@ NOT_STARTED / IN_PROGRESS / PASS / FAIL / BLOCKED / MISSING / UNKNOWN。
 - P1 官方 ETF 池接入仍是 ETF-first 后续优先项；先审计当前生产 App 是否已从 Eastmoney clist 切换到已验证官方池来源，不以解析 / 分页 helper 存在宣称接入完成。
 - 股票扩展继续冻结。只有 ETF P0～P4 的必需验收完成后，才进入股票复权、股票池和 BaoStock 准入。
 - 本轮继续使用 GitHub 端推进；本地真实行情、Tauri 安装运行、断网 / 重启和本地设备验证交由本地 Claude Code，不调用 Remote MCP。
+
+## 2026-12-07 并行推进续记（PR #88 合并 / PR #89 开发）
+
+### 基线与合并
+- 本轮从当前 main 172fca9eb4530f02e177167bcf64aea41249ef9c 复核开始；PR #88 exact head 4b6d1be27219ff6de0ae45579ba83312d22fdad4 的 Frontend run 47816239546 与 Native run 47816239471 均完成 SUCCESS；Windows installer、Android ARM64 smoke、unit/build、Browser E2E 均成功，Android signed release 条件性 SKIPPED。
+- PR #88 已按 expected head SHA 合并，merge/main SHA：a631bd3c0d6297c68b02570c58a5562e6e13f35f。
+- PR #88 合并后 main SHA 的 Frontend run 47820827966 与 Native run 47820828351 已启动；最后轮询时均 IN_PROGRESS。Android signed release SKIPPED（条件性），不得将 main 完整 CI 标为 PASS。
+- 旧 main 172fca9 的 Frontend / Native CI 均 SUCCESS，但不替代合并后新 SHA 的 CI。
+
+### P2 新增生产代码
+- PR #89：https://github.com/just2512/fund-boll-ledger/pull/89；分支 fix/etf-history-overlap-conflict-20261207；base SHA a631bd3c0d6297c68b02570c58a5562e6e13f35f；head SHA 19b4876c09fdfa29a682caf57f8305f5edc7c2cb。
+- 独占文件：src/etf-screener/eastmoney-scan-source.ts、src/etf-screener/eastmoney-scan-source.test.ts。
+- 修复历史分页收集时同一日期重复记录若收盘价不一致，会被 Map 静默覆盖的问题；现在相同日期相同收盘价仍去重，不同收盘价使该标的历史读取失败，避免不透明地选择其中一份价格。
+- PR #89 最新 exact-head Frontend run 47821091870、Native run 47821091861 均 IN_PROGRESS；Frontend Unit/build 已 SUCCESS，Browser E2E 仍运行；Windows / Android Native jobs 仍运行。PR 当前 mergeable=true，尚未合并。
+- 此变更只覆盖源响应重复日期冲突保护；真实 Eastmoney 多页响应仍需本地 Claude Code 执行 live 验收。
+
+### 继续执行的边界
+- P1 官方 ETF 列表 parser 与分类器已存在，但当前生产扫描 manual-scan.ts 仍调用 Eastmoney clist；官方 SSE/SZSE 来源尚未接入产品生产链。官方网页 / API 可访问性线索不等于 Tauri WebView CORS / 请求头 / 分页契约已在运行时验证，不能直接将 parser 存在标为 PASS。
+- P2 缓存已进入扫描生产路径；全市场真实缓存、断网 / 重启恢复、Tauri IndexedDB 持久性与失败恢复证据仍 MISSING。
+- P3 真实行情逐根对照代码已合并；当前 SHA 的真实行情 live 命令仍交由本地 Claude Code 执行，未收到结果前保持 MISSING。
+- 不创建无生产调用方的股票双池调度器、任务队列或后台 checkpoint；股票扩展仍冻结。无定时扫描、飞书推送、BaoStock 未验证回退或股票账本写入。
