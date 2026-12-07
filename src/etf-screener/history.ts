@@ -90,6 +90,10 @@ export function makeHistoryCacheKey(fields: HistoryCacheKeyFields): string {
   if (parts.some((part) => typeof part !== 'string' || part.length === 0 || part.includes('|'))) {
     throw new Error('缓存键字段必须为非空字符串且不能包含分隔符 |');
   }
+  if (!['stock', 'etf', 'index'].includes(assetType)) throw new Error('缓存键 assetType 必须为 stock、etf 或 index');
+  if (!['SH', 'SZ'].includes(exchange)) throw new Error('缓存键 exchange 必须为 SH 或 SZ');
+  if (!['none', 'qfq', 'hfq'].includes(adjustment)) throw new Error('缓存键 adjustment 必须为 none、qfq 或 hfq');
+  if (!['1d', '1w', '1mo'].includes(timeframe)) throw new Error('缓存键 timeframe 必须为 1d、1w 或 1mo');
   if (!/^\d{6}$/.test(code)) throw new Error('缓存键 code 必须为六位证券代码');
   if (!Number.isSafeInteger(schemaVersion) || schemaVersion < 1) throw new Error('缓存键 schemaVersion 必须为正整数');
   if (!/^\d{4}-\d{2}-\d{2}$/.test(lastBarDate)
