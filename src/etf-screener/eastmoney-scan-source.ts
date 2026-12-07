@@ -56,7 +56,7 @@ export function parseEastmoneyScanDailyPage(payload: unknown, expectedCode: stri
     const fields = entry.split(',');
     const date = fields[0]?.trim();
     const close = Number(fields[2]);
-    if (!/^\\d{4}-\\d{2}-\\d{2}$/.test(date ?? '') || !Number.isFinite(close) || close <= 0) {
+    if (!/^\d{4}-\d{2}-\d{2}$/.test(date ?? '') || !Number.isFinite(close) || close <= 0) {
       throw new Error('东方财富历史日线包含无效日期或收盘价');
     }
     return { date, close };
