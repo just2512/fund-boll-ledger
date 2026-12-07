@@ -646,3 +646,48 @@ NOT_STARTED / IN_PROGRESS / PASS / FAIL / BLOCKED / MISSING / UNKNOWN。
 - PR #47 head `4b193d3c13fd174d919cf12666a904c8f7f17a90`：Frontend `47724930843` QUEUED；Native `47724930819` IN_PROGRESS。
 - PR #49 head `9af53f2855d738bd636ed24a2b50dd4d3d143c12`：Frontend `47725820365` / Native `47725820342` QUEUED。
 - P0 仍 IN_PROGRESS；PR #45/#46/#47/#48/#49 均未通过准确 head 的全部必需 CI。P1/P2 任务的当前 head CI虽已 PASS，仍按 P0→P1→P2 顺序暂缓集成。
+
+
+## 2026-12-07：P0/P1/P2 并行集成批次（GitHub 复核）
+
+### 本批次主线基线
+
+- 集成前 main SHA：`9930a2b5de23adf95cadec0e58be6f4f54a2fab1`。
+- 六个互不重叠文件所有权的 PR 已通过各自 PR Head 的 Frontend Checks 与 Native App Build，并已 Squash Merge。
+- 当前 main SHA：`20a3e3184457e4425978f00d81978cff75cc9558`。
+- 当前 main 的必需 push CI：Frontend Checks run `47730250202`、Native App Build run `47730250195`；本记录生成时均为 QUEUED，不能标为 PASS。
+- 当前 main 的 Live Technical Acceptance and Multi-ETF Calibration run `47730250134` 已 SUCCESS；覆盖该 workflow 实际执行的 510300 真实行情技术验收与多 ETF 校准。该结果不替代扫描器专属 `tolerance-sensitivity.live.test.ts` 的真实行情容差验收，也不证明全市场 ETF 覆盖。
+
+### 已合并代码
+
+| PR | 合并 SHA | 阶段/文件范围 | PR Head CI |
+|---|---|---|---|
+| #42 | `df24fc034d0d034bf455457cfa74aae86413a002` | P1 ETF 官方列表与 Eastmoney 对账适配；`official-eastmoney-adapter.ts` 及测试 | Frontend PASS；Native PASS |
+| #44 | `02c3ea53b23e680bc7d942ec9c0d791da2908f8b` | P2 历史缓存身份、来源溯源、完整性校验；manifest 与批量缓存测试 | Frontend PASS；Native PASS |
+| #46 | `1f67acddd283077c6656cdf5326ab37676a98ded` | P0 filter 边界矩阵与三值真值测试 | Frontend PASS；Native PASS |
+| #48 | `dcf94a939681eaa79d7be4bc60f0dfe6f0b1af45` | P0 MACD 35 根公式门槛与日/周/月底层历史门槛测试 | Frontend PASS；Native PASS |
+| #49 | `b1a615e44e493432aeb162979c96e51304328ba6` | P0 月线宽松 60 预设纯函数化及隔离测试 | Frontend PASS；Native PASS |
+| #50 | `20a3e3184457e4425978f00d81978cff75cc9558` | P0 可信源端交易日、同源报价与确认收盘门禁；snapshot/scan-engine/macd 及测试 | Frontend PASS；Native PASS |
+
+以上 PR Head 检查均覆盖其精确 head SHA。最终交付仍须以合并后 main SHA 的必需 CI 终态为准。
+
+### 仍在进行 / 明确不合并
+
+- PR #45：`fix/p0-etf-period-tristate-readiness-20261207`。首次 Frontend CI 失败原因为测试配置写 DEA、测试数据却缺失 histogram，属于测试断言与测试意图不一致。已在独立分支仅将该测试规则指标修正为 histogram，提交 SHA `f0b7ce5f28da1f155ef6629a5cac7a382e91b563`；该新 SHA 的 Frontend Checks 已 PASS，Native App Build run `47730200380` 当时仍 IN_PROGRESS。未取得 Native 终态前不得合并。
+- 旧 PR #27/#28/#29 仍基于旧 main SHA `4923f434ce6a701b3570615b0c2c357ee8269df5`，且分别存在与当前已合并实现的重复或文件重叠（dual-pool 调度、ScannerPage、批量 live 测试）。不直接合并；须以当前 main 重新拆分文件所有权并核对是否仍有独立增量。
+- `pool-orchestrator.ts` / `pool-orchestrator.test.ts` 和 `history.ts` / `history.test.ts` 的 P2 双池全局限流与缓存键实现已在当前 main 存在。旧分支上相同内容不得重复合并或重复实现。
+
+### 阶段状态与未验证项
+
+- P0：继续 IN_PROGRESS。条件边界、公式历史门槛、预设和可信收盘门禁已合并；策略周期局部三值求值 PR #45 待 Native CI 后集成。扫描器专属真实 ETF 容差敏感性实测仍为 MISSING，不能由普通 CI 或 BOLL/MACD 校准 workflow 替代。
+- P1：继续 IN_PROGRESS。官方 ETF 适配代码已合并，但交易所列表状态语义、Tauri 运行时接入、完整证券池真实覆盖仍未据此 PASS。
+- P2：继续 IN_PROGRESS。缓存 manifest 溯源代码已合并；真实全市场批量、断点续跑与缓存持久化的端到端覆盖仍需独立证据。
+- 股票复权 none/qfq/hfq、BaoStock 准入、Python sidecar 均保持 UNKNOWN / NOT_ENABLED；本批次没有启用股票指标 MATCH。
+- 股票结果不写基金账本；未恢复定时扫描、后台轮询、飞书推送或市场扫描 Actions schedule。
+
+### 下一批次执行
+
+1. 等待 PR #45 最新 SHA 的 Frontend + Native CI 终态；通过后合并，并对新 main SHA 复核 CI。
+2. 对当前 main 的 P0-P4 未完成项继续按独立文件所有权并行推进；不复活旧 PR 的重复调度器。
+3. 真实行情容差敏感性由本地 Claude Code 执行，提交原始数据来源、标的、周期、交易日、有效历史根数及结果；在证据进入仓库前维持 MISSING。
+4. 只有 ETF 原 P0-P4 达到手册验收标准后，才进入股票池扩展与股票复权准入。
