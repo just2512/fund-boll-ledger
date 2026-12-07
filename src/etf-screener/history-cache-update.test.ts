@@ -57,6 +57,17 @@ describe('incremental history cache update', () => {
     expect(result).toEqual({ status: 'full_refresh_required', reason: 'overlap_missing' });
   });
 
+  it('requires the newest cached bar to be part of the overlap', () => {
+    const result = updateHistoryCacheRecord({
+      existing: existing(), identity, fetchedAt: '2026-12-07T10:00:00.000Z',
+      incoming: [
+        { date: '2026-12-03', close: 4.15 },
+        { date: '2026-12-07', close: 4.3 },
+      ],
+    });
+    expect(result).toEqual({ status: 'full_refresh_required', reason: 'tail_overlap_missing' });
+  });
+
   it('rejects invalid incoming ordering and an invalid legacy cache', () => {
     expect(updateHistoryCacheRecord({
       existing: existing(), identity, fetchedAt: '2026-12-07T10:00:00.000Z',
