@@ -80,11 +80,15 @@ export async function fetchEastmoneyEtfScanInput(
   code: string,
   exchange: Exchange,
   name = code,
+  signal?: AbortSignal,
 ): Promise<ScanInputRow> {
   const normalizedCode = code.trim();
   if (!/^\d{6}$/.test(normalizedCode)) throw new Error('ETF 代码必须是 6 位数字');
   const secid = (exchange === 'SH' ? '1.' : '0.') + normalizedCode;
   const controller = new AbortController();
+  const onAbort = () => controller.abort();
+  if (signal?.aborted) throw new Error('ETF 扫描已取消');
+  signal?.addEventListener('abort', onAbort, { once: true });
   const timeout = setTimeout(() => controller.abort(), 12000);
   try {
     const quoteParams = new URLSearchParams({ secid, fields: 'f57,f58,f86', _: String(Date.now()) });
@@ -129,5 +133,6 @@ export async function fetchEastmoneyEtfScanInput(
     throw error;
   } finally {
     clearTimeout(timeout);
+    signal?.removeEventListener('abort', onAbort);
   }
 }
