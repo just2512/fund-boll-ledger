@@ -1273,3 +1273,8 @@ NOT_STARTED / IN_PROGRESS / PASS / FAIL / BLOCKED / MISSING / UNKNOWN。
 - 除 6 只 ETF 与最低日/周/月交集门槛外，live 测试现在将聚合周/月序列与直连周/月序列按共同周期对齐，要求逐根 lastBarDate / close 一致，并使用仓库正式 `MIN_MACD_BARS` 门槛计算两组 MACD，比较 barsUsed、asOfDate、emaSeedDate、DIF、DEA、原始 histogram 与最近 10 根 historyTail。
 - 最新 Head 的 Frontend run `47800341399` 与 Native run `47800341384` 已排队；前序 PR #82 runs `47799838443` / `47799838499` 属旧 Head，不能用于新 Head 验收。
 - main `f67a8bc822d7eef337492fc5f2475a111925aa93` 的 Frontend `47799222545` 两项 SUCCESS；Native `47799222428` Windows installer 仍在 Install pinned Tauri CLI、Android ARM64 smoke 已到 Build ARM64 APK，仍 IN_PROGRESS。
+
+
+### 10:29 UTC+8 轮询更新
+- main `f67a8bc822d7eef337492fc5f2475a111925aa93` Frontend run `47799222545`：Unit/build、Browser E2E 均 SUCCESS；Native run `47799222428`：Android 已到 Build ARM64 APK，Windows 仍在 Install pinned Tauri CLI；两者仍 IN_PROGRESS。
+- PR #82 最新 Head `142ae12c18811470728fd4226c569ad66aefd120`：Frontend run `47800341399` Unit/build SUCCESS、Browser E2E IN_PROGRESS；Native run `47800341384` Windows / Android smoke IN_PROGRESS。未有失败 job；未达到合并门槛。
