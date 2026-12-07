@@ -119,6 +119,55 @@ describe('ETF production strategy adapter', () => {
     expect(result.overall).toBe('match');
   });
 
+  it('does not let a missing weekly-only DEA field block a valid monthly DIF rule', () => {
+    const config = readyConfig();
+    config.weekly.rules = [{
+      kind: 'compare',
+      left: { kind: 'metric', metric: 'dea', lagBars: 0 },
+      op: 'gt',
+      right: { kind: 'constant', value: 0, unit: 'canonical-price-difference' },
+    }];
+    config.daily.enabled = false;
+    config.periodCombine = 'or';
+    const withoutDea = (source: PeriodMetricSnapshot): PeriodMetricSnapshot => ({
+      ...source,
+      historyTail: source.historyTail.map((point) => ({ ...point, dea: Number.NaN })),
+    });
+    const partial: EtfScanRow = {
+      ...row,
+      periods: {
+        monthly: withoutDea(period('monthly')),
+        weekly: withoutDea(period('weekly')),
+        daily: period('daily'),
+      },
+    };
+
+    const result = evaluateEtfRowWithStrategyPipeline(partial, config, 'none');
+    expect(result.periods).toMatchObject({ monthly: 'true', weekly: 'null', daily: 'disabled' });
+    expect(result.overall).toBe('match');
+  });
+
+  it('uses each period rule history requirement independently', () => {
+    const config = readyConfig();
+    config.weekly.rules = [{ kind: 'cross', metric: 'dea', direction: 'up', withinBars: 5 }];
+    config.daily.enabled = false;
+    config.periodCombine = 'or';
+    const monthly = period('monthly');
+    const weekly = period('weekly');
+    const partial: EtfScanRow = {
+      ...row,
+      periods: {
+        monthly: { ...monthly, historyTail: [monthly.historyTail[monthly.historyTail.length - 1]] },
+        weekly: { ...weekly, historyTail: weekly.historyTail.slice(-5) },
+        daily: period('daily'),
+      },
+    };
+
+    const result = evaluateEtfRowWithStrategyPipeline(partial, config, 'none');
+    expect(result.periods).toMatchObject({ monthly: 'true', weekly: 'null', daily: 'disabled' });
+    expect(result.overall).toBe('match');
+  });
+
   it('keeps the configured minimum history gate when every ready period is below its threshold', () => {
     const config = readyConfig();
     config.monthly.minBars = 100;
