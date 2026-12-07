@@ -58,6 +58,12 @@ async function fetchOnePage(secid, end, lmt) {
 }
 
 export async function fetchDailyHistory({ code, exchange, minBars = 160, maxBarsPerPage = 1000 }) {
+  if (!/^\d{6}$/.test(code)) throw new Error('code 必须为 6 位证券代码');
+  if (exchange !== 'SH' && exchange !== 'SZ') throw new Error('exchange 必须为 SH 或 SZ');
+  if (!Number.isInteger(minBars) || minBars < 1) throw new Error('minBars 必须为正整数');
+  if (!Number.isInteger(maxBarsPerPage) || maxBarsPerPage < 1 || maxBarsPerPage > 1000) {
+    throw new Error('maxBarsPerPage 必须为 1～1000 的整数');
+  }
   const market = exchange === 'SH' ? '1' : '0';
   const secid = `${market}.${code}`;
   const pages = [];
