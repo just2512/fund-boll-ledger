@@ -41,11 +41,22 @@ jobs:
           node-version: 22
           cache: npm
       - uses: dtolnay/rust-toolchain@stable
+      - name: Identify Rust toolchain for Tauri CLI cache
+        id: rust-version
+        shell: bash
+        run: echo "version=$(rustc --version | tr ' ' '-')" >> "$GITHUB_OUTPUT"
+      - name: Cache pinned Tauri CLI
+        id: tauri-cli-cache
+        uses: actions/cache@v4
+        with:
+          path: ~/.cargo/bin/cargo-tauri*
+          key: ${{ runner.os }}-tauri-cli-2.11.4-${{ steps.rust-version.outputs.version }}
       - name: Install frontend dependencies
         run: npm ci
       - name: Verify upgrade contract
         run: npm run verify:upgrade-contract
       - name: Install pinned Tauri CLI
+        if: steps.tauri-cli-cache.outputs.cache-hit != 'true'
         run: cargo install tauri-cli --version 2.11.4 --locked
       - name: Generate app icons
         run: cargo tauri icon public/icon.svg
@@ -87,9 +98,20 @@ jobs:
           sudo apt-get update
           sudo apt-get install -y build-essential curl wget file libssl-dev libgtk-3-dev libayatana-appindicator3-dev librsvg2-dev
       - uses: dtolnay/rust-toolchain@stable
+      - name: Identify Rust toolchain for Tauri CLI cache
+        id: rust-version
+        shell: bash
+        run: echo "version=$(rustc --version | tr ' ' '-')" >> "$GITHUB_OUTPUT"
+      - name: Cache pinned Tauri CLI
+        id: tauri-cli-cache
+        uses: actions/cache@v4
+        with:
+          path: ~/.cargo/bin/cargo-tauri*
+          key: ${{ runner.os }}-tauri-cli-2.11.4-${{ steps.rust-version.outputs.version }}
         with:
           targets: aarch64-linux-android
       - name: Install pinned Tauri CLI
+        if: steps.tauri-cli-cache.outputs.cache-hit != 'true'
         run: cargo install tauri-cli --version 2.11.4 --locked
       - name: Set up Android environment
         run: |
@@ -181,9 +203,20 @@ jobs:
           sudo apt-get update
           sudo apt-get install -y build-essential curl wget file libssl-dev libgtk-3-dev libayatana-appindicator3-dev librsvg2-dev
       - uses: dtolnay/rust-toolchain@stable
+      - name: Identify Rust toolchain for Tauri CLI cache
+        id: rust-version
+        shell: bash
+        run: echo "version=$(rustc --version | tr ' ' '-')" >> "$GITHUB_OUTPUT"
+      - name: Cache pinned Tauri CLI
+        id: tauri-cli-cache
+        uses: actions/cache@v4
+        with:
+          path: ~/.cargo/bin/cargo-tauri*
+          key: ${{ runner.os }}-tauri-cli-2.11.4-${{ steps.rust-version.outputs.version }}
         with:
           targets: aarch64-linux-android
       - name: Install pinned Tauri CLI
+        if: steps.tauri-cli-cache.outputs.cache-hit != 'true'
         run: cargo install tauri-cli --version 2.11.4 --locked
       - name: Set up Android environment
         run: |
