@@ -38,6 +38,12 @@ describe('Eastmoney ETF scan response parsing', () => {
     expect(() => parseEastmoneyScanDailyPage({ data: { code: '510300', klines: ['bad,row'] } }, '510300')).toThrow('无效日期或收盘价');
   });
 
+  it('rejects impossible calendar dates in daily K lines', () => {
+    expect(() => parseEastmoneyScanDailyPage({
+      data: { code: '510300', klines: ['2026-02-30,4.50,4.55,4.60,4.48,1000,4550000,0,0,0,0'] },
+    }, '510300')).toThrow('无效日期或收盘价');
+  });
+
   it('rejects history for another security', () => {
     expect(() => parseEastmoneyScanDailyPage({
       data: { code: '159915', klines: [] },
