@@ -68,11 +68,16 @@ async function requestPage(page: number, signal: AbortSignal): Promise<{ total: 
 function wait(ms: number, signal: AbortSignal): Promise<void> {
   return new Promise((resolve, reject) => {
     if (signal.aborted) { reject(new Error('ETF 列表刷新已取消')); return; }
-    const timer = setTimeout(resolve, ms);
-    signal.addEventListener('abort', () => {
+    const onAbort = () => {
       clearTimeout(timer);
+      signal.removeEventListener('abort', onAbort);
       reject(new Error('ETF 列表刷新已取消'));
-    }, { once: true });
+    };
+    const timer = setTimeout(() => {
+      signal.removeEventListener('abort', onAbort);
+      resolve();
+    }, ms);
+    signal.addEventListener('abort', onAbort, { once: true });
   });
 }
 
