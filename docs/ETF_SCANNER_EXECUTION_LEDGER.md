@@ -1774,3 +1774,14 @@ NOT_STARTED / IN_PROGRESS / PASS / FAIL / BLOCKED / MISSING / UNKNOWN。
 - P1 的官方 SSE/SZSE ETF 列表解析仍未进入生产 Provider；在市 / 退市语义、Tauri Windows / Android 的官方源访问仍是 MISSING / UNKNOWN。不得宣称 P1 完成。
 - P2 生产分页、缓存、增量、取消、失败隔离持续完善；Tauri IndexedDB 跨重启、真实全池行情与完整源覆盖仍需本地 Claude Code 实测。
 - 仅处理 ETF 阶段；股票池、股票复权和 BaoStock 继续冻结。没有定时扫描、后台调度、飞书推送或股票账本写入。
+
+
+### 2026-12-08 UTC+8：PR #111 / #112 / #113 CI 轮询增量
+- main `73abb75e423d0846040e52da3e7e8bb47317c197`：
+  - Frontend run `47948696112` Unit/build + Browser E2E SUCCESS。
+  - Native run `47948695956` Windows / Android ARM64 smoke 仍 IN_PROGRESS，均停留在安装固定 Tauri CLI；Android signed release SKIPPED。
+- PR #111 Head `7cc1032a96cc02f2be0800b5491668b553b8b640`：Unit/build SUCCESS；Browser E2E IN_PROGRESS；Windows / Android smoke IN_PROGRESS；signed release SKIPPED。
+- PR #112 Head `e2f88cbc02ddd56fbe5bf0c0f8fc6ddec08ecaf9`：Unit/build SUCCESS；Browser E2E IN_PROGRESS；Windows / Android smoke IN_PROGRESS；signed release SKIPPED。
+- PR #113 Head `d250421abc5904a4eaa26b05210f97540fdca4c8`：Unit/build SUCCESS；Browser E2E IN_PROGRESS；Windows / Android smoke IN_PROGRESS；signed release SKIPPED。
+- 三条 PR 当前均 base `73abb75...`、mergeable=true，无失败 Job；尚未满足合并门槛。
+- 原生 CI 的长耗时主要集中在安装固定版本 Tauri CLI；PR #112 的缓存首次运行仍需 miss + 安装，是否改善后续构建以合并后的 main 后续 Native run cache-hit 证据判断。
