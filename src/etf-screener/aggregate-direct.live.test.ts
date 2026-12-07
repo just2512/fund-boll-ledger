@@ -10,6 +10,7 @@ declare const process: { env: Record<string, string | undefined> };
 
 import { describe, it, expect } from 'vitest';
 import { aggregateWeekly, aggregateMonthly, weekKey, monthKey, type DailyBar } from './aggregate';
+import { fetchEastmoneyEtfDailyHistory } from './eastmoney-scan-source';
 import { calculateMacdFromConfirmedSeries, calculateMacdHistoryFromConfirmedSeries, MIN_MACD_BARS } from '../macd';
 
 const HEADERS = { 'User-Agent': 'Mozilla/5.0', Referer: 'https://quote.eastmoney.com/' };
@@ -47,8 +48,9 @@ const SAMPLE: Array<[string, 'SH' | 'SZ', string]> = [
   ['518880', 'SH', '黄金ETF'],
   ['513100', 'SH', '纳指ETF'],
 ];
-const MIN_WEEKLY_OVERLAP = 35;
-const MIN_MONTHLY_OVERLAP = 35;
+// Match the default strategy's history requirements (P0): weekly 160 / monthly 100.
+const MIN_WEEKLY_OVERLAP = 160;
+const MIN_MONTHLY_OVERLAP = 100;
 
 function toKeyMap(bars: DailyBar[], keyOf: (d: string) => string): Map<string, number> {
   const m = new Map<string, number>();
@@ -117,11 +119,11 @@ describe.skipIf(!process.env.ETF_LIVE)('P3 周/月聚合 vs 直连行情逐根�
     const mismatches: string[] = [];
     for (const [code, exchange, name] of SAMPLE) {
       const secid = `${exchange === 'SH' ? '1' : '0'}.${code}`;
-      const daily = await klinePage(secid, '101', 1000);
+      const daily = await fetchEastmoneyEtfDailyHistory(code, exchange, new AbortController().signal);
       const weeklyAgg = aggregateWeekly(daily);
       const monthlyAgg = aggregateMonthly(daily);
       const weeklyDirect = await klinePage(secid, '102', 200);
-      const monthlyDirect = await klinePage(secid, '103', 60);
+      const monthlyDirect = await klinePage(secid, '103', 120);
       await sleep(250);
 
       const wkAgg = toKeyMap(weeklyAgg, weekKey);
@@ -129,7 +131,7 @@ describe.skipIf(!process.env.ETF_LIVE)('P3 周/月聚合 vs 直连行情逐根�
       const wkDir = toKeyMap(weeklyDirect, weekKey);
       const moDir = toKeyMap(monthlyDirect, monthKey);
 
-      expect(daily.length, `${name} 日线历史覆盖`).toBeGreaterThanOrEqual(800);
+      expect(daily.length, `${name} 生产分页日线历史覆盖`).toBeGreaterThan(0);
       expect(weeklyDirect.length, `${name} 直连周线历史覆盖`).toBeGreaterThanOrEqual(MIN_WEEKLY_OVERLAP);
       expect(monthlyDirect.length, `${name} 直连月线历史覆盖`).toBeGreaterThanOrEqual(MIN_MONTHLY_OVERLAP);
 
