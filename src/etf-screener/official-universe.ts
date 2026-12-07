@@ -111,16 +111,25 @@ function positiveInteger(value: unknown, label: string): number {
   return parsed;
 }
 
+function isValidCalendarDate(value: string): boolean {
+  const date = new Date(\`\${value}T00:00:00.000Z\`);
+  return Number.isFinite(date.getTime()) && date.toISOString().slice(0, 10) === value;
+}
 function normalizeSseDate(value: string): string | null {
   if (!value) return null;
   if (!/^\d{8}$/.test(value)) throw new Error('Invalid SSE listingDate');
-  return `${value.slice(0, 4)}-${value.slice(4, 6)}-${value.slice(6, 8)}`;
+  const normalized = \`\${value.slice(0, 4)}-\${value.slice(4, 6)}-\${value.slice(6, 8)}\`;
+  if (!isValidCalendarDate(normalized)) throw new Error('Invalid SSE listingDate');
+  return normalized;
 }
-
 function normalizeSzseDate(value: string): string | null {
   if (!value) return null;
-  if (!/^\d{4}-\d{2}-\d{2}$/.test(value)) throw new Error('Invalid SZSE listing date');
+  if (!/^\d{4}-\d{2}-\d{2}$/.test(value) || !isValidCalendarDate(value)) throw new Error('Invalid SZSE listing date');
   return value;
+}
+function validatePageBounds(pageNo: number, pageSize: number, pageCount: number, rowCount: number, label: string): void {
+  if (pageNo > pageCount) throw new Error(\`\${label} pageNo exceeds pageCount\`);
+  if (rowCount > pageSize) throw new Error(\`\${label} rows exceed pageSize\`);
 }
 
 export function parseSseJsonpResponse(text: string, expectedCallback?: string): Record<string, unknown> {
@@ -137,14 +146,13 @@ export function parseSseEtfPage(text: string, expectedCallback?: string): Offici
   const pageHelp = asRecord(payload.pageHelp, 'SSE pageHelp');
   const rows = pageHelp.data;
   if (!Array.isArray(rows)) throw new Error('SSE pageHelp.data must be an array');
-  return {
-    pageNo: positiveInteger(pageHelp.pageNo, 'SSE pageNo'),
-    pageSize: positiveInteger(pageHelp.pageSize, 'SSE pageSize'),
-    pageCount: positiveInteger(pageHelp.pageCount, 'SSE pageCount'),
-    total: positiveInteger(pageHelp.total, 'SSE total'),
-    snapshotDate: null,
-    rows: rows.map((row) => asRecord(row, 'SSE ETF row')),
-  };
+  const pageNo = positiveInteger(pageHelp.pageNo, 'SSE pageNo');
+  const pageSize = positiveInteger(pageHelp.pageSize, 'SSE pageSize');
+  const pageCount = positiveInteger(pageHelp.pageCount, 'SSE pageCount');
+  const total = positiveInteger(pageHelp.total, 'SSE total');
+  const parsedRows = rows.map((row) => asRecord(row, 'SSE ETF row'));
+  validatePageBounds(pageNo, pageSize, pageCount, parsedRows.length, 'SSE');
+  return { pageNo, pageSize, pageCount, total, snapshotDate: null, rows: parsedRows };
 }
 
 export function parseSzseEtfPage(payload: unknown): OfficialEtfPage<Record<string, unknown>> {
@@ -152,14 +160,13 @@ export function parseSzseEtfPage(payload: unknown): OfficialEtfPage<Record<strin
   const table = asRecord(payload[0], 'SZSE report table');
   const metadata = asRecord(table.metadata, 'SZSE metadata');
   if (!Array.isArray(table.data)) throw new Error('SZSE data must be an array');
-  return {
-    pageNo: positiveInteger(metadata.pageno, 'SZSE pageNo'),
-    pageSize: positiveInteger(metadata.pagesize, 'SZSE pageSize'),
-    pageCount: positiveInteger(metadata.pagecount, 'SZSE pageCount'),
-    total: positiveInteger(metadata.recordcount, 'SZSE recordCount'),
-    snapshotDate: asString(metadata, 'subname') || null,
-    rows: table.data.map((row) => asRecord(row, 'SZSE ETF row')),
-  };
+  const pageNo = positiveInteger(metadata.pageno, 'SZSE pageNo');
+  const pageSize = positiveInteger(metadata.pagesize, 'SZSE pageSize');
+  const pageCount = positiveInteger(metadata.pagecount, 'SZSE pageCount');
+  const total = positiveInteger(metadata.recordcount, 'SZSE recordCount');
+  const rows = table.data.map((row) => asRecord(row, 'SZSE ETF row'));
+  validatePageBounds(pageNo, pageSize, pageCount, rows.length, 'SZSE');
+  return { pageNo, pageSize, pageCount, total, snapshotDate: asString(metadata, 'subname') || null, rows };
 }
 
 function decodeHtmlEntities(value: string): string {
