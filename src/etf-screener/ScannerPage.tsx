@@ -14,7 +14,7 @@ import { formatRule, validateFilterConfig, type OverallVerdict, type PeriodVerdi
 import { evaluateEtfRowWithStrategyPipeline } from './etf-strategy-adapter';
 import { migrateFilterConfig } from './migration';
 import { groupByIndex } from './group-by-index';
-import { emptyFilterConfig, DEFAULT_MIN_BARS, LOOSE_MONTHLY_MIN_BARS } from './presets';
+import { emptyFilterConfig, applyLooseMonthlyPreset } from './presets';
 import { loadScannerFilterConfig, saveScannerFilterConfig } from '../storage';
 import { planFundImports, dedupKey } from './import-plan';
 
@@ -200,12 +200,7 @@ export default function ScannerPage({ funds, onAddFunds }: { funds: Fund[]; onAd
             <select value={config.periodCombine} onChange={(e) => updateConfig({ ...config, periodCombine: e.target.value as 'and' | 'or' })}><option value="and">AND</option><option value="or">OR</option></select>
           </label>
           <button type="button" className="button ghost" onClick={() => updateConfig(emptyFilterConfig())}>清空配置</button>
-          <button type="button" className="button ghost" onClick={() => updateConfig({
-            ...config,
-            monthly: { enabled: true, minBars: LOOSE_MONTHLY_MIN_BARS, combine: 'and', rules: [emptyCompareRule()] },
-            weekly: { enabled: true, minBars: DEFAULT_MIN_BARS.weekly, combine: 'and', rules: [emptyCompareRule()] },
-            daily: { enabled: true, minBars: DEFAULT_MIN_BARS.daily, combine: 'and', rules: [emptyCompareRule()] },
-          })}>月线宽松 60 预设</button>
+          <button type="button" className="button ghost" onClick={() => updateConfig(applyLooseMonthlyPreset(config))}>月线宽松 60 预设</button>
         </div>
         <div className="scanner-periods">
           {(['monthly', 'weekly', 'daily'] as PeriodKey[]).map((period) => (
