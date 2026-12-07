@@ -14,6 +14,22 @@ function dailyKlines(count: number, lastDate: string): string[] {
   return rows.reverse();
 }
 
+test('空配置阻止手动刷新行情', async ({ page }) => {
+  let universeRequests = 0;
+  await page.route('**/api/qt/clist/get**', async (route) => {
+    universeRequests += 1;
+    await route.abort();
+  });
+
+  await page.goto('/');
+  await page.getByRole('button', { name: 'ETF 扫描' }).click();
+  await expect(page.getByText(/配置无效/)).toBeVisible();
+
+  const refresh = page.getByRole('button', { name: '手动刷新扫描' });
+  await expect(refresh).toBeDisabled();
+  expect(universeRequests).toBe(0);
+});
+
 test('手动刷新真实调用 ETF 池和同源日线，并隔离单只失败', async ({ page }) => {
   const tradingDate = '2026-12-07';
   const quoteTimestamp = String(Math.floor(Date.parse('2026-12-07T07:00:00.000Z') / 1000));
