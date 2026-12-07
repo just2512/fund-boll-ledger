@@ -127,8 +127,8 @@ export function validateHistoryCacheRecord(
   if (!Number.isFinite(fetchedAt.getTime()) || fetchedAt.toISOString() !== value.fetchedAt) {
     return { valid: false, reason: 'fetched_at_invalid' };
   }
-  if (!Array.isArray(value.bars) || !Number.isSafeInteger(value.barCount)
-    || value.barCount <= 0 || value.barCount !== value.bars.length) {
+  if (!Array.isArray(value.bars) || typeof value.barCount !== 'number'
+    || !Number.isSafeInteger(value.barCount) || value.barCount <= 0 || value.barCount !== value.bars.length) {
     return { valid: false, reason: 'bar_count_mismatch' };
   }
 
