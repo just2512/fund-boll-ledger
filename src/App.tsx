@@ -15,6 +15,7 @@ import { createId, emptyAppData, newFund, type AppData, type Fund, type FundCate
 import ScannerPage from './etf-screener/ScannerPage';
 import { planFundImports } from './etf-screener/import-plan';
 import type { EtfScanRow } from './etf-screener/types';
+import { runEastmoneyEtfScan } from './etf-screener/scan-runner';
 
 const NAV_ITEMS = [
   { id: 'calculator', label: '价格计算', caption: 'BOLL 与十档定位' },
@@ -553,7 +554,7 @@ export default function App() {
           {activePage === 'portfolio' && <PortfolioPage funds={data.funds} trades={data.trades} onSelect={(id) => { setSelectedFundId(id); setActivePage('calculator'); }}/>} 
           {activePage === 'history' && <HistoryPage data={data} filter={historyFundFilter} setFilter={setHistoryFundFilter} lastBackupAt={lastBackupAt} onDeleteSnapshot={(id) => { if (window.confirm('确定删除这条价格快照吗？')) setData((old) => ({ ...old, snapshots: old.snapshots.filter((s) => s.id !== id) })); }} onExportCsv={exportCsv} onExportJson={exportJson} onImport={() => void handleImportClick()} onDeleteFund={handleDeleteFund}/>}
         </>}
-        {activePage === 'scanner' && <ScannerPage funds={data.funds} onAddFunds={(rows: EtfScanRow[]) => {
+        {activePage === 'scanner' && <ScannerPage funds={data.funds} onRefreshScan={(signal, onProgress) => runEastmoneyEtfScan(signal, onProgress)} onAddFunds={(rows: EtfScanRow[]) => {
             const plan = planFundImports(rows, data.funds);
             const created = plan.candidates.filter((c) => c.disposition === 'toAdd' && c.fund).map((c) => {
               const base = newFund(c.fund!.name);
