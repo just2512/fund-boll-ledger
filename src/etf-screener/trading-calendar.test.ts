@@ -23,6 +23,14 @@ describe('A 股交易日历（§6.2 确认 / §13 P8 调度）', () => {
     expect(isTradingDay('not-a-date', CAL)).toBe(false);
   });
 
+  it('previousNonTradingDay 对非法日期和非法回看范围安全返回 undefined', () => {
+    expect(previousNonTradingDay('2026-02-30', CAL, 7)).toBeUndefined();
+    expect(previousNonTradingDay('not-a-date', CAL, 7)).toBeUndefined();
+    expect(previousNonTradingDay('2026-11-27', CAL, -1)).toBeUndefined();
+    expect(previousNonTradingDay('2026-11-27', CAL, 1.5)).toBeUndefined();
+    expect(previousNonTradingDay('2026-11-28', CAL, 0)).toBe('2026-11-28');
+  });
+
   it('previousNonTradingDay 向前找非交易日', () => {
     // 2026-11-28 是周六，前一天 11-27 周五是交易日 → 应返回 11-28
     expect(previousNonTradingDay('2026-11-28', CAL, 7)).toBe('2026-11-28');
