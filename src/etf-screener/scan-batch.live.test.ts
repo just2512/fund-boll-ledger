@@ -132,6 +132,7 @@ async function fetchDaily(code: string, exchange: 'SH' | 'SZ', minBars: number, 
 
 // 资产类型进入文件名；缓存记录内部还会校验交易所、Provider、复权、周期和版本。
 const historyFile = (u: UniverseRow) => join(OUT_DIR, `history-etf-${u.exchange}-${u.code}.json`);
+const legacyHistoryFile = (u: UniverseRow) => join(OUT_DIR, `history-${u.exchange}-${u.code}.json`);
 
 describe.skipIf(!process.env.ETF_LIVE)('P2/P8 全市场批量 → 静态 confirmed 快照', () => {
   it(`批量 ${LIMIT} 只 → 聚合 → 快照 → 写 confirmed-scan.json`, async () => {
@@ -144,6 +145,7 @@ describe.skipIf(!process.env.ETF_LIVE)('P2/P8 全市场批量 → 静态 confirm
       ),
       scanOne: async (_assetType, u, _index, signal) => {
         const file = historyFile(u);
+        const legacyFile = legacyHistoryFile(u);
         try {
           const identity = {
             assetType: 'etf' as const,
@@ -156,9 +158,11 @@ describe.skipIf(!process.env.ETF_LIVE)('P2/P8 全市场批量 → 静态 confirm
             parserVersion: 'kline-v1',
           };
           let daily: DailyBar[] | undefined;
-          if (existsSync(file)) {
+          // 兼容定位旧文件，但旧结构缺少完整身份契约时会被 validator 拒绝，不会被误用。
+          const cachedFile = existsSync(file) ? file : (existsSync(legacyFile) ? legacyFile : undefined);
+          if (cachedFile) {
             try {
-              const cached: unknown = JSON.parse(readFileSync(file, 'utf8'));
+              const cached: unknown = JSON.parse(readFileSync(cachedFile, 'utf8'));
               const validation = validateHistoryCacheRecord(cached, identity);
               if (validation.valid) {
                 daily = validation.record.bars;
