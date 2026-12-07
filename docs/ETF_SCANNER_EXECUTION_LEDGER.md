@@ -590,3 +590,30 @@ NOT_STARTED / IN_PROGRESS / PASS / FAIL / BLOCKED / MISSING / UNKNOWN。
 - PR #48 Frontend run `47725330707` 与 Native run `47725330711` 查询时 QUEUED；Native signed release 按 workflow 设计 SKIPPED。未有该 head 的 CI PASS。
 - 本轮最新 Native 轮询：合并后 main run `47724208751` Android ARM64 smoke job `146318587470` PASS，Windows job `146318587264` 正在 Test and build；#42 run `47724399662` Android/Windows 构建中；#44 run `47724404574` Android build 中、Windows Tauri CLI 安装中；#45 run `47724413119` Android build 中、Windows Tauri CLI 安装中；#46 Android job `146320335912` 仍在 Install pinned Tauri CLI。
 - #46 Frontend run `47724766181` 两 job 均 QUEUED；#47 Frontend run `47724930843` 两 job 均 QUEUED。#47 Native run `47724930819` 尚 queued。以上均为 IN_PROGRESS / QUEUED，不可标 PASS。
+
+### 2026-12-07 P0 指标 / 历史深度局部门槛及 P1 / P2 Native 进展
+
+#### PR #45 最新 head 修正
+- PR #45 已扩展为按周期分别计算自身的指标依赖与历史尾部深度，不再把所有周期的指标并集 / 最大 lagBars / 最大 cross window 施加到每个周期。
+- 新增回归：月线 DIF 有效而周线 DEA 缺失时，周线仍为 null、月线仍能决定 OR；月线 lagBars=0 不能被周线 cross withinBars=5 的 6 根尾部要求阻塞。
+- 最新 head `3e064e681c267928778e90e6ec53e70f277632dc`；Frontend run `47725588735` / Native run `47725588820` 均 QUEUED。此前 head 的PASS不能沿用。
+
+#### PR #46 最新 head 修正
+- 新增五种比较运算符的 epsilon 精确边界断言，以及 cross up/down 的 `±epsilon` 边界断言：恰好落在边界不算穿越，刚越界才算穿越。
+- 最新 head `f2a53d99bc9450df2bb90a94fdb561c6ad9607d9`；Frontend run `47725886799` / Native run `47725886735` 均 QUEUED。旧 head CI 不再代表当前变更。
+
+#### PR #48 最新 head 修正
+- 除月/周/日产品稳定根数之外，新增 MACD 公式 35 根独立下限：34 根 confirmed history 不发布，35 根可计算且仅第 35 个历史点 formulaReady。
+- 最新 head `21204b4bef6e888e9c9671030628d668ec4ab70c`；Frontend run `47725330707` / Native run `47725330711` 均 QUEUED。
+
+#### PR #49：月线宽松 60 预设
+- PR：<https://github.com/just2512/fund-boll-ledger/pull/49>；最新 head `9af53f2855d738bd636ed24a2b50dd4d3d143c12`；base `9930a2b5de23adf95cadec0e58be6f4f54a2fab1`。
+- 修改：`src/etf-screener/presets.ts`、`src/etf-screener/presets.test.ts`、`src/etf-screener/ScannerPage.tsx`。
+- 从 UI 内联配置抽取纯函数，生成 60/160/160 minBars 与原默认 DIF>0 规则；保留用户当前容差与周期间 AND/OR；每周期 rule 对象独立，避免共享引用导致跨周期编辑泄漏；测试验证配置有效且输入对象不变。
+- Frontend run `47725820365` / Native run `47725820342` 均 QUEUED。
+
+#### 最新 Native 状态（旧 head 未能替代新 head 的限制仍有效）
+- PR #42 当前 head `df5326270217c84f9eaa3860edf282f6d9b37beb`：Frontend PASS；Native run `47724399662` Windows job `146319195068` 与 Android smoke job `146319194323` 均 success。P1 代码检查子任务具备当前 head CI 证据，但因 P0 先决阶段仍 IN_PROGRESS，PR 暂不合并。
+- PR #44 head `368b691734af68eb3f70bc77487f93da27243703`：Frontend PASS；Native run `47724404574` Android smoke job `146319209577` success，Windows job `146319210487` 正在 Test and build。
+- 合并后 main SHA `9930a2b5de23adf95cadec0e58be6f4f54a2fab1` Native run `47724208751` Android smoke job `146318587470` success，Windows installer job `146318587264` 正在 Test and build；Frontend run `47724208743` success，另一个 push Frontend run `47724559335` 尚有 Browser E2E queued。
+- P0、P1、P2 当前仍 IN_PROGRESS；#42 虽 CI 完成，#44 仍未通过 Windows Native，#45/#46/#47/#48/#49 的最新 head CI 未全部通过。
