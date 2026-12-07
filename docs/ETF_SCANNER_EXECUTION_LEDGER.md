@@ -1041,3 +1041,13 @@ NOT_STARTED / IN_PROGRESS / PASS / FAIL / BLOCKED / MISSING / UNKNOWN。
 - main 仍为 `df1255774ec5f36e68c6904545818cca9cde43f4`：Frontend push run `47774082942` SUCCESS；Native push run `47774082890` IN_PROGRESS。main 全部适用 CI 尚未 PASS。
 - #74 与 main 的提交图仍显示落后一个 #72 合并提交；源码已手动携带 #72 的失败标的 UI，但 GitHub 当前报告 mergeable=false。CI 通过后仍须先解决分支同步 / 可合并性，再合并；不可强行把 false 当可合并。
 - #74 当前新增的默认显示全部判定状态修复属于第一阶段结果可见性，不扩大扫描范围。缓存、增量续跑、股票入口、BaoStock 仍不启动。
+
+
+### 2026-12-07 15:58（UTC+8）PR #74 E2E 断言修复与最新 Head 复验
+
+- 当前 main SHA：`df1255774ec5f36e68c6904545818cca9cde43f4`。Frontend push run `47774082942` SUCCESS；Native push run `47774082890` 仍 IN_PROGRESS（Android ARM64 smoke SUCCESS，Windows installer 仍在构建，signed release SKIPPED）。main 全部适用 CI 尚未终态，不标 PASS。
+- PR #74 分支 `work/w1-etf-manual-scan-runtime-20261207` 最新 Head：`3d157c593cd6c1dff0a3e912769e346812e1fa4d`。本轮修复 `e2e/scanner-manual-refresh.spec.ts` 的断言目标：生产页面将逐只失败原因渲染在独立的 accessible failure/issues region，而测试此前错误地在结果表格内查找该原因。现改为在名为“扫描失败和数据异常标的”的 region 中断言 HTTP 503 原因。未删除失败场景、未放宽业务断言。
+- 前一 Head `32a5c269591bc62ca44def4fbb692c1e87229eae` 的 Frontend Unit/build SUCCESS、Browser E2E FAILED；其失败属于上述断言位置不匹配。前一 Head Native run `47774392248`：Android ARM64 smoke FAILED、Windows installer 当时 IN_PROGRESS；失败日志通过当前 GitHub 日志接口未能读取，原因尚 UNKNOWN，不能擅自归因网络或代码。
+- 新 Head `3d157c5...` 已触发 Frontend run `47776124121` 与 Native run `47776124127`，均 IN_PROGRESS；只有准确 Head 终态才能决定是否合并。
+- 当前 PR #74 仍 OPEN、mergeable=true。生产调用链实现范围不变：App 手动刷新 → ETF 池 → 东方财富同源报价 / fqt=0 日线 → 既有 scan-engine → 页面结果；单证券失败隔离、进度与取消；不定时、不推送、不自动写基金账本。
+- 本轮未启动缓存扩展、股票入口、BaoStock 或股票复权实现。股票池、股票复权、BaoStock、股票正常 MATCH、双池运行及股票账本写入继续 UNKNOWN / NOT_ENABLED；本地真实行情和 Tauri 打包验收仍 MISSING。
