@@ -1606,3 +1606,42 @@ NOT_STARTED / IN_PROGRESS / PASS / FAIL / BLOCKED / MISSING / UNKNOWN。
 - PR #100 Head `5db9ff06934f8c3d5dafdaca385d471a37c391c1`：Frontend Unit/build 与 Browser E2E 均 SUCCESS；Native Windows / Android smoke IN_PROGRESS；signed release SKIPPED。
 - PR #101 Head `84beb0e4b7c2519740d9313792c2ea9a843e8607`：Frontend Unit/build 与 Browser E2E 均 SUCCESS；新增的“刷新失败保留并标记旧快照 stale、禁止加入基金”浏览器 E2E 已通过；Native Windows / Android smoke IN_PROGRESS；signed release SKIPPED。
 - 两条 PR 均无失败 Job；Native 完成前不合并。
+
+
+### 2026-12-07 23:xx UTC+8：main 验收终态与 P2 三分支并行
+- main SHA `f73565f4717a54b87bba87d57151180cccdc0322`：
+  - Frontend run `47850148877` 与 `47850701950`：Unit/build、Browser E2E 均 SUCCESS。
+  - Native run `47850148998`：Windows installer SUCCESS；Android ARM64 ephemeral smoke SUCCESS；Android signed release 条件性 SKIPPED。
+  - 该 main SHA 的全部适用 CI 已 SUCCESS；不代表真实全市场行情或本地 Tauri 实机验收通过。
+
+### PR #100 / #101 Native 轮询
+- PR #100 Head `5db9ff06934f8c3d5dafdaca385d471a37c391c1`：
+  - Frontend run `47850928209`：Unit/build、Browser E2E SUCCESS。
+  - Native run `47850928496`：Android ARM64 smoke 正在 Build ARM64 APK；Windows installer 正在 Test and build；signed release SKIPPED。
+- PR #101 Head `84beb0e4b7c2519740d9313792c2ea9a843e8607`：
+  - Frontend run `47850936808`：Unit/build、Browser E2E SUCCESS。
+  - Native run `47850936892`：Android ARM64 ephemeral smoke SUCCESS；Windows installer 正在 Test and build；signed release SKIPPED。
+- 两个 PR 当前均无失败 Job，Native 未全部终态前不合并。
+
+### PR #102：取消不计为行情失败
+- PR #102：<https://github.com/just2512/fund-boll-ledger/pull/102>；branch `fix/p2-cancel-not-counted-as-failure-main-f73565`。
+- Base `f73565f4717a54b87bba87d57151180cccdc0322`；Head `358a25c1c1df229cda7874cd95289656a223be46`；mergeable true。
+- 独占 `src/etf-screener/manual-scan.ts` 和新增 `src/etf-screener/manual-scan.progress.test.ts`。
+- 修复 worker catch 将用户主动取消也增加 failed 的计数错误；现在只在当前标的 AbortSignal 未取消时计入 failed。新回归断言取消后 completed=1、failed=0。
+- Frontend run `47852467816`：Unit/build、Browser E2E 均 SUCCESS；Native run `47852468479`：Windows / Android ARM64 smoke IN_PROGRESS；signed release SKIPPED。
+
+### PR #103：历史短页后继续补齐
+- PR #103：<https://github.com/just2512/fund-boll-ledger/pull/103>；branch `fix/p2-continue-history-after-short-page-main-f73565`。
+- Base `f73565f4717a54b87bba87d57151180cccdc0322`；Head `5089f6e4c49e5f0b5da6fe7eac4fe5ad90984378`；mergeable true。
+- 独占 `src/etf-screener/eastmoney-scan-source.ts` 与对应测试。
+- 修复全量历史抓取把少于 1000 根的非空页当作历史终点的问题；现在继续向更早日期请求，直到遇到空页或达到原有 2500 根缓存 / 历史上限；增量仍只请求最新一页。
+- 新增 1000 根 + 200 根短页 + 空页用例，验证得到 1200 根，而不是在第二页提前停止。
+- Frontend run `47853078148`：Unit tests 与 Browser E2E 正在执行；Native run `47853078179`：Windows / Android 正在执行；signed release SKIPPED。
+
+### 当前并行结构与集成纪律
+- PR #100 独占 `manual-scan.test.ts`。
+- PR #101 独占 `ScannerPage.tsx` 与手动刷新 E2E。
+- PR #102 独占 `manual-scan.ts` 与新增 progress test。
+- PR #103 独占 `eastmoney-scan-source.ts` 与其单测。
+- 四项代码改动文件所有权互不重叠，均从 main `f73565f...` 建立。
+- 各 PR 最新 Head 的 Frontend + Native 适用 Job 全部成功前不合并。一个 PR 合并后，其他 PR 如 base 落后或不可合并，必须从新 main 重建分支/PR并重新验收，不能复用旧 Head 的 CI。
