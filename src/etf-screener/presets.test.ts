@@ -21,6 +21,8 @@ describe('月线宽松 60 预设（P0）', () => {
     expect(preset.monthly.rules).toHaveLength(1);
     expect(preset.weekly.rules).toEqual(preset.monthly.rules);
     expect(preset.daily.rules).toEqual(preset.monthly.rules);
+    expect(preset.weekly.rules[0]).not.toBe(preset.monthly.rules[0]);
+    expect(preset.daily.rules[0]).not.toBe(preset.monthly.rules[0]);
     expect(validateFilterConfig(preset)).toEqual([]);
   });
 
