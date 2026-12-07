@@ -55,14 +55,142 @@ describe('ETF production strategy adapter', () => {
     expect(result.periods).toMatchObject({ monthly: 'null', weekly: 'null', daily: 'null' });
   });
 
-  it('does not turn an insufficient period into a match', () => {
-    const insufficient: EtfScanRow = {
+  it('keeps one insufficient period null while evaluating the other ready periods', () => {
+    const partial: EtfScanRow = {
       ...row,
-      periods: { ...row.periods, monthly: period('monthly', 'insufficient_history') },
+      periods: {
+        ...row.periods,
+        monthly: { ...period('monthly', 'insufficient_history'), barCount: 10 },
+      },
     };
-    const result = evaluateEtfRowWithStrategyPipeline(insufficient, readyConfig(), 'none');
+    const result = evaluateEtfRowWithStrategyPipeline(partial, readyConfig(), 'none');
+    expect(result.overall).toBe('unjudgeable');
+    expect(result.reason).toBe('FILTER_DATA_UNJUDGEABLE');
+    expect(result.periods).toMatchObject({ monthly: 'null', weekly: 'true', daily: 'true' });
+  });
+
+  it('AND composition lets a definite false override another period null', () => {
+    const config = readyConfig();
+    config.monthly.minBars = 100;
+    config.weekly.minBars = 160;
+    config.daily.minBars = 160;
+    config.periodCombine = 'and';
+    const mixed: EtfScanRow = {
+      ...row,
+      periods: {
+        ...row.periods,
+        monthly: { ...period('monthly', 'insufficient_history'), barCount: 10 },
+        weekly: {
+          ...period('weekly'),
+          barCount: 160,
+          dif: -0.2,
+          historyTail: period('weekly').historyTail.map((point) => ({ ...point, dif: -0.2 })),
+        },
+        daily: { ...period('daily'), barCount: 160 },
+      },
+    };
+    const result = evaluateEtfRowWithStrategyPipeline(mixed, config, 'none');
+    expect(result.periods).toMatchObject({ monthly: 'null', weekly: 'false', daily: 'true' });
+    expect(result.overall).toBe('no_match');
+  });
+
+  it('OR composition lets a definite true override another period null', () => {
+    const config = readyConfig();
+    config.monthly.minBars = 100;
+    config.weekly.minBars = 160;
+    config.daily.minBars = 160;
+    config.periodCombine = 'or';
+    const mixed: EtfScanRow = {
+      ...row,
+      periods: {
+        ...row.periods,
+        monthly: { ...period('monthly', 'insufficient_history'), barCount: 10 },
+        weekly: {
+          ...period('weekly'),
+          barCount: 160,
+          dif: -0.2,
+          historyTail: period('weekly').historyTail.map((point) => ({ ...point, dif: -0.2 })),
+        },
+        daily: { ...period('daily'), barCount: 160 },
+      },
+    };
+    const result = evaluateEtfRowWithStrategyPipeline(mixed, config, 'none');
+    expect(result.periods).toMatchObject({ monthly: 'null', weekly: 'false', daily: 'true' });
+    expect(result.overall).toBe('match');
+  });
+
+  it('does not let a missing weekly-only histogram field block a valid monthly DIF rule', () => {
+    const config = readyConfig();
+    config.weekly.rules = [{
+      kind: 'compare',
+      left: { kind: 'metric', metric: 'histogram', lagBars: 0 },
+      op: 'gt',
+      right: { kind: 'constant', value: 0, unit: 'canonical-price-difference' },
+    }];
+    config.daily.enabled = false;
+    config.periodCombine = 'or';
+    const withoutHistogram = (source: PeriodMetricSnapshot): PeriodMetricSnapshot => ({
+      ...source,
+      historyTail: source.historyTail.map((point) => ({ ...point, histogram: Number.NaN })),
+    });
+    const partial: EtfScanRow = {
+      ...row,
+      periods: {
+        monthly: withoutHistogram(period('monthly')),
+        weekly: withoutHistogram(period('weekly')),
+        daily: period('daily'),
+      },
+    };
+
+    const result = evaluateEtfRowWithStrategyPipeline(partial, config, 'none');
+    expect(result.periods).toMatchObject({ monthly: 'true', weekly: 'null', daily: 'disabled' });
+    expect(result.overall).toBe('match');
+  });
+
+  it('uses each period rule history requirement independently', () => {
+    const config = readyConfig();
+    config.weekly.rules = [{ kind: 'cross', metric: 'histogram', direction: 'up', withinBars: 5 }];
+    config.daily.enabled = false;
+    config.periodCombine = 'or';
+    const monthly = period('monthly');
+    const weekly = period('weekly');
+    const partial: EtfScanRow = {
+      ...row,
+      periods: {
+        monthly: { ...monthly, historyTail: [monthly.historyTail[monthly.historyTail.length - 1]] },
+        weekly: { ...weekly, historyTail: weekly.historyTail.slice(-5) },
+        daily: period('daily'),
+      },
+    };
+
+    const result = evaluateEtfRowWithStrategyPipeline(partial, config, 'none');
+    expect(result.periods).toMatchObject({ monthly: 'true', weekly: 'null', daily: 'disabled' });
+    expect(result.overall).toBe('match');
+  });
+
+  it('keeps the configured minimum history gate when every ready period is below its threshold', () => {
+    const config = readyConfig();
+    config.monthly.minBars = 100;
+    config.weekly.minBars = 160;
+    config.daily.minBars = 160;
+    const result = evaluateEtfRowWithStrategyPipeline(row, config, 'none');
+    expect(result.overall).toBe('unjudgeable');
+    expect(result.reason).toContain('INSUFFICIENT_HISTORY');
+  });
+
+  it('keeps the shared readiness gate when every enabled period lacks usable data', () => {
+    const unavailable: EtfScanRow = {
+      ...row,
+      periods: {
+        monthly: { ...period('monthly', 'insufficient_history'), barCount: 10 },
+        weekly: { ...period('weekly', 'insufficient_history'), barCount: 20 },
+        daily: { ...period('daily', 'insufficient_history'), barCount: 30 },
+      },
+    };
+    const result = evaluateEtfRowWithStrategyPipeline(unavailable, readyConfig(), 'none');
     expect(result.overall).toBe('unjudgeable');
     expect(result.reason).toContain('MISSING_FIELD');
+    expect(result.periods).toMatchObject({ monthly: 'null', weekly: 'null', daily: 'null' });
   });
 
   it('preserves invalid filter configuration as invalid_config', () => {
