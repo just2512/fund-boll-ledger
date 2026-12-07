@@ -1533,3 +1533,34 @@ NOT_STARTED / IN_PROGRESS / PASS / FAIL / BLOCKED / MISSING / UNKNOWN。
 - P3 真实行情逐根对照、周期聚合真实样本仍需本地执行；未取得本地结果前保持 MISSING。
 - 股票扩展冻结；不恢复双池 scheduler、后台队列、定时扫描、飞书推送、BaoStock 或股票账本写入。
 - 当前先收尾 PR #90 / #91 的准确 Head CI，再小批量合并；合并后必须对各自新 main SHA 重跑 / 核对适用 CI。
+
+
+## 2026-12-07 UTC+8：PR #97 合并与双分支续推
+
+### 最新主线与已合并代码
+- 本轮开工核对 main 为 `cdd35c05954864a5deb779c94e957f888c96be5a`。该 SHA 的 Frontend Unit/build、Browser E2E，以及 Native Windows installer / Android ARM64 ephemeral smoke 均 SUCCESS；Android signed release 按工作流条件 SKIPPED。
+- PR #97（官方 SSE/SZSE parser 分页完整性）exact Head `a1e98c121d628069d68b3401906e748c5b21bc2d` 已通过 Frontend Unit/build、Browser E2E、Native Windows installer、Android ARM64 ephemeral smoke；signed release SKIPPED。
+- PR #97 已 squash merge，merge SHA / 新 main：`deb8b95492596505ce83d23dd0aa25c5735ac98e`。该提交只加强官方列表解析器逐页行数完整性校验，不代表官方池已接入生产扫描。
+- 合并后 main SHA `deb8b95492596505ce83d23dd0aa25c5735ac98e`：Frontend Unit/build 与 Browser E2E SUCCESS；Native Windows installer / Android ARM64 smoke 尚 IN_PROGRESS（当时均在安装固定版本 Tauri CLI）；signed release SKIPPED。main 全部适用 CI 尚未终态。
+
+### 旧 PR #94 的基线替换
+- PR #94 原 Head `7d652d6364f858d48ec60b7c07284c6f040e3848` 的 Frontend 与 Native 适用 Job 已 SUCCESS，但 PR #97 合并后旧 base `cdd35c0...` 落后，GitHub 返回 `mergeable=false`，未强行合并。
+- 已关闭旧 PR #94，并在新 main `deb8b954...` 重建同一单文件回归测试为 PR #99。旧 PR 关闭表示基线过期，不表示其测试失败。
+
+### 两个互不冲突的并行分支
+- PR #98：`fix/eastmoney-universe-page-completeness-main-deb8b95`，base `deb8b95492596505ce83d23dd0aa25c5735ac98e`，Head `fd54eb8bdcbf988f78f981bbbef11f6293d4edef`。
+  - 独占 `src/etf-screener/eastmoney-universe.ts` 与对应测试。
+  - 当前生产 ETF 池仍使用 Eastmoney clist；之前只验证页面非空 / 不超过 100 行与累计总数，未验证每一页是否返回该页应有的准确行数。
+  - 新代码按 `min(PAGE_SIZE, remaining)` 校验每页行数；新增回归测试模拟中间页少返回、后续页累计后总数仍可能凑齐的情况，要求在短页处立即拒绝。
+  - 最新 Head Frontend Unit/build SUCCESS，Browser E2E IN_PROGRESS；Native Windows / Android smoke IN_PROGRESS；signed release SKIPPED。PR mergeable true，未合并。
+- PR #99：`test/p2-cache-resume-after-cancel-main-deb8b95`，base `deb8b95492596505ce83d23dd0aa25c5735ac98e`，Head `62056dd4216e976abd85949c2489bded44908153`。
+  - 独占 `src/etf-screener/manual-scan.test.ts`，仅增加一个缓存取消 / 再次手动刷新回归用例。
+  - 最新 Head Frontend Unit/build SUCCESS，Browser E2E IN_PROGRESS；Native Windows / Android smoke IN_PROGRESS；signed release SKIPPED。PR mergeable true，未合并。
+- PR #98 / #99 文件所有权互斥，可并行推进；均必须以各自最新 Head 的终态 CI 为合并条件。
+
+### 阶段边界与当前结论
+- ETF 手动扫描既有生产链包含 Eastmoney ETF 池、同源不复权历史、缓存 / 增量、月周日聚合、现有 MACD、配置筛选、进度 / 失败展示与用户主动加入基金。PR #98 是当前生产池完整性修复，不改变数据源。
+- 官方 SSE/SZSE parser 已有分页契约校验，但仍未接入 `manual-scan.ts` 的生产 Provider。Tauri WebView 请求限制、两所状态语义与运行时网络调用未证实前，不切换生产源。
+- 缓存取消恢复的回归正在 PR #99 验收；真实全池历史覆盖、断网 / 重启后的 Tauri IndexedDB 持久性、真实限流故障恢复和本地 Tauri 运行仍 MISSING。
+- 股票扩展继续冻结；不新增无调用方双池调度器、任务队列、后台 checkpoint；不恢复定时扫描、飞书推送、未验证 BaoStock 或股票账本写入。
+- 本轮 GitHub CI 不能代替本地 Claude Code 的真实行情、Tauri IndexedDB 持久性、断网 / 重启和实机验证。
