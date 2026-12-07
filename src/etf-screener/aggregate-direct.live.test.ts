@@ -10,7 +10,7 @@ declare const process: { env: Record<string, string | undefined> };
 
 import { describe, it, expect } from 'vitest';
 import { aggregateWeekly, aggregateMonthly, weekKey, monthKey, type DailyBar } from './aggregate';
-import { calculateMacdFromConfirmedSeries, calculateMacdHistoryFromConfirmedSeries } from '../macd';
+import { calculateMacdFromConfirmedSeries, calculateMacdHistoryFromConfirmedSeries, MIN_MACD_BARS } from '../macd';
 
 const HEADERS = { 'User-Agent': 'Mozilla/5.0', Referer: 'https://quote.eastmoney.com/' };
 const UT = 'bd1d9ddb04089700cf9c27f6f7426281';
@@ -49,7 +49,6 @@ const SAMPLE: Array<[string, 'SH' | 'SZ', string]> = [
 ];
 const MIN_WEEKLY_OVERLAP = 35;
 const MIN_MONTHLY_OVERLAP = 35;
-const MIN_MACD_BARS = 35;
 
 function toKeyMap(bars: DailyBar[], keyOf: (d: string) => string): Map<string, number> {
   const m = new Map<string, number>();
