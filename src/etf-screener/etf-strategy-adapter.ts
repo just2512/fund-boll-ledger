@@ -15,31 +15,25 @@ export interface EtfStrategyEvaluation {
   reason?: string;
 }
 
-function requiredRuleHistory(config: FilterConfig): number {
+function requiredRuleHistory(condition: FilterConfig[PeriodKey]): number {
   let required = 1;
-  for (const period of PERIOD_KEYS) {
-    if (!config[period].enabled) continue;
-    for (const rule of config[period].rules) {
-      if (rule.kind === 'cross') required = Math.max(required, rule.withinBars + 1);
-      else {
-        if (rule.left.kind === 'metric') required = Math.max(required, rule.left.lagBars + 1);
-        if (rule.right.kind === 'metric') required = Math.max(required, rule.right.lagBars + 1);
-      }
+  for (const rule of condition.rules) {
+    if (rule.kind === 'cross') required = Math.max(required, rule.withinBars + 1);
+    else {
+      if (rule.left.kind === 'metric') required = Math.max(required, rule.left.lagBars + 1);
+      if (rule.right.kind === 'metric') required = Math.max(required, rule.right.lagBars + 1);
     }
   }
   return required;
 }
 
-function requiredIndicators(config: FilterConfig): string[] {
+function requiredIndicators(condition: FilterConfig[PeriodKey]): string[] {
   const indicators = new Set<string>();
-  for (const period of PERIOD_KEYS) {
-    if (!config[period].enabled) continue;
-    for (const rule of config[period].rules) {
-      if (rule.kind === 'cross') indicators.add(rule.metric);
-      else {
-        if (rule.left.kind === 'metric') indicators.add(rule.left.metric);
-        if (rule.right.kind === 'metric') indicators.add(rule.right.metric);
-      }
+  for (const rule of condition.rules) {
+    if (rule.kind === 'cross') indicators.add(rule.metric);
+    else {
+      if (rule.left.kind === 'metric') indicators.add(rule.left.metric);
+      if (rule.right.kind === 'metric') indicators.add(rule.right.metric);
     }
   }
   return [...indicators];
@@ -86,23 +80,30 @@ export function evaluateEtfRowWithStrategyPipeline(
   }
 
   const enabled = PERIOD_KEYS.filter((period) => config[period].enabled);
-  const periods = enabled.map((period) => row.periods[period]);
-  const requiredTailBars = requiredRuleHistory(config);
-  const indicators = requiredIndicators(config);
-  const availableFields = periods.every((period) =>
+  const periodRequirements = enabled.map((key) => ({
+    period: row.periods[key],
+    requiredTailBars: requiredRuleHistory(config[key]),
+    indicators: requiredIndicators(config[key]),
+  }));
+  // Keep each period's field requirements local. A weekly DEA requirement must not
+  // prevent a monthly DIF-only rule from executing when weekly DEA evidence is absent.
+  // evaluateRow() still returns null for the incomplete weekly period, then applies
+  // the configured three-valued AND/OR composition across all enabled periods.
+  const usablePeriods = periodRequirements.filter(({ period, requiredTailBars, indicators }) =>
     period.status === 'ready' &&
     Number.isFinite(period.close) &&
-    period.historyTail.length >= requiredTailBars,
-  ) ? ['close', 'historyTail'] : [];
-  const availableIndicators = indicators.every((indicator) =>
-    periods.every((period) => hasIndicator(period, indicator, requiredTailBars)),
-  ) ? indicators : [];
+    period.historyTail.length >= requiredTailBars &&
+    indicators.every((indicator) => hasIndicator(period, indicator, requiredTailBars)),
+  );
+  const hasUsablePeriod = usablePeriods.length > 0;
+  const availableFields = hasUsablePeriod ? ['close', 'historyTail'] : [];
+  const availableIndicators = [...new Set(usablePeriods.flatMap(({ indicators }) => indicators))];
   const evidence = {
     availableFields,
     availableIndicators,
-    availableBars: Math.min(...periods.map((period) => period.barCount)),
+    availableBars: usablePeriods.reduce((max, { period }) => Math.max(max, period.barCount), 0),
     stale: row.instrumentStatus === 'stale',
-    sourceMismatch: periods.some((period) =>
+    sourceMismatch: periodRequirements.some(({ period }) =>
       Boolean(row.historySource && period.source && row.historySource !== period.source),
     ),
     adjustment,
@@ -111,7 +112,7 @@ export function evaluateEtfRowWithStrategyPipeline(
   let evaluation: ReturnType<typeof evaluateRow> | undefined;
   const output = runStrategyPipeline({
     assetType: 'etf',
-    definitions: [strategyDefinition(config, indicators)],
+    definitions: [strategyDefinition(config, availableIndicators)],
     evidence,
     combine: 'AND',
     execute: (definition, assetType): StrategyResult => {
