@@ -1348,3 +1348,16 @@ NOT_STARTED / IN_PROGRESS / PASS / FAIL / BLOCKED / MISSING / UNKNOWN。
   - Frontend push run `47807517528` 两项 SUCCESS。
   - Native push run `47807517551`：Android ARM64 smoke SUCCESS；Windows installer仍 IN_PROGRESS（Test and build）；signed release SKIPPED。main 整体仍 IN_PROGRESS。
 - PR #83 / #85 文件所有权不冲突：前者只改页面与手动刷新 E2E，后者只改 P3 live 对照测试。
+
+### main Native CI 终态确认
+- main SHA `6e8eeb2af384f0bb581e4d989c58c5090ae7ff14`，Native run `47807517551` 已终态：
+  - Windows desktop installer SUCCESS；
+  - Android ARM64 ephemeral-signed smoke SUCCESS；
+  - Android signed release SKIPPED（按 workflow 条件）。
+- 与先前记录的 IN_PROGRESS 相比，此为后续轮询确认的终态。main Frontend run `47807517528` 已有 Unit/build、Browser E2E 两项 SUCCESS。故该 SHA 的所有适用 CI job 现在均 SUCCESS。
+- 仍不代表 P2/P3 真实行情或本地 Tauri 运行时验收通过。
+
+### 11:26 UTC+8 分支基线复核
+- PR #83 Head `685a4cea3ef49fbc7a533bcee59166033399cddf`；当前 main 基线 `6e8eeb2af384f0bb581e4d989c58c5090ae7ff14`；compare ahead 6 / behind 0；mergeable true。
+- PR #85 Head `fe8df59d9cacd3f2ba88a208b788ebb427cf2f25`；当前 main 基线相同；compare ahead 1 / behind 0；mergeable true。
+- 两个 PR 均尚未合并；PR #83 Frontend workflow SUCCESS、Native workflow IN_PROGRESS；PR #85 Frontend workflow SUCCESS、Native workflow IN_PROGRESS。
