@@ -782,3 +782,24 @@ NOT_STARTED / IN_PROGRESS / PASS / FAIL / BLOCKED / MISSING / UNKNOWN。
 - main Native run `47737410869`：Windows installer、Android ARM64 smoke IN_PROGRESS；Android signed release skipped。
 - PR #55 merge SHA `7a1e56adfd9fe736c7ece46b210b993352953e2c`：Frontend run `47737396371` Unit/build success、Browser E2E IN_PROGRESS；Native run `47737396417` Windows / Android smoke IN_PROGRESS，signed release skipped。
 - 最新 main `1b7c84fd56443a9abe9b402ddab8d897cef579c0` 的合并后 CI 尚未终态，不得标 PASS。后续只按 run/job 终态更新。
+
+
+## 2026-12-07 并行推进续批（基线 main 1b7c84fd）
+
+### 主线 CI 终态复核
+- 当前 main SHA：`1b7c84fd56443a9abe9b402ddab8d897cef579c0`。
+- Frontend push run `47737410917`：Unit tests / production build SUCCESS；Browser E2E SUCCESS。
+- Native push run `47737410869`：Windows installer SUCCESS；Android ARM64 smoke SUCCESS；Android signed release SKIPPED（workflow 条件设计）。
+- 因此该 main SHA 的全部适用检查已终态通过；signed release 的 SKIPPED 不作为失败，也不伪记为 PASS job。
+
+### 两条独立代码分支（同一 main 基线、文件所有权不重叠）
+- PR #59（P1 官方名单与 Eastmoney 对账适配）：分支 `feat/p1-official-eastmoney-adapter-main-20261207`，head `9c9d7138d65e217229d9b8e4e2b00f5531542b09`，base SHA `1b7c84fd56443a9abe9b402ddab8d897cef579c0`。仅修改 `official-eastmoney-reconciliation.ts` 与对应测试；增加规范化官方名单到现有对账契约的适配，按 SSE/SZSE 隔离，显式要求两侧 snapshotDate，listingStatus 继续 unknown，不推断退市。Frontend run `47739431197` 已启动：Browser E2E 查询时 IN_PROGRESS，Unit/build QUEUED；等待该 head 的适用 CI 终态。
+- PR #60（P2 历史缓存 provenance manifest）：分支 `feat/p2-history-cache-provenance-main-20261207`，head `1143b8d1a498b4aa049aa024433d4f7b8c21f86d`，base SHA 同上。仅修改 `history.ts` 与对应测试；新增缓存记录身份字段校验（assetType/code/exchange/provider/adjustment/timeframe/schemaVersion/parserVersion）、fetchedAt、barCount、日期边界、严格升序、正收盘价与完整 cacheKey 校验；旧缓存缺少身份元数据时拒绝复用。Frontend run `47739435735`、Native run `47739435790` 查询时均 IN_PROGRESS / QUEUED；等待该 head 的适用 CI 终态。
+- 两个 PR 文件所有权互不重叠，均直接基于当前 main 新建分支；不依赖旧分支 SHA。旧 PR #57/#58 因使用落后基线已关闭，由 #59/#60 替代。
+
+### 阶段状态与限制
+- P0：IN_PROGRESS。用户提供的 15 组容差敏感性实测仍不足以决定 EPS 最优值；默认 tolerance 维持 `1e-4`，不升级版本。不得用分类计数变化替代误报/漏报标准。
+- P1：IN_PROGRESS。#59 仅完成适配层与单测，尚未接入 Tauri 官方名单运行时；官方 listingStatus 仍 unknown，完整在市语义与全市场覆盖未验收。
+- P2：IN_PROGRESS。#60 仅完成可复用的 manifest contract 与校验测试，尚未接入持久化缓存读取 / 写入生产调用链；全市场批量、断点续跑、缓存新鲜度仍未验收。
+- 股票复权 none/qfq/hfq 与 BaoStock 准入保持 UNKNOWN / NOT_ENABLED；不启用股票扫描或股票基金账本写入。ETF 继续使用不复权口径。未引入定时扫描、后台轮询、飞书推送或市场扫描 Actions schedule。
+- 本轮未调用 Desktop Commander / Remote MCP；真实行情重抓、本地构建和 live 专项测试由本地 Claude Code 执行。
