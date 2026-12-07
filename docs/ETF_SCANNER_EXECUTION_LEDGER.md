@@ -1500,3 +1500,36 @@ NOT_STARTED / IN_PROGRESS / PASS / FAIL / BLOCKED / MISSING / UNKNOWN。
 - 下一项优先任务仍为 P1：先核实官方 SSE/SZSE 列表实现的真实文件、请求参数、分页终止条件、响应字段和 Tauri WebView 网络限制，再决定是否能接入生产扫描。未验证前不修改运行时 provider，不臆造接口，不将官方名单接入标为 PASS。
 - P2 的缓存、增量和单标的失败隔离已有生产调用链；全池真实数据覆盖、断网/重启恢复、Tauri IndexedDB 持久性和本地 Tauri 运行仍需本地 Claude Code 证据。完整任务级断点续跑不因已有分页/缓存而宣称完成。
 - 股票扩展继续冻结；不恢复 scheduler、任务队列、定时扫描、飞书推送、BaoStock 或股票写入基金账本。
+
+
+## 2026-12-07 21:xx UTC+8：回归 ETF-first，双分支并行修复
+
+### 当前主线验收
+- 当前 main SHA：`33571be679f24e39c4866be00b605e2c857907f8`。
+- 合并后 main Frontend run `47825022654`：Unit/build、Browser E2E 均 SUCCESS。
+- 合并后 main Native run `47825022729`：Windows installer、Android ARM64 ephemeral smoke 均 SUCCESS；Android signed release 条件性 SKIPPED。
+- 因此该 main SHA 的全部适用 CI 已 SUCCESS。Signed release 仍未执行，不作成功声明。
+
+### 两条互不重叠文件的生产修复分支
+- PR #90：`fix/etf-confirmed-history-freshness-20261207`，base `33571be679f24e39c4866be00b605e2c857907f8`，head `b31fbcb10b72f5ffa38378a03aab43025d71944d`。
+  - 文件所有权：`src/etf-screener/scan-engine.ts`、`src/etf-screener/scan-engine.test.ts`。
+  - 收盘后可信报价日期已到，但日线历史缺少该交易日时，拒绝生成 confirmed 周期指标；15:00 前仍按既有确认规则使用上一根已确认日线。
+  - Exact-head Frontend Unit/build SUCCESS；Browser E2E 与 Native Windows / Android smoke 当时仍 IN_PROGRESS；未合并。
+- PR #91：`fix/official-etf-page-count-contract-20261207`，base `33571be679f24e39c4866be00b605e2c857907f8`，最新 head `f193f10b27041fa199f5f622fd1521392068e4a2`。
+  - 文件所有权：`src/etf-screener/official-universe.ts`、`src/etf-screener/official-universe.test.ts`。
+  - SSE / SZSE 官方名单分页解析器校验 `pageCount === ceil(total / pageSize)`；不自洽则拒绝响应。该修复只强化解析契约，不代表官方池已接入生产扫描。
+  - 首个 head `28616b8f...` 的 Unit job 失败：新校验先于旧的 rowCount 校验触发，导致既有断言期望顺序不符；已调整校验顺序并推送最新 head `f193f10...`。最新 head Unit/build SUCCESS；Browser E2E 与 Native jobs 当时仍 IN_PROGRESS；未合并。
+
+### 过期 / 越界 PR 处置
+- PR #27 CLOSED / REJECTED：引入双池共享 scheduler / 队列；当前 ETF-first 阶段无产品调用方，且不符合停止扩建基础设施的要求。
+- PR #28 CLOSED / REJECTED：另建 strategy-registry 并替换 ScannerPage adapter；当前 main 已由 `evaluateEtfRowWithStrategyPipeline → runStrategyPipeline → resolveStrategyReadiness` 消费 readiness，避免重复注册和双轨实现。
+- PR #29 CLOSED / DEFERRED：仅增加 live test 请求历史深度，没有生产代码；真实行情验收由本地 Claude Code 执行，未执行前 P0 真实容差证据保持 MISSING。
+- PR #23 CLOSED / SUPERSEDED：旧 main 的纯台账证据 PR，base SHA 已过期。
+
+### 本轮复核结论与阶段状态
+- ETF 手动扫描生产链已包括 Eastmoney clist、同源不复权日线、三周期聚合 / MACD、配置筛选、进度 / 失败展示、用户主动加入基金；缓存和增量更新已接入生产调用链。
+- 官方 SSE / SZSE parser 与分类逻辑存在，但生产 `manual-scan.ts` 仍调用 `fetchEastmoneyEtfUniverse`；官方池生产接入、两所差异解释、在市语义和 Tauri WebView 网络限制仍未完成。P1 不得 PASS。
+- P2 缓存代码路径存在；全市场历史覆盖、真实限流 / 故障恢复、断网重启、Tauri IndexedDB 持久性及任务级断点续跑证据仍 MISSING。不得为此另建无调用方任务队列。
+- P3 真实行情逐根对照、周期聚合真实样本仍需本地执行；未取得本地结果前保持 MISSING。
+- 股票扩展冻结；不恢复双池 scheduler、后台队列、定时扫描、飞书推送、BaoStock 或股票账本写入。
+- 当前先收尾 PR #90 / #91 的准确 Head CI，再小批量合并；合并后必须对各自新 main SHA 重跑 / 核对适用 CI。
