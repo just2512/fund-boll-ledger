@@ -1645,3 +1645,24 @@ NOT_STARTED / IN_PROGRESS / PASS / FAIL / BLOCKED / MISSING / UNKNOWN。
 - PR #103 独占 `eastmoney-scan-source.ts` 与其单测。
 - 四项代码改动文件所有权互不重叠，均从 main `f73565f...` 建立。
 - 各 PR 最新 Head 的 Frontend + Native 适用 Job 全部成功前不合并。一个 PR 合并后，其他 PR 如 base 落后或不可合并，必须从新 main 重建分支/PR并重新验收，不能复用旧 Head 的 CI。
+
+
+### 2026-12-07 UTC+8：PR #101 合并 / P2 三项新基线重建
+
+#### PR #101 已进入 main
+- PR #101 exact Head `84beb0e4b7c2519740d9313792c2ea9a843e8607`：Frontend Unit/build + Browser E2E SUCCESS；Native Windows installer + Android ARM64 ephemeral smoke SUCCESS；signed release SKIPPED。
+- PR #101 已 squash merge，merge/main SHA：`13e2199d0d9e834501d9c0126fae67367eb142ea`。
+- 生产行为：手动刷新失败时保留上次成功快照并标记 stale；过期时禁用逐行 / 批量加入基金；成功刷新 / 加载新快照清除 stale；取消不标为失败。
+
+#### PR #100 / #102 / #103 旧基线替换
+- PR #101 合并后，旧 PR #100、#102、#103 的 base `f73565f...` 落后并被 GitHub 标记 mergeable=false；没有强行合并。
+- 三项改动已分别复制到新 main `13e2199d0d9e834501d9c0126fae67367eb142ea` 的独立分支，并关闭旧 PR。关闭表示基线替换，不表示旧 Head 测试失败。
+
+#### 三条新基线 PR
+- PR #104：<https://github.com/just2512/fund-boll-ledger/pull/104>；base `13e2199d0d9e834501d9c0126fae67367eb142ea`；Head `22286218500ff6a72945ed87a7730991696f64c3`；独占 `src/etf-screener/manual-scan.test.ts`。Frontend Unit/build SUCCESS，Browser E2E IN_PROGRESS；Native Windows / Android IN_PROGRESS；signed release SKIPPED。
+- PR #105：<https://github.com/just2512/fund-boll-ledger/pull/105>；base 同上；Head `d7f8a72cf65e8f35a3f909193cc6077c3e47b92e`；独占 `manual-scan.ts` 和新增 `manual-scan.progress.test.ts`。修复 user Abort 时 failed 不应增加；FrontEnd Unit/build SUCCESS，Browser E2E IN_PROGRESS；Native Windows / Android IN_PROGRESS；signed release SKIPPED。
+- PR #106：<https://github.com/just2512/fund-boll-ledger/pull/106>；base 同上；Head `34065872af2f853e517fb3e13a6e496d11424d8f`；独占 `eastmoney-scan-source.ts` 与对应测试。修复非空短历史页不应被当作历史终点；全量历史继续按日期向前请求，直到空页或达到已有 2500 根上限；增量路径不变。Frontend Unit/build SUCCESS，Browser E2E IN_PROGRESS；Native Windows / Android IN_PROGRESS；signed release SKIPPED。
+- PR #104/#105/#106 当前均 base 为最新 main、mergeable=true；文件所有权不重叠。必须以本轮新 Head 的完整 Frontend + Native Job 终态决定合并。
+
+#### 新 main CI 状态
+- main SHA `13e2199d0d9e834501d9c0126fae67367eb142ea`：Frontend run `47853844164` 的 Unit/build + Browser E2E SUCCESS；Native run `47853735265` 中 Windows / Android ARM64 smoke 仍 IN_PROGRESS，signed release SKIPPED。main 全部适用 CI 尚未终态。
