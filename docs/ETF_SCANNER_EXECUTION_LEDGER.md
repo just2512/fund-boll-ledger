@@ -1031,3 +1031,13 @@ NOT_STARTED / IN_PROGRESS / PASS / FAIL / BLOCKED / MISSING / UNKNOWN。
 - PR #74 与新 main 的代码差异已包含 #72 的失败展示改动；相对 main 仍落后一个合并提交，需确认 PR 可合并性并在新 Head CI 通过后集成。若 CI 未触发，由本地 Claude Code 在该准确 Head 执行并推送触发最新 SHA 检查；不能以旧 run 替代。
 - ETF 手动扫描第一阶段仍 IN_PROGRESS。真实 Eastmoney 行情重抓、Windows/Tauri 实机及打包应用验收仍 MISSING，交由本地 Claude Code；GitHub-hosted 构建不等于真实行情可用。
 - 缓存生产接入、增量更新 / 断点续跑、股票入口和双池执行均不提前启动。先验收 ETF 手动扫描闭环，再按必要性进入稳定性阶段。股票复权、BaoStock、股票 MATCH、股票账本写入继续 UNKNOWN / NOT_ENABLED；EPS `1e-4` 不变，P0 容差敏感性实测不因本次合并而改变状态。
+
+
+#### PR #74 新 Head 修正与 CI 轮询补充（2026-12-07 15:50 UTC+8）
+
+- 在 #72 失败展示同步过程中复核发现 #74 的结果过滤默认值为 `match`，会在扫描后隐藏 `NO_MATCH / UNKNOWN` 行；这与“完整显示扫描结果和失败标的”不符。已将默认过滤改为 `all`，用户仍可主动切换单一状态过滤。
+- 同时清理同步时产生的重复空状态三元表达式，保留“已接通回调时提示手动刷新；未接通时提示加载快照”的两种文案。
+- PR #74 最新 Head 更新为 `32a5c269591bc62ca44def4fbb692c1e87229eae`。该 Head 的 Frontend run `47774392476` 与 Native run `47774392248` 均 IN_PROGRESS，必须等待准确 Head 终态；不能引用 #74 旧 Head 的 run。
+- main 仍为 `df1255774ec5f36e68c6904545818cca9cde43f4`：Frontend push run `47774082942` SUCCESS；Native push run `47774082890` IN_PROGRESS。main 全部适用 CI 尚未 PASS。
+- #74 与 main 的提交图仍显示落后一个 #72 合并提交；源码已手动携带 #72 的失败标的 UI，但 GitHub 当前报告 mergeable=false。CI 通过后仍须先解决分支同步 / 可合并性，再合并；不可强行把 false 当可合并。
+- #74 当前新增的默认显示全部判定状态修复属于第一阶段结果可见性，不扩大扫描范围。缓存、增量续跑、股票入口、BaoStock 仍不启动。
