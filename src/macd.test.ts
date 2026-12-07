@@ -35,6 +35,37 @@ describe('MACD deterministic multi-timeframe rules', () => {
     expect(calculateMacdPeriod(atMinimum, 'daily', contextFor(atMinimum)).availability)
       .toBe('ready');
   });
+  it.each([
+    ['daily', 160],
+    ['weekly', 160],
+    ['monthly', 100],
+  ] as const)('enforces the exact %s stability floor at %i confirmed bars', (interval, minimum) => {
+    const buildBars = (count: number): MacdBar[] => Array.from({ length: count }, (_, index) => {
+      const date = interval === 'monthly'
+        ? new Date(Date.UTC(2010, index, 1))
+        : new Date(Date.UTC(2010, 0, 4 + index * (interval === 'weekly' ? 7 : 1)));
+      const close = 30 + index * 0.03 + Math.sin(index / 7);
+      return { date: date.toISOString().slice(0, 10), close: close.toFixed(3) };
+    });
+    const contextAfterLastPeriod = (bars: MacdBar[]) => {
+      const date = new Date(bars[bars.length - 1].date + 'T00:00:00.000Z');
+      if (interval === 'monthly') date.setUTCMonth(date.getUTCMonth() + 1);
+      else if (interval === 'weekly') date.setUTCDate(date.getUTCDate() + 7);
+      else date.setUTCDate(date.getUTCDate() + 1);
+      const tradingDate = date.toISOString().slice(0, 10);
+      return { tradingDate, quotedAt: tradingDate + ' 15:05:00（北京时间）' };
+    };
+
+    const below = buildBars(minimum - 1);
+    const exact = buildBars(minimum);
+    expect(calculateMacdPeriod(below, interval, contextAfterLastPeriod(below)).availability)
+      .toBe('insufficient-history');
+    const state = calculateMacdPeriod(exact, interval, contextAfterLastPeriod(exact));
+    expect(state.availability).toBe('ready');
+    expect(state.barsUsed).toBe(minimum);
+    expect(state.asOfDate).toBe(exact[exact.length - 1].date);
+  });
+
   it('excludes the active intraday candle for cross confirmation', () => {
     const source = barsWithReversal();
     const state = calculateMacdPeriod(source, 'daily', contextFor(source, '11:30'));
