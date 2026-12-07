@@ -1426,3 +1426,31 @@ NOT_STARTED / IN_PROGRESS / PASS / FAIL / BLOCKED / MISSING / UNKNOWN。
   - Frontend push run `47810689599` SUCCESS。
   - Native push run `47810689628`：Android ARM64 `146600010216` IN_PROGRESS（Build ARM64 APK）；Windows `146600010823` IN_PROGRESS（Install pinned Tauri CLI）；signed release `146600012593` SKIPPED。
 - PR #86 / #87 与当前 main 均未取得完整 Native 终态；不合并、不标记完整验收 PASS。
+
+
+## 2026-12-07 20:0x UTC+8：当前轮并行收敛与最新验收状态
+
+### main 基线与 PR #86 已合并
+- 开工时重新读取 v1.2 执行手册、执行台账与执行契约；当前 main 基线为 `0ef4f338762fc2d2ed4148dacc446db5697bdaf0`。
+- PR #86：<https://github.com/just2512/fund-boll-ledger/pull/86> 已 squash merge，merge SHA / 当前 main：`172fca9eb4530f02e177167bcf64aea41249ef9c`。
+- 变更范围：删除无生产调用方的 `pool-orchestrator.ts`（165 行）和 `pool-orchestrator.test.ts`（123 行）；`scan-batch.live.test.ts` 改为直接复用既有 `mapLimit`，保留 ETF live batch 的有界并发、逐只失败隔离、进度和快照输出。
+- PR #86 exact-head Frontend run `47811450238`：Unit/build、Browser E2E SUCCESS；Native run `47811450401`：Windows installer、Android ARM64 smoke SUCCESS；Android signed release SKIPPED（工作流条件预期）。
+- 该删除不改变 ETF 生产扫描链路；双池调度只在股票阶段有真实生产调用方时再实现。未启用股票池、BaoStock、定时扫描、推送或股票账本写入。
+
+### PR #87 旧基线废弃；PR #88 当前替代分支
+- PR #87 以 `0ef4f338762fc2d2ed4148dacc446db5697bdaf0` 为基线。PR #86 合并后 GitHub 将其标记 `mergeable=false`，未强行合并；旧 PR 已关闭，由 #88 替代。
+- PR #88：<https://github.com/just2512/fund-boll-ledger/pull/88>；分支 `fix/scanner-cancelled-notice-main-20261207-r2`；base `172fca9eb4530f02e177167bcf64aea41249ef9c`；Head `4b6d1be27219ff6de0ae45579ba83312d22fdad4`；compare ahead 2 / behind 0；最后读取 mergeable true。
+- 仅修改 `src/etf-screener/ScannerPage.tsx` 与 `e2e/scanner-manual-refresh.spec.ts`：无效 / 空配置禁用手动刷新，handler 再次守卫；取消后显示“扫描已取消”并恢复刷新入口；E2E 覆盖空配置不请求 ETF 池和有效预设下取消行为。
+- PR #88 exact-head Frontend run `47816239546`：Unit tests 与 Browser E2E 均 IN_PROGRESS（Unit 已进入测试，E2E 正在安装 Chromium）；Native run `47816239471`：Windows / Android ARM64 smoke IN_PROGRESS；signed release SKIPPED。
+- PR #87 的旧 Head CI 不用于 #88 验收。#88 未达到合并门槛。
+
+### 合并后 main CI
+- main SHA `172fca9eb4530f02e177167bcf64aea41249ef9c`：Frontend push run `47816081011`，Unit/build SUCCESS、Browser E2E IN_PROGRESS；Native push run `47816081159`，Windows installer / Android ARM64 smoke IN_PROGRESS，signed release SKIPPED。
+- 因 main 的 Native 与 E2E 尚未终态，当前 main 完整 CI 为 IN_PROGRESS，不标记 PASS。
+
+### 阶段结论与下一步
+- ETF 手动扫描主体链路已具备代码；P2 仍缺真实全池覆盖、真实源限流 / 故障恢复、断网重启和 Tauri IndexedDB 持久性证据。没有全局任务游标；不再预建无调用方任务队列 / checkpoint。
+- P3 live 测试代码已合并，已通过生产日线分页拉取，并按默认周线 160 / 月线 100 历史门槛逐根对照；真实行情命令仍必须由本地 Claude Code 执行：`ETF_LIVE=1 npx vitest run src/etf-screener/aggregate-direct.live.test.ts`。未执行前保持 MISSING。
+- P1 官方 ETF 池接入仍是 ETF-first 后续优先项；先审计当前生产 App 是否已从 Eastmoney clist 切换到已验证官方池来源，不以解析 / 分页 helper 存在宣称接入完成。
+- 股票扩展继续冻结。只有 ETF P0～P4 的必需验收完成后，才进入股票复权、股票池和 BaoStock 准入。
+- 本轮继续使用 GitHub 端推进；本地真实行情、Tauri 安装运行、断网 / 重启和本地设备验证交由本地 Claude Code，不调用 Remote MCP。
