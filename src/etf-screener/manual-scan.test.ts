@@ -151,4 +151,51 @@ describe('manual ETF scan orchestration', () => {
     await expect(runManualEtfScan(controller.signal, () => undefined, deps))
       .rejects.toThrow('ETF 扫描已取消');
   });
+  it('reuses successfully cached ETF history after cancellation on the next manual refresh', async () => {
+    const values = new Map<string, unknown>();
+    const driver: HistoryCacheDriver = {
+      get: vi.fn(async (key: string) => values.get(key)),
+      put: vi.fn(async (key: string, value: HistoryCacheRecord) => { values.set(key, value); }),
+    };
+    const repository = createHistoryCacheRepository(driver);
+    const item = universeRows[0];
+    const firstBars = [
+      { date: '2026-12-02', close: 4.1 },
+      { date: '2026-12-03', close: 4.15 },
+      { date: '2026-12-04', close: 4.2 },
+    ];
+    const quote = vi.fn(async () => ({
+      code: item.code, name: item.name, tradingDate: '2026-12-04', quoteTime: '2026-12-04 15:00:00（北京时间）',
+    }));
+    const daily = vi.fn(async (_item: EtfUniverseItem, _signal: AbortSignal, fromDate?: string) =>
+      fromDate ? [
+        { date: '2026-12-04', close: 4.2 },
+        { date: '2026-12-07', close: 4.3 },
+      ] : firstBars,
+    );
+    const deps: ManualEtfScanDependencies = {
+      loadUniverse: vi.fn(async () => ({ rows: [item] })),
+      loadInput: vi.fn(async () => input(item)),
+      loadQuote: quote,
+      loadDailyHistory: daily,
+      getHistoryCacheRepository: () => repository,
+      now: () => '2026-12-07T10:00:00.000Z',
+    };
+    const controller = new AbortController();
+
+    await expect(runManualEtfScan(controller.signal, (progress) => {
+      if (progress.completed === 1) controller.abort();
+    }, deps)).rejects.toThrow('ETF 扫描已取消');
+    expect(driver.put).toHaveBeenCalledTimes(1);
+
+    quote.mockResolvedValue({
+      code: item.code, name: item.name, tradingDate: '2026-12-07', quoteTime: '2026-12-07 15:00:00（北京时间）',
+    });
+    const resumed = await runManualEtfScan(new AbortController().signal, () => undefined, deps);
+
+    expect(daily).toHaveBeenLastCalledWith(item, expect.any(AbortSignal), '2026-12-04');
+    expect(resumed.rows[0].periods.daily.close).toBe(4.3);
+    expect(driver.put).toHaveBeenCalledTimes(2);
+  });
+
 });
