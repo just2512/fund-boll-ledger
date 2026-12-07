@@ -127,3 +127,48 @@ describe('分页页数规划（§5.3）', () => {
     expect(() => requiredPageCount(0, 0)).toThrow();
   });
 });
+import { createHistoryCacheRecord, validateHistoryCacheRecord, type HistoryCacheIdentity } from './history';
+
+const cacheIdentity = (overrides: Partial<HistoryCacheIdentity> = {}): HistoryCacheIdentity => ({
+  assetType: 'etf', code: '510300', exchange: 'SH', provider: 'eastmoney',
+  adjustment: 'none', timeframe: '1d', schemaVersion: 1, parserVersion: 'kline-v1', ...overrides,
+});
+const cacheBars = [{ date: '2026-12-03', close: 4.21 }, { date: '2026-12-04', close: 4.23 }];
+const makeRecord = (overrides: Partial<HistoryCacheIdentity> = {}) => createHistoryCacheRecord({
+  identity: cacheIdentity(overrides), fetchedAt: '2026-12-07T00:00:00.000Z', bars: cacheBars,
+});
+describe('P2 history cache manifest', () => {
+  it('stores all identity dimensions and last-bar date in its cache key', () => {
+    expect(makeRecord()).toMatchObject({
+      cacheKey: 'etf|510300|SH|eastmoney|none|1d|v1|kline-v1|2026-12-04',
+      barCount: 2, firstBarDate: '2026-12-03', lastBarDate: '2026-12-04',
+    });
+  });
+  it.each([
+    ['assetType', { assetType: 'stock' as const }], ['exchange', { exchange: 'SZ' as const }],
+    ['code', { code: '159915' }], ['provider', { provider: 'other' }],
+    ['adjustment', { adjustment: 'qfq' as const }], ['timeframe', { timeframe: '1w' as const }],
+    ['schemaVersion', { schemaVersion: 2 }], ['parserVersion', { parserVersion: 'v2' }],
+  ])('rejects cache reuse when %s differs', (field, mismatch) => {
+    expect(validateHistoryCacheRecord(makeRecord(), cacheIdentity(mismatch as Partial<HistoryCacheIdentity>)))
+      .toMatchObject({ valid: false, reason: `identity_mismatch:${field}` });
+  });
+  it('rejects missing legacy metadata, invalid bounds, count, key and malformed bars', () => {
+    expect(validateHistoryCacheRecord({ code: '510300', bars: cacheBars }, cacheIdentity()))
+      .toMatchObject({ valid: false, reason: 'identity_mismatch:assetType' });
+    expect(validateHistoryCacheRecord({ ...makeRecord(), barCount: 9 }, cacheIdentity()))
+      .toMatchObject({ valid: false, reason: 'bar_count_mismatch' });
+    expect(validateHistoryCacheRecord({ ...makeRecord(), lastBarDate: '2026-12-05' }, cacheIdentity()))
+      .toMatchObject({ valid: false, reason: 'date_bounds_mismatch' });
+    expect(validateHistoryCacheRecord({ ...makeRecord(), cacheKey: 'bad' }, cacheIdentity()))
+      .toMatchObject({ valid: false, reason: 'cache_key_mismatch' });
+    expect(validateHistoryCacheRecord({ ...makeRecord(), barCount: 1, firstBarDate: '2026-13-40', lastBarDate: '2026-13-40', bars: [{ date: '2026-13-40', close: 1 }] }, cacheIdentity()))
+      .toMatchObject({ valid: false, reason: 'bar_invalid:0' });
+  });
+  it('refuses empty, unordered, non-positive and invalid timestamp records', () => {
+    expect(() => createHistoryCacheRecord({ identity: cacheIdentity(), fetchedAt: '2026-12-07T00:00:00.000Z', bars: [] })).toThrow(/空历史序列/);
+    expect(() => createHistoryCacheRecord({ identity: cacheIdentity(), fetchedAt: 'bad', bars: cacheBars })).toThrow(/ISO 8601/);
+    expect(() => createHistoryCacheRecord({ identity: cacheIdentity(), fetchedAt: '2026-12-07T00:00:00.000Z', bars: [{ date: '2026-12-03', close: 0 }] })).toThrow(/收盘价无效/);
+    expect(() => createHistoryCacheRecord({ identity: cacheIdentity(), fetchedAt: '2026-12-07T00:00:00.000Z', bars: [...cacheBars].reverse() })).toThrow(/严格升序/);
+  });
+});
