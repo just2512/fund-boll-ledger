@@ -137,3 +137,16 @@ describe('§6.1 边界：跨年周 / 月末周末 / 次月首交易日 / 缺口 
     expect(fullWeekly).toHaveLength(2);
   });
 });
+describe('导出的周期键拒绝非法日历日期', () => {
+  it('weekKey 与 monthKey 都拒绝格式错误和不存在的日期', () => {
+    for (const invalid of ['2026-13-01', '2026-02-30', '2026/12/07', '']) {
+      expect(() => weekKey(invalid)).toThrow(/无效日期/);
+      expect(() => monthKey(invalid)).toThrow(/无效日期/);
+    }
+  });
+
+  it('合法闰日仍可计算周期键', () => {
+    expect(weekKey('2024-02-29')).toBe('2024-02-26');
+    expect(monthKey('2024-02-29')).toBe('2024-02');
+  });
+});
