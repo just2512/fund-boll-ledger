@@ -12,7 +12,7 @@
 import { describe, it, expect } from 'vitest';
 import { mkdirSync, writeFileSync, readFileSync, existsSync, renameSync } from 'node:fs';
 import { join } from 'node:path';
-import { runDualAssetPools } from './pool-orchestrator';
+import { mapLimit } from './batch';
 import { buildEtfScanSnapshot, type ScanInputRow } from './scan-engine';
 import type { DailyBar } from './history';
 import { createHistoryCacheRecord, validateHistoryCacheRecord } from './history-cache-manifest';
@@ -137,13 +137,16 @@ const legacyHistoryFile = (u: UniverseRow) => join(OUT_DIR, `history-${u.exchang
 describe.skipIf(!process.env.ETF_LIVE)('P2/P8 全市场批量 → 静态 confirmed 快照', () => {
   it(`批量 ${LIMIT} 只 → 聚合 → 快照 → 写 confirmed-scan.json`, async () => {
     mkdirSync(OUT_DIR, { recursive: true });
-    const poolResults = await runDualAssetPools({
-      selectedAssets: ['etf'],
-      maxConcurrent: CONCURRENCY,
-      loadPool: async (_assetType, signal) => (
-        process.env.ETF_BATCH_SAMPLE ? SAMPLE.slice(0, LIMIT) : fetchUniverseRows(LIMIT, signal)
-      ),
-      scanOne: async (_assetType, u, _index, signal) => {
+    const universeRows = process.env.ETF_BATCH_SAMPLE
+      ? SAMPLE.slice(0, LIMIT)
+      : await fetchUniverseRows(LIMIT);
+    const universeCount = universeRows.length;
+    let completed = 0;
+    let failed = 0;
+    let succeeded = 0;
+    const results = await mapLimit(universeRows, CONCURRENCY, async (u, _index, signal) => {
+      let itemFailed = false;
+      try {
         const file = historyFile(u);
         const legacyFile = legacyHistoryFile(u);
         try {
@@ -189,17 +192,18 @@ describe.skipIf(!process.env.ETF_LIVE)('P2/P8 全市场批量 → 静态 confirm
           return { u, daily, error: undefined as string | undefined };
         } catch (error) {
           if (signal?.aborted) throw error;
+          itemFailed = true;
           return { u, daily: [] as DailyBar[], error: String(error) };
         }
-      },
-      onProgress: (progress) => {
-        if (progress.completed === progress.total || progress.completed % 50 === 0) {
-          console.log(`  ${progress.assetType} progress ${progress.completed}/${progress.total} ok=${progress.succeeded} failed=${progress.failed} cancelled=${progress.cancelled}`);
+      } finally {
+        completed += 1;
+        if (itemFailed) failed += 1;
+        else succeeded += 1;
+        if (completed === universeCount || completed % 50 === 0) {
+          console.log(`  etf progress ${completed}/${universeCount} ok=${succeeded} failed=${failed} cancelled=0`);
         }
-      },
+      }
     });
-    const universeCount = poolResults.etf?.total ?? 0;
-    const results = poolResults.etf?.results ?? [];
     expect(universeCount).toBeGreaterThan(0);
 
     const rows: ScanInputRow[] = [];
