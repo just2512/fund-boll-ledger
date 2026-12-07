@@ -90,7 +90,7 @@ describe('buildEtfScanRow（§7）', () => {
     }));
     expect(row.periods.daily.status).toBe('ready');
     expect(row.periods.daily.lastBarDate).toBe(tradingDate);
-    expect(row.periods.weekly.lastBarDate).toBeLessThan(tradingDate);
+    expect(row.periods.weekly.lastBarDate! < tradingDate).toBe(true);
     expect(row.periods.monthly.lastBarDate?.slice(0, 7)).not.toBe(tradingDate.slice(0, 7));
   });
 
