@@ -160,13 +160,14 @@ export default function ScannerPage({ funds, onAddFunds, onRefreshScan }: { fund
         <td>{num(row.periods.daily.dif)}/{num(row.periods.daily.dea)}</td>
         <td>{row.periods.daily.barCount}</td>
         <td>{row.historySource ?? '—'}</td>
+        <td>{row.issues.length > 0 ? <span title={row.issues.join('；')}>失败：{row.issues[0]}</span> : '—'}</td>
         <td><button type="button" className="text-button" disabled={already} onClick={() => onAddFunds([row])}>{already ? '已加入' : '加入'}</button></td>
       </tr>
     );
   };
 
   const tableHead = (
-    <thead><tr><th>代码</th><th>名称</th><th>判断</th><th>月线</th><th>周线</th><th>日线</th><th>DIF/DEA</th><th>barCount</th><th>来源</th><th>操作</th></tr></thead>
+    <thead><tr><th>代码</th><th>名称</th><th>判断</th><th>月线</th><th>周线</th><th>日线</th><th>DIF/DEA</th><th>barCount</th><th>来源</th><th>失败原因</th><th>操作</th></tr></thead>
   );
 
   const setPeriod = (period: PeriodKey, patch: Partial<FilterConfig[PeriodKey]>) => updateConfig({ ...config, [period]: { ...config[period], ...patch } });
