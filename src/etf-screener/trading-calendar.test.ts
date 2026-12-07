@@ -28,7 +28,7 @@ describe('A 股交易日历（§6.2 确认 / §13 P8 调度）', () => {
     expect(previousNonTradingDay('not-a-date', CAL, 7)).toBeUndefined();
     expect(previousNonTradingDay('2026-11-27', CAL, -1)).toBeUndefined();
     expect(previousNonTradingDay('2026-11-27', CAL, 1.5)).toBeUndefined();
-    expect(previousNonTradingDay('2026-11-27', CAL, 0)).toBe('2026-11-27');
+    expect(previousNonTradingDay('2026-11-28', CAL, 0)).toBe('2026-11-28');
   });
 
   it('previousNonTradingDay 向前找非交易日', () => {
