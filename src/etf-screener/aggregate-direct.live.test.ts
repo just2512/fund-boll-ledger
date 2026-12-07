@@ -37,9 +37,17 @@ async function klinePage(secid: string, klt: string, lmt: number): Promise<Daily
   return [];
 }
 
+// 覆盖宽基股票、成长股票、行业、债券、商品、跨境六类真实场内 ETF。
 const SAMPLE: Array<[string, 'SH' | 'SZ', string]> = [
-  ['510300', 'SH', '沪深300ETF'], ['159915', 'SZ', '创业板ETF'], ['512880', 'SH', '证券ETF'],
+  ['510300', 'SH', '沪深300ETF'],
+  ['159915', 'SZ', '创业板ETF'],
+  ['512880', 'SH', '证券ETF'],
+  ['511010', 'SH', '国债ETF'],
+  ['518880', 'SH', '黄金ETF'],
+  ['513100', 'SH', '纳指ETF'],
 ];
+const MIN_WEEKLY_OVERLAP = 30;
+const MIN_MONTHLY_OVERLAP = 12;
 
 function toKeyMap(bars: DailyBar[], keyOf: (d: string) => string): Map<string, number> {
   const m = new Map<string, number>();
@@ -64,6 +72,10 @@ describe.skipIf(!process.env.ETF_LIVE)('P3 周/月聚合 vs 直连行情逐根�
       const wkDir = toKeyMap(weeklyDirect, weekKey);
       const moDir = toKeyMap(monthlyDirect, monthKey);
 
+      expect(daily.length, `${name} 日线历史覆盖`).toBeGreaterThanOrEqual(150);
+      expect(weeklyDirect.length, `${name} 直连周线历史覆盖`).toBeGreaterThanOrEqual(MIN_WEEKLY_OVERLAP);
+      expect(monthlyDirect.length, `${name} 直连月线历史覆盖`).toBeGreaterThanOrEqual(MIN_MONTHLY_OVERLAP);
+
       let wkSame = 0, wkDiff = 0, moSame = 0, moDiff = 0;
       for (const [k, v] of wkAgg) {
         const d = wkDir.get(k);
@@ -75,7 +87,9 @@ describe.skipIf(!process.env.ETF_LIVE)('P3 周/月聚合 vs 直连行情逐根�
         if (d === undefined) continue;
         if (Math.abs(d - v) < 1e-9) moSame += 1; else { moDiff += 1; mismatches.push(`${name} 月 ${k}: 聚合 ${v} vs 直连 ${d}`); }
       }
-      console.log(`${name}: 周线对齐仅比对交集 → 一致 ${wkSame} / 不一致 ${wkDiff}；月线 → 一致 ${moSame} / 不一致 ${moDiff}`);
+      expect(wkSame + wkDiff, `${name} 周线有效对照交集`).toBeGreaterThanOrEqual(MIN_WEEKLY_OVERLAP);
+      expect(moSame + moDiff, `${name} 月线有效对照交集`).toBeGreaterThanOrEqual(MIN_MONTHLY_OVERLAP);
+      console.log(`${name}: 周线对照 ${wkSame} / ${wkDiff}；月线对照 ${moSame} / ${moDiff}`);
       expect(wkDiff).toBe(0);
       expect(moDiff).toBe(0);
     }
