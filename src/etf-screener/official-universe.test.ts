@@ -89,6 +89,14 @@ describe('official ETF source normalization', () => {
     expect(row.classificationSource.value).toBe(row.categoryLabel);
   });
 
+  it('rejects impossible calendar dates in exchange listing records', () => {
+    expect(() => normalizeSseEtfRow({ ...sseRaw, listingDate: '20260230' })).toThrow('Invalid SSE listingDate');
+    expect(() => normalizeSzseEtfRow({ ...szseRaw, ssrq: '2026-02-30' })).toThrow('Invalid SZSE listing date');
+  });
+  it('rejects exchange pagination metadata that cannot contain the returned rows', () => {
+    expect(() => parseSseEtfPage('cb({"pageHelp":{"pageNo":39,"pageSize":1,"pageCount":38,"total":941,"data":[]}});', 'cb')).toThrow('SSE pageNo exceeds pageCount');
+    expect(() => parseSzseEtfPage([{ metadata: { pageno: 1, pagesize: 1, pagecount: 40, recordcount: 781, subname: '2026-12-04' }, data: [szseRaw, szseRaw] }])).toThrow('SZSE rows exceed pageSize');
+  });
   it('rejects malformed or non-ETF source rows instead of silently normalizing them', () => {
     expect(() => normalizeSseEtfRow({ ...sseRaw, fundCode: '51001' })).toThrow('Invalid SSE ETF code');
     expect(() => normalizeSseEtfRow({ ...sseRaw, fundType: '01' })).toThrow('Unexpected SSE fundType');
