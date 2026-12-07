@@ -86,13 +86,19 @@ function wait(ms: number, signal: AbortSignal): Promise<void> {
 export async function fetchEastmoneyEtfUniverse(signal: AbortSignal): Promise<EtfUniverseSnapshot> {
   const first = await requestPage(1, signal);
   const expected = first.total;
-  if (first.rows.length === 0 || first.rows.length > PAGE_SIZE) throw new Error('东方财富 ETF 列表第 1 页数量异常');
+  const firstExpectedRows = Math.min(PAGE_SIZE, expected);
+  if (first.rows.length !== firstExpectedRows) {
+    throw new Error(`东方财富 ETF 列表第 1 页行数不完整：${first.rows.length}/${firstExpectedRows}`);
+  }
   const rows = [...first.rows];
   for (let page = 2; rows.length < expected && page <= MAX_PAGES; page += 1) {
     await wait(150, signal);
     const next = await requestPage(page, signal);
     if (next.total !== expected) throw new Error(`ETF 列表分页总数变化：${expected} → ${next.total}`);
-    if (next.rows.length === 0 || next.rows.length > PAGE_SIZE) throw new Error(`ETF 列表第 ${page} 页数量异常`);
+    const expectedRows = Math.min(PAGE_SIZE, expected - rows.length);
+    if (next.rows.length !== expectedRows) {
+      throw new Error(`东方财富 ETF 列表第 ${page} 页行数不完整：${next.rows.length}/${expectedRows}`);
+    }
     rows.push(...next.rows);
   }
   if (rows.length !== expected) throw new Error(`ETF 列表不完整：${rows.length}/${expected}`);
