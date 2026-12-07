@@ -64,17 +64,20 @@ describe('Eastmoney ETF scan response parsing', () => {
   });
 
   it('rejects conflicting duplicate dates across history pages instead of silently overwriting a close', async () => {
-    const requests: string[] = [];
-    vi.stubGlobal('fetch', vi.fn(async (url: string | URL | Request) => {
-      const href = String(url);
-      requests.push(href);
-      const page = requests.length;
-      const klines = page === 1
-        ? ['2026-12-03,4.50,4.55,4.60,4.48,1000,4550000,0,0,0,0']
-        : ['2026-12-03,4.50,4.56,4.60,4.48,1000,4550000,0,0,0,0'];
+    let requests = 0;
+    vi.stubGlobal('fetch', vi.fn(async () => {
+      requests += 1;
+      const klines = requests === 1
+        ? Array.from({ length: 1000 }, (_, index) => {
+            const date = new Date(Date.UTC(2023, 0, 1 + index)).toISOString().slice(0, 10);
+            const close = index === 0 ? '4.55' : '4.50';
+            return `${date},4.50,${close},4.60,4.48,1000,4550000,0,0,0,0`;
+          })
+        : ['2023-01-01,4.50,4.56,4.60,4.48,1000,4550000,0,0,0,0'];
       return new Response(JSON.stringify({ data: { code: '510300', klines } }), { status: 200 });
     }));
-    await expect(fetchEastmoneyEtfDailyHistory('510300', 'SH')).rejects.toThrow('日期 2026-12-03 收盘价冲突');
+    await expect(fetchEastmoneyEtfDailyHistory('510300', 'SH')).rejects.toThrow('日期 2023-01-01 收盘价冲突');
+    expect(requests).toBe(2);
     vi.unstubAllGlobals();
   });
 
