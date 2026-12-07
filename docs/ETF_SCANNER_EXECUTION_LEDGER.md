@@ -559,3 +559,14 @@ NOT_STARTED / IN_PROGRESS / PASS / FAIL / BLOCKED / MISSING / UNKNOWN。
 - 当前 main `9930a2b5de23adf95cadec0e58be6f4f54a2fab1`：合并后 Frontend run `47724208743` 两项 job PASS；Native run `47724208751` 的 Windows / Android ARM64 smoke 仍 IN_PROGRESS，故 main 整体合并后验收仍 IN_PROGRESS。
 - PR #42、#44 的新 head CI 同样未完成。由于阶段门槛先 P0，除已合并的 PR #43 缓存键子任务外，P1/P2 其他 PR 暂不提前集成。
 - P0 状态仍 IN_PROGRESS；#45/#46/#47 未完成最新 head CI 和合并后验收前不得 PASS。
+
+### 2026-12-07 CI 最新轮询（本轮末）
+
+- main `9930a2b5de23adf95cadec0e58be6f4f54a2fab1`：Frontend run `47724208743` 两个 job success；另一个 push Frontend run `47724559335` QUEUED；Native run `47724208751` 的 Windows installer 与 Android ARM64 smoke 仍 IN_PROGRESS（Gradle 分发预热 / Tauri CLI 安装），signed release SKIPPED。main 合并后验收仍 IN_PROGRESS。
+- PR #42 head `df5326270217c84f9eaa3860edf282f6d9b37beb`：Frontend run `47724399674` Unit/build 与 Browser E2E success；Native `47724399662` Windows / Android smoke IN_PROGRESS。
+- PR #44 head `368b691734af68eb3f70bc77487f93da27243703`：Frontend run `47724404532` Browser E2E success、Unit/build QUEUED；Native `47724404574` Android smoke IN_PROGRESS、Windows QUEUED。
+- PR #45 head `7922932fd54a8a2b45ddb6614c016ed771d2e3bc`：Frontend run `47724413104` Unit/build 与 Browser E2E success；Native `47724413119` Android smoke / Windows installer IN_PROGRESS。
+- PR #46 head `62f7f7127d1a23df7dc102c496522d1124e4976d`：新增周期内 AND/OR 三值真值表、启用空规则拒绝和 `eq` epsilon 边界测试；Frontend run `47724766181` 与 Native run `47724766187` 均 QUEUED。
+- PR #47 head `c7274eecbf587fb72f4bc1c210add620d377fd44`：Frontend run `47724577517` Unit/build IN_PROGRESS，Browser E2E QUEUED；Native run `47724577566` Android smoke IN_PROGRESS，Windows QUEUED。
+- 以上 PR #42 / #44 / #45 / #46 / #47 均未合并；上述检查状态只对各自列出的确切 head SHA 有效。Android signed release 为 workflow 设计 SKIPPED。
+- P0、P1、P2 阶段仍分别为 IN_PROGRESS；当前没有足够证据将任何阶段标记 PASS。
