@@ -1019,3 +1019,15 @@ NOT_STARTED / IN_PROGRESS / PASS / FAIL / BLOCKED / MISSING / UNKNOWN。
 - PR #73 最新 Head 已推进到 `b56035a1a0c3058ae9cfbc591d4fb7451d9b630f`，新增 `src/etf-screener/scan-runner.test.ts`，只覆盖一个关键闭环风险：两只 ETF 分别失败时，代码/名称/各自原因仍进入快照，进度回调的 completed/total/failed 正确。避免再为内部 helper 扩展测试矩阵。
 - PR #73 最新 Head Frontend run `47768034367`、Native run `47768034376` 均 QUEUED；此前 Head `208b4d...` 的 CI 不可替代最新 Head 验收。
 - PR #73 当前改动文件：行情源与解析测试、扫描 runner 与单一失败隔离测试、`App.tsx`。App glue 尚未通过最新 Head CI，不合并、不宣称端到端 PASS。
+
+
+### 2026-12-07 15:45（UTC+8）失败可见性合并与手动扫描运行时集成续记
+
+- 当前 main 已从 `b449ca216f8d728bed42eafaad6dc027ca15f3a0` 前进至 `df1255774ec5f36e68c6904545818cca9cde43f4`。PR #72（逐只展示失败证券代码、名称和 issues 原因）已 squash 合并，合并 SHA 为 `df1255774ec5f36e68c6904545818cca9cde43f4`。PR #72 Head `832e2f8a0a48534cd3099b1af7a3992b84e36f35` 的 Frontend 与 Native Windows/Android CI 均 SUCCESS；合并后 main push Frontend run `47774082942`、Native run `47774082890` 均 IN_PROGRESS，main 尚未全 CI PASS。
+- PR #73（旧 App glue 实现）已关闭、未合并。其最新 Head `b56035a1a0c3058ae9cfbc591d4fb7451d9b630f` 的 Unit/build SUCCESS、Native SUCCESS，但 Browser E2E 失败：`e2e/scanner-isolation.spec.ts` 仍断言旧空状态文案。该 Head 不能作为交付验收依据。
+- PR #74 `work/w1-etf-manual-scan-runtime-20261207` 是当前 ETF 手动扫描集成分支。它接通 `App.tsx` → `runManualEtfScan` → ETF 池 → 同源报价及 fqt=0 日线 → 既有 `scan-engine` → `ScannerPage`；支持进度、取消、单证券失败隔离；增加 runner 单测和真实页面混合成功/失败 E2E，不做定时任务、缓存框架或自动账本写入。
+- 为消除 #72 与 #74 同时修改 `ScannerPage.tsx` 的覆盖风险，已把 #72 合并后的失败标的展示改动同步进 #74 分支，并保留 #74 的新手动刷新空状态提示。该分支新 Head：`87aea92fb54678151f99dcb60b32a14aca5966c7`。PR #74 已更新 Task Card 并转为 Ready for review。
+- PR #74 原 Head `038a44b957bc15f7f4827692c38b6836eab89d99` 的 Frontend run `47772301359` SUCCESS；Native run `47772301368` 当时 IN_PROGRESS。由于 #72 合并后又产生新 Head `87aea92...`，上述旧 Head CI 不得用于新 Head 验收。当前新 Head 的 PR workflow runs 尚未返回，记为 CI_PENDING / MISSING，不得记 PASS。
+- PR #74 与新 main 的代码差异已包含 #72 的失败展示改动；相对 main 仍落后一个合并提交，需确认 PR 可合并性并在新 Head CI 通过后集成。若 CI 未触发，由本地 Claude Code 在该准确 Head 执行并推送触发最新 SHA 检查；不能以旧 run 替代。
+- ETF 手动扫描第一阶段仍 IN_PROGRESS。真实 Eastmoney 行情重抓、Windows/Tauri 实机及打包应用验收仍 MISSING，交由本地 Claude Code；GitHub-hosted 构建不等于真实行情可用。
+- 缓存生产接入、增量更新 / 断点续跑、股票入口和双池执行均不提前启动。先验收 ETF 手动扫描闭环，再按必要性进入稳定性阶段。股票复权、BaoStock、股票 MATCH、股票账本写入继续 UNKNOWN / NOT_ENABLED；EPS `1e-4` 不变，P0 容差敏感性实测不因本次合并而改变状态。
