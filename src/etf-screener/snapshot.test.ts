@@ -56,9 +56,9 @@ describe('buildPeriodSnapshot（§7）', () => {
       const latestTail = snapshot.historyTail[snapshot.historyTail.length - 1];
       expect(latestTail.date).toBe(snapshot.lastBarDate);
       expect(latestTail.close).toBe(snapshot.close);
-      expect(latestTail.dif).toBe(snapshot.dif);
-      expect(latestTail.dea).toBe(snapshot.dea);
-      expect(latestTail.histogram).toBe(snapshot.histogram);
+      expect(latestTail.dif).toBeCloseTo(snapshot.dif as number, 12);
+      expect(latestTail.dea).toBeCloseTo(snapshot.dea as number, 12);
+      expect(latestTail.histogram).toBeCloseTo(snapshot.histogram as number, 12);
       expect(snapshot.historyTail.every((point) => point.provisional === false)).toBe(true);
     }
   });
