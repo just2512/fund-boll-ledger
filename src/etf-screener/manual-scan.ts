@@ -1,32 +1,173 @@
 import { fetchEastmoneyEtfUniverse, type EtfUniverseItem } from './eastmoney-universe';
-import { fetchEastmoneyEtfScanInput } from './eastmoney-scan-source';
+import {
+  fetchEastmoneyEtfDailyHistory,
+  fetchEastmoneyEtfScanInput,
+  fetchEastmoneyEtfScanQuote,
+  type EastmoneyEtfScanQuote,
+} from './eastmoney-scan-source';
 import { mapLimit } from './batch';
 import { buildEtfScanSnapshot, type ScanInputRow } from './scan-engine';
+import {
+  createHistoryCacheRecord,
+  type DailyBar,
+  type HistoryCacheIdentity,
+  type HistoryCacheRecord,
+  type HistoryCacheValidation,
+} from './history';
+import { updateHistoryCacheRecord } from './history-cache-update';
+import {
+  createHistoryCacheRepository,
+  createIndexedDbHistoryCacheDriver,
+  type HistoryCacheRepository,
+} from './history-cache-storage';
 import type { EtfScanSnapshot } from './types';
+
+const CACHE_IDENTITY_SCHEMA_VERSION = 1;
+const EASTMONEY_CACHE_PARSER_VERSION = 'eastmoney-kline-v1';
+const EASTMONEY_CACHE_PROVIDER = 'eastmoney';
+const MAX_CACHED_DAILY_BARS = 2500;
 
 export interface ManualEtfScanProgress {
   completed: number;
   total: number;
   failed: number;
+  cacheHits: number;
+  cacheMisses: number;
+  cacheErrors: number;
 }
 
 export interface ManualEtfScanDependencies {
   loadUniverse: (signal: AbortSignal) => Promise<{ rows: EtfUniverseItem[] }>;
   loadInput: (item: EtfUniverseItem, signal: AbortSignal) => Promise<ScanInputRow>;
+  loadQuote?: (item: EtfUniverseItem, signal: AbortSignal) => Promise<EastmoneyEtfScanQuote>;
+  loadDailyHistory?: (item: EtfUniverseItem, signal: AbortSignal, fromDate?: string) => Promise<DailyBar[]>;
+  getHistoryCacheRepository?: () => HistoryCacheRepository;
+  now?: () => string;
 }
 
 const DEFAULT_CONCURRENCY = 4;
+let indexedDbHistoryCacheRepository: HistoryCacheRepository | undefined;
+
+function getDefaultHistoryCacheRepository(): HistoryCacheRepository {
+  indexedDbHistoryCacheRepository ??= createHistoryCacheRepository(createIndexedDbHistoryCacheDriver());
+  return indexedDbHistoryCacheRepository;
+}
 
 const defaultDependencies: ManualEtfScanDependencies = {
   loadUniverse: (signal) => fetchEastmoneyEtfUniverse(signal),
   loadInput: (item, signal) => fetchEastmoneyEtfScanInput(item.code, item.exchange, item.name, signal),
+  loadQuote: (item, signal) => fetchEastmoneyEtfScanQuote(item.code, item.exchange, signal),
+  loadDailyHistory: (item, signal, fromDate) => fetchEastmoneyEtfDailyHistory(item.code, item.exchange, signal, fromDate),
+  getHistoryCacheRepository: getDefaultHistoryCacheRepository,
 };
 
 function errorMessage(error: unknown): string {
   return error instanceof Error ? error.message : String(error);
 }
 
-/** User-triggered ETF scan. No timer, background polling, or ledger writes. */
+function cacheIdentity(item: EtfUniverseItem): HistoryCacheIdentity {
+  return {
+    assetType: 'etf',
+    code: item.code,
+    exchange: item.exchange,
+    provider: EASTMONEY_CACHE_PROVIDER,
+    adjustment: 'none',
+    timeframe: '1d',
+    schemaVersion: CACHE_IDENTITY_SCHEMA_VERSION,
+    parserVersion: EASTMONEY_CACHE_PARSER_VERSION,
+  };
+}
+
+function buildScanInput(
+  item: EtfUniverseItem,
+  quote: EastmoneyEtfScanQuote,
+  daily: readonly DailyBar[],
+): ScanInputRow {
+  return {
+    code: item.code,
+    name: quote.name ?? item.name,
+    exchange: item.exchange,
+    assetClass: item.assetClass,
+    marketScope: item.marketScope,
+    instrumentStatus: item.instrumentStatus,
+    listingDate: item.listingDate === 'unknown' ? undefined : item.listingDate,
+    daily,
+    historySource: '东方财富',
+    quoteSource: '东方财富',
+    quoteTime: quote.quoteTime,
+    tradingDate: quote.tradingDate,
+  };
+}
+
+async function loadWithHistoryCache(
+  item: EtfUniverseItem,
+  signal: AbortSignal,
+  dependencies: ManualEtfScanDependencies,
+  repository: HistoryCacheRepository,
+  counters: { cacheHits: number; cacheMisses: number; cacheErrors: number },
+): Promise<ScanInputRow> {
+  const identity = cacheIdentity(item);
+  let cached: HistoryCacheValidation;
+  try {
+    cached = await repository.load(identity);
+  } catch {
+    counters.cacheErrors += 1;
+    // Cache I/O is an optimization; a storage fault must not discard a usable live scan.
+    return dependencies.loadInput(item, signal);
+  }
+
+  const quote = await dependencies.loadQuote!(item, signal);
+  let daily: DailyBar[];
+  let record: HistoryCacheRecord;
+
+  if (cached.valid) {
+    const incoming = await dependencies.loadDailyHistory!(item, signal, cached.record.lastBarDate);
+    if (signal.aborted) throw new Error('ETF 扫描已取消');
+    const update = updateHistoryCacheRecord({
+      existing: cached.record,
+      identity,
+      fetchedAt: (dependencies.now ?? (() => new Date().toISOString()))(),
+      incoming,
+    });
+    if (update.status === 'updated') {
+      daily = update.record.bars.slice(-MAX_CACHED_DAILY_BARS);
+      record = createHistoryCacheRecord({
+        identity,
+        fetchedAt: (dependencies.now ?? (() => new Date().toISOString()))(),
+        bars: daily,
+      });
+      counters.cacheHits += 1;
+    } else {
+      // Overlap changed or disappeared: do not splice. Re-download this ETF in full.
+      counters.cacheMisses += 1;
+      daily = await dependencies.loadDailyHistory!(item, signal, undefined);
+      record = createHistoryCacheRecord({
+        identity,
+        fetchedAt: (dependencies.now ?? (() => new Date().toISOString()))(),
+        bars: daily,
+      });
+    }
+  } else {
+    counters.cacheMisses += 1;
+    daily = await dependencies.loadDailyHistory!(item, signal, undefined);
+    record = createHistoryCacheRecord({
+      identity,
+      fetchedAt: (dependencies.now ?? (() => new Date().toISOString()))(),
+      bars: daily,
+    });
+  }
+
+  if (signal.aborted) throw new Error('ETF 扫描已取消');
+  try {
+    await repository.save(record);
+  } catch {
+    counters.cacheErrors += 1;
+    // The current run still uses the validated in-memory history; the next run will refetch.
+  }
+  return buildScanInput(item, quote, daily);
+}
+
+/** User-triggered ETF scan. History is cached separately from ledger data; no timer or ledger writes. */
 export async function runManualEtfScan(
   signal: AbortSignal,
   onProgress: (progress: ManualEtfScanProgress) => void,
@@ -40,20 +181,45 @@ export async function runManualEtfScan(
 
   let completed = 0;
   let failed = 0;
-  onProgress({ completed, total, failed });
+  let cacheHits = 0;
+  let cacheMisses = 0;
+  let cacheErrors = 0;
+  let repository: HistoryCacheRepository | undefined;
+  if (dependencies.getHistoryCacheRepository) {
+    try {
+      repository = dependencies.getHistoryCacheRepository();
+    } catch {
+      cacheErrors += 1;
+    }
+  }
+  const progress = () => onProgress({
+    completed, total, failed, cacheHits, cacheMisses, cacheErrors,
+  });
+  progress();
 
   const results = await mapLimit(
     universe.rows,
     DEFAULT_CONCURRENCY,
     async (item, _index, workerSignal) => {
+      const itemSignal = workerSignal ?? signal;
       try {
-        return await dependencies.loadInput(item, workerSignal ?? signal);
+        if (repository && dependencies.loadQuote && dependencies.loadDailyHistory) {
+          return await loadWithHistoryCache(item, itemSignal, dependencies, repository, {
+            get cacheHits() { return cacheHits; },
+            set cacheHits(value: number) { cacheHits = value; },
+            get cacheMisses() { return cacheMisses; },
+            set cacheMisses(value: number) { cacheMisses = value; },
+            get cacheErrors() { return cacheErrors; },
+            set cacheErrors(value: number) { cacheErrors = value; },
+          });
+        }
+        return await dependencies.loadInput(item, itemSignal);
       } catch (error) {
         failed += 1;
         throw error;
       } finally {
         completed += 1;
-        onProgress({ completed, total, failed });
+        progress();
       }
     },
     signal,
@@ -80,6 +246,7 @@ export async function runManualEtfScan(
         assetClass: item.assetClass,
         marketScope: item.marketScope,
         instrumentStatus: item.instrumentStatus,
+        ...(item.listingDate === 'unknown' ? {} : { listingDate: item.listingDate }),
       };
     }
     return {

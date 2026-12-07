@@ -1,5 +1,7 @@
 import { describe, expect, it, vi } from 'vitest';
 import { runManualEtfScan, type ManualEtfScanDependencies } from './manual-scan';
+import { createHistoryCacheRepository, type HistoryCacheDriver } from './history-cache-storage';
+import type { HistoryCacheRecord } from './history';
 import type { EtfUniverseItem } from './eastmoney-universe';
 import type { ScanInputRow } from './scan-engine';
 
@@ -49,7 +51,7 @@ describe('manual ETF scan orchestration', () => {
     expect(snapshot.adjustment).toBe('none');
     expect(snapshot.rows.map((row) => row.code)).toEqual(['510300', '159915']);
     expect(snapshot.rows.every((row) => row.periods.daily.status === 'ready')).toBe(true);
-    expect(onProgress).toHaveBeenLastCalledWith({ completed: 2, total: 2, failed: 0 });
+    expect(onProgress).toHaveBeenLastCalledWith({ completed: 2, total: 2, failed: 0, cacheHits: 0, cacheMisses: 0, cacheErrors: 0 });
   });
 
   it('keeps a failed ETF visible as an unavailable row with its error reason', async () => {
@@ -63,13 +65,78 @@ describe('manual ETF scan orchestration', () => {
     expect(snapshot.rows).toHaveLength(2);
     expect(snapshot.rows[1].periods.daily.status).toBe('unavailable');
     expect(snapshot.rows[1].issues).toEqual(['HTTP 503']);
-    expect(onProgress).toHaveBeenLastCalledWith({ completed: 2, total: 2, failed: 1 });
+    expect(onProgress).toHaveBeenLastCalledWith({ completed: 2, total: 2, failed: 1, cacheHits: 0, cacheMisses: 0, cacheErrors: 0 });
   });
 
   it('does not turn an all-failed pool into an empty successful scan', async () => {
     const deps = dependencies(async (item) => { throw new Error(`${item.code} unavailable`); });
     await expect(runManualEtfScan(new AbortController().signal, () => undefined, deps))
       .rejects.toThrow('ETF 行情全部不可用');
+  });
+
+  it('reuses validated history and requests only an overlapping incremental page on the next run', async () => {
+    const values = new Map<string, unknown>();
+    const driver: HistoryCacheDriver = {
+      get: vi.fn(async (key: string) => values.get(key)),
+      put: vi.fn(async (key: string, value: HistoryCacheRecord) => { values.set(key, value); }),
+    };
+    const repository = createHistoryCacheRepository(driver);
+    const item = universeRows[0];
+    const firstBars = [
+      { date: '2026-12-02', close: 4.1 },
+      { date: '2026-12-03', close: 4.15 },
+      { date: '2026-12-04', close: 4.2 },
+    ];
+    const quote = vi.fn(async (_item: EtfUniverseItem, _signal: AbortSignal) => ({
+      code: item.code, name: item.name, tradingDate: '2026-12-04', quoteTime: '2026-12-04 15:00:00（北京时间）',
+    }));
+    const daily = vi.fn(async (_item: EtfUniverseItem, _signal: AbortSignal, fromDate?: string) =>
+      fromDate ? [
+        { date: '2026-12-04', close: 4.2 },
+        { date: '2026-12-07', close: 4.3 },
+      ] : firstBars,
+    );
+    const deps: ManualEtfScanDependencies = {
+      loadUniverse: vi.fn(async () => ({ rows: [item] })),
+      loadInput: vi.fn(async () => input(item)),
+      loadQuote: quote,
+      loadDailyHistory: daily,
+      getHistoryCacheRepository: () => repository,
+      now: () => '2026-12-07T10:00:00.000Z',
+    };
+
+    const firstProgress = vi.fn();
+    await runManualEtfScan(new AbortController().signal, firstProgress, deps);
+    expect(daily).toHaveBeenLastCalledWith(item, expect.any(AbortSignal), undefined);
+    expect(firstProgress).toHaveBeenLastCalledWith({
+      completed: 1, total: 1, failed: 0, cacheHits: 0, cacheMisses: 1, cacheErrors: 0,
+    });
+
+    quote.mockResolvedValue({
+      code: item.code, name: item.name, tradingDate: '2026-12-07', quoteTime: '2026-12-07 15:00:00（北京时间）',
+    });
+    const secondProgress = vi.fn();
+    const second = await runManualEtfScan(new AbortController().signal, secondProgress, deps);
+    expect(daily).toHaveBeenLastCalledWith(item, expect.any(AbortSignal), '2026-12-04');
+    expect(second.rows[0].periods.daily.close).toBe(4.3);
+    expect(secondProgress).toHaveBeenLastCalledWith({
+      completed: 1, total: 1, failed: 0, cacheHits: 1, cacheMisses: 0, cacheErrors: 0,
+    });
+    expect(driver.put).toHaveBeenCalledTimes(2);
+  });
+
+  it('falls back to the full live scan when the independent cache cannot be opened', async () => {
+    const loadInput = vi.fn(async (item: EtfUniverseItem) => input(item));
+    const onProgress = vi.fn();
+    const deps: ManualEtfScanDependencies = {
+      ...dependencies(loadInput),
+      getHistoryCacheRepository: () => { throw new Error('IndexedDB unavailable'); },
+    };
+    await runManualEtfScan(new AbortController().signal, onProgress, deps);
+    expect(loadInput).toHaveBeenCalledTimes(2);
+    expect(onProgress).toHaveBeenLastCalledWith({
+      completed: 2, total: 2, failed: 0, cacheHits: 0, cacheMisses: 0, cacheErrors: 1,
+    });
   });
 
   it('does not publish a partial snapshot after cancellation', async () => {
