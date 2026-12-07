@@ -379,3 +379,25 @@ NOT_STARTED / IN_PROGRESS / PASS / FAIL / BLOCKED / MISSING / UNKNOWN。
 - 最新 head 的 Frontend push run `47665138745` 正在执行；Native manual workflow 对该准确 SHA 尚无 run 记录，状态 MISSING。不得沿用先前 SHA 的 Native 结果；合并前必须补齐该 SHA 的 Native 必要 job。
 - 先前 CI 的两次失败分别由正则转义与测试 fixture provenance 不一致造成，已按日志修复；失败历史保留。
 - PR #41 的代码测试不等于原始 316 条数据已核实；SSE 169 / SZSE 147 逐项核验仍 MISSING / UNKNOWN。
+
+
+## 2026-12-07 PR #41 合并与合并后验收追踪
+
+### PR #41：官方 ETF / Eastmoney 分所对账
+- PR #41 已合并：<https://github.com/just2512/fund-boll-ledger/pull/41>。
+- 合并提交 / 新 main SHA：`2b7d3bfe287081332681cd77ed386fca833167c0`。
+- PR head SHA：`969451774f3c567e4572696b2960655ea7d36f51`；相对 base `ad531b92ef355e9a38971647cdcff7fec7d713cd` 的 compare 为 ahead 1 / behind 0，仅两份对账实现与测试文件。
+- PR head Frontend run `47665138745` success；Native run `47665145109` 的 Windows installer 与 Android ARM64 ephemeral-signed smoke 均 success；Android signed release 按 workflow 配置 skipped。
+- 实现范围仍仅为确定性对账纯函数：按 SSE / SZSE 分别计算 officialOnly / eastmoneyOnly / common；独立比较简称、全称与 Eastmoney 展示名；保留双方 snapshotDate 与官方分类 provenance；listingStatus 固定 UNKNOWN。
+- 该合并不代表 316 条历史差异已逐项核实，不代表官方名单运行时接入完成，也不代表 P1 整体 PASS。
+
+### 合并后 main SHA 验收
+- main SHA `2b7d3bfe287081332681cd77ed386fca833167c0` 已触发 Frontend run `47720067611` 与 Native manual run `47720067493`。
+- 最近一次轮询：Frontend Unit tests / production build、Browser E2E 均 IN_PROGRESS；Native Windows installer、Android ARM64 smoke 均 IN_PROGRESS；Android signed release skipped（按设计）。
+- 因此新 main SHA 的合并后验收仍 IN_PROGRESS，不以 PR head CI 替代 main SHA 验收。
+
+### 仍然未关闭的 P1 证据
+- SSE 169 + SZSE 147 共 316 条官方独有差异仍未取得本轮逐项原始快照证据；代码存在性、分类字段、Eastmoney 筛选范围、上市 / 终止上市公告抽样继续 MISSING / UNKNOWN。
+- 本地 SSE / SZSE / Eastmoney 原始数据重抓和本地构建继续交由本地 Claude Code；本轮不消耗 Desktop Commander 剩余 2% Remote MCP 额度。
+- 不删除官方独有项，不从列表缺失推断退市，不将 UNKNOWN 改为 PASS。
+- 不启用 BaoStock、不扩展股票池、不改变 ETF `fqt=0`、不将股票写入基金账本；不恢复定时扫描、后台调度或飞书推送。
