@@ -11,6 +11,8 @@ import {
   createHistoryCacheRecord,
   type DailyBar,
   type HistoryCacheIdentity,
+  type HistoryCacheRecord,
+  type HistoryCacheValidation,
 } from './history';
 import { updateHistoryCacheRecord } from './history-cache-update';
 import {
@@ -104,7 +106,7 @@ async function loadWithHistoryCache(
   counters: { cacheHits: number; cacheMisses: number; cacheErrors: number },
 ): Promise<ScanInputRow> {
   const identity = cacheIdentity(item);
-  let cached;
+  let cached: HistoryCacheValidation;
   try {
     cached = await repository.load(identity);
   } catch {
@@ -115,7 +117,7 @@ async function loadWithHistoryCache(
 
   const quote = await dependencies.loadQuote!(item, signal);
   let daily: DailyBar[];
-  let record;
+  let record: HistoryCacheRecord;
 
   if (cached.valid) {
     const incoming = await dependencies.loadDailyHistory!(item, signal, cached.record.lastBarDate);
