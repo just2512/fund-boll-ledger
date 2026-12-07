@@ -1,0 +1,57 @@
+import { afterEach, describe, expect, it, vi } from 'vitest';
+import { fetchWithTransientRetry } from './eastmoney-request';
+
+afterEach(() => {
+  vi.unstubAllGlobals();
+});
+
+describe('Eastmoney transient request retry', () => {
+  it('honors Retry-After on HTTP 429 and succeeds on the next attempt', async () => {
+    const fetchMock = vi.fn()
+      .mockResolvedValueOnce(new Response('rate limited', {
+        status: 429,
+        headers: { 'Retry-After': '0' },
+      }))
+      .mockResolvedValueOnce(new Response('{"ok":true}', { status: 200 }));
+    vi.stubGlobal('fetch', fetchMock);
+
+    const response = await fetchWithTransientRetry('https://example.test/data', {}, '东方财富行情');
+
+    expect(response.status).toBe(200);
+    expect(fetchMock).toHaveBeenCalledTimes(2);
+  });
+
+  it('retries transient 5xx at most twice after the first attempt', async () => {
+    const fetchMock = vi.fn()
+      .mockResolvedValue(new Response('upstream error', {
+        status: 503,
+        headers: { 'Retry-After': '0' },
+      }));
+    vi.stubGlobal('fetch', fetchMock);
+
+    await expect(fetchWithTransientRetry('https://example.test/data', {}, '东方财富行情'))
+      .rejects.toThrow('东方财富行情 HTTP 503');
+    expect(fetchMock).toHaveBeenCalledTimes(3);
+  });
+
+  it('does not retry permanent 4xx responses', async () => {
+    const fetchMock = vi.fn().mockResolvedValue(new Response('bad request', { status: 400 }));
+    vi.stubGlobal('fetch', fetchMock);
+
+    await expect(fetchWithTransientRetry('https://example.test/data', {}, '东方财富行情'))
+      .rejects.toThrow('东方财富行情 HTTP 400');
+    expect(fetchMock).toHaveBeenCalledTimes(1);
+  });
+
+  it('does not issue a request after cancellation', async () => {
+    const fetchMock = vi.fn();
+    vi.stubGlobal('fetch', fetchMock);
+    const controller = new AbortController();
+    controller.abort();
+
+    await expect(fetchWithTransientRetry('https://example.test/data', {
+      signal: controller.signal,
+    }, '东方财富行情')).rejects.toThrow();
+    expect(fetchMock).not.toHaveBeenCalled();
+  });
+});

@@ -1,4 +1,5 @@
 import type { EtfExchange } from './types';
+import { fetchWithTransientRetry } from './eastmoney-request';
 
 const EASTMONEY_SOURCE = 'eastmoney-clist';
 const PAGE_SIZE = 100;
@@ -56,9 +57,9 @@ async function requestPage(page: number, signal: AbortSignal): Promise<{ total: 
     ut: 'bd1d9ddb04089700cf9c27f6f7426281', fltt: '2', invt: '2',
     fid: 'f3', fs: 'b:MK0021,b:MK0022', fields: 'f12,f13,f14', _: String(Date.now()),
   });
-  const response = await fetch('https://push2.eastmoney.com/api/qt/clist/get?' + params, {
+  const response = await fetchWithTransientRetry('https://push2.eastmoney.com/api/qt/clist/get?' + params, {
     cache: 'no-store', signal, headers: { 'User-Agent': 'Mozilla/5.0', Referer: 'https://quote.eastmoney.com/' },
-  });
+  }, '东方财富 ETF 列表');
   if (!response.ok) throw new Error(`东方财富 ETF 列表 HTTP ${response.status}`);
   let payload: unknown;
   try { payload = await response.json(); } catch { throw new Error('东方财富 ETF 列表返回无效 JSON'); }
