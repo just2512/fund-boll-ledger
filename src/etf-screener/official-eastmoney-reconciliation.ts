@@ -133,3 +133,49 @@ function indexRows<T extends { code: string; exchange: ReconciliationExchange }>
   }
   return indexed;
 }
+
+import type { OfficialEtfListing } from './official-universe';
+
+export interface EastmoneyUniverseRow {
+  code: string;
+  name: string;
+  exchange: 'SH' | 'SZ';
+}
+
+/** 适配官方规范化名单与东方财富 clist；来源日期必须由调用方独立提供。 */
+export function reconcileOfficialAndEastmoneySnapshots(input: {
+  officialRows: readonly OfficialEtfListing[];
+  eastmoneyRows: readonly EastmoneyUniverseRow[];
+  exchange: ReconciliationExchange;
+  officialSnapshotDate: string;
+  eastmoneySnapshotDate: string;
+}): OfficialEastmoneyReconciliation {
+  const officialRows: OfficialReconciliationRow[] = input.officialRows
+    .filter((row) => row.exchange === input.exchange)
+    .map((row) => ({
+      code: row.code,
+      exchange: row.exchange,
+      shortName: row.shortName,
+      fullName: row.fullName,
+      categoryCode: row.categoryCode,
+      categoryLabel: row.categoryLabel,
+      listingDate: row.listingDate,
+      classificationSource: {
+        field: row.classificationSource.field,
+        value: row.classificationSource.value,
+        referenceUrl: row.classificationSource.referenceUrl,
+      },
+    }));
+  const eastmoneyRows: EastmoneyReconciliationRow[] = input.eastmoneyRows
+    .filter((row) => (row.exchange === 'SH' ? 'SSE' : 'SZSE') === input.exchange)
+    .map((row) => ({
+      code: row.code,
+      exchange: row.exchange === 'SH' ? 'SSE' : 'SZSE',
+      displayName: row.name,
+    }));
+  return reconcileOfficialWithEastmoney(
+    { sourceKey: `${input.exchange}:FUND_LIST`, snapshotDate: input.officialSnapshotDate, rows: officialRows },
+    { sourceKey: 'EASTMONEY:clist', snapshotDate: input.eastmoneySnapshotDate, rows: eastmoneyRows },
+    input.exchange,
+  );
+}
