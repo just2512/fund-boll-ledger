@@ -25,6 +25,28 @@ export interface OfficialEtfUniverseSnapshot {
   rows: OfficialEtfListing[];
 }
 
+function assertPageEnvelope(page: OfficialEtfPage<Record<string, unknown>>, exchange: OfficialEtfExchange): void {
+  for (const [value, label] of [
+    [page.pageNo, 'pageNo'],
+    [page.pageSize, 'pageSize'],
+    [page.pageCount, 'pageCount'],
+    [page.total, 'total'],
+  ] as const) {
+    if (!Number.isSafeInteger(value) || value < 1) {
+      throw new Error(`${exchange} invalid ${label} in page metadata`);
+    }
+  }
+  if (page.pageNo > page.pageCount) {
+    throw new Error(`${exchange} pageNo exceeds pageCount`);
+  }
+  if (page.rows.length > page.pageSize) {
+    throw new Error(`${exchange} page rows exceed pageSize`);
+  }
+  if (page.rows.length > page.total) {
+    throw new Error(`${exchange} page rows exceed reported total`);
+  }
+}
+
 function assertSnapshotDate(value: string | null, exchange: OfficialEtfExchange): void {
   if (value === null) return;
   const date = new Date(`${value}T00:00:00.000Z`);
@@ -55,6 +77,7 @@ export async function collectOfficialEtfUniverse(input: {
 
   const requestedAt = input.requestedAt ?? null;
   const first = await input.loadPage(1, input.pageSize);
+  assertPageEnvelope(first, input.exchange);
   if (first.pageNo !== 1) throw new Error(`${input.exchange} expected page 1 but received page ${first.pageNo}`);
   if (first.pageSize !== input.pageSize) throw new Error(`${input.exchange} pageSize changed from request`);
   assertSnapshotDate(first.snapshotDate, input.exchange);
@@ -62,6 +85,7 @@ export async function collectOfficialEtfUniverse(input: {
   const rows: OfficialEtfListing[] = [];
   const seen = new Set<string>();
   const appendPage = (page: OfficialEtfPage<Record<string, unknown>>, expectedPageNo: number) => {
+    assertPageEnvelope(page, input.exchange);
     if (page.pageNo !== expectedPageNo) {
       throw new Error(`${input.exchange} expected page ${expectedPageNo} but received page ${page.pageNo}`);
     }
@@ -73,12 +97,15 @@ export async function collectOfficialEtfUniverse(input: {
     if (page.snapshotDate !== first.snapshotDate) {
       throw new Error(`${input.exchange} response snapshot date changed at page ${expectedPageNo}`);
     }
-    if (page.rows.length === 0 && rows.length < first.total) {
+    if (page.rows.length === 0) {
       throw new Error(`${input.exchange} returned an empty page before reaching total ${first.total}`);
     }
 
     for (const raw of page.rows) {
       const normalized = input.normalizeRow(raw, requestedAt, page.snapshotDate);
+      if (!/^\\d{6}$/.test(normalized.code)) {
+        throw new Error(`${input.exchange} normalizer returned an invalid ETF code: ${normalized.code}`);
+      }
       if (normalized.exchange !== input.exchange) {
         throw new Error(`${input.exchange} normalizer returned row for ${normalized.exchange}`);
       }
