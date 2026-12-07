@@ -25,6 +25,7 @@ import type { EtfScanSnapshot } from './types';
 const CACHE_IDENTITY_SCHEMA_VERSION = 1;
 const EASTMONEY_CACHE_PARSER_VERSION = 'eastmoney-kline-v1';
 const EASTMONEY_CACHE_PROVIDER = 'eastmoney';
+const MAX_CACHED_DAILY_BARS = 2500;
 
 export interface ManualEtfScanProgress {
   completed: number;
@@ -129,8 +130,12 @@ async function loadWithHistoryCache(
       incoming,
     });
     if (update.status === 'updated') {
-      daily = update.record.bars;
-      record = update.record;
+      daily = update.record.bars.slice(-MAX_CACHED_DAILY_BARS);
+      record = createHistoryCacheRecord({
+        identity,
+        fetchedAt: (dependencies.now ?? (() => new Date().toISOString()))(),
+        bars: daily,
+      });
       counters.cacheHits += 1;
     } else {
       // Overlap changed or disappeared: do not splice. Re-download this ETF in full.
