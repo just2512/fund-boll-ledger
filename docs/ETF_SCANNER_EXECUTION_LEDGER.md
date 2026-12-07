@@ -993,3 +993,13 @@ NOT_STARTED / IN_PROGRESS / PASS / FAIL / BLOCKED / MISSING / UNKNOWN。
 - main 基线从 `5c8bf2052cd43e9855f9c3534335310d4002a6e5` 前进到 `9deb270ae3d1a9405d6a81425f648ec9378e146b`。旧 main 的 Frontend run `47761354791` 与 Native run `47761354790` 均已 SUCCESS；这不覆盖新 merge SHA 的 CI。
 - 当前生产闭环仍未完成：App.tsx 尚未把 `fetchEastmoneyEtfUniverse`、`fetchEastmoneyEtfScanInput`、既有 `scan-engine.ts` 与 ScannerPage 的手动刷新回调接通；不能把 #70/#71 单独合并视为端到端 PASS。下一个代码批次仍是 App glue，并必须在 #69 同步 main 后以最新 main 建立独立分支；只做 ETF-only 手动刷新，不提前做股票入口、缓存框架或后台调度。
 - 本轮没有使用 Desktop Commander / Remote MCP。真实行情重抓、本地构建和 live 验收仍由本地 Claude Code 执行；未把这些状态记为 PASS。P0 容差敏感性验证继续 IN_PROGRESS，EPS `1e-4` 不变；股票复权、BaoStock、股票池启用、股票 MATCH、双池运行和股票账本写入继续 UNKNOWN / NOT_ENABLED。
+
+
+### 2026-12-07 14:55（UTC+8）并行批次复核
+
+- 最新 main 基线：`9deb270ae3d1a9405d6a81425f648ec9378e146b`。PR #70（ScannerPage 手动刷新回调/进度/取消）与 PR #71（Eastmoney ETF 池运行时分页）已进入 main。该 SHA 的 Frontend run `47766155931` SUCCESS；Native run `47766155948` Windows / Android ARM64 smoke 仍 IN_PROGRESS，main 不标记全 CI PASS。
+- PR #69 行情源分支最新提交 `c60c095a7febf44a12573472fa274dc475eb9c7b`。复核发现上一轮 CI 失败来自日期解析校验未覆盖非法日历日期；已补充严格日期有效性校验和对应回归用例，并修正校验函数接入点。最新 Frontend run `47766885016` SUCCESS；Native run `47766884997` Windows / Android ARM64 smoke IN_PROGRESS。分支相对 main 落后，尚未合并；不能用旧 Head 绿灯替代最新 main 的合并后验收。
+- PR #72：`https://github.com/just2512/fund-boll-ledger/pull/72`，分支 `feat/etf-manual-scan-failure-visibility-20261207`，Head `832e2f8a0a48534cd3099b1af7a3992b84e36f35`。仅修改 `ScannerPage.tsx`，按证券代码/名称逐项显示 `issues` 原因，不再只显示失败计数。Frontend run `47767395635`、Native run `47767395036` 已触发，当前 QUEUED / IN_PROGRESS，待最新 Head 终态验收。
+- ETF App glue 的实现草稿已在独立分支探索，但该分支基于旧 main，且依赖 PR #69 的行情模块，尚未建立可合并 PR；不得记为生产调用链完成。待 #69 合并后，以最新 main 重建 App glue 分支，接通 ETF 池 → 同源不复权历史 → 既有 scan-engine → ScannerPage 手动刷新回调。
+- 第一阶段仍 IN_PROGRESS。缓存生产接入、增量/断点续跑、股票池与双池调度均不得提前宣称完成。P0 容差敏感性 IN_PROGRESS，EPS `1e-4` 不变；股票复权、BaoStock、股票 MATCH、股票账本写入保持 UNKNOWN / NOT_ENABLED。
+- 本轮未使用 Desktop Commander / Remote MCP。真实行情重抓、本地构建与本地专项验收仍由本地 Claude Code 执行，未计为 PASS。
