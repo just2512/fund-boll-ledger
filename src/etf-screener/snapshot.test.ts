@@ -80,7 +80,7 @@ describe('buildPeriodSnapshot（§7）', () => {
     }
   });
 
-  it('已确认日线不足稳定发布门槛 160 → insufficient_history，不产出指标', () => {
+  it('已确认日线不足 MACD 公式门槛 35 → insufficient_history，不产出指标', () => {
     const daily = genTradingBars(10);
     const snap = buildPeriodSnapshot('daily', daily, afterPeriodContext(daily[daily.length - 1].date, 'daily'));
     expect(snap.status).toBe('insufficient_history');
@@ -93,13 +93,13 @@ describe('buildPeriodSnapshot（§7）', () => {
     const snap = buildPeriodSnapshot('weekly', daily, afterPeriodContext(daily[daily.length - 1].date, 'weekly'));
     expect(snap.status).toBe('ready');
     expect(snap.barCount).toBeGreaterThanOrEqual(35);
-    // 已确认周线达到 160 根稳定门槛，最后一个交易周的最后交易日为周期末
+    // 已确认周线超过 MACD 公式最低门槛，最后一个交易周的最后交易日为周期末
     const lastAvailable = daily.filter((b) => b.date <= snap.lastBarDate!);
     expect(lastAvailable[lastAvailable.length - 1].date).toBe(snap.lastBarDate);
     expect(snap.close).toBe(lastAvailable[lastAvailable.length - 1].close);
   });
 
-  it('月线历史不足（<100 个月）→ insufficient_history，但 barCount/lastBarDate/close 仍保留', () => {
+  it('月线历史不足（<35 根公式 bar）→ insufficient_history，但 barCount/lastBarDate/close 仍保留', () => {
     const daily = genTradingBars(300);
     const snap = buildPeriodSnapshot('monthly', daily, afterPeriodContext(daily[daily.length - 1].date, 'monthly'));
     expect(snap.barCount).toBeLessThan(35);
