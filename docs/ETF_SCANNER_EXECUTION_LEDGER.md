@@ -691,3 +691,21 @@ NOT_STARTED / IN_PROGRESS / PASS / FAIL / BLOCKED / MISSING / UNKNOWN。
 2. 对当前 main 的 P0-P4 未完成项继续按独立文件所有权并行推进；不复活旧 PR 的重复调度器。
 3. 真实行情容差敏感性由本地 Claude Code 执行，提交原始数据来源、标的、周期、交易日、有效历史根数及结果；在证据进入仓库前维持 MISSING。
 4. 只有 ETF 原 P0-P4 达到手册验收标准后，才进入股票池扩展与股票复权准入。
+
+
+## 2026-12-07 并行执行批次（main 基线 9e708519937e94d771f972f2fc39f4a4fe96df7b）
+
+### 已合并与主线验收
+- PR #51 `fix(etf-screener): preserve period-local tri-state composition on current main` 已于 2026-12-07 squash merge，合并 SHA：`9e708519937e94d771f972f2fc39f4a4fe96df7b`；PR Head `54539c4758ef2451cda45cf464138dfb246c08b1` 的 Frontend Checks（run `47730968675`）与 Native App Build（run `47730968642`）均 SUCCESS。
+- 合并后 main SHA：`9e708519937e94d771f972f2fc39f4a4fe96df7b`。该 SHA 的 Frontend Checks（run `47732523383`）SUCCESS；Native App Build（run `47732523467`）截至本记录仍 IN_PROGRESS，不得记为 PASS。
+
+### 本轮并行代码分支
+- PR #52：`fix/p3-trading-calendar-input-guard-20261207`，Head `2617e4f3cc044de9579474258dd02c08299d5674`，基于上述最新 main；独占文件 `src/etf-screener/trading-calendar.ts`、`src/etf-screener/trading-calendar.test.ts`。修复 `previousNonTradingDay` 遇非法日期 / 非法 lookback 输入时可能在日期序列化阶段抛错的问题；新增非法日期、负数/小数 lookback 与 0 日边界测试。Frontend run `47732751261`、Native run `47732751213` 均 IN_PROGRESS。
+- PR #53：`fix/p0-tolerance-relative-epsilon-20261207`，Head `eb67b940c112911b8cb603fd7c241f0cd32d375e`，基于上述最新 main；独占文件 `src/etf-screener/tolerance-sensitivity.live.test.ts`。修正跨越判定对前一根与当前 K 线分别使用各自价格缩放 epsilon；histogram 变化阈值采用相邻两根 epsilon 的较大值。Frontend run `47732768681`、Native run `47732768679` 均 IN_PROGRESS。此改动仅修正专项测量逻辑，不代表已取得真实行情容差敏感性结果，也不修改默认 tolerance。
+
+### 未完成 / 不得提升状态
+- P0 真实 ETF 容差敏感性：MISSING（必须由本地 Claude Code 执行真实行情抓取与专项测试，保留标的、数据源、复权口径、周期、有效历史根数和原始输出）。
+- P1 官方 ETF 完整在市语义、全市场覆盖与 Tauri 运行时接入：IN_PROGRESS / UNKNOWN，不能用单次网页可达或单标的测试替代。
+- P2 全市场批量、断点续跑与持久化端到端：IN_PROGRESS；股票复权 none/qfq/hfq 与 BaoStock 准入：UNKNOWN / NOT_ENABLED。
+- 本批次未引入股票扫描启用、股票账本写入、定时扫描、后台轮询或飞书推送。
+- 验收顺序：PR #52 / #53 各自 Head Frontend + Native 均 PASS 后分别合并；每次合并后重新读取 main SHA 并验收该 SHA 的 Frontend + Native。禁止把旧 SHA CI 复用到新 SHA。
