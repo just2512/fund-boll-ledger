@@ -896,7 +896,7 @@ NOT_STARTED / IN_PROGRESS / PASS / FAIL / BLOCKED / MISSING / UNKNOWN。
 - PR #61 已合并，merge SHA `5b0a645bd0a900253428ecd6f4e4024ced0fc376`。新增 Eastmoney clist → reconciliation adapter 与测试；snapshotDate 必须显式来自调用方，不推断 listingStatus，不启用未验证自动回退。
 - PR #63 已合并，merge SHA `971104ac131e2d5bf31f4f0d436c6f38034c0995`。新增独立 IndexedDB 历史缓存数据库与 repository，缓存读取/写入均校验完整 identity / manifest；不触碰基金账本数据库。
 - PR #65 已合并，merge SHA `6154dd945d6360b14c5c36ad2c51b9e6c3485e86`。新增 Playwright 浏览器端真实 IndexedDB 集成测试：一个 repository 写入后，由新 driver/repository 实例读回；不同 adjustment identity 返回 cache miss。PR #65 Frontend PR run `47755656231` 的 Unit/build 与 Browser E2E 均 SUCCESS。
-- 当前 main SHA `6154dd945d6360b14c5c36ad2c51b9e6c3485e86` 的 Frontend run `47755990417`：Browser E2E SUCCESS，Unit/build QUEUED；尚不能标记 main 全部验收 PASS。Native run `47755465479` 是前一 main SHA `971104ac131e2d5bf31f4f0d436c6f38034c0995` 的 Windows / Android smoke，仍 IN_PROGRESS；不得覆盖当前 main 最新 SHA 的验收缺口。
+- 当前 main SHA `6154dd945d6360b14c5c36ad2c51b9e6c3485e86` 的 Frontend run `47755990417`：Browser E2E SUCCESS，Unit/build SUCCESS；Frontend 对当前 main SHA 验收 PASS，但 Native 检查尚未覆盖该 SHA。Native run `47755465479` 是前一 main SHA `971104ac131e2d5bf31f4f0d436c6f38034c0995` 的 Windows / Android smoke，仍 IN_PROGRESS；不得覆盖当前 main 最新 SHA 的验收缺口。
 
 ### P2 并行 PR
 - PR #64：`https://github.com/just2512/fund-boll-ledger/pull/64`。当前分支 `feat/p2-incremental-history-cache-update-main-20261207`，Head `5c0c1d6296dfc7da56935234cf3fa931890bb8e2`，base SHA 已同步至 main `6154dd945d6360b14c5c36ad2c51b9e6c3485e86`。独占文件：`src/etf-screener/history-cache-update.ts`、`src/etf-screener/history-cache-update.test.ts`。增量页必须严格升序、身份匹配、重叠到缓存最新一根；重叠价格变化、断页、缺尾部重叠或非法数据均要求整只重取。早期 Head `032dfff...` / `27b60c...` 的断言失败均已修正，不能将旧 Head CI 复用到当前 SHA。当前 Head Frontend push run `47756324442` QUEUED；PR Frontend run `47756329717` QUEUED；PR Native run `47756329691` Android ARM64 smoke IN_PROGRESS、Windows QUEUED，signed release SKIPPED。
@@ -923,3 +923,8 @@ NOT_STARTED / IN_PROGRESS / PASS / FAIL / BLOCKED / MISSING / UNKNOWN。
 - 以上各PR均保持 OPEN，只有PR #61、#63、#65已合并；P1/P2总体均保持 IN_PROGRESS。#67 的纯分页聚合逻辑不等于实时源接入或真实官方池覆盖验收。
 - 股票复权、BaoStock、股票池启用、股票账本写入仍 UNKNOWN / NOT_ENABLED；未增加定时扫描、推送或后台服务。
 
+
+
+### 2026-12-07 最新状态更正
+- main `6154dd945d6360b14c5c36ad2c51b9e6c3485e86` 的 Frontend run `47755990417` 两项（Unit/build、Browser E2E）均已终态 SUCCESS；Frontend 检查 PASS。Native workflow run `47755465479` 对前一源代码基线 `971104ac131e2d5bf31f4f0d436c6f38034c0995` 仍 Windows IN_PROGRESS、Android smoke 因 Maven Central HTTP 429 FAILED。该 e2e-only main 提交未触发 Native path-filter，故当前 main 全体 CI 仍 MISSING/IN_PROGRESS，不能写 PASS。
+- PR #64、#66、#67 的最新 Head 分别为 `5c0c1d6296dfc7da56935234cf3fa931890bb8e2`、`fa68826d115adbf7407dbdadc24865c771e4ab76`、`88a444c53e7f27fb04c9f77856f43bdc1acf85b7`，均以 main `6154dd945d6360b14c5c36ad2c51b9e6c3485e86` 为基线且 mergeable=true。各自适用CI尚在 QUEUED/IN_PROGRESS；不合并。
