@@ -67,6 +67,13 @@ describe('容差与五比较符（§3.3）', () => {
       expect(compareValues(d, 0, 'gte', eps)).toBe(!compareValues(d, 0, 'lt', eps));
     }
   });
+  it('五种比较符在 epsilon 精确边界遵循开闭区间定义', () => {
+    expect(compareValues(eps, 0, 'gt', eps)).toBe(false);
+    expect(compareValues(-eps, 0, 'gte', eps)).toBe(true);
+    expect(compareValues(-eps, 0, 'lt', eps)).toBe(false);
+    expect(compareValues(eps, 0, 'lte', eps)).toBe(true);
+    expect(compareValues(eps, 0, 'eq', eps)).toBe(true);
+  });
   it('eq 在容差带闭区间内为 true，刚越界即为 false', () => {
     expect(compareValues(eps, 0, 'eq', eps)).toBe(true);
     expect(compareValues(-eps, 0, 'eq', eps)).toBe(true);
@@ -139,6 +146,17 @@ describe('cross 零轴穿越（§3.4）', () => {
     const tail = [pt({ dif: 0.01 }), pt({ dif: -0.01 })];
     const rule: Rule = { kind: 'cross', metric: 'dif', direction: 'down', withinBars: 1 };
     expect(evaluateRule(tail, rule, eps)).toBe('true');
+  });
+  it('cross up/down 在 ±epsilon 精确边界不算穿越，刚越界才算', () => {
+    const upAtBoundary = [pt({ dif: -eps }), pt({ dif: eps })];
+    const downAtBoundary = [pt({ dif: eps }), pt({ dif: -eps })];
+    const upOutside = [pt({ dif: -eps - 1e-9 }), pt({ dif: eps + 1e-9 })];
+    const downOutside = [pt({ dif: eps + 1e-9 }), pt({ dif: -eps - 1e-9 })];
+
+    expect(evaluateRule(upAtBoundary, { kind: 'cross', metric: 'dif', direction: 'up', withinBars: 1 }, eps)).toBe('false');
+    expect(evaluateRule(downAtBoundary, { kind: 'cross', metric: 'dif', direction: 'down', withinBars: 1 }, eps)).toBe('false');
+    expect(evaluateRule(upOutside, { kind: 'cross', metric: 'dif', direction: 'up', withinBars: 1 }, eps)).toBe('true');
+    expect(evaluateRule(downOutside, { kind: 'cross', metric: 'dif', direction: 'down', withinBars: 1 }, eps)).toBe('true');
   });
   it('在容差带内抖动不算穿越（前值 -5e-5 后值 5e-5 → 不穿，false）', () => {
     const tail = [pt({ dif: -5e-5 }), pt({ dif: 5e-5 })];
