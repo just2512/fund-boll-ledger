@@ -548,3 +548,14 @@ NOT_STARTED / IN_PROGRESS / PASS / FAIL / BLOCKED / MISSING / UNKNOWN。
 - 本轮 main SHA 已变化，合并后验收以 `9930a2b5de23adf95cadec0e58be6f4f54a2fab1` 的 Frontend + Native 运行完成情况为准。
 - 本轮未使用 Desktop Commander；本地市场数据重抓、真实 live test 和本地构建仍由本地 Claude Code 负责。
 - BaoStock、股票池、股票账本写入、自动/定时扫描、后台调度及飞书推送均未启用；ETF 口径仍为 `fqt=0`。
+
+## 2026-12-07 P0 回归矩阵补强（PR #46 / #47）
+
+- PR #46 最新 head 已更新为 `a1b6dc7161e0c8a29812384bb90c450fe35db5ea`，base `9930a2b5de23adf95cadec0e58be6f4f54a2fab1`。在原有 lagBars 0–5、cross withinBars 1–5、N=1–5 展开和 AND/OR 三值真值表测试外，补齐 `eq` 容差闭区间边界；并修正原 schemaVersion 用例传入有效 v2 的无效断言。变更仍只有 `src/etf-screener/filter.test.ts`。
+- PR #46 最新 head 对应 Frontend run `47724613907` / Native run `47724613641`，查询时均 QUEUED。
+- 新增 PR #47：<https://github.com/just2512/fund-boll-ledger/pull/47>，head `c7274eecbf587fb72f4bc1c210add620d377fd44`，base `9930a2b5de23adf95cadec0e58be6f4f54a2fab1`，仅修改 `src/etf-screener/snapshot.test.ts`。测试日/周/月快照最近 10 根已确认 historyTail 的日期、收盘价、DIF/DEA/histogram 与快照头一致，并验证非 provisional。
+- PR #47 Frontend run `47724577517` / Native run `47724577566`，查询时均 QUEUED。
+- PR #45 最新 head `7922932fd54a8a2b45ddb6614c016ed771d2e3bc`，Frontend run `47724413104` / Native run `47724413119`，仍 QUEUED。
+- 当前 main `9930a2b5de23adf95cadec0e58be6f4f54a2fab1`：合并后 Frontend run `47724208743` 两项 job PASS；Native run `47724208751` 的 Windows / Android ARM64 smoke 仍 IN_PROGRESS，故 main 整体合并后验收仍 IN_PROGRESS。
+- PR #42、#44 的新 head CI 同样未完成。由于阶段门槛先 P0，除已合并的 PR #43 缓存键子任务外，P1/P2 其他 PR 暂不提前集成。
+- P0 状态仍 IN_PROGRESS；#45/#46/#47 未完成最新 head CI 和合并后验收前不得 PASS。
