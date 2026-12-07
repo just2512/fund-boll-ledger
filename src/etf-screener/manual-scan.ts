@@ -142,7 +142,7 @@ async function loadWithHistoryCache(
     }
   } else {
     counters.cacheMisses += 1;
-    daily = await dependencies.loadDailyHistory!(item, signal);
+    daily = await dependencies.loadDailyHistory!(item, signal, undefined);
     record = createHistoryCacheRecord({
       identity,
       fetchedAt: (dependencies.now ?? (() => new Date().toISOString()))(),
