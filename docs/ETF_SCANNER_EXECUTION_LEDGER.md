@@ -469,7 +469,7 @@ NOT_STARTED / IN_PROGRESS / PASS / FAIL / BLOCKED / MISSING / UNKNOWN。
 
 ### PR #44：P2 持久化历史缓存 provenance 与复用校验
 - PR：<https://github.com/just2512/fund-boll-ledger/pull/44>。
-- 分支：`feat/p2-history-cache-provenance-20261207`；最新已核对 head SHA：`201d0df0871e155275a101f5a5195ad7e5d5c5ef`；compare 相对 main 为 ahead 7 / behind 0（提交数以 PR 最新元数据为准）。
+- 分支：`feat/p2-history-cache-provenance-20261207`；最新已核对 head SHA：`201d0df0871e155275a101f5a5195ad7e5d5c5ef`；compare 相对 main 为 ahead 9 / behind 0（提交数以 PR 最新元数据为准）。
 - 文件所有权：
   - `src/etf-screener/history-cache-manifest.ts`：创建和校验带完整身份信息的缓存记录，复用既有 `makeHistoryCacheKey`；
   - `src/etf-screener/history-cache-manifest.test.ts`：覆盖资产 / 交易所 / 代码 / Provider / 复权 / 周期 / schema / parser 维度隔离、日期边界、数据损坏及分隔符注入；
@@ -484,3 +484,36 @@ NOT_STARTED / IN_PROGRESS / PASS / FAIL / BLOCKED / MISSING / UNKNOWN。
 - 316 条官方独有差异的本轮逐项复核、真实 SSE / SZSE / Eastmoney 数据重抓、在市状态与公告抽样仍 MISSING / UNKNOWN；不得从 listingDate 或列表缺失推断退市。
 - 本地真实数据重抓、本地构建和本地 live 测试继续由本地 Claude Code 执行；本轮没有调用 Desktop Commander，不消耗其剩余 Remote MCP 额度。
 - 不启用 BaoStock，不启用股票扫描或股票复权，不将股票写入基金账本；不改变 ETF `fqt=0`；不恢复定时扫描、后台调度、常驻轮询或飞书推送。
+
+### 2026-12-07 并行 CI 复核与 P0 三值语义修复（PR #42–#45）
+
+#### 最新主线
+- 本轮复核 main 仍为 `2b7d3bfe287081332681cd77ed386fca833167c0`，没有合并新 PR。
+- 以下所有未合并 PR 都以该 main SHA 为 base；PR head SHA 的 CI 不可跨分支、跨 SHA 复用。
+
+#### PR #42 / #43 最新 Native 状态
+- PR #42 head `1000438f1c3d91426046adeb662bd2c1642c695a`：Frontend run `47721850016` PASS；Native run `47721850029` 的 Windows job `146314836750` PASS，Android job `146314834418` 仍 IN_PROGRESS。首次 Android job 曾因 Maven Central HTTP 429 失败，已仅重跑失败 job；新 job 仍未完成。Android signed release 按 workflow 设计 SKIPPED。
+- PR #43 head `44c2b9558e8f9749a2c0f0dd086fe3ca102c8162`：Frontend run `47722245666` PASS；Native run `47722245736` 的 Android smoke job `146312338663` PASS，Windows job `146312338278` 仍 IN_PROGRESS；signed release 按 workflow 设计 SKIPPED。
+- 两个 PR 均保持 OPEN；Native 必需检查未全部完成，不合并。
+
+#### PR #44：P2 持久化历史缓存
+- PR：<https://github.com/just2512/fund-boll-ledger/pull/44>；最新 head `327f9c5d02f33a6e312b638d4a334b5b867326ec`；base `2b7d3bfe287081332681cd77ed386fca833167c0`；compare ahead 9 / behind 0；文件仍限定 3 个。
+- 首轮 Frontend 的 TypeScript 检查发现 `history-cache-manifest.ts` 对 unknown 类型的 `barCount` 缺少显式 number narrowing，已修复并提交到当前 head。首轮 Browser E2E 随 build server 无法启动而失败；该失败不被覆盖或删除。
+- 新 head Frontend run `47723679889`：Unit tests / production build PASS；Browser E2E IN_PROGRESS。
+- 新 head Native run `47723679731`：Windows、Android ARM64 smoke IN_PROGRESS；signed release 按 workflow 设计 SKIPPED。
+- PR 仍 OPEN，当前 head 的全部必需 CI 尚未 PASS。不得把首次失败抹去，也不得把新 head 的运行中状态标为 PASS。
+
+#### PR #45：P0 ETF 周期级三值结果修复
+- PR：<https://github.com/just2512/fund-boll-ledger/pull/45>；分支 `fix/p0-etf-period-tristate-readiness-20261207`；最新 head `0f7d775669129e7fd3a7dedc4847bbcf95ae20da`；base `2b7d3bfe287081332681cd77ed386fca833167c0`；compare ahead 3 / behind 0。
+- 复核已合并 PR #30 的 `etf-strategy-adapter.ts` 发现：策略级 readiness 使用所有周期 `every(ready)`，将 `false AND null` / `true OR null` 等周期三值语义提前折叠为 UNKNOWN。
+- PR #45 将策略执行门槛调整为至少一个已启用周期有可用 close / historyTail / required indicators；其余周期仍交给既有 `evaluateRow` 按周期产生 true / false / null，再按用户配置 AND / OR 组合。若所有周期均不可用，仍由共享 readiness 阻断。
+- 回归测试覆盖：单周期不足保留 null、`false AND null => no_match`、`true OR null => match`、所有周期不可用仍 UNKNOWN、配置 minBars 不被绕过。
+- 文件仅 `etf-strategy-adapter.ts` 与 `etf-strategy-adapter.test.ts`。PR OPEN；当前 head Frontend run `47723823440` 与 Native run `47723823451` 尚处于 QUEUED，未有任何 CI PASS 证据。
+- 当前 P0 仍 IN_PROGRESS，不因 PR #30 合并或 PR #45 代码落地而提前 PASS。股票 none/qfq/hfq 真实复权证据和股票策略准入继续单独 UNKNOWN。
+
+#### 本轮状态边界
+- P1、P2 仍 IN_PROGRESS；PR #42–#44 未合并。
+- 本轮未发生 main SHA 变化，没有新的合并后 main 验收结论。
+- 真实 SSE / SZSE / Eastmoney 快照重抓、316 条逐项核验、公告抽样仍 MISSING / UNKNOWN。
+- 本轮未调用 Desktop Commander；本地真实数据重抓、本地构建和 live 行情专项由本地 Claude Code执行。
+- 未启用 BaoStock、股票行情回退、股票账本写入、定时扫描、后台调度、常驻轮询或飞书推送；ETF 仍使用 `fqt=0`。
