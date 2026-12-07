@@ -127,8 +127,9 @@ function normalizeSzseDate(value: string): string | null {
   if (!/^\d{4}-\d{2}-\d{2}$/.test(value) || !isValidCalendarDate(value)) throw new Error('Invalid SZSE listing date');
   return value;
 }
-function validatePageBounds(pageNo: number, pageSize: number, pageCount: number, rowCount: number, label: string): void {
+function validatePageBounds(pageNo: number, pageSize: number, pageCount: number, total: number, rowCount: number, label: string): void {
   if (pageNo > pageCount) throw new Error(`${label} pageNo exceeds pageCount`);
+  if (pageCount !== Math.ceil(total / pageSize)) throw new Error(`${label} pageCount does not match total/pageSize`);
   if (rowCount > pageSize) throw new Error(`${label} rows exceed pageSize`);
 }
 
@@ -151,7 +152,7 @@ export function parseSseEtfPage(text: string, expectedCallback?: string): Offici
   const pageCount = positiveInteger(pageHelp.pageCount, 'SSE pageCount');
   const total = positiveInteger(pageHelp.total, 'SSE total');
   const parsedRows = rows.map((row) => asRecord(row, 'SSE ETF row'));
-  validatePageBounds(pageNo, pageSize, pageCount, parsedRows.length, 'SSE');
+  validatePageBounds(pageNo, pageSize, pageCount, total, parsedRows.length, 'SSE');
   return { pageNo, pageSize, pageCount, total, snapshotDate: null, rows: parsedRows };
 }
 
@@ -165,7 +166,7 @@ export function parseSzseEtfPage(payload: unknown): OfficialEtfPage<Record<strin
   const pageCount = positiveInteger(metadata.pagecount, 'SZSE pageCount');
   const total = positiveInteger(metadata.recordcount, 'SZSE recordCount');
   const rows = table.data.map((row) => asRecord(row, 'SZSE ETF row'));
-  validatePageBounds(pageNo, pageSize, pageCount, rows.length, 'SZSE');
+  validatePageBounds(pageNo, pageSize, pageCount, total, rows.length, 'SZSE');
   return { pageNo, pageSize, pageCount, total, snapshotDate: asString(metadata, 'subname') || null, rows };
 }
 
