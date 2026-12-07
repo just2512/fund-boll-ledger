@@ -746,3 +746,31 @@ NOT_STARTED / IN_PROGRESS / PASS / FAIL / BLOCKED / MISSING / UNKNOWN。
 - 股票复权 none/qfq/hfq、BaoStock、Python sidecar 仍 UNKNOWN / NOT_ENABLED；股票池不得提前启用。股票结果不得写入基金账本。
 - 未引入定时扫描、后台轮询、飞书推送或市场扫描 Actions schedule。
 - 本地真实行情重抓、构建与专项实测由本地 Claude Code 执行；本轮未调用 Desktop Commander。
+
+
+## 2026-12-07 PR #55 / #56 小批量集成与 main SHA 验收
+
+### 当前基线与代码集成
+- 开工时复核 main SHA：`a3ad6f015160cfe7b1852ca33007b375b2e34dde`。
+- PR #55（P1 官方 ETF 列表分页 / 日期输入边界校验）最新 head `ecfa937d25d499ba4b33c4e0da722ec99eef8656`；Frontend run `47735656270` 的 Unit/build、Browser E2E 均 success；Native run `47735656314` 的 Windows installer、Android ARM64 smoke 均 success，signed release 按 workflow 设计 skipped。已 squash 合并，merge SHA `7a1e56adfd9fe736c7ece46b210b993352953e2c`。
+- PR #56（P2 历史缓存键 assetType / exchange / adjustment / timeframe 运行时枚举校验）最新 head `7a028d9af45c27cf36adf561c09599fbd5d5cc53`；Frontend run `47735560411` 的 Unit/build、Browser E2E 均 success；Native run `47735560495` 的 Windows installer、Android ARM64 smoke 均 success，signed release 按 workflow 设计 skipped。已 squash 合并，merge SHA `1b7c84fd56443a9abe9b402ddab8d897cef579c0`。
+- PR #55 与 #56 文件所有权不重叠，分别只修改官方证券池解析文件和历史缓存键文件；合并时采用逐个 squash，避免并行 merge 造成 main SHA 竞争。
+- 当前 main 经 compare(main, main) 复核为 `1b7c84fd56443a9abe9b402ddab8d897cef579c0`，与 PR #56 merge SHA 一致。
+
+### 合并后 CI 状态（严格按准确 SHA）
+- PR #55 merge SHA `7a1e56adfd9fe736c7ece46b210b993352953e2c`：push Frontend run `47737396371` 的 Unit/build success，Browser E2E 查询时 IN_PROGRESS；Native run `47737396417` 的 Windows / Android ARM64 smoke 查询时 IN_PROGRESS。该 SHA 的 main 验收未 PASS。
+- 最新 main SHA `1b7c84fd56443a9abe9b402ddab8d897cef579c0`：本轮 push 事件 workflow runs 查询为空，combined status checks 亦为空。故最新 main SHA 的合并后 CI 状态为 MISSING（尚无可用的准确 SHA push CI 证据），不得沿用 PR head CI 或 PR #55 merge SHA 的结果标记 PASS。
+- PR head CI success 只证明各自 PR head；不能替代最新 main SHA 验收。
+
+### P0 容差实测补充（用户提供的本地执行记录）
+- 用户报告在本地 Windows 执行 `ETF_TOLERANCE_LIVE=1 npx vitest run ...tolerance-sensitivity.live.test.ts`，结果 1 passed；东方财富 push2his、adjustment=none、tolerance-v1 默认候选 `1e-4`，比较 EPS `[5e-5, 1e-4, 2e-4, 5e-4]`。
+- 报告覆盖 5 ETF × 日 / 周 / 月共 15 组；每组具备足够有效历史。用户给出的原始报告路径为本机 `C:\\Users\\Jerry\\.claude\\jobs\\e17c4833\\tmp\\tolerance-report.txt`，本轮未直接读取该本地文件，故在仓库侧记为用户提供的专项结果，不冒充可复核的仓库附件。
+- 用户报告的 510300 日线示例显示 EPS 从 `1e-4` 放大到 `2e-4` 时 cross 事件计数显著下降，放大到 `5e-4` 时下降更明显；其他 ETF / 周月样本据报告同向。该证据支持“默认值处于分类敏感区”的判断，但不证明哪个候选 EPS 最优。
+- 不修改默认 tolerance `1e-4`，不升级 tolerance version。P0 仍 IN_PROGRESS，需结合敏感性边界、误报 / 漏报语义和策略用途作出明确决策；股票 none/qfq/hfq 真实样本与股票策略准入仍 UNKNOWN。
+
+### 阶段状态与边界
+- P0：IN_PROGRESS；ETF 容差敏感性实测已由用户报告完成，但默认值决策未完成，股票复权仍 UNKNOWN。
+- P1：IN_PROGRESS；#55 仅完成官方列表解析的日期 / 分页输入边界防护，不等于官方证券池在市状态、Tauri 运行时接入或全量覆盖 PASS。
+- P2：IN_PROGRESS；#56 仅完成缓存键枚举维度运行时校验，不等于持久化 provenance、增量更新、缓存新鲜度或全市场历史数据验收 PASS。
+- 不启用 BaoStock，不启用股票扫描或股票账本写入；ETF 仍保持 `fqt=0`。不恢复定时扫描、后台轮询、飞书推送或常驻服务。
+- 本轮未调用 Desktop Commander / Remote MCP；本地真实数据重抓、本地构建和专项 live 测试继续由本地 Claude Code 执行。
