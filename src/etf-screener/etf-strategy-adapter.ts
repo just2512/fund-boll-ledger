@@ -103,7 +103,7 @@ export function evaluateEtfRowWithStrategyPipeline(
     availableIndicators,
     availableBars: usablePeriods.reduce((max, { period }) => Math.max(max, period.barCount), 0),
     stale: row.instrumentStatus === 'stale',
-    sourceMismatch: periods.some((period) =>
+    sourceMismatch: periodRequirements.some(({ period }) =>
       Boolean(row.historySource && period.source && row.historySource !== period.source),
     ),
     adjustment,
