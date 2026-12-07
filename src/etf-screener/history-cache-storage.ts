@@ -1,0 +1,99 @@
+import {
+  validateHistoryCacheRecord,
+  type HistoryCacheIdentity,
+  type HistoryCacheRecord,
+  type HistoryCacheValidation,
+} from './history';
+
+const DATABASE_NAME = 'fund-boll-ledger-etf-history';
+const DATABASE_VERSION = 1;
+const STORE_NAME = 'history-records';
+
+export interface HistoryCacheDriver {
+  get(key: string): Promise<unknown>;
+  put(key: string, value: HistoryCacheRecord): Promise<void>;
+}
+
+export interface HistoryCacheRepository {
+  load(identity: HistoryCacheIdentity): Promise<HistoryCacheValidation>;
+  save(record: HistoryCacheRecord): Promise<void>;
+}
+
+function identityKey(identity: HistoryCacheIdentity): string {
+  return [
+    identity.assetType, identity.code, identity.exchange, identity.provider,
+    identity.adjustment, identity.timeframe, identity.schemaVersion, identity.parserVersion,
+  ].join('|');
+}
+
+/** Durable scanner-only IndexedDB driver. It never opens or changes the ledger database. */
+export function createIndexedDbHistoryCacheDriver(
+  factory: IDBFactory = globalThis.indexedDB,
+): HistoryCacheDriver {
+  if (!factory) throw new Error('当前运行环境不支持 IndexedDB 历史缓存');
+
+  const open = (): Promise<IDBDatabase> => new Promise((resolve, reject) => {
+    const request = factory.open(DATABASE_NAME, DATABASE_VERSION);
+    request.onupgradeneeded = () => {
+      if (!request.result.objectStoreNames.contains(STORE_NAME)) {
+        request.result.createObjectStore(STORE_NAME);
+      }
+    };
+    request.onsuccess = () => {
+      request.result.onversionchange = () => request.result.close();
+      resolve(request.result);
+    };
+    request.onerror = () => reject(request.error ?? new Error('打开扫描历史缓存失败'));
+    request.onblocked = () => reject(new Error('扫描历史缓存升级被其他窗口阻塞'));
+  });
+
+  return {
+    async get(key) {
+      const db = await open();
+      try {
+        return await new Promise<unknown>((resolve, reject) => {
+          const tx = db.transaction(STORE_NAME, 'readonly');
+          const request = tx.objectStore(STORE_NAME).get(key);
+          let value: unknown;
+          request.onsuccess = () => { value = request.result; };
+          request.onerror = () => reject(request.error ?? new Error('读取扫描历史缓存失败'));
+          tx.oncomplete = () => resolve(value);
+          tx.onerror = () => reject(tx.error ?? new Error('读取扫描历史缓存事务失败'));
+          tx.onabort = () => reject(tx.error ?? new Error('读取扫描历史缓存事务已中断'));
+        });
+      } finally {
+        db.close();
+      }
+    },
+    async put(key, value) {
+      const db = await open();
+      try {
+        await new Promise<void>((resolve, reject) => {
+          const tx = db.transaction(STORE_NAME, 'readwrite');
+          tx.objectStore(STORE_NAME).put(value, key);
+          tx.oncomplete = () => resolve();
+          tx.onerror = () => reject(tx.error ?? new Error('写入扫描历史缓存失败'));
+          tx.onabort = () => reject(tx.error ?? new Error('扫描历史缓存写入事务已中断'));
+        });
+      } finally {
+        db.close();
+      }
+    },
+  };
+}
+
+/** Manifest validation is mandatory on both reads and writes; invalid legacy data is never reused. */
+export function createHistoryCacheRepository(driver: HistoryCacheDriver): HistoryCacheRepository {
+  return {
+    async load(identity) {
+      const raw = await driver.get(identityKey(identity));
+      if (raw === undefined) return { valid: false, reason: 'cache_missing' };
+      return validateHistoryCacheRecord(raw, identity);
+    },
+    async save(record) {
+      const validation = validateHistoryCacheRecord(record, record);
+      if (!validation.valid) throw new Error(`拒绝写入无效扫描历史缓存：${validation.reason}`);
+      await driver.put(identityKey(record), validation.record);
+    },
+  };
+}
