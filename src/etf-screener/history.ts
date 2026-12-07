@@ -134,13 +134,13 @@ function isCacheRecord(value: unknown): value is Record<string, unknown> {
   return value !== null && typeof value === 'object' && !Array.isArray(value);
 }
 function isCacheDate(value: unknown): value is string {
-  if (typeof value !== 'string' || !/^\\d{4}-\\d{2}-\\d{2}$/.test(value)) return false;
+  if (typeof value !== 'string' || !/^\d{4}-\d{2}-\d{2}$/.test(value)) return false;
   const date = new Date(value + 'T00:00:00.000Z');
   return Number.isFinite(date.getTime()) && date.toISOString().slice(0, 10) === value;
 }
 function assertCacheIdentity(identity: HistoryCacheIdentity): void {
   if (!['stock', 'etf', 'index'].includes(identity.assetType)) throw new Error('无效缓存资产类型');
-  if (!/^\\d{6}$/.test(identity.code)) throw new Error('缓存证券代码必须为六位数字');
+  if (!/^\d{6}$/.test(identity.code)) throw new Error('缓存证券代码必须为六位数字');
   if (!['SH', 'SZ'].includes(identity.exchange)) throw new Error('无效缓存交易所');
   if (!identity.provider.trim() || identity.provider.includes('|')) throw new Error('缓存 Provider 必须非空且不能包含分隔符 |');
   if (!['none', 'qfq', 'hfq'].includes(identity.adjustment)) throw new Error('无效缓存复权口径');
