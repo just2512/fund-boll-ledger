@@ -97,6 +97,17 @@ describe('official ETF source normalization', () => {
     expect(() => parseSseEtfPage('cb({"pageHelp":{"pageNo":39,"pageSize":1,"pageCount":38,"total":941,"data":[]}});', 'cb')).toThrow('SSE pageNo exceeds pageCount');
     expect(() => parseSzseEtfPage([{ metadata: { pageno: 1, pagesize: 1, pagecount: 40, recordcount: 781, subname: '2026-12-04' }, data: [szseRaw, szseRaw] }])).toThrow('SZSE rows exceed pageSize');
   });
+  it('rejects official pagination totals that contradict page size and page count', () => {
+    expect(() => parseSseEtfPage(
+      'cb({"pageHelp":{"pageNo":1,"pageSize":25,"pageCount":37,"total":941,"data":[{"fundCode":"510010"}]}});',
+      'cb',
+    )).toThrow('SSE pageCount does not match total/pageSize');
+    expect(() => parseSzseEtfPage([{
+      metadata: { pageno: 1, pagesize: 20, pagecount: 39, recordcount: 781, subname: '2026-12-04' },
+      data: [szseRaw],
+    }])).toThrow('SZSE pageCount does not match total/pageSize');
+  });
+
   it('rejects malformed or non-ETF source rows instead of silently normalizing them', () => {
     expect(() => normalizeSseEtfRow({ ...sseRaw, fundCode: '51001' })).toThrow('Invalid SSE ETF code');
     expect(() => normalizeSseEtfRow({ ...sseRaw, fundType: '01' })).toThrow('Unexpected SSE fundType');
