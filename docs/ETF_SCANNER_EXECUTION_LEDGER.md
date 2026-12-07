@@ -1058,3 +1058,29 @@ NOT_STARTED / IN_PROGRESS / PASS / FAIL / BLOCKED / MISSING / UNKNOWN。
 - 同一 main SHA 的 Native run `47774082890`：Windows installer SUCCESS、Android ARM64 ephemeral smoke SUCCESS，signed release SKIPPED（预期）。
 - 因此该准确 main SHA 的所有适用 GitHub-hosted CI 已终态成功，可记录为 **CI PASS**。这只表示自动构建 / 自动化测试通过，不代表 ETF 真实行情或本地 Tauri 实机验收 PASS。
 - PR #74 最新 Head `3d157c593cd6c1dff0a3e912769e346812e1fa4d` 的 Frontend run `47776124121`：Unit/build SUCCESS、Browser E2E IN_PROGRESS；Native run `47776124127`：Windows 与 Android smoke IN_PROGRESS。PR 仍不得合并，继续轮询准确 Head。
+
+## 2026-12-07 最新执行记录（PR #74 合并及后续修正）
+
+### 基线、PR 与云端验收
+
+- 本轮开始时 main SHA：`df1255774ec5f36e68c6904545818cca9cde43f4`；PR #74 最新 Head：`3d157c593cd6c1dff0a3e912769e346812e1fa4d`。
+- PR #74 已合并：`f05420a4e3f1143a082784e00280c07c560abcd0`；合并后 main 指向同一 SHA。
+- PR #74 Head 的 Frontend Checks run `47776124121`：Unit tests / production build PASS，Browser E2E PASS。
+- PR #74 Head 的 Native App Build run `47776124127`：Windows installer PASS，Android ARM64 ephemeral-signed smoke PASS；Android signed release SKIPPED（workflow 预期行为）。
+- PR #74 变更：将 App 手动刷新回调连接到 ETF 扫描 runner；runner 获取 ETF 池、使用东方财富报价与 `fqt=0` 日线历史、复用既有 scan-engine，提供进度、取消和逐只失败保留；页面默认显示全部判定状态并展示失败原因。未增加定时任务、后台轮询、飞书推送、BaoStock、股票启用或自动账本写入。
+- 合并后 main SHA `f05420a4e3f1143a082784e00280c07c560abcd0` 的 Frontend run `47778773294` 与 Native run `47778773359` 已触发，当前状态 QUEUED；尚不能记为 main CI PASS。
+
+### 当前阶段判断与边界
+
+- ETF 手动扫描生产调用链：代码已合并，PR Head 的前端、E2E、Windows 和 Android CI 均 PASS。
+- ETF 第一阶段整体：仍为 IN_PROGRESS，不能宣称完整 PASS。真实东方财富全池抓取、Tauri WebView 网络行为、真实行情下的周期确认与 Windows 安装包运行验收仍需本地 Claude Code 执行，状态 MISSING。
+- PR #74 的 E2E 使用受控网络响应验证混合成功 / HTTP 503 失败；它证明页面调用链和失败隔离，不等于真实行情验收。
+- 本轮未启用缓存扩展、增量续跑扩展或股票扩展；这些任务继续冻结，直到 ETF 手动扫描闭环验收。
+- 股票复权、BaoStock、双池同时运行及股票正常 MATCH 仍为 UNKNOWN / NOT_ENABLED；不得从 ETF CI 结果推导股票能力 PASS。
+- 本轮发现并另开独立代码分支修复取消错误分类：用户主动取消曾被包装成“行情请求超时”。修复分支：`fix/etf-scan-cancel-reason-20261207`；待专项测试与 CI 验收后再决定是否合并。
+
+### 本轮反思
+
+- 当前主要缺口不是缺少新的框架，而是 ETF 扫描真实运行环境验收；停止为未来阶段预建基础设施。
+- 验证只保留对闭环有直接证明力的单测、真实浏览器 E2E、CI 构建与本地 Tauri / 真实行情验收；不为纯函数重复构造庞大测试矩阵。
+- 不能把 PR Head CI PASS 等同于合并后 main CI PASS；也不能把云端构建成功等同于本地真实行情成功。
