@@ -1233,3 +1233,36 @@ NOT_STARTED / IN_PROGRESS / PASS / FAIL / BLOCKED / MISSING / UNKNOWN。
 - PR #80 Head `bd7f468adb8bcbfdfbf1c7388c3833846795a599`：Frontend `47795785095` 的 Unit/build 与 Browser E2E 均 SUCCESS；Native `47795785166` 的 Windows / Android 仍 IN_PROGRESS。
 - PR #81 Head `de1c70e797d94ba5f20132c5d7d83db0fb867d40`：Frontend `47796444392` 的 Unit/build SUCCESS、Browser E2E IN_PROGRESS；Native `47796444454` 的 Windows / Android IN_PROGRESS。
 - 所有 Native signed release 均按 workflow 设计 SKIPPED；Windows installer / Android ephemeral smoke 才是当前适用的原生构建门槛。上述运行尚未全部终态，不把 IN_PROGRESS 改为 PASS。
+
+
+## 2026-12-07 10:25 UTC+8：P2 三项合并，P3 真实对照测试收紧
+
+### 当前 main 与合并记录
+- PR #79 缓存进度 UI 已 squash 合并，merge SHA：`1e11f7902a86c8d4935c819edc88030acf05eb7a`。
+- PR #80 删除无生产调用方的 `planResume()` 已 squash 合并，merge SHA：`7a4cfe27872cb0646d9ff93aa5608ca98303ce33`。
+- PR #81 Eastmoney 瞬时请求重试已 squash 合并，merge SHA / 当前 main：`f67a8bc822d7eef337492fc5f2475a111925aa93`。
+- 三个 PR 各自 exact-head Frontend（Unit/build + Browser E2E）和 Native（Windows installer + Android ARM64 ephemeral smoke）均 SUCCESS；Android signed release 按 workflow 条件 SKIPPED。
+- 合并后 main `f67a8bc822d7eef337492fc5f2475a111925aa93` 的 Frontend push run `47799222545`：Unit/build、Browser E2E 均 SUCCESS；Native run `47799222428`：Windows / Android smoke 最后轮询时仍在 Install pinned Tauri CLI，尚未终态。main 整体 CI 暂为 IN_PROGRESS，不得写 PASS。
+
+### PR #81 生产改动说明
+- `fetchWithTransientRetry` 已进入生产 ETF universe、报价、日线及增量请求调用链；只对网络瞬时失败与 HTTP 408/425/429/500/502/503/504 做最多 3 次总尝试，遵守 Retry-After（单次等待上限 10 秒），永久 4xx 不重试，等待期间可被 AbortSignal 取消。
+- 保持 Eastmoney 单源、ETF `fqt=0`、现有 4 worker、手动刷新、缓存与账本隔离；没有备用 Provider、定时任务或后台轮询。
+- 该改动解决代码层面的瞬时错误重试，但真实东方财富 429 / 5xx / Retry-After 行为仍需本地真实行情验收，不因 fixture 测试或 CI 自动转为 PASS。
+
+### P3 当前核对
+- `aggregate.ts` 的周/月聚合与日期、收盘价、同日冲突校验已在 main；`snapshot.ts` 复用 `src/macd.ts`，输出 DIF / DEA / histogram / 最近 10 根 historyTail；确认逻辑排除当前未结束周/月周期。
+- `snapshot.test.ts` 和 `snapshot-confirmation.test.ts` 已覆盖三周期快照、历史门槛、historyTail、日线 15:00 确认、周/月当前周期排除和未来日期错误。
+- 发现原 live 对照 `aggregate-direct.live.test.ts` 仅覆盖 3 只 ETF，且只比较聚合与直连数据交集，没有最低交集数量门槛；数据源少返回大量 K 线时可能形成假阳性。此为实际验收漏洞，已单独开 PR #82 修复，不改聚合公式或指标实现。
+
+### PR #82：P3 live 对照样本与覆盖门槛
+- PR：<https://github.com/just2512/fund-boll-ledger/pull/82>；分支 `test/p3-live-aggregate-coverage-20261207`。
+- Base：`f67a8bc822d7eef337492fc5f2475a111925aa93`；Head：`655a061f95f28f9e9dee203538df4ab191a28fcf`；compare ahead 1 / behind 0。
+- 唯一修改文件：`src/etf-screener/aggregate-direct.live.test.ts`。
+- 样本由 3 只扩展为 6 只：沪深300、创业板、证券、国债、黄金、纳指 ETF；每只要求至少 150 根日线、30 根有效周线交集、12 根有效月线交集，达到覆盖门槛后才比较收盘价一致性。
+- PR #82 Frontend run `47799838443`、Native run `47799838499` 在最后轮询时均 IN_PROGRESS；尚未验收，不合并。真实 live 命令仍需本地执行：`ETF_LIVE=1 npx vitest run src/etf-screener/aggregate-direct.live.test.ts`。
+- P3 仍 IN_PROGRESS：真实 live 逐根对照、节假日 / 短周 / 月末真实样本差异与 Tauri 运行时确认仍 MISSING。P3 未 PASS 前不启动 P4 / P5 / P6 正式扩展。
+
+### 收敛结论
+- P2 代码工作（生产缓存接入、缓存状态展示、清理无调用方续跑规划器、Eastmoney 有界重试）已进入 main；P2 整体仍不能 PASS，因全市场覆盖、断网 / 重启、Tauri IndexedDB 持久性和真实源限流验收尚缺证据。
+- 不额外建设任务队列 / 全局 checkpoint 框架；已缓存标的复用有效历史，未完成或无效缓存的标的下次手动刷新重新抓取。完整任务游标没有实现，保持 MISSING。
+- 股票扩展继续冻结：双池入口、股票复权、BaoStock、股票 MATCH 和股票写账本不启用；不恢复定时扫描 / 飞书推送。
