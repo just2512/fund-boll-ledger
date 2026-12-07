@@ -1475,3 +1475,10 @@ NOT_STARTED / IN_PROGRESS / PASS / FAIL / BLOCKED / MISSING / UNKNOWN。
 - P2 缓存已进入扫描生产路径；全市场真实缓存、断网 / 重启恢复、Tauri IndexedDB 持久性与失败恢复证据仍 MISSING。
 - P3 真实行情逐根对照代码已合并；当前 SHA 的真实行情 live 命令仍交由本地 Claude Code 执行，未收到结果前保持 MISSING。
 - 不创建无生产调用方的股票双池调度器、任务队列或后台 checkpoint；股票扩展仍冻结。无定时扫描、飞书推送、BaoStock 未验证回退或股票账本写入。
+
+### PR #89 CI 纠正记录（最新 Head）
+- 初始 Head 19b4876 的 Frontend Unit 测试失败：新增用例的第一页只返回 1 根记录，未达到分页继续条件，因此没有触发第二页。失败 job 日志明确定位为测试夹具错误，不是生产构建错误。
+- 已修正测试夹具：第一页返回 1,000 根记录，第二页返回同日期但不同收盘价；新 Head 为 19a196910aac962378d0abd11906d18e2561a39c。
+- 新 Head Frontend run 47821300549：Unit tests 已 SUCCESS；benchmark 已 SUCCESS；Type-check / production build 已进入后续步骤；Browser E2E 仍 IN_PROGRESS。
+- 新 Head Native run 47821300567：Windows installer 与 Android ARM64 smoke 均 IN_PROGRESS；Android signed release 条件性 SKIPPED。
+- 旧 Head 的失败 CI 记录保留，不用新 Head 的运行结果覆盖旧记录；PR #89 必须以 19a1969... 对应的 Frontend + Native 终态作为验收依据。
