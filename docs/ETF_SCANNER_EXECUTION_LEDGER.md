@@ -878,3 +878,12 @@ NOT_STARTED / IN_PROGRESS / PASS / FAIL / BLOCKED / MISSING / UNKNOWN。
 - P3：IN_PROGRESS；#62 日期键输入验证已合并，但交易日历来源、真实行情逐根核验及运行时集成仍未验收。
 - 股票复权、BaoStock、Python sidecar、股票池启用、股票账本写入保持 UNKNOWN / NOT_ENABLED；不启用定时扫描、后台轮询、飞书推送或市场扫描 Actions。
 - 未调用 Desktop Commander / Remote MCP；本地真实行情重抓、本地构建和 live 专项测试由本地 Claude Code 执行。
+
+
+### 2026-12-07 并行分支最新 Head / CI 更正
+- PR #64 已补强增量更新约束：不仅要求存在任意重叠，还必须重叠到缓存最新一根 K 线；否则返回 `tail_overlap_missing` 并要求整只重取。最新 Head 为 `032dfff93a9580c48c02b9ba973b63cee7fa69f9`（生产 helper 提交 `a1da0108e3cb285e11f25193affd7c6c0599f730`，测试提交 `032dfff93a9580c48c02b9ba973b63cee7fa69f9`）。Frontend push run `47744037190` 当前 QUEUED；旧 Head `0f142c5bb366186bb6b9966d44c6669f9d290651` 的 CI 不覆盖新 Head。
+- PR #63 Frontend push run `47743932411` QUEUED，Native run `47743932387` Windows installer / Android ARM64 smoke 均 IN_PROGRESS；signed release SKIPPED。Head 仍为 `701c9cbbb390299e4d699744487137ebaac11a27`。
+- PR #64 当前仅能确认 Frontend push run `47744037190` QUEUED；截至本次查询没有该 Head 的 Native workflow run 记录，Native 适用性状态 MISSING，继续核对，不冒充 PASS。
+- PR #61 重跑的 Android job `146381132232` 仍 IN_PROGRESS（Tauri CLI 安装阶段）；Windows installer SUCCESS，Frontend SUCCESS。最初 Android Gradle 失败原因是 Maven Central HTTP 429；重跑尚无终态。
+- main SHA `b688ab195e2093b0db830b62de9fe443a3331d0d` 的 Frontend run `47743682358` 与 `47743769507` 的 Unit/build、Browser E2E 均 SUCCESS；run `47743886451` Unit/build SUCCESS、Browser E2E IN_PROGRESS。Native run `47743682367` Windows installer、Android ARM64 smoke IN_PROGRESS。main 合并后 CI 整体仍未终态。
+- 当前三条代码 PR 均未合并；#63/#64 同基线、不同文件，可并行；PR #61 以 `4c3a39f9...` 为 base，因 #62 合并已落后 main 一个提交（仅 `aggregate.ts` 变更），合并前须复核 diff 与 mergeability。
