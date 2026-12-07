@@ -1,7 +1,26 @@
 import { describe, expect, it, vi } from 'vitest';
-import { fetchEastmoneyEtfScanInput, parseEastmoneyScanDailyPage, parseEastmoneyScanQuote } from './eastmoney-scan-source';
+import { fetchEastmoneyEtfDailyHistory, fetchEastmoneyEtfScanInput, fetchEastmoneyEtfScanQuote, parseEastmoneyScanDailyPage, parseEastmoneyScanQuote } from './eastmoney-scan-source';
 
 describe('Eastmoney ETF scan response parsing', () => {
+  it('exposes quote and incremental daily-history requests separately', async () => {
+    const requests: string[] = [];
+    vi.stubGlobal('fetch', vi.fn(async (url: string | URL | Request) => {
+      const href = String(url);
+      requests.push(href);
+      if (href.includes('/stock/get?')) {
+        return new Response(JSON.stringify({ data: { f57: '510300', f58: '沪深300ETF', f86: '1796468400' } }), { status: 200 });
+      }
+      return new Response(JSON.stringify({ data: { code: '510300', klines: ['2026-12-04,4.20,4.20', '2026-12-07,4.30,4.30'] } }), { status: 200 });
+    }));
+    const quote = await fetchEastmoneyEtfScanQuote('510300', 'SH');
+    const daily = await fetchEastmoneyEtfDailyHistory('510300', 'SH', undefined, '2026-12-04');
+    expect(quote.code).toBe('510300');
+    expect(daily.map((bar) => bar.date)).toEqual(['2026-12-04', '2026-12-07']);
+    expect(requests).toHaveLength(2);
+    expect(new URL(requests[1]).searchParams.get('beg')).toBe('20261204');
+    expect(new URL(requests[1]).searchParams.get('fqt')).toBe('0');
+    vi.unstubAllGlobals();
+  });
   it('requires quote code and a trusted source timestamp', () => {
     const parsed = parseEastmoneyScanQuote({
       data: { f57: '510300', f58: '沪深300ETF', f86: '1796622000' },
