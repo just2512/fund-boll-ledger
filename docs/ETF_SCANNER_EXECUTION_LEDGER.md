@@ -928,3 +928,10 @@ NOT_STARTED / IN_PROGRESS / PASS / FAIL / BLOCKED / MISSING / UNKNOWN。
 ### 2026-12-07 最新状态更正
 - main `6154dd945d6360b14c5c36ad2c51b9e6c3485e86` 的 Frontend run `47755990417` 两项（Unit/build、Browser E2E）均已终态 SUCCESS；Frontend 检查 PASS。Native workflow run `47755465479` 对前一源代码基线 `971104ac131e2d5bf31f4f0d436c6f38034c0995` 仍 Windows IN_PROGRESS、Android smoke 因 Maven Central HTTP 429 FAILED。该 e2e-only main 提交未触发 Native path-filter，故当前 main 全体 CI 仍 MISSING/IN_PROGRESS，不能写 PASS。
 - PR #64、#66、#67 的最新 Head 分别为 `5c0c1d6296dfc7da56935234cf3fa931890bb8e2`、`fa68826d115adbf7407dbdadc24865c771e4ab76`、`88a444c53e7f27fb04c9f77856f43bdc1acf85b7`，均以 main `6154dd945d6360b14c5c36ad2c51b9e6c3485e86` 为基线且 mergeable=true。各自适用CI尚在 QUEUED/IN_PROGRESS；不合并。
+
+
+### 2026-12-07 最新 CI 轮询续记
+- PR #64 Head `5c0c1d6296dfc7da56935234cf3fa931890bb8e2`：Frontend PR run `47756329717` Unit/build SUCCESS、Browser E2E QUEUED；Native PR run `47756329691` Windows installer 与 Android ARM64 smoke IN_PROGRESS，signed release SKIPPED。
+- PR #66 Head `fa68826d115adbf7407dbdadc24865c771e4ab76`：Frontend PR run `47756244431` Unit/build / Browser E2E QUEUED；Native PR run `47756244414` Windows / Android smoke IN_PROGRESS，signed release SKIPPED。
+- PR #67 Head `88a444c53e7f27fb04c9f77856f43bdc1acf85b7`：Frontend PR run `47756761153` Unit/build / Browser E2E QUEUED；Native PR run `47756761107` Android ARM64 smoke IN_PROGRESS、Windows QUEUED，signed release SKIPPED。
+- main 源代码基线 `971104ac131e2d5bf31f4f0d436c6f38034c0995` 的 Native run `47755465479` 已 Windows SUCCESS；Android job因 Maven Central HTTP 429 FAILED，已在 workflow 结束后成功提交重跑，重跑 job `146422610985` 当前 QUEUED。该重跑仍是前一个源代码 SHA，不覆盖后来仅改动 e2e 文件的 main SHA `6154dd945d6360b14c5c36ad2c51b9e6c3485e86`；当前 main Frontend已PASS，Native依赖PR源代码分支验收和后续合并后main验收。
