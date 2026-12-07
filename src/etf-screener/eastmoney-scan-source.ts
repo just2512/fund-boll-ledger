@@ -175,10 +175,8 @@ export async function fetchEastmoneyEtfScanInput(
   signal?: AbortSignal,
 ): Promise<ScanInputRow> {
   const normalizedCode = normalizeCode(code);
-  const [quote, daily] = await Promise.all([
-    fetchEastmoneyEtfScanQuote(normalizedCode, exchange, signal),
-    fetchEastmoneyEtfDailyHistory(normalizedCode, exchange, signal),
-  ]);
+  const quote = await fetchEastmoneyEtfScanQuote(normalizedCode, exchange, signal);
+  const daily = await fetchEastmoneyEtfDailyHistory(normalizedCode, exchange, signal);
   if (daily.length === 0) throw new Error('东方财富未返回有效不复权日线');
   return {
     code: normalizedCode,
