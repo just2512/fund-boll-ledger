@@ -977,3 +977,10 @@ NOT_STARTED / IN_PROGRESS / PASS / FAIL / BLOCKED / MISSING / UNKNOWN。
 - 后续集成顺序：先等待 PR #69/#70/#71 各自最新 Head CI；通过后按独立文件小批量合并，再以合并后的最新 main 建立 App glue 分支，将 universe → 顺序/限流扫描 → scan-engine → ScannerPage 回调接通。缓存只在该调用链证明需要时接入。
 - 本轮没有使用 Desktop Commander / Remote MCP。真实行情重抓、本地构建及本地专项验收仍交由本地 Claude Code，不记为已完成。
 - 股票池、股票复权、BaoStock、股票正常 MATCH、双池扫描和股票账本写入仍 UNKNOWN / NOT_ENABLED；未恢复定时扫描、后台轮询或飞书推送。
+
+
+#### 2026-12-07 CI 复核补充
+- PR #69 最新 Head 已推进至 `60d977cb55f483baa127c13f2491ac67bfb9be58`：修复测试换行语法，并将未经分类验证的 ETF `marketScope` / `instrumentStatus` 从推断值改为 `unknown`。最新 Frontend run `47762516263` QUEUED；更早 Head `3c29bb...` 的 Unit/build 因测试语法错误 FAIL，不能用于最新 Head 验收。
+- PR #70 最新 Head `586e85448bccb6dac9b816ac158f5763605c1d62`：首轮 Browser E2E 因空状态提示文案改变而 FAIL，已恢复旧文案；修复后 Frontend run `47762234064` QUEUED。Unit/build 在修复前 Head 已 SUCCESS，但不替代最新 Head 的整体验收。
+- PR #71 Head `9508deb52874821c2677d6ecd592c2b3466f771d`：Frontend run `47762150207` QUEUED。
+- main `5c8bf2052cd43e9855f9c3534335310d4002a6e5` Frontend PASS；Native run `47761354790` Windows / Android smoke 仍 IN_PROGRESS。main 尚不能标记全体 CI PASS。
