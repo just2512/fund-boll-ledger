@@ -16,7 +16,7 @@ export interface EastmoneyEtfScanQuote {
 
 function shanghaiTimestamp(value: unknown): { date: string; time: string } {
   const raw = String(value ?? '').trim();
-  if (!/^\\d{10,13}$/.test(raw)) throw new Error('东方财富报价缺少可信源端时间戳');
+  if (!/^\d{10,13}$/.test(raw)) throw new Error('东方财富报价缺少可信源端时间戳');
   const seconds = raw.length === 13 ? Number(raw) / 1000 : Number(raw);
   const date = new Date(seconds * 1000);
   if (!Number.isFinite(date.getTime())) throw new Error('东方财富报价时间戳无效');
@@ -45,7 +45,7 @@ export function parseEastmoneyScanQuote(payload: unknown, expectedCode: string):
 }
 
 function isIsoCalendarDate(value: string | undefined): value is string {
-  if (!value || !/^\\d{4}-\\d{2}-\\d{2}$/.test(value)) return false;
+  if (!value || !/^\d{4}-\d{2}-\d{2}$/.test(value)) return false;
   const parsed = new Date(`${value}T00:00:00.000Z`);
   return Number.isFinite(parsed.getTime()) && parsed.toISOString().slice(0, 10) === value;
 }
@@ -83,7 +83,7 @@ function previousCalendarDay(date: string): string {
 
 function normalizeCode(code: string): string {
   const normalized = code.trim();
-  if (!/^\\d{6}$/.test(normalized)) throw new Error('ETF 代码必须是 6 位数字');
+  if (!/^\d{6}$/.test(normalized)) throw new Error('ETF 代码必须是 6 位数字');
   return normalized;
 }
 
