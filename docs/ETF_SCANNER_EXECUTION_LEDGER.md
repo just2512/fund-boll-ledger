@@ -1051,3 +1051,10 @@ NOT_STARTED / IN_PROGRESS / PASS / FAIL / BLOCKED / MISSING / UNKNOWN。
 - 新 Head `3d157c5...` 已触发 Frontend run `47776124121` 与 Native run `47776124127`，均 IN_PROGRESS；只有准确 Head 终态才能决定是否合并。
 - 当前 PR #74 仍 OPEN、mergeable=true。生产调用链实现范围不变：App 手动刷新 → ETF 池 → 东方财富同源报价 / fqt=0 日线 → 既有 scan-engine → 页面结果；单证券失败隔离、进度与取消；不定时、不推送、不自动写基金账本。
 - 本轮未启动缓存扩展、股票入口、BaoStock 或股票复权实现。股票池、股票复权、BaoStock、股票正常 MATCH、双池运行及股票账本写入继续 UNKNOWN / NOT_ENABLED；本地真实行情和 Tauri 打包验收仍 MISSING。
+
+#### 主线 CI 终态更正（2026-12-07 15:59 UTC+8）
+
+- main SHA `df1255774ec5f36e68c6904545818cca9cde43f4` 的 Frontend run `47774082942`：Unit/build 与 Browser E2E 均 SUCCESS。
+- 同一 main SHA 的 Native run `47774082890`：Windows installer SUCCESS、Android ARM64 ephemeral smoke SUCCESS，signed release SKIPPED（预期）。
+- 因此该准确 main SHA 的所有适用 GitHub-hosted CI 已终态成功，可记录为 **CI PASS**。这只表示自动构建 / 自动化测试通过，不代表 ETF 真实行情或本地 Tauri 实机验收 PASS。
+- PR #74 最新 Head `3d157c593cd6c1dff0a3e912769e346812e1fa4d` 的 Frontend run `47776124121`：Unit/build SUCCESS、Browser E2E IN_PROGRESS；Native run `47776124127`：Windows 与 Android smoke IN_PROGRESS。PR 仍不得合并，继续轮询准确 Head。
