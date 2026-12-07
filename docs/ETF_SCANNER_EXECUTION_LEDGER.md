@@ -1729,3 +1729,11 @@ NOT_STARTED / IN_PROGRESS / PASS / FAIL / BLOCKED / MISSING / UNKNOWN。
 - PR #109 Head `98a35a5fb0d6adf4d6ff1d151aaf85306f680c09`：Frontend Unit/build + Browser E2E SUCCESS；Native Windows / Android smoke IN_PROGRESS；signed release SKIPPED。
 - PR #110 Head `5588020073261899d23d0f57035f5d1f4a55bca7`：Frontend Unit/build / Browser E2E IN_PROGRESS；Native Windows / Android smoke IN_PROGRESS；signed release SKIPPED。
 - 三条 PR 以当前 main 为 base 且互不重叠，mergeable=true；需各自最新 Head 适用 CI 全部成功后再合并。
+
+
+### 2026-12-07 UTC+8：PR #108 / #109 / #110 Frontend 复验进展
+- PR #108 Head `5ed6fa8a276e70e026463fa7d4f12e5b97b8f095`：Frontend Unit/build + Browser E2E 均 SUCCESS；Native Windows / Android smoke 仍 IN_PROGRESS；signed release SKIPPED。
+- PR #109 Head `98a35a5fb0d6adf4d6ff1d151aaf85306f680c09`：Frontend Unit/build + Browser E2E 均 SUCCESS；Native Windows / Android smoke 仍 IN_PROGRESS；signed release SKIPPED。
+- PR #110 最新 Head `5588020073261899d23d0f57035f5d1f4a55bca7`：Frontend Unit/build + Browser E2E 均 SUCCESS；Native Windows / Android smoke 仍 IN_PROGRESS；signed release SKIPPED。
+- PR #110 新 Head Native run `47858087394` 已创建三个 job；Windows / Android smoke 正在安装固定版本 Tauri CLI。两个 job 的 “Identify Rust toolchain” 与 “Cache pinned Tauri CLI” 步骤均 SUCCESS；首次缓存未命中，安装步骤按设计执行。缓存能否缩短后续 main / PR Native 安装，以合并后 main 的 cache hit 为准。
+- main SHA `a362e96af411c7ff520d30952998b6773bad8a66`：Frontend Unit/build + Browser E2E SUCCESS；Native Windows / Android smoke 仍 IN_PROGRESS；signed release SKIPPED。
