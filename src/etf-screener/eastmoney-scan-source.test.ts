@@ -63,6 +63,21 @@ describe('Eastmoney ETF scan response parsing', () => {
     }, '510300')).toThrow('无效日期或收盘价');
   });
 
+  it('rejects conflicting duplicate dates across history pages instead of silently overwriting a close', async () => {
+    const requests: string[] = [];
+    vi.stubGlobal('fetch', vi.fn(async (url: string | URL | Request) => {
+      const href = String(url);
+      requests.push(href);
+      const page = requests.length;
+      const klines = page === 1
+        ? ['2026-12-03,4.50,4.55,4.60,4.48,1000,4550000,0,0,0,0']
+        : ['2026-12-03,4.50,4.56,4.60,4.48,1000,4550000,0,0,0,0'];
+      return new Response(JSON.stringify({ data: { code: '510300', klines } }), { status: 200 });
+    }));
+    await expect(fetchEastmoneyEtfDailyHistory('510300', 'SH')).rejects.toThrow('日期 2026-12-03 收盘价冲突');
+    vi.unstubAllGlobals();
+  });
+
   it('rejects history for another security', () => {
     expect(() => parseEastmoneyScanDailyPage({
       data: { code: '159915', klines: [] },
