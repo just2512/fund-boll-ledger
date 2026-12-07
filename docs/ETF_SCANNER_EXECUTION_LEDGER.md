@@ -1278,3 +1278,28 @@ NOT_STARTED / IN_PROGRESS / PASS / FAIL / BLOCKED / MISSING / UNKNOWN。
 ### 10:29 UTC+8 轮询更新
 - main `f67a8bc822d7eef337492fc5f2475a111925aa93` Frontend run `47799222545`：Unit/build、Browser E2E 均 SUCCESS；Native run `47799222428`：Android 已到 Build ARM64 APK，Windows 仍在 Install pinned Tauri CLI；两者仍 IN_PROGRESS。
 - PR #82 最新 Head `142ae12c18811470728fd4226c569ad66aefd120`：Frontend run `47800341399` Unit/build SUCCESS、Browser E2E IN_PROGRESS；Native run `47800341384` Windows / Android smoke IN_PROGRESS。未有失败 job；未达到合并门槛。
+
+## 2026-12-07：P3 live 对照合并与 ETF 手动扫描 UI 缺陷修复
+
+### P3 真实行情对照测试代码已合并
+- PR #82 已合并，merge / main SHA：`6e8eeb2af384f0bb581e4d989c58c5090ae7ff14`。
+- PR #82 latest Head：`c5ef4e3cfb3c2b6dd2afd7c1d819fec369748693`；Frontend run `47805693922`、Native run `47805693801` 均 SUCCESS；Android signed release SKIPPED（按工作流条件）。
+- 合并后 main Frontend push run `47807517528`：Unit/build 与 Browser E2E 均 SUCCESS；Native push run `47807517551`：Windows installer 与 Android ARM64 smoke 在本次记录时仍 IN_PROGRESS（安装 Tauri CLI 阶段）。故该 main SHA 的完整 CI 暂为 IN_PROGRESS，不写 PASS。
+- live 对照测试覆盖 6 类 ETF；每只至少 800 根日线、35 根周线和 35 根月线交集；对比直连 / 聚合的周期日期、收盘价、MACD 状态和最近 10 根 historyTail。
+- `ETF_LIVE=1 npx vitest run src/etf-screener/aggregate-direct.live.test.ts` 仍须由本地 Claude Code 真实执行。CI 仅说明代码构建和常规测试通过，不能代替东方财富真实行情对照。P3 保持 IN_PROGRESS / live evidence MISSING。
+
+### UI 缺陷修复并行集成
+- 发现 `ScannerPage.tsx` 默认空配置虽显示 invalid_config，但仍允许启动手动行情扫描，违反手册 P4 空配置阻止要求。
+- 另一个独立分支同时修改相同的两个 UI 文件以补齐取消反馈。为遵守每个文件单一活跃修改者，未保留重叠 PR：PR #84 已关闭，其空配置保护改动已整合进 PR #83。
+- PR #83 最新 Head：`a27b7b637b5642186e69fd1619b000ca9cd5ff5c`，基线 main `6e8eeb2af384f0bb581e4d989c58c5090ae7ff14`，compare ahead 5 / behind 0；仅涉及 `ScannerPage.tsx` 和 `e2e/scanner-manual-refresh.spec.ts`。
+- PR #83 同时修复：取消后显式显示“扫描已取消”并恢复刷新入口；空配置禁用刷新按钮且 handler 守卫阻止请求；增加对应两条聚焦 E2E。
+- PR #83 latest Head Frontend run `47808119279`、Native run `47808119269` 均 IN_PROGRESS；旧 Head CI 不覆盖当前 Head。不得提前合并。
+- PR #84 已关闭，理由是同文件改动已整合至 #83，不形成并行冲突。
+
+### 当前范围判断
+- ETF 手动扫描、缓存接入、同源不复权日线、周月聚合、MACD、条件筛选、展示与主动加入基金的核心链路已有代码；P2 的全池覆盖、真实源限流、断网 / 重启和 Tauri IndexedDB 持久性证据仍 MISSING。
+- 不新增任务队列或全局 checkpoint；未完成标的下次手动刷新重新获取，完整全局任务游标仍 MISSING。
+- P3 的生产聚合 / MACD fixture 测试与更严格 live 对照代码已具备；真实行情逐根执行与 Tauri 运行时证据尚缺。
+- 股票扩展保持冻结；股票复权、BaoStock、双池入口、股票 MATCH 和股票写账本仍 UNKNOWN / NOT_ENABLED。
+- 不恢复定时扫描、后台轮询、飞书推送或市场扫描 Actions schedule。
+- 后续测试仅保留能覆盖数据完整性、缓存隔离 / 增量重叠、失败隔离 / 取消、P3 聚合 MACD 和必要 UI 路径的测试，不扩建 helper 测试矩阵。
