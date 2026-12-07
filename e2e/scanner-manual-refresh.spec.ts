@@ -67,6 +67,7 @@ test('手动刷新真实调用 ETF 池和同源日线，并隔离单只失败', 
 
   await page.goto('/');
   await page.getByRole('button', { name: 'ETF 扫描' }).click();
+  await page.getByRole('button', { name: '月线宽松 60 预设' }).click();
   await page.getByRole('button', { name: '手动刷新扫描' }).click();
 
   await expect(page.getByText('扫描完成：2 只 ETF')).toBeVisible({ timeout: 15000 });
@@ -94,6 +95,7 @@ test('取消手动刷新后显示取消状态并恢复刷新入口', async ({ pa
   try {
     await page.goto('/');
     await page.getByRole('button', { name: 'ETF 扫描' }).click();
+    await page.getByRole('button', { name: '月线宽松 60 预设' }).click();
     const universeRequest = page.waitForRequest((request) => request.url().includes('/api/qt/clist/get'));
     await page.getByRole('button', { name: '手动刷新扫描' }).click();
     await universeRequest;
