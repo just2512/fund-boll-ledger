@@ -1564,3 +1564,35 @@ NOT_STARTED / IN_PROGRESS / PASS / FAIL / BLOCKED / MISSING / UNKNOWN。
 - 缓存取消恢复的回归正在 PR #99 验收；真实全池历史覆盖、断网 / 重启后的 Tauri IndexedDB 持久性、真实限流故障恢复和本地 Tauri 运行仍 MISSING。
 - 股票扩展继续冻结；不新增无调用方双池调度器、任务队列、后台 checkpoint；不恢复定时扫描、飞书推送、未验证 BaoStock 或股票账本写入。
 - 本轮 GitHub CI 不能代替本地 Claude Code 的真实行情、Tauri IndexedDB 持久性、断网 / 重启和实机验证。
+
+
+## 2026-12-07 UTC+8：PR #98 集成、P2/P8 双分支续推
+
+### 主线与 PR #98
+- 当前 main 基线：`f73565f4717a54b87bba87d57151180cccdc0322`，由 PR #98 合并产生。
+- PR #98 exact Head `fd54eb8bdcbf988f78f981bbbef11f6293d4edef`：Frontend Unit/build + Browser E2E SUCCESS；Native Windows installer + Android ARM64 ephemeral smoke SUCCESS；Android signed release SKIPPED（条件性）。
+- PR #98 已 squash merge，merge SHA / 新 main：`f73565f4717a54b87bba87d57151180cccdc0322`。
+- 合并后 main Frontend run `47850148877`：Unit/build + Browser E2E SUCCESS；Native run `47850148998`：Windows / Android ARM64 smoke 仍 IN_PROGRESS，signed release SKIPPED。另一个同 SHA Frontend run `47850701950` 的 Unit/build SUCCESS、Browser E2E IN_PROGRESS；以该 SHA 最新运行与主线 Native 终态继续核验，不提前声称 main 完整 CI PASS。
+
+### 旧 PR #99 基线替换
+- PR #99 旧 Head `62056dd4216e976abd85949c2489bded44908153` 已在旧 main `deb8b95...` 上通过 Frontend 与 Native 适用 Job，但 PR #98 合并后旧 base 已过期。
+- 旧 PR #99 已关闭；同一缓存恢复回归用例以新 main `f73565f...` 重建为 PR #100。关闭旧 PR 表示基线替换，不表示测试失败。
+
+### 当前并行 PR
+- PR #100：`test/p2-cache-resume-after-cancel-main-f73565`，base `f73565f4717a54b87bba87d57151180cccdc0322`，Head `5db9ff06934f8c3d5dafdaca385d471a37c391c1`。
+  - 独占 `src/etf-screener/manual-scan.test.ts`；验证已完成 ETF 的独立缓存写入后，扫描取消，下一次手动刷新复用该缓存并只请求重叠增量。
+  - 最新 Head Unit/build SUCCESS；Browser E2E IN_PROGRESS；Native Windows / Android ARM64 smoke IN_PROGRESS；signed release SKIPPED。
+- PR #101：`fix/p8-preserve-stale-snapshot-main-f73565`，base `f73565f4717a54b87bba87d57151180cccdc0322`，Head `84beb0e4b7c2519740d9313792c2ea9a843e8607`。
+  - 独占 `src/etf-screener/ScannerPage.tsx` 与 `e2e/scanner-manual-refresh.spec.ts`。
+  - 修复 P8 明确要求但当前 UI 缺失的行为：手动刷新失败时保留最后一次成功结果并标 stale；过期状态禁止单行与批量加入基金；刷新成功或加载新快照后清除 stale。取消不伪装成失败。
+  - 新增 E2E 覆盖首次刷新成功、第二次 ETF 池请求 HTTP 503、旧结果保留并标记过期、加入基金入口禁用。
+  - 最新 Head Unit/build SUCCESS；Browser E2E IN_PROGRESS；Native Windows / Android ARM64 smoke IN_PROGRESS；signed release SKIPPED。
+- PR #100 / #101 文件所有权互斥，均从新 main 创建，可并行推进。合并前必须等待各自最新 Head 的 Browser E2E 和两个 Native smoke Job 终态 SUCCESS。
+
+### 阶段边界
+- #98 修复的是生产 Eastmoney ETF 池分页实际行数完整性，不改变数据源。
+- PR #101 属于 P8 用户可见的数据新鲜度保护，不新增数据模型、账本字段或后台任务。
+- PR #100 仅验证现有逐标的缓存恢复行为，不宣称 Tauri IndexedDB 跨进程 / 跨重启已经通过。
+- 官方 SSE/SZSE 解析器仍未接入生产 Provider。当前 Tauri 工程尚无 HTTP client plugin；官方接口在目标运行时的请求能力和 URL 权限仍需先完成宿主能力审计。不得仅为绕过 CORS 就未经完整评估添加常驻服务或 sidecar。
+- 真实全市场历史深度、真实行情逐根对照、Tauri IndexedDB 跨重启、Windows/Android 实机及断网恢复仍以本地 Claude Code 证据为准，未取得前保持 MISSING / UNKNOWN。
+- 股票扫描、股票复权、BaoStock 继续冻结；无定时扫描、后台调度、飞书推送、股票写基金账本。
