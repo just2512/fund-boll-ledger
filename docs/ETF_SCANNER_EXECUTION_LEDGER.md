@@ -854,3 +854,27 @@ NOT_STARTED / IN_PROGRESS / PASS / FAIL / BLOCKED / MISSING / UNKNOWN。
 - PR #62 Head `843ced88eef96e56742f91bd4a881db385b50439`：Frontend run `47741879641` Unit/build SUCCESS、Browser E2E IN_PROGRESS；Native run `47741879668` Windows / Android smoke IN_PROGRESS，signed release SKIPPED。仍等待终态。
 - main SHA `4c3a39f9bbf342909401b75a760afdfdd19198ff`：Frontend run `47741794672` Unit/build 与 Browser E2E 均 SUCCESS；另一个同 SHA Frontend run `47741768448` Browser E2E 仍 IN_PROGRESS。Native run `47741768503` Windows / Android smoke 仍 IN_PROGRESS，signed release SKIPPED。故当前 main 合并后验收尚未全部终态。
 - 不因同 SHA 的单次 E2E SUCCESS 忽略仍在运行的适用检查；不因最新 Head 的 Unit/build SUCCESS 将 PR #61 标为 PASS。
+
+
+## 2026-12-07 并行续批：P3 合并、P2 双分支落地与 CI 复核
+
+### 最新主线与已合并变更
+- 以 main `4c3a39f9bbf342909401b75a760afdfdd19198ff` 为基线的 PR #62（P3 weekKey/monthKey 严格日历日期验证）已 squash merge，merge SHA `b688ab195e2093b0db830b62de9fe443a3331d0d`。PR Head `843ced88eef96e56742f91bd4a881db385b50439` 的 Frontend run `47741879641`（Unit/build、Browser E2E）SUCCESS；Native run `47741879668`（Windows installer、Android ARM64 smoke）SUCCESS；signed release SKIPPED（条件工作流）。
+- 合并后 main SHA `b688ab195e2093b0db830b62de9fe443a3331d0d` 的 Frontend push runs `47743682358`、`47743769507`、`47743886451` 均为 Unit/build SUCCESS、Browser E2E IN_PROGRESS；Native run `47743682367` Windows installer 与 Android ARM64 smoke IN_PROGRESS，signed release SKIPPED。故该 main SHA 合并后 CI 尚未终态，不标 PASS。
+
+### PR #61 最新 Head 与失败原因
+- PR #61 Head `300137212176b0e8939af14eb952edf9292b0fbf`：Frontend run `47741951271` Unit/build、Browser E2E SUCCESS；push Frontend run `47741946129` 同样 SUCCESS；Windows installer SUCCESS。
+- Native run `47741951311` 的 Android ARM64 smoke 首次失败，日志显示 Gradle 解析 Kotlin 2.0.21 依赖时 Maven Central 返回 HTTP 429 Too Many Requests；Rust/NDK 编译已完成，失败发生在 Gradle buildSrc 外部依赖解析阶段，不是本次 TypeScript 代码错误。已仅重跑失败 job；重跑后的 Android job `146381132232` 当前 IN_PROGRESS，Windows job SUCCESS，signed release SKIPPED。PR #61 暂不合并，等待 Android 重跑终态。
+
+### 新增两条独立 P2 分支（均以 main `b688ab195e2093b0db830b62de9fe443a3331d0d` 为基线）
+- PR #63：`feat/p2-persistent-history-cache-store-main-20261207`，Head `701c9cbbb390299e4d699744487137ebaac11a27`。独占 `src/etf-screener/history-cache-storage.ts` / 对应测试。新增独立 IndexedDB 数据库 `fund-boll-ledger-etf-history`，不升级、不打开账本数据库；缓存读写均校验 manifest，旧格式/身份不匹配不复用。Frontend push run `47743864601` IN_PROGRESS；Native run `47743932387` QUEUED（当前 Android setup 已启动）。PR: https://github.com/just2512/fund-boll-ledger/pull/63
+- PR #64：`feat/p2-incremental-history-cache-update-main-20261207`，Head `0f142c5bb366186bb6b9966d44c6669f9d290651`。独占 `src/etf-screener/history-cache-update.ts` / 对应测试。仅在相同 identity 的缓存有效且增量页至少有一根相同重叠 K 线时合并；重叠收盘价变化、无重叠、无效输入或旧缓存不合格时要求整只重取。Frontend push run `47743916286` QUEUED；Native run 未发现，需继续核对工作流路径过滤与触发情况。PR: https://github.com/just2512/fund-boll-ledger/pull/64
+- #63 与 #64 文件所有权完全不重叠，可并行验收；二者均为 P2 子能力，不代表生产扫描运行时已接线。
+
+### 阶段状态和限制
+- P0：IN_PROGRESS；ETF 容差决策与股票复权口径仍未完成，不修改默认 EPS `1e-4`。
+- P1：IN_PROGRESS；PR #61 仅 bridge，官方名单运行时接入、全量覆盖和 listingStatus 仍未验收；等待 Native Android 重跑。
+- P2：IN_PROGRESS；#63 增加持久化适配器、#64 增加增量更新策略，但二者尚未进入 Tauri 扫描器生产调用链；全市场历史覆盖、断点续跑、缓存刷新和 live 数据验收仍 MISSING。
+- P3：IN_PROGRESS；#62 日期键输入验证已合并，但交易日历来源、真实行情逐根核验及运行时集成仍未验收。
+- 股票复权、BaoStock、Python sidecar、股票池启用、股票账本写入保持 UNKNOWN / NOT_ENABLED；不启用定时扫描、后台轮询、飞书推送或市场扫描 Actions。
+- 未调用 Desktop Commander / Remote MCP；本地真实行情重抓、本地构建和 live 专项测试由本地 Claude Code 执行。
