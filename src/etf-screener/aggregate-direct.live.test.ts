@@ -153,6 +153,6 @@ describe.skipIf(!process.env.ETF_LIVE)('P3 周/月聚合 vs 直连行情逐根�
       assertMacdParity(monthlyAgg, monthlyDirect, monthKey, 'monthly', name);
     }
     expect(mismatches).toEqual([]);
-    console.log('P3 逐根对照：3 只 ETF 周线/月线聚合收盘价与直连行情在交集上全部一致');
+    console.log('P3 逐根对照：6 类 ETF 周线/月线聚合收盘价与直连行情在交集上全部一致');
   }, 120_000);
 });
