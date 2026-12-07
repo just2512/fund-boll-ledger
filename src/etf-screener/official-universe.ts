@@ -129,8 +129,9 @@ function normalizeSzseDate(value: string): string | null {
 }
 function validatePageBounds(pageNo: number, pageSize: number, pageCount: number, total: number, rowCount: number, label: string): void {
   if (pageNo > pageCount) throw new Error(`${label} pageNo exceeds pageCount`);
-  if (rowCount > pageSize) throw new Error(`${label} rows exceed pageSize`);
   if (pageCount !== Math.ceil(total / pageSize)) throw new Error(`${label} pageCount does not match total/pageSize`);
+  const expectedRows = Math.min(pageSize, total - (pageNo - 1) * pageSize);
+  if (rowCount !== expectedRows) throw new Error(`${label} row count does not match page metadata`);
 }
 
 export function parseSseJsonpResponse(text: string, expectedCallback?: string): Record<string, unknown> {
