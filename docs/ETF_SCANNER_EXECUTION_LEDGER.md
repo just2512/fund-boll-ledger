@@ -1120,3 +1120,10 @@ NOT_STARTED / IN_PROGRESS / PASS / FAIL / BLOCKED / MISSING / UNKNOWN。
 - P0～P4 不因单个 PR 合并而整体 PASS；缓存接入、增量续跑与股票扩展继续暂停，直到 ETF 第一阶段真实闭环验收。
 - 股票复权与 BaoStock 准入保持 UNKNOWN / NOT_ENABLED；股票指标 MATCH、股票账本写入、定时扫描、后台轮询和飞书推送均未启用。
 - 当前只保留与真实业务闭环直接相关的单测、Browser E2E、构建 CI 和本地真实行情 / Tauri 验收；不增加重复测试矩阵或无调用方基础设施。
+
+
+### PR #77 / 合并后 main 的 CI 轮询更新
+
+- PR #77 当前 Head `d9451bcfe0e271b1a705a34e46416869b509b90c`：Frontend run `47781717400` 的 Unit tests / production build 已 SUCCESS，Browser E2E 为 IN_PROGRESS；Native run `47781717380` 的 Windows installer 与 Android ARM64 smoke 为 IN_PROGRESS，signed release SKIPPED（预期）。
+- 合并 PR #76 后 main SHA `d7cc8c0bd38f277bb49dc8516de72c68c507cb81`：Frontend run `47781598344` 的 Unit tests / production build 已 SUCCESS、Browser E2E 为 IN_PROGRESS；Native run `47781598290` 的 Windows installer 与 Android ARM64 smoke 为 IN_PROGRESS，signed release SKIPPED（预期）。
+- 两个 SHA 的运行仍未全部终态，暂不将其写为整体 PASS，也不合并 PR #77。
