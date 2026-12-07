@@ -72,7 +72,6 @@ describe('MACD deterministic multi-timeframe rules', () => {
       asOfDate: source[source.length - 1].date,
       bars: source.map((bar) => ({ date: bar.date, close: Number(bar.close) })),
       excludedInProgressBar: false,
-      source: 'fixture',
     });
     const belowFormulaFloor = toConfirmed(barsWithReversal().slice(0, 34));
     const atFormulaFloor = toConfirmed(barsWithReversal().slice(0, 35));
