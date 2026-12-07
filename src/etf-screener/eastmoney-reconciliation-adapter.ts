@@ -44,9 +44,10 @@ export function toEastmoneyReconciliationSnapshot(
     if (seen.has(row.code)) throw new Error(`Duplicate Eastmoney ETF code: ${row.code}`);
     if (!row.name.trim()) throw new Error(`Eastmoney ETF ${row.code} is missing a name`);
     seen.add(row.code);
+    const exchange: EastmoneyReconciliationRow['exchange'] = row.exchange === 'SH' ? 'SSE' : row.exchange === 'SZ' ? 'SZSE' : invalidExchange(row.exchange);
     return {
       code: row.code,
-      exchange: row.exchange === 'SH' ? 'SSE' : row.exchange === 'SZ' ? 'SZSE' : invalidExchange(row.exchange),
+      exchange,
       displayName: row.name.trim(),
     };
   });
