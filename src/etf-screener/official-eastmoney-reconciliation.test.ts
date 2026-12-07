@@ -107,3 +107,47 @@ describe('reconcileOfficialWithEastmoney', () => {
     )).toThrow('sourceKey must identify SSE');
   });
 });
+
+import type { OfficialEtfListing } from './official-universe';
+import { reconcileOfficialAndEastmoneySnapshots } from './official-eastmoney-reconciliation';
+
+const normalizedOfficial = (overrides: Partial<OfficialEtfListing> = {}): OfficialEtfListing => ({
+  assetType: 'etf', exchange: 'SSE', code: '510300', shortName: '沪深300ETF',
+  fullName: '沪深300交易型开放式指数证券投资基金', listingDate: '2012-05-28',
+  managerCompany: null, fundManager: null, trusteeName: null, categoryCode: '01',
+  categoryLabel: null, etfStyle: 'passive',
+  benchmark: { indexCode: null, indexName: null, provider: null, methodologyVersion: null, returnType: null, currency: null, fxHedged: null },
+  currencyCategory: 'unknown', assetClass: 'stock', marketScope: 'domestic',
+  classificationSource: { exchange: 'SSE', field: 'subClass', value: '01', referenceUrl: 'https://www.sse.com.cn/' },
+  listingStatus: 'unknown', strategyType: null, replicationMethod: null, currentScaleText: null, navDetailParameter: null,
+  sourceEvidence: { endpoint: 'https://query.sse.com.cn/commonSoaQuery.do', queryId: 'FUND_LIST', requestParams: {}, requestedAt: null, responseSnapshotDate: null },
+  raw: {}, ...overrides,
+});
+
+describe('official / Eastmoney universe adapter', () => {
+  it('maps exchanges and keeps listing status unknown when reconciling snapshots', () => {
+    const result = reconcileOfficialAndEastmoneySnapshots({
+      officialRows: [normalizedOfficial(), normalizedOfficial({ code: '510050', shortName: '上证50ETF' })],
+      eastmoneyRows: [
+        { code: '510300', name: '沪深300ETF华泰柏瑞', exchange: 'SH' },
+        { code: '159915', name: '创业板ETF', exchange: 'SZ' },
+      ],
+      exchange: 'SSE', officialSnapshotDate: '2026-12-06', eastmoneySnapshotDate: '2026-12-07',
+    });
+    expect(result.officialOnly.map((row) => row.code)).toEqual(['510050']);
+    expect(result.common[0]).toMatchObject({ code: '510300', listingStatus: 'unknown', officialShortName: '沪深300ETF' });
+    expect(result.eastmoneyOnly).toEqual([]);
+  });
+  it('does not mix exchange rows and rejects invalid snapshot dates', () => {
+    const result = reconcileOfficialAndEastmoneySnapshots({
+      officialRows: [normalizedOfficial({ exchange: 'SZSE', code: '159915' }), normalizedOfficial()],
+      eastmoneyRows: [{ code: '159915', name: '创业板ETF', exchange: 'SZ' }],
+      exchange: 'SZSE', officialSnapshotDate: '2026-12-06', eastmoneySnapshotDate: '2026-12-07',
+    });
+    expect(result.common.map((row) => row.code)).toEqual(['159915']);
+    expect(() => reconcileOfficialAndEastmoneySnapshots({
+      officialRows: [normalizedOfficial()], eastmoneyRows: [], exchange: 'SSE',
+      officialSnapshotDate: 'unknown', eastmoneySnapshotDate: '2026-12-07',
+    })).toThrow('valid YYYY-MM-DD');
+  });
+});
