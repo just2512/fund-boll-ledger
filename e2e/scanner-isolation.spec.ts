@@ -63,7 +63,8 @@ test('筛选配置保存在 app-meta，市场快照不进入账本或 JSON 备�
   await page.reload();
   await openScanner(page);
   await expect(page.locator('.scanner-minbars-label input').first()).toHaveValue('60');
-  await expect(page.getByText('尚未加载快照。用 scripts/etf-screener 生成 confirmed JSON 后在此加载。')).toBeVisible();
+  await expect(page.getByRole('button', { name: '手动刷新扫描' })).toBeVisible();
+  await expect(page.getByText('尚未扫描。点击“手动刷新扫描”获取当前 ETF 行情。')).toBeVisible();
 
   // 导出的 AppData 仍只有既有账本四字段；扫描配置和市场指标快照不进入 JSON。
   await page.getByRole('button', { name: '历史与备份' }).click();

@@ -91,7 +91,7 @@ export default function ScannerPage({ funds, onAddFunds, onRefreshScan }: { fund
   const [config, setConfig] = useState<FilterConfig>(emptyFilterConfig());
   const [snapshot, setSnapshot] = useState<EtfScanSnapshot | null>(null);
   const [search, setSearch] = useState('');
-  const [overallFilter, setOverallFilter] = useState<'all' | OverallVerdict>('match');
+  const [overallFilter, setOverallFilter] = useState<'all' | OverallVerdict>('all');
   const [viewMode, setViewMode] = useState<'flat' | 'grouped'>('flat');
   const [notice, setNotice] = useState('');
   const fileRef = useRef<HTMLInputElement | null>(null);
