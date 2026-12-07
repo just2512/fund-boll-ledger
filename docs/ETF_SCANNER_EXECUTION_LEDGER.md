@@ -1266,3 +1266,10 @@ NOT_STARTED / IN_PROGRESS / PASS / FAIL / BLOCKED / MISSING / UNKNOWN。
 - P2 代码工作（生产缓存接入、缓存状态展示、清理无调用方续跑规划器、Eastmoney 有界重试）已进入 main；P2 整体仍不能 PASS，因全市场覆盖、断网 / 重启、Tauri IndexedDB 持久性和真实源限流验收尚缺证据。
 - 不额外建设任务队列 / 全局 checkpoint 框架；已缓存标的复用有效历史，未完成或无效缓存的标的下次手动刷新重新抓取。完整任务游标没有实现，保持 MISSING。
 - 股票扩展继续冻结：双池入口、股票复权、BaoStock、股票 MATCH 和股票写账本不启用；不恢复定时扫描 / 飞书推送。
+
+
+### PR #82 Head 更新：补齐 P3 MACD / historyTail 逐根对照
+- PR #82 最新 Head 已更新为 `142ae12c18811470728fd4226c569ad66aefd120`（前序 Head `655a061...` 的 CI 不覆盖此提交）。
+- 除 6 只 ETF 与最低日/周/月交集门槛外，live 测试现在将聚合周/月序列与直连周/月序列按共同周期对齐，要求逐根 lastBarDate / close 一致，并使用仓库正式 `MIN_MACD_BARS` 门槛计算两组 MACD，比较 barsUsed、asOfDate、emaSeedDate、DIF、DEA、原始 histogram 与最近 10 根 historyTail。
+- 最新 Head 的 Frontend run `47800341399` 与 Native run `47800341384` 已排队；前序 PR #82 runs `47799838443` / `47799838499` 属旧 Head，不能用于新 Head 验收。
+- main `f67a8bc822d7eef337492fc5f2475a111925aa93` 的 Frontend `47799222545` 两项 SUCCESS；Native `47799222428` Windows installer 仍在 Install pinned Tauri CLI、Android ARM64 smoke 已到 Build ARM64 APK，仍 IN_PROGRESS。
