@@ -66,6 +66,29 @@ describe('MACD deterministic multi-timeframe rules', () => {
     expect(state.asOfDate).toBe(exact[exact.length - 1].date);
   });
 
+  it('separates the 35-bar MACD formula floor from the longer product stability gate', () => {
+    const toConfirmed = (source: MacdBar[]): ConfirmedTechnicalSeries => ({
+      interval: 'daily',
+      asOfDate: source[source.length - 1].date,
+      bars: source.map((bar) => ({ date: bar.date, close: Number(bar.close) })),
+      excludedInProgressBar: false,
+      source: 'fixture',
+    });
+    const belowFormulaFloor = toConfirmed(barsWithReversal().slice(0, 34));
+    const atFormulaFloor = toConfirmed(barsWithReversal().slice(0, 35));
+
+    expect(calculateMacdFromConfirmedSeries(belowFormulaFloor).availability).toBe('insufficient-history');
+    const calculated = calculateMacdFromConfirmedSeries(atFormulaFloor);
+    expect(calculated.availability).toBe('ready');
+    expect(calculated.barsUsed).toBe(35);
+    expect(calculated.preRollBars).toBe(0);
+
+    const history = calculateMacdHistoryFromConfirmedSeries(atFormulaFloor);
+    expect(history).toHaveLength(35);
+    expect(history[33].formulaReady).toBe(false);
+    expect(history[34].formulaReady).toBe(true);
+  });
+
   it('excludes the active intraday candle for cross confirmation', () => {
     const source = barsWithReversal();
     const state = calculateMacdPeriod(source, 'daily', contextFor(source, '11:30'));
