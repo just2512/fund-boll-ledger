@@ -33,6 +33,7 @@ export function isTradingDay(date: string, calendar: TradingCalendar): boolean {
 
 /** 在交易日历上向前（含当日）找最近一个非交易日，用于 P8 收盘后确认窗口。无历史时返回 undefined。 */
 export function previousNonTradingDay(date: string, calendar: TradingCalendar, lookbackDays: number): string | undefined {
+  if (!isValidDate(date) || !Number.isInteger(lookbackDays) || lookbackDays < 0) return undefined;
   const d = new Date(date + 'T00:00:00.000Z');
   for (let i = 0; i <= lookbackDays; i += 1) {
     const cur = d.toISOString().slice(0, 10);
