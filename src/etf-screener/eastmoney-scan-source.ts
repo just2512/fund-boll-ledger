@@ -1,4 +1,3 @@
-import type { MarketQuoteRequest } from '../market-data';
 import type { DailyBar } from './history';
 import type { ScanInputRow } from './scan-engine';
 
@@ -82,7 +81,6 @@ export async function fetchEastmoneyEtfScanInput(
 ): Promise<ScanInputRow> {
   const normalizedCode = code.trim();
   if (!/^\d{6}$/.test(normalizedCode)) throw new Error('ETF 代码必须是 6 位数字');
-  const market: MarketQuoteRequest['market'] = exchange === 'SH' ? '沪市' : '深市';
   const secid = (exchange === 'SH' ? '1.' : '0.') + normalizedCode;
   const controller = new AbortController();
   const timeout = setTimeout(() => controller.abort(), 12000);
