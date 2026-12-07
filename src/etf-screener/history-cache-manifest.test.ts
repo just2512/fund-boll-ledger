@@ -46,9 +46,7 @@ describe('P2 历史缓存元数据与来源隔离', () => {
       firstBarDate: '2026-12-03',
       lastBarDate: '2026-12-04',
     });
-    expect(saved.cacheKey).toBe(JSON.stringify([
-      'etf', 'SH', '510300', 'eastmoney', 'none', '1d', 1, 'kline-v1', '2026-12-04',
-    ]));
+    expect(saved.cacheKey).toBe('etf|510300|SH|eastmoney|none|1d|v1|kline-v1|2026-12-04');
   });
 
   it('身份与版本完全匹配时允许复用', () => {
@@ -124,6 +122,19 @@ describe('P2 历史缓存元数据与来源隔离', () => {
     expect(() => createHistoryCacheRecord({
       identity: identity(), fetchedAt: 'not-a-date', bars,
     })).toThrow(/ISO 8601/);
+  });
+
+  it('Provider / parserVersion 的分隔符注入拒绝创建缓存记录', () => {
+    expect(() => createHistoryCacheRecord({
+      identity: identity({ provider: 'eastmoney|stock' }),
+      fetchedAt: '2026-12-07T00:00:00.000Z',
+      bars,
+    })).toThrow(/分隔符/);
+    expect(() => createHistoryCacheRecord({
+      identity: identity({ parserVersion: 'kline-v1|other' }),
+      fetchedAt: '2026-12-07T00:00:00.000Z',
+      bars,
+    })).toThrow(/分隔符/);
   });
 
   it('lastBarDate 变化会生成不同缓存键', () => {
