@@ -581,3 +581,12 @@ NOT_STARTED / IN_PROGRESS / PASS / FAIL / BLOCKED / MISSING / UNKNOWN。
 - PR #45 Frontend run `47724413104` 两项 job success；Native `47724413119` 两个必需 job仍 IN_PROGRESS。
 - PR #42 Frontend run `47724399674` 两项 job success；Native `47724399662` Android build 与 Windows installer 仍 IN_PROGRESS。
 - main `9930a2b5de23adf95cadec0e58be6f4f54a2fab1` Native run `47724208751` Windows installer 与 Android smoke 仍 IN_PROGRESS；Frontend run `47724208743` success，后续 push Frontend run `47724559335` QUEUED。
+
+### 2026-12-07 P0 公式门槛与稳定门槛分离验证（PR #48）
+
+- 新增 PR #48：<https://github.com/just2512/fund-boll-ledger/pull/48>；分支 `test/p0-stable-history-gates-20261207`；最新 head `21204b4bef6e888e9c9671030628d668ec4ab70c`；base `9930a2b5de23adf95cadec0e58be6f4f54a2fab1`；仅修改 `src/macd.test.ts`。
+- 测试分别锁定 35 根 MACD 公式最低历史与产品稳定发布阈值：34 根 confirmed series 拒绝、35 根公式可计算且第 35 根首次 formulaReady；月线 99/100、周线 159/160、日线 159/160 分别验证不足一根拒绝、正好达到门槛可发布。
+- 生成月初 / 周一 / 日线对齐日期，并将 quote context 放在最后已完成周期之后，避免将进行中周期排除行为混进历史根数边界测试。
+- PR #48 Frontend run `47725330707` 与 Native run `47725330711` 查询时 QUEUED；Native signed release 按 workflow 设计 SKIPPED。未有该 head 的 CI PASS。
+- 本轮最新 Native 轮询：合并后 main run `47724208751` Android ARM64 smoke job `146318587470` PASS，Windows job `146318587264` 正在 Test and build；#42 run `47724399662` Android/Windows 构建中；#44 run `47724404574` Android build 中、Windows Tauri CLI 安装中；#45 run `47724413119` Android build 中、Windows Tauri CLI 安装中；#46 Android job `146320335912` 仍在 Install pinned Tauri CLI。
+- #46 Frontend run `47724766181` 两 job 均 QUEUED；#47 Frontend run `47724930843` 两 job 均 QUEUED。#47 Native run `47724930819` 尚 queued。以上均为 IN_PROGRESS / QUEUED，不可标 PASS。
