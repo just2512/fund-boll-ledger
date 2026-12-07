@@ -1127,3 +1127,10 @@ NOT_STARTED / IN_PROGRESS / PASS / FAIL / BLOCKED / MISSING / UNKNOWN。
 - PR #77 当前 Head `d9451bcfe0e271b1a705a34e46416869b509b90c`：Frontend run `47781717400` 的 Unit tests / production build 已 SUCCESS，Browser E2E 为 IN_PROGRESS；Native run `47781717380` 的 Windows installer 与 Android ARM64 smoke 为 IN_PROGRESS，signed release SKIPPED（预期）。
 - 合并 PR #76 后 main SHA `d7cc8c0bd38f277bb49dc8516de72c68c507cb81`：Frontend run `47781598344` 的 Unit tests / production build 已 SUCCESS、Browser E2E 为 IN_PROGRESS；Native run `47781598290` 的 Windows installer 与 Android ARM64 smoke 为 IN_PROGRESS，signed release SKIPPED（预期）。
 - 两个 SHA 的运行仍未全部终态，暂不将其写为整体 PASS，也不合并 PR #77。
+
+
+### PR #77 / main CI 后续复核
+
+- main `d7cc8c0bd38f277bb49dc8516de72c68c507cb81` 的 Frontend run `47781598344`：Unit tests / production build、Browser E2E 均 SUCCESS；Native run `47781598290` 的 Windows installer 与 Android ARM64 smoke 仍 IN_PROGRESS。
+- PR #77 当前 Head `d9451bcfe0e271b1a705a34e46416869b509b90c` 的 Frontend run `47781717400`：Unit tests / production build SUCCESS，Browser E2E IN_PROGRESS；Native run `47781717380` 的 Windows installer、Android ARM64 smoke IN_PROGRESS。
+- 因 PR #77 exact-head E2E / Native 尚未终态，且 main Native 尚未终态，保持 PR #77 OPEN，不合并。
