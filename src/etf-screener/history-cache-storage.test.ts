@@ -1,6 +1,6 @@
 import { describe, expect, it, vi } from 'vitest';
 import { createHistoryCacheRecord, type HistoryCacheIdentity, type HistoryCacheRecord } from './history';
-import { createHistoryCacheRepository, type HistoryCacheDriver } from './history-cache-storage';
+import { createHistoryCacheRepository, createIndexedDbHistoryCacheDriver, type HistoryCacheDriver } from './history-cache-storage';
 
 const identity: HistoryCacheIdentity = {
   assetType: 'etf', code: '510300', exchange: 'SH', provider: 'eastmoney',
