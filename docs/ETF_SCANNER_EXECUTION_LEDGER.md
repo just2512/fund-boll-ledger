@@ -1084,3 +1084,11 @@ NOT_STARTED / IN_PROGRESS / PASS / FAIL / BLOCKED / MISSING / UNKNOWN。
 - 当前主要缺口不是缺少新的框架，而是 ETF 扫描真实运行环境验收；停止为未来阶段预建基础设施。
 - 验证只保留对闭环有直接证明力的单测、真实浏览器 E2E、CI 构建与本地 Tauri / 真实行情验收；不为纯函数重复构造庞大测试矩阵。
 - 不能把 PR Head CI PASS 等同于合并后 main CI PASS；也不能把云端构建成功等同于本地真实行情成功。
+
+### 2026-12-07 补充：取消语义修复 PR #76
+
+- 复核 PR #74 合并后的 eastmoney-scan-source.ts 时发现：外部 AbortSignal 触发后，内部 AbortController 也会中止请求，但原 catch 分支统一报告为“行情请求超时”，把用户主动取消误报为超时。
+- 已在独立分支 fix/etf-scan-cancel-reason-20261207 修正错误分类，并新增专项测试；PR #76 Head：b4a14f7f4f69a61508dcc9cc0dd9ad19cc416d77，状态 OPEN、mergeable=true。
+- PR #76 Frontend run 47778953792、Native run 47778953978 均 IN_PROGRESS；尚未验收，不合并。
+- main f05420a4e3f1143a082784e00280c07c560abcd0 的 Frontend run 47778773294、Native run 47778773359 均 IN_PROGRESS；必须等待合并后 main SHA 的两条 workflow 终态。
+- 该修复不改变行情、策略、并发和缓存行为，仅修正取消原因；本地 Tauri / 真实行情验收仍 MISSING。
