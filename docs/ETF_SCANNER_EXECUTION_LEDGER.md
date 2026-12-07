@@ -846,3 +846,11 @@ NOT_STARTED / IN_PROGRESS / PASS / FAIL / BLOCKED / MISSING / UNKNOWN。
 - 股票复权 none/qfq/hfq、BaoStock、Python sidecar、股票池启用与股票账本写入继续 UNKNOWN / NOT_ENABLED；股票不得进入基金账本。
 - 未恢复定时扫描、后台轮询、飞书推送或市场扫描 Actions schedule。
 - 本轮未调用 Desktop Commander / Remote MCP；真实行情重抓、本地构建和专项 live 测试由本地 Claude Code 执行。
+
+
+### 2026-12-07 新分支 CI 轮询与 Head 修正（追加）
+- PR #61 初始 Head `e30b3bd426ee1d1a22d85fa614f283399e6d8aed` 的 Frontend run `47741830433`：Unit/build FAIL，TypeScript 报 Eastmoney exchange 映射结果被推导为 `string`；Browser E2E 因 webServer build exit 2 失败。失败记录保留。
+- PR #61 已显式将映射结果标注为 `EastmoneyReconciliationRow['exchange']`，最新 Head 更新为 `300137212176b0e8939af14eb952edf9292b0fbf`。该 Head push Frontend run `47741946129` 的 Unit/build SUCCESS，Browser E2E QUEUED；PR Frontend run `47741951271` Unit/build IN_PROGRESS、Browser E2E QUEUED；Native run `47741951311` Windows / Android smoke IN_PROGRESS，signed release SKIPPED。最新 Head 仍未达到全部适用 CI PASS。
+- PR #62 Head `843ced88eef96e56742f91bd4a881db385b50439`：Frontend run `47741879641` Unit/build SUCCESS、Browser E2E IN_PROGRESS；Native run `47741879668` Windows / Android smoke IN_PROGRESS，signed release SKIPPED。仍等待终态。
+- main SHA `4c3a39f9bbf342909401b75a760afdfdd19198ff`：Frontend run `47741794672` Unit/build 与 Browser E2E 均 SUCCESS；另一个同 SHA Frontend run `47741768448` Browser E2E 仍 IN_PROGRESS。Native run `47741768503` Windows / Android smoke 仍 IN_PROGRESS，signed release SKIPPED。故当前 main 合并后验收尚未全部终态。
+- 不因同 SHA 的单次 E2E SUCCESS 忽略仍在运行的适用检查；不因最新 Head 的 Unit/build SUCCESS 将 PR #61 标为 PASS。
