@@ -95,7 +95,7 @@ describe('official ETF source normalization', () => {
   });
   it('rejects exchange pagination metadata that cannot contain the returned rows', () => {
     expect(() => parseSseEtfPage('cb({"pageHelp":{"pageNo":39,"pageSize":1,"pageCount":38,"total":941,"data":[]}});', 'cb')).toThrow('SSE pageNo exceeds pageCount');
-    expect(() => parseSzseEtfPage([{ metadata: { pageno: 1, pagesize: 1, pagecount: 40, recordcount: 781, subname: '2026-12-04' }, data: [szseRaw, szseRaw] }])).toThrow('SZSE row count does not match page metadata');
+    expect(() => parseSzseEtfPage([{ metadata: { pageno: 1, pagesize: 1, pagecount: 781, recordcount: 781, subname: '2026-12-04' }, data: [szseRaw, szseRaw] }])).toThrow('SZSE row count does not match page metadata');
   });
   it('rejects incomplete pages even when total and pageCount are internally consistent', () => {
     expect(() => parseSseEtfPage(
