@@ -570,3 +570,14 @@ NOT_STARTED / IN_PROGRESS / PASS / FAIL / BLOCKED / MISSING / UNKNOWN。
 - PR #47 head `c7274eecbf587fb72f4bc1c210add620d377fd44`：Frontend run `47724577517` Unit/build IN_PROGRESS，Browser E2E QUEUED；Native run `47724577566` Android smoke IN_PROGRESS，Windows QUEUED。
 - 以上 PR #42 / #44 / #45 / #46 / #47 均未合并；上述检查状态只对各自列出的确切 head SHA 有效。Android signed release 为 workflow 设计 SKIPPED。
 - P0、P1、P2 阶段仍分别为 IN_PROGRESS；当前没有足够证据将任何阶段标记 PASS。
+
+### 2026-12-07 #47 精度修正后的 head 与 CI
+
+- PR #47 的 DIF / DEA / histogram 对齐断言已改为 12 位精度比较，避免用浮点二进制完全相等作为契约；日期、close、10 根长度及 non-provisional 仍严格比较。
+- PR #47 最新 head：`4b193d3c13fd174d919cf12666a904c8f7f17a90`；base `9930a2b5de23adf95cadec0e58be6f4f54a2fab1`。旧 head `c7274eec...` 的 CI 不再作为当前 head 证据。
+- 新 head 的 Frontend run `47724930843`、Native run `47724930819` 均 QUEUED。
+- PR #46 最新 head 保持 `62f7f7127d1a23df7dc102c496522d1124e4976d`，覆盖周期内与周期间两层 AND/OR 三值真值表、空规则拒绝、全部 lag/cross 窗口及 eq epsilon 边界；run `47724766181` / `47724766187` 均 QUEUED。
+- PR #44 新 head Frontend run `47724404532` 的 Unit/build 与 Browser E2E 均 success；Native `47724404574` 仍 IN_PROGRESS。
+- PR #45 Frontend run `47724413104` 两项 job success；Native `47724413119` 两个必需 job仍 IN_PROGRESS。
+- PR #42 Frontend run `47724399674` 两项 job success；Native `47724399662` Android build 与 Windows installer 仍 IN_PROGRESS。
+- main `9930a2b5de23adf95cadec0e58be6f4f54a2fab1` Native run `47724208751` Windows installer 与 Android smoke 仍 IN_PROGRESS；Frontend run `47724208743` success，后续 push Frontend run `47724559335` QUEUED。
