@@ -44,7 +44,7 @@ export interface ScanSnapshotOptions {
 export function buildEtfScanRow(input: ScanInputRow, expectedTradingDate?: string): EtfScanRow {
   const sameSource = Boolean(input.historySource && input.quoteSource && input.historySource === input.quoteSource);
   const dateMatchesSnapshot = !expectedTradingDate || input.tradingDate === expectedTradingDate;
-  const quoteClock = input.quoteTime?.match(/^(\\d{4}-\\d{2}-\\d{2}) (\\d{2}:\\d{2}:\\d{2})/);
+  const quoteClock = input.quoteTime?.match(/^(\d{4}-\d{2}-\d{2}) (\d{2}:\d{2}:\d{2})/);
   const quoteAfterClose = Boolean(
     quoteClock && quoteClock[1] === input.tradingDate && quoteClock[2] >= '15:00:00',
   );
