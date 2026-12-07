@@ -26,6 +26,9 @@ function inputRow(overrides: Partial<ScanInputRow> = {}): ScanInputRow {
     instrumentStatus: 'active',
     daily: genTradingBars(200),
     historySource: '东方财富',
+    quoteSource: '东方财富',
+    quoteTime: '2024-12-31 15:00:00（北京时间）',
+    tradingDate: '2024-12-31',
     ...overrides,
   };
 }
@@ -38,8 +41,57 @@ describe('buildEtfScanRow（§7）', () => {
     expect(row.exchange).toBe('SH');
     expect(['monthly', 'weekly', 'daily']).toEqual(Object.keys(row.periods));
     expect(row.periods.daily.status).toBe('ready');
-    expect(row.periods.weekly.status).toBe('ready');
-    expect(row.periods.monthly.status).toBe('insufficient_history'); // 200 交易日 ≈ 8 月 < 35 月
+    expect(row.periods.weekly.status).toBe('ready'); // 周线公式可计算；160 根资格门槛由 filter minBars 判断
+    expect(row.periods.monthly.status).toBe('insufficient_history'); // 200 交易日 ≈ 8 月 < 35 月公式最低历史
+  });
+
+  it('行级 source tradingDate 与 snapshot asOf 不一致时不确认', () => {
+    const row = buildEtfScanRow(inputRow(), '2025-01-02');
+    expect(row.periods.daily.status).toBe('unavailable');
+    expect(row.periods.daily.reason).toContain('asOf 不一致');
+  });
+
+  it('缺少可信交易日期时不把原始日线伪装为 confirmed', () => {
+    const row = buildEtfScanRow(inputRow({ tradingDate: undefined }));
+    expect(row.periods.daily.status).toBe('unavailable');
+    expect(row.periods.weekly.status).toBe('unavailable');
+    expect(row.periods.monthly.status).toBe('unavailable');
+    expect(row.periods.daily.historyTail).toHaveLength(0);
+    expect(row.periods.daily.reason).toContain('缺少可信源端交易日期');
+  });
+
+  it('历史来源与报价来源不一致时拒绝确认', () => {
+    const row = buildEtfScanRow(inputRow({ quoteSource: '腾讯行情' }));
+    expect(row.periods.daily.status).toBe('unavailable');
+    expect(row.periods.daily.reason).toContain('来源不一致');
+  });
+
+  it('同日 14:59 的日线不进入 confirmed 指标与 historyTail', () => {
+    const daily = genTradingBars(200);
+    const tradingDate = daily[daily.length - 1].date;
+    const row = buildEtfScanRow(inputRow({
+      daily,
+      tradingDate,
+      quoteTime: `${tradingDate} 14:59:59（北京时间）`,
+    }));
+    expect(row.periods.daily.status).toBe('ready');
+    expect(row.periods.daily.lastBarDate).not.toBe(tradingDate);
+    expect(row.periods.daily.barCount).toBe(199);
+    expect(row.periods.daily.historyTail.at(-1)?.date).not.toBe(tradingDate);
+  });
+
+  it('同日 15:00 的日线可以确认，但所在周/月聚合仍必须排除', () => {
+    const daily = genTradingBars(200);
+    const tradingDate = daily[daily.length - 1].date;
+    const row = buildEtfScanRow(inputRow({
+      daily,
+      tradingDate,
+      quoteTime: `${tradingDate} 15:00:00（北京时间）`,
+    }));
+    expect(row.periods.daily.status).toBe('ready');
+    expect(row.periods.daily.lastBarDate).toBe(tradingDate);
+    expect(row.periods.weekly.lastBarDate).toBeLessThan(tradingDate);
+    expect(row.periods.monthly.lastBarDate?.slice(0, 7)).not.toBe(tradingDate.slice(0, 7));
   });
 
   it('可选字段与资产分类如实透传', () => {
@@ -52,10 +104,10 @@ describe('buildEtfScanRow（§7）', () => {
 
 describe('buildEtfScanSnapshot（§7）', () => {
   it('整批快照头字段显式记录（模式/调整/各版本/愉悦数）', () => {
-    const snap = buildEtfScanSnapshot({ mode: 'confirmed', asOf: '2026-12-04', rows: [inputRow(), inputRow({ code: '159915', exchange: 'SZ' })] });
+    const snap = buildEtfScanSnapshot({ mode: 'confirmed', asOf: '2024-12-31', rows: [inputRow(), inputRow({ code: '159915', exchange: 'SZ' })] });
     expect(snap.schemaVersion).toBe(1);
     expect(snap.mode).toBe('confirmed');
-    expect(snap.asOf).toBe('2026-12-04');
+    expect(snap.asOf).toBe('2024-12-31');
     expect(snap.adjustment).toBe('none');
     expect(snap.macdFormulaVersion).toBeTruthy();
     expect(snap.emaSeedPolicy).toBe('first-close-seed');

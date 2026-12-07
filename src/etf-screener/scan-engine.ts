@@ -6,6 +6,7 @@
  */
 import { TECHNICAL_FORMULA_VERSION } from '../technical-state/config';
 import { buildPeriodSnapshot } from './snapshot';
+import type { MacdQuoteContext } from '../macd';
 import { AGGREGATION_VERSION, COMPARISON_POLICY_VERSION, EMA_SEED_POLICY, SCAN_SNAPSHOT_SCHEMA_VERSION, SOURCE_UNIVERSE_VERSION } from './presets';
 import type { DailyBar } from './history';
 import type {
@@ -30,6 +31,7 @@ export interface ScanInputRow {
   historySource?: string;
   quoteSource?: string;
   quoteTime?: string;
+  tradingDate?: string;
 }
 
 export interface ScanSnapshotOptions {
@@ -39,7 +41,16 @@ export interface ScanSnapshotOptions {
   rows: readonly ScanInputRow[];
 }
 
-export function buildEtfScanRow(input: ScanInputRow): EtfScanRow {
+export function buildEtfScanRow(input: ScanInputRow, expectedTradingDate?: string): EtfScanRow {
+  const sameSource = Boolean(input.historySource && input.quoteSource && input.historySource === input.quoteSource);
+  const quoteContext: MacdQuoteContext | undefined = sameSource && input.tradingDate
+    ? { tradingDate: input.tradingDate, quotedAt: input.quoteTime }
+    : undefined;
+  const unavailableReason = !input.tradingDate
+    ? '缺少可信源端交易日期，拒绝将历史 K 线标记为已确认'
+    : !sameSource
+      ? '报价来源与历史 K 线来源不一致，拒绝确认该序列'
+      : undefined;
   return {
     code: input.code,
     name: input.name,
@@ -49,13 +60,14 @@ export function buildEtfScanRow(input: ScanInputRow): EtfScanRow {
     ...(input.listingDate ? { listingDate: input.listingDate } : {}),
     instrumentStatus: input.instrumentStatus,
     periods: {
-      monthly: buildPeriodSnapshot('monthly', input.daily),
-      weekly: buildPeriodSnapshot('weekly', input.daily),
-      daily: buildPeriodSnapshot('daily', input.daily),
+      monthly: buildPeriodSnapshot('monthly', input.daily, quoteContext, unavailableReason),
+      weekly: buildPeriodSnapshot('weekly', input.daily, quoteContext, unavailableReason),
+      daily: buildPeriodSnapshot('daily', input.daily, quoteContext, unavailableReason),
     },
     ...(input.historySource ? { historySource: input.historySource } : {}),
     ...(input.quoteSource ? { quoteSource: input.quoteSource } : {}),
     ...(input.quoteTime ? { quoteTime: input.quoteTime } : {}),
+    ...(input.tradingDate ? { tradingDate: input.tradingDate } : {}),
     fetchedAt: new Date().toISOString(),
     issues: [],
   };
@@ -73,6 +85,6 @@ export function buildEtfScanSnapshot(options: ScanSnapshotOptions): EtfScanSnaps
     aggregationVersion: AGGREGATION_VERSION,
     comparisonPolicyVersion: COMPARISON_POLICY_VERSION,
     sourceUniverseVersion: SOURCE_UNIVERSE_VERSION,
-    rows: options.rows.map(buildEtfScanRow),
+    rows: options.rows.map((row) => buildEtfScanRow(row, options.asOf)),
   };
 }

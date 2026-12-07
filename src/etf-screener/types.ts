@@ -169,6 +169,8 @@ export interface EtfScanRow {
   historySource?: string;
   quoteSource?: string;
   quoteTime?: string;
+  /** Trusted source-side trading date used to confirm the last daily/weekly/monthly bar. */
+  tradingDate?: string;
   fetchedAt: string;
   issues: string[];
 }

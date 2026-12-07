@@ -11,6 +11,7 @@ declare const process: { env: Record<string, string | undefined> };
 
 import { describe, it, expect } from 'vitest';
 import { buildEtfScanSnapshot, type ScanInputRow } from './scan-engine';
+import { fetchLatestQuote } from '../market-data';
 import type { DailyBar } from './history';
 
 const HEADERS = { 'User-Agent': 'Mozilla/5.0', Referer: 'https://quote.eastmoney.com/' };
@@ -70,15 +71,27 @@ describe.skipIf(!process.env.ETF_LIVE)('真实行情：日线→周/月聚合→
   it('对 5 只真实 ETF 生成 confirmed 快照并核对周线 barCount', async () => {
     const rows: ScanInputRow[] = [];
     for (const [code, exchange, name] of SAMPLE) {
-      const daily = await fetchDaily(code, exchange, 300);
-      expect(daily.length).toBeGreaterThanOrEqual(300);
-      // 周线聚合的 barCount 应约为 300 交易日 / 5
-      rows.push({ code, name, exchange, assetClass: 'stock', marketScope: 'domestic', instrumentStatus: 'active', daily, historySource: '东方财富' });
+      const daily = await fetchDaily(code, exchange, 2200);
+      expect(daily.length).toBeGreaterThanOrEqual(2100);
+      const quote = await fetchLatestQuote({ code, market: exchange === 'SH' ? '沪市' : '深市' });
+      expect(quote.source).toBe('东方财富');
+      expect(quote.tradingDate).toMatch(/^\d{4}-\d{2}-\d{2}$/);
+      rows.push({
+        code, name, exchange, assetClass: 'stock', marketScope: 'domestic', instrumentStatus: 'active', daily,
+        historySource: '东方财富', quoteSource: quote.source, quoteTime: quote.quotedAt, tradingDate: quote.tradingDate,
+      });
     }
-    const snapshot = buildEtfScanSnapshot({ mode: 'confirmed', asOf: '2026-12-05', rows });
+    const tradingDates = new Set(rows.map((row) => row.tradingDate));
+    expect(tradingDates.size).toBe(1);
+    const asOf = rows[0]?.tradingDate;
+    expect(asOf).toBeTruthy();
+    const snapshot = buildEtfScanSnapshot({ mode: 'confirmed', asOf: asOf!, rows });
     for (const row of snapshot.rows) {
       expect(row.periods.daily.status).toBe('ready');
       expect(row.periods.weekly.status).toBe('ready');
+      expect(row.periods.monthly.status).toBe('ready');
+      expect(row.quoteSource).toBe(row.historySource);
+      expect(row.tradingDate).toBe(asOf);
       expect(row.periods.daily.historyTail.length).toBeGreaterThanOrEqual(6);
       expect(row.periods.daily.dif).toBeTypeOf('number');
     }
