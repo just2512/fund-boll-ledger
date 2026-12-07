@@ -1596,3 +1596,13 @@ NOT_STARTED / IN_PROGRESS / PASS / FAIL / BLOCKED / MISSING / UNKNOWN。
 - 官方 SSE/SZSE 解析器仍未接入生产 Provider。当前 Tauri 工程尚无 HTTP client plugin；官方接口在目标运行时的请求能力和 URL 权限仍需先完成宿主能力审计。不得仅为绕过 CORS 就未经完整评估添加常驻服务或 sidecar。
 - 真实全市场历史深度、真实行情逐根对照、Tauri IndexedDB 跨重启、Windows/Android 实机及断网恢复仍以本地 Claude Code 证据为准，未取得前保持 MISSING / UNKNOWN。
 - 股票扫描、股票复权、BaoStock 继续冻结；无定时扫描、后台调度、飞书推送、股票写基金账本。
+
+
+### 2026-12-07 23:xx UTC+8：PR #100 / #101 前端验收进展
+- main SHA `f73565f4717a54b87bba87d57151180cccdc0322`：
+  - Frontend run `47850148877`：Unit/build 与 Browser E2E SUCCESS。
+  - 同 SHA Frontend run `47850701950`：Unit/build 与 Browser E2E SUCCESS。
+  - Native run `47850148998`：Android ARM64 smoke 已进入 APK 构建；Windows 仍在安装固定版本 Tauri CLI；signed release SKIPPED。main Native 尚 IN_PROGRESS。
+- PR #100 Head `5db9ff06934f8c3d5dafdaca385d471a37c391c1`：Frontend Unit/build 与 Browser E2E 均 SUCCESS；Native Windows / Android smoke IN_PROGRESS；signed release SKIPPED。
+- PR #101 Head `84beb0e4b7c2519740d9313792c2ea9a843e8607`：Frontend Unit/build 与 Browser E2E 均 SUCCESS；新增的“刷新失败保留并标记旧快照 stale、禁止加入基金”浏览器 E2E 已通过；Native Windows / Android smoke IN_PROGRESS；signed release SKIPPED。
+- 两条 PR 均无失败 Job；Native 完成前不合并。
