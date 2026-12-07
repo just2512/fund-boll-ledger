@@ -1737,3 +1737,40 @@ NOT_STARTED / IN_PROGRESS / PASS / FAIL / BLOCKED / MISSING / UNKNOWN。
 - PR #110 最新 Head `5588020073261899d23d0f57035f5d1f4a55bca7`：Frontend Unit/build + Browser E2E 均 SUCCESS；Native Windows / Android smoke 仍 IN_PROGRESS；signed release SKIPPED。
 - PR #110 新 Head Native run `47858087394` 已创建三个 job；Windows / Android smoke 正在安装固定版本 Tauri CLI。两个 job 的 “Identify Rust toolchain” 与 “Cache pinned Tauri CLI” 步骤均 SUCCESS；首次缓存未命中，安装步骤按设计执行。缓存能否缩短后续 main / PR Native 安装，以合并后 main 的 cache hit 为准。
 - main SHA `a362e96af411c7ff520d30952998b6773bad8a66`：Frontend Unit/build + Browser E2E SUCCESS；Native Windows / Android smoke 仍 IN_PROGRESS；signed release SKIPPED。
+
+
+## 2026-12-08 UTC+8：P2 批量小修复合并与 P1 证券状态正确性
+
+### PR #108 已合并（P2）
+- 原 base：`a362e96af411c7ff520d30952998b6773bad8a66`；Head：`5ed6fa8a276e70e026463fa7d4f12e5b97b8f095`。
+- 改动：扫描请求因用户取消而抛错时，不增加 ETF 行情失败数；取消任务仍计入 completed，保持进度语义。
+- PR #108 Frontend run `47857508978`（Unit/build + Browser E2E）SUCCESS；Native run `47857508876`（Windows installer + Android ARM64 smoke）SUCCESS；signed release SKIPPED。
+- squash merge SHA / 新 main：`73abb75e423d0846040e52da3e7e8bb47317c197`。
+- 合并后 main Frontend run `47948696112`、Native run `47948695956` 已启动；最近轮询 Frontend 和 Native 均 IN_PROGRESS，其中 Native Windows / Android 在安装固定版本 Tauri CLI，signed release SKIPPED。合并后 main 尚未全部终态。
+
+### 旧 PR #109 / #110 基线替换
+- #108 合并后旧 PR #109、#110 的 base `a362e96...` 落后；未强行合并。
+- 旧 #109/#110 已关闭，仅代表基线替换；其原 Head 的 CI 不用于新分支验收。
+- PR #111、#112 在新 main `73abb75...` 上重建，变更范围不重叠。
+
+### 当前并行 PR（均 base = `73abb75e423d0846040e52da3e7e8bb47317c197`，mergeable=true）
+- PR #111：`fix/p2-continue-history-after-short-page-main-73abb75`；Head `7cc1032a96cc02f2be0800b5491668b553b8b640`。
+  - 独占 `eastmoney-scan-source.ts`、对应 parser 测试、`e2e/scanner-manual-refresh.spec.ts`。
+  - 生产修复：短的非空历史页不再被误判为历史末端；继续按游标分页，直到空页或达到 2500 根上限。保留同源不复权、重叠冲突校验。
+  - Frontend run `47949008886`、Native run `47949009056` 已启动，最近轮询均 IN_PROGRESS；signed release SKIPPED。
+- PR #112：`perf/ci-cache-pinned-tauri-cli-main-73abb75`；Head `e2f88cbc02ddd56fbe5bf0c0f8fc6ddec08ecaf9`。
+  - 独占 `.github/workflows/native-build.yml`。
+  - 为固定 Tauri CLI 安装二进制做 OS / Rust compiler / CLI version 分键缓存；缓存未命中继续原锁定安装，不删减任何构建门禁。
+  - Frontend run `47949011539`、Native run `47949011888` 已启动，最近轮询均 IN_PROGRESS；signed release SKIPPED。
+- PR #113：`fix/p1-block-unverified-instrument-status-main-73abb75`；Head `d250421abc5904a4eaa26b05210f97540fdca4c8`。
+  - 独占 `strategy-readiness.ts`、`etf-strategy-adapter.ts` 及对应测试。
+  - 修复 P1 状态安全门槛：策略执行前必须显式证明 `instrumentStatus=active`；`unknown` / `suspended` / `delisted` / `stale` 返回带原因 UNKNOWN，不可产生正常 MATCH。不能从证券列表出现推断 active。
+  - 当前 Eastmoney ETF 列表将状态标为 unknown，因此该修复会让这些标的暂时处于“无法判断”，直至在市状态证据通过；这符合手册，不应放宽为 active。
+  - Frontend run `47949020262`、Native run `47949020091` 已启动，最近轮询均 IN_PROGRESS；signed release SKIPPED。
+
+### 本轮主线和范围判断
+- 最新 main：`73abb75...`。前端和 Native 的合并后 main CI 尚在执行；以该 SHA 的 run `47948696112` / `47948695956` 终态为准。
+- #111/#112/#113 互不重叠，允许并行实施；每条 PR 必须等待准确 Head 的 Frontend、Windows、Android smoke 全部 SUCCESS 后再合并。
+- P1 的官方 SSE/SZSE ETF 列表解析仍未进入生产 Provider；在市 / 退市语义、Tauri Windows / Android 的官方源访问仍是 MISSING / UNKNOWN。不得宣称 P1 完成。
+- P2 生产分页、缓存、增量、取消、失败隔离持续完善；Tauri IndexedDB 跨重启、真实全池行情与完整源覆盖仍需本地 Claude Code 实测。
+- 仅处理 ETF 阶段；股票池、股票复权和 BaoStock 继续冻结。没有定时扫描、后台调度、飞书推送或股票账本写入。
