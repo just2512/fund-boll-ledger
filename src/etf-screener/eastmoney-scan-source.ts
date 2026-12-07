@@ -1,5 +1,6 @@
 import type { DailyBar } from './history';
 import type { ScanInputRow } from './scan-engine';
+import { fetchWithTransientRetry } from './eastmoney-request';
 
 const EASTMONEY_SOURCE = '东方财富';
 const PAGE_SIZE = 1000;
@@ -70,7 +71,7 @@ export function parseEastmoneyScanDailyPage(payload: unknown, expectedCode: stri
 }
 
 async function eastmoneyJson(url: string, signal: AbortSignal): Promise<unknown> {
-  const response = await fetch(url, { cache: 'no-store', signal });
+  const response = await fetchWithTransientRetry(url, { cache: 'no-store', signal }, '东方财富行情');
   if (!response.ok) throw new Error(`东方财富行情 HTTP ${response.status}`);
   try { return await response.json(); } catch { throw new Error('东方财富返回内容不是有效 JSON'); }
 }
