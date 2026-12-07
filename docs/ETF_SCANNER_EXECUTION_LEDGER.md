@@ -1163,3 +1163,12 @@ NOT_STARTED / IN_PROGRESS / PASS / FAIL / BLOCKED / MISSING / UNKNOWN。
 - 页面新增可选的 cacheHits / cacheMisses / cacheErrors 展示；旧 runner 未提供这些值时不改变既有进度展示。
 - Frontend run `47785217129`：Unit/build、Browser E2E 均 SUCCESS；Native run `47785217077`：Windows / Android ARM64 smoke 仍 IN_PROGRESS，signed release SKIPPED（预期）。
 - PR #78 / #79 均尚未合并；等待各自 exact-head 的必要 Native job 终态成功。不得从一个 PR 的通过结果推导另一个 PR 或 main 的验收。
+
+
+### PR #78 / #79 exact-head 最新轮询
+
+- PR #78 当前 Head `7595b33e2c5c8e11a8f6ca00b777956661b93522`：Frontend run `47785602718` 的 Unit/build、Browser E2E 均 SUCCESS；Native run `47785602593` 的 Windows installer 与 Android ARM64 smoke 仍 IN_PROGRESS；signed release SKIPPED（预期）。
+- PR #79 UI 进度摘要修正后当前 Head 为 `5f3e8de9d84316c8c475d1b712e0fdf5eb788c4c`；Frontend run `47786363233` 的 Unit/build SUCCESS，Browser E2E IN_PROGRESS；Native run `47786363210` 的 Windows installer / Android ARM64 smoke IN_PROGRESS。
+- PR #79 的当前 UI 版本在扫描时显示“扫描进度”，完成后保留“上次扫描”与缓存命中 / 未命中 / I/O 异常摘要；旧 Head `94c430b...` 的 CI 不覆盖新 Head。
+- main `8caa99d60a9c29cbf38783b82c5a372a2bbe08a4`：Frontend SUCCESS；Native Android smoke SUCCESS，Windows installer 仍 IN_PROGRESS。
+- PR #78 / #79 未合并；两条分支文件所有权不重叠，继续并行验收。P2 尚未 PASS，真实全市场与本地 Tauri 行情仍 MISSING。
