@@ -1414,3 +1414,15 @@ NOT_STARTED / IN_PROGRESS / PASS / FAIL / BLOCKED / MISSING / UNKNOWN。
 - P1 官方池目前只完成来源解析 / 分页追踪和对账组件；实际 App 扫描仍调用 Eastmoney clist。官方名单运行时接入、两所差异逐项解释、状态语义与 Tauri 网络限制仍 IN_PROGRESS / MISSING。下一优先项应是 P1 的官方 ETF 池接入和真实证据，而非股票扩展。
 - `runDualAssetPools` 是给尚未启用的双资产池设计的闲置设施；其唯一当前消费者为 ETF-only live 脚本。迁移该脚本使用现有 `mapLimit` 后删除框架，不改变当前 ETF 运行时。只有到股票池实际接入时，才根据真实双池调用链重建最小共享限流实现。
 - 不恢复定时扫描、后台轮询、飞书推送、未经验证 BaoStock 或股票写基金账本。所有 UNKNOWN 保持 UNKNOWN。
+
+### 2026-12-07 19:38 UTC+8：最新 CI 轮询
+- PR #86 Head `e972dcd25ca3dd4ae7b3f701b72db2e671fceb54`：
+  - Frontend run `47811450238` workflow SUCCESS；Unit/build 与 Browser E2E 均 SUCCESS。
+  - Native run `47811450401`：Windows `146602597555` 和 Android ARM64 `146602598172` 均 IN_PROGRESS；signed release SKIPPED。
+- PR #87 Head `3cb088a25adbba914da9cfbe6aa471b9d2ea15d1`：
+  - Frontend run `47811067411` workflow SUCCESS；Unit/build 与 Browser E2E 均 SUCCESS。
+  - Native run `47811067415`：Windows `146601274838` 和 Android ARM64 `146601274450` 均 IN_PROGRESS；signed release SKIPPED。
+- 当前 main `0ef4f338762fc2d2ed4148dacc446db5697bdaf0`：
+  - Frontend push run `47810689599` SUCCESS。
+  - Native push run `47810689628`：Android ARM64 `146600010216` IN_PROGRESS（Build ARM64 APK）；Windows `146600010823` IN_PROGRESS（Install pinned Tauri CLI）；signed release `146600012593` SKIPPED。
+- PR #86 / #87 与当前 main 均未取得完整 Native 终态；不合并、不标记完整验收 PASS。
