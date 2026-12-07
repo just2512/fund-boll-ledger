@@ -50,10 +50,10 @@ describe('official ETF source normalization', () => {
 
   it('parses SSE JSONP page metadata and data rows', () => {
     const page = parseSseEtfPage(
-      'cb({"pageHelp":{"pageNo":1,"pageSize":25,"pageCount":38,"total":941,"data":[{"fundCode":"510010"}]}});',
+      'cb({"pageHelp":{"pageNo":1,"pageSize":25,"pageCount":1,"total":1,"data":[{"fundCode":"510010"}]}});',
       'cb',
     );
-    expect(page).toMatchObject({ pageNo: 1, pageSize: 25, pageCount: 38, total: 941, snapshotDate: null });
+    expect(page).toMatchObject({ pageNo: 1, pageSize: 25, pageCount: 1, total: 1, snapshotDate: null });
     expect(page.rows).toHaveLength(1);
   });
 
@@ -95,8 +95,19 @@ describe('official ETF source normalization', () => {
   });
   it('rejects exchange pagination metadata that cannot contain the returned rows', () => {
     expect(() => parseSseEtfPage('cb({"pageHelp":{"pageNo":39,"pageSize":1,"pageCount":38,"total":941,"data":[]}});', 'cb')).toThrow('SSE pageNo exceeds pageCount');
-    expect(() => parseSzseEtfPage([{ metadata: { pageno: 1, pagesize: 1, pagecount: 40, recordcount: 781, subname: '2026-12-04' }, data: [szseRaw, szseRaw] }])).toThrow('SZSE rows exceed pageSize');
+    expect(() => parseSzseEtfPage([{ metadata: { pageno: 1, pagesize: 1, pagecount: 781, recordcount: 781, subname: '2026-12-04' }, data: [szseRaw, szseRaw] }])).toThrow('SZSE row count does not match page metadata');
   });
+  it('rejects incomplete pages even when total and pageCount are internally consistent', () => {
+    expect(() => parseSseEtfPage(
+      'cb({"pageHelp":{"pageNo":1,"pageSize":25,"pageCount":38,"total":941,"data":[{"fundCode":"510010"}]}});',
+      'cb',
+    )).toThrow('SSE row count does not match page metadata');
+    expect(() => parseSzseEtfPage([{
+      metadata: { pageno: 2, pagesize: 20, pagecount: 40, recordcount: 781, subname: '2026-12-04' },
+      data: [szseRaw],
+    }])).toThrow('SZSE row count does not match page metadata');
+  });
+
   it('rejects official pagination totals that contradict page size and page count', () => {
     expect(() => parseSseEtfPage(
       'cb({"pageHelp":{"pageNo":1,"pageSize":25,"pageCount":37,"total":941,"data":[{"fundCode":"510010"}]}});',
@@ -116,10 +127,10 @@ describe('official ETF source normalization', () => {
 
   it('parses SZSE report pagination metadata', () => {
     const page = parseSzseEtfPage([{
-      metadata: { pageno: 1, pagesize: 20, pagecount: 40, recordcount: 781, subname: '2026-12-04' },
+      metadata: { pageno: 1, pagesize: 20, pagecount: 1, recordcount: 1, subname: '2026-12-04' },
       data: [szseRaw],
     }]);
-    expect(page).toMatchObject({ pageNo: 1, pageSize: 20, pageCount: 40, total: 781, snapshotDate: '2026-12-04' });
+    expect(page).toMatchObject({ pageNo: 1, pageSize: 20, pageCount: 1, total: 1, snapshotDate: '2026-12-04' });
     expect(page.rows).toHaveLength(1);
   });
 
