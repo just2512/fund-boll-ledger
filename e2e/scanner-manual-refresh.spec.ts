@@ -14,6 +14,22 @@ function dailyKlines(count: number, lastDate: string): string[] {
   return rows.reverse();
 }
 
+test('空配置阻止手动刷新行情', async ({ page }) => {
+  let universeRequests = 0;
+  await page.route('**/api/qt/clist/get**', async (route) => {
+    universeRequests += 1;
+    await route.abort();
+  });
+
+  await page.goto('/');
+  await page.getByRole('button', { name: 'ETF 扫描' }).click();
+  await expect(page.getByText(/配置无效/)).toBeVisible();
+
+  const refresh = page.getByRole('button', { name: '手动刷新扫描' });
+  await expect(refresh).toBeDisabled();
+  expect(universeRequests).toBe(0);
+});
+
 test('手动刷新真实调用 ETF 池和同源日线，并隔离单只失败', async ({ page }) => {
   const tradingDate = '2026-12-07';
   const quoteTimestamp = String(Math.floor(Date.parse('2026-12-07T07:00:00.000Z') / 1000));
@@ -51,6 +67,7 @@ test('手动刷新真实调用 ETF 池和同源日线，并隔离单只失败', 
 
   await page.goto('/');
   await page.getByRole('button', { name: 'ETF 扫描' }).click();
+  await page.getByRole('button', { name: '月线宽松 60 预设' }).click();
   await page.getByRole('button', { name: '手动刷新扫描' }).click();
 
   await expect(page.getByText('扫描完成：2 只 ETF')).toBeVisible({ timeout: 15000 });
@@ -59,4 +76,34 @@ test('手动刷新真实调用 ETF 池和同源日线，并隔离单只失败', 
   await expect(page.getByRole('region', { name: '扫描失败和数据异常标的' })).toContainText('东方财富行情 HTTP 503');
   await expect(page.getByTestId('results')).toContainText('510300');
   await expect(page.getByTestId('results')).toContainText('159915');
+});
+
+
+test('取消手动刷新后显示取消状态并恢复刷新入口', async ({ page }) => {
+  let releaseUniverse: () => void = () => undefined;
+  const universeGate = new Promise<void>((resolve) => { releaseUniverse = resolve; });
+
+  await page.route('**/api/qt/clist/get**', async (route) => {
+    await universeGate;
+    try {
+      await route.fulfill({ json: { data: { total: 0, diff: [] } } });
+    } catch {
+      // The browser request is expected to have been aborted by the cancellation action.
+    }
+  });
+
+  try {
+    await page.goto('/');
+    await page.getByRole('button', { name: 'ETF 扫描' }).click();
+    await page.getByRole('button', { name: '月线宽松 60 预设' }).click();
+    const universeRequest = page.waitForRequest((request) => request.url().includes('/api/qt/clist/get'));
+    await page.getByRole('button', { name: '手动刷新扫描' }).click();
+    await universeRequest;
+    await page.getByRole('button', { name: '取消扫描' }).click();
+
+    await expect(page.getByText('扫描已取消')).toBeVisible();
+    await expect(page.getByRole('button', { name: '手动刷新扫描' })).toBeVisible();
+  } finally {
+    releaseUniverse();
+  }
 });
