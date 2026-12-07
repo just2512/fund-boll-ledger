@@ -17,6 +17,8 @@ function genTradingBars(count: number): DailyBar[] {
 }
 
 function inputRow(overrides: Partial<ScanInputRow> = {}): ScanInputRow {
+  const daily = genTradingBars(200);
+  const tradingDate = daily[daily.length - 1].date;
   return {
     code: '510300',
     name: '沪深300ETF',
@@ -24,11 +26,11 @@ function inputRow(overrides: Partial<ScanInputRow> = {}): ScanInputRow {
     assetClass: 'stock',
     marketScope: 'domestic',
     instrumentStatus: 'active',
-    daily: genTradingBars(200),
+    daily,
     historySource: '东方财富',
     quoteSource: '东方财富',
-    quoteTime: '2024-12-31 15:00:00（北京时间）',
-    tradingDate: '2024-12-31',
+    quoteTime: `${tradingDate} 15:00:00（北京时间）`,
+    tradingDate,
     ...overrides,
   };
 }
@@ -78,6 +80,19 @@ describe('buildEtfScanRow（§7）', () => {
     expect(row.periods.daily.lastBarDate).not.toBe(tradingDate);
     expect(row.periods.daily.barCount).toBe(199);
     expect(row.periods.daily.historyTail.at(-1)?.date).not.toBe(tradingDate);
+  });
+
+  it('收盘后报价日期缺少对应日线时拒绝把旧历史标记为 confirmed', () => {
+    const complete = genTradingBars(200);
+    const tradingDate = complete[complete.length - 1].date;
+    const row = buildEtfScanRow(inputRow({
+      daily: complete.slice(0, -1),
+      tradingDate,
+      quoteTime: `${tradingDate} 15:00:01（北京时间）`,
+    }));
+    expect(row.periods.daily.status).toBe('unavailable');
+    expect(row.periods.daily.reason).toContain('收盘后报价日期');
+    expect(row.periods.daily.historyTail).toHaveLength(0);
   });
 
   it('同日 15:00 的日线可以确认，但所在周/月聚合仍必须排除', () => {
