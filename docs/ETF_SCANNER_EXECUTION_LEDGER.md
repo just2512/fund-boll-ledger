@@ -1482,3 +1482,21 @@ NOT_STARTED / IN_PROGRESS / PASS / FAIL / BLOCKED / MISSING / UNKNOWN。
 - 新 Head Frontend run 47821300549：Unit tests 已 SUCCESS；benchmark 已 SUCCESS；Type-check / production build 已进入后续步骤；Browser E2E 仍 IN_PROGRESS。
 - 新 Head Native run 47821300567：Windows installer 与 Android ARM64 smoke 均 IN_PROGRESS；Android signed release 条件性 SKIPPED。
 - 旧 Head 的失败 CI 记录保留，不用新 Head 的运行结果覆盖旧记录；PR #89 必须以 19a1969... 对应的 Frontend + Native 终态作为验收依据。
+
+
+## 2026-12-07 20:55 UTC+8：PR #89 合并与新 main 验收
+
+### PR #89 生产修复已合并
+- PR #89：历史分页中同日重复记录若收盘价冲突则拒绝该证券历史；相同价格重复仍可去重。修改文件：`src/etf-screener/eastmoney-scan-source.ts`、`src/etf-screener/eastmoney-scan-source.test.ts`。
+- 最新 Head `19a196910aac962378d0abd11906d18e2561a39c` 的 Frontend run `47821300549`：Unit/build、Browser E2E 均 SUCCESS；Native run `47821300567`：Windows installer、Android ARM64 ephemeral smoke 均 SUCCESS；Android signed release SKIPPED（条件性）。
+- PR #89 已 squash merge，merge commit / 新 main SHA：`33571be679f24e39c4866be00b605e2c857907f8`。
+
+### 合并后 main CI
+- 新 main SHA `33571be679f24e39c4866be00b605e2c857907f8`：Frontend run `47825022654`、Native run `47825022729` 已启动；本次记录时均 IN_PROGRESS。不得用 PR CI 或前一 main SHA 的 CI 代替。
+- Android signed release 若因 Secrets 条件跳过，按工作流条件记录 SKIPPED，不列为失败，也不伪装为成功构建。
+
+### 重新确认的产品状态与下一步
+- 当前 ETF 手动扫描仍通过 `src/etf-screener/manual-scan.ts` 的 `defaultDependencies.loadUniverse` 调用 `fetchEastmoneyEtfUniverse`；实际生产池仍是 Eastmoney clist。手册中存在交易所官方名单解析/分页的历史描述，不等于运行时已切换。
+- 下一项优先任务仍为 P1：先核实官方 SSE/SZSE 列表实现的真实文件、请求参数、分页终止条件、响应字段和 Tauri WebView 网络限制，再决定是否能接入生产扫描。未验证前不修改运行时 provider，不臆造接口，不将官方名单接入标为 PASS。
+- P2 的缓存、增量和单标的失败隔离已有生产调用链；全池真实数据覆盖、断网/重启恢复、Tauri IndexedDB 持久性和本地 Tauri 运行仍需本地 Claude Code 证据。完整任务级断点续跑不因已有分页/缓存而宣称完成。
+- 股票扩展继续冻结；不恢复 scheduler、任务队列、定时扫描、飞书推送、BaoStock 或股票写入基金账本。
