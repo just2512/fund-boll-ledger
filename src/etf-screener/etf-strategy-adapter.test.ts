@@ -119,7 +119,7 @@ describe('ETF production strategy adapter', () => {
     expect(result.overall).toBe('match');
   });
 
-  it('does not let a missing weekly-only DEA field block a valid monthly DIF rule', () => {
+  it('does not let a missing weekly-only histogram field block a valid monthly DIF rule', () => {
     const config = readyConfig();
     config.weekly.rules = [{
       kind: 'compare',
@@ -129,15 +129,15 @@ describe('ETF production strategy adapter', () => {
     }];
     config.daily.enabled = false;
     config.periodCombine = 'or';
-    const withoutDea = (source: PeriodMetricSnapshot): PeriodMetricSnapshot => ({
+    const withoutHistogram = (source: PeriodMetricSnapshot): PeriodMetricSnapshot => ({
       ...source,
-      historyTail: source.historyTail.map((point) => ({ ...point, dea: Number.NaN })),
+      historyTail: source.historyTail.map((point) => ({ ...point, histogram: Number.NaN })),
     });
     const partial: EtfScanRow = {
       ...row,
       periods: {
-        monthly: withoutDea(period('monthly')),
-        weekly: withoutDea(period('weekly')),
+        monthly: withoutHistogram(period('monthly')),
+        weekly: withoutHistogram(period('weekly')),
         daily: period('daily'),
       },
     };
@@ -149,7 +149,7 @@ describe('ETF production strategy adapter', () => {
 
   it('uses each period rule history requirement independently', () => {
     const config = readyConfig();
-    config.weekly.rules = [{ kind: 'cross', metric: 'dea', direction: 'up', withinBars: 5 }];
+    config.weekly.rules = [{ kind: 'cross', metric: 'histogram', direction: 'up', withinBars: 5 }];
     config.daily.enabled = false;
     config.periodCombine = 'or';
     const monthly = period('monthly');
