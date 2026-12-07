@@ -25,7 +25,6 @@ describe('Eastmoney ETF scan response parsing', () => {
         klines: [
           '2026-12-03,4.50,4.55,4.60,4.48,1000,4550000,0,0,0,0',
           '2026-12-04,4.55,4.58,4.61,4.53,1200,5496000,0,0,0,0',
-          'invalid,row',
         ],
       },
     }, '510300');
@@ -35,7 +34,7 @@ describe('Eastmoney ETF scan response parsing', () => {
     ]);
   });
 
-  it('rejects history for another security', () => {
+  it('rejects malformed daily bars instead of silently dropping them', () => {\n    expect(() => parseEastmoneyScanDailyPage({ data: { code: '510300', klines: ['bad,row'] } }, '510300')).toThrow('无效日期或收盘价');\n  });\n\n  it('rejects history for another security', () => {
     expect(() => parseEastmoneyScanDailyPage({
       data: { code: '159915', klines: [] },
     }, '510300')).toThrow('代码不匹配');
