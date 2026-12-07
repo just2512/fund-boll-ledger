@@ -724,3 +724,25 @@ NOT_STARTED / IN_PROGRESS / PASS / FAIL / BLOCKED / MISSING / UNKNOWN。
 - PR #54 最新 Head `0ee47296e2fe1b98826a4840674d6e8ceff479e8`：Frontend run `47733205059` 的 Unit tests / production build 已 SUCCESS，Browser E2E 仍 IN_PROGRESS。Native Build 不适用：该 PR 只改 `scripts/etf-screener/**`，当前 `.github/workflows/native-build.yml` 的路径过滤不包含该目录；不把 N/A 记为 PASS。
 - main SHA `9e708519937e94d771f972f2fc39f4a4fe96df7b`：Frontend SUCCESS；Native Build run `47732523467` 仍 IN_PROGRESS。main、#52、#53 的 Native workflow 当前均在 Tauri CLI 安装阶段，尚未进入最终构建步骤。
 - 本轮仍不合并 #52/#53，等待 Native 终态；#54 等待 Frontend E2E 终态。真实 ETF 容差 live 测试未执行，状态保持 MISSING。
+
+
+## 2026-12-07 并行执行批次续记（main 基线 a3ad6f015160cfe7b1852ca33007b375b2e34dde）
+
+### 已合并代码与精确 SHA
+- PR #52（P3 trading calendar input guard）已 squash merge，合并 SHA：`c009cfcd7cb0c79010013d84f9fe69eefa2dd40a`。PR Head `3a4eda4101117d3f27a528d92c39b5ec4e3d89b4` 的 Frontend run `47732945886`、Native run `47732945845` 均 SUCCESS。
+- PR #53（P0 tolerance sensitivity measurement correction）已 squash merge，合并 SHA：`0c7cc5ec8233c22512c1921d04e653d9df04fb29`。PR Head `eb67b940c112911b8cb603fd7c241f0cd32d375e` 的 Frontend run `47732768681`、Native run `47732768679` 均 SUCCESS。真实行情容差敏感性仍 MISSING。
+- PR #54（P2 history adapter input validation）已 squash merge，合并 SHA：`a3ad6f015160cfe7b1852ca33007b375b2e34dde`。PR Head `0ee47296e2fe1b98826a4840674d6e8ceff479e8` 的 Frontend run `47733205059` SUCCESS；Native workflow 不触发，因仅修改 `scripts/etf-screener/**`，不属于其 paths 过滤范围，记录为 N/A 而非 PASS。
+- 当前 main SHA：`a3ad6f015160cfe7b1852ca33007b375b2e34dde`。Frontend push run `47734699366` SUCCESS。该 SHA 的变更相对前一 main 仅增加脚本目录内容，Native workflow 未触发；此前包含 #52/#53 源码变更的 main SHA `0c7cc5ec8233c22512c1921d04e653d9df04fb29` 的 Native run `47734683824` 截至本记录仍 IN_PROGRESS。不得将其写成当前 SHA 的 Native PASS。
+
+### 新增并行代码分支（均以 main `a3ad6f015160cfe7b1852ca33007b375b2e34dde` 为基线，文件所有权互不重叠）
+- PR #55：`fix/p1-official-universe-page-contract-20261207`。初始 Head `a8575e095f755183d206d7fa9abda88b2e979d93` 因新增日期校验中的模板字符串转义错误，Frontend run `47735557113` 的 Unit tests/build 与 Browser E2E 均失败；已修复并产生新 Head `ecfa937d25d499ba4b33c4e0da722ec99eef8656`。新 Head Frontend run `47735656270` 与 Native run `47735656314` 均 IN_PROGRESS，旧 Head 失败记录保留，不覆盖为 PASS。独占文件：`src/etf-screener/official-universe.ts`、`src/etf-screener/official-universe.test.ts`。代码增加 SSE/SZSE 上市日期真实日历校验，以及分页页号和返回行数边界校验。
+- PR #56：`fix/p2-history-cache-key-enum-guard-20261207`，Head `7a028d9af45c27cf36adf561c09599fbd5d5cc53`。独占文件：`src/etf-screener/history.ts`、`src/etf-screener/history.test.ts`。运行时校验 assetType / exchange / adjustment / timeframe 枚举，防止非法维度污染缓存键。Frontend run `47735560411` 的 Unit tests/build SUCCESS，Browser E2E IN_PROGRESS；Native run `47735560495` IN_PROGRESS。尚未达到 PR Head 全部 CI PASS。
+
+### 阶段状态与边界
+- P0：IN_PROGRESS。容差测量逻辑修正已合并，但扫描器专属真实 ETF 容差敏感性数据仍 MISSING；不得将普通 CI 或其他校准 workflow 代替。
+- P1：IN_PROGRESS。官方列表解析新增边界校验分支 #55 尚未通过最新 Head CI；官方全市场完整性、上市状态、Tauri 运行时接入仍未验收。
+- P2：IN_PROGRESS。历史适配器输入门禁已合并；缓存键运行时枚举校验 #56 尚未完成 CI；全市场批量、断点续跑、持久化缓存端到端仍未验收。
+- P3：#52 代码已合并，PR Head CI PASS；阶段整体仍须按手册核验交易日历数据来源和运行时集成，不能仅凭边界函数测试宣布 P3 PASS。
+- 股票复权 none/qfq/hfq、BaoStock、Python sidecar 仍 UNKNOWN / NOT_ENABLED；股票池不得提前启用。股票结果不得写入基金账本。
+- 未引入定时扫描、后台轮询、飞书推送或市场扫描 Actions schedule。
+- 本地真实行情重抓、构建与专项实测由本地 Claude Code 执行；本轮未调用 Desktop Commander。
