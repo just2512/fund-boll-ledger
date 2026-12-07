@@ -803,3 +803,11 @@ NOT_STARTED / IN_PROGRESS / PASS / FAIL / BLOCKED / MISSING / UNKNOWN。
 - P2：IN_PROGRESS。#60 仅完成可复用的 manifest contract 与校验测试，尚未接入持久化缓存读取 / 写入生产调用链；全市场批量、断点续跑、缓存新鲜度仍未验收。
 - 股票复权 none/qfq/hfq 与 BaoStock 准入保持 UNKNOWN / NOT_ENABLED；不启用股票扫描或股票基金账本写入。ETF 继续使用不复权口径。未引入定时扫描、后台轮询、飞书推送或市场扫描 Actions schedule。
 - 本轮未调用 Desktop Commander / Remote MCP；真实行情重抓、本地构建和 live 专项测试由本地 Claude Code 执行。
+
+
+### 2026-12-07 PR #59 / #60 CI 轮询与修复续记
+- PR #59 Head `9c9d7138d65e217229d9b8e4e2b00f5531542b09`：Frontend run `47739431197` Unit/build 已 SUCCESS，Browser E2E 查询时 IN_PROGRESS；Native run `47739431183` Windows installer 与 Android ARM64 smoke 查询时 IN_PROGRESS，signed release SKIPPED。尚未达到终态验收。
+- PR #60 初始 Head `1143b8d1a498b4aa049aa024433d4f7b8c21f86d`：Frontend run `47739435735` 的 Unit tests 失败；日志定位为新 manifest 校验正则误写成双反斜杠，导致合法六位证券代码无法匹配，11 项新测试失败。该失败已保留，不覆盖为 PASS。
+- 已在 PR #60 分支修复正则，产生新 Head `a5b4b29d1d5940bc96d3ea7402d321893d375a63`。该准确 Head 的新 Frontend run `47739565813` 与 Native run `47739565778` 已排队；旧 Head 的失败 CI 不覆盖新 Head，新 Head 尚无 PASS 结论。
+- PR #59/#60 的 base 均为 main `1b7c84fd56443a9abe9b402ddab8d897cef579c0`，compare 显示均 ahead 2 / behind 0，文件差异分别限定在 P1 reconciliation 两文件与 P2 history 两文件，互不重叠。
+- 继续禁止合并，直到各自最新 head 的适用 PR CI 终态通过；合并后必须重新读取 main SHA 并验证该 SHA 的 push CI。
