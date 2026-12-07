@@ -71,6 +71,9 @@ describe('ETF production strategy adapter', () => {
 
   it('AND composition lets a definite false override another period null', () => {
     const config = readyConfig();
+    config.monthly.minBars = 100;
+    config.weekly.minBars = 160;
+    config.daily.minBars = 160;
     config.periodCombine = 'and';
     const mixed: EtfScanRow = {
       ...row,
@@ -79,9 +82,11 @@ describe('ETF production strategy adapter', () => {
         monthly: { ...period('monthly', 'insufficient_history'), barCount: 10 },
         weekly: {
           ...period('weekly'),
+          barCount: 160,
           dif: -0.2,
           historyTail: period('weekly').historyTail.map((point) => ({ ...point, dif: -0.2 })),
         },
+        daily: { ...period('daily'), barCount: 160 },
       },
     };
     const result = evaluateEtfRowWithStrategyPipeline(mixed, config, 'none');
@@ -91,6 +96,9 @@ describe('ETF production strategy adapter', () => {
 
   it('OR composition lets a definite true override another period null', () => {
     const config = readyConfig();
+    config.monthly.minBars = 100;
+    config.weekly.minBars = 160;
+    config.daily.minBars = 160;
     config.periodCombine = 'or';
     const mixed: EtfScanRow = {
       ...row,
@@ -99,14 +107,26 @@ describe('ETF production strategy adapter', () => {
         monthly: { ...period('monthly', 'insufficient_history'), barCount: 10 },
         weekly: {
           ...period('weekly'),
+          barCount: 160,
           dif: -0.2,
           historyTail: period('weekly').historyTail.map((point) => ({ ...point, dif: -0.2 })),
         },
+        daily: { ...period('daily'), barCount: 160 },
       },
     };
     const result = evaluateEtfRowWithStrategyPipeline(mixed, config, 'none');
     expect(result.periods).toMatchObject({ monthly: 'null', weekly: 'false', daily: 'true' });
     expect(result.overall).toBe('match');
+  });
+
+  it('keeps the configured minimum history gate when every ready period is below its threshold', () => {
+    const config = readyConfig();
+    config.monthly.minBars = 100;
+    config.weekly.minBars = 160;
+    config.daily.minBars = 160;
+    const result = evaluateEtfRowWithStrategyPipeline(row, config, 'none');
+    expect(result.overall).toBe('unjudgeable');
+    expect(result.reason).toContain('INSUFFICIENT_HISTORY');
   });
 
   it('keeps the shared readiness gate when every enabled period lacks usable data', () => {
