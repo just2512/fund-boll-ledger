@@ -75,6 +75,27 @@ describe('缓存键（§5.4）', () => {
     expect(key).toBe('etf|510300|SH|东方财富|none|1d|v1|kline-v1|2026-12-04');
   });
 
+  it('rejects delimiter injection that could make distinct cache dimensions collide', () => {
+    const base = {
+      assetType: 'etf' as const, code: '510300', exchange: 'SH' as const,
+      historySource: '东方财富', adjustment: 'none' as const, timeframe: '1d' as const,
+      schemaVersion: 1, parserVersion: 'kline-v1', lastBarDate: '2026-12-04',
+    };
+    expect(() => makeHistoryCacheKey({ ...base, historySource: 'source|qfq' })).toThrow('不能包含分隔符');
+    expect(() => makeHistoryCacheKey({ ...base, parserVersion: 'parser|v2' })).toThrow('不能包含分隔符');
+  });
+
+  it('rejects malformed code, schema version and impossible bar date', () => {
+    const base = {
+      assetType: 'etf' as const, code: '510300', exchange: 'SH' as const,
+      historySource: '东方财富', adjustment: 'none' as const, timeframe: '1d' as const,
+      schemaVersion: 1, parserVersion: 'kline-v1', lastBarDate: '2026-12-04',
+    };
+    expect(() => makeHistoryCacheKey({ ...base, code: '51030' })).toThrow('六位证券代码');
+    expect(() => makeHistoryCacheKey({ ...base, schemaVersion: 0 })).toThrow('正整数');
+    expect(() => makeHistoryCacheKey({ ...base, lastBarDate: '2026-02-30' })).toThrow('有效 YYYY-MM-DD');
+  });
+
   it('assetType / timeframe / adjustment 任一不同都不得命中共键（v1.2 §C）', () => {
     const base = { code: '600000', exchange: 'SH' as const, historySource: '东方财富', schemaVersion: 1, parserVersion: 'kline-v1', lastBarDate: '2026-12-04' };
     const a = makeHistoryCacheKey({ ...base, assetType: 'stock', timeframe: '1d', adjustment: 'none' });
