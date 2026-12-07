@@ -401,3 +401,23 @@ NOT_STARTED / IN_PROGRESS / PASS / FAIL / BLOCKED / MISSING / UNKNOWN。
 - 本地 SSE / SZSE / Eastmoney 原始数据重抓和本地构建继续交由本地 Claude Code；本轮不消耗 Desktop Commander 剩余 2% Remote MCP 额度。
 - 不删除官方独有项，不从列表缺失推断退市，不将 UNKNOWN 改为 PASS。
 - 不启用 BaoStock、不扩展股票池、不改变 ETF `fqt=0`、不将股票写入基金账本；不恢复定时扫描、后台调度或飞书推送。
+
+
+## 2026-12-07 并行推进记录（PR #42 / P1 对账适配层）
+
+### 独立代码分支
+- PR #42：<https://github.com/just2512/fund-boll-ledger/pull/42>，分支 `feat/p1-official-eastmoney-adapter-20261207`。
+- 基线 main SHA：`2b7d3bfe287081332681cd77ed386fca833167c0`。
+- PR head SHA：`1000438f1c3d91426046adeb662bd2c1642c695a`。
+- 两个独立提交：实现 `babaa7bcb97290895b26592965c663b4416b4444`；测试 `1000438f1c3d91426046adeb662bd2c1642c695a`。
+- 文件所有权：`official-eastmoney-adapter.ts` 负责将现有 `OfficialEtfListing` 与 Eastmoney clist 行适配到 PR #41 的对账契约；`official-eastmoney-adapter.test.ts` 只验证适配映射。
+- 测试覆盖 SSE/SZSE 市场映射、双市场隔离、显式双源快照日期和非法日期拒绝。未使用本地时钟补造来源日期。
+- 当前 PR 状态 OPEN；PR CI 和 Native 对该 head 的必要检查尚未全部取得结果，保持 IN_PROGRESS / MISSING。不得合并或标记 P1 PASS。
+- 该适配层不执行网络请求、不引入运行时行情拉取、不改变 ETF `fqt=0`，也不代表316条官方独有数据已逐项复核。
+
+### 合并后主线验收
+- main SHA `2b7d3bfe287081332681cd77ed386fca833167c0`：Frontend run `47720067611` 已 PASS（单测 / 生产构建 / Browser E2E）。
+- 同 SHA Native run `47720067493`：Android ARM64 smoke PASS；Windows installer 仍 IN_PROGRESS；Android signed release 按 workflow 设计 SKIPPED。
+- main 合并后验收整体仍 IN_PROGRESS。不得以 PR #41 检查代替 main SHA 验收。
+- 316 条历史官方独有差异、在市状态、分类和公告抽样继续 MISSING / UNKNOWN；本轮未重抓真实数据。
+- Desktop Commander 剩余 2% 调用额度继续冻结；本地真实数据重抓和本地构建由本地 Claude Code 执行。
