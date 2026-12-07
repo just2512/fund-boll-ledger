@@ -96,6 +96,13 @@ describe('缓存键（§5.4）', () => {
     expect(() => makeHistoryCacheKey({ ...base, lastBarDate: '2026-02-30' })).toThrow('有效 YYYY-MM-DD');
   });
 
+  it('rejects runtime enum values outside the cache identity contract', () => {
+    const base = { assetType: 'etf' as const, code: '510300', exchange: 'SH' as const, historySource: '东方财富', adjustment: 'none' as const, timeframe: '1d' as const, schemaVersion: 1, parserVersion: 'kline-v1', lastBarDate: '2026-12-04' };
+    expect(() => makeHistoryCacheKey({ ...base, assetType: 'fund' as never })).toThrow('assetType');
+    expect(() => makeHistoryCacheKey({ ...base, exchange: 'BJ' as never })).toThrow('exchange');
+    expect(() => makeHistoryCacheKey({ ...base, adjustment: 'forward' as never })).toThrow('adjustment');
+    expect(() => makeHistoryCacheKey({ ...base, timeframe: '1mo3' as never })).toThrow('timeframe');
+  });
   it('assetType / timeframe / adjustment 任一不同都不得命中共键（v1.2 §C）', () => {
     const base = { code: '600000', exchange: 'SH' as const, historySource: '东方财富', schemaVersion: 1, parserVersion: 'kline-v1', lastBarDate: '2026-12-04' };
     const a = makeHistoryCacheKey({ ...base, assetType: 'stock', timeframe: '1d', adjustment: 'none' });
