@@ -10,11 +10,12 @@
  * dist-etf-screener/confirmed-scan.json（静态发布，用户手动刷新）。
  */
 import { describe, it, expect } from 'vitest';
-import { mkdirSync, writeFileSync, readFileSync, existsSync } from 'node:fs';
+import { mkdirSync, writeFileSync, readFileSync, existsSync, renameSync } from 'node:fs';
 import { join } from 'node:path';
 import { runDualAssetPools } from './pool-orchestrator';
 import { buildEtfScanSnapshot, type ScanInputRow } from './scan-engine';
 import type { DailyBar } from './history';
+import { createHistoryCacheRecord, validateHistoryCacheRecord } from './history-cache-manifest';
 
 const LIMIT = Number(process.env.ETF_BATCH_LIMIT ?? '5');
 const MIN_BARS = Number(process.env.ETF_BATCH_MIN_BARS ?? '2100');
@@ -129,7 +130,8 @@ async function fetchDaily(code: string, exchange: 'SH' | 'SZ', minBars: number, 
   return [...map.entries()].sort(([a], [b]) => a.localeCompare(b)).map(([date, close]) => ({ date, close }));
 }
 
-const historyFile = (u: UniverseRow) => join(OUT_DIR, `history-${u.exchange}-${u.code}.json`);
+// 资产类型进入文件名；缓存记录内部还会校验交易所、Provider、复权、周期和版本。
+const historyFile = (u: UniverseRow) => join(OUT_DIR, `history-etf-${u.exchange}-${u.code}.json`);
 
 describe.skipIf(!process.env.ETF_LIVE)('P2/P8 全市场批量 → 静态 confirmed 快照', () => {
   it(`批量 ${LIMIT} 只 → 聚合 → 快照 → 写 confirmed-scan.json`, async () => {
@@ -143,16 +145,42 @@ describe.skipIf(!process.env.ETF_LIVE)('P2/P8 全市场批量 → 静态 confirm
       scanOne: async (_assetType, u, _index, signal) => {
         const file = historyFile(u);
         try {
-          let daily: DailyBar[];
+          const identity = {
+            assetType: 'etf' as const,
+            code: u.code,
+            exchange: u.exchange,
+            provider: 'eastmoney',
+            adjustment: 'none' as const,
+            timeframe: '1d' as const,
+            schemaVersion: 1,
+            parserVersion: 'kline-v1',
+          };
+          let daily: DailyBar[] | undefined;
           if (existsSync(file)) {
-            daily = (JSON.parse(readFileSync(file, 'utf8')).bars ?? []) as DailyBar[];
-          } else {
+            try {
+              const cached: unknown = JSON.parse(readFileSync(file, 'utf8'));
+              const validation = validateHistoryCacheRecord(cached, identity);
+              if (validation.valid) {
+                daily = validation.record.bars;
+              } else {
+                console.log(`  CACHE MISS ${u.code}: ${validation.reason}`);
+              }
+            } catch {
+              console.log(`  CACHE MISS ${u.code}: malformed_json`);
+            }
+          }
+          if (daily === undefined) {
             daily = await fetchDaily(u.code, u.exchange, MIN_BARS, signal);
-            writeFileSync(file, JSON.stringify({
-              code: u.code, exchange: u.exchange, historySource: '????', adjustment: 'none',
-              fetchedAt: new Date().toISOString(), barCount: daily.length,
-              firstBarDate: daily[0]?.date, lastBarDate: daily[daily.length - 1]?.date, bars: daily,
-            }, null, 2) + '\n', 'utf8');
+            if (daily.length > 0) {
+              const cacheRecord = createHistoryCacheRecord({
+                identity,
+                fetchedAt: new Date().toISOString(),
+                bars: daily,
+              });
+              const temporaryFile = `${file}.tmp`;
+              writeFileSync(temporaryFile, JSON.stringify(cacheRecord, null, 2) + '\n', 'utf8');
+              renameSync(temporaryFile, file); // 同目录 rename，避免中断时暴露半写入缓存
+            }
           }
           return { u, daily, error: undefined as string | undefined };
         } catch (error) {
