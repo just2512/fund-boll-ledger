@@ -112,13 +112,13 @@ function positiveInteger(value: unknown, label: string): number {
 }
 
 function isValidCalendarDate(value: string): boolean {
-  const date = new Date(\`\${value}T00:00:00.000Z\`);
+  const date = new Date(`${value}T00:00:00.000Z`);
   return Number.isFinite(date.getTime()) && date.toISOString().slice(0, 10) === value;
 }
 function normalizeSseDate(value: string): string | null {
   if (!value) return null;
   if (!/^\d{8}$/.test(value)) throw new Error('Invalid SSE listingDate');
-  const normalized = \`\${value.slice(0, 4)}-\${value.slice(4, 6)}-\${value.slice(6, 8)}\`;
+  const normalized = `${value.slice(0, 4)}-${value.slice(4, 6)}-${value.slice(6, 8)}`;
   if (!isValidCalendarDate(normalized)) throw new Error('Invalid SSE listingDate');
   return normalized;
 }
@@ -128,8 +128,8 @@ function normalizeSzseDate(value: string): string | null {
   return value;
 }
 function validatePageBounds(pageNo: number, pageSize: number, pageCount: number, rowCount: number, label: string): void {
-  if (pageNo > pageCount) throw new Error(\`\${label} pageNo exceeds pageCount\`);
-  if (rowCount > pageSize) throw new Error(\`\${label} rows exceed pageSize\`);
+  if (pageNo > pageCount) throw new Error(`${label} pageNo exceeds pageCount`);
+  if (rowCount > pageSize) throw new Error(`${label} rows exceed pageSize`);
 }
 
 export function parseSseJsonpResponse(text: string, expectedCallback?: string): Record<string, unknown> {
