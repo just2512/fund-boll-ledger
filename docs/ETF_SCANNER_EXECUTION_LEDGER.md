@@ -1003,3 +1003,12 @@ NOT_STARTED / IN_PROGRESS / PASS / FAIL / BLOCKED / MISSING / UNKNOWN。
 - ETF App glue 的实现草稿已在独立分支探索，但该分支基于旧 main，且依赖 PR #69 的行情模块，尚未建立可合并 PR；不得记为生产调用链完成。待 #69 合并后，以最新 main 重建 App glue 分支，接通 ETF 池 → 同源不复权历史 → 既有 scan-engine → ScannerPage 手动刷新回调。
 - 第一阶段仍 IN_PROGRESS。缓存生产接入、增量/断点续跑、股票池与双池调度均不得提前宣称完成。P0 容差敏感性 IN_PROGRESS，EPS `1e-4` 不变；股票复权、BaoStock、股票 MATCH、股票账本写入保持 UNKNOWN / NOT_ENABLED。
 - 本轮未使用 Desktop Commander / Remote MCP。真实行情重抓、本地构建与本地专项验收仍由本地 Claude Code 执行，未计为 PASS。
+
+
+#### 2026-12-07 14:58（UTC+8）生产调用链代码分支启动
+
+- PR #69 已关闭（未合并），原因是其行情源与测试已完整移植到以最新 main `9deb270ae3d1a9405d6a81425f648ec9378e146b` 为基线的 PR #73，避免同一文件重复合并。PR #69 的旧 Head CI 不再作为交付验收依据。
+- PR #73：`https://github.com/just2512/fund-boll-ledger/pull/73`，分支 `feat/etf-manual-scan-app-glue-20261207`，Head `208b4d11f0ed99f2dd635cabadaf6ebbf43688e0`。改动包括 `src/etf-screener/eastmoney-scan-source.ts`、对应 parser tests、`src/etf-screener/scan-runner.ts`、`src/App.tsx`。App 已传入 ScannerPage 的 `onRefreshScan` 回调；runner 手动获取 ETF 池，逐只请求同源报价与 fqt=0 日线，复用既有 scan-engine 生成月/周/日 MACD 快照，单只失败保留代码、名称和原因，支持 AbortSignal 与进度回调。当前 PR Frontend run `47767826149`、Native run `47767826228` QUEUED；未验收、未合并。真实行情和打包应用本地验收仍 MISSING。
+- PR #72：`https://github.com/just2512/fund-boll-ledger/pull/72`，Head `832e2f8a0a48534cd3099b1af7a3992b84e36f35`，只修改 `ScannerPage.tsx`，逐项显示 issues。Frontend run `47767395635` SUCCESS；Native run `47767395036` Windows / Android smoke IN_PROGRESS。PR 未合并。
+- 当前 main 仍为 `9deb270ae3d1a9405d6a81425f648ec9378e146b`；Frontend run `47766155931` SUCCESS，Native run `47766155948` Windows / Android smoke IN_PROGRESS。另有该 SHA 的后续 Frontend run `47767714640` IN_PROGRESS；必须确认终态。main 全部 CI 不得标 PASS。
+- #72 与 #73 分别独占 `ScannerPage.tsx` 与 `App.tsx` / runner 文件，允许并行验收；合并前检查 PR #73 对 #72 UI 文件无改动，避免文件所有权冲突。
