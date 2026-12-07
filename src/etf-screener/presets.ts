@@ -1,6 +1,6 @@
 /** ETF 扫描器 —— 预设与版本常量（P0 v1.1 §3.3、§3.5）。 */
 import { MIN_MACD_BARS } from '../macd';
-import type { FilterConfig, PeriodCondition, PeriodKey } from './types';
+import type { FilterConfig, PeriodCondition, PeriodKey, Rule } from './types';
 
 export const TOLERANCE_VERSION = 'tolerance-v1';
 export const TOLERANCE_VALUE = 1e-4;
@@ -43,5 +43,21 @@ export function defaultFilterConfig(): FilterConfig {
     daily: { enabled: true, minBars: DEFAULT_MIN_BARS.daily, combine: 'and', rules: [] },
     periodCombine: 'and',
     tolerance: { version: TOLERANCE_VERSION, mode: 'relative-to-close', value: TOLERANCE_VALUE },
+  };
+}
+
+/** 月线宽松预设：只降低月线历史门槛，保留当前容差与周期间组合。 */
+export function applyLooseMonthlyPreset(config: FilterConfig): FilterConfig {
+  const createDefaultRule = (): Rule => ({
+    kind: 'compare',
+    left: { kind: 'metric', metric: 'dif', lagBars: 0 },
+    op: 'gt',
+    right: { kind: 'constant', value: 0, unit: 'canonical-price-difference' },
+  });
+  return {
+    ...config,
+    monthly: { enabled: true, minBars: LOOSE_MONTHLY_MIN_BARS, combine: 'and', rules: [createDefaultRule()] },
+    weekly: { enabled: true, minBars: DEFAULT_MIN_BARS.weekly, combine: 'and', rules: [createDefaultRule()] },
+    daily: { enabled: true, minBars: DEFAULT_MIN_BARS.daily, combine: 'and', rules: [createDefaultRule()] },
   };
 }
