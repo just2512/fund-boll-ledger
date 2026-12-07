@@ -437,3 +437,10 @@ NOT_STARTED / IN_PROGRESS / PASS / FAIL / BLOCKED / MISSING / UNKNOWN。
 - 变更：缓存键生成拒绝分隔符注入、非法六位代码、非正 schemaVersion、无效日期；合法现有键序列化格式保持不变。
 - PR #43 Frontend / Native checks 已排队，尚未取得 PASS；不合并。
 - 该变更只加固纯缓存键，不代表缓存持久化、失效策略、断点恢复或 P2 整体完成。
+
+
+### 2026-12-07 PR #42 / #43 CI 轮询更新
+- PR #42 head `1000438f1c3d91426046adeb662bd2c1642c695a`：Frontend Unit tests / production build PASS，Browser E2E PASS；Native Windows installer 与 Android ARM64 smoke 仍 IN_PROGRESS，signed release SKIPPED。
+- PR #43 head `44c2b9558e8f9749a2c0f0dd086fe3ca102c8162`：Frontend Unit tests / production build PASS；Browser E2E IN_PROGRESS；Native Windows installer 与 Android ARM64 smoke IN_PROGRESS，signed release SKIPPED。
+- 两个 PR 均仍以各自准确 head SHA 验收；当前没有合并。不得以部分 Frontend job 成功替代所有必要检查。
+- PR #42 / #43 分别只修改各自任务卡所列文件，没有重叠文件所有权。
