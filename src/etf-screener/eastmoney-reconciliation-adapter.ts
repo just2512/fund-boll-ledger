@@ -14,7 +14,7 @@ export interface EastmoneyUniverseSnapshotInput {
 }
 
 function isCalendarDate(value: string): boolean {
-  if (!/^\\d{4}-\\d{2}-\\d{2}$/.test(value)) return false;
+  if (!/^\d{4}-\d{2}-\d{2}$/.test(value)) return false;
   const parsed = new Date(`${value}T00:00:00.000Z`);
   return Number.isFinite(parsed.getTime()) && parsed.toISOString().slice(0, 10) === value;
 }
@@ -40,7 +40,7 @@ export function toEastmoneyReconciliationSnapshot(
 
   const seen = new Set<string>();
   const rows = input.rows.map((row) => {
-    if (!/^\\d{6}$/.test(row.code)) throw new Error(`Invalid Eastmoney ETF code: ${row.code}`);
+    if (!/^\d{6}$/.test(row.code)) throw new Error(`Invalid Eastmoney ETF code: ${row.code}`);
     if (seen.has(row.code)) throw new Error(`Duplicate Eastmoney ETF code: ${row.code}`);
     if (!row.name.trim()) throw new Error(`Eastmoney ETF ${row.code} is missing a name`);
     seen.add(row.code);
