@@ -90,6 +90,7 @@ export interface ScannerProgress { completed: number; total: number; failed: num
 export default function ScannerPage({ funds, onAddFunds, onRefreshScan }: { funds: Fund[]; onAddFunds: (rows: import('./types').EtfScanRow[]) => void; onRefreshScan?: (signal: AbortSignal, onProgress: (progress: ScannerProgress) => void) => Promise<EtfScanSnapshot> }) {
   const [config, setConfig] = useState<FilterConfig>(emptyFilterConfig());
   const [snapshot, setSnapshot] = useState<EtfScanSnapshot | null>(null);
+  const [snapshotStale, setSnapshotStale] = useState(false);
   const [search, setSearch] = useState('');
   const [overallFilter, setOverallFilter] = useState<'all' | OverallVerdict>('all');
   const [viewMode, setViewMode] = useState<'flat' | 'grouped'>('flat');
@@ -149,6 +150,7 @@ export default function ScannerPage({ funds, onAddFunds, onRefreshScan }: { fund
     ev: { overall: OverallVerdict; periods: Record<PeriodKey, PeriodVerdict> };
   }) => {
     const already = existingKeys.has(dedupKey(row.exchange, row.code));
+    const addDisabled = already || snapshotStale;
     return (
       <tr key={`${row.exchange}:${row.code}`}>
         <td><strong>{row.code}</strong>{already ? '（已加入）' : ''}</td>
@@ -160,13 +162,13 @@ export default function ScannerPage({ funds, onAddFunds, onRefreshScan }: { fund
         <td>{num(row.periods.daily.dif)}/{num(row.periods.daily.dea)}</td>
         <td>{row.periods.daily.barCount}</td>
         <td>{row.historySource ?? '—'}</td>
-        <td><button type="button" className="text-button" disabled={already} onClick={() => {
+        <td><button type="button" className="text-button" disabled={addDisabled} onClick={() => {
           const candidate = planFundImports([row], funds).candidates[0];
           onAddFunds([row]);
           setNotice(candidate?.disposition === 'needConfirm'
             ? `${row.code} 暂未加入：${candidate.reason ?? '需要确认基金资料'}`
             : `${row.code} 已加入基金账本`);
-        }}>{already ? '已加入' : '加入'}</button></td>
+        }}>{already ? '已加入' : snapshotStale ? '数据过期' : '加入'}</button></td>
       </tr>
     );
   };
@@ -185,6 +187,7 @@ export default function ScannerPage({ funds, onAddFunds, onRefreshScan }: { fund
     try {
       const snap = parseSnapshot(await file.text());
       setSnapshot(snap);
+      setSnapshotStale(false);
       setNotice(`已加载快照：${snap.rows.length} 只 ETF（asOf ${snap.asOf}，${snap.mode === 'confirmed' ? '确认' : '预览'}模式）`);
     } catch (error) { setNotice('快照加载失败：' + (error instanceof Error ? error.message : String(error))); }
   };
@@ -204,10 +207,19 @@ export default function ScannerPage({ funds, onAddFunds, onRefreshScan }: { fund
       const next = await onRefreshScan(controller.signal, setScanProgress);
       if (!controller.signal.aborted) {
         setSnapshot(next);
+        setSnapshotStale(false);
         setNotice(`扫描完成：${next.rows.length} 只 ETF（asOf ${next.asOf}）`);
       }
     } catch (error) {
-      if (!controller.signal.aborted) setNotice('扫描失败：' + (error instanceof Error ? error.message : String(error)));
+      if (!controller.signal.aborted) {
+        const message = error instanceof Error ? error.message : String(error);
+        if (snapshot) {
+          setSnapshotStale(true);
+          setNotice(`扫描失败：${message}；已保留上次成功结果并标记为过期`);
+        } else {
+          setNotice('扫描失败：' + message);
+        }
+      }
     } finally {
       if (controller.signal.aborted) setNotice('扫描已取消');
       if (scanControllerRef.current === controller) scanControllerRef.current = null;
@@ -220,6 +232,10 @@ export default function ScannerPage({ funds, onAddFunds, onRefreshScan }: { fund
   useEffect(() => () => scanControllerRef.current?.abort(), []);
 
   const addMatched = () => {
+    if (snapshotStale) {
+      setNotice('上次成功结果已过期，请重新刷新扫描后再加入基金。');
+      return;
+    }
     const matched = evaluated.filter(({ ev }) => ev.overall === 'match').map(({ row }) => row);
     if (matched.length === 0) { setNotice('当前没有 match 行可加入'); return; }
     const plan = planFundImports(matched, funds);
@@ -273,11 +289,12 @@ export default function ScannerPage({ funds, onAddFunds, onRefreshScan }: { fund
               ? <button type="button" className="button ghost" onClick={cancelScan}>取消扫描</button>
               : <button type="button" className="button primary" onClick={() => void handleRefreshScan()} disabled={!isConfigValid}>手动刷新扫描</button>)}
             <button type="button" className="button ghost" onClick={() => fileRef.current?.click()}>加载快照 JSON</button>
-            <button type="button" className="button primary" onClick={addMatched} disabled={!isConfigValid || summary?.match === 0}>加入匹配基金</button>
+            <button type="button" className="button primary" onClick={addMatched} disabled={!isConfigValid || summary?.match === 0 || snapshotStale}>加入匹配基金</button>
             <input ref={fileRef} type="file" accept=".json,application/json" hidden onChange={(e) => void handleFile(e.target.files?.[0])} />
           </div>
         </div>
         {notice && <p className="scanner-notice">{notice}</p>}
+        {snapshotStale && snapshot && <p className="scanner-notice" role="status" data-testid="scanner-stale">上次成功扫描结果已过期，仅保留查看；请重新刷新后再加入基金。</p>}
         {scanProgress && <p className="scanner-notice" role="status">{scanning ? '扫描进度' : '上次扫描'}：{scanProgress.completed}/{scanProgress.total || '…'}，失败 {scanProgress.failed}{typeof scanProgress.cacheHits === 'number' && <>，缓存命中 {scanProgress.cacheHits}、未命中 {scanProgress.cacheMisses ?? 0}、缓存异常 {scanProgress.cacheErrors ?? 0}</>}</p>}
         {snapshot?.rows.some((row) => row.issues.length > 0) && (
           <section className="scanner-issues" aria-label="扫描失败和数据异常标的">
