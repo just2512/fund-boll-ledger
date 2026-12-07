@@ -67,6 +67,12 @@ describe('容差与五比较符（§3.3）', () => {
       expect(compareValues(d, 0, 'gte', eps)).toBe(!compareValues(d, 0, 'lt', eps));
     }
   });
+  it('eq 在容差带闭区间内为 true，刚越界即为 false', () => {
+    expect(compareValues(eps, 0, 'eq', eps)).toBe(true);
+    expect(compareValues(-eps, 0, 'eq', eps)).toBe(true);
+    expect(compareValues(eps + 1e-9, 0, 'eq', eps)).toBe(false);
+    expect(compareValues(-eps - 1e-9, 0, 'eq', eps)).toBe(false);
+  });
   it('computeEpsilon：eps = value × |close|，缺 close 返回 undefined', () => {
     expect(computeEpsilon(1e-4, 2)).toBeCloseTo(2e-4, 12);
     expect(computeEpsilon(1e-4, undefined)).toBeUndefined();
