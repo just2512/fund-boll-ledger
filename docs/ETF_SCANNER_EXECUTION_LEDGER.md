@@ -1303,3 +1303,17 @@ NOT_STARTED / IN_PROGRESS / PASS / FAIL / BLOCKED / MISSING / UNKNOWN。
 - 股票扩展保持冻结；股票复权、BaoStock、双池入口、股票 MATCH 和股票写账本仍 UNKNOWN / NOT_ENABLED。
 - 不恢复定时扫描、后台轮询、飞书推送或市场扫描 Actions schedule。
 - 后续测试仅保留能覆盖数据完整性、缓存隔离 / 增量重叠、失败隔离 / 取消、P3 聚合 MACD 和必要 UI 路径的测试，不扩建 helper 测试矩阵。
+
+### 独立 P2 / P3 真实历史深度分支
+- PR #85：<https://github.com/just2512/fund-boll-ledger/pull/85>；分支 `test/p2-default-history-depth-live-20261207`。
+- 基线 main `6e8eeb2af384f0bb581e4d989c58c5090ae7ff14`，Head `fe8df59d9cacd3f2ba88a208b788ebb427cf2f25`，compare ahead 1 / behind 0；唯一修改 `src/etf-screener/aggregate-direct.live.test.ts`。
+- 发现原 live 对照最低只要求 35 根周 / 月历史，等于公式计算下限，但未覆盖手册默认周线 160、月线 100 根；日线还使用测试内的单页请求而非生产分页调用。
+- 新分支改用生产 `fetchEastmoneyEtfDailyHistory` 拉取日线分页；要求最少 160 根周线、100 根月线有效交集，直连月线请求上限提高到 120；保留 6 类 ETF、Eastmoney 单源、`fqt=0`、opt-in live 及逐根 MACD/historyTail 比较。
+- PR #85 创建后首次 exact-head workflow 查询暂未返回 run；状态为 PENDING / MISSING，需继续查，不得声称 CI 已通过。真实 live 仍由本地 Claude Code 执行。
+- PR #83 与 #85 文件所有权不同：#83 只修改 `ScannerPage.tsx` 和 `scanner-manual-refresh.spec.ts`；#85 只修改 `aggregate-direct.live.test.ts`，可并行验收。
+
+### 最新并行关系
+- #82 已进入 main。
+- #83：手动扫描取消反馈 + 空配置阻止请求，CI 运行中。
+- #85：生产分页路径 + 默认历史根数的 opt-in live 对照，等待 CI 触发状态确认。
+- #84 已关闭并整合至 #83；没有保留重叠分支对相同文件持续修改。
