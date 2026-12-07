@@ -818,3 +818,31 @@ NOT_STARTED / IN_PROGRESS / PASS / FAIL / BLOCKED / MISSING / UNKNOWN。
 - PR #59 head `9c9d7138d65e217229d9b8e4e2b00f5531542b09` 的 Frontend run `47739431197` 已整体 SUCCESS（Unit/build 与 Browser E2E）；Native run `47739431183` 的 Windows installer 与 Android ARM64 smoke 查询时仍 IN_PROGRESS，signed release SKIPPED。
 - main SHA `1b7c84fd56443a9abe9b402ddab8d897cef579c0` 后续出现 Frontend run `47739132862` 的 Browser E2E 单测失败（53 项中 52 passed，失败为“空状态引导创建第一只基金”超时；Unit/build SUCCESS）。同 SHA 另一 Frontend run `47739128553` 与原 run `47737410917` 均 SUCCESS，Native run `47737410869` SUCCESS。已对失败 run `47739132862` 发起仅重跑失败 job；当前重跑仍 IN_PROGRESS，故 main 最终状态暂记 IN_PROGRESS，待重跑终态后再确认。
 - PR #59/#60 继续保持不合并，直到最新 head 的适用 CI 全部终态通过；main 的重跑也不得与 PR Head CI 混为一谈。
+
+
+## 2026-12-07 并行集成续批（main 基线 1b7c84fd → 4c3a39f9）
+
+### PR #59 / #60 小批量合并
+- PR #59（P1 官方名单与 Eastmoney 字段对账适配）Head `9c9d7138d65e217229d9b8e4e2b00f5531542b09`：Frontend run `47739431197` SUCCESS；Native run `47739431183` Windows installer SUCCESS、Android ARM64 smoke SUCCESS，signed release SKIPPED（workflow 条件设计）。已 squash merge，merge SHA：`999cfb7f3b60091db9ea65a91d7cf641eca22f52`。
+- PR #60（P2 历史缓存 provenance manifest 校验契约）最新 Head `dcd1a75ee683d8f304bb2dd6d6603c5fb6f5eb5b`：Frontend run `47739723680` Unit/build SUCCESS、Browser E2E SUCCESS；Native run `47739723690` Windows installer SUCCESS、Android ARM64 smoke SUCCESS，signed release SKIPPED。已 squash merge，merge SHA：`4c3a39f9bbf342909401b75a760afdfdd19198ff`。
+- 两次均逐个合并；当前 main SHA 经 compare(main, merge SHA) 核对为 `4c3a39f9bbf342909401b75a760afdfdd19198ff`。
+- PR #60 只落地 manifest contract 与单元校验，尚未接入生产持久化缓存读写链路；P2 不因此 PASS。
+
+### 合并后 main CI（准确 SHA）
+- main SHA `4c3a39f9bbf342909401b75a760afdfdd19198ff` 的 Frontend runs `47741768448` / `47741794672`：Unit tests / production build SUCCESS；Browser E2E 查询时 IN_PROGRESS。
+- 同 SHA Native run `47741768503`：Windows installer 与 Android ARM64 smoke 查询时 IN_PROGRESS；signed release SKIPPED。
+- 合并后 main CI 尚未全部终态，不能标记 PASS。早前 main SHA `1b7c84fd...` 的 Browser E2E 重跑 run `47739132862` 已 SUCCESS，但不替代当前 main SHA 的 push CI。
+
+### 新一轮并行代码分支（基线均为最新 main 4c3a39f9）
+- PR #61（P1 Eastmoney universe → official reconciliation bridge）：分支 `feat/p1-eastmoney-reconciliation-bridge-main-20261207`。独占 `src/etf-screener/eastmoney-reconciliation-adapter.ts` 与对应测试。将 clist 的 SH/SZ 映射为 SSE/SZSE；来源快照日期必须显式传入，不能用客户端 fetchedAt 代替；校验代码、名称、重复项和日期。初始 Head `e30b3bd426ee1d1a22d85fa614f283399e6d8aed` 的 Frontend run `47741830433` 失败：build 报 exchange 推导类型被拓宽为 string，E2E 随 build 失败。已修正并产生最新 Head `300137212176b0e8939af14eb952edf9292b0fbf`；该 Head 尚无可确认的适用 CI 终态，旧 Head 失败记录保留，不覆盖为 PASS。PR: https://github.com/just2512/fund-boll-ledger/pull/61
+- PR #62（P3 导出周期键日期验证）：分支 `fix/p3-period-key-date-validation-main-20261207`。独占 `src/etf-screener/aggregate.ts` 与对应测试。导出的 weekKey / monthKey 直接调用时也校验严格日历日期；增加无效日期与闰日测试，不改聚合算法。Head `843ced88eef96e56742f91bd4a881db385b50439`；截至本记录尚无可确认的 CI run。PR: https://github.com/just2512/fund-boll-ledger/pull/62
+- #61 与 #62 分别拥有不同源文件，均直接基于 main `4c3a39f9...` 创建；两个分支不共享修改文件，可并行验收。
+
+### 阶段状态与边界
+- P0：IN_PROGRESS；真实 ETF 容差敏感性数据不足以决定最优 EPS，默认 `1e-4` 保持不变，不升级 tolerance version。
+- P1：IN_PROGRESS；#59 已合并适配基础对账逻辑，#61 只补 Eastmoney clist 到对账模型的桥接；官方列表运行时接入、全量覆盖与 listingStatus 语义仍未验收。
+- P2：IN_PROGRESS；#60 manifest contract 已合并，但生产持久化缓存读写接入、缓存刷新与全市场历史验收仍未完成。
+- P3：IN_PROGRESS；#62 日期校验修复等待 CI；交易日历来源、真实行情逐根验证与运行时集成仍需按手册验收。
+- 股票复权 none/qfq/hfq、BaoStock、Python sidecar、股票池启用与股票账本写入继续 UNKNOWN / NOT_ENABLED；股票不得进入基金账本。
+- 未恢复定时扫描、后台轮询、飞书推送或市场扫描 Actions schedule。
+- 本轮未调用 Desktop Commander / Remote MCP；真实行情重抓、本地构建和专项 live 测试由本地 Claude Code 执行。
