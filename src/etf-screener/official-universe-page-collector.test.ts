@@ -136,4 +136,34 @@ describe('collectOfficialEtfUniverse', () => {
       normalizeRow: (row) => normalized(String(row.code), 'SZSE'),
     })).rejects.toThrow('invalid response snapshot date');
   });
+  it('rejects malformed page metadata, over-capacity pages, and empty declared pages', async () => {
+    await expect(collectOfficialEtfUniverse({
+      exchange: 'SSE', pageSize: 2,
+      loadPage: async () => page(1, [{ code: '510300' }], { total: 0, pageCount: 1 }),
+      normalizeRow: (row) => normalized(String(row.code)),
+    })).rejects.toThrow('invalid total in page metadata');
+
+    await expect(collectOfficialEtfUniverse({
+      exchange: 'SSE', pageSize: 2,
+      loadPage: async () => page(1, [{ code: '510300' }, { code: '510050' }, { code: '159915' }], { pageCount: 1, total: 3 }),
+      normalizeRow: (row) => normalized(String(row.code)),
+    })).rejects.toThrow('page rows exceed pageSize');
+
+    await expect(collectOfficialEtfUniverse({
+      exchange: 'SSE', pageSize: 2,
+      loadPage: async (pageNo) => pageNo === 1
+        ? page(1, [{ code: '510300' }, { code: '510050' }], { pageCount: 2, total: 2 })
+        : page(2, [] , { pageCount: 2, total: 2 }),
+      normalizeRow: (row) => normalized(String(row.code)),
+    })).rejects.toThrow('returned an empty page');
+  });
+
+  it('rejects a normalizer that returns a malformed ETF code', async () => {
+    await expect(collectOfficialEtfUniverse({
+      exchange: 'SSE', pageSize: 2,
+      loadPage: async () => page(1, [{ code: 'bad' }], { pageCount: 1, total: 1 }),
+      normalizeRow: () => normalized('bad'),
+    })).rejects.toThrow('normalizer returned an invalid ETF code');
+  });
+
 });
