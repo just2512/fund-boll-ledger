@@ -319,7 +319,7 @@ describe('周期间三值真值表（§3.6）', () => {
 
   it.each(andCases)('AND: %s + %s => %s', (monthly, weekly, expected) => {
     const config = cfg();
-    config.daily.enabled = false;
+    config.daily = { ...config.daily, enabled: false };
     config.periodCombine = 'and';
     expect(evaluateRow(makeRow(monthly, weekly), config).overall).toBe(expected);
   });
@@ -338,7 +338,7 @@ describe('周期间三值真值表（§3.6）', () => {
 
   it.each(orCases)('OR: %s + %s => %s', (monthly, weekly, expected) => {
     const config = cfg();
-    config.daily.enabled = false;
+    config.daily = { ...config.daily, enabled: false };
     config.periodCombine = 'or';
     expect(evaluateRow(makeRow(monthly, weekly), config).overall).toBe(expected);
   });
@@ -356,7 +356,8 @@ describe('配置校验（§3.5）', () => {
     expect(validateFilterConfig(c)).toContain(`daily 的 minBars 不得低于公式最低 ${MIN_MACD_BARS} 根`);
   });
   it('schemaVersion 非 2 拒绝', () => {
-    expect(validateFilterConfig({ ...cfg(), schemaVersion: 3 })).toContain('schemaVersion 必须为 2');
+    const invalid = { ...cfg(), schemaVersion: 3 } as unknown as FilterConfig;
+    expect(validateFilterConfig(invalid)).toContain('schemaVersion 必须为 2');
   });
   it('默认 100/160/160，月线宽松 60', () => {
     expect(DEFAULT_MIN_BARS).toEqual({ monthly: 100, weekly: 160, daily: 160 });
