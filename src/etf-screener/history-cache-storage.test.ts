@@ -1,6 +1,6 @@
 import { describe, expect, it, vi } from 'vitest';
 import { createHistoryCacheRecord, type HistoryCacheIdentity, type HistoryCacheRecord } from './history';
-import { createHistoryCacheRepository, type HistoryCacheDriver } from './history-cache-storage';
+import { createHistoryCacheRepository, createIndexedDbHistoryCacheDriver, type HistoryCacheDriver } from './history-cache-storage';
 
 const identity: HistoryCacheIdentity = {
   assetType: 'etf', code: '510300', exchange: 'SH', provider: 'eastmoney',
@@ -56,5 +56,27 @@ describe('scanner history cache repository', () => {
     const repository = createHistoryCacheRepository(driver);
     await expect(repository.save({ ...record(), barCount: 99 })).rejects.toThrow('拒绝写入无效');
     expect(driver.put).not.toHaveBeenCalled();
+  });
+
+
+  it('closes a database connection if a blocked open later succeeds', async () => {
+    const db = { close: vi.fn(), onversionchange: null } as unknown as IDBDatabase;
+    const request = {
+      result: db,
+      onupgradeneeded: null,
+      onblocked: null,
+      onerror: null,
+      onsuccess: null,
+    } as unknown as IDBOpenDBRequest;
+    const factory = { open: vi.fn(() => request) } as unknown as IDBFactory;
+    const driver = createIndexedDbHistoryCacheDriver(factory);
+
+    const read = driver.get('etf|510300|SH|eastmoney|none|1d|1|kline-v1');
+    request.onblocked?.(new Event('blocked') as IDBVersionChangeEvent);
+    await expect(read).rejects.toThrow('扫描历史缓存升级被其他窗口阻塞');
+
+    // The request can still complete after onblocked; its connection must be closed.
+    request.onsuccess?.(new Event('success'));
+    expect(db.close).toHaveBeenCalledTimes(1);
   });
 });
