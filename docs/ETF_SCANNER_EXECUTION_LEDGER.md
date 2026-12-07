@@ -1182,3 +1182,39 @@ NOT_STARTED / IN_PROGRESS / PASS / FAIL / BLOCKED / MISSING / UNKNOWN。
 - PR #79 Head 的 UI 已修正为扫描完成后保留“上次扫描”统计；旧 Head CI 不用于当前 Head。
 - PR #78 与 PR #79 compare 均相对当前 main ahead、behind 0，文件集合不重叠。两条 Native CI 均终态成功前不合并。
 - P2 仍为 IN_PROGRESS：本次只把缓存/增量逻辑接入生产调用链并接入进度摘要；真实全池数据、Tauri WebView、跨进程断点续跑专项验证仍 MISSING。
+
+
+## 2026-12-07 最新复核：缓存接入合并、UI 重基线与 P2 范围收敛
+
+### 当前主线和 exact-SHA CI
+- PR #78 已 squash 合并，当前 main SHA：`e47c63e3f07fc19e9aee298d919a930953d374f6`。
+- PR #78 Head `7595b33e2c5c8e11a8f6ca00b777956661b93522` 的 Frontend run `47785602718`（Unit/build、Browser E2E）及 Native run `47785602593`（Windows installer、Android ARM64 smoke）均 SUCCESS；Android signed release SKIPPED 为预期。
+- 合并后 main 的 Frontend push run `47795222677`：Unit/build 与 Browser E2E 均 SUCCESS。Native push run `47795222764` 在本次最后轮询时 Windows installer 与 Android ARM64 smoke 仍 IN_PROGRESS（均处于 Tauri CLI 安装步骤），signed release SKIPPED（预期）；因此该 main SHA 的 Native 结果未终态，不得记录 main CI 全部 PASS。
+
+### PR #79：缓存统计 UI（独立文件所有权）
+- PR：<https://github.com/just2512/fund-boll-ledger/pull/79>；分支 `feat/p2-scanner-cache-progress-ui-20261207`。
+- 因 PR #78 合并导致旧 base 漂移，已将唯一拥有的 `src/etf-screener/ScannerPage.tsx` 移植到 main SHA `e47c63e3f07fc19e9aee298d919a930953d374f6`，新 Head 为 `ec4e074789d6085e840530f52a82e30cf41ed04e`；compare ahead 1 / behind 0。
+- 新 Head Frontend PR run `47795308007` 的 Unit/build、Browser E2E 均 SUCCESS；Native PR run `47795307987` 的 Windows installer 与 Android ARM64 smoke 在本次最后轮询时仍 IN_PROGRESS；签名 release SKIPPED（预期）。旧 Head CI 不覆盖新 Head。
+- 页面在扫描过程中显示进度，扫描结束后保留“上次扫描”与缓存统计；缺少缓存字段的旧 runner 仍兼容。
+- P2 真实 Tauri / 真实行情仍 MISSING；该 UI PR 不代表阶段验收。
+
+### PR #80：删除无生产调用的续跑规划器（收敛）
+- PR：<https://github.com/just2512/fund-boll-ledger/pull/80>；分支 `chore/p2-remove-unused-resume-planner-20261207`。
+- 基于 main `e47c63e3f07fc19e9aee298d919a930953d374f6`，当前 Head `bd7f468adb8bcbfdfbf1c7388c3833846795a599`；compare ahead 2 / behind 0。
+- 仅修改 `src/etf-screener/batch.ts` 与 `src/etf-screener/batch.test.ts`：删除只有自测引用、没有生产调用方的 `planResume()` 及其伪续跑单测；保留生产实际调用的 `mapLimit` 并发限制、逐只错误隔离和取消逻辑。
+- PR #80 Frontend run `47795785095`：Unit/build SUCCESS、Browser E2E 本次最后轮询时 IN_PROGRESS；Native run `47795785166`：Windows installer 与 Android ARM64 smoke IN_PROGRESS。不得提前记 PASS。
+
+### 功能完成度和未覆盖项（重新按源码核对）
+- ETF 用户手动刷新生产调用链已存在于 main：App 回调 → `runManualEtfScan` → ETF 池 → 东方财富报价与 `fqt=0` 日线 → 同源校验 → 现有周/月聚合与 `src/macd.ts` → 页面结果 / 逐只失败 → 用户主动加入基金。
+- PR #78 已将独立 IndexedDB 缓存真正接入上述 runner：缓存按 ETF 身份、Eastmoney 来源、不复权、日线、schema/parser 版本隔离；增量请求从缓存尾部日期开始，并验证重叠；重叠发生变化或缺失时整只 ETF 全量重取；缓存读写异常不阻断本轮完整 live scan；缓存与基金账本 DB 分离。
+- 当前恢复语义只可表述为“已完成标的的有效历史缓存可在下一次手动刷新复用，未完成或缓存无效的标的重新抓取”。不存在独立的全市场任务游标 / 队列 checkpoint；不能把 `mapLimit` 或历史 `planResume` 单测说成全局断点续跑。
+- P2 整体仍 IN_PROGRESS。真实全池分页深度、不同 ETF 类型的历史覆盖、429 / Retry-After / 5xx 等真实源行为、断网 / 重启恢复、缓存 Tauri WebView 持久性和本地运行仍 MISSING；如实由本地 Claude Code 做真实行情、Tauri / Windows 安装验收，不消耗 Remote MCP。
+- P3 周/月聚合和 MACD 代码及 fixture 单测存在，但手册要求的 5～10 只真实 ETF 与直接周/月行情逐根对照仍 MISSING；不得从模拟 fixture 得出真实市场 PASS。
+- P4 条件编辑 UI 已有实现，但正式阶段验收依赖 P3；需重点对照空配置必须阻止匹配 / 扫描、历史不足 / stale / data_error 不伪装为 no_match、Tauri WebView 展示。未通过真实 P3 前不扩充 P4 或股票功能。
+- 股票入口、双池限流、股票复权验证、BaoStock、股票正常 MATCH、股票写入基金账本均保持 NOT_ENABLED / UNKNOWN；不启动。
+- 不恢复定时扫描、后台轮询、飞书推送，也不增加新的 Provider 框架、缓存层或独立任务调度器。
+
+### 本轮范围反思
+- 之前把“接口或辅助算法存在”误当成“生产能力已实现”的风险已经暴露；本轮把缓存接入生产 runner，删除无调用方的 `planResume()`，纠正“全局断点续跑”表述。
+- 后续测试保留对真实产品链直接有证明力的范围：行情解析 / 增量重叠、缓存隔离和失败回退、取消与失败隔离、周月聚合 / MACD 快照、一个手动扫描 E2E、必要的前端及 Native CI，以及本地真实行情 / Tauri 验收。没有实际缺陷证据，不再为内部 helper 扩建重复测试矩阵。
+- 阶段总状态不因这几项合并改变：ETF 基本调用链已落入代码并有 fixture CI，但 Phase 1 真实数据和 Tauri 验收仍 IN_PROGRESS / MISSING；P2 生产缓存接入已合并，但 P2 整体仍 IN_PROGRESS；P3 真实数据核对仍 MISSING。
