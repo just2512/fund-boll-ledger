@@ -91,7 +91,7 @@ export default function ScannerPage({ funds, onAddFunds, onRefreshScan }: { fund
   const [config, setConfig] = useState<FilterConfig>(emptyFilterConfig());
   const [snapshot, setSnapshot] = useState<EtfScanSnapshot | null>(null);
   const [search, setSearch] = useState('');
-  const [overallFilter, setOverallFilter] = useState<'all' | OverallVerdict>('match');
+  const [overallFilter, setOverallFilter] = useState<'all' | OverallVerdict>('all');
   const [viewMode, setViewMode] = useState<'flat' | 'grouped'>('flat');
   const [notice, setNotice] = useState('');
   const fileRef = useRef<HTMLInputElement | null>(null);
@@ -281,7 +281,7 @@ export default function ScannerPage({ funds, onAddFunds, onRefreshScan }: { fund
             </ul>
           </section>
         )}
-        {!snapshot && <p className="scanner-empty">{onRefreshScan ? '尚未扫描。点击“手动刷新扫描”获取当前 ETF 行情。' : onRefreshScan ? '尚未扫描。点击“手动刷新扫描”获取当前 ETF 行情。' : '尚未加载快照。用 scripts/etf-screener 生成 confirmed JSON 后在此加载。'}</p>}
+        {!snapshot && <p className="scanner-empty">{onRefreshScan ? '尚未扫描。点击“手动刷新扫描”获取当前 ETF 行情。' : '尚未加载快照。用 scripts/etf-screener 生成 confirmed JSON 后在此加载。'}</p>}
         {snapshot && (<>
           <div className="scanner-summary" data-testid="summary">
             <span>总数 <strong>{summary.total}</strong></span>
