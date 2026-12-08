@@ -97,6 +97,7 @@ export interface ScannerProgress { completed: number; total: number; failed: num
 export default function ScannerPage({ funds, onAddFunds, onRefreshScan }: { funds: Fund[]; onAddFunds: (rows: import('./types').EtfScanRow[]) => void; onRefreshScan?: (signal: AbortSignal, onProgress: (progress: ScannerProgress) => void) => Promise<EtfScanSnapshot> }) {
   const [config, setConfig] = useState<FilterConfig>(emptyFilterConfig());
   const [snapshot, setSnapshot] = useState<EtfScanSnapshot | null>(null);
+  const snapshotRef = useRef<EtfScanSnapshot | null>(null);
   const [snapshotStale, setSnapshotStale] = useState(false);
   const [search, setSearch] = useState('');
   const [overallFilter, setOverallFilter] = useState<'all' | OverallVerdict>('all');
@@ -121,7 +122,8 @@ export default function ScannerPage({ funds, onAddFunds, onRefreshScan }: { fund
     let active = true;
     loadScannerSnapshot()
       .then((stored) => {
-        if (!active || !stored) return;
+        if (!active || !stored || snapshotRef.current) return;
+        snapshotRef.current = stored;
         setSnapshot(stored);
         setSnapshotStale(true);
         setNotice(`已恢复上次扫描结果（asOf ${stored.asOf}）；数据可能已过期，请手动刷新后再加入基金。`);
@@ -216,6 +218,7 @@ export default function ScannerPage({ funds, onAddFunds, onRefreshScan }: { fund
     if (!file) return;
     try {
       const snap = parseSnapshot(await file.text());
+      snapshotRef.current = snap;
       setSnapshot(snap);
       setSnapshotStale(false);
       setNotice(`已加载快照：${snap.rows.length} 只 ETF（asOf ${snap.asOf}，${snap.mode === 'confirmed' ? '确认' : '预览'}模式）`);
@@ -236,6 +239,7 @@ export default function ScannerPage({ funds, onAddFunds, onRefreshScan }: { fund
     try {
       const next = await onRefreshScan(controller.signal, setScanProgress);
       if (!controller.signal.aborted) {
+        snapshotRef.current = next;
         setSnapshot(next);
         setSnapshotStale(false);
         try {
