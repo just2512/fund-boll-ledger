@@ -89,6 +89,31 @@ describe('fetchOfficialEtfUniverse', () => {
     expect(request).not.toHaveBeenCalled();
   });
 
+  it('aborts the sibling exchange request when one official source fails', async () => {
+    const siblingSignals: AbortSignal[] = [];
+    const request: OfficialUniverseRequest = vi.fn(async (input, init) => {
+      const url = new URL(String(input));
+      if (url.hostname === 'query.sse.com.cn') {
+        // Let the other source pass the shared 150 ms start interval first.
+        await new Promise((resolve) => setTimeout(resolve, 300));
+        return new Response('not-jsonp', { status: 200 });
+      }
+
+      const siblingSignal = init.signal as AbortSignal;
+      siblingSignals.push(siblingSignal);
+      return await new Promise<Response>((_resolve, reject) => {
+        const onAbort = () => reject(new DOMException('sibling request aborted', 'AbortError'));
+        if (siblingSignal.aborted) onAbort();
+        else siblingSignal.addEventListener('abort', onAbort, { once: true });
+      });
+    });
+
+    await expect(fetchOfficialEtfUniverse(new AbortController().signal, request))
+      .rejects.toThrow('Invalid SSE JSONP envelope');
+    expect(siblingSignals).toHaveLength(1);
+    expect(siblingSignals[0].aborted).toBe(true);
+  });
+
   it('rejects duplicate codes within an official exchange snapshot instead of returning a partial universe', async () => {
     const duplicate = { ...sseRow };
     const request: OfficialUniverseRequest = vi.fn(async (input) => {
