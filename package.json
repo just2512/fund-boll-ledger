@@ -24,8 +24,10 @@
     "bench:technical-state": "vitest bench src/technical-state/technical-state.bench.ts"
   },
   "dependencies": {
+    "@tauri-apps/api": "^2.12.4",
     "@tauri-apps/plugin-dialog": "^2.6.0",
     "@tauri-apps/plugin-fs": "^2.5.2",
+    "@tauri-apps/plugin-http": "2.0.5",
     "react": "^18.3.1",
     "react-dom": "^18.3.1"
   },

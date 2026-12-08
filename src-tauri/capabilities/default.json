@@ -9,7 +9,35 @@
     "core:default",
     "dialog:allow-open",
     "dialog:allow-save",
-    { "identifier": "fs:allow-write-text-file", "allow": [{ "path": "**" }] },
-    { "identifier": "fs:allow-read-text-file", "allow": [{ "path": "**" }] }
+    {
+      "identifier": "fs:allow-write-text-file",
+      "allow": [
+        {
+          "path": "**"
+        }
+      ]
+    },
+    {
+      "identifier": "fs:allow-read-text-file",
+      "allow": [
+        {
+          "path": "**"
+        }
+      ]
+    },
+    {
+      "identifier": "http:default",
+      "allow": [
+        {
+          "url": "https://push2.eastmoney.com/api/qt/clist/get*"
+        },
+        {
+          "url": "https://push2.eastmoney.com/api/qt/stock/get*"
+        },
+        {
+          "url": "https://push2his.eastmoney.com/api/qt/stock/kline/get*"
+        }
+      ]
+    }
   ]
 }
