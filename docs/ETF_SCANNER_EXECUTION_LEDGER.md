@@ -2601,3 +2601,35 @@ NOT_STARTED / IN_PROGRESS / PASS / FAIL / BLOCKED / MISSING / UNKNOWN。
 - P1：官方名单 316 / 24 集合差异逐项权威核验仍 MISSING；listingStatus 仍 UNKNOWN；目标设备 App 路径的请求成功与真实 AbortSignal 中途取消仍 UNKNOWN / MISSING。
 - PR #123 / #129 继续受 P1 设备与名单证据门槛约束；P2/P6/P8 继续遵守 ETF-first 依赖顺序。
 - 不增加 Provider、缓存基础设施、定时扫描、后台调度、飞书推送、BaoStock 或股票账本写入。
+
+
+## 2026-12-08 夜间复核：P2/P4 集成、P1 设备证据与取消触达性
+
+### 当前主线与准确 SHA 验收
+- 当前 main：`f6dc595a17ce2af52cf8bd8cecdb726c1eecfeeb`；本次提交仅为 PR #145 的台账记录。
+- P2 / P4 代码合并主线 SHA：`51a61a714c9cba255e1a28c3474de22f3de28a23`。
+- PR #142 合并 SHA：`e67ffb6c766081a2e83dc46fbf7d9adab3a0dff3`；PR #143 合并 SHA：`f14b160fb7c5bf3ff64c9b20d9bef7fba598732d`；PR #139 合并 SHA：`51a61a714c9cba255e1a28c3474de22f3de28a23`。
+- 合并后 main SHA `51a61a7...` 的 Frontend run `48070321872`：Unit / Build、Browser E2E 均 SUCCESS；Native run `48070321865`：Windows installer、Android ARM64 smoke 均 SUCCESS，signed release 按工作流设计 SKIPPED。
+- 当前 main SHA `f6dc595...` 的 Frontend push run `48072153114` SUCCESS。该 SHA 只增加台账文档；未发现对应 Native push run，不把旧 SHA 的 Native 结果冒充当前 SHA 运行记录。
+
+### P1 设备 / 数据验收更新（用户提供的本轮实测）
+- Native HTTP 路由：OPPO Find N2R 上 `isTauri() === true`，Eastmoney 请求呈现 Rust reqwest 格式的 `error sending request for url`，错误被 App 如实显示。该证据支持 App 进入 Tauri native HTTP 路径和错误透传；不证明 Eastmoney 请求成功。
+- 官方名单集合：此前一次成功完整抓取统计为 SSE 941、SZSE 781、Eastmoney 1,430；official-only 169 + 147 = 316，Eastmoney-only 24。该统计是历史成功快照证据，不是本轮新抓取。
+- 本轮两次 SSE 重抓均被服务端 reset：连接到 `101.226.30.206:443` 后收到 428B，随后对端关闭，`bytesRead=0`。本轮未获得新 SSE 快照；不得把历史统计表述为本轮重抓成功。
+- App 路径 SZSE 请求仍 MISSING：生产扫描 UI 没有调用 `fetchOfficialEtfUniverse` 的入口；PR #129 明确保持官方抓取器不接入默认扫描数据源。没有触发点就不能声称 App 路径验证已完成。
+- Tauri AbortSignal 设备中途取消仍 UNKNOWN：设备 Eastmoney 请求约 0.13–0.18 秒即 reset；重试等待窗口约 1.3 秒。原取消按钮窄且右对齐，坐标点击存在命中偏差。本轮没有得到有效的进行中请求取消样本，不能判 PASS 或 FAIL。
+- P0：15 组容差敏感性测试报告为 PASS；但默认 `1e-4` 是否正确仍 UNKNOWN。缺少已认可 ground truth 和误判判据，不改变生产默认值。
+
+### 本轮远端代码交付：PR #146
+- PR #146：`https://github.com/just2512/fund-boll-ledger/pull/146`；分支 `fix/p1-cancel-scan-touch-target-20261208`。
+- Base：`f6dc595a17ce2af52cf8bd8cecdb726c1eecfeeb`；head：`ac240f4debc6613fa431e56738f4942210bc44ba`；ahead 2 / behind 0。
+- 文件：`src/styles.css`、新增 `e2e/scanner-cancel-touch-target.spec.ts`。
+- 将扫描操作按钮统一最小点击区域设为 124 × 44 CSS px；新增浏览器 E2E 通过可访问名称定位取消按钮，不再依赖固定屏幕坐标，并验证取消反馈。
+- 该改动只解决按钮触达性和浏览器端交互回归，不证明 Android WebView 设备触控或 reqwest AbortSignal 中途取消。
+- Exact-head Frontend run `48075255849` 与 Native run `48075255667` 已触发；最近轮询时 Browser E2E、Unit/Build、Windows installer、Android smoke 均 IN_PROGRESS，signed release 按工作流设计 SKIPPED。未终态前不得标记 CI PASS，也不合并。
+
+### P1 分支状态与产品裁决边界
+- PR #123 当前 head `82500b2ee544b4c42c305ce4c04777d75d1cf3c0`；相对当前 main ahead 8 / behind 8。原 PR-head Frontend / Native CI 曾 PASS，但分支需同步后对新 head 重跑。
+- PR #129 当前 head `b25aa5be8447a7c7f4e6719f472e0db318414baf`；相对当前 main ahead 18 / behind 8；Frontend exact-head run `48009457710` SUCCESS，Native exact-head 证据 MISSING。官方名单抓取器仍不得接入生产默认池。
+- 不擅自增加用户可见的“拉官方名单”按钮。若要验证 SZSE 的 App/reqwest 路径，必须先明确批准一个最小手动触发入口；否则保持 MISSING。
+- P1 不因 native HTTP 路由证据而整体 PASS。官方差异解释、listingStatus 语义、SZSE App 路径成功、设备中途取消仍未全部满足。
