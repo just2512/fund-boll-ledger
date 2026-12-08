@@ -2443,7 +2443,7 @@ NOT_STARTED / IN_PROGRESS / PASS / FAIL / BLOCKED / MISSING / UNKNOWN。
 - 根因：不仅是 UI 文案问题；v1.2 手册原先也将通用规则编辑器写成了产品目标，导致代码按过度通用的抽象实现。
 - 规范修正：以手册新增的“v1.2 产品交互纠偏补充：MACD 简单条件模型”为准。P4 目标改为固定简单条件；底层 Rule / evaluator 可作为兼容层，不得继续暴露其 DSL。
 - 当前代码证据：main 553d0663e92758a19191681766c0cb6457ec3ae3 的 ScannerPage.tsx 存在 OperandEditor / RuleEditor，filter.ts 存在通用 operand、lag、abs、cross 和 AND/OR 求值。该事实不代表新交互已实现。
-- 独立修正 PR：#137，head 14a30a141316bfcf798d149d857c182243a000d2，仅修正交叉事件标签，尚未取得准确 head CI，不能标 PASS。
+- 原 PR #137（仅交叉事件标签）已关闭并由 PR #139 取代，未合并；避免两个分支同时修改 ScannerPage.tsx。
 - P4 状态：IN_PROGRESS。完整简化 UI、旧配置无损兼容、连续 N 根变化及其测试均未完成；不得将本条局部修正视为 P4 完成。
 - 不变约束：MACD 公式、H/2、容差版本与默认值、确认 K 线、历史不足语义、ETF P0-P4 优先顺序均不因界面简化而改变。
 
@@ -2454,8 +2454,8 @@ NOT_STARTED / IN_PROGRESS / PASS / FAIL / BLOCKED / MISSING / UNKNOWN。
 - 当前准确 head：`e5203a25986d8b4f526026dbfdd49f78855cd222`；仅修改 `src/etf-screener/ScannerPage.tsx`。
 - 已交付：普通用户界面改为 DIF 零轴关系、DIF/DEA 关系、金叉/死叉、柱体数值升降、柱体绝对长度伸缩等业务选项；隐藏左右 Operand、常数、lagBars、abs、minBars、容差值和 AND/OR 编辑器；启用周期及周期内条件固定 AND；保留旧配置无法映射的规则为可见 legacy 项，只有用户主动选择新条件才替换。
 - 新启用周期若旧配置历史门槛为 0，自动使用现有系统默认门槛（月 100、周/日 160），不向用户开放门槛编辑。MACD 公式、H/2 归一、容差版本和 evaluator 未修改。
-- PR #139 准确 head Frontend run `48055496932`、Native run `48055496958` 均已触发；最近查询均 IN_PROGRESS。未取得终态前不标记 CI PASS，不合并。
+- PR #139 最新准确 head `789f6b1194c4aaede2d6c645a679b6475104ec19`；先前 head `e5203a25986d8b4f526026dbfdd49f78855cd222` 的 Frontend run `48055496932`、Native run `48055496958` 仍在运行，但不能覆盖新 head。新 head 的 CI 待触发 / 待查询。未取得终态前不标记 CI PASS，不合并。
 - 当前 main `553d0663e92758a19191681766c0cb6457ec3ae3` 的 Frontend run `48029152322`：Unit/Build、Browser E2E 均 SUCCESS；同 SHA Native run 未查询到，记 MISSING。main 完整验收不能标 PASS。
-- P4 尚未完整完成：连续 N 根变化的简化配置与测试仍待实现；旧配置若原先使用 OR，加载时会明确提示其组合已统一为 AND，原规则保留；用户需检查筛选结果。金叉/死叉边界与 epsilon 事件测试仍须专项验证。PR #139 是局部 UI 代码交付，不代表 P4 PASS。
+- P4 尚未完整完成：连续 N 根变化的简化配置与测试仍待实现；旧配置若原先使用 OR，加载时保留原配置并暂停筛选，用户点击确认后才统一为 AND；原规则不丢失。金叉/死叉边界与 epsilon 事件测试仍须专项验证。PR #139 是局部 UI 代码交付，不代表 P4 PASS。
 - P0 真实 epsilon 正确性仍 UNKNOWN；P1 设备 HTTP / AbortSignal 仍 UNKNOWN，316 条官方独有差异逐项权威核验仍 MISSING。PR #123/#129 不得合并；P2/P6/P8 PR 继续 HOLD。
 - 本轮未启用定时扫描、后台轮询、飞书推送、BaoStock 或股票账本写入；未使用 Remote MCP。本记录只更新状态，不改变阶段门槛。
