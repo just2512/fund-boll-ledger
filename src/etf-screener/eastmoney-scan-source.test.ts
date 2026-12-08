@@ -120,11 +120,66 @@ describe('Eastmoney ETF scan response parsing', () => {
     vi.stubGlobal('fetch', fetchMock);
 
     try {
-      const bars = await fetchEastmoneyEtfDailyHistory('510300', 'SH');
+      const checkpoints: Array<{ historyComplete: boolean; nextPageEnd?: string; bars: number }> = [];
+      const bars = await fetchEastmoneyEtfDailyHistory('510300', 'SH', undefined, {
+        onCheckpoint: (checkpoint) => {
+          checkpoints.push({
+            historyComplete: checkpoint.historyComplete,
+            nextPageEnd: checkpoint.nextPageEnd,
+            bars: checkpoint.bars.length,
+          });
+        },
+      });
       expect(requests).toBe(3);
+      expect(checkpoints).toEqual([
+        { historyComplete: false, nextPageEnd: expect.any(String), bars: 1000 },
+        { historyComplete: false, nextPageEnd: expect.any(String), bars: 1200 },
+        { historyComplete: true, nextPageEnd: undefined, bars: 1200 },
+      ]);
       expect(bars).toHaveLength(1200);
       expect(bars[0].date).toBe('2022-06-15');
       expect(bars.at(-1)?.date).toBe('2025-09-26');
+    } finally {
+      vi.unstubAllGlobals();
+    }
+  });
+
+  it('resumes an interrupted full-history backfill from the saved older-page cursor', async () => {
+    const recent = [
+      { date: '2026-12-02', close: 4.1 },
+      { date: '2026-12-03', close: 4.15 },
+      { date: '2026-12-04', close: 4.2 },
+    ];
+    const olderRows = ['2026-11-27,4.00,4.00', '2026-11-30,4.05,4.05'];
+    const urls: string[] = [];
+    let requestIndex = 0;
+    vi.stubGlobal('fetch', vi.fn(async (url: string | URL | Request) => {
+      urls.push(String(url));
+      const payload = requestIndex++ === 0
+        ? { data: { code: '510300', klines: olderRows } }
+        : { data: { code: '510300', klines: [] } };
+      return new Response(JSON.stringify(payload), { status: 200 });
+    }));
+    const checkpoints: Array<{ complete: boolean; cursor?: string }> = [];
+    try {
+      const result = await fetchEastmoneyEtfDailyHistory('510300', 'SH', undefined, {
+        resume: { bars: recent, nextPageEnd: '20261201' },
+        onCheckpoint: (checkpoint) => {
+          checkpoints.push({
+            complete: checkpoint.historyComplete,
+            cursor: checkpoint.nextPageEnd,
+          });
+        },
+      });
+      expect(new URL(urls[0]).searchParams.get('end')).toBe('20261201');
+      expect(requestIndex).toBe(2);
+      expect(result.map((bar) => bar.date)).toEqual([
+        '2026-11-27', '2026-11-30', '2026-12-02', '2026-12-03', '2026-12-04',
+      ]);
+      expect(checkpoints).toEqual([
+        { complete: false, cursor: '20261126' },
+        { complete: true, cursor: undefined },
+      ]);
     } finally {
       vi.unstubAllGlobals();
     }

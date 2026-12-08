@@ -1,5 +1,6 @@
 import { describe, expect, it, vi } from 'vitest';
 import { runManualEtfScan, type ManualEtfScanDependencies } from './manual-scan';
+import type { EastmoneyEtfDailyHistoryRequest } from './eastmoney-scan-source';
 import { createHistoryCacheRepository, type HistoryCacheDriver } from './history-cache-storage';
 import type { HistoryCacheRecord } from './history';
 import type { EtfUniverseItem } from './eastmoney-universe';
@@ -90,8 +91,8 @@ describe('manual ETF scan orchestration', () => {
     const quote = vi.fn(async (_item: EtfUniverseItem, _signal: AbortSignal) => ({
       code: item.code, name: item.name, tradingDate: '2026-12-04', quoteTime: '2026-12-04 15:00:00（北京时间）',
     }));
-    const daily = vi.fn(async (_item: EtfUniverseItem, _signal: AbortSignal, fromDate?: string) =>
-      fromDate ? [
+    const daily = vi.fn(async (_item: EtfUniverseItem, _signal: AbortSignal, request?: EastmoneyEtfDailyHistoryRequest) =>
+      typeof request === 'string' ? [
         { date: '2026-12-04', close: 4.2 },
         { date: '2026-12-07', close: 4.3 },
       ] : firstBars,
@@ -107,7 +108,9 @@ describe('manual ETF scan orchestration', () => {
 
     const firstProgress = vi.fn();
     await runManualEtfScan(new AbortController().signal, firstProgress, deps);
-    expect(daily).toHaveBeenLastCalledWith(item, expect.any(AbortSignal), undefined);
+    expect(daily).toHaveBeenLastCalledWith(
+      item, expect.any(AbortSignal), expect.objectContaining({ onCheckpoint: expect.any(Function) }),
+    );
     expect(firstProgress).toHaveBeenLastCalledWith({
       completed: 1, total: 1, failed: 0, cacheHits: 0, cacheMisses: 1, cacheErrors: 0,
     });
@@ -167,8 +170,8 @@ describe('manual ETF scan orchestration', () => {
     const quote = vi.fn(async () => ({
       code: item.code, name: item.name, tradingDate: '2026-12-04', quoteTime: '2026-12-04 15:00:00（北京时间）',
     }));
-    const daily = vi.fn(async (_item: EtfUniverseItem, _signal: AbortSignal, fromDate?: string) =>
-      fromDate ? [
+    const daily = vi.fn(async (_item: EtfUniverseItem, _signal: AbortSignal, request?: EastmoneyEtfDailyHistoryRequest) =>
+      typeof request === 'string' ? [
         { date: '2026-12-04', close: 4.2 },
         { date: '2026-12-07', close: 4.3 },
       ] : firstBars,
@@ -196,6 +199,66 @@ describe('manual ETF scan orchestration', () => {
     expect(daily).toHaveBeenLastCalledWith(item, expect.any(AbortSignal), '2026-12-04');
     expect(resumed.rows[0].periods.daily.close).toBe(4.3);
     expect(driver.put).toHaveBeenCalledTimes(2);
+  });
+
+  it('persists each verified history page and resumes from its saved older-page cursor after cancellation', async () => {
+    const values = new Map<string, unknown>();
+    const driver: HistoryCacheDriver = {
+      get: vi.fn(async (key: string) => values.get(key)),
+      put: vi.fn(async (key: string, value: HistoryCacheRecord) => { values.set(key, value); }),
+    };
+    const repository = createHistoryCacheRepository(driver);
+    const item = universeRows[0];
+    const firstPage = [
+      { date: '2026-12-02', close: 4.1 },
+      { date: '2026-12-03', close: 4.15 },
+      { date: '2026-12-04', close: 4.2 },
+    ];
+    const completeBars = [
+      { date: '2026-11-30', close: 4.0 },
+      ...firstPage,
+      { date: '2026-12-07', close: 4.3 },
+    ];
+    const quote = vi.fn(async () => ({
+      code: item.code, name: item.name, tradingDate: '2026-12-07', quoteTime: '2026-12-07 15:00:00（北京时间）',
+    }));
+    const controller = new AbortController();
+    const daily = vi.fn(async (_item: EtfUniverseItem, _signal: AbortSignal, request?: EastmoneyEtfDailyHistoryRequest) => {
+      if (typeof request === 'object' && request.resume) {
+        expect(request.resume.bars).toEqual(firstPage);
+        expect(request.resume.nextPageEnd).toBe('20261201');
+        await request.onCheckpoint?.({ bars: completeBars, historyComplete: true });
+        return completeBars;
+      }
+      if (typeof request === 'object') {
+        await request.onCheckpoint?.({ bars: firstPage, historyComplete: false, nextPageEnd: '20261201' });
+      }
+      controller.abort();
+      throw new Error('ETF 扫描已取消');
+    });
+    const deps: ManualEtfScanDependencies = {
+      loadUniverse: vi.fn(async () => ({ rows: [item] })),
+      loadInput: vi.fn(async () => input(item)),
+      loadQuote: quote,
+      loadDailyHistory: daily,
+      getHistoryCacheRepository: () => repository,
+      now: () => '2026-12-07T10:00:00.000Z',
+    };
+
+    await expect(runManualEtfScan(controller.signal, () => undefined, deps))
+      .rejects.toThrow('ETF 扫描已取消');
+    const stored = [...values.values()][0] as HistoryCacheRecord;
+    expect(stored.historyComplete).toBe(false);
+    expect(stored.nextPageEnd).toBe('20261201');
+    expect(stored.bars).toEqual(firstPage);
+
+    const resumed = await runManualEtfScan(new AbortController().signal, () => undefined, deps);
+    expect(daily).toHaveBeenCalledTimes(2);
+    expect(daily.mock.calls[1][2]).toMatchObject({
+      resume: { bars: firstPage, nextPageEnd: '20261201' },
+    });
+    expect(resumed.rows[0].periods.daily.close).toBe(4.3);
+    expect(([...values.values()][0] as HistoryCacheRecord).historyComplete).toBe(true);
   });
 
 });
