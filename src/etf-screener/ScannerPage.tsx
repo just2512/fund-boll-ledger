@@ -116,7 +116,7 @@ function RuleEditor({ rules, onChange, onRemove }: { rules: Rule[]; onChange: (r
   return (
     <div className="scanner-rule">
       <select aria-label="MACD 筛选条件" value={selected} onChange={(e) => onChange(rulesForSimpleCondition(e.target.value as SimpleCondition, count))}>
-        {(Object.keys(SIMPLE_LABEL) as SimpleCondition[]).map((key) => <option key={key} value={key}>{SIMPLE_LABEL[key]}</option>)}
+        {(Object.keys(SIMPLE_LABEL) as SimpleCondition[]).map((key) => <option key={key} value={key} disabled={key === 'legacy' && selected !== 'legacy'}>{SIMPLE_LABEL[key]}</option>)}
       </select>
       {selected === 'legacy' && <span className="scanner-rule-summary">旧条件仍按原规则执行；选择新条件后才会替换。</span>}
       {histogramKind && (
