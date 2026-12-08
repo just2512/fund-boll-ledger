@@ -2408,3 +2408,28 @@ NOT_STARTED / IN_PROGRESS / PASS / FAIL / BLOCKED / MISSING / UNKNOWN。
 - 旧 PR #132 因 base 停留在旧 main 且与 #136 重复，已关闭；新 PR #136 从当前 main 建立，避免把旧分支的历史 CI 当成当前验收。
 - P0/P1 的阻断没有改变：P0 容差默认值正确性仍 UNKNOWN（live 敏感性已执行，但缺少 ground truth 和误判判据）；P1 目标设备 HTTP/AbortSignal 实测仍 UNKNOWN，316/24 官方名单差异的逐项权威状态核验仍 MISSING。PR #123/#129 保持 OPEN；#134/#127 等后续阶段仍 HOLD，不得越级合并。
 - 本轮新增的是一项 CI 配置变更（非生产功能代码）；它减少无效重复 CI，不宣称将总开发周期必然缩短 90%。没有启动后台轮询；Actions 状态以本轮最后一次查询为准。
+
+
+## 2026-12-08 UTC+8：PR #136 合并、主线验收进行中与设备网络证据更新
+
+### CI 去重变更已合并
+- PR #136 `ci: avoid duplicate frontend runs on pull request branches` 已 squash 合并。
+- 准确 PR head：`271221f5ef675cd94600aa7d34029b0116a4f204`；PR Frontend run `48020208714` 终态 SUCCESS：Unit tests / production build 与 Browser E2E 均 SUCCESS。
+- merge/main commit：`553d0663e92758a19191681766c0cb6457ec3ae3`；相对此前 main `41e2f7154d8115fc2208d6935427dc82404b4b48` 仅新增 1 个提交，变更仅为 `.github/workflows/frontend-checks.yml`：push 仅监听 main，保留 pull_request targeting main 与 workflow_dispatch；未删除、跳过、弱化或重排测试，Native workflow 未修改。
+- 合并后准确 main SHA `553d0663e92758a19191681766c0cb6457ec3ae3` 的 Frontend push run `48029152322` 最近查询仍 IN_PROGRESS：Unit/Build 与 Browser E2E 均运行中。因此 post-merge main CI 暂不能标 PASS；必须以该 SHA 的终态结果更新。
+
+### P1 设备网络证据（用户提供的设备实测，非应用层验收）
+- Android 设备重新接入：设备序列 `b2b45b8f`，OPPO PGU110；此前 adb 空列表的原因是 WSL adb server 与 Windows adb server 争用 5037 端口，停止双方 server 并重启 Windows adb 后恢复连接。
+- 设备自带 curl：baidu.com HTTP 200；SZSE `fund.szse.cn/api/report/ShowReport` HTTP 200 / 24KB；SSE `query.sse.com.cn/commonSoaQuery.do` HTTP 000 / 15s timeout；Eastmoney `push2his.eastmoney.com` 与 `push2.eastmoney.com` 均 HTTP 000，连接快速 reset。
+- SSE verbose 显示 curl 解析 AAAA 到不可达 IPv6 `2400:8200:8000:110:0:127:0:19`；Windows Node/undici 也观察到相同 IPv6 路径异常。设备 ping 域名走 IPv4 并可达。此设备 curl 是单地址尝试，不能代表 Tauri reqwest / tauri-plugin-http 的 Happy Eyeballs IPv6→IPv4 回落行为。
+- Eastmoney reset 是设备网络环境异常的直接证据，但尚未在带 plugin-http 的应用内复现；不得将 curl 结果直接推断为 Tauri 请求必然失败。
+- 设备 curl 不覆盖应用扫描按钮、请求响应解析、错误隔离或 AbortSignal 取消。因此 PR #123 的应用层 HTTP 与取消验收仍为 UNKNOWN；网络环境记录为 BLOCKED/受限，不得改成 PASS。若要关闭该验收，仍需本地构建并安装带 plugin-http 的 APK，驱动实际扫描并通过 logcat/可观测输出确认请求及取消行为；不得用 CI APK 构建或 curl 替代。
+
+### P0/P1 阶段边界与后续 PR
+- P0：5 ETF × 日/周/月的 15 组容差 live 敏感性测试已在 main `41e2f71` 执行成功；默认 `1e-4 / tolerance-v1` 不变。由于缺少经认可的 ground truth 与误判判据，默认值正确性仍 UNKNOWN，P0 不得标 PASS。
+- P1 官方名单：SSE 941、SZSE 781、Eastmoney 1,430；official-only 316、Eastmoney-only 24。SSE 无 source snapshot date；集合差异不是上市/退市状态证明。逐项权威公告核验仍 MISSING，listingStatus 保持 UNKNOWN，生产扫描池不切换。
+- PR #123 继续 OPEN / BLOCKED：Cargo.lock 已包含 tauri-plugin-http 2.2.0，PR exact-head CI 与 Cargo check 不能代替设备应用层 HTTP/取消验收。
+- PR #129 继续 OPEN / HOLD：依赖 #123；官方抓取与集合差异证据不授权推断 listingStatus，也不授权切换生产池。
+- PR #134（P2）、#127（P2 cache E2E）、#126（P6）、#128（P8）继续 HOLD；不得越过 P0/P1 门槛集成。
+- 当前没有可安全合并的下一阶段生产代码任务：强行修改 IPv4 优先、切换官方默认池或推进 P2 都会超出证据/阶段授权。下一批并行工作应分成两个互不冲突的本地验收：其一完成 Tauri APK 的真实请求与取消；其二对 316/24 差异逐项关联权威上市/终止上市公告。P0 epsilon 决策须先取得 ground truth / 误判判据，不能靠增加测试数量替代。
+- 本轮没有使用 Remote Desktop Commander；没有添加后台扫描、定时任务、飞书推送、BaoStock、股票账本写入或额外基础设施。
