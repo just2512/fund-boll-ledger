@@ -130,7 +130,6 @@ describe('分页页数规划（§5.3）', () => {
     expect(() => requiredPageCount(0, 0)).toThrow();
   });
 });
-import { createHistoryCacheRecord, validateHistoryCacheRecord, type HistoryCacheIdentity } from './history';
 
 const cacheIdentity = (overrides: Partial<HistoryCacheIdentity> = {}): HistoryCacheIdentity => ({
   assetType: 'etf', code: '510300', exchange: 'SH', provider: 'eastmoney',

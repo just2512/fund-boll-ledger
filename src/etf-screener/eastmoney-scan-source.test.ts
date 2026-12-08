@@ -122,11 +122,13 @@ describe('Eastmoney ETF scan response parsing', () => {
     try {
       const checkpoints: Array<{ historyComplete: boolean; nextPageEnd?: string; bars: number }> = [];
       const bars = await fetchEastmoneyEtfDailyHistory('510300', 'SH', undefined, {
-        onCheckpoint: (checkpoint) => checkpoints.push({
-          historyComplete: checkpoint.historyComplete,
-          nextPageEnd: checkpoint.nextPageEnd,
-          bars: checkpoint.bars.length,
-        }),
+        onCheckpoint: (checkpoint) => {
+          checkpoints.push({
+            historyComplete: checkpoint.historyComplete,
+            nextPageEnd: checkpoint.nextPageEnd,
+            bars: checkpoint.bars.length,
+          });
+        },
       });
       expect(requests).toBe(3);
       expect(checkpoints).toEqual([
@@ -162,10 +164,12 @@ describe('Eastmoney ETF scan response parsing', () => {
     try {
       const result = await fetchEastmoneyEtfDailyHistory('510300', 'SH', undefined, {
         resume: { bars: recent, nextPageEnd: '20261201' },
-        onCheckpoint: (checkpoint) => checkpoints.push({
-          complete: checkpoint.historyComplete,
-          cursor: checkpoint.nextPageEnd,
-        }),
+        onCheckpoint: (checkpoint) => {
+          checkpoints.push({
+            complete: checkpoint.historyComplete,
+            cursor: checkpoint.nextPageEnd,
+          });
+        },
       });
       expect(new URL(urls[0]).searchParams.get('end')).toBe('20261201');
       expect(requestIndex).toBe(2);
