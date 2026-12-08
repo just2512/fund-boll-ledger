@@ -1814,3 +1814,11 @@ NOT_STARTED / IN_PROGRESS / PASS / FAIL / BLOCKED / MISSING / UNKNOWN。
 - 当前 ETF 闭环基础能力已存在：池获取、同源不复权日线、周月聚合、复用 MACD、条件筛选、结果 / 进度 / 失败展示、ETF 主动导入；P2 已有 IndexedDB 独立缓存、增量重叠校验、每标的失败隔离、取消和完成标的缓存复用。以上仍需真实全池与 Tauri 实机验收，不能因单测 / mock 视为完全交付。
 - 不再扩展 P7 / P9、股票池、BaoStock、定时任务、后台调度、飞书推送或额外常驻基础设施。下一步只补 ETF P1 必需证据及 P2 已定义的缺口；同一需求已有实现时先复用，不新建第二套。
 - 本轮不改变 DB schema、Fund / Trade / Snapshot 或现有账本备份结构。真实全池数据、Windows / Android Tauri 运行与 IndexedDB 跨重启仍交由本地 Claude Code 验证；GitHub CI 不替代实机数据验收。
+
+
+### 2026-12-08 UTC+8：新基线 CI 再轮询
+- main `ea875e926c4ffcb38ee70814b04bb7da22c94eab`：Frontend run `47951674896` Unit/build + Browser E2E SUCCESS；Native run `47951674704` Windows installer 与 Android ARM64 smoke 仍 IN_PROGRESS（当前均在固定 Tauri CLI 安装步骤）；signed release SKIPPED。
+- PR #114 Head `d838c75c6db896fe1193371ddb1dc4904f8bb928`：Frontend run `47951858569` Unit/build + Browser E2E 均 SUCCESS；Native run `47951858539` Windows / Android smoke IN_PROGRESS；signed release SKIPPED。
+- PR #115 Head `10884c71783513a43fe012a8d307208068e271b9`：Frontend run `47951922528` Unit/build + Browser E2E 均 SUCCESS；Native run `47951922778` Windows / Android smoke IN_PROGRESS；signed release SKIPPED。
+- 上述三个 Native run 的日志下载在 job 尚未结束时返回 BlobNotFound，不能据此推断失败原因；继续以 job 状态轮询。
+- #114 / #115 当前仍需等 Windows installer 与 Android smoke SUCCESS 才具备合并条件。
