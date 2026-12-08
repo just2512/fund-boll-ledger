@@ -2661,3 +2661,28 @@ NOT_STARTED / IN_PROGRESS / PASS / FAIL / BLOCKED / MISSING / UNKNOWN。
 - P0 默认 `epsRel=1e-4` 的 ground-truth 正确性仍 UNKNOWN；不修改默认容差。
 - 不启动 P2，也不越级合并 P2/P4 工作；等待 P0/P1 必需真实数据与设备门槛满足后按路线图推进。
 - 本轮本地设备实测与真实数据重抓由本地 Claude Code 执行；本轮没有伪称完成本地验收。
+
+
+## 2026-12-08 UTC+8：P1 官方名单抓取失败联动取消修复（PR #153）
+
+### 代码交付
+- 基线 main：`c157ed186d11f42713a77fd4fbbf937ee904970c`。
+- 独立分支：`fix/p1-cancel-sibling-official-fetch-20261208`。
+- PR #153：<https://github.com/just2512/fund-boll-ledger/pull/153>。
+- head / commit：`e7f5b4ac797e26c085a2ed0439dffff8c6c39fbb`；ahead 1 / behind 0。
+- 只修改 `src/etf-screener/official-universe-fetch.ts` 与 `src/etf-screener/official-universe-fetch.test.ts`。
+- 修复：SSE / SZSE 两路抓取仍保持并行和全量成功才返回；任一路失败时通过共享 AbortController 取消另一条请求，避免失败后继续占用共享限流器。
+- 新增定向并发测试：一方失败后，断言另一方在途请求收到 AbortSignal。
+- 不改生产扫描池、默认名单、扫描页 UI、上市状态、不引入调度；不启动 P2。
+
+### PR #153 exact-head 自动验收（查询时间：2026-12-08 UTC+8）
+- Frontend run `48090687613`：Unit Tests / Type-check / Production Build = SUCCESS；Browser E2E = IN_PROGRESS。
+- Native run `48090687575`：Windows installer = IN_PROGRESS；Android ARM64 ephemeral-signed smoke = IN_PROGRESS；signed release = SKIPPED（工作流条件）。
+- PR 未合并；exact-head 必需门禁未全部终态前不得合并或记 PASS。
+
+### 当前 main 合并后 CI 复核
+- main SHA：`c157ed186d11f42713a77fd4fbbf937ee904970c`。
+- Frontend run `48087892400`：SUCCESS（Unit/Build、Browser E2E）。
+- Native run `48087892235`：Windows installer SUCCESS；Android ARM64 smoke IN_PROGRESS；signed release SKIPPED。
+- 本轮未获得新的 live 数据或真机请求样本；不改变 P0/P1 未决状态。
+- 本轮没有连接或执行本地 Claude Code；真实数据、SZSE 80 只覆盖差异和设备专项仍由本地环境执行。
