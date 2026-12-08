@@ -2550,3 +2550,16 @@ NOT_STARTED / IN_PROGRESS / PASS / FAIL / BLOCKED / MISSING / UNKNOWN。
 - PR #123 相对当前 main 仍 ahead 8 / behind 4；PR #129 ahead 18 / behind 4；PR #127 ahead 3 / behind 3。旧 head CI 不替代同步后 exact-head CI。
 - P0 epsilon 正确性继续 UNKNOWN；P1 真实 App 路径取消、SZSE 官方源成功与 316/24 差异权威核验继续 UNKNOWN / MISSING。
 - 本轮没有擅自创建越级生产改动。当前可安全推进的代码批次已在 PR #142 / #139 落地并通过 exact-head CI；下一批生产集成需先关闭 P0/P1 的数据与设备证据门槛。不得为制造提交而修改默认容差、推断 listingStatus、切换生产名单或绕过阶段顺序。
+
+
+## 2026-12-08 UTC+8：P4 histogram cross 规范化边界独立测试分支
+
+- 当前 main 基线仍为 `553d0663e92758a19191681766c0cb6457ec3ae3`。
+- 新建独立分支 `test/p4-histogram-cross-normalization-20261208`，PR #143：<https://github.com/just2512/fund-boll-ledger/pull/143>。
+- 当前 head：`b863b681645b9786947769e53b99b722e3af2f2b`；base 为当前 main，ahead 1 / behind 0；唯一修改文件 `src/etf-screener/filter.test.ts`，与 PR #139 的文件所有权不重叠。
+- 新增三项回归：histogram cross 的 H/2 规范化、严格 ±epsilon 边界、withinBars 最近 N 对窗口边界。未改生产计算、容差默认值、UI、数据源或账本。
+- PR #143 exact-head Frontend run `48064535805` 与 Native run `48064535525` 已触发；本次台账更新时两者均 IN_PROGRESS。未取得终态前状态不是 PASS。
+- PR #139 exact-head Frontend `48059866147` / Native `48059866169` 均 SUCCESS；PR #142 exact-head Frontend `48061134481` / Native `48061134082` 均 SUCCESS。两者仍 OPEN，阶段整体仍不得越过 P0/P1 依赖门槛。
+- main Frontend push run `48029152322` 为 SUCCESS；当前 main SHA 未检索到 Native push / workflow_dispatch run，main Native 记 MISSING。
+- P0 epsilon 正确性继续 UNKNOWN；P1 真机应用层请求取消、SZSE App 路径成功仍 UNKNOWN/MISSING，316/24 名单差异的权威逐项核验仍 MISSING。不得调整 `1e-4 / tolerance-v1`、推断 listingStatus 或切换生产名单。
+- 本轮新增的是独立自动化回归测试代码，不是生产功能，不宣称 P4 或任何阶段 PASS。下一步在 PR #143 exact-head CI 终态后复核；真实数据与真机验收仍由本地 Claude Code 执行。
