@@ -2124,3 +2124,32 @@ NOT_STARTED / IN_PROGRESS / PASS / FAIL / BLOCKED / MISSING / UNKNOWN。
 - PR #126 head `6a7825c31ffaf654ee93fa9d32d340296769e267`：PR Frontend run `47975729176` 的 Unit/build job `147172510192` 已 SUCCESS，Browser E2E job `147172511550` 仍 IN_PROGRESS；push run `47975705981` 的 Unit/build job `147172436143` SUCCESS、Browser E2E job `147172436010` 仍 IN_PROGRESS。以 PR run 终态作为 PR 合并门槛。
 - 三条开放分支 compare 当前均 `behind 0`：#123 ahead 5（7 文件）、#125 ahead 1（2 文件）、#126 ahead 1（1 个新增 E2E 文件）。没有互相覆盖的文件所有权。
 - main `b859fe0c9e41245df3cf0a4b761725a608cfbead` 的四项必需检查已全部 SUCCESS；Android signed release 按工作流设计 SKIPPED。
+
+## 2026-12-08 UTC+8：#123 Native CI 终态、#125 结果字段补齐、#126 入账 E2E 修复
+
+### PR #123（Tauri Native HTTP）
+- 当前 head `b2c23b4b0ab885ea8ba5a65969d1a9cfe6f132ca`：Frontend run `47975006848` Unit/build + Browser E2E SUCCESS；Native run `47975006851` Windows installer job `147170142392` SUCCESS、Android ARM64 smoke job `147170142043` SUCCESS；signed release `147170145001` SKIPPED（按 workflow 设计）。
+- 该 head 四项适用 CI 全部 SUCCESS，但仍不得合并：`src-tauri/Cargo.lock` blob `48efc55a7cc8fc35bbf54e449d9e89fa8a5ee81f` 尚无 `tauri-plugin-http` 包条目；必须由本地 Claude Code 运行 Cargo 解析生成真实锁文件，提交后对新 head 重跑 CI。
+- Windows / Android 真机 Eastmoney list / quote / kline 请求与 AbortSignal 取消仍未在目标设备实测，状态 UNKNOWN。已在 PR #123 留下评论 ID `7504425494` 明确阻断。
+
+### PR #125（P4 结果状态和问题原因显示）
+- 最新 head `7baf13c6dba0891f2de27bb4b698174fac955717`，base main `b859fe0c9e41245df3cf0a4b761725a608cfbead`，2 文件：`ScannerPage.tsx`、`e2e/scanner.spec.ts`。
+- 结果表现在显示现有 instrumentStatus 五态，并展示 `row.issues` 与各周期 `reason`。UNKNOWN 明确说明不是 active；没有修改数据源、状态计算、策略 MATCH 门槛或账本。
+- Frontend run `47976549532`：Unit/build job `147175226124` SUCCESS；Browser E2E job `147175226494` SUCCESS。
+- Native run `47976549640`：Windows installer job `147175227077` 与 Android ARM64 smoke job `147175227339` 最近轮询仍 IN_PROGRESS；signed release `147175229171` SKIPPED。必需 Native 终态之前不合并。
+
+### PR #126（P6 用户入账真实持久化路径 E2E）
+- 初始 head `6a7825c31ffaf654ee93fa9d32d340296769e267` 的 Browser E2E FAILURE：58 个其他 E2E 通过，新增用例在 `page.waitForEvent('download')` / 历史备份页导出控件处超时；重复入账本身的基金数量断言已通过。失败不是生产导入代码失败。
+- 已修正为读取实际账本 IndexedDB `fund-boll-ledger` / `app-state` / `main` 记录；避免依赖浏览器下载 UI。最新 head `8d7e33b716df2b433f5b62290512564e27592b56`，仅新增 `e2e/scanner-ledger-import.spec.ts`。
+- 最新 PR Frontend run `47976465987`：Unit/build 与 Browser E2E 均 SUCCESS；同 SHA push run `47976457948` 的 Unit/build + Browser E2E 也均 SUCCESS。该 PR 仅 E2E 文件，不触发 Native workflow，Native 对这项变更记 N/A，不声称 Native PASS。
+- E2E 断言：同一 ETF 快速两次加入后只持久化一条 Fund；市场 / 类别正确；全部价格字段空；Trade 与 PriceSnapshot 均为 0。真实 Windows / Android 本地账本持久性仍需要设备专项验收。
+
+### 当前未完成项（按 v1.2，不改变优先级）
+- P0：真实 ETF 容差敏感性专项及 EPS 决策仍 MISSING / IN_PROGRESS；普通 CI 不替代 live 样本结论。
+- P1：官方 SSE/SZSE 名单 parser / reconciliation 代码已存在，但生产 `manual-scan.ts` 仍调用 Eastmoney clist；官方接口请求契约、全市场差异逐项解释、listing/instrumentStatus 语义、Tauri 官方源请求仍 MISSING / UNKNOWN / BLOCKED。不得从 ETF 名单出现推断 active。
+- P2：缓存、增量重叠、失败隔离、取消、分页 checkpoint 和来源级限流已进入生产调用链；全市场真实覆盖、来源修订/限流 live、Tauri IndexedDB 跨重启与断网恢复仍 MISSING。
+- P3：周月聚合 / MACD 代码与 fixture CI 已有；真实官方交易日历 / live 逐根对照仍须本地专项验收，不能只凭 fixture PASS。
+- P4：本轮 #125 补齐证券状态和问题原因字段展示；P4 阶段是否 PASS 仍按完整 v1.2 字段与准确 main 验收决定，不因单个 PR 通过自动标 PASS。
+- P8：当前 `ScannerPage` 的扫描结果只保存在组件 React state；仓库 `snapshot-publish.ts` 目前是纯函数，未连接持久化生产调用链。v1.2 要求快照本地保存且不进入账本 JSON，故下一条最小生产任务应在现有 `app-meta` 独立 object store 保存 / 恢复最后一次成功 ETF 扫描快照；恢复结果先标 stale，需手动刷新后才可再次入账。不得改变 AppData schema 或账本 JSON。
+- 手册同时要求分别统计证券池枚举、历史下载、指标计算和结果落盘进度；当前生产进度 UI 仅显示 completed/total 与 cache counters，分阶段进度仍 MISSING。优先在快照保存任务完成后补齐，不建后台任务队列。
+- 股票多选、股票池、股票复权、BaoStock 继续后置；不增加定时扫描、后台轮询、飞书推送、Python sidecar 或无调用方基础设施。
