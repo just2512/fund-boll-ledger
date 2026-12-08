@@ -2356,3 +2356,13 @@ NOT_STARTED / IN_PROGRESS / PASS / FAIL / BLOCKED / MISSING / UNKNOWN。
 - 已创建独立 PR #135，head `05fde35fe80db27c052bbfa4caa8463eb4b16df3`，仅修改 `filter.ts` 和 `filter.test.ts`：允许零容差，继续拒绝负数和非有限值；增加配置层零容差回归断言。不改变默认 `1e-4`。
 - PR #135 Frontend run `48016650195` 最近查询 IN_PROGRESS；Native run `48016650128` QUEUED。未通过准确 head CI 前不合并。
 - 该回归说明 PR #133 的代码虽然通过 CI，仍需按数据契约做语义审查；P0 保持 IN_PROGRESS。PR #134 仍为 P2 HOLD，不因其 CI 通过而越级合并。
+
+
+## 2026-12-08 UTC+8：PR #135 合并与最新 main CI 复核
+
+- PR #135 `fix(p0): allow zero tolerance in persisted filter config` 已 squash 合并；准确 head `05fde35fe80db27c052bbfa4caa8463eb4b16df3`，merge/main SHA `41e2f7154d8115fc2208d6935427dc82404b4b48`。
+- PR #135 准确 head Frontend run `48016650195`：Unit/Build、Browser E2E 均 SUCCESS；Native run `48016650128`：Windows installer、Android ARM64 smoke 均 SUCCESS；签名 release SKIPPED（按设计）。修复仅允许非负有限 tolerance，恢复零容差与 `computeEpsilon(0, close) === 0` 的既有契约；不改变默认 `1e-4 / tolerance-v1`。
+- 合并后 main `41e2f7154d8115fc2208d6935427dc82404b4b48` 的 Frontend push run `48018056248` 已触发；本次最近查询 Unit/Build 与 Browser E2E 均 IN_PROGRESS。Native push run 尚未在该 SHA 的 Actions 列表中出现。未取得准确 main SHA 的全部必需 CI 终态前，不得写 post-merge PASS。
+- P0 仍 IN_PROGRESS：真实行情容差敏感性报告及 EPS 语义决策仍须由本地 Claude Code 执行 `ETF_TOLERANCE_LIVE=1 npx vitest run src/etf-screener/tolerance-sensitivity.live.test.ts` 并保留 5 只 ETF × 日/周/月的请求时间、有效 bars、as-of 与候选 epsilon 分类差异。不得仅凭 PR/CI 绿灯改变默认值或将 P0 标为 PASS。
+- PR #134（P2 取消边界）、#127（P2 缓存重启 E2E）、#126（P6 入账 E2E）、#128（P8 快照持久化）继续 OPEN / HOLD；不因各自历史准确 head CI 成功而越级合并。PR #123/#129 的 P1 设备 HTTP、Cargo.lock、官方源差异与 listingStatus 证据仍按既有记录保持 BLOCKED / UNKNOWN / MISSING。
+- 本轮只通过 GitHub 远端操作；未调用 Desktop Commander / Remote MCP。没有增加无调用方基础设施、定时扫描、飞书推送、BaoStock 回退或股票账本写入。
