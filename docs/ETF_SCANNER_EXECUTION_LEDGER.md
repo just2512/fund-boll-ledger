@@ -2153,3 +2153,27 @@ NOT_STARTED / IN_PROGRESS / PASS / FAIL / BLOCKED / MISSING / UNKNOWN。
 - P8：当前 `ScannerPage` 的扫描结果只保存在组件 React state；仓库 `snapshot-publish.ts` 目前是纯函数，未连接持久化生产调用链。v1.2 要求快照本地保存且不进入账本 JSON，故下一条最小生产任务应在现有 `app-meta` 独立 object store 保存 / 恢复最后一次成功 ETF 扫描快照；恢复结果先标 stale，需手动刷新后才可再次入账。不得改变 AppData schema 或账本 JSON。
 - 手册同时要求分别统计证券池枚举、历史下载、指标计算和结果落盘进度；当前生产进度 UI 仅显示 completed/total 与 cache counters，分阶段进度仍 MISSING。优先在快照保存任务完成后补齐，不建后台任务队列。
 - 股票多选、股票池、股票复权、BaoStock 继续后置；不增加定时扫描、后台轮询、飞书推送、Python sidecar 或无调用方基础设施。
+
+## 2026-12-08 UTC+8：P2 生产缓存 E2E 并行分支与 P4 Native 轮询
+
+### PR #127：手动扫描第二次运行复用真实 IndexedDB 历史缓存
+- PR：<https://github.com/just2512/fund-boll-ledger/pull/127>；branch `test/p2-etf-manual-scan-cache-integration-20261208`；base `b859fe0c9e41245df3cf0a4b761725a608cfbead`；head `3a044da54b39cb84cad4574ea942dbeb763d097a`。
+- 仅新增 `e2e/scanner-cache-integration.spec.ts`；没有改缓存实现、生产页面、AppData 或其他 PR 文件。
+- E2E 第一次手动扫描通过生产 `runManualEtfScan` 触发全量历史回补并写入 IndexedDB；页面 reload 后再次手动刷新，验证从持久化缓存读取，并仅发尾部增量请求（beg=20261207），cacheHits=1、cacheMisses=0。
+- PR Frontend run `47977435057`：Unit/build job `147178193130`、Browser E2E job `147178193534` 最近轮询均 IN_PROGRESS；同 SHA push run `47977410423` 也处于 IN_PROGRESS。E2E-only 文件不触发 Native workflow，Native 记 N/A，不记 PASS。
+- 该 fixture E2E 只证明产品扫描调用链与浏览器 IndexedDB 缓存复用；真实全市场历史、源端修订、Windows/Android 原生设备持久性仍需本地 live / device evidence。
+
+### PR #125：P4 结果字段展示当前 Native 状态
+- head `7baf13c6dba0891f2de27bb4b698174fac955717`；Frontend run `47976549532` Unit/build `147175226124` SUCCESS、Browser E2E `147175226494` SUCCESS。
+- Native run `47976549640`：Windows installer `147175227077` SUCCESS；Android ARM64 smoke `147175227339` 最近轮询仍 IN_PROGRESS，当前在 Build ARM64 APK；signed release `147175229171` SKIPPED。
+- PR 保持 OPEN，Android smoke 终态之前不合并。
+
+### PR #126：P6 入账 E2E 当前状态
+- head `8d7e33b716df2b433f5b62290512564e27592b56`；PR Frontend run `47976465987` Unit/build `147174940560` + Browser E2E `147174940271` 均 SUCCESS。
+- 该单文件 E2E-only PR 与 #125/#127 文件无重叠；Native 为 N/A。若 #125 先合并，#126 需要移到新 main 并对新 head 重跑 Frontend。
+
+### 并行关系
+- #125：`ScannerPage.tsx` + `e2e/scanner.spec.ts`（两项 Frontend 已通过，Android Native 仍在构建）。
+- #126：仅 `e2e/scanner-ledger-import.spec.ts`（Frontend 已通过）。
+- #127：仅 `e2e/scanner-cache-integration.spec.ts`（Frontend 正在运行）。
+- 三条工作分支文件集合不重叠；当前均以 main `b859fe0...` 为基线。#123 Native 已绿但 Cargo.lock 缺失与目标设备真实网络/取消未验收，仍不合并。
