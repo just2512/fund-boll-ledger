@@ -2117,3 +2117,10 @@ NOT_STARTED / IN_PROGRESS / PASS / FAIL / BLOCKED / MISSING / UNKNOWN。
 - #123 / #125 的准确 head Native 检查仍 IN_PROGRESS；#126 的准确 head PR Frontend 检查仍 IN_PROGRESS。没有将运行中状态标为 PASS，也没有把旧 head 的结果沿用到新 head。
 - P6 入账幂等生产代码已通过 PR #124 合并；#126 增补其 UI / IndexedDB / JSON 导出路径验收。P4 instrumentStatus 显示由 #125 推进。二者均不意味着 P0-P4 或 P1 整体 PASS。
 - 本轮未调用 Desktop Commander / Remote MCP。Cargo.lock 和 Windows/Android 真机网络及取消行为仍由本地 Claude Code 执行；禁止伪造 lock 或将未实测平台改为 PASS。
+
+### 2026-12-08 UTC+8：最新 Actions 状态更正
+- PR #123 head `b2c23b4b0ab885ea8ba5a65969d1a9cfe6f132ca`：Frontend run `47975006848` 两项 SUCCESS；Native run `47975006851` 的 Windows installer job `147170142392` 已 SUCCESS，Android ARM64 smoke job `147170142043` 仍 IN_PROGRESS；signed release SKIPPED。
+- PR #125 head `5d69022b36d92ecbcaaa5dd2671618e620a0d8cf`：Frontend run `47975346025` 两项 SUCCESS；Native run `47975346040` 的 Windows installer job `147171256921`、Android ARM64 smoke job `147171257364` 仍 IN_PROGRESS；signed release SKIPPED。
+- PR #126 head `6a7825c31ffaf654ee93fa9d32d340296769e267`：PR Frontend run `47975729176` 的 Unit/build job `147172510192` 已 SUCCESS，Browser E2E job `147172511550` 仍 IN_PROGRESS；push run `47975705981` 的 Unit/build job `147172436143` SUCCESS、Browser E2E job `147172436010` 仍 IN_PROGRESS。以 PR run 终态作为 PR 合并门槛。
+- 三条开放分支 compare 当前均 `behind 0`：#123 ahead 5（7 文件）、#125 ahead 1（2 文件）、#126 ahead 1（1 个新增 E2E 文件）。没有互相覆盖的文件所有权。
+- main `b859fe0c9e41245df3cf0a4b761725a608cfbead` 的四项必需检查已全部 SUCCESS；Android signed release 按工作流设计 SKIPPED。
