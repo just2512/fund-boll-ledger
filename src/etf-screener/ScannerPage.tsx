@@ -158,11 +158,19 @@ export default function ScannerPage({ funds, onAddFunds, onRefreshScan }: { fund
   }) => {
     const already = existingKeys.has(dedupKey(row.exchange, row.code));
     const addDisabled = already || snapshotStale;
+    const issueReasons = [
+      ...(row.instrumentStatus === 'unknown' ? ['证券状态尚未核验'] : []),
+      ...row.issues,
+      ...(['monthly', 'weekly', 'daily'] as PeriodKey[])
+        .flatMap((period) => row.periods[period].reason ? [`${PERIOD_LABEL[period]}：${row.periods[period].reason}`] : []),
+    ];
+    const issueText = [...new Set(issueReasons)].join('；');
     return (
       <tr key={`${row.exchange}:${row.code}`}>
         <td><strong>{row.code}</strong>{already ? '（已加入）' : ''}</td>
         <td>{row.name}</td>
         <td><span data-testid="instrument-status" title={row.instrumentStatus === 'unknown' ? '数据源尚未提供可核验的在市/退市状态；UNKNOWN 不表示在市。' : undefined}>{INSTRUMENT_STATUS_LABEL[row.instrumentStatus]}</span></td>
+        <td className="note-cell" data-testid="issue-reason" title={issueText}>{issueText || '—'}</td>
         <td className={`scanner-verdict scanner-verdict-${ev.overall}`}>{statusLabel(ev.overall)}</td>
         {(['monthly', 'weekly', 'daily'] as PeriodKey[]).map((p) => (
           <td key={p}><span className={`scanner-period-verdict-${ev.periods[p]}`}>{PERIOD_LABEL[p]} {ev.periods[p]}</span></td>
@@ -179,7 +187,7 @@ export default function ScannerPage({ funds, onAddFunds, onRefreshScan }: { fund
   };
 
   const tableHead = (
-    <thead><tr><th>代码</th><th>名称</th><th>证券状态</th><th>判断</th><th>月线</th><th>周线</th><th>日线</th><th>DIF/DEA</th><th>barCount</th><th>来源</th><th>操作</th></tr></thead>
+    <thead><tr><th>代码</th><th>名称</th><th>证券状态</th><th>问题原因</th><th>判断</th><th>月线</th><th>周线</th><th>日线</th><th>DIF/DEA</th><th>barCount</th><th>来源</th><th>操作</th></tr></thead>
   );
 
   const setPeriod = (period: PeriodKey, patch: Partial<FilterConfig[PeriodKey]>) => updateConfig({ ...config, [period]: { ...config[period], ...patch } });

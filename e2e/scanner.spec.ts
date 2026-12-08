@@ -69,6 +69,7 @@ test('结果显示证券状态；UNKNOWN 不推断为在市', async ({ page }) =
     rows: SNAPSHOT.rows.map((row, index) => ({
       ...row,
       instrumentStatus: index === 0 ? 'unknown' : 'active',
+      issues: index === 0 ? ['日线历史缺失'] : [],
     })),
   };
   await openScanner(page);
@@ -78,6 +79,8 @@ test('结果显示证券状态；UNKNOWN 不推断为在市', async ({ page }) =
   const rows = page.getByTestId('results').locator('tbody tr');
   await expect(rows.nth(0).getByTestId('instrument-status')).toHaveText('未知（待核验）');
   await expect(rows.nth(0).getByTestId('instrument-status')).toHaveAttribute('title', /UNKNOWN 不表示在市/);
+  await expect(rows.nth(0).getByTestId('issue-reason')).toContainText('证券状态尚未核验');
+  await expect(rows.nth(0).getByTestId('issue-reason')).toContainText('日线历史缺失');
   await expect(rows.nth(1).getByTestId('instrument-status')).toHaveText('在市');
 });
 
