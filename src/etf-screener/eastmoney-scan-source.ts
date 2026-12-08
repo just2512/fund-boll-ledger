@@ -161,7 +161,7 @@ export async function fetchEastmoneyEtfDailyHistory(
   if (fromDate && !isIsoCalendarDate(fromDate)) throw new Error('增量历史起始日期无效');
   if (resume) {
     const cursorDate = `${resume.nextPageEnd.slice(0, 4)}-${resume.nextPageEnd.slice(4, 6)}-${resume.nextPageEnd.slice(6, 8)}`;
-    if (!/^\\d{8}$/.test(resume.nextPageEnd) || !isIsoCalendarDate(cursorDate) || resume.bars.length === 0) {
+    if (!/^\d{8}$/.test(resume.nextPageEnd) || !isIsoCalendarDate(cursorDate) || resume.bars.length === 0) {
       throw new Error('历史续跑缓存或分页游标无效');
     }
   }
