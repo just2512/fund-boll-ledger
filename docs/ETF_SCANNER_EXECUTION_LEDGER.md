@@ -2300,3 +2300,8 @@ NOT_STARTED / IN_PROGRESS / PASS / FAIL / BLOCKED / MISSING / UNKNOWN。
 - P0 决策未完成前，PR #129 保持准备分支，不合并 main；P1 的状态语义与差异原因未核实前，不切换生产 `manual-scan` 默认源。
 - PR #126（P6）、#127（P2）、#128（P8）继续按 v1.2 的 ETF-first 依赖顺序 HOLD。PR #128 的准确 head CI 全绿但不能越级合并。
 - 本轮不新增 provider 框架、后台任务、调度、飞书、股票池、BaoStock 或第二套缓存基础设施。
+
+### PR #129 最新 CI 轮询更正（2026-12-08）
+- 最新 head `b19f9ab6488dbab19967bdf137afe1dbaf078ded` 的 Frontend run `47984326895`：Unit/build job `147200931284` SUCCESS；Browser E2E job `147200930931` 仍 IN_PROGRESS（最近步骤 `Run browser end-to-end tests`）。不把该 run 标记整体 SUCCESS。
+- 最新 live audit 测试新增对官方 SSE/SZSE 与 Eastmoney 当前 ETF 池的同轮集合比较，输出逐所 officialOnly / eastmoneyOnly / common 和抓取时间。该文件在普通 CI 中因 opt-in 环境变量未设置而跳过，必须由本地 Claude Code 使用 `ETF_OFFICIAL_UNIVERSE_LIVE=1` 运行。
+- latest head `b19f9ab6` 相比 `19ba4aa1` 仅增加 live comparison 输出；timeout/queue composed AbortSignal 修正仍保留。PR base 仍为 #123 `9eb91bee...`，不直接合并 main。
