@@ -46,6 +46,13 @@ async function openScanner(page: import('@playwright/test').Page) {
   await expect(page.getByRole('heading', { name: '扫描结果' })).toBeVisible();
 }
 
+async function configureMonthlyDifPositive(page: import('@playwright/test').Page) {
+  await page.locator('.scanner-period-head input[type="checkbox"]').nth(0).check();
+  const monthlyRules = page.getByTestId('rules-monthly');
+  await monthlyRules.getByRole('button', { name: '＋ 加规则' }).click();
+  await monthlyRules.getByLabel('MACD 筛选条件').last().selectOption('dif-positive');
+}
+
 test('空配置阻止筛选，显示配置无效', async ({ page }) => {
   await openScanner(page);
   await expect(page.getByText(/配置无效/)).toBeVisible();
@@ -57,7 +64,7 @@ test('加载快照 + 月线宽松预设求值出 match 与 no_match', async ({ p
     name: 'scan.json', mimeType: 'application/json', buffer: Buffer.from(JSON.stringify(SNAPSHOT)),
   });
   await expect(page.getByText(/已加载快照：2 只 ETF/)).toBeVisible();
-  await page.getByRole('button', { name: '月线宽松 60 预设' }).click();
+  await configureMonthlyDifPositive(page);
   await expect(page.getByTestId('summary')).toContainText('匹配');
   await expect(page.getByTestId('results').getByText('沪深300ETF')).toBeVisible();
 });
@@ -91,7 +98,7 @@ test('改条件只重求值，不触发行情请求', async ({ page }) => {
   await page.locator('.scanner-actions input[type=file]').setInputFiles({
     name: 'scan.json', mimeType: 'application/json', buffer: Buffer.from(JSON.stringify(SNAPSHOT)),
   });
-  await page.getByRole('button', { name: '月线宽松 60 预设' }).click();
+  await configureMonthlyDifPositive(page);
   const before = eastmoneyRequests;
   await page.getByTestId('rules-daily').getByRole('button', { name: '＋ 加规则' }).click();
   expect(eastmoneyRequests).toBe(before);
@@ -136,7 +143,7 @@ test('按指数分组：同指数不同名称归同组，缺失基准进待核�
     name: 'group.json', mimeType: 'application/json', buffer: Buffer.from(JSON.stringify(GROUP_SNAPSHOT)),
   });
   await expect(page.getByText(/已加载快照：3 只 ETF/)).toBeVisible();
-  await page.getByRole('button', { name: '月线宽松 60 预设' }).click();
+  await configureMonthlyDifPositive(page);
   await page.getByRole('button', { name: '按指数分组' }).click();
   await expect(page.getByTestId('grouped')).toBeVisible();
   // 同指数两只 ETF 归入同一组（组头显示指数名 / 指数代码）
