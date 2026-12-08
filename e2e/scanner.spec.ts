@@ -70,6 +70,23 @@ test('加载快照 + 月线宽松预设求值出 match 与 no_match', async ({ p
 });
 
 
+test('柱体基本不变与连续 N 次条件以单个业务条件持久化', async ({ page }) => {
+  await openScanner(page);
+  await page.locator('.scanner-period-head input[type="checkbox"]').nth(0).check();
+  const monthlyRules = page.getByTestId('rules-monthly');
+  await monthlyRules.getByRole('button', { name: '＋ 加规则' }).click();
+  await monthlyRules.getByLabel('MACD 筛选条件').selectOption('histogram-unchanged');
+  await monthlyRules.getByLabel('连续变化次数').selectOption('2');
+
+  await expect(monthlyRules.getByLabel('MACD 筛选条件')).toHaveCount(1);
+  await expect(monthlyRules.getByLabel('连续变化次数')).toHaveValue('2');
+
+  await page.reload();
+  await openScanner(page);
+  await expect(page.getByTestId('rules-monthly').getByLabel('MACD 筛选条件')).toHaveValue('histogram-unchanged');
+  await expect(page.getByTestId('rules-monthly').getByLabel('连续变化次数')).toHaveValue('2');
+});
+
 test('结果显示证券状态；UNKNOWN 不推断为在市', async ({ page }) => {
   const statusSnapshot = {
     ...SNAPSHOT,
