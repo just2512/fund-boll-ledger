@@ -100,7 +100,7 @@ test('改条件只重求值，不触发行情请求', async ({ page }) => {
   });
   await configureMonthlyDifPositive(page);
   const before = eastmoneyRequests;
-  await page.getByTestId('rules-daily').getByRole('button', { name: '＋ 加规则' }).click();
+  await page.getByTestId('rules-monthly').getByLabel('MACD 筛选条件').last().selectOption('dif-negative');
   expect(eastmoneyRequests).toBe(before);
   expect(eastmoneyRequests).toBe(0);
 });
