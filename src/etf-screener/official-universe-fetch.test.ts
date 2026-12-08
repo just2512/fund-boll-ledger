@@ -1,0 +1,91 @@
+import { describe, expect, it, vi } from 'vitest';
+import {
+  fetchOfficialEtfUniverse,
+  type OfficialUniverseRequest,
+} from './official-universe-fetch';
+
+const sseRow = {
+  fundCode: '510300',
+  secNameFull: '沪深300ETF',
+  fundAbbr: '沪深300ETF',
+  subClass: '01',
+  etfApType: '0',
+  fundType: '00',
+  listingDate: '20120528',
+  companyName: '测试基金管理有限公司',
+  fundManager: '测试经理',
+  TRUSTEE_NAME: '测试托管人',
+  INDEX_CODE: '000300',
+  INDEX_NAME: '沪深300指数',
+};
+
+const szseRow = {
+  sys_key: "<a href='https://fund.szse.cn/marketdata/trade/index.html?code=159915'><u>159915</u></a>",
+  jjjcurl: "<a href='https://fund.szse.cn/disclosurelist/index.html?stock=159915'><u>创业板ETF</u></a>",
+  jjlb: 'ETF',
+  tzlb: '股票基金',
+  ssrq: '2011-05-25',
+  glrmc: '测试基金管理有限公司',
+};
+
+describe('fetchOfficialEtfUniverse', () => {
+  it('fetches audited endpoints, preserves page request evidence and never infers listing status', async () => {
+    const calls: Array<{ url: URL; init: RequestInit; label: string }> = [];
+    const request: OfficialUniverseRequest = vi.fn(async (input, init, label) => {
+      const url = new URL(String(input));
+      calls.push({ url, init, label });
+      if (url.hostname === 'query.sse.com.cn') {
+        return new Response(
+          'jsonpCallback(' + JSON.stringify({
+            pageHelp: {
+              pageNo: 1,
+              pageSize: 25,
+              pageCount: 1,
+              total: 1,
+              data: [sseRow],
+            },
+          }) + ');',
+          { status: 200, headers: { 'content-type': 'application/javascript' } },
+        );
+      }
+      return new Response(JSON.stringify([{
+        metadata: { pageno: 1, pagesize: 20, pagecount: 1, recordcount: 1, subname: '2026-12-04' },
+        data: [szseRow],
+      }]), { status: 200, headers: { 'content-type': 'application/json' } });
+    });
+    const now = vi.fn(() => '2026-12-08T00:00:00.000Z');
+
+    const result = await fetchOfficialEtfUniverse(new AbortController().signal, request, now);
+
+    expect(result.rows.map((row) => row.code).sort()).toEqual(['159915', '510300']);
+    expect(result.crossExchangeDuplicateCodes).toEqual([]);
+    expect(result.sse).toMatchObject({ total: 1, pageCount: 1, snapshotDate: null });
+    expect(result.szse).toMatchObject({ total: 1, pageCount: 1, snapshotDate: '2026-12-04' });
+    expect(result.rows.every((row) => row.listingStatus === 'unknown')).toBe(true);
+
+    const sseCall = calls.find((call) => call.url.hostname === 'query.sse.com.cn')!;
+    expect(sseCall.url.searchParams.get('sqlId')).toBe('FUND_LIST');
+    expect(sseCall.url.searchParams.get('fundType')).toBe('00');
+    expect(sseCall.url.searchParams.get('subClass')).not.toContain('05');
+    expect(sseCall.url.searchParams.get('pageHelp.pageSize')).toBe('25');
+    expect(sseCall.url.searchParams.get('pageHelp.pageNo')).toBe('1');
+    expect(sseCall.url.searchParams.get('jsonCallBack')).toBe('jsonpCallback');
+    expect(new Headers(sseCall.init.headers).get('referer')).toBe('https://www.sse.com.cn/assortment/fund/etf/list/');
+    expect(result.rows.find((row) => row.exchange === 'SSE')?.sourceEvidence.requestParams)
+      .toMatchObject({ jsonCallBack: 'jsonpCallback', 'pageHelp.pageNo': '1' });
+
+    const szseCall = calls.find((call) => call.url.hostname === 'fund.szse.cn')!;
+    expect(szseCall.url.searchParams.get('CATALOGID')).toBe('1000_lf');
+    expect(szseCall.url.searchParams.get('PAGENO')).toBe('1');
+    expect(new Headers(szseCall.init.headers).get('referer')).toBe('https://fund.szse.cn/marketdata/etf/');
+  });
+
+  it('rejects an aborted request before reaching either source', async () => {
+    const controller = new AbortController();
+    controller.abort();
+    const request = vi.fn();
+    await expect(fetchOfficialEtfUniverse(controller.signal, request as OfficialUniverseRequest))
+      .rejects.toThrow('官方 ETF 列表获取已取消');
+    expect(request).not.toHaveBeenCalled();
+  });
+});
