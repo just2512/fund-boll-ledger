@@ -202,6 +202,7 @@ function anchorParameter(value: string): string | null {
 export function normalizeSseEtfRow(
   input: Record<string, unknown>,
   requestedAt: string | null = null,
+  requestParams: Readonly<Record<string, string>> = SSE_ETF_QUERY,
 ): OfficialEtfListing {
   const code = requiredString(input, 'fundCode');
   if (!/^\d{6}$/.test(code)) throw new Error(`Invalid SSE ETF code: ${code}`);
@@ -243,7 +244,7 @@ export function normalizeSseEtfRow(
     sourceEvidence: {
       endpoint: SSE_ETF_API_URL,
       queryId: 'FUND_LIST',
-      requestParams: SSE_ETF_QUERY,
+      requestParams: { ...requestParams },
       requestedAt,
       responseSnapshotDate: null,
     },
@@ -255,6 +256,7 @@ export function normalizeSzseEtfRow(
   input: Record<string, unknown>,
   requestedAt: string | null = null,
   responseSnapshotDate: string | null = null,
+  requestParams: Readonly<Record<string, string>> = SZSE_ETF_QUERY,
 ): OfficialEtfListing {
   if (asString(input, 'jjlb') !== 'ETF') throw new Error('Unexpected SZSE fund category');
   const code = underlinedText(requiredString(input, 'sys_key'), 'SZSE code');
@@ -296,7 +298,7 @@ export function normalizeSzseEtfRow(
     sourceEvidence: {
       endpoint: SZSE_ETF_API_URL,
       queryId: 'CATALOGID=1000_lf',
-      requestParams: SZSE_ETF_QUERY,
+      requestParams: { ...requestParams },
       requestedAt,
       responseSnapshotDate,
     },
