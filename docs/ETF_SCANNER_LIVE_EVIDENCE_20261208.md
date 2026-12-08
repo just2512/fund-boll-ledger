@@ -79,7 +79,7 @@
 - **P1 listingStatus = UNKNOWN**：316/24 只做了官方分类归类，未核验逐项上市/退市状态。
 - **P1 SZSE App 请求 = 不可测**：`fetchOfficialEtfUniverse` 在扫描 UI 无任何触发入口（PR #129 明确「不接入默认数据源」），无触发点即无法在 App 内发该请求——需产品决定是否加官方名单按钮。
 - **P1 AbortSignal 取消 = 不可靠测**：设备 Eastmoney 即时 reset（0.13–0.18s），重试退避窗口仅 ~1.3s；「取消扫描」按钮比刷新按钮窄且右对齐，adb tap 精度不足以命中该窗口。
-- **80 只 SZSE 股票基金覆盖差异**：待逐项核验（新上市 / Eastmoney 索引滞后 / 其他）。
+- **80 只 SZSE 股票基金覆盖差异 = 已核验**：80/80 全部为跨境港股 ETF，属于 Eastmoney clist 覆盖口径差异，不是 A 股股票 ETF 漏项；逐项依据见本节第 2 部分。
 
 ## 5. 复现命令
 
