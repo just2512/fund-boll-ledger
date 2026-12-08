@@ -5,7 +5,7 @@ import { validateFilterConfig, type OverallVerdict, type PeriodVerdict } from '.
 import { evaluateEtfRowWithStrategyPipeline } from './etf-strategy-adapter';
 import { migrateFilterConfig } from './migration';
 import { groupByIndex } from './group-by-index';
-import { emptyFilterConfig } from './presets';
+import { DEFAULT_MIN_BARS, emptyFilterConfig } from './presets';
 import { loadScannerFilterConfig, saveScannerFilterConfig } from '../storage';
 import { knownMarketFundKeys, dedupKey } from './import-plan';
 
@@ -178,7 +178,7 @@ export default function ScannerPage({ funds, onAddFunds, onRefreshScan }: { fund
     <thead><tr><th>代码</th><th>名称</th><th>证券状态</th><th>问题原因</th><th>判断</th><th>月线</th><th>周线</th><th>日线</th><th>DIF/DEA</th><th>barCount</th><th>来源</th><th>操作</th></tr></thead>
   );
 
-  const setPeriod = (period: PeriodKey, patch: Partial<FilterConfig[PeriodKey]>) => updateConfig({ ...config, [period]: { ...config[period], ...patch } });
+  const setPeriod = (period: PeriodKey, patch: Partial<FilterConfig[PeriodKey]>) => updateConfig({ ...config, [period]: { ...config[period], ...patch, ...(patch.enabled === true && config[period].minBars < 35 ? { minBars: DEFAULT_MIN_BARS[period] } : {}) } });
   const addRule = (period: PeriodKey) => setPeriod(period, { rules: [...config[period].rules, emptyCompareRule()] });
   const patchRule = (period: PeriodKey, index: number, rule: Rule) => setPeriod(period, { rules: config[period].rules.map((r, i) => (i === index ? rule : r)) });
   const removeRule = (period: PeriodKey, index: number) => setPeriod(period, { rules: config[period].rules.filter((_, i) => i !== index) });
