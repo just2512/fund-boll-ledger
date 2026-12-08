@@ -1822,3 +1822,35 @@ NOT_STARTED / IN_PROGRESS / PASS / FAIL / BLOCKED / MISSING / UNKNOWN。
 - PR #115 Head `10884c71783513a43fe012a8d307208068e271b9`：Frontend run `47951922528` Unit/build + Browser E2E 均 SUCCESS；Native run `47951922778` Windows / Android smoke IN_PROGRESS；signed release SKIPPED。
 - 上述三个 Native run 的日志下载在 job 尚未结束时返回 BlobNotFound，不能据此推断失败原因；继续以 job 状态轮询。
 - #114 / #115 当前仍需等 Windows installer 与 Android smoke SUCCESS 才具备合并条件。
+
+
+## 2026-12-08 UTC+8：PR #114 合并、P1 安全门槛与 P2 分页级续跑并行开发
+
+### PR #114 已合并（P2 分页终止条件）
+- PR #114 Head `d838c75c6db896fe1193371ddb1dc4904f8bb928`；Front run `47951858569` Unit/build + Browser E2E SUCCESS；Native run `47951858539` Windows installer + Android ARM64 smoke SUCCESS；signed release SKIPPED。
+- squash merge SHA / 当前 main：`8dd3962827e24d5ab2d4520a3debb0239ac6d7f4`。
+- 代码修复：东方财富历史分页遇到非空短页继续取更早数据；空页或达到 2500 根上限才终止；保留原同源、不复权和分页冲突校验。
+- 合并后 main Frontend run `47954689104` Unit/build + Browser E2E SUCCESS；Native run `47954689284` Windows installer + Android ARM64 smoke SUCCESS；signed release SKIPPED。
+
+### PR #116：P1 未验证证券状态禁止正常 MATCH（并行分支）
+- Base `8dd3962827e24d5ab2d4520a3debb0239ac6d7f4`；Head `f29f250ba417f5816022836890bd65376d3185f8`；4 个独占文件：strategy readiness、ETF adapter 和两份对应测试。
+- Frontend run `47954767244` Unit/build + Browser E2E SUCCESS；Native run `47954767267` Windows installer SUCCESS，Android ARM64 smoke 最近轮询仍 IN_PROGRESS；signed release SKIPPED。
+- 旧 PR #115 因 #114 合并后 base 落后而关闭，原有代码迁移到 #116，没有扩大范围。#116 未通过 Android smoke 前不得合并。
+
+### PR #117：P2 按已验证分页段持久化并断点续跑（与 #116 文件独立）
+- Base `8dd3962827e24d5ab2d4520a3debb0239ac6d7f4`；最新 Head `e952889c15d8b4756b31a2e0d4119597b907ac48`；branch `fix/p2-page-level-history-resume-main-8dd3962`。
+- 仅改 `history.ts`、`eastmoney-scan-source.ts`、`manual-scan.ts` 及三份对应测试；没有改账本 DB schema、Fund / Trade / Snapshot、Tauri 插件、Provider、股票或后台任务。
+- 设计：每个验证通过的东方财富不复权历史页写入累计 bars 和更早页 end cursor；取消或请求失败后，下一次手动刷新从该 cursor 恢复；缓存重叠增量路径不变；旧的完整缓存记录缺少新字段时仍按 completed 读取；空页或 2500 根上限才标记完整。
+- 首个 Head `2120513f6faad726f29d3de635c0a0f41ae55e36` 的 Unit CI 发现 3 项测试/类型问题：测试引用错误的旧 manifest helper、回调推断返回 number、原有缓存测试导入重复。已修复并提交最新 Head `e952889...`；不能拿旧 Head 的失败覆盖最新 Head，也不能将新 Head 尚未完成的 CI 写成 PASS。
+- 最新 Head Frontend run `47955705666`、Native run `47955705677` 均已创建；最新轮询 Frontend Unit/build + Browser E2E IN_PROGRESS，Windows / Android smoke IN_PROGRESS，signed release SKIPPED。以最新 Head 对应 run 终态为准。
+- PR #117 与 #116 文件集合不重叠，允许并行开发 / CI。需等两条 PR 各自准确 Head 的 Frontend、Windows、Android ARM64 smoke 全部 SUCCESS 后再小批量集成。
+
+### 缓存优化后续运行实证
+- main `8dd3962...` Native run `47954689284` Windows installer SUCCESS；日志显示 Tauri CLI 缓存键 `Windows-tauri-cli-2.11.4-rustc-1.100.1-(20ddd0171-2026-11-25)` 命中并恢复，`Install pinned Tauri CLI` 因缓存命中跳过。此证据说明 #112 的固定 Tauri CLI 缓存已在后续 Windows job 生效；不能把 npm cache hit 当作 Tauri CLI cache 证据。
+- 同一 main SHA 的 Android ARM64 smoke SUCCESS；Native signed release SKIPPED。
+
+### 当前剩余边界
+- P1 官方 SSE / SZSE parser 仍未进入生产 ETF 池，当前行情列表仍将 instrumentStatus 标为 unknown；#116 只建立 fail-closed 安全门槛，不能代表官方池和 active 状态数据已完成。
+- Tauri 仍缺少官方源 native HTTP command / provider 接入证据。不能从浏览器 fixture 或 parser 单测推导 Windows / Android 官方数据可访问。
+- P2 #117 若通过 CI，也只证明确定性分页续跑行为。真实全 ETF 历史覆盖、限流/源修订实测、Tauri IndexedDB 跨重启和设备运行仍需本地 Claude Code 验证。
+- 股票扩展、BaoStock、股票复权、定时扫描、后台调度、飞书推送和股票账本写入继续冻结。
