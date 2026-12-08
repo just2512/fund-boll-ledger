@@ -2325,3 +2325,15 @@ NOT_STARTED / IN_PROGRESS / PASS / FAIL / BLOCKED / MISSING / UNKNOWN。
 - PR #131 依赖 PR #129；PR #129 又依赖 PR #123。不能越过依赖合并。PR #123 Cargo.lock 真实生成与目标设备 HTTP / cancellation 证据仍 BLOCKED。
 - #126 P6、#127 P2、#128 P8 继续 HOLD；本轮没有提前合并后续阶段。
 - 本轮没有新增 Provider、缓存框架、后台任务、定时扫描、飞书推送、BaoStock 或股票账本写入。
+
+
+## 2026-12-08 UTC+8：P0/P1 并行小批集成与 main 验收
+
+- 开工核对：当前 main 起点为 `edc439e8d955908cc764715e45e5a4c55ff78559`；v1.2 手册、执行台账、执行契约和路线图已重新读取。执行顺序继续按 P0→P1→P2，不提前启动股票扩展；不新增定时扫描、飞书推送、BaoStock 回退或股票账本写入。
+- P0 PR #130 已 squash 合并到 main，merge SHA：`85e49650db331c16e28b5070dede098eb37b4406`。仅新增 `filter.test.ts` 对非法 tolerance / close 输入的 fail-closed 断言；不改变生产行为或默认 EPS。PR exact-head Frontend Unit/Build、Browser E2E 与 Native Windows / Android smoke 均 SUCCESS；签名 release SKIPPED（按设计）。
+- 合并后 main 已更新为 `85e49650db331c16e28b5070dede098eb37b4406`。该 SHA 的 Frontend run `47987315024`：Unit/Build、Browser E2E 当前 IN_PROGRESS；Native run `47987315284`：Windows、Android smoke 当前 IN_PROGRESS；signed release SKIPPED。合并后 main CI 尚未终态，不能标记 main 验收 PASS。
+- P0 阶段仍 IN_PROGRESS：PR #130 只补单元边界，不替代真实行情敏感性。真实数据命令仍为 `ETF_TOLERANCE_LIVE=1 npx vitest run src/etf-screener/tolerance-sensitivity.live.test.ts`，由本地 Claude Code 执行并保留 5 只 ETF × 日/周/月的真实请求时间、bars、as-of 和 epsilon 分类差异。不得将缺失证据改为 PASS。
+- P1 PR #131 已 squash 集成到 PR #129 的工作分支，branch merge SHA：`d6100d7bfb4649c7d93c1515fdfcc01d1549161b`。仅新增官方同一交易所快照重复 ETF 代码时整批拒绝的单测；PR #131 exact-head Unit/Build、Browser E2E SUCCESS。该集成更新了 PR #129 分支，必须以新 head 的 CI 重新验收；未合并 main。
+- PR #129 当前 head（合并 #131 后）为 `d6100d7bfb4649c7d93c1515fdfcc01d1549161b`，base 仍为 PR #123 分支。它仍不能合并 main：PR #123 的 Cargo.lock 必须由本地真实 Cargo dependency resolution 生成，Windows/Android 实际设备 HTTP 与取消证据仍 UNKNOWN；P1 官方 live fetch、316 差异解释、上市/终止上市状态语义仍待实测。
+- PR #126（P6）、#127（P2 E2E）、#128（P8）继续 HOLD，遵守阶段依赖；不以其历史 CI 绿灯提前集成。
+- 本轮真实代码落地：#130 已进入 main；#131 已进入 P1 集成分支。并行工作文件所有权分离；下一批只推进当前依赖已满足的 P0/P1 项，不为制造分支数量而扩展测试或基础设施。
