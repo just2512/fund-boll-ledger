@@ -2247,3 +2247,11 @@ NOT_STARTED / IN_PROGRESS / PASS / FAIL / BLOCKED / MISSING / UNKNOWN。
 - #123 是 #129 的基础依赖，Cargo.lock 与 Windows/Android 真机请求 / cancellation evidence 未完成前保持 BLOCKED。
 - #126（P6）、#127（P2）、#128（P8）均按 v1.2 路线图保持 HOLD，不因准确 head CI 通过提前合并；#128 生产代码已留在独立 PR，不标阶段完成。
 - P0 tolerance decision remains IN_PROGRESS；#129 是并行准备 P1 的分支，不改变 P0 默认 epsilon，不作为跳过 P0 的理由。
+
+### 2026-12-08 UTC+8：PR #129 准确 head Frontend 证据
+- PR #129 head `c2f424c85d83aec7ae37a1700bc552fd4b8ac80c` 的 push Frontend run `47981000243` 已终态 SUCCESS：Unit/build job `147190011988` SUCCESS；Browser E2E job `147190011522` SUCCESS。
+- Vitest 实际输出：52 test files PASS / 7 skipped；505 tests PASS / 7 skipped；新增 `official-universe-fetch.test.ts` 两个 unit test 均 PASS。
+- 新增 `official-universe.live.test.ts` 在默认 CI 中 SKIPPED（未设置 `ETF_OFFICIAL_UNIVERSE_LIVE=1`），所以当前并没有实时官方 API 拉取证据；不能将本轮的 mock 单测写成 live PASS。
+- PR #129 base 是 PR #123 分支 `9eb91bee...`，其准确 head仍待 PR #123 的 Windows / Android Native 结果与 Cargo.lock / 设备证据；#129 不直接合并 main。
+- PR #123 新 head `9eb91bee093287609dba81060cd6e18d831a082f` 的 Frontend PR run `47980679986` 两项 SUCCESS；Native run `47980680037` 的 Windows installer `147188965527` 与 Android smoke `147188965766` 最近轮询仍 IN_PROGRESS；signed release `147188967285` SKIPPED。
+- main `edc439e8d955908cc764715e45e5a4c55ff78559` 的 Android 429 单 job 重试 attempt 2 已 SUCCESS：Android `147184483312`、Windows `147184486148` SUCCESS；Frontend `47977587997` 两项 SUCCESS。因此 main 四项必需 CI 当前全绿。
