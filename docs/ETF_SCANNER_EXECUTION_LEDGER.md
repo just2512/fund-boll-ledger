@@ -1928,3 +1928,35 @@ NOT_STARTED / IN_PROGRESS / PASS / FAIL / BLOCKED / MISSING / UNKNOWN。
 - PR #119 最新 Head `b323a55638dec5193a552e9f41ee843368af12ea`：Frontend run `47959819220` Unit/build + Browser E2E SUCCESS；Native run `47959819081` Windows installer 仍 IN_PROGRESS（Test and build），Android ARM64 smoke 仍 IN_PROGRESS（Build ARM64 APK）；signed release SKIPPED。
 - PR #119 首个 Head `ce7e88eaa404e16191fa1b4ec2351787b41fb42e` 因测试 rejection handler 时序触发 unhandled rejection 而 Unit job FAILURE；只调整测试为在推进假时钟前挂接 rejection assertion，最新 Head 的 Unit/build 与 E2E 已成功。不得把旧 Head 的失败算作最新 Head 失败，也不得忽略最新 Head 的 Native 未终态。
 - 当前 #119 base/head 仍是 `4a2da00...` / `b323a55...`，ahead 2 / behind 0，mergeable=true；只改 2 个文件，与 #118 变更无重叠。必要 Native job 全部 SUCCESS 后才可合并。
+
+
+## 2026-12-08 UTC+8：PR #119 合并及 P2 两条独立修复并行开发
+
+### PR #119 已合并：ETF 池分页超时
+- PR #119 最新 Head `b323a55638dec5193a552e9f41ee843368af12ea` 的 Frontend Unit/build + Browser E2E、Windows installer、Android ARM64 smoke 均 SUCCESS；signed release SKIPPED。
+- squash merge / 当前 main SHA：`5201a1dbea35650df81246646eceac0453eec5db`。
+- main 合并后 Frontend run `47961295004`：Unit/build job `147124057778` SUCCESS，Browser E2E job `147124058103` SUCCESS。
+- main 合并后 Native run `47961294958`：Windows installer job `147124058013` SUCCESS，Android ARM64 smoke job `147124057691` SUCCESS；signed release job `147124060821` SKIPPED。
+- 上述四项必要检查全部针对准确 main SHA `5201a1d...` 终态 SUCCESS；长期签名 release 未执行，不标 PASS。
+
+### PR #120：历史分页改为每页独立超时
+- PR：<https://github.com/just2512/fund-boll-ledger/pull/120>；branch `fix/p2-history-timeout-per-page-main-5201a1d`；base `5201a1dbea35650df81246646eceac0453eec5db`；当前 Head `6592825f8eb0648d90529d9d9d103ce3817ee36b`。
+- 独占文件：`src/etf-screener/eastmoney-scan-source.ts`、`src/etf-screener/eastmoney-scan-source.test.ts`；与 #121 文件不重叠。
+- 代码将原先覆盖整次多页回补的 12 秒 timeout 改为逐页 12 秒；保留重试、用户取消和已验证分页 checkpoint。新增多页累计超过 12 秒但每页正常的成功测试，以及后续页挂起超时并保留上一页 checkpoint 的测试。
+- 早期 Head 暴露两项测试 / 类型问题：callback 隐式返回 `Array.push()` 的 number；随后日志又发现续跑游标正则被多转义一层，导致合法 `YYYYMMDD` cursor 被拒绝。已分别修正并提交到当前 Head；不能沿用旧 Head 失败作为当前 Head 结论。
+- 当前 Head Frontend run `47962510522`：Unit/build job `147128197114` SUCCESS；Browser E2E job `147128196801` IN_PROGRESS。
+- 当前 Head Native run `47962510504`：Windows installer job `147128195912` IN_PROGRESS；Android ARM64 smoke job `147128196194` IN_PROGRESS；signed release job `147128198433` SKIPPED。不得合并，等待准确 Head 四项必要 job SUCCESS。
+
+### PR #121：重试前释放失败 HTTP 响应体
+- PR：<https://github.com/just2512/fund-boll-ledger/pull/121>；branch `fix/p2-release-retry-response-body-main-5201a1d`；base `5201a1dbea35650df81246646eceac0453eec5db`；当前 Head `3c5824dd973c2a8cd5650d98c14e1da29291bb37`。
+- 独占文件：`src/etf-screener/eastmoney-request.ts`、`src/etf-screener/eastmoney-request.test.ts`；与 #120 文件不重叠。
+- 非 2xx 响应在 retry / throw 前 best-effort cancel response body，清理失败仍保留原 HTTP 状态作为主错误；未改变 retry 状态集合、Retry-After、最大尝试次数或请求端点。
+- 当前 Head Frontend run `47962070682`：Unit/build、Browser E2E 均 SUCCESS。
+- 当前 Head Native run `47962070669`：Windows installer job `147126712342` IN_PROGRESS；Android ARM64 smoke job `147126711916` IN_PROGRESS；signed release job `147126714007` SKIPPED。不得沿用其他 Head 的 CI；等待准确 Head 必需 job 终态。
+
+### 阶段和范围边界
+- #120 / #121 从同一 main 基线独立并行，文件集合不重叠；当前均未合并。不得以 open PR 或 Frontend 部分成功标记任务完成。
+- P0、P1、P2 阶段整体均未取得完整阶段验收证据，不标 PASS。ETF P2 的缓存生产调用链、IndexedDB 独立缓存、增量重叠、逐只失败隔离、取消、分页 checkpoint 续跑已存在；本轮只修复实际发现的请求超时作用域与 retry response 清理缺口，不新建重复缓存 / 分页设施。
+- 官方 SSE / SZSE 真实请求契约、生产 ETF 池接入、instrumentStatus 有效状态证据、Tauri Windows / Android 官方源 HTTP 能力仍 MISSING / UNKNOWN / BLOCKED。
+- 全 ETF 真实历史深度、源端限流 / 修订行为、Tauri IndexedDB 跨重启与 Windows / Android 实机仍待本地 Claude Code；GitHub CI / fixture 测试不能替代这些验收。
+- 股票扫描、股票复权、BaoStock、股票账本写入、P7 / P9 扩展、定时扫描、后台服务、飞书推送、sidecar 均继续冻结。未调用 Desktop Commander / Remote MCP。
