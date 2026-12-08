@@ -1921,3 +1921,10 @@ NOT_STARTED / IN_PROGRESS / PASS / FAIL / BLOCKED / MISSING / UNKNOWN。
 - 本轮没有新建重复历史分页器，也未引入第二套 MACD / 聚合、数据库表、sidecar、云服务、定时任务或消息推送。
 - P1 官方 SSE/SZSE 请求契约和 Tauri 原生 HTTP 接入仍 MISSING / UNKNOWN / BLOCKED。官方 API 请求参数未实证，不接入生产 ETF 池；unknown 状态不可产生 MATCH。
 - ETF P0-P4 仍是优先主线；股票、BaoStock、股票复权及股票账本写入继续冻结。真实全市场、真实官方数据和 Tauri 实机 / IndexedDB 跨重启仍交给本地 Claude Code。
+
+
+### 2026-12-08 UTC+8：#118 合并后 Native 及 #119 最新 Head 再轮询
+- main `4a2da003911d1a586aba427e4af28064f20928ca`：Frontend run `47959437217` Unit/build + Browser E2E SUCCESS；Native run `47959437356` Windows installer SUCCESS，Android ARM64 smoke 仍 IN_PROGRESS（Build ARM64 APK）；signed release SKIPPED。
+- PR #119 最新 Head `b323a55638dec5193a552e9f41ee843368af12ea`：Frontend run `47959819220` Unit/build + Browser E2E SUCCESS；Native run `47959819081` Windows installer 仍 IN_PROGRESS（Test and build），Android ARM64 smoke 仍 IN_PROGRESS（Build ARM64 APK）；signed release SKIPPED。
+- PR #119 首个 Head `ce7e88eaa404e16191fa1b4ec2351787b41fb42e` 因测试 rejection handler 时序触发 unhandled rejection 而 Unit job FAILURE；只调整测试为在推进假时钟前挂接 rejection assertion，最新 Head 的 Unit/build 与 E2E 已成功。不得把旧 Head 的失败算作最新 Head 失败，也不得忽略最新 Head 的 Native 未终态。
+- 当前 #119 base/head 仍是 `4a2da00...` / `b323a55...`，ahead 2 / behind 0，mergeable=true；只改 2 个文件，与 #118 变更无重叠。必要 Native job 全部 SUCCESS 后才可合并。
