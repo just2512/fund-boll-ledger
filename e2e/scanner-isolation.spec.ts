@@ -21,6 +21,13 @@ async function openScanner(page: import('@playwright/test').Page) {
   await expect(page.getByRole('heading', { name: '扫描结果' })).toBeVisible();
 }
 
+async function configureMonthlyDifPositive(page: import('@playwright/test').Page) {
+  await page.locator('.scanner-period-head input[type="checkbox"]').nth(0).check();
+  const monthlyRules = page.getByTestId('rules-monthly');
+  await monthlyRules.getByRole('button', { name: '＋ 加规则' }).click();
+  await monthlyRules.getByLabel('MACD 筛选条件').last().selectOption('dif-positive');
+}
+
 test('筛选配置保存在 app-meta，市场快照不进入账本或 JSON 备份', async ({ page }) => {
   // 先建立一条真实账本记录，确保备份页处于完整工作区状态。
   await page.goto('/');
@@ -40,10 +47,8 @@ test('筛选配置保存在 app-meta，市场快照不进入账本或 JSON 备�
   });
   await expect(page.getByText(/已加载快照：0 只 ETF/)).toBeVisible();
 
-  // 预设将月线历史门槛设为 60；配置写入 app-meta 独立键。
-  await page.getByRole('button', { name: '月线宽松 60 预设' }).click();
-  const minBars = page.locator('.scanner-minbars-label input');
-  await expect(minBars.first()).toHaveValue('60');
+  // 使用面向用户的条件选择器配置月线 DIF 零轴条件；底层历史门槛不再作为编辑控件暴露。
+  await configureMonthlyDifPositive(page);
   await page.waitForFunction(() => new Promise<boolean>((resolve) => {
     const request = indexedDB.open('fund-boll-ledger', 2);
     request.onerror = () => resolve(false);
@@ -51,9 +56,9 @@ test('筛选配置保存在 app-meta，市场快照不进入账本或 JSON 备�
       const db = request.result;
       const read = db.transaction('app-meta', 'readonly').objectStore('app-meta').get('etf-screener-filter-config');
       read.onsuccess = () => {
-        const value = read.result as { monthly?: { minBars?: number } } | undefined;
+        const value = read.result as { monthly?: { enabled?: boolean; rules?: Array<{ left?: { metric?: string }; right?: { value?: number } }> } } | undefined;
         db.close();
-        resolve(value?.monthly?.minBars === 60);
+        resolve(value?.monthly?.enabled === true && value.monthly.rules?.length === 1 && value.monthly.rules[0].left?.metric === 'dif' && value.monthly.rules[0].right?.value === 0);
       };
       read.onerror = () => { db.close(); resolve(false); };
     };
@@ -62,7 +67,8 @@ test('筛选配置保存在 app-meta，市场快照不进入账本或 JSON 备�
   // 页面重载后配置恢复，但仅存在于内存的市场快照不恢复。
   await page.reload();
   await openScanner(page);
-  await expect(page.locator('.scanner-minbars-label input').first()).toHaveValue('60');
+  await expect(page.locator('.scanner-period-head input[type="checkbox"]').first()).toBeChecked();
+  await expect(page.getByTestId('rules-monthly').getByLabel('MACD 筛选条件')).toHaveValue('dif-positive');
   await expect(page.getByRole('button', { name: '手动刷新扫描' })).toBeVisible();
   await expect(page.getByText('尚未扫描。点击“手动刷新扫描”获取当前 ETF 行情。')).toBeVisible();
 

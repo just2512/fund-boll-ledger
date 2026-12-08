@@ -1,22 +1,14 @@
 import { useEffect, useMemo, useRef, useState } from 'react';
 import type { Fund } from '../types';
-import type {
-  CompareOp,
-  EtfScanSnapshot,
-  FilterConfig,
-  LagBars,
-  MacdMetric,
-  Operand,
-  PeriodKey,
-  Rule,
-} from './types';
-import { formatRule, validateFilterConfig, type OverallVerdict, type PeriodVerdict } from './filter';
+import type { EtfScanSnapshot, FilterConfig, Operand, PeriodKey, Rule } from './types';
+import { validateFilterConfig, type OverallVerdict, type PeriodVerdict } from './filter';
 import { evaluateEtfRowWithStrategyPipeline } from './etf-strategy-adapter';
 import { migrateFilterConfig } from './migration';
 import { groupByIndex } from './group-by-index';
-import { emptyFilterConfig, applyLooseMonthlyPreset } from './presets';
+import { DEFAULT_MIN_BARS, emptyFilterConfig } from './presets';
 import { loadScannerFilterConfig, saveScannerFilterConfig } from '../storage';
 import { knownMarketFundKeys, dedupKey } from './import-plan';
+import { compileHistogramChange, identifyHistogramChange, type HistogramChangeKind } from './histogram-change';
 
 const PERIOD_LABEL: Record<PeriodKey, string> = { monthly: '月线', weekly: '周线', daily: '日线' };
 const INSTRUMENT_STATUS_LABEL: Record<import('./types').EtfScanRow['instrumentStatus'], string> = {
@@ -26,70 +18,123 @@ const INSTRUMENT_STATUS_LABEL: Record<import('./types').EtfScanRow['instrumentSt
   stale: '状态过期',
   unknown: '未知（待核验）',
 };
-const METRICS: MacdMetric[] = ['dif', 'dea', 'histogram'];
-const METRIC_NAME: Record<MacdMetric, string> = { dif: 'DIF', dea: 'DEA', histogram: '柱体' };
-const OPS: CompareOp[] = ['gt', 'gte', 'eq', 'lte', 'lt'];
-const OP_NAME: Record<CompareOp, string> = { gt: '大于', gte: '大于等于', eq: '等于', lte: '小于等于', lt: '小于' };
-const LAGS: LagBars[] = [0, 1, 2, 3, 4, 5];
-
 function emptyCompareRule(): Rule {
   return { kind: 'compare', left: { kind: 'metric', metric: 'dif', lagBars: 0 }, op: 'gt', right: { kind: 'constant', value: 0, unit: 'canonical-price-difference' } };
 }
-function emptyCrossRule(): Rule {
-  return { kind: 'cross', metric: 'dif', direction: 'up', withinBars: 1 };
+
+type SimpleCondition =
+  | 'dif-positive' | 'dif-zero' | 'dif-negative'
+  | 'dif-above-dea' | 'dif-equal-dea' | 'dif-below-dea'
+  | 'golden-cross' | 'death-cross'
+  | 'histogram-rising' | 'histogram-falling' | 'histogram-unchanged'
+  | 'histogram-expanding' | 'histogram-contracting' | 'histogram-length-unchanged'
+  | 'legacy';
+
+const SIMPLE_LABEL: Record<SimpleCondition, string> = {
+  'dif-positive': 'DIF 在零轴上方', 'dif-zero': 'DIF 等于零轴', 'dif-negative': 'DIF 在零轴下方',
+  'dif-above-dea': 'DIF 大于 DEA', 'dif-equal-dea': 'DIF 等于 DEA', 'dif-below-dea': 'DIF 小于 DEA',
+  'golden-cross': '本根发生金叉', 'death-cross': '本根发生死叉',
+  'histogram-rising': '柱体数值上升', 'histogram-falling': '柱体数值下降', 'histogram-unchanged': '柱体数值基本不变',
+  'histogram-expanding': '柱体绝对长度扩张', 'histogram-contracting': '柱体绝对长度收缩', 'histogram-length-unchanged': '柱体绝对长度基本不变',
+  legacy: '旧条件（保留原规则，需重新选择）',
+};
+
+const HISTOGRAM_KIND_BY_CONDITION: Partial<Record<SimpleCondition, HistogramChangeKind>> = {
+  'histogram-rising': 'value-rising',
+  'histogram-falling': 'value-falling',
+  'histogram-unchanged': 'value-unchanged',
+  'histogram-expanding': 'length-expanding',
+  'histogram-contracting': 'length-contracting',
+  'histogram-length-unchanged': 'length-unchanged',
+};
+
+const CONDITION_BY_HISTOGRAM_KIND: Record<HistogramChangeKind, SimpleCondition> = {
+  'value-rising': 'histogram-rising',
+  'value-falling': 'histogram-falling',
+  'value-unchanged': 'histogram-unchanged',
+  'length-expanding': 'histogram-expanding',
+  'length-contracting': 'histogram-contracting',
+  'length-unchanged': 'histogram-length-unchanged',
+};
+
+
+function simpleConditionFor(rule: Rule): SimpleCondition {
+  if (rule.kind === 'cross') return rule.metric === 'histogram' && rule.withinBars === 1 ? (rule.direction === 'up' ? 'golden-cross' : 'death-cross') : 'legacy';
+  const { left, op, right } = rule;
+  if (left.kind !== 'metric' || left.lagBars !== 0) return 'legacy';
+  if (right.kind === 'constant' && right.value === 0 && left.metric === 'dif' && !left.transform) return op === 'gt' ? 'dif-positive' : op === 'eq' ? 'dif-zero' : op === 'lt' ? 'dif-negative' : 'legacy';
+  if (right.kind === 'metric' && right.lagBars === 0 && left.metric === 'dif' && right.metric === 'dea' && !left.transform && !right.transform) return op === 'gt' ? 'dif-above-dea' : op === 'eq' ? 'dif-equal-dea' : op === 'lt' ? 'dif-below-dea' : 'legacy';
+  const histogramGroup = identifyHistogramChange([rule], 0);
+  return histogramGroup ? CONDITION_BY_HISTOGRAM_KIND[histogramGroup.kind] : 'legacy';
 }
 
+function ruleForSimpleCondition(value: SimpleCondition): Rule {
+  const metric = (name: 'dif' | 'dea', lagBars: 0): Operand => ({ kind: 'metric', metric: name, lagBars });
+  const zero: Operand = { kind: 'constant', value: 0, unit: 'canonical-price-difference' };
+  switch (value) {
+    case 'dif-positive': return { kind: 'compare', left: metric('dif', 0), op: 'gt', right: zero };
+    case 'dif-zero': return { kind: 'compare', left: metric('dif', 0), op: 'eq', right: zero };
+    case 'dif-negative': return { kind: 'compare', left: metric('dif', 0), op: 'lt', right: zero };
+    case 'dif-above-dea': return { kind: 'compare', left: metric('dif', 0), op: 'gt', right: metric('dea', 0) };
+    case 'dif-equal-dea': return { kind: 'compare', left: metric('dif', 0), op: 'eq', right: metric('dea', 0) };
+    case 'dif-below-dea': return { kind: 'compare', left: metric('dif', 0), op: 'lt', right: metric('dea', 0) };
+    case 'golden-cross': return { kind: 'cross', metric: 'histogram', direction: 'up', withinBars: 1 };
+    case 'death-cross': return { kind: 'cross', metric: 'histogram', direction: 'down', withinBars: 1 };
+    case 'legacy': return emptyCompareRule();
+    default: return emptyCompareRule();
+  }
+}
+
+function rulesForSimpleCondition(value: SimpleCondition, count = 1): Rule[] {
+  const histogramKind = HISTOGRAM_KIND_BY_CONDITION[value];
+  return histogramKind ? compileHistogramChange(histogramKind, count) : [ruleForSimpleCondition(value)];
+}
+
+interface RuleGroup {
+  startIndex: number;
+  ruleCount: number;
+  rules: Rule[];
+}
+
+function groupRuleRows(rules: Rule[]): RuleGroup[] {
+  const groups: RuleGroup[] = [];
+  let index = 0;
+  while (index < rules.length) {
+    const histogramGroup = identifyHistogramChange(rules, index);
+    const ruleCount = histogramGroup?.count ?? 1;
+    groups.push({ startIndex: index, ruleCount, rules: rules.slice(index, index + ruleCount) });
+    index += ruleCount;
+  }
+  return groups;
+}
+
+function RuleEditor({ rules, onChange, onRemove }: { rules: Rule[]; onChange: (rules: Rule[]) => void; onRemove: () => void }) {
+  const histogramGroup = identifyHistogramChange(rules, 0);
+  const selected = histogramGroup ? CONDITION_BY_HISTOGRAM_KIND[histogramGroup.kind] : simpleConditionFor(rules[0]);
+  const count = histogramGroup?.count ?? 1;
+  const histogramKind = HISTOGRAM_KIND_BY_CONDITION[selected];
+  return (
+    <div className="scanner-rule">
+      <select aria-label="MACD 筛选条件" value={selected} onChange={(e) => onChange(rulesForSimpleCondition(e.target.value as SimpleCondition, count))}>
+        {(Object.keys(SIMPLE_LABEL) as SimpleCondition[]).map((key) => <option key={key} value={key} disabled={key === 'legacy' && selected !== 'legacy'}>{SIMPLE_LABEL[key]}</option>)}
+      </select>
+      {selected === 'legacy' && <span className="scanner-rule-summary">旧条件仍按原规则执行；选择新条件后才会替换。</span>}
+      {histogramKind && (
+        <label className="scanner-rule-count">
+          连续变化次数
+          <select aria-label="连续变化次数" value={String(count)} onChange={(e) => onChange(compileHistogramChange(histogramKind, Number(e.target.value)))}>
+            {[1, 2, 3, 4, 5].map((value) => <option key={value} value={value}>{value} 次</option>)}
+          </select>
+        </label>
+      )}
+      <button type="button" className="text-button" onClick={onRemove}>删除</button>
+    </div>
+  );
+}
 function parseSnapshot(text: string): EtfScanSnapshot {
   const value = JSON.parse(text);
   if (!value || typeof value !== 'object' || !Array.isArray(value.rows)) throw new Error('文件不是有效的扫描快照（缺少 rows 数组）');
   return value as EtfScanSnapshot;
-}
-
-function OperandEditor({ operand, onChange, label }: { operand: Operand; onChange: (o: Operand) => void; label: string }) {
-  const kind = operand.kind;
-  return (
-    <span className="scanner-operand">
-      <select value={kind} onChange={(e) => onChange(e.target.value === 'constant' ? { kind: 'constant', value: 0, unit: 'canonical-price-difference' } : { kind: 'metric', metric: 'dif', lagBars: 0 })}>
-        <option value="metric">{label}指标</option>
-        <option value="constant">常数</option>
-      </select>
-      {kind === 'metric' ? (
-        <>
-          <select value={operand.metric} onChange={(e) => onChange({ ...operand, metric: e.target.value as MacdMetric })}>{METRICS.map((m) => <option key={m} value={m}>{METRIC_NAME[m]}</option>)}</select>
-          <select value={operand.lagBars} onChange={(e) => onChange({ ...operand, lagBars: Number(e.target.value) as LagBars })}>{LAGS.map((l) => <option key={l} value={l}>{l === 0 ? '当前' : `${l}根前`}</option>)}</select>
-          <label><input type="checkbox" checked={operand.transform === 'abs'} onChange={(e) => onChange({ ...operand, transform: e.target.checked ? 'abs' : undefined })} /> abs</label>
-        </>
-      ) : (
-        <input type="number" step="any" value={operand.value} onChange={(e) => onChange({ ...operand, value: Number(e.target.value) })} className="scanner-const" />
-      )}
-    </span>
-  );
-}
-
-function RuleEditor({ rule, onChange, onRemove }: { rule: Rule; onChange: (r: Rule) => void; onRemove: () => void }) {
-  return (
-    <div className="scanner-rule">
-      <select value={rule.kind} onChange={(e) => onChange(e.target.value === 'cross' ? emptyCrossRule() : emptyCompareRule())}>
-        <option value="compare">比较</option>
-        <option value="cross">零轴穿越</option>
-      </select>
-      {rule.kind === 'compare' ? (
-        <>
-          <OperandEditor operand={rule.left} onChange={(left) => onChange({ ...rule, left })} label="左" />
-          <select value={rule.op} onChange={(e) => onChange({ ...rule, op: e.target.value as CompareOp })}>{OPS.map((o) => <option key={o} value={o}>{OP_NAME[o]}</option>)}</select>
-          <OperandEditor operand={rule.right} onChange={(right) => onChange({ ...rule, right })} label="右" />
-        </>
-      ) : (
-        <>
-          <select value={rule.metric} onChange={(e) => onChange({ ...rule, metric: e.target.value as 'dif' | 'histogram' })}><option value="dif">DIF</option><option value="histogram">柱体</option></select>
-          <select value={rule.direction} onChange={(e) => onChange({ ...rule, direction: e.target.value as 'up' | 'down' })}><option value="up">上穿</option><option value="down">下穿</option></select>
-          <select value={rule.withinBars} onChange={(e) => onChange({ ...rule, withinBars: Number(e.target.value) as 1 | 2 | 3 | 4 | 5 })}>{[1, 2, 3, 4, 5].map((n) => <option key={n} value={n}>{n}根内</option>)}</select>
-        </>
-      )}
-      <span className="scanner-rule-summary">{formatRule(rule)}</span>
-      <button type="button" className="text-button" onClick={onRemove}>删除</button>
-    </div>
-  );
 }
 
 export interface ScannerProgress { completed: number; total: number; failed: number; cacheHits?: number; cacheMisses?: number; cacheErrors?: number; }
@@ -102,6 +147,7 @@ export default function ScannerPage({ funds, onAddFunds, onRefreshScan }: { fund
   const [overallFilter, setOverallFilter] = useState<'all' | OverallVerdict>('all');
   const [viewMode, setViewMode] = useState<'flat' | 'grouped'>('flat');
   const [notice, setNotice] = useState('');
+  const [needsAndConfirmation, setNeedsAndConfirmation] = useState(false);
   const fileRef = useRef<HTMLInputElement | null>(null);
   const scanControllerRef = useRef<AbortController | null>(null);
   const [scanning, setScanning] = useState(false);
@@ -112,14 +158,14 @@ export default function ScannerPage({ funds, onAddFunds, onRefreshScan }: { fund
       .then((stored: unknown) => {
         if (!stored || typeof stored !== 'object') return;
         const migrated = migrateFilterConfig(stored);
-        if (migrated.ok) setConfig(migrated.config);
+        if (migrated.ok) { setConfig(migrated.config); const needsConfirm = migrated.config.periodCombine !== 'and' || migrated.config.monthly.combine !== 'and' || migrated.config.weekly.combine !== 'and' || migrated.config.daily.combine !== 'and'; if (needsConfirm) { setNeedsAndConfirmation(true); setNotice('检测到旧配置使用 OR。为遵守固定 AND 规则，请确认转换；确认前不会执行筛选。'); } }
       })
       .catch(() => undefined);
   }, []);
 
-  const updateConfig = (next: FilterConfig) => { setConfig(next); void saveScannerFilterConfig(next); setNotice(''); };
+  const updateConfig = (next: FilterConfig) => { const fixed = { ...next, periodCombine: 'and' as const, monthly: { ...next.monthly, combine: 'and' as const }, weekly: { ...next.weekly, combine: 'and' as const }, daily: { ...next.daily, combine: 'and' as const } }; setConfig(fixed); setNeedsAndConfirmation(false); void saveScannerFilterConfig(fixed); setNotice(''); };
 
-  const configErrors = useMemo(() => validateFilterConfig(config), [config]);
+  const configErrors = useMemo(() => [...validateFilterConfig(config), ...(needsAndConfirmation ? ['旧配置的 OR 组合尚未确认转换为 AND'] : [])], [config, needsAndConfirmation]);
   const isConfigValid = configErrors.length === 0;
   const rows = snapshot?.rows ?? [];
 
@@ -190,10 +236,16 @@ export default function ScannerPage({ funds, onAddFunds, onRefreshScan }: { fund
     <thead><tr><th>代码</th><th>名称</th><th>证券状态</th><th>问题原因</th><th>判断</th><th>月线</th><th>周线</th><th>日线</th><th>DIF/DEA</th><th>barCount</th><th>来源</th><th>操作</th></tr></thead>
   );
 
-  const setPeriod = (period: PeriodKey, patch: Partial<FilterConfig[PeriodKey]>) => updateConfig({ ...config, [period]: { ...config[period], ...patch } });
+  const setPeriod = (period: PeriodKey, patch: Partial<FilterConfig[PeriodKey]>) => updateConfig({ ...config, [period]: { ...config[period], ...patch, ...(patch.enabled === true && config[period].minBars < 35 ? { minBars: DEFAULT_MIN_BARS[period] } : {}) } });
   const addRule = (period: PeriodKey) => setPeriod(period, { rules: [...config[period].rules, emptyCompareRule()] });
-  const patchRule = (period: PeriodKey, index: number, rule: Rule) => setPeriod(period, { rules: config[period].rules.map((r, i) => (i === index ? rule : r)) });
-  const removeRule = (period: PeriodKey, index: number) => setPeriod(period, { rules: config[period].rules.filter((_, i) => i !== index) });
+  const patchRuleGroup = (period: PeriodKey, startIndex: number, ruleCount: number, nextRules: Rule[]) => {
+    const rules = config[period].rules;
+    setPeriod(period, { rules: [...rules.slice(0, startIndex), ...nextRules, ...rules.slice(startIndex + ruleCount)] });
+  };
+  const removeRuleGroup = (period: PeriodKey, startIndex: number, ruleCount: number) => {
+    const rules = config[period].rules;
+    setPeriod(period, { rules: [...rules.slice(0, startIndex), ...rules.slice(startIndex + ruleCount)] });
+  };
 
   const handleFile = async (file: File | undefined) => {
     if (!file) return;
@@ -261,15 +313,12 @@ export default function ScannerPage({ funds, onAddFunds, onRefreshScan }: { fund
   return (
     <div className="scanner-page">
       <section className="panel scanner-config">
-        <div className="section-title-row"><div><h2>筛选条件</h2><p>改变条件只重求值，不重新抓行情；柱体比较已按 H/2 归一。</p></div>
-          <span className="tag">容差 ×{config.tolerance.value}</span></div>
+        <div className="section-title-row"><div><h2>筛选条件</h2><p>月线、周线、日线分别设置；启用的周期和条件均须同时满足。改变条件只重新计算，不重新抓取行情。</p></div>
+          </div>
         {!isConfigValid && <p className="scanner-config-error">配置无效：{configErrors.join('；')}</p>}
+        {needsAndConfirmation && <button type="button" className="button primary" onClick={() => updateConfig(config)}>确认将旧配置统一为 AND</button>}
         <div className="scanner-config-actions">
-          <label className="scanner-minbars-label">周期间组合
-            <select value={config.periodCombine} onChange={(e) => updateConfig({ ...config, periodCombine: e.target.value as 'and' | 'or' })}><option value="and">AND</option><option value="or">OR</option></select>
-          </label>
           <button type="button" className="button ghost" onClick={() => updateConfig(emptyFilterConfig())}>清空配置</button>
-          <button type="button" className="button ghost" onClick={() => updateConfig(applyLooseMonthlyPreset(config))}>月线宽松 60 预设</button>
         </div>
         <div className="scanner-periods">
           {(['monthly', 'weekly', 'daily'] as PeriodKey[]).map((period) => (
@@ -277,14 +326,16 @@ export default function ScannerPage({ funds, onAddFunds, onRefreshScan }: { fund
               <label className="scanner-period-head">
                 <input type="checkbox" checked={config[period].enabled} onChange={(e) => setPeriod(period, { enabled: e.target.checked })} />
                 <strong>{PERIOD_LABEL[period]}</strong>
-                <label className="scanner-minbars-label">minBars <input type="number" min={35} value={config[period].minBars} onChange={(e) => setPeriod(period, { minBars: Number(e.target.value) })} disabled={!config[period].enabled} /></label>
-                <label className="scanner-minbars-label">组合
-                  <select value={config[period].combine} onChange={(e) => setPeriod(period, { combine: e.target.value as 'and' | 'or' })} disabled={!config[period].enabled}><option value="and">AND</option><option value="or">OR</option></select>
-                </label>
+                <span className="scanner-minbars-label">历史数据门槛由系统检查</span>
               </label>
               <div className="scanner-rules" data-testid={`rules-${period}`}>
-                {config[period].rules.map((rule, i) => (
-                  <RuleEditor key={i} rule={rule} onChange={(r) => patchRule(period, i, r)} onRemove={() => removeRule(period, i)} />
+                {groupRuleRows(config[period].rules).map((group) => (
+                  <RuleEditor
+                    key={group.startIndex}
+                    rules={group.rules}
+                    onChange={(nextRules) => patchRuleGroup(period, group.startIndex, group.ruleCount, nextRules)}
+                    onRemove={() => removeRuleGroup(period, group.startIndex, group.ruleCount)}
+                  />
                 ))}
                 <button type="button" className="text-button" onClick={() => addRule(period)} disabled={!config[period].enabled}>＋ 加规则</button>
               </div>
