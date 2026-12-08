@@ -81,8 +81,8 @@ function RuleEditor({ rule, onChange, onRemove }: { rule: Rule; onChange: (r: Ru
         </>
       ) : (
         <>
-          <select value={rule.metric} onChange={(e) => onChange({ ...rule, metric: e.target.value as 'dif' | 'histogram' })}><option value="dif">DIF</option><option value="histogram">柱体</option></select>
-          <select value={rule.direction} onChange={(e) => onChange({ ...rule, direction: e.target.value as 'up' | 'down' })}><option value="up">上穿</option><option value="down">下穿</option></select>
+          <select aria-label="穿越对象" value={rule.metric} onChange={(e) => onChange({ ...rule, metric: e.target.value as 'dif' | 'histogram' })}><option value="dif">DIF 穿越零轴</option><option value="histogram">DIF/DEA 关系（金叉/死叉）</option></select>
+          <select aria-label="穿越方向" value={rule.direction} onChange={(e) => onChange({ ...rule, direction: e.target.value as 'up' | 'down' })}>{rule.metric === 'histogram' ? <><option value="up">金叉：DIF 上穿 DEA</option><option value="down">死叉：DIF 下穿 DEA</option></> : <><option value="up">DIF 上穿零轴</option><option value="down">DIF 下穿零轴</option></>}</select>
           <select value={rule.withinBars} onChange={(e) => onChange({ ...rule, withinBars: Number(e.target.value) as 1 | 2 | 3 | 4 | 5 })}>{[1, 2, 3, 4, 5].map((n) => <option key={n} value={n}>{n}根内</option>)}</select>
         </>
       )}
