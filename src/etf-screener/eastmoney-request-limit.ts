@@ -38,7 +38,10 @@ function drainQueue(): void {
       continue;
     }
 
-    const elapsed = Date.now() - lastStartedAt;
+    const now = Date.now();
+    // Wall-clock adjustments must not leave the shared queue waiting until an old timestamp.
+    if (now < lastStartedAt) lastStartedAt = 0;
+    const elapsed = now - lastStartedAt;
     const delay = lastStartedAt === 0
       ? 0
       : Math.max(0, MIN_EASTMONEY_REQUEST_INTERVAL_MS - elapsed);
@@ -53,7 +56,7 @@ function drainQueue(): void {
     waiting.shift();
     removeAbortListener(waiter);
     activeRequests += 1;
-    lastStartedAt = Date.now();
+    lastStartedAt = now;
 
     let released = false;
     waiter.resolve(() => {
