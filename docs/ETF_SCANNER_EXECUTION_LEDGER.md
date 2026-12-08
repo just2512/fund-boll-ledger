@@ -2177,3 +2177,34 @@ NOT_STARTED / IN_PROGRESS / PASS / FAIL / BLOCKED / MISSING / UNKNOWN。
 - #126：仅 `e2e/scanner-ledger-import.spec.ts`（Frontend 已通过）。
 - #127：仅 `e2e/scanner-cache-integration.spec.ts`（Frontend 正在运行）。
 - 三条工作分支文件集合不重叠；当前均以 main `b859fe0...` 为基线。#123 Native 已绿但 Cargo.lock 缺失与目标设备真实网络/取消未验收，仍不合并。
+
+## 2026-12-08 UTC+8：PR #125 合并、P6/P2 E2E 新基线通过、P8 快照持久化落地
+
+### PR #125 已合并（P4 结果字段）
+- PR #125 最新 head `7baf13c6dba0891f2de27bb4b698174fac955717` 的 Frontend Unit/build `147175226124`、Browser E2E `147175226494` SUCCESS；Windows installer `147175227077` 与 Android ARM64 smoke `147175227339` SUCCESS；signed release `147175229171` 按设计 SKIPPED。
+- 已 squash merge，main merge SHA：`edc439e8d955908cc764715e45e5a4c55ff78559`。
+- PR #125 补齐现有五态 instrumentStatus 与 row.issues / 周期 reason 的结果展示；UNKNOWN 明确不等于 active。没有修改数据源或状态推断。
+- 合并后 main Frontend run `47977587997`：Unit/build `147178710435`、Browser E2E `147178710694` SUCCESS；main Native run `47977587531` 的 Windows `147178709833`、Android smoke `147178709463` 最近轮询仍 IN_PROGRESS。主线 `edc439e8...` 的 Native 终态完成前不能写 post-merge overall CI PASS。
+
+### PR #126 与 PR #127 已更新到 `edc439e8...` 并通过准确 head Frontend CI
+- PR #126 P6 入账路径 E2E：最新 head `c64e52acfa78599a3cbce1d22aa5c62cf0891426`，base `edc439e8...`，behind 0，仅新增 `e2e/scanner-ledger-import.spec.ts`。PR run `47977678368`：Browser E2E `147179021060` SUCCESS；Unit/build `147179021478` SUCCESS。Native 不触发，N/A。
+- PR #127 P2 缓存生产调用链 E2E：最新 head `d9d8943d7eb56a3c126419381d9cdc1bd029a57b`，base `edc439e8...`，behind 0，仅新增 `e2e/scanner-cache-integration.spec.ts`。PR run `47977683892`：Unit/build `147179038990` SUCCESS；Browser E2E `147179039355` SUCCESS。Native 不触发，N/A。
+- #126 验证快速重复加入后 IndexedDB 中仅一条 Fund、空价格、没有 Trade/PriceSnapshot；#127 验证第一次手动扫描全量回补、reload 后读取独立 IndexedDB 历史缓存、第二次只发尾部增量且 cacheHits=1/cacheMisses=0。
+
+### PR #128：P8 最后一次成功 ETF 扫描快照持久化（生产代码）
+- PR：<https://github.com/just2512/fund-boll-ledger/pull/128>；branch `fix/p8-etf-snapshot-persistence-20261208`；base `edc439e8d955908cc764715e45e5a4c55ff78559`；head `21b4992f166c9001bc64511a98735894d0bd0f3d`。
+- 独占文件：`src/storage.ts`、`src/etf-screener/ScannerPage.tsx`、新文件 `e2e/scanner-snapshot-persistence.spec.ts`；与 #123/#126/#127 不冲突。
+- 使用当前 IndexedDB v2 的 `app-meta` 对象存储单键 `etf-screener-last-successful-snapshot` 保存已校验快照。没有增加 DB version、没有写入 `app-state/main`，不进入 AppData 或 JSON 账本备份。
+- 应用重开恢复后先显示为 stale/只读，单只与批量入账均须手动刷新成功后解锁；持久化失败时保留本轮内存结果并明确提示，不谎报扫描失败。恢复逻辑防止与刚加载文件或新扫描结果竞争。
+- PR Frontend run `47978048824`：Unit/build `147180255334` SUCCESS；Browser E2E `147180255792` SUCCESS。Native run `47978048813`：Windows installer `147180255667` 与 Android ARM64 smoke `147180255328` 最近轮询仍 IN_PROGRESS；signed release `147180257191` SKIPPED。
+- 浏览器 E2E 证明 Web IndexedDB 保存 / reload 恢复 / 过期保护；Windows/Android 原生进程重启仍需本地设备验证，不能从 Browser E2E 推断 PASS。
+
+### PR #123：Native HTTP 分支前移到最新 main
+- branch `fix/etf-tauri-native-http-transport` 当前 head `4286d11844256d5678cd738084ae8c8fd00555ce`，base `edc439e8...`，compare ahead 6 / behind 0，仍只改原有 7 个 Native HTTP 文件。
+- 新 head Frontend run `47978262903`、Native run `47978262798` 均已触发；最近轮询 Native Windows `147180982403`、Android smoke `147180982005` IN_PROGRESS；Frontend Unit/build `147180982513` 与 Browser E2E `147180981984` IN_PROGRESS；signed release `147180984269` SKIPPED。
+- 合并阻断仍在：Cargo.lock blob `48efc55a7cc8fc35bbf54e449d9e89fa8a5ee81f` 不含 `tauri-plugin-http`，必须由本地 Claude Code 真实运行 Cargo 解析后提交；Windows/Android 目标设备 Eastmoney list/quote/kline 与 AbortSignal 取消未实测。CI 构建绿不能取代锁文件和实机证据。
+
+### 当前并行与范围
+- 最新开放代码 PR：#123 Native HTTP（7 文件）、#126 P6 入账 E2E（1 个新文件）、#127 P2 cache E2E（1 个新文件）、#128 P8 snapshot persistence（2 个生产文件 + 1 个 E2E 文件）。四条文件所有权不重叠。
+- #126/#127 已在 main `edc439e8...` 上通过准确 head Frontend CI；#128 前端已绿、Native 未终态；#123 新基线 CI 在运行。当前不再建立重叠分支，也不提前合并未完成 Native CI 或有本地阻断的 PR。
+- 股票多选 / 股票策略仍后置；股票复权与 BaoStock 继续 UNKNOWN / NOT_ENABLED；股票不得进入基金账本。无定时扫描、后台轮询、飞书推送或额外常驻设施。
