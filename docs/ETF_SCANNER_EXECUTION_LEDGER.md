@@ -1992,3 +1992,10 @@ NOT_STARTED / IN_PROGRESS / PASS / FAIL / BLOCKED / MISSING / UNKNOWN。
 - P2 缓存、增量、逐只失败隔离、取消、分页断点续跑均已有代码调用链；当前仍需实证全池数据和 Tauri IndexedDB 跨重启。
 - 官方 SSE/SZSE 请求契约、生产 ETF 池接入和可核验 listing / instrument status 继续 MISSING / UNKNOWN / BLOCKED；不依据第三方代码仓库推导官方 API 参数或 active 状态。
 - 股票扩展、BaoStock、股票复权、股票账本写入、定时扫描、后台调度、飞书推送、sidecar 仍冻结。未调用 Desktop Commander / Remote MCP。
+
+
+### 2026-12-08 UTC+8：main 37f35cf 合并后 Native 验收终态
+- main SHA 37f35cf0703c174a96492b2ccc6885e25cf98208：Frontend run 47965703852 的 Unit/build job 147138889964 与 Browser E2E job 147138889653 均 SUCCESS。
+- 同一 main SHA Native run 47965703866：Windows installer job 147138890347 SUCCESS；Android ARM64 smoke job 147138890710 SUCCESS；signed release job 147138892326 SKIPPED。
+- main 37f35cf 的四项必要检查现已全部 SUCCESS；长期签名 release 仍为 SKIPPED，不计入必要四项通过。
+- PR #122 最新 Head 0bf596e36dbe4ed0ef2e55a6059ad2bd2fd62b87：Frontend Unit/build + Browser E2E 均 SUCCESS；Windows installer job 147140503935 和 Android ARM64 smoke job 147140503564 最近轮询仍 IN_PROGRESS；signed release job 147140505577 SKIPPED。不可合并，直到该准确 Head 的两项 Native job 也 SUCCESS。
