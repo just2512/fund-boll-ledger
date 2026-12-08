@@ -1,7 +1,10 @@
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import { fetchEastmoneyEtfUniverse, parseEastmoneyEtfUniversePage } from './eastmoney-universe';
 
-afterEach(() => vi.unstubAllGlobals());
+afterEach(() => {
+  vi.unstubAllGlobals();
+  vi.useRealTimers();
+});
 
 describe('Eastmoney ETF universe parser', () => {
   it('maps six-digit codes and exchange while keeping unsupported classification unknown', () => {
@@ -57,6 +60,24 @@ describe('Eastmoney ETF universe parser', () => {
     await expect(fetchEastmoneyEtfUniverse(new AbortController().signal))
       .rejects.toThrow('第 2 页行数不完整：1/2');
     expect(fetchMock).toHaveBeenCalledTimes(2);
+  });
+
+  it('times out a stalled universe page and does not retry the aborted request', async () => {
+    vi.useFakeTimers();
+    const fetchMock = vi.fn((_input: RequestInfo | URL, init?: RequestInit) =>
+      new Promise<Response>((_resolve, reject) => {
+        init?.signal?.addEventListener('abort', () => {
+          reject(new DOMException('The operation was aborted', 'AbortError'));
+        }, { once: true });
+      }),
+    );
+    vi.stubGlobal('fetch', fetchMock);
+
+    const pending = fetchEastmoneyEtfUniverse(new AbortController().signal);
+    const rejected = expect(pending).rejects.toThrow('东方财富 ETF 列表请求超时');
+    await vi.advanceTimersByTimeAsync(12_000);
+    await rejected;
+    expect(fetchMock).toHaveBeenCalledTimes(1);
   });
 
 });
