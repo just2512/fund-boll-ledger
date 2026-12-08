@@ -21,6 +21,29 @@ describe('Eastmoney transient request retry', () => {
     expect(fetchMock).toHaveBeenCalledTimes(2);
   });
 
+  it('cancels a retryable response body before issuing the next attempt', async () => {
+    let bodyCancelled = false;
+    const firstBody = new ReadableStream<Uint8Array>({
+      cancel() { bodyCancelled = true; },
+    });
+    const fetchMock = vi.fn()
+      .mockResolvedValueOnce(new Response(firstBody, {
+        status: 429,
+        headers: { 'Retry-After': '0' },
+      }))
+      .mockImplementationOnce(async () => {
+        expect(bodyCancelled).toBe(true);
+        return new Response('{"ok":true}', { status: 200 });
+      });
+    vi.stubGlobal('fetch', fetchMock);
+
+    const response = await fetchWithTransientRetry('https://example.test/data', {}, '东方财富行情');
+
+    expect(response.status).toBe(200);
+    expect(bodyCancelled).toBe(true);
+    expect(fetchMock).toHaveBeenCalledTimes(2);
+  });
+
   it('retries transient 5xx at most twice after the first attempt', async () => {
     const fetchMock = vi.fn()
       .mockResolvedValue(new Response('upstream error', {

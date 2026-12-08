@@ -51,6 +51,8 @@ export async function fetchWithTransientRetry(
     }
 
     if (response.ok) return response;
+    // Discard non-success bodies before retrying or throwing to release the response stream.
+    try { await response.body?.cancel(); } catch { /* Preserve the HTTP status as the primary error. */ }
     if (!RETRYABLE_STATUS.has(response.status) || attempt === MAX_ATTEMPTS - 1) {
       throw new Error(`${sourceLabel} HTTP ${response.status}`);
     }
