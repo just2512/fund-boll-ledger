@@ -1893,3 +1893,31 @@ NOT_STARTED / IN_PROGRESS / PASS / FAIL / BLOCKED / MISSING / UNKNOWN。
 - 当前上交所官网 ETF 页面 `https://www.sse.com.cn/assortment/fund/etf/list/` 展示主动 / 被动 ETF、股票 / 债券 / 跨境 / 商品分类；另一个上交所 ETF 基金列表 `https://etf.sse.com.cn/fundlist/` 展示基金代码、简称、扩位简称、标的指数、上市日期、最新规模、管理人字段，并在页面引用脚本 `/xhtml/js/fundlist.js?v=V3.1.2_20260630`。这是当前官方页面线索，不是该脚本请求参数或数据响应的验收证据。
 - 官方 JS 文件和具体 API 响应未取得可解析内容；旧的 SSE parser 参数不得因页面存在而推定正确。SZSE 页面可确认存在，但本轮未得到可解析 live response。P1 接口参数、分页完整性、沪深差异和 listing status 仍 MISSING / UNKNOWN；不接入生产 provider，不宣称官方 universe PASS。
 - 不新增 sidecar / 云服务；Tauri native HTTP command 仍须以经验证的官方请求契约为前提。真实官方接口访问与 Tauri Windows / Android runtime evidence 尚未建立。
+
+
+## 2026-12-08 UTC+8：PR #118 合并及 P2 ETF 池请求超时修复并行验收
+
+### PR #118 已合并：按分页保存与恢复
+- PR #118 最新 Head `f6efef0ca4237c4a352652757916dde58ecac7bc`，base `e05eab0220376354314d739add4abc66105be4ff`；Frontend Unit/build + Browser E2E SUCCESS，Windows installer + Android ARM64 smoke SUCCESS，signed release SKIPPED。
+- squash merge SHA / 新 main：`4a2da003911d1a586aba427e4af28064f20928ca`。
+- 行为：首次全量历史按验证通过的页段存储累计 bars 和下一个旧分页游标；下次手动刷新从断点续跑；旧完整缓存可兼容；已有增量尾部重叠校验保留。
+
+### #118 合并后 main CI
+- main Frontend run `47959437217`：Unit/build SUCCESS、Browser E2E SUCCESS。
+- main Native run `47959437356`：Windows installer 与 Android ARM64 smoke 最新轮询仍 IN_PROGRESS；signed release SKIPPED。完成定义仍需该 run 两个必要 job SUCCESS。
+
+### PR #119：P2 ETF 池分页请求超时
+- PR：<https://github.com/just2512/fund-boll-ledger/pull/119>；base `4a2da003911d1a586aba427e4af28064f20928ca`。
+- branch `fix/p2-etf-universe-page-timeout-main-4a2da00`；最新 Head `b323a55638dec5193a552e9f41ee843368af12ea`；compare ahead 1 / behind 0；mergeable=true。
+- 仅两文件：`src/etf-screener/eastmoney-universe.ts`、`src/etf-screener/eastmoney-universe.test.ts`；与 #118 变更文件完全不重叠。
+- 缺口：历史报价请求已有 12 秒时限，但 ETF 池 clist 分页请求没有时限，网络悬挂时可能一直停留在加载池阶段。
+- 修复：每个 ETF 池分页请求增加 12 秒总时限（包含该页短重试路径）；父 signal 取消仍返回取消语义，超时不会触发重试；查询参数、页大小、最大重试次数、分页完整性和去重规则不变。
+- 首个 Head `ce7e88e...` 的 Unit CI 在 496 个测试通过后因测试推进假时钟时未提前挂接 rejection handler，出现 Vitest unhandled rejection，job FAILURE。已把断言 handler 提前挂接，修复提交至最新 Head `b323a556...`；首个 Head 不代表最新 Head 验收。
+- 最新 Frontend run `47959819220`：Unit/build SUCCESS；Browser E2E 最近轮询 IN_PROGRESS。
+- 最新 Native run `47959819081`：Windows installer、Android ARM64 smoke 最近轮询 IN_PROGRESS；signed release SKIPPED。
+- 最新 Head 仍不能合并，直到最新 Frontend E2E、Windows installer、Android smoke 均 SUCCESS；合并后复核 main 新 SHA CI。
+
+### 范围控制
+- 本轮没有新建重复历史分页器，也未引入第二套 MACD / 聚合、数据库表、sidecar、云服务、定时任务或消息推送。
+- P1 官方 SSE/SZSE 请求契约和 Tauri 原生 HTTP 接入仍 MISSING / UNKNOWN / BLOCKED。官方 API 请求参数未实证，不接入生产 ETF 池；unknown 状态不可产生 MATCH。
+- ETF P0-P4 仍是优先主线；股票、BaoStock、股票复权及股票账本写入继续冻结。真实全市场、真实官方数据和 Tauri 实机 / IndexedDB 跨重启仍交给本地 Claude Code。
