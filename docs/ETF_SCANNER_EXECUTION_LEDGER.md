@@ -1854,3 +1854,33 @@ NOT_STARTED / IN_PROGRESS / PASS / FAIL / BLOCKED / MISSING / UNKNOWN。
 - Tauri 仍缺少官方源 native HTTP command / provider 接入证据。不能从浏览器 fixture 或 parser 单测推导 Windows / Android 官方数据可访问。
 - P2 #117 若通过 CI，也只证明确定性分页续跑行为。真实全 ETF 历史覆盖、限流/源修订实测、Tauri IndexedDB 跨重启和设备运行仍需本地 Claude Code 验证。
 - 股票扩展、BaoStock、股票复权、定时扫描、后台调度、飞书推送和股票账本写入继续冻结。
+
+
+## 2026-12-08 UTC+8：PR #116 合并及 P2 续跑任务迁移到最新 main
+
+### PR #116 已合并（P1 安全门槛修复）
+- PR #116 Head `f29f250ba417f5816022836890bd65376d3185f8`：Frontend run `47954767244` Unit/build + Browser E2E SUCCESS；Native run `47954767267` Windows installer + Android ARM64 smoke SUCCESS；signed release SKIPPED。
+- squash merge SHA / 当前 main：`e05eab0220376354314d739add4abc66105be4ff`。
+- 实际代码将 ETF row 的 instrumentStatus 传入 strategy readiness gate：仅 active 可产生正常 MATCH；unknown / suspended / delisted / stale 输出原因明确的 UNKNOWN。
+- 这只是避免错误 MATCH 的安全门槛，不代表官方证券池和状态来源完成。生产池继续将未验证的 instrumentStatus 标 unknown。
+
+### PR #116 合并后 main CI
+- main Frontend run `47956021599`：Unit/build SUCCESS；Browser E2E 最近轮询 IN_PROGRESS。
+- main Native run `47956021588`：Windows installer / Android ARM64 smoke 最近轮询 IN_PROGRESS；signed release SKIPPED。
+- 必须以这些准确 main SHA 对应 run 的终态为准。
+
+### P2 页级缓存断点续跑 PR #118（由旧 #117 迁移）
+- 旧 PR #117 的 base `8dd3962...` 在 #116 合并后与 main 分叉（behind 1 / diverged）；没有强行合并。已评论说明并关闭旧 #117。
+- 新 PR #118：<https://github.com/just2512/fund-boll-ledger/pull/118>；branch `fix/p2-page-level-history-resume-main-e05eab0`；base `e05eab0220376354314d739add4abc66105be4ff`；最新 Head `f6efef0ca4237c4a352652757916dde58ecac7bc`。
+- Compare：ahead 1 / behind 0；6 文件范围不变：history / eastmoney scan source / manual scan 及三份对应测试；与 #116 的 strategy readiness 文件互不重叠；mergeable=true。
+- 代码目标仍是保存已验证的同源不复权分页段和下一页旧游标；取消或错误后下次手动刷新从已保存游标续跑；旧完整缓存记录兼容；保持现有增量重叠更新，不改账本 DB / Fund / Trade / Snapshot，不加 sidecar / scheduler / provider。
+- 新 PR #118 Frontend run `47956131301`、Native run `47956131237` 已创建。最近轮询：Unit/build job 已到 Complete job（尚未报告最终结论）；Browser E2E 正在安装 Chromium；Windows 正在 Verify upgrade contract；Android 正在 Install Android SDK components；signed release SKIPPED。需要继续轮询准确最新 Head。
+- 旧 #117 最新 Head `e952889...` 的 Unit/build SUCCESS、Browser E2E 尚 IN_PROGRESS；该 Head 因基线落后已不再作为集成候选，不能代替 #118 的新 Head 验收。
+
+### #112 缓存优化的有效性证据
+- main SHA `8dd3962...` Native Windows run `47954689284` 已显示 Tauri CLI 缓存 key hit，恢复后 `Install pinned Tauri CLI` 步骤跳过；Windows installer SUCCESS。这证明固定 Tauri CLI cache 在后续 Windows job 实际命中；不把 npm cache 命中混作 Tauri CLI 优化证据。
+
+### P1 官方名单生产接入仍未解除阻塞
+- 官方 SSE/SZSE parser 及 normalization 仍是纯函数，没有真实 HTTP fetch/provider，也未接入 manual scan 的生产 ETF universe。
+- 当前 Tauri 仍无 HTTP native command/plugin 权限；官方 source Windows/Android 请求能力尚未实证。因此继续保持 MISSING / UNKNOWN / BLOCKED；不以 fixtures/parser 测试、webview fetch 猜测或列表出现推导 active。
+- 股票扩展、BaoStock、股票复权、股票账本写入、定时扫描、后台调度、飞书推送和额外 sidecar 继续冻结。
