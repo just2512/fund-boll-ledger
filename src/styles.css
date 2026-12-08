@@ -310,3 +310,6 @@
 .scanner-group h3{font-size:13px;color:#263449;margin:0 0 6px}
 .scanner-group h3 small{font-size:11px;color:#7a8493;font-weight:400}
 .scanner-group-unresolved h3{color:#a85d00}
+
+/* Keep the active scan control easy to hit on touch screens. */
+.scanner-actions>.button{min-width:124px;min-height:44px}
