@@ -125,6 +125,10 @@ export interface HistoryCacheIdentity {
 export interface HistoryCacheRecord extends HistoryCacheIdentity {
   cacheKey: string; fetchedAt: string; barCount: number;
   firstBarDate: string; lastBarDate: string; bars: CachedDailyBar[];
+  /** False while a first-time history backfill has more older pages to fetch. */
+  historyComplete: boolean;
+  /** YYYYMMDD exclusive end cursor for the next older page; only present while incomplete. */
+  nextPageEnd?: string;
 }
 export type HistoryCacheValidation =
   | { valid: true; record: HistoryCacheRecord }
@@ -137,6 +141,11 @@ function isCacheDate(value: unknown): value is string {
   if (typeof value !== 'string' || !/^\d{4}-\d{2}-\d{2}$/.test(value)) return false;
   const date = new Date(value + 'T00:00:00.000Z');
   return Number.isFinite(date.getTime()) && date.toISOString().slice(0, 10) === value;
+}
+function isPageCursor(value: unknown): value is string {
+  if (typeof value !== 'string' || !/^\d{8}$/.test(value)) return false;
+  const iso = `${value.slice(0, 4)}-${value.slice(4, 6)}-${value.slice(6, 8)}`;
+  return isCacheDate(iso);
 }
 function assertCacheIdentity(identity: HistoryCacheIdentity): void {
   if (!['stock', 'etf', 'index'].includes(identity.assetType)) throw new Error('无效缓存资产类型');
@@ -157,8 +166,9 @@ function cacheManifestKey(identity: HistoryCacheIdentity, lastBarDate: string): 
 }
 export function createHistoryCacheRecord(args: {
   identity: HistoryCacheIdentity; fetchedAt: string; bars: readonly CachedDailyBar[];
+  historyComplete?: boolean; nextPageEnd?: string;
 }): HistoryCacheRecord {
-  const { identity, fetchedAt, bars } = args;
+  const { identity, fetchedAt, bars, historyComplete = true, nextPageEnd } = args;
   assertCacheIdentity(identity);
   const fetched = new Date(fetchedAt);
   if (!Number.isFinite(fetched.getTime()) || fetched.toISOString() !== fetchedAt) throw new Error('缓存 fetchedAt 必须是有效 ISO 8601 时间');
@@ -171,9 +181,18 @@ export function createHistoryCacheRecord(args: {
     previous = bar.date;
   }
   const firstBarDate = bars[0].date, lastBarDate = bars[bars.length - 1].date;
+  if (typeof historyComplete !== 'boolean') throw new Error('缓存 historyComplete 必须为布尔值');
+  if (!historyComplete) {
+    if (!isPageCursor(nextPageEnd) || nextPageEnd >= firstBarDate.replace(/-/g, '')) {
+      throw new Error('未完成历史缓存必须有早于最早缓存 K 线的有效分页游标');
+    }
+  } else if (nextPageEnd !== undefined) {
+    throw new Error('已完成历史缓存不得保留分页游标');
+  }
   return {
     ...identity, cacheKey: cacheManifestKey(identity, lastBarDate), fetchedAt,
     barCount: bars.length, firstBarDate, lastBarDate, bars: bars.map((bar) => ({ ...bar })),
+    historyComplete, ...(nextPageEnd ? { nextPageEnd } : {}),
   };
 }
 export function validateHistoryCacheRecord(value: unknown, expected: HistoryCacheIdentity): HistoryCacheValidation {
@@ -202,6 +221,16 @@ export function validateHistoryCacheRecord(value: unknown, expected: HistoryCach
   const first = (value.bars[0] as CachedDailyBar).date;
   const last = (value.bars[value.bars.length - 1] as CachedDailyBar).date;
   if (value.firstBarDate !== first || value.lastBarDate !== last) return { valid: false, reason: 'date_bounds_mismatch' };
+  // Older cache records predate page checkpoints; treat them as completed histories.
+  const historyComplete = value.historyComplete === undefined ? true : value.historyComplete;
+  if (typeof historyComplete !== 'boolean') return { valid: false, reason: 'history_complete_invalid' };
+  if (!historyComplete) {
+    if (!isPageCursor(value.nextPageEnd) || value.nextPageEnd >= first.replace(/-/g, '')) {
+      return { valid: false, reason: 'page_cursor_invalid' };
+    }
+  } else if (value.nextPageEnd !== undefined) {
+    return { valid: false, reason: 'completed_cache_has_page_cursor' };
+  }
   if (value.cacheKey !== cacheManifestKey(expected, last)) return { valid: false, reason: 'cache_key_mismatch' };
-  return { valid: true, record: value as unknown as HistoryCacheRecord };
+  return { valid: true, record: { ...(value as unknown as HistoryCacheRecord), historyComplete } };
 }

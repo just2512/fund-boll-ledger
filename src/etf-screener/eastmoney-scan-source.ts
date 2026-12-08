@@ -15,6 +15,20 @@ export interface EastmoneyEtfScanQuote {
   quoteTime: string;
 }
 
+export interface EastmoneyEtfDailyHistoryCheckpoint {
+  bars: DailyBar[];
+  historyComplete: boolean;
+  nextPageEnd?: string;
+}
+
+export interface EastmoneyEtfDailyHistoryOptions {
+  resume?: { bars: readonly DailyBar[]; nextPageEnd: string };
+  onCheckpoint?: (checkpoint: EastmoneyEtfDailyHistoryCheckpoint) => void | Promise<void>;
+}
+
+/** A string retains the existing incremental-overlap request contract. */
+export type EastmoneyEtfDailyHistoryRequest = string | EastmoneyEtfDailyHistoryOptions;
+
 function shanghaiTimestamp(value: unknown): { date: string; time: string } {
   const raw = String(value ?? '').trim();
   if (!/^\d{10,13}$/.test(raw)) throw new Error('东方财富报价缺少可信源端时间戳');
@@ -136,17 +150,28 @@ export async function fetchEastmoneyEtfDailyHistory(
   code: string,
   exchange: Exchange,
   signal?: AbortSignal,
-  fromDate?: string,
+  request?: EastmoneyEtfDailyHistoryRequest,
 ): Promise<DailyBar[]> {
   const normalizedCode = normalizeCode(code);
   const secid = securityId(normalizedCode, exchange);
+  const incremental = typeof request === 'string' && Boolean(request);
+  const fromDate = incremental ? request as string : undefined;
+  const options = typeof request === 'object' ? request : undefined;
+  const resume = options?.resume;
   if (fromDate && !isIsoCalendarDate(fromDate)) throw new Error('增量历史起始日期无效');
+  if (resume) {
+    const cursorDate = `${resume.nextPageEnd.slice(0, 4)}-${resume.nextPageEnd.slice(4, 6)}-${resume.nextPageEnd.slice(6, 8)}`;
+    if (!/^\d{8}$/.test(resume.nextPageEnd) || !isIsoCalendarDate(cursorDate) || resume.bars.length === 0) {
+      throw new Error('历史续跑缓存或分页游标无效');
+    }
+  }
   return withEastmoneyRequest(signal, async (requestSignal) => {
-    const bars = new Map<string, DailyBar>();
-    let end = '20500101';
-    const incremental = Boolean(fromDate);
+    const bars = new Map<string, DailyBar>((resume?.bars ?? []).map((bar) => [bar.date, bar]));
+    let end = resume?.nextPageEnd ?? '20500101';
     const maxPages = incremental ? 1 : 20;
+    let complete = false;
     for (let page = 0; page < maxPages && bars.size < MAX_BARS; page += 1) {
+      if (requestSignal.aborted) throw new Error('ETF 扫描已取消');
       const params = new URLSearchParams({
         secid, fields1: 'f1,f2,f3,f4,f5,f6',
         fields2: 'f51,f52,f53,f54,f55,f56,f57,f58,f59,f60,f61',
@@ -163,15 +188,41 @@ export async function fetchEastmoneyEtfDailyHistory(
         }
         bars.set(bar.date, bar);
       }
-      // A short non-empty page is not proof of end-of-history. Continue until
-      // the provider returns an empty page or the configured history cap is reached.
-      if (incremental || pageBars.length === 0) break;
-      const oldest = pageBars[0]?.date;
-      if (!oldest) break;
+      // Incremental requests remain a single overlapping latest page. Full
+      // backfills checkpoint each validated page before requesting older history.
+      if (incremental) {
+        complete = true;
+        break;
+      }
+      if (pageBars.length === 0) {
+        complete = true;
+        if (bars.size > 0 && options?.onCheckpoint) {
+          await options.onCheckpoint({ bars: [...bars.values()].sort((a, b) => a.date.localeCompare(b.date)).slice(-MAX_BARS), historyComplete: true });
+        }
+        break;
+      }
+      if (bars.size >= MAX_BARS) {
+        complete = true;
+        if (options?.onCheckpoint) {
+          await options.onCheckpoint({ bars: [...bars.values()].sort((a, b) => a.date.localeCompare(b.date)).slice(-MAX_BARS), historyComplete: true });
+        }
+        break;
+      }
+      const oldest = pageBars.reduce((value, bar) => bar.date < value ? bar.date : value, pageBars[0].date);
       const nextEnd = previousCalendarDay(oldest);
       if (nextEnd >= end) throw new Error('东方财富历史分页游标未向前推进');
+      if (options?.onCheckpoint) {
+        await options.onCheckpoint({
+          bars: [...bars.values()].sort((a, b) => a.date.localeCompare(b.date)).slice(-MAX_BARS),
+          historyComplete: false,
+          nextPageEnd: nextEnd,
+        });
+      }
       end = nextEnd;
+      if (page === maxPages - 1) throw new Error('东方财富历史分页达到单次请求上限，已保存分页断点；请下次手动刷新续跑');
     }
+    if (!complete && bars.size >= MAX_BARS) complete = true;
+    if (!complete && !incremental) throw new Error('东方财富历史分页未完成，已保留可续跑断点');
     return [...bars.values()].sort((a, b) => a.date.localeCompare(b.date)).slice(-MAX_BARS);
   });
 }
