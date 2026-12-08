@@ -8,6 +8,7 @@ import { groupByIndex } from './group-by-index';
 import { DEFAULT_MIN_BARS, emptyFilterConfig } from './presets';
 import { loadScannerFilterConfig, saveScannerFilterConfig } from '../storage';
 import { knownMarketFundKeys, dedupKey } from './import-plan';
+import { compileHistogramChange, identifyHistogramChange, type HistogramChangeKind } from './histogram-change';
 
 const PERIOD_LABEL: Record<PeriodKey, string> = { monthly: '月线', weekly: '周线', daily: '日线' };
 const INSTRUMENT_STATUS_LABEL: Record<import('./types').EtfScanRow['instrumentStatus'], string> = {
@@ -21,29 +22,57 @@ function emptyCompareRule(): Rule {
   return { kind: 'compare', left: { kind: 'metric', metric: 'dif', lagBars: 0 }, op: 'gt', right: { kind: 'constant', value: 0, unit: 'canonical-price-difference' } };
 }
 
-type SimpleCondition = 'dif-positive' | 'dif-zero' | 'dif-negative' | 'dif-above-dea' | 'dif-equal-dea' | 'dif-below-dea' | 'golden-cross' | 'death-cross' | 'histogram-rising' | 'histogram-falling' | 'histogram-expanding' | 'histogram-contracting' | 'legacy';
+type SimpleCondition =
+  | 'dif-positive' | 'dif-zero' | 'dif-negative'
+  | 'dif-above-dea' | 'dif-equal-dea' | 'dif-below-dea'
+  | 'golden-cross' | 'death-cross'
+  | 'histogram-rising' | 'histogram-falling' | 'histogram-unchanged'
+  | 'histogram-expanding' | 'histogram-contracting' | 'histogram-length-unchanged'
+  | 'legacy';
+
 const SIMPLE_LABEL: Record<SimpleCondition, string> = {
   'dif-positive': 'DIF 在零轴上方', 'dif-zero': 'DIF 等于零轴', 'dif-negative': 'DIF 在零轴下方',
   'dif-above-dea': 'DIF 大于 DEA', 'dif-equal-dea': 'DIF 等于 DEA', 'dif-below-dea': 'DIF 小于 DEA',
   'golden-cross': '本根发生金叉', 'death-cross': '本根发生死叉',
-  'histogram-rising': '柱体数值上升', 'histogram-falling': '柱体数值下降',
-  'histogram-expanding': '柱体绝对长度变长', 'histogram-contracting': '柱体绝对长度变短',
+  'histogram-rising': '柱体数值上升', 'histogram-falling': '柱体数值下降', 'histogram-unchanged': '柱体数值基本不变',
+  'histogram-expanding': '柱体绝对长度扩张', 'histogram-contracting': '柱体绝对长度收缩', 'histogram-length-unchanged': '柱体绝对长度基本不变',
   legacy: '旧条件（保留原规则，需重新选择）',
 };
+
+const HISTOGRAM_KIND_BY_CONDITION: Partial<Record<SimpleCondition, HistogramChangeKind>> = {
+  'histogram-rising': 'value-rising',
+  'histogram-falling': 'value-falling',
+  'histogram-unchanged': 'value-unchanged',
+  'histogram-expanding': 'length-expanding',
+  'histogram-contracting': 'length-contracting',
+  'histogram-length-unchanged': 'length-unchanged',
+};
+
+const CONDITION_BY_HISTOGRAM_KIND: Record<HistogramChangeKind, SimpleCondition> = {
+  'value-rising': 'histogram-rising',
+  'value-falling': 'histogram-falling',
+  'value-unchanged': 'histogram-unchanged',
+  'length-expanding': 'histogram-expanding',
+  'length-contracting': 'histogram-contracting',
+  'length-unchanged': 'histogram-length-unchanged',
+};
+
+function emptyCompareRule(): Rule {
+  return { kind: 'compare', left: { kind: 'metric', metric: 'dif', lagBars: 0 }, op: 'gt', right: { kind: 'constant', value: 0, unit: 'canonical-price-difference' } };
+}
+
 function simpleConditionFor(rule: Rule): SimpleCondition {
   if (rule.kind === 'cross') return rule.metric === 'histogram' && rule.withinBars === 1 ? (rule.direction === 'up' ? 'golden-cross' : 'death-cross') : 'legacy';
   const { left, op, right } = rule;
   if (left.kind !== 'metric' || left.lagBars !== 0) return 'legacy';
   if (right.kind === 'constant' && right.value === 0 && left.metric === 'dif' && !left.transform) return op === 'gt' ? 'dif-positive' : op === 'eq' ? 'dif-zero' : op === 'lt' ? 'dif-negative' : 'legacy';
   if (right.kind === 'metric' && right.lagBars === 0 && left.metric === 'dif' && right.metric === 'dea' && !left.transform && !right.transform) return op === 'gt' ? 'dif-above-dea' : op === 'eq' ? 'dif-equal-dea' : op === 'lt' ? 'dif-below-dea' : 'legacy';
-  if (right.kind === 'metric' && left.metric === 'histogram' && right.metric === 'histogram' && left.lagBars === 0 && right.lagBars === 1) {
-    if (left.transform === 'abs' && right.transform === 'abs') return op === 'gt' ? 'histogram-expanding' : op === 'lt' ? 'histogram-contracting' : 'legacy';
-    if (!left.transform && !right.transform) return op === 'gt' ? 'histogram-rising' : op === 'lt' ? 'histogram-falling' : 'legacy';
-  }
-  return 'legacy';
+  const histogramGroup = identifyHistogramChange([rule], 0);
+  return histogramGroup ? CONDITION_BY_HISTOGRAM_KIND[histogramGroup.kind] : 'legacy';
 }
+
 function ruleForSimpleCondition(value: SimpleCondition): Rule {
-  const metric = (name: 'dif' | 'dea' | 'histogram', lagBars: 0 | 1, transform?: 'abs'): Operand => ({ kind: 'metric', metric: name, lagBars, ...(transform ? { transform } : {}) });
+  const metric = (name: 'dif' | 'dea', lagBars: 0): Operand => ({ kind: 'metric', metric: name, lagBars });
   const zero: Operand = { kind: 'constant', value: 0, unit: 'canonical-price-difference' };
   switch (value) {
     case 'dif-positive': return { kind: 'compare', left: metric('dif', 0), op: 'gt', right: zero };
@@ -54,28 +83,53 @@ function ruleForSimpleCondition(value: SimpleCondition): Rule {
     case 'dif-below-dea': return { kind: 'compare', left: metric('dif', 0), op: 'lt', right: metric('dea', 0) };
     case 'golden-cross': return { kind: 'cross', metric: 'histogram', direction: 'up', withinBars: 1 };
     case 'death-cross': return { kind: 'cross', metric: 'histogram', direction: 'down', withinBars: 1 };
-    case 'histogram-rising': return { kind: 'compare', left: metric('histogram', 0), op: 'gt', right: metric('histogram', 1) };
-    case 'histogram-falling': return { kind: 'compare', left: metric('histogram', 0), op: 'lt', right: metric('histogram', 1) };
-    case 'histogram-expanding': return { kind: 'compare', left: metric('histogram', 0, 'abs'), op: 'gt', right: metric('histogram', 1, 'abs') };
-    case 'histogram-contracting': return { kind: 'compare', left: metric('histogram', 0, 'abs'), op: 'lt', right: metric('histogram', 1, 'abs') };
     case 'legacy': return emptyCompareRule();
+    default: return emptyCompareRule();
   }
 }
 
-function parseSnapshot(text: string): EtfScanSnapshot {
-  const value = JSON.parse(text);
-  if (!value || typeof value !== 'object' || !Array.isArray(value.rows)) throw new Error('文件不是有效的扫描快照（缺少 rows 数组）');
-  return value as EtfScanSnapshot;
+function rulesForSimpleCondition(value: SimpleCondition, count = 1): Rule[] {
+  const histogramKind = HISTOGRAM_KIND_BY_CONDITION[value];
+  return histogramKind ? compileHistogramChange(histogramKind, count) : [ruleForSimpleCondition(value)];
 }
 
-function RuleEditor({ rule, onChange, onRemove }: { rule: Rule; onChange: (r: Rule) => void; onRemove: () => void }) {
-  const selected = simpleConditionFor(rule);
+interface RuleGroup {
+  startIndex: number;
+  ruleCount: number;
+  rules: Rule[];
+}
+
+function groupRuleRows(rules: Rule[]): RuleGroup[] {
+  const groups: RuleGroup[] = [];
+  let index = 0;
+  while (index < rules.length) {
+    const histogramGroup = identifyHistogramChange(rules, index);
+    const ruleCount = histogramGroup?.count ?? 1;
+    groups.push({ startIndex: index, ruleCount, rules: rules.slice(index, index + ruleCount) });
+    index += ruleCount;
+  }
+  return groups;
+}
+
+function RuleEditor({ rules, onChange, onRemove }: { rules: Rule[]; onChange: (rules: Rule[]) => void; onRemove: () => void }) {
+  const histogramGroup = identifyHistogramChange(rules, 0);
+  const selected = histogramGroup ? CONDITION_BY_HISTOGRAM_KIND[histogramGroup.kind] : simpleConditionFor(rules[0]);
+  const count = histogramGroup?.count ?? 1;
+  const histogramKind = HISTOGRAM_KIND_BY_CONDITION[selected];
   return (
     <div className="scanner-rule">
-      <select aria-label="MACD 筛选条件" value={selected} onChange={(e) => onChange(ruleForSimpleCondition(e.target.value as SimpleCondition))}>
+      <select aria-label="MACD 筛选条件" value={selected} onChange={(e) => onChange(rulesForSimpleCondition(e.target.value as SimpleCondition, count))}>
         {(Object.keys(SIMPLE_LABEL) as SimpleCondition[]).map((key) => <option key={key} value={key}>{SIMPLE_LABEL[key]}</option>)}
       </select>
       {selected === 'legacy' && <span className="scanner-rule-summary">旧条件仍按原规则执行；选择新条件后才会替换。</span>}
+      {histogramKind && (
+        <label className="scanner-rule-count">
+          连续变化次数
+          <select aria-label="连续变化次数" value={String(count)} onChange={(e) => onChange(compileHistogramChange(histogramKind, Number(e.target.value)))}>
+            {[1, 2, 3, 4, 5].map((value) => <option key={value} value={value}>{value} 次</option>)}
+          </select>
+        </label>
+      )}
       <button type="button" className="text-button" onClick={onRemove}>删除</button>
     </div>
   );
@@ -181,8 +235,14 @@ export default function ScannerPage({ funds, onAddFunds, onRefreshScan }: { fund
 
   const setPeriod = (period: PeriodKey, patch: Partial<FilterConfig[PeriodKey]>) => updateConfig({ ...config, [period]: { ...config[period], ...patch, ...(patch.enabled === true && config[period].minBars < 35 ? { minBars: DEFAULT_MIN_BARS[period] } : {}) } });
   const addRule = (period: PeriodKey) => setPeriod(period, { rules: [...config[period].rules, emptyCompareRule()] });
-  const patchRule = (period: PeriodKey, index: number, rule: Rule) => setPeriod(period, { rules: config[period].rules.map((r, i) => (i === index ? rule : r)) });
-  const removeRule = (period: PeriodKey, index: number) => setPeriod(period, { rules: config[period].rules.filter((_, i) => i !== index) });
+  const patchRuleGroup = (period: PeriodKey, startIndex: number, ruleCount: number, nextRules: Rule[]) => {
+    const rules = config[period].rules;
+    setPeriod(period, { rules: [...rules.slice(0, startIndex), ...nextRules, ...rules.slice(startIndex + ruleCount)] });
+  };
+  const removeRuleGroup = (period: PeriodKey, startIndex: number, ruleCount: number) => {
+    const rules = config[period].rules;
+    setPeriod(period, { rules: [...rules.slice(0, startIndex), ...rules.slice(startIndex + ruleCount)] });
+  };
 
   const handleFile = async (file: File | undefined) => {
     if (!file) return;
@@ -266,8 +326,13 @@ export default function ScannerPage({ funds, onAddFunds, onRefreshScan }: { fund
                 <span className="scanner-minbars-label">历史数据门槛由系统检查</span>
               </label>
               <div className="scanner-rules" data-testid={`rules-${period}`}>
-                {config[period].rules.map((rule, i) => (
-                  <RuleEditor key={i} rule={rule} onChange={(r) => patchRule(period, i, r)} onRemove={() => removeRule(period, i)} />
+                {groupRuleRows(config[period].rules).map((group) => (
+                  <RuleEditor
+                    key={group.startIndex}
+                    rules={group.rules}
+                    onChange={(nextRules) => patchRuleGroup(period, group.startIndex, group.ruleCount, nextRules)}
+                    onRemove={() => removeRuleGroup(period, group.startIndex, group.ruleCount)}
+                  />
                 ))}
                 <button type="button" className="text-button" onClick={() => addRule(period)} disabled={!config[period].enabled}>＋ 加规则</button>
               </div>
