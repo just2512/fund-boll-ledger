@@ -245,3 +245,39 @@ NOT_STARTED / IN_PROGRESS / PASS / FAIL / BLOCKED / MISSING / UNKNOWN。
 - 远端：继续复核 PR #123 / #129 的分支差异与 CI；只在解决真实依赖后同步分支，不以强制合并处理 behind。
 - 本地 Claude Code：执行真实 ETF 容差敏感性重抓、官方名单 316/24 差异逐项核验、Windows/Android App 路径 HTTP 与取消测试；记录原始请求参数、源端日期、返回行数和失败原文。
 - 远端实现与本地数据验收分离；真实数据未取得时保持 MISSING / UNKNOWN，不以 fixture 或 CI 替代。
+
+
+
+## 2026-12-08：P0/P1 最新实测与取消可测性增量
+
+本节基于 main `f6dc595a17ce2af52cf8bd8cecdb726c1eecfeeb` 及用户提供的本轮设备/真实数据结果。只修正证据状态，不降低原验收门槛。
+
+### P0 容差敏感性
+
+- 15 组样本/周期容差敏感性执行：**PASS（执行完成）**，以本轮用户提供的实测报告为证据。
+- 生产默认 `epsRel=1e-4` 的正确性：**UNKNOWN**。分类对候选容差敏感，但尚无 ground truth 与误判判据；不得据此调整默认值或宣称策略正确性通过。
+- 因默认值正确性仍是必需决策，P0 阶段保持 IN_PROGRESS。
+
+### P1 官方 ETF 名单与 App 原生 HTTP
+
+- 官方名单历史成功抓取证据：SSE 941、SZSE 781、Eastmoney 1430；SSE official-only 169、Eastmoney-only 24；SZSE official-only 147、Eastmoney-only 0；合计 official-only 316、Eastmoney-only 24，跨交易所重复 0。
+- 上述 316/24 是不同来源集合差异，不等于上市/退市状态。SSE 缺少 snapshot date，SZSE 有日期，非同步快照不能支持 ACTIVE 推断；逐项解释与状态语义仍未闭环。
+- 本轮 SSE 重抓两次均因服务端连接重置失败（用户报告：101.226.30.206:443，收到 428B 后对端关闭，bytesRead=0）。这是本轮数据获取失败，不推翻此前成功抓取，也不能用历史数据冒充本轮重抓成功。
+- OPPO Find N2R 真机证据：`isTauri() === true`，请求由 Rust reqwest 路由发出；连接重置时错误以 reqwest `error sending request for url` 形式展示。**Native HTTP 路由与错误透传：PASS（路由/错误处理子项）**；Eastmoney 成功访问、SSE/SZSE 官方名单在 App 内成功访问：仍 MISSING。
+- PR #129 的官方名单 fetcher 仍未接入生产手动扫描 UI，且明确保持非默认数据源。扫描页没有触发入口，因此不能把 App 路径请求验收标为 FAIL；状态为 MISSING（无产品触发路径）。本节不授权增加按钮或接入默认池。
+- AbortSignal 原生 in-flight 取消：UNKNOWN。设备端 Eastmoney 请求在 0.13–0.18s 内 reset，现有重试窗口约 1.3s，未形成可稳定命中的进行中请求窗口；adb 坐标点击还受取消按钮触控区域偏小影响。
+
+### 取消控件可测性改进（PR #146）
+
+- PR #146：`fix/p1-cancel-scan-touch-target-20261208`，head `ac240f4debc6613fa431e56738f4942210bc44ba`，base `f6dc595a17ce2af52cf8bd8cecdb726c1eecfeeb`。
+- 仅修改 `src/styles.css` 并新增 `e2e/scanner-cancel-touch-target.spec.ts`：扫描操作按钮统一最小 124×44 CSS px；E2E 通过 accessible name 定位取消按钮，检查尺寸、点击并验证取消提示。
+- Exact-head Frontend run `48075255849`：Unit tests / production build 与 Browser E2E 均 SUCCESS。
+- Exact-head Native run `48075255667`：Windows installer 与 Android ARM64 smoke 在本次记录时仍 IN_PROGRESS；signed release 按条件 SKIPPED。不得提前标记 Native PASS。
+- 此 PR 只证明浏览器 UI 可触达和取消反馈，不证明 Android Tauri reqwest 的 AbortSignal 传播。实机 in-flight 取消仍需单独验收。
+
+### 当前主线 CI 与后续边界
+
+- main `f6dc595a17ce2af52cf8bd8cecdb726c1eecfeeb`：Frontend run `48072153114` SUCCESS（单测/生产构建、Browser E2E）；该 SHA 未发现 Native App Build push run，Native 当前 SHA 状态 MISSING。
+- PR #129 保持官方 fetcher 非默认池策略；不得因本轮历史数据成功而推断差异已解释，也不得擅自增加扫描页产品入口。
+- 下一步：等待 PR #146 Native exact-head CI 终态；在 UI 控件修复合并后由本地 Claude Code 用真实设备复测取消控件可触达性。App 官方名单入口是否增加属于产品裁决，未获批准前不实施。
+- 交易所端点重抓、真实 ground truth 判据和 Android 原生取消属于本地真实环境验收；GitHub CI/fixture 不得替代。
