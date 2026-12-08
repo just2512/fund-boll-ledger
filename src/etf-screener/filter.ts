@@ -154,24 +154,104 @@ export function evaluateRow(row: EtfScanRow, config: FilterConfig): PeriodEvalua
   return { overall: combinePeriods([periods.monthly, periods.weekly, periods.daily], config.periodCombine), periods };
 }
 
+
+function isConfigRecord(value: unknown): value is Record<string, unknown> {
+  return value !== null && typeof value === 'object' && !Array.isArray(value);
+}
+
+function validateOperandShape(value: unknown): string | undefined {
+  const operand = isConfigRecord(value) ? value : undefined;
+  if (!operand) return '操作数必须为对象';
+  if (operand.kind === 'constant') {
+    if (typeof operand.value !== 'number' || !Number.isFinite(operand.value)) return '常量必须为有限数';
+    if (operand.unit !== 'canonical-price-difference') return '常量单位无效';
+    return undefined;
+  }
+  if (operand.kind === 'metric') {
+    if (!['dif', 'dea', 'histogram'].includes(String(operand.metric))) return '指标无效';
+    if (typeof operand.lagBars !== 'number' || !Number.isInteger(operand.lagBars) || operand.lagBars < 0 || operand.lagBars > 5) {
+      return 'lagBars 必须为 0 到 5 的整数';
+    }
+    if (operand.transform !== undefined && operand.transform !== 'identity' && operand.transform !== 'abs') {
+      return 'transform 必须为 identity 或 abs';
+    }
+    return undefined;
+  }
+  return 'kind 必须为 metric 或 constant';
+}
+
+function validateRuleShape(value: unknown): string | undefined {
+  const rule = isConfigRecord(value) ? value : undefined;
+  if (!rule) return '规则必须为对象';
+  if (rule.kind === 'compare') {
+    if (!['gt', 'gte', 'eq', 'lte', 'lt'].includes(String(rule.op))) return '比较符无效';
+    const leftError = validateOperandShape(rule.left);
+    if (leftError) return `左操作数：${leftError}`;
+    const rightError = validateOperandShape(rule.right);
+    if (rightError) return `右操作数：${rightError}`;
+    return undefined;
+  }
+  if (rule.kind === 'cross') {
+    if (rule.metric !== 'dif' && rule.metric !== 'histogram') return 'cross 指标必须为 dif 或 histogram';
+    if (rule.direction !== 'up' && rule.direction !== 'down') return 'cross direction 必须为 up 或 down';
+    if (typeof rule.withinBars !== 'number' || !Number.isInteger(rule.withinBars) || rule.withinBars < 1 || rule.withinBars > 5) {
+      return 'cross withinBars 必须为 1 到 5 的整数';
+    }
+    return undefined;
+  }
+  return 'kind 必须为 compare 或 cross';
+}
+
+
 export function validateFilterConfig(config: FilterConfig): string[] {
   const errors: string[] = [];
-  if (config.schemaVersion !== 2) errors.push('schemaVersion 必须为 2');
-  if (config.periodCombine !== 'and' && config.periodCombine !== 'or') errors.push('periodCombine 必须为 and 或 or');
-  if (config.tolerance.mode !== 'relative-to-close') errors.push('容差模式必须为 relative-to-close');
-  if (!Number.isFinite(config.tolerance.value) || config.tolerance.value <= 0) errors.push('容差值必须为正的有限数');
+  const root = isConfigRecord(config) ? config : undefined;
+  if (!root) return ['配置必须为对象'];
+
+  if (root.schemaVersion !== 2) errors.push('schemaVersion 必须为 2');
+  if (root.periodCombine !== 'and' && root.periodCombine !== 'or') errors.push('periodCombine 必须为 and 或 or');
+
+  const tolerance = isConfigRecord(root.tolerance) ? root.tolerance : undefined;
+  if (!tolerance) {
+    errors.push('tolerance 必须为对象');
+  } else {
+    if (tolerance.mode !== 'relative-to-close') errors.push('容差模式必须为 relative-to-close');
+    if (typeof tolerance.version !== 'string' || tolerance.version.trim().length === 0) errors.push('容差版本必须为非空字符串');
+    if (typeof tolerance.value !== 'number' || !Number.isFinite(tolerance.value) || tolerance.value <= 0) {
+      errors.push('容差值必须为正的有限数');
+    }
+  }
 
   let anyEnabled = false;
   for (const key of PERIOD_KEYS) {
-    const condition = config[key];
-    if (!condition.enabled) continue;
-    anyEnabled = true;
-    if (condition.combine !== 'and' && condition.combine !== 'or') errors.push(`${key} 的 combine 必须为 and 或 or`);
-    if (!Number.isInteger(condition.minBars) || condition.minBars < MIN_MACD_BARS) {
+    const condition = isConfigRecord(root[key]) ? root[key] : undefined;
+    if (!condition) {
+      errors.push(`${key} 必须为对象`);
+      continue;
+    }
+
+    if (typeof condition.enabled !== 'boolean') errors.push(`${key}.enabled 必须为布尔值`);
+    const enabled = condition.enabled === true;
+    if (enabled) anyEnabled = true;
+
+    if (condition.combine !== 'and' && condition.combine !== 'or') {
+      errors.push(`${key} 的 combine 必须为 and 或 or`);
+    }
+    if (enabled && (typeof condition.minBars !== 'number' || !Number.isInteger(condition.minBars) || condition.minBars < MIN_MACD_BARS)) {
       errors.push(`${key} 的 minBars 不得低于公式最低 ${MIN_MACD_BARS} 根`);
     }
-    if (condition.rules.length === 0) errors.push(`${key} 已启用但没有有效规则`);
+
+    if (!Array.isArray(condition.rules)) {
+      errors.push(`${key}.rules 必须为数组`);
+      continue;
+    }
+    if (enabled && condition.rules.length === 0) errors.push(`${key} 已启用但没有有效规则`);
+    condition.rules.forEach((rule, index) => {
+      const reason = validateRuleShape(rule);
+      if (reason) errors.push(`${key} 第 ${index + 1} 条规则无效：${reason}`);
+    });
   }
+
   if (!anyEnabled) errors.push('至少启用一个周期，禁止默认匹配全部 ETF');
   return errors;
 }
