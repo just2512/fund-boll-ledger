@@ -62,6 +62,28 @@ test('加载快照 + 月线宽松预设求值出 match 与 no_match', async ({ p
   await expect(page.getByTestId('results').getByText('沪深300ETF')).toBeVisible();
 });
 
+
+test('结果显示证券状态；UNKNOWN 不推断为在市', async ({ page }) => {
+  const statusSnapshot = {
+    ...SNAPSHOT,
+    rows: SNAPSHOT.rows.map((row, index) => ({
+      ...row,
+      instrumentStatus: index === 0 ? 'unknown' : 'active',
+      issues: index === 0 ? ['日线历史缺失'] : [],
+    })),
+  };
+  await openScanner(page);
+  await page.locator('.scanner-actions input[type=file]').setInputFiles({
+    name: 'status.json', mimeType: 'application/json', buffer: Buffer.from(JSON.stringify(statusSnapshot)),
+  });
+  const rows = page.getByTestId('results').locator('tbody tr');
+  await expect(rows.nth(0).getByTestId('instrument-status')).toHaveText('未知（待核验）');
+  await expect(rows.nth(0).getByTestId('instrument-status')).toHaveAttribute('title', /UNKNOWN 不表示在市/);
+  await expect(rows.nth(0).getByTestId('issue-reason')).toContainText('证券状态尚未核验');
+  await expect(rows.nth(0).getByTestId('issue-reason')).toContainText('日线历史缺失');
+  await expect(rows.nth(1).getByTestId('instrument-status')).toHaveText('在市');
+});
+
 test('改条件只重求值，不触发行情请求', async ({ page }) => {
   let eastmoneyRequests = 0;
   await page.route('**/eastmoney/**', (route) => { eastmoneyRequests += 1; void route.abort(); });
