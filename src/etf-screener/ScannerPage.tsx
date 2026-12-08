@@ -15,7 +15,7 @@ import { evaluateEtfRowWithStrategyPipeline } from './etf-strategy-adapter';
 import { migrateFilterConfig } from './migration';
 import { groupByIndex } from './group-by-index';
 import { emptyFilterConfig, applyLooseMonthlyPreset } from './presets';
-import { loadScannerFilterConfig, saveScannerFilterConfig } from '../storage';
+import { loadScannerFilterConfig, saveScannerFilterConfig, loadScannerSnapshot, saveScannerSnapshot } from '../storage';
 import { knownMarketFundKeys, dedupKey } from './import-plan';
 
 const PERIOD_LABEL: Record<PeriodKey, string> = { monthly: '月线', weekly: '周线', daily: '日线' };
@@ -97,6 +97,7 @@ export interface ScannerProgress { completed: number; total: number; failed: num
 export default function ScannerPage({ funds, onAddFunds, onRefreshScan }: { funds: Fund[]; onAddFunds: (rows: import('./types').EtfScanRow[]) => void; onRefreshScan?: (signal: AbortSignal, onProgress: (progress: ScannerProgress) => void) => Promise<EtfScanSnapshot> }) {
   const [config, setConfig] = useState<FilterConfig>(emptyFilterConfig());
   const [snapshot, setSnapshot] = useState<EtfScanSnapshot | null>(null);
+  const snapshotRef = useRef<EtfScanSnapshot | null>(null);
   const [snapshotStale, setSnapshotStale] = useState(false);
   const [search, setSearch] = useState('');
   const [overallFilter, setOverallFilter] = useState<'all' | OverallVerdict>('all');
@@ -115,6 +116,24 @@ export default function ScannerPage({ funds, onAddFunds, onRefreshScan }: { fund
         if (migrated.ok) setConfig(migrated.config);
       })
       .catch(() => undefined);
+  }, []);
+
+  useEffect(() => {
+    let active = true;
+    loadScannerSnapshot()
+      .then((stored) => {
+        if (!active || !stored || snapshotRef.current) return;
+        snapshotRef.current = stored;
+        setSnapshot(stored);
+        setSnapshotStale(true);
+        setNotice(`已恢复上次扫描结果（asOf ${stored.asOf}）；数据可能已过期，请手动刷新后再加入基金。`);
+      })
+      .catch((error: unknown) => {
+        if (!active) return;
+        const message = error instanceof Error ? error.message : String(error);
+        setNotice('上次 ETF 扫描快照恢复失败：' + message);
+      });
+    return () => { active = false; };
   }, []);
 
   const updateConfig = (next: FilterConfig) => { setConfig(next); void saveScannerFilterConfig(next); setNotice(''); };
@@ -199,6 +218,7 @@ export default function ScannerPage({ funds, onAddFunds, onRefreshScan }: { fund
     if (!file) return;
     try {
       const snap = parseSnapshot(await file.text());
+      snapshotRef.current = snap;
       setSnapshot(snap);
       setSnapshotStale(false);
       setNotice(`已加载快照：${snap.rows.length} 只 ETF（asOf ${snap.asOf}，${snap.mode === 'confirmed' ? '确认' : '预览'}模式）`);
@@ -219,9 +239,16 @@ export default function ScannerPage({ funds, onAddFunds, onRefreshScan }: { fund
     try {
       const next = await onRefreshScan(controller.signal, setScanProgress);
       if (!controller.signal.aborted) {
+        snapshotRef.current = next;
         setSnapshot(next);
         setSnapshotStale(false);
-        setNotice(`扫描完成：${next.rows.length} 只 ETF（asOf ${next.asOf}）`);
+        try {
+          await saveScannerSnapshot(next);
+          setNotice(`扫描完成：${next.rows.length} 只 ETF（asOf ${next.asOf}）`);
+        } catch (persistError) {
+          const message = persistError instanceof Error ? persistError.message : String(persistError);
+          setNotice(`扫描完成：${next.rows.length} 只 ETF（asOf ${next.asOf}），但本地快照保存失败：${message}`);
+        }
       }
     } catch (error) {
       if (!controller.signal.aborted) {

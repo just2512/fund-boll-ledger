@@ -1,5 +1,7 @@
 import type { AppData } from './types';
 import { emptyAppData } from './types';
+import type { EtfScanSnapshot } from './etf-screener/types';
+import { validateScanSnapshot } from './etf-screener/snapshot-publish';
 
 const DB_NAME = 'fund-boll-ledger';
 const DB_VERSION = 2;
@@ -155,6 +157,56 @@ export async function saveScannerFilterConfig(config: unknown): Promise<void> {
       tx.oncomplete = () => resolve();
       tx.onerror = () => reject(tx.error ?? new Error('保存扫描筛选配置失败'));
       tx.onabort = () => reject(tx.error ?? new Error('保存扫描筛选配置已中断'));
+    });
+  } finally {
+    db.close();
+  }
+}
+
+const SCANNER_SNAPSHOT_KEY = 'etf-screener-last-successful-snapshot';
+
+/** 读取最近一次成功的 ETF 扫描快照；单独存于 app-meta，不进入 AppData 或 JSON 账本备份。 */
+export async function loadScannerSnapshot(): Promise<EtfScanSnapshot | null> {
+  const db = await openDatabase();
+  try {
+    return await new Promise<EtfScanSnapshot | null>((resolve, reject) => {
+      const tx = db.transaction(META_STORE_NAME, 'readonly');
+      const request = tx.objectStore(META_STORE_NAME).get(SCANNER_SNAPSHOT_KEY);
+      let stored: unknown;
+      request.onsuccess = () => { stored = request.result; };
+      request.onerror = () => reject(request.error ?? new Error('读取 ETF 扫描快照失败'));
+      tx.oncomplete = () => {
+        if (stored === undefined) {
+          resolve(null);
+          return;
+        }
+        const errors = validateScanSnapshot(stored);
+        if (errors.length > 0) {
+          reject(new Error('本地 ETF 扫描快照无效：' + errors.join('；')));
+          return;
+        }
+        resolve(stored as EtfScanSnapshot);
+      };
+      tx.onerror = () => reject(tx.error ?? new Error('读取 ETF 扫描快照事务失败'));
+      tx.onabort = () => reject(tx.error ?? new Error('读取 ETF 扫描快照事务已中断'));
+    });
+  } finally {
+    db.close();
+  }
+}
+
+/** 保存最近一次成功的 ETF 扫描快照到 app-meta 独立键，不升级数据库版本。 */
+export async function saveScannerSnapshot(snapshot: EtfScanSnapshot): Promise<void> {
+  const errors = validateScanSnapshot(snapshot);
+  if (errors.length > 0) throw new Error('拒绝保存无效 ETF 扫描快照：' + errors.join('；'));
+  const db = await openDatabase();
+  try {
+    await new Promise<void>((resolve, reject) => {
+      const tx = db.transaction(META_STORE_NAME, 'readwrite');
+      tx.objectStore(META_STORE_NAME).put(snapshot, SCANNER_SNAPSHOT_KEY);
+      tx.oncomplete = () => resolve();
+      tx.onerror = () => reject(tx.error ?? new Error('保存 ETF 扫描快照失败'));
+      tx.onabort = () => reject(tx.error ?? new Error('保存 ETF 扫描快照事务已中断'));
     });
   } finally {
     db.close();
