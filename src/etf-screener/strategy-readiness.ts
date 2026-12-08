@@ -6,6 +6,7 @@ export interface StrategyReadinessEvidence {
   availableIndicators: readonly string[];
   availableBars: number;
   stale?: boolean;
+  instrumentStatus?: 'active' | 'suspended' | 'delisted' | 'stale' | 'unknown';
   sourceMismatch?: boolean;
   /** ETF 当前契约固定不复权；股票必须显式提供已验证的复权口径。 */
   adjustment?: 'none' | 'qfq' | 'hfq';
@@ -70,8 +71,17 @@ export function resolveStrategyReadiness(
     return { status: 'UNKNOWN', reason: 'SOURCE_MISMATCH' };
   }
 
-  if (evidence.stale) {
+  if (evidence.instrumentStatus === 'stale' || evidence.stale) {
     return { status: 'UNKNOWN', reason: 'STALE_DATA' };
+  }
+  if (evidence.instrumentStatus === 'suspended') {
+    return { status: 'UNKNOWN', reason: 'INSTRUMENT_SUSPENDED' };
+  }
+  if (evidence.instrumentStatus === 'delisted') {
+    return { status: 'UNKNOWN', reason: 'INSTRUMENT_DELISTED' };
+  }
+  if (evidence.instrumentStatus === 'unknown') {
+    return { status: 'UNKNOWN', reason: 'INSTRUMENT_STATUS_UNKNOWN' };
   }
 
   const availableFields = new Set(evidence.availableFields);
