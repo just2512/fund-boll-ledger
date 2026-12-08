@@ -412,3 +412,28 @@ describe('formatRule', () => {
     expect(formatRule({ kind: 'cross', metric: 'dif', direction: 'up', withinBars: 2 })).toBe('DIF上穿零轴（2根内）');
   });
 });
+
+describe('histogram cross 使用规范化 H/2 尺度', () => {
+  const eps = 1e-4;
+  const up = { kind: 'cross', metric: 'histogram', direction: 'up', withinBars: 1 } as const;
+
+  it('原始柱体跨越 ±2ε 才对应规范化值跨越 ±ε', () => {
+    const tail = [pt({ histogram: -0.0003 }), pt({ histogram: 0.0003 })];
+    expect(evaluateRule(tail, up, eps)).toBe('true');
+  });
+
+  it('原始柱体恰在 ±2ε 边界时，规范化后不构成严格穿越', () => {
+    const tail = [pt({ histogram: -0.0002 }), pt({ histogram: 0.0002 })];
+    expect(evaluateRule(tail, up, eps)).toBe('false');
+  });
+
+  it('withinBars 只检查最近 N 对柱体，不把窗口外穿越计入结果', () => {
+    const tail = [
+      pt({ histogram: -0.01 }),
+      pt({ histogram: 0.01 }),
+      pt({ histogram: 0.02 }),
+    ];
+    expect(evaluateRule(tail, { ...up, withinBars: 1 }, eps)).toBe('false');
+    expect(evaluateRule(tail, { ...up, withinBars: 2 }, eps)).toBe('true');
+  });
+});
