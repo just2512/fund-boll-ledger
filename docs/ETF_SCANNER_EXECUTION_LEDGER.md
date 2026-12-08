@@ -1960,3 +1960,35 @@ NOT_STARTED / IN_PROGRESS / PASS / FAIL / BLOCKED / MISSING / UNKNOWN。
 - 官方 SSE / SZSE 真实请求契约、生产 ETF 池接入、instrumentStatus 有效状态证据、Tauri Windows / Android 官方源 HTTP 能力仍 MISSING / UNKNOWN / BLOCKED。
 - 全 ETF 真实历史深度、源端限流 / 修订行为、Tauri IndexedDB 跨重启与 Windows / Android 实机仍待本地 Claude Code；GitHub CI / fixture 测试不能替代这些验收。
 - 股票扫描、股票复权、BaoStock、股票账本写入、P7 / P9 扩展、定时扫描、后台服务、飞书推送、sidecar 均继续冻结。未调用 Desktop Commander / Remote MCP。
+
+
+## 2026-12-08 UTC+8：PR #120 / #121 集成及 P2 来源级限流并行开发
+
+### PR #120 已合并：每页历史请求超时
+- PR #120 Head 6592825f8eb0648d90529d9d9d103ce3817ee36b：Unit/build、Browser E2E、Windows installer、Android ARM64 smoke 全部 SUCCESS；signed release SKIPPED。
+- squash merge / main SHA：f216426372bd3d6bd64a18a443b811d9cc0e886c。
+- 合并后 main Frontend run 47964359960：Unit/build job 147134435027、Browser E2E job 147134434746 均 SUCCESS。
+- 合并后 main Native run 47964360053：Windows installer job 147134435137、Android ARM64 smoke job 147134435530 均 SUCCESS；signed release job 147134437581 SKIPPED。
+
+### PR #121 已合并：重试前释放失败响应体
+- PR #121 迁移至 main f216426372bd3d6bd64a18a443b811d9cc0e886c 后的最新 Head befaa52f9b2869a49a69b1215573a6b1ed231e3c：Unit/build、Browser E2E、Windows installer、Android ARM64 smoke 全部 SUCCESS；signed release SKIPPED。
+- squash merge / main SHA：37f35cf0703c174a96492b2ccc6885e25cf98208。
+- 行为：非 2xx response body 在 retry / throw 前 best-effort cancel；保留原 HTTP status、Retry-After、retry 状态集合和尝试次数。
+- 合并后 main Frontend run 47965703852：Unit/build job 147138889964、Browser E2E job 147138889653 均 SUCCESS。
+- 合并后 main Native run 47965703866：Windows installer job 147138890347 与 Android ARM64 smoke job 147138890710 最近轮询仍 IN_PROGRESS；signed release job 147138892326 SKIPPED。合并后 main Native 不能写 PASS，须继续轮询准确 SHA。
+
+### PR #122：Eastmoney 来源级全局请求限流
+- PR：https://github.com/just2512/fund-boll-ledger/pull/122；branch fix/p2-eastmoney-global-request-limit-main-f216426；base 37f35cf0703c174a96492b2ccc6885e25cf98208；当前 Head 0bf596e36dbe4ed0ef2e55a6059ad2bd2fd62b87。
+- 独占文件：eastmoney-request-limit.ts、对应测试、eastmoney-scan-source.ts、eastmoney-universe.ts、对应 universe 测试；与 #121 的 eastmoney-request.ts / eastmoney-request.test.ts 不重叠。
+- 缺口：主线此前只有单次扫描 worker=4 的并发限制；ETF 池分页有独立 150ms 间隔；报价 / 历史 / ETF 池入口没有共用来源级限流器。
+- 改动：一个 FIFO 调度器覆盖 ETF universe、quote 和 history page，限制同一 Tauri WebView 运行时最多 4 项并行，每次操作启动至少间隔 150ms（复用原 ETF universe 间隔）；等待队列支持取消；请求超时在拿到 permit 后才启动，避免队列时间被误判为网络超时。未声明跨进程 / 多窗口限流。
+- 首个 Head a797b815543ec3a533376b4826598b3fefdabf34 的 Unit CI 发现调度器 fake/real clock 回拨导致等待队列卡住、队列取消错误文本不兼容，以及原有假时钟分页测试没有计入新增 150ms 间隔。已修正调度器时钟回拨、保留 ETF 取消语义并调整分页测试时钟推进。
+- 当前 Head 0bf596e... Frontend run 47966190013：Unit/build job 147140504220 SUCCESS；Browser E2E job 147140504575 IN_PROGRESS。
+- 当前 Head Native run 47966190219：Windows installer job 147140503935、Android ARM64 smoke job 147140503564 IN_PROGRESS；signed release job 147140505577 SKIPPED。不得以首个 Head 失败或新 Head Frontend 部分成功替代 Native 终态。
+
+### 当前阶段边界
+- #120 和 #121 已分别合并，合并后 main f216426... 的四项必要 CI 全部 SUCCESS；#121 合并后的 main 37f35cf... Frontend 两项 SUCCESS，Native 两项仍 IN_PROGRESS。
+- #122 仅为 P2 来源级调度器加固；即使该 PR 通过，也不能替代真实行情限流 / 源端修订实测。
+- P2 缓存、增量、逐只失败隔离、取消、分页断点续跑均已有代码调用链；当前仍需实证全池数据和 Tauri IndexedDB 跨重启。
+- 官方 SSE/SZSE 请求契约、生产 ETF 池接入和可核验 listing / instrument status 继续 MISSING / UNKNOWN / BLOCKED；不依据第三方代码仓库推导官方 API 参数或 active 状态。
+- 股票扩展、BaoStock、股票复权、股票账本写入、定时扫描、后台调度、飞书推送、sidecar 仍冻结。未调用 Desktop Commander / Remote MCP。
