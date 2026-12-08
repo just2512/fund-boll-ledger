@@ -2493,3 +2493,17 @@ NOT_STARTED / IN_PROGRESS / PASS / FAIL / BLOCKED / MISSING / UNKNOWN。
 - 没有合并任何 PR 到 main；当前 main 仍为 `553d0663e92758a19191681766c0cb6457ec3ae3`。
 - UNKNOWN / MISSING 保持原状态；不得用真机 curl、构建成功或旧 SHA CI 替代 App 路径、取消传播和最新 SHA 验收。
 - 不新增调度、BaoStock、股票账本写入、后台轮询、飞书推送或其它手册外能力。
+
+### 2026-12-08 P4 简单条件 UI 与连续柱体条件补充
+
+- PR #139 当前 head：`7e723a706081c8bd74b5d849569973a4cdc45705`；base main：`553d0663e92758a19191681766c0cb6457ec3ae3`；compare ahead 14 / behind 0。
+- 生产 UI 仍仅修改 `src/etf-screener/ScannerPage.tsx`；E2E 修改 `e2e/scanner.spec.ts`、`e2e/scanner-manual-refresh.spec.ts`、`e2e/scanner-isolation.spec.ts`。
+- PR #140 的 3 个 E2E 文件通过 fast-forward 集成到 #139 分支；PR #140 已 merged，集成 SHA `e1566b208ec6b9d26314bc3a9c6629e93507c721`。
+- PR #141 的独立直方图条件编译器与测试通过 fast-forward 集成到 #139 分支；PR #141 已 merged，集成 head `d89146515649fb6f2015974d55217a6810880229`。
+- 新增 `histogram-change.ts` / `histogram-change.test.ts`：柱体带符号上升/下降/基本不变、绝对长度扩张/收缩/基本不变；连续 N=1..5 展开为 N 个相邻柱体比较，固定 AND，要求 N+1 根。复用既有 evaluator 的 H/2 归一化与 epsilon，不改 MACD 公式或 tolerance。
+- UI 将连续规则作为一个业务条件行显示，次数控件只显示“连续变化次数”；未暴露 lagBars、abs、Operand、minBars、tolerance 或 AND/OR。
+- 定向直方图编译器单测 11 项 PASS。
+- 当前 head 的 Frontend run `48059866147`：Unit tests PASS、Type-check / production build PASS、Browser E2E 60/60 PASS，整体 SUCCESS。
+- 同一 head Native run `48059866169`：Windows desktop installer 与 Android ARM64 smoke 仍 IN_PROGRESS；Android signed release 按设计 SKIPPED。故 PR #139 整体检查仍 IN_PROGRESS，不能合并。
+- PR #139 仍 OPEN；P4 整体仍 IN_PROGRESS，后续还须完成已确认 K 线交叉事件语义定向测试、历史不足诊断与旧配置兼容验收。不得将该 UI PR 的局部通过写成 P4 PASS。
+- 本轮 main 未变化；没有代码合并进入 main。
