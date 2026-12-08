@@ -376,14 +376,16 @@ describe('配置校验（§3.5）', () => {
   it('拒绝无效操作数、比较符和越界 cross 配置', () => {
     const malformed = cfg();
     malformed.daily.rules = [
-      { kind: 'compare', left: { kind: 'metric', metric: 'dif', lagBars: 6 }, op: 'greater', right: { kind: 'constant', value: 0, unit: 'canonical-price-difference' } },
+      { kind: 'compare', left: { kind: 'metric', metric: 'dif', lagBars: 6 }, op: 'gt', right: { kind: 'constant', value: 0, unit: 'canonical-price-difference' } },
       { kind: 'compare', left: { kind: 'constant', value: Number.NaN, unit: 'canonical-price-difference' }, op: 'gt', right: { kind: 'constant', value: 0, unit: 'canonical-price-difference' } },
       { kind: 'cross', metric: 'dea', direction: 'sideways', withinBars: 6 },
+      { kind: 'compare', left: { kind: 'metric', metric: 'dif', lagBars: 0 }, op: 'greater', right: { kind: 'constant', value: 0, unit: 'canonical-price-difference' } },
     ] as unknown as Rule[];
     const errors = validateFilterConfig(malformed);
-    expect(errors).toContain('daily 第 1 条规则无效：比较符无效');
+    expect(errors).toContain('daily 第 1 条规则无效：左操作数：lagBars 必须为 0 到 5 的整数');
     expect(errors).toContain('daily 第 2 条规则无效：左操作数：常量必须为有限数');
     expect(errors).toContain('daily 第 3 条规则无效：cross 指标必须为 dif 或 histogram');
+    expect(errors).toContain('daily 第 4 条规则无效：比较符无效');
   });
   it('默认 100/160/160，月线宽松 60', () => {
     expect(DEFAULT_MIN_BARS).toEqual({ monthly: 100, weekly: 160, daily: 160 });
