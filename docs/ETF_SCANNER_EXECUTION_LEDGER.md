@@ -210,3 +210,38 @@ NOT_STARTED / IN_PROGRESS / PASS / FAIL / BLOCKED / MISSING / UNKNOWN。
 - 当前 SHA 未发现 Native App Build push run；本次台账仅文档修订，不将历史 SHA 的 Native 结果移作当前 SHA 证据。
 - P0 真实行情容差敏感性实测仍为 MISSING；普通 CI 对 opt-in live test 的默认跳过不构成实测证据。P0 保持 IN_PROGRESS。
 - PR #14 的 P1/P2 运行时证据已从其旧 head 提取；旧 PR 已关闭，不再作为可合并候选。有效证据已并入本台账。
+
+
+## 2026-12-08：P2 取消边界与 P4 MACD 简化界面集成记录
+
+本节以当前 main 基线 `51a61a714c9cba255e1a28c3474de22f3de28a23` 为起点，补充本轮实际合并记录；不覆盖真实行情、设备运行时或阶段整体验收门槛。
+
+### 已合并代码
+
+| PR | 合并 SHA | 实际变更 | 准确 PR-head CI |
+|---|---|---|---|
+| #142 | `e67ffb6c766081a2e83dc46fbf7d9adab3a0dff3` | P2：缓存读取失败或延迟返回后，如果扫描已取消，则不再启动实时行情回退；未取消时仍保留原有回退行为。 | Frontend run `48061134481` SUCCESS；Native run `48061134082` SUCCESS |
+| #143 | `f14b160fb7c5bf3ff64c9b20d9bef7fba598732d` | P4：补充 histogram H/2 归一化、epsilon 严格边界和最近 N 对 cross 检查的回归测试；仅修改 filter.test.ts。 | Frontend run `48064535805` SUCCESS；Native run `48064535525` SUCCESS |
+| #139 | `51a61a714c9cba255e1a28c3474de22f3de28a23` | P4：MACD 条件界面简化；连续柱体变化编译为 N 个相邻比较；保留旧配置执行语义，禁止新规则选择 legacy 占位项。 | Frontend run `48066256559` SUCCESS；Native run `48066256506` SUCCESS |
+
+### 合并后主线验收
+
+- 合并后 main：`51a61a714c9cba255e1a28c3474de22f3de28a23`。
+- Frontend Checks run `48070321872`：Unit tests / execution contract / upgrade contract / benchmark / production build 已 SUCCESS；Browser E2E 仍 IN_PROGRESS，不能标记整体 PASS。
+- Native App Build run `48070321865`：Windows installer 与 Android ARM64 smoke 正在执行；signed release 按 workflow 条件 SKIPPED。最终状态以该 SHA 对应 job 终态为准。
+- PR-head 的绿色 CI 不替代合并后 main SHA 的完整验收。
+
+### 阶段状态修正
+
+- P2：取消后的缓存回退缺陷已合并；P2 整体仍 IN_PROGRESS，缓存完整性、恢复、真实数据覆盖和运行时验收不得由此推定完成。
+- P4：MACD 简化条件界面和 cross 关键边界测试已合并；P4 整体仍 IN_PROGRESS，需继续核对手册规定的所有业务条件、历史配置兼容和目标 WebView 表现。
+- P0：真实 ETF 容差敏感性仍 IN_PROGRESS。2026-12-08 的 15 个样本/周期组显示候选 `epsRel=1e-4` 存在分类敏感性；没有授权据此直接更改生产默认值。
+- P1：官方 SSE/SZSE 拉取代码已存在 PR #129，但 316 个官方独有代码与 24 个 Eastmoney-only 代码的逐项解释、上市状态语义和同步快照仍未完成；官方抓取器不得接入生产默认池。PR #129 相对本轮 main ahead 18 / behind 7，必须先同步并对新 head 重新验收。
+- P1 Tauri 运行时：PR #123 的原生 HTTP 实现已具备 PR-head CI 证据；OPPO Find N2R 的 App 内请求曾触发 reqwest connection reset，不能据此证明行情请求成功。SSE/SZSE App 路径成功及 in-flight AbortSignal 取消仍为 MISSING / UNKNOWN。
+- P0～P4 的阶段状态均不得因本轮三个 PR 合并而整体标记 PASS；股票池、BaoStock、定时扫描、后台轮询、飞书推送和股票账本写入仍不在当前实施范围。
+
+### 下一批并行工作边界
+
+- 远端：继续复核 PR #123 / #129 的分支差异与 CI；只在解决真实依赖后同步分支，不以强制合并处理 behind。
+- 本地 Claude Code：执行真实 ETF 容差敏感性重抓、官方名单 316/24 差异逐项核验、Windows/Android App 路径 HTTP 与取消测试；记录原始请求参数、源端日期、返回行数和失败原文。
+- 远端实现与本地数据验收分离；真实数据未取得时保持 MISSING / UNKNOWN，不以 fixture 或 CI 替代。
