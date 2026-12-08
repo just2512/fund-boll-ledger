@@ -2337,3 +2337,14 @@ NOT_STARTED / IN_PROGRESS / PASS / FAIL / BLOCKED / MISSING / UNKNOWN。
 - PR #129 当前 head（合并 #131 后）为 `d6100d7bfb4649c7d93c1515fdfcc01d1549161b`，base 仍为 PR #123 分支。它仍不能合并 main：PR #123 的 Cargo.lock 必须由本地真实 Cargo dependency resolution 生成，Windows/Android 实际设备 HTTP 与取消证据仍 UNKNOWN；P1 官方 live fetch、316 差异解释、上市/终止上市状态语义仍待实测。
 - PR #126（P6）、#127（P2 E2E）、#128（P8）继续 HOLD，遵守阶段依赖；不以其历史 CI 绿灯提前集成。
 - 本轮真实代码落地：#130 已进入 main；#131 已进入 P1 集成分支。并行工作文件所有权分离；下一批只推进当前依赖已满足的 P0/P1 项，不为制造分支数量而扩展测试或基础设施。
+
+
+## 2026-12-08 UTC+8：P0 配置运行时校验合并；P2 取消边界修复保持 HOLD
+
+- 开工基线：main `85e49650db331c16e28b5070dede098eb37b4406`；重新读取 v1.2 手册、台账、执行契约、路线图与 README。按 P0→P4 ETF 优先执行；本轮不启动股票扩展。
+- P0 PR #133 已 squash 合并，merge/main SHA：`9b5ccca0351f3d0e7b4ff367ab1210fde675bb7a`。仅修改 `src/etf-screener/filter.ts` 与 `filter.test.ts`：补齐损坏根配置、周期对象、操作数、比较符、指标、lag、常量、cross 参数的运行时校验；非法持久化配置返回校验错误，不在嵌套字段读取时抛异常。PR 准确 head `48b836b49b45a4bed714f4aacd6a0ac1069891a1` 的 Frontend Unit/Build、Browser E2E、Windows installer、Android ARM64 smoke 均 SUCCESS；signed release SKIPPED（按 workflow 设计）。
+- 合并后 main SHA `9b5ccca0351f3d0e7b4ff367ab1210fde675bb7a` 的 Native App Build run `48016429573` 已触发，最近查询为 IN_PROGRESS；尚未取得该 SHA 的完整 post-merge 必需 CI 终态，不得标记 main 验收 PASS。
+- P0 阶段仍 IN_PROGRESS：本次生产校验修复不替代真实行情容差敏感性分析。仍需本地 Claude Code 执行 `ETF_TOLERANCE_LIVE=1 npx vitest run src/etf-screener/tolerance-sensitivity.live.test.ts`，保留 5 只 ETF × 日/周/月的真实请求时间、有效 bars、as-of 和 epsilon 分类差异。默认 `1e-4 / tolerance-v1` 不变；没有 ground truth 时不得自动选“最优 epsilon”。
+- PR #134 是 P2 取消边界修复，head `1b5dc17e6b4d419f93f293de5ba73f2525ce9d96`，base 仍是旧 main `85e49650...`。准确 head Frontend Unit/Build、Browser E2E、Windows installer、Android ARM64 smoke 均 SUCCESS；signed release SKIPPED。因 P0/P1/P2 阶段依赖尚未满足，该 PR 保持 OPEN / HOLD，不更新基线、不合并、不将其标记为 P2 PASS。
+- P1 官方名单、316 条差异、上市状态语义与 Tauri 真实设备请求仍按原记录保持 MISSING / UNKNOWN / BLOCKED；不得推断 active。P6/P8 后续 PR 继续 HOLD。
+- 本轮没有新增缓存层、Provider、后台任务、定时扫描、飞书推送、BaoStock、股票账本写入或额外服务。股票扩展未启动。
