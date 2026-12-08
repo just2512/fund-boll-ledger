@@ -168,7 +168,8 @@ describe('Eastmoney ETF scan response parsing', () => {
       const pending = fetchEastmoneyEtfDailyHistory('510300', 'SH');
       const assertion = expect(pending).resolves.toHaveLength(1);
       await vi.advanceTimersByTimeAsync(8000);
-      await vi.advanceTimersByTimeAsync(8000);
+      // The shared provider gate spaces the next page start by 150 ms.
+      await vi.advanceTimersByTimeAsync(8150);
       await assertion;
       expect(requests).toBe(2);
     } finally {
@@ -207,6 +208,8 @@ describe('Eastmoney ETF scan response parsing', () => {
         },
       });
       const assertion = expect(pending).rejects.toThrow('请求超时');
+      // The second page is queued behind the shared 150 ms provider start interval.
+      await vi.advanceTimersByTimeAsync(150);
       await started;
       await vi.advanceTimersByTimeAsync(12000);
       await assertion;
