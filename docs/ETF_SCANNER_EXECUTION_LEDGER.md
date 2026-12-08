@@ -2348,3 +2348,11 @@ NOT_STARTED / IN_PROGRESS / PASS / FAIL / BLOCKED / MISSING / UNKNOWN。
 - PR #134 是 P2 取消边界修复，head `1b5dc17e6b4d419f93f293de5ba73f2525ce9d96`，base 仍是旧 main `85e49650...`。准确 head Frontend Unit/Build、Browser E2E、Windows installer、Android ARM64 smoke 均 SUCCESS；signed release SKIPPED。因 P0/P1/P2 阶段依赖尚未满足，该 PR 保持 OPEN / HOLD，不更新基线、不合并、不将其标记为 P2 PASS。
 - P1 官方名单、316 条差异、上市状态语义与 Tauri 真实设备请求仍按原记录保持 MISSING / UNKNOWN / BLOCKED；不得推断 active。P6/P8 后续 PR 继续 HOLD。
 - 本轮没有新增缓存层、Provider、后台任务、定时扫描、飞书推送、BaoStock、股票账本写入或额外服务。股票扩展未启动。
+
+
+### P0 follow-up：修复零容差兼容性回归（PR #135）
+
+- 在 PR #133 合并后的 main `9b5ccca0351f3d0e7b4ff367ab1210fde675bb7a` 复核时发现：新运行时校验将 tolerance.value 限制为严格大于 0，与既有 `computeEpsilon(0, close) === 0` 契约及 `filter.test.ts` 断言冲突。
+- 已创建独立 PR #135，head `05fde35fe80db27c052bbfa4caa8463eb4b16df3`，仅修改 `filter.ts` 和 `filter.test.ts`：允许零容差，继续拒绝负数和非有限值；增加配置层零容差回归断言。不改变默认 `1e-4`。
+- PR #135 Frontend run `48016650195` 最近查询 IN_PROGRESS；Native run `48016650128` QUEUED。未通过准确 head CI 前不合并。
+- 该回归说明 PR #133 的代码虽然通过 CI，仍需按数据契约做语义审查；P0 保持 IN_PROGRESS。PR #134 仍为 P2 HOLD，不因其 CI 通过而越级合并。
