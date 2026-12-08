@@ -90,6 +90,7 @@ export default function ScannerPage({ funds, onAddFunds, onRefreshScan }: { fund
   const [overallFilter, setOverallFilter] = useState<'all' | OverallVerdict>('all');
   const [viewMode, setViewMode] = useState<'flat' | 'grouped'>('flat');
   const [notice, setNotice] = useState('');
+  const [needsAndConfirmation, setNeedsAndConfirmation] = useState(false);
   const fileRef = useRef<HTMLInputElement | null>(null);
   const scanControllerRef = useRef<AbortController | null>(null);
   const [scanning, setScanning] = useState(false);
@@ -100,14 +101,14 @@ export default function ScannerPage({ funds, onAddFunds, onRefreshScan }: { fund
       .then((stored: unknown) => {
         if (!stored || typeof stored !== 'object') return;
         const migrated = migrateFilterConfig(stored);
-        if (migrated.ok) { const fixed = { ...migrated.config, periodCombine: 'and' as const, monthly: { ...migrated.config.monthly, combine: 'and' as const }, weekly: { ...migrated.config.weekly, combine: 'and' as const }, daily: { ...migrated.config.daily, combine: 'and' as const } }; setConfig(fixed); if (migrated.config.periodCombine !== 'and' || migrated.config.monthly.combine !== 'and' || migrated.config.weekly.combine !== 'and' || migrated.config.daily.combine !== 'and') setNotice('旧配置中的 OR 已调整为 AND，原有条件保留，请检查筛选结果。'); }
+        if (migrated.ok) { setConfig(migrated.config); const needsConfirm = migrated.config.periodCombine !== 'and' || migrated.config.monthly.combine !== 'and' || migrated.config.weekly.combine !== 'and' || migrated.config.daily.combine !== 'and'; if (needsConfirm) { setNeedsAndConfirmation(true); setNotice('检测到旧配置使用 OR。为遵守固定 AND 规则，请确认转换；确认前不会执行筛选。'); } }
       })
       .catch(() => undefined);
   }, []);
 
-  const updateConfig = (next: FilterConfig) => { const fixed = { ...next, periodCombine: 'and' as const, monthly: { ...next.monthly, combine: 'and' as const }, weekly: { ...next.weekly, combine: 'and' as const }, daily: { ...next.daily, combine: 'and' as const } }; setConfig(fixed); void saveScannerFilterConfig(fixed); setNotice(''); };
+  const updateConfig = (next: FilterConfig) => { const fixed = { ...next, periodCombine: 'and' as const, monthly: { ...next.monthly, combine: 'and' as const }, weekly: { ...next.weekly, combine: 'and' as const }, daily: { ...next.daily, combine: 'and' as const } }; setConfig(fixed); setNeedsAndConfirmation(false); void saveScannerFilterConfig(fixed); setNotice(''); };
 
-  const configErrors = useMemo(() => validateFilterConfig(config), [config]);
+  const configErrors = useMemo(() => [...validateFilterConfig(config), ...(needsAndConfirmation ? ['旧配置的 OR 组合尚未确认转换为 AND'] : [])], [config, needsAndConfirmation]);
   const isConfigValid = configErrors.length === 0;
   const rows = snapshot?.rows ?? [];
 
@@ -252,6 +253,7 @@ export default function ScannerPage({ funds, onAddFunds, onRefreshScan }: { fund
         <div className="section-title-row"><div><h2>筛选条件</h2><p>月线、周线、日线分别设置；启用的周期和条件均须同时满足。改变条件只重新计算，不重新抓取行情。</p></div>
           </div>
         {!isConfigValid && <p className="scanner-config-error">配置无效：{configErrors.join('；')}</p>}
+        {needsAndConfirmation && <button type="button" className="button primary" onClick={() => updateConfig(config)}>确认将旧配置统一为 AND</button>}
         <div className="scanner-config-actions">
           <button type="button" className="button ghost" onClick={() => updateConfig(emptyFilterConfig())}>清空配置</button>
         </div>
