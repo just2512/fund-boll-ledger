@@ -146,28 +146,4 @@ describe('P2 历史缓存元数据与来源隔离', () => {
     });
     expect(first.cacheKey).not.toBe(later.cacheKey);
   });
-  it('stores and validates an incomplete history checkpoint with an older-page cursor', () => {
-    const partial = createHistoryCacheRecord({
-      identity: cacheIdentity(),
-      fetchedAt: '2026-12-07T00:00:00.000Z',
-      bars: cacheBars,
-      historyComplete: false,
-      nextPageEnd: '20261202',
-    });
-    expect(partial).toMatchObject({ historyComplete: false, nextPageEnd: '20261202' });
-    expect(validateHistoryCacheRecord(partial, cacheIdentity())).toMatchObject({
-      valid: true, record: { historyComplete: false, nextPageEnd: '20261202' },
-    });
-    expect(() => createHistoryCacheRecord({
-      identity: cacheIdentity(), fetchedAt: '2026-12-07T00:00:00.000Z',
-      bars: cacheBars, historyComplete: false, nextPageEnd: '20261204',
-    })).toThrow('有效分页游标');
-  });
-  it('reads legacy valid cache records as completed histories', () => {
-    const legacy = makeRecord() as unknown as Record<string, unknown>;
-    delete legacy.historyComplete;
-    expect(validateHistoryCacheRecord(legacy, cacheIdentity()))
-      .toMatchObject({ valid: true, record: { historyComplete: true } });
-  });
-
 });

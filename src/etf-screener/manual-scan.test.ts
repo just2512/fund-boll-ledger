@@ -108,7 +108,9 @@ describe('manual ETF scan orchestration', () => {
 
     const firstProgress = vi.fn();
     await runManualEtfScan(new AbortController().signal, firstProgress, deps);
-    expect(daily).toHaveBeenLastCalledWith(item, expect.any(AbortSignal), undefined);
+    expect(daily).toHaveBeenLastCalledWith(
+      item, expect.any(AbortSignal), expect.objectContaining({ onCheckpoint: expect.any(Function) }),
+    );
     expect(firstProgress).toHaveBeenLastCalledWith({
       completed: 1, total: 1, failed: 0, cacheHits: 0, cacheMisses: 1, cacheErrors: 0,
     });

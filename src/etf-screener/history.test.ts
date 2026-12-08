@@ -5,6 +5,9 @@ import {
   detectOverlapChanges,
   makeHistoryCacheKey,
   requiredPageCount,
+  createHistoryCacheRecord,
+  validateHistoryCacheRecord,
+  type HistoryCacheIdentity,
   type DailyBar,
 } from './history';
 
@@ -170,5 +173,41 @@ describe('P2 history cache manifest', () => {
     expect(() => createHistoryCacheRecord({ identity: cacheIdentity(), fetchedAt: 'bad', bars: cacheBars })).toThrow(/ISO 8601/);
     expect(() => createHistoryCacheRecord({ identity: cacheIdentity(), fetchedAt: '2026-12-07T00:00:00.000Z', bars: [{ date: '2026-12-03', close: 0 }] })).toThrow(/收盘价无效/);
     expect(() => createHistoryCacheRecord({ identity: cacheIdentity(), fetchedAt: '2026-12-07T00:00:00.000Z', bars: [...cacheBars].reverse() })).toThrow(/严格升序/);
+  });
+});
+
+
+describe('history cache page-resume metadata', () => {
+  const identity: HistoryCacheIdentity = {
+    assetType: 'etf', code: '510300', exchange: 'SH', provider: 'eastmoney',
+    adjustment: 'none', timeframe: '1d', schemaVersion: 1, parserVersion: 'eastmoney-kline-v1',
+  };
+  const cachedBars = [
+    { date: '2026-12-03', close: 4.21 },
+    { date: '2026-12-04', close: 4.23 },
+  ];
+
+  it('persists an incomplete cache with a valid older-page cursor', () => {
+    const partial = createHistoryCacheRecord({
+      identity, fetchedAt: '2026-12-07T00:00:00.000Z', bars: cachedBars,
+      historyComplete: false, nextPageEnd: '20261202',
+    });
+    expect(partial).toMatchObject({ historyComplete: false, nextPageEnd: '20261202' });
+    expect(validateHistoryCacheRecord(partial, identity)).toMatchObject({
+      valid: true, record: { historyComplete: false, nextPageEnd: '20261202' },
+    });
+    expect(() => createHistoryCacheRecord({
+      identity, fetchedAt: '2026-12-07T00:00:00.000Z', bars: cachedBars,
+      historyComplete: false, nextPageEnd: '20261204',
+    })).toThrow('有效分页游标');
+  });
+
+  it('continues to read legacy completed cache records without page metadata', () => {
+    const legacy = createHistoryCacheRecord({
+      identity, fetchedAt: '2026-12-07T00:00:00.000Z', bars: cachedBars,
+    }) as unknown as Record<string, unknown>;
+    delete legacy.historyComplete;
+    expect(validateHistoryCacheRecord(legacy, identity))
+      .toMatchObject({ valid: true, record: { historyComplete: true } });
   });
 });
