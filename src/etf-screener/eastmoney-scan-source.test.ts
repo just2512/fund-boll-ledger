@@ -144,7 +144,6 @@ describe('Eastmoney ETF scan response parsing', () => {
     }
   });
 
-
   it('applies the 12-second deadline to each page instead of the whole multi-page backfill', async () => {
     vi.useFakeTimers();
     const pages = [
