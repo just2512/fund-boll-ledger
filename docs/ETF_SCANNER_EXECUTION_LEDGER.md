@@ -210,3 +210,44 @@ NOT_STARTED / IN_PROGRESS / PASS / FAIL / BLOCKED / MISSING / UNKNOWN。
 - 当前 SHA 未发现 Native App Build push run；本次台账仅文档修订，不将历史 SHA 的 Native 结果移作当前 SHA 证据。
 - P0 真实行情容差敏感性实测仍为 MISSING；普通 CI 对 opt-in live test 的默认跳过不构成实测证据。P0 保持 IN_PROGRESS。
 - PR #14 的 P1/P2 运行时证据已从其旧 head 提取；旧 PR 已关闭，不再作为可合并候选。有效证据已并入本台账。
+
+## 2026-12-08 当日复核记录（main 基线 `85e49650db331c16e28b5070dede098eb37b4406`）
+
+本节仅记录本轮可追溯证据；不以本节文字替代阶段验收，也不把 UNKNOWN 改为 PASS。
+
+### P0 — 真实容差敏感性
+
+- 用户本地在基线 `edc439e8d955908cc764715e45e5a4c55ff78559` 执行：`ETF_TOLERANCE_LIVE=1 npx vitest run src/etf-screener/tolerance-sensitivity.live.test.ts`，15 组（5 只 ETF × 日/周/月）执行成功。
+- 实测表明候选默认 `epsRel=1e-4` 处于分类敏感区；用户报告的 510300 日线案例中，EPS 放大 2 倍时约 26% 分类穿越，放大 5 倍时约 80% 分类穿越。
+- 结论：专项采样执行成功，不等于容差策略已验收。默认值、算法和 tolerance version 仍为 IN_PROGRESS；不得因敏感性结果自行改为 1e-5 或其他数值。需先解释当前规则的相对容差定义及样本边界，再形成可追溯决策。
+
+### P1 — 官方 ETF 名单实测与差异
+
+- 用户本地执行官方名单 live test：SSE 941 条、SZSE 781 条、Eastmoney 1,430 条。
+- SSE 对 Eastmoney 沪市集合：交集 772、官方独有 169、Eastmoney 独有 24。
+- SZSE 对 Eastmoney 深市集合：交集 634、官方独有 147、Eastmoney 独有 0。
+- 汇总：官方独有 316、Eastmoney 独有 24、跨交易所重复代码 0。
+- 以上仅为两组来源集合差异；SSE 未提供源端快照日期，SZSE 有源端快照日期，不能将两组结果描述为严格同步快照。316/24 仍需逐项解释，不能据此推断在市/退市状态。
+- `official-universe-fetch.ts` 保持官方名单作为审计/对照来源，不接入生产 `manual-scan.ts` 默认池；`listingStatus` 保持 UNKNOWN。不得把官方名单成员直接标记为 ACTIVE。
+
+### P1 — Tauri Native HTTP 依赖与 CI
+
+- PR #123 `fix/etf-tauri-native-http-transport` 当前 head：`82500b2ee544b4c42c305ce4c04777d75d1cf3c0`。
+- 用户本地 `cargo check --manifest-path src-tauri/Cargo.toml` 成功；提交 `82500b2` 由 Cargo 工具链生成 `tauri-plugin-http 2.2.0` 及传递依赖的 Cargo.lock 更新，原“Cargo.lock 缺少插件”阻断已解决。
+- 精确 head CI：Frontend run `47988662025` SUCCESS；Native run `47988661798` SUCCESS（Windows installer、Android ARM64 smoke 均 SUCCESS；签名 release 按设计 SKIPPED）。
+- Windows/Android 实机 Eastmoney list/quote/kline、SSE/SZSE official-list 请求及 AbortSignal 取消仍 UNKNOWN；构建成功不等于实机网络验收。
+
+### P1 — 官方抓取分支同步
+
+- PR #129 `feat/p1-official-etf-universe-fetch-20261208` 已通过 Git merge commit `bcc724954d7b2d36fc9837e09a28789475422594` 纳入 PR #123 的 Cargo.lock 提交 `82500b2`，不再基于旧的 `9eb91bee` 依赖快照。
+- PR #129 当前 base 为 PR #123 head `82500b2`；当前 head `bcc7249`。
+- 精确 head Frontend run `48008524645`：Unit/Production Build SUCCESS；Browser E2E 当时仍 IN_PROGRESS。必须等该 head 的 Browser E2E 终态，不得沿用旧 head 的 CI 结论。
+- 真实名单差异已如上记录；官方列表状态语义和 316/24 差异未解决，PR #129 不切换生产数据源。
+
+### 当前主线与阶段边界
+
+- 本轮 main SHA：`85e49650db331c16e28b5070dede098eb37b4406`。
+- 该 SHA Frontend run `47987315024` SUCCESS；Native run `47987315284`：Windows installer SUCCESS，Android ARM64 smoke job 重试后仍 FAILURE，signed release SKIPPED。main 的原生验收因此不是全绿。
+- 当前 `src/etf-screener/manual-scan.ts` 已在生产手动扫描调用链使用 IndexedDB 历史缓存、增量更新、未完成历史续取和逐只隔离；缓存 I/O 失败时回退到当次可用的实时数据，不丢弃扫描结果。P2 仍需按台账要求完成端到端重启/复用证据，不能仅凭源码存在宣告 PASS。
+- PR #127（P2 缓存集成 E2E）、#126（P6 ETF 导入端到端）、#128（P8 快照持久化）继续按依赖顺序 HOLD；不得提前合并。
+- 本轮不新增定时扫描、后台调度、飞书推送、股票账本写入或 BaoStock fallback；不因“每轮提交”要求擅自变更默认 EPS、生产行情池或扩展股票阶段。
