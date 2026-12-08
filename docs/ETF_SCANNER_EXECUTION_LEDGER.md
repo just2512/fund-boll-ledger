@@ -2270,3 +2270,10 @@ NOT_STARTED / IN_PROGRESS / PASS / FAIL / BLOCKED / MISSING / UNKNOWN。
 - `official-universe.live.test.ts` 在该 CI 中 SKIPPED（未设置 `ETF_OFFICIAL_UNIVERSE_LIVE=1`）。所以 PR #129 目前只有 mocked API contract / pagination code path 的 CI 证据，没有实时官方全量抓取证据。
 - PR #129 仍是 P1 准备工作；默认 `manual-scan.ts` 仍使用 Eastmoney clist，没有切换生产源；listingStatus 继续 UNKNOWN；316 个历史差异未逐项解释。P0 tolerance decision 未完成前不合并 P1 阶段代码到 main。
 - #129 依赖 #123 原生 HTTP；#123 的真实 Cargo.lock 与目标设备请求/取消阻断未解除。
+
+### 2026-12-08 UTC+8：本轮最终状态更正（以准确 SHA 的最新终态为准）
+- main `edc439e8d955908cc764715e45e5a4c55ff78559`：Frontend run `47977587997` 的 Unit/build + Browser E2E SUCCESS；Native run `47977587531` attempt 2 的 Windows `147184486148` 与 Android smoke `147184483312` SUCCESS；signed release `147184485209` SKIPPED。main 四项必需检查整体 PASS。
+- PR #123 head `9eb91bee093287609dba81060cd6e18d831a082f`：Frontend `47980679986` 两项 SUCCESS；Native `47980680037` 已终态 SUCCESS，Windows `147188965527`、Android smoke `147188965766` SUCCESS；signed release `147188967285` SKIPPED。尽管 CI 全绿，Cargo.lock 缺少 `tauri-plugin-http` 和 Windows/Android 真机请求 / 取消证据仍 BLOCKED，因此不合并。
+- PR #129 head `c2f424c85d83aec7ae37a1700bc552fd4b8ac80c`：push Frontend run `47981000243` 已终态 SUCCESS；Unit/build `147190011988` + Browser E2E `147190011522` SUCCESS。52 test files / 505 tests PASS，7 个 live tests skipped；新增 official page fetch 单测 2/2 PASS。全量官方 API live test 未运行，生产 `manual-scan` 默认 provider 未切换，listingStatus 未核验，故 P1 仍 IN_PROGRESS。
+- PR #126 P6、#127 P2、#128 P8 仍按 v1.2 依赖顺序保持 HOLD，不合并；其已通过的历史准确 head CI 只作为代码/测试准备证据，不改变阶段顺序。
+- 本轮开放分支不增加；当前工作集中于 #123 的真实 Cargo.lock + 设备请求证据、#129 的 live official fetch / 316 差异解释，以及先决 P0 tolerance sensitivity 真实报告。
