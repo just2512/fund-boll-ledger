@@ -2459,3 +2459,37 @@ NOT_STARTED / IN_PROGRESS / PASS / FAIL / BLOCKED / MISSING / UNKNOWN。
 - P4 尚未完整完成：连续 N 根变化的简化配置与测试仍待实现；旧配置若原先使用 OR，加载时保留原配置并暂停筛选，用户点击确认后才统一为 AND；原规则不丢失。金叉/死叉边界与 epsilon 事件测试仍须专项验证。PR #139 是局部 UI 代码交付，不代表 P4 PASS。
 - P0 真实 epsilon 正确性仍 UNKNOWN；P1 设备 HTTP / AbortSignal 仍 UNKNOWN，316 条官方独有差异逐项权威核验仍 MISSING。PR #123/#129 不得合并；P2/P6/P8 PR 继续 HOLD。
 - 本轮未启用定时扫描、后台轮询、飞书推送、BaoStock 或股票账本写入；未使用 Remote MCP。本记录只更新状态，不改变阶段门槛。
+
+## 2026-12-08 最新复核：PR #123 真机原生 HTTP 证据、PR #139/#140 P4 交互纠偏
+
+### 当前 main 基线
+- 本轮查询 main SHA：`553d0663e92758a19191681766c0cb6457ec3ae3`。本记录不把该 main SHA 的历史 CI 结果外推到后续 PR head。
+- 本轮没有合并代码进入 main；PR #139 仍 OPEN，PR #140 的测试改动已 fast-forward 集成到 #139 分支。
+
+### P1 / PR #123：用户提供的 Find N2R 真机证据
+- PR #123：`https://github.com/just2512/fund-boll-ledger/pull/123`；代码 head `82500b2ee544b4c42c305ce4c04777d75d1cf3c0`；base 仍需按最新 PR 元数据复核。
+- 用户于 2026-12-08 提供 OPPO Find N2R（设备标识 `b2b45b8f`）实测结果：本地同签名 release APK 通过 `adb install -r` 覆盖安装成功，数据保留；App 真机 `isTauri() === true`；Eastmoney clist 请求在界面显示 Rust reqwest 格式 `error sending request for url`，目标为 `push2.eastmoney.com` ETF 列表接口（`pn=1&pz=100`）；连接 reset 后错误被展示，没有静默吞错、伪造成功或以缓存冒充本次结果。
+- **子项结论：Native HTTP 路由调用与错误展示——用户提供的真机证据支持 PASS。** reqwest 格式错误与 `isTauri() === true` 联合支持请求进入 Tauri 原生 HTTP 分支；Eastmoney reset 是本次网络结果，不代表服务可达，也不构成原生 HTTP 实现失败。
+- 同设备网络对照（用户提供）：SZSE `fund.szse.cn` curl 200；SSE `query.sse.com.cn` IPv6 超时；Eastmoney `push2/push2his` reset。该对照说明不同域名网络结果不同，不能概括为“设备整体网络不通”。
+- **仍未完成 / UNKNOWN：**
+  1. AbortSignal 在真实进行中的 Tauri reqwest 请求中是否实际取消，仍 UNKNOWN；即时 reset 没有提供可观察的挂起窗口。
+  2. SZSE 官方名单在 App 的实际扫描/官方名单抓取路径中成功请求仍 MISSING；设备 curl 成功不能替代 App 路径。
+  3. SSE App 请求仍未验证成功；设备 curl 的 IPv6 超时不能推断 App 在所有网络栈/地址族上必然失败。
+  4. Eastmoney 列表、报价、K 线在 App 中成功返回仍未验证；本次只证明请求发出和错误处理。
+- PR #123 的既有 exact-head CI：Frontend run `47988662025` SUCCESS；Native run `47988661798` SUCCESS（Windows installer、Android smoke PASS，signed release 按设计 SKIPPED）。CI 构建成功不替代上述设备运行时未完成项。
+- **P1 阶段整体保持 IN_PROGRESS**。官方名单与 Eastmoney 的 316 / 24 集合差异、上市状态语义、SZSE App 成功路径、AbortSignal 取消均未因本条记录而关闭；不把子项 PASS 扩大为 P1 PASS。
+
+### P4 / PR #139 与 #140：简化条件 UI 和验收同步
+- PR #139：`https://github.com/just2512/fund-boll-ledger/pull/139`，分支 `fix/p4-simple-macd-condition-ui-20261208`。
+- 初始生产 UI head `789f6b1194c4aaede2d6c645a679b6475104ec19`；Browser E2E 首轮失败 run `48055873456`：Unit tests / production build PASS；Browser E2E 52 passed / 7 failed。失败均集中于旧用例查找已删除的“月线宽松 60 预设”及历史根数输入控件，不是生产构建失败。
+- Native run `48055873335` SUCCESS：Windows installer、Android ARM64 ephemeral-signed smoke PASS；Android signed release 按设计 SKIPPED。
+- 已创建 PR #140（仅修改 `e2e/scanner.spec.ts`、`e2e/scanner-manual-refresh.spec.ts`、`e2e/scanner-isolation.spec.ts`），把验收操作改为启用月线、添加规则、选择“DIF 在零轴上方”，并验证业务配置持久化，不再依赖已移除的底层控件。
+- PR #140 已 fast-forward 集成到 PR #139 分支并关闭为 merged；集成后 head 为 `e1566b208ec6b9d26314bc3a9c6629e93507c721`。PR #139 最新 head 已更新为该 SHA，当前仍 OPEN。
+- 最新 head `e1566b208ec6b9d26314bc3a9c6629e93507c721` 的 Frontend run `48058061750` 与 Native run `48058061761` 已触发，最近查询均 IN_PROGRESS；不得沿用旧 head 的 Native success 或旧 head 的 Frontend failure 作为新 head 的最终结果。
+- P4 仍 IN_PROGRESS：当前 UI 尚未实现连续 N 根柱体变化和“基本不变”等剩余业务条件；金叉/死叉边界专项验证也需独立覆盖。PR #139 不代表 P4 PASS。
+- 本轮未修改 MACD 公式、容差默认值、historyTail、数据库结构或生产 evaluator；不改变 P0/P1 门槛。
+
+### 本轮执行边界
+- 没有合并任何 PR 到 main；当前 main 仍为 `553d0663e92758a19191681766c0cb6457ec3ae3`。
+- UNKNOWN / MISSING 保持原状态；不得用真机 curl、构建成功或旧 SHA CI 替代 App 路径、取消传播和最新 SHA 验收。
+- 不新增调度、BaoStock、股票账本写入、后台轮询、飞书推送或其它手册外能力。
