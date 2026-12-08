@@ -217,8 +217,8 @@ export function validateFilterConfig(config: FilterConfig): string[] {
   } else {
     if (tolerance.mode !== 'relative-to-close') errors.push('容差模式必须为 relative-to-close');
     if (typeof tolerance.version !== 'string' || tolerance.version.trim().length === 0) errors.push('容差版本必须为非空字符串');
-    if (typeof tolerance.value !== 'number' || !Number.isFinite(tolerance.value) || tolerance.value <= 0) {
-      errors.push('容差值必须为正的有限数');
+    if (typeof tolerance.value !== 'number' || !Number.isFinite(tolerance.value) || tolerance.value < 0) {
+      errors.push('容差值必须为非负的有限数');
     }
   }
 

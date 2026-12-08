@@ -368,6 +368,12 @@ describe('配置校验（§3.5）', () => {
     const invalid = { ...cfg(), schemaVersion: 3 } as unknown as FilterConfig;
     expect(validateFilterConfig(invalid)).toContain('schemaVersion 必须为 2');
   });
+  it('允许零容差，与 computeEpsilon 的既有契约一致', () => {
+    const config = cfg();
+    config.tolerance.value = 0;
+    expect(validateFilterConfig(config)).toEqual([]);
+  });
+
   it('损坏的根配置或周期对象返回校验错误，不抛异常', () => {
     expect(validateFilterConfig(null as unknown as FilterConfig)).toContain('配置必须为对象');
     const malformed = { ...cfg(), daily: null } as unknown as FilterConfig;
