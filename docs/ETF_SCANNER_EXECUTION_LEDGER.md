@@ -2216,3 +2216,34 @@ NOT_STARTED / IN_PROGRESS / PASS / FAIL / BLOCKED / MISSING / UNKNOWN。
 - 当前 PR #128 Native run `47978048813` 与 PR #123 Native run `47978262798` 正在并行执行 Android 构建；避免现在同时启动 main 重试以减少相互放大的 Maven 429。
 - PR #128 Frontend run `47978048824` 已终态 SUCCESS；该 PR Native Windows `147180255667`、Android `147180255328` 最近轮询仍 IN_PROGRESS。
 - PR #123 最新 head `4286d11844256d5678cd738084ae8c8fd00555ce` 的 Native Windows `147180982403` / Android smoke `147180982005` 与 Frontend Unit/build `147180982513` / Browser E2E `147180981984` 最近轮询仍 IN_PROGRESS；signed release SKIPPED。Cargo.lock 与目标设备实测阻断继续不变。
+
+## 2026-12-08 UTC+8：P1 官方 ETF 列表分页获取器并行落地（不切生产默认池）
+
+### P0 / P1 阶段顺序与当前判断
+- P0 当前仍 IN_PROGRESS：现有 `tolerance-sensitivity.live.test.ts` 可对 5 只 ETF × 日/周/月 × 4 个 epsilon 候选输出敏感性；现有默认 `1e-4` / `tolerance-v1` 未修改。由于目前没有已认可的 false-positive / false-negative 语义或 ground truth，候选值变动不能自动选出“最优 epsilon”。需本地 Claude Code 输出本轮真实敏感性报告，按手册确认比较语义；在此之前不改变默认值、不提高 P0 为 PASS。
+- P1 官方接口审计子项 PASS：SSE `FUND_LIST` 941/941、38/38 页；SZSE `1000_lf` 781/781、40/40 页；总接口审计 1,722 条。P1 整体仍 IN_PROGRESS：生产 `manual-scan.ts` 默认池仍为 Eastmoney clist；316 个历史差异仍未逐项解释；listing/delisting 状态语义和目标设备请求证据仍 MISSING / UNKNOWN。
+
+### PR #123：更新原生 HTTP capability 范围
+- branch `fix/etf-tauri-native-http-transport` 当前 head `9eb91bee093287609dba81060cd6e18d831a082f`，base `edc439e8d955908cc764715e45e5a4c55ff78559`。
+- `src-tauri/capabilities/default.json` 在原有 Eastmoney clist/quote/kline 三项外，增加 SSE `https://query.sse.com.cn/commonSoaQuery.do*` 与 SZSE `https://fund.szse.cn/api/report/ShowReport/data*` 两个精确 endpoint scope；没有使用全域 `https://*.sse.com.cn/*` / `https://*.szse.cn/*` 通配。
+- 新 head Frontend PR run `47980679986`：Unit/build `147188965610` SUCCESS；Browser E2E `147188965321` SUCCESS。Native run `47980680037`：Windows installer `147188965527` 和 Android smoke `147188965766` 最近轮询仍 IN_PROGRESS；signed release `147188967285` SKIPPED。
+- 当前 Cargo.lock blob `48efc55a7cc8fc35bbf54e449d9e89fa8a5ee81f` 仍没有 `tauri-plugin-http` 包记录；local Claude Code 必须运行真实 Cargo dependency resolution 并提交 lockfile。Windows/Android 实际设备 Eastmoney 请求与 AbortSignal cancellation 仍 UNKNOWN。该 PR 保持 OPEN / BLOCKED，不合并。
+
+### PR #129：官方交易所 ETF 分页 fetcher（堆叠在 #123）
+- PR：<https://github.com/just2512/fund-boll-ledger/pull/129>；branch `feat/p1-official-etf-universe-fetch-20261208`；base branch `fix/etf-tauri-native-http-transport`；base SHA `9eb91bee093287609dba81060cd6e18d831a082f`；head `c2f424c85d83aec7ae37a1700bc552fd4b8ac80c`。
+- 仅 4 个文件：`src/etf-screener/official-universe.ts`、新 `official-universe-fetch.ts`、新 `official-universe-fetch.test.ts`、新 `official-universe.live.test.ts`。与 #123 的 capability / Rust transport 文件、#125/#126/#127/#128 文件不重叠。
+- 实现用现有 `fetchWithTransientRetry` 与 ETF 共享请求限流器，顺序分页拉取 SSE `FUND_LIST` 与 SZSE `1000_lf`；校验页码、pageCount/total/pageSize、跨页元数据一致性、每所重复代码与源端快照日期；`sourceEvidence.requestParams` 保留 callback、分页参数和其他实际 query。
+- 默认 SSE 查询仍为 15 个非货币 `subClass`，不包含 05；货币 `05` 仍为独立 opt-in。所有归一化行的 `listingStatus` 均保持 UNKNOWN；不把列表成员、上市日期、分类或名称转换为 active。
+- 新增 mocked endpoint contract tests，以及 opt-in 全量 live test（`ETF_OFFICIAL_UNIVERSE_LIVE=1`）；live test 默认不在 CI 触发，必须由本地 Claude Code 实际运行并保存输出证据。
+- PR #129 当前 push Frontend run `47981000243`：Unit/build job `147190011988` SUCCESS；Browser E2E job `147190011522` 最近轮询 IN_PROGRESS。该 PR base 是 #123 分支，因此先等基础分支 exact-head Native CI / lockfile / device evidence；它不能独立直接合并 main。
+- 此 PR 不修改 `manual-scan.ts` 默认 provider，不切换生产证券池，不把官方列表出现推断为在市。后续必须执行实时官方列表抓取、与当前 Eastmoney 集合逐项比较、解释历史 316 差异，并通过交易所上市/终止上市公告抽样核实 listingStatus 语义后，再决定是否接入生产扫描。
+
+### 主线 CI 重试终态
+- main `edc439e8d955908cc764715e45e5a4c55ff78559` 的 Android ARM64 smoke 初次因 Maven Central HTTP 429（Kotlin 2.0.21 POM 下载限流）失败；只重跑了失败 Android job，没有重跑已通过 Windows / Frontend。
+- 重跑后的 main Native attempt 2：Android ARM64 smoke job `147184483312` SUCCESS；Windows job `147184486148` SUCCESS；signed release `147184485209` SKIPPED。加上 main Frontend run `47977587997` 的 Unit/build 与 Browser E2E SUCCESS，main `edc439e8...` 四项必需 CI 全部 SUCCESS。
+
+### 阶段状态与 HOLD 边界
+- P1 API audit 子项 PASS，不代表 P1 整体 PASS；官方实时 fetcher PR #129 的 Unit/Build 已 PASS、Browser E2E 仍 IN_PROGRESS，opt-in live test 未实测；status semantics 和 316 differences 仍 MISSING / UNKNOWN。
+- #123 是 #129 的基础依赖，Cargo.lock 与 Windows/Android 真机请求 / cancellation evidence 未完成前保持 BLOCKED。
+- #126（P6）、#127（P2）、#128（P8）均按 v1.2 路线图保持 HOLD，不因准确 head CI 通过提前合并；#128 生产代码已留在独立 PR，不标阶段完成。
+- P0 tolerance decision remains IN_PROGRESS；#129 是并行准备 P1 的分支，不改变 P0 默认 epsilon，不作为跳过 P0 的理由。
