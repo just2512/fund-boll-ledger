@@ -74,9 +74,9 @@ describe('Eastmoney ETF universe parser', () => {
     vi.stubGlobal('fetch', fetchMock);
 
     const pending = fetchEastmoneyEtfUniverse(new AbortController().signal);
+    const rejected = expect(pending).rejects.toThrow('东方财富 ETF 列表请求超时');
     await vi.advanceTimersByTimeAsync(12_000);
-
-    await expect(pending).rejects.toThrow('东方财富 ETF 列表请求超时');
+    await rejected;
     expect(fetchMock).toHaveBeenCalledTimes(1);
   });
 
