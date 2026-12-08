@@ -2563,3 +2563,10 @@ NOT_STARTED / IN_PROGRESS / PASS / FAIL / BLOCKED / MISSING / UNKNOWN。
 - main Frontend push run `48029152322` 为 SUCCESS；当前 main SHA 未检索到 Native push / workflow_dispatch run，main Native 记 MISSING。
 - P0 epsilon 正确性继续 UNKNOWN；P1 真机应用层请求取消、SZSE App 路径成功仍 UNKNOWN/MISSING，316/24 名单差异的权威逐项核验仍 MISSING。不得调整 `1e-4 / tolerance-v1`、推断 listingStatus 或切换生产名单。
 - 本轮新增的是独立自动化回归测试代码，不是生产功能，不宣称 P4 或任何阶段 PASS。下一步在 PR #143 exact-head CI 终态后复核；真实数据与真机验收仍由本地 Claude Code 执行。
+
+
+### PR #143 exact-head CI 轮询补记
+
+- head `b863b681645b9786947769e53b99b722e3af2f2b` 的 Frontend run `48064535805`：Unit tests / type-check / production build job 已 SUCCESS；Browser E2E job仍 IN_PROGRESS。
+- 同一 head Native run `48064535525`：Windows installer 与 Android ARM64 smoke job仍 IN_PROGRESS；Android signed release按工作流设计 SKIPPED。
+- 因 Browser E2E 和 Native smoke 尚未终态，PR #143 overall CI 保持 IN_PROGRESS，不合并、不标 PASS。
