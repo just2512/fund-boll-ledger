@@ -77,7 +77,9 @@ async function requestPage(
   if (signal.aborted) controller.abort();
   const timer = setTimeout(() => controller.abort(), REQUEST_TIMEOUT_MS);
   try {
-    return await runWithEastmoneyRequestLimit(signal, () => request(url, {
+    // Use the same composed signal for queue admission and the HTTP request.
+    // A timeout must also remove a request that is still waiting for a shared permit.
+    return await runWithEastmoneyRequestLimit(controller.signal, () => request(url, {
       method: 'GET',
       cache: 'no-store',
       headers: { Referer: referer },
