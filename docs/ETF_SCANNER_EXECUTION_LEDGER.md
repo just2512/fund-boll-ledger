@@ -2516,3 +2516,11 @@ NOT_STARTED / IN_PROGRESS / PASS / FAIL / BLOCKED / MISSING / UNKNOWN。
 - PR #129 exact-head Frontend run `48009457710` SUCCESS；未检索到该 exact head 的 Native manual workflow run，Native 状态 MISSING。不得沿用 PR #123 的 Native CI 结果替代 #129。
 - PR #129 官方名单 316 条差异逐项核验仍 MISSING / UNKNOWN；用户设备 curl 的 SZSE 成功不是 App 官方名单请求路径的成功证据。
 - P1 仍 IN_PROGRESS；两个 PR 均不合并，直到分支同步、exact-head 必需 CI、真实 App 路径及其余数据证据闭环。
+
+### 2026-12-08 P4 / P2 CI 轮询补记
+
+- PR #139 head `7e723a706081c8bd74b5d849569973a4cdc45705`：Frontend run `48059866147` SUCCESS（Unit tests、Type-check / production build、Browser E2E 60/60）；Native run `48059866169` SUCCESS（Windows installer、Android ARM64 ephemeral-signed smoke）；Android signed release 按设计 SKIPPED。
+- PR #139 exact-head 必需 CI 现 PASS，PR 仍 OPEN；P0/P1/P2/P3 依赖门槛未整体关闭，因此不将 P4 标记 PASS，也不越级合并。
+- P2 取消后缓存回退修复已从旧基线 PR #134 转为当前 main 基线 PR #142：`https://github.com/just2512/fund-boll-ledger/pull/142`；head `2dcee417db0d85371166887cac3d5cfe30c164bb`，base `553d0663e92758a19191681766c0cb6457ec3ae3`，ahead 2 / behind 0，仅修改 `manual-scan.ts` 与其测试。
+- PR #142 已触发 Frontend run `48061134481`、Native run `48061134082`，最近轮询均 IN_PROGRESS；PR #134 已关闭并由 #142 取代，不能沿用旧 head CI 作为 #142 的验收。
+- 当前 P4 与 P2 两条代码工作流并行运行；无同文件修改冲突。main 未变化，未合并新代码进入 main。
