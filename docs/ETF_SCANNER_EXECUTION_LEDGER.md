@@ -2277,3 +2277,26 @@ NOT_STARTED / IN_PROGRESS / PASS / FAIL / BLOCKED / MISSING / UNKNOWN。
 - PR #129 head `c2f424c85d83aec7ae37a1700bc552fd4b8ac80c`：push Frontend run `47981000243` 已终态 SUCCESS；Unit/build `147190011988` + Browser E2E `147190011522` SUCCESS。52 test files / 505 tests PASS，7 个 live tests skipped；新增 official page fetch 单测 2/2 PASS。全量官方 API live test 未运行，生产 `manual-scan` 默认 provider 未切换，listingStatus 未核验，故 P1 仍 IN_PROGRESS。
 - PR #126 P6、#127 P2、#128 P8 仍按 v1.2 依赖顺序保持 HOLD，不合并；其已通过的历史准确 head CI 只作为代码/测试准备证据，不改变阶段顺序。
 - 本轮开放分支不增加；当前工作集中于 #123 的真实 Cargo.lock + 设备请求证据、#129 的 live official fetch / 316 差异解释，以及先决 P0 tolerance sensitivity 真实报告。
+
+## 2026-12-08 UTC+8：PR #129 官方名单与 Eastmoney 同轮差异报告、排队超时取消修正
+
+### 最新主线与依赖 PR
+- main 保持 `edc439e8d955908cc764715e45e5a4c55ff78559`。Frontend run `47977587997` 两项 SUCCESS；Native run `47977587531` attempt 2：Windows `147184486148`、Android smoke `147184483312` SUCCESS；signed release `147184485209` 按设计 SKIPPED。main 四项必需 CI 全 PASS。
+- PR #123 Native HTTP base head `9eb91bee093287609dba81060cd6e18d831a082f`：Frontend run `47980679986` 两项 SUCCESS；Native run `47980680037` Windows `147188965527`、Android smoke `147188965766` SUCCESS；signed release `147188967285` SKIPPED。但 `src-tauri/Cargo.lock` blob `48efc55a7cc8fc35bbf54e449d9e89fa8a5ee81f` 仍无 `tauri-plugin-http` 条目，且 Windows/Android 真实目标设备的 Eastmoney + SSE/SZSE 请求及 AbortSignal 取消未实测。PR #123 继续 BLOCKED，不合并。
+- PR #123 已把审核过的 SSE `commonSoaQuery.do` 与 SZSE `ShowReport/data` 两条官方 URL 加入 `http:default` 细粒度 allowlist；准确 head `9eb91bee...` 的 Frontend/Native CI 已覆盖该 capability 修改。
+
+### PR #129：官方名单全量获取与差异审计准备（保持 P1，不切生产默认）
+- branch `feat/p1-official-etf-universe-fetch-20261208`；base PR #123 `9eb91bee093287609dba81060cd6e18d831a082f`；最新 head `b19f9ab6488dbab19967bdf137afe1dbaf078ded`；compare ahead 6 / behind 0；4 文件：`official-universe.ts`、新 `official-universe-fetch.ts`、新 `official-universe-fetch.test.ts`、新 `official-universe.live.test.ts`。
+- 保留真实审计过的 SSE `FUND_LIST` 默认 15 类与 SZSE `1000_lf` 请求契约，按页获取并校验页码、total/pageSize/pageCount、页间元数据一致性、重复代码与 SZSE 源日期；sourceEvidence 保存每页请求参数和抓取时刻。
+- 官方名单获取器明确是 P1 证据/对账用途，不连接 `manual-scan.ts` 默认扫描池；所有官方 listingStatus 始终 UNKNOWN；SSE `subClass=05` 货币类仍独立 opt-in。
+- 修正排队取消边界：12 秒超时与用户取消组合为同一 AbortSignal，同时控制共享限流 permit 队列和底层 HTTP 请求，避免排队中的请求在超时后继续占位。实现 commit `19ba4aa1c268c9475ff3c9b684ad049fdc8aed06`。
+- 最新增加的 opt-in live audit 会在同轮运行抓取 SSE、SZSE 与现有 Eastmoney ETF 池，输出两所各自 official-only、Eastmoney-only、common、重复代码及两侧 fetch 时间；明确 SSE 无源端 snapshotDate，因此不把不同源的请求时间伪称同步快照。
+- 最新 live test/report commit `b19f9ab6488dbab19967bdf137afe1dbaf078ded`。准确 head Frontend run `47984326895`：Unit/build job `147200931284`、Browser E2E job `147200930931` 最近轮询均 IN_PROGRESS。旧 head 的绿灯不替代该 SHA。
+- mock API contract tests 不等于实时 API 验收；最新 live test 仅 `ETF_OFFICIAL_UNIVERSE_LIVE=1` 时执行。P1 当前仍缺本地全页抓取输出、316 历史差异逐项解释、上市/终止上市公告抽样、目标设备 HTTP/取消实测。
+
+### 仍按依赖顺序处理
+- P0 真实容差敏感性仍 MISSING / IN_PROGRESS。由本地 Claude Code 在完整项目环境执行：`ETF_TOLERANCE_LIVE=1 npx vitest run src/etf-screener/tolerance-sensitivity.live.test.ts`；需保留 5 只 ETF × 日/周/月的请求时间、有效 bars、as-of 和各 epsilon 分类差异输出，不能用普通 CI 的 skipped 结果代替。
+- P1 官方实时列表及集合比较由本地 Claude Code 执行：`ETF_OFFICIAL_UNIVERSE_LIVE=1 npx vitest run src/etf-screener/official-universe.live.test.ts`；输出须写入审计记录，列出 316 旧差异是否仍存在、当前两源抓取日期差异和所有 official-only / Eastmoney-only 代码。只有列表存在/缺失不能推出 active/delisted。
+- P0 决策未完成前，PR #129 保持准备分支，不合并 main；P1 的状态语义与差异原因未核实前，不切换生产 `manual-scan` 默认源。
+- PR #126（P6）、#127（P2）、#128（P8）继续按 v1.2 的 ETF-first 依赖顺序 HOLD。PR #128 的准确 head CI 全绿但不能越级合并。
+- 本轮不新增 provider 框架、后台任务、调度、飞书、股票池、BaoStock 或第二套缓存基础设施。
