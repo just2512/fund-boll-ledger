@@ -2021,3 +2021,38 @@ NOT_STARTED / IN_PROGRESS / PASS / FAIL / BLOCKED / MISSING / UNKNOWN。
 - P2 当前已有缓存调用链、增量重叠验证、分页断点续跑、逐只失败隔离、取消、单页超时、失败响应清理和来源级限流代码。全池真实数据深度、源端限流 / 修订行为、Tauri IndexedDB 跨重启仍需本地 Claude Code 实测；不能用 CI fixture 替代。
 - P1 官方 SSE/SZSE 生产数据接入、可信 listing / instrumentStatus 状态及 Tauri 原生官方源访问仍 MISSING / UNKNOWN / BLOCKED。官方请求契约未实测前不接入生产 Provider，不猜测 endpoint / 参数。
 - 股票扩展、股票复权、BaoStock、股票账本写入、定时扫描、后台调度、飞书推送、sidecar、P7 / P9 扩展继续冻结。
+
+
+## 2026-12-08 UTC+8：ETF 手动扫描闭环复核与两条并行修复分支
+
+### 本轮基线
+- 当前 main SHA：`ad7a205c67639211da617ec79cb0ba3ee5c087eb`；本轮未修改 main。
+- 该 main SHA 的 Frontend run `47967216518`：Unit/build job `147143951840` SUCCESS；Browser E2E job `147143951451` SUCCESS。
+- 同一 main SHA Native run `47967216669`：Windows installer job `147143952035` SUCCESS；Android ARM64 smoke job `147143952317` SUCCESS；Android signed release job `147143954458` 按 workflow 设计 SKIPPED。当前 main 的四项必需 CI 均 SUCCESS。
+
+### 现状复核（以当前 main 源码为准）
+- ETF 手动扫描链已有 Eastmoney ETF 池、同源 `fqt=0` 日线、周/月聚合、既有 MACD、规则筛选、页面进度/失败项/取消、手动加入基金账本。
+- P2 缓存已在 `runManualEtfScan` 生产调用链；包括缓存 identity、增量尾部重叠、冲突整只重取、checkpoint、单标失败隔离、取消、有界并发和来源级限流。不得重复搭建第二套缓存/分页/调度框架。全市场真实深度、Tauri IndexedDB 跨重启和源端修订仍需本地实测。
+- P1 官方 SSE/SZSE parser、归一化、分类和 Eastmoney 差异适配代码已存在，但 `manual-scan.ts` 当前默认 universe 仍是 Eastmoney clist；交易所官方名单尚未接入实际生产扫描调用链。历史 316 条官方独有代码的逐项解释、listing/instrumentStatus 语义、当前有效快照仍 MISSING / UNKNOWN；不得因 Eastmoney 缺失推断退市。
+- 股票多选入口和股票策略扩展尚未开始；按用户批准顺序，先完成 ETF P0-P4。BaoStock、股票复权启用、股票账本写入继续 NOT_ENABLED / UNKNOWN。
+
+### PR #123：Tauri ETF 行情请求使用 Native HTTP
+- PR：<https://github.com/just2512/fund-boll-ledger/pull/123>；branch `fix/etf-tauri-native-http-transport`；base `ad7a205c67639211da617ec79cb0ba3ee5c087eb`；当前 head `93cb5199f2a546bc295329a25742d1af7750434f`；ahead 4 / behind 0；7 个文件。
+- Tauri 运行时通过 Rust-backed `tauri-plugin-http` 发出 Eastmoney 列表、报价和历史请求；浏览器/PWA 预览仍用浏览器 fetch；保留 `AbortSignal`；capability 只开放三类实际 Eastmoney endpoint。
+- 插件 Rust crate 与 npm Guest 包锁定 `2.2.0`；`@tauri-apps/api` 锁定 `2.11.1` 以匹配 Rust `tauri 2.11.5` minor。首轮 CI 的 npm 包版本不存在、锁文件 integrity 编码、Tauri API minor mismatch 均已分别修正；旧 head 失败不替代当前 head 结论。
+- 当前 head Frontend run `47972234383`：Unit/build job `147160897627` SUCCESS；Browser E2E job `147160897856` SUCCESS。
+- 当前 head Native run `47972234268`：Windows installer job `147160897440` IN_PROGRESS；Android ARM64 smoke job `147160897095` IN_PROGRESS；signed release job `147160898956` SKIPPED。Native 未终态。
+- `src-tauri/Cargo.lock` 尚未更新。执行容器无 Cargo 工具链，禁止手工伪造 lock；需由本地 Claude Code 在该分支运行 Cargo 依赖解析、提交真实 lock，并对最终 head 重跑 CI。Windows/Android 实机 Eastmoney 请求及取消行为也需本地验证。上述事项完成前 PR 不合并，未验证平台保持 UNKNOWN。
+
+### PR #124：ETF 入账按最新 AppData 状态去重
+- PR：<https://github.com/just2512/fund-boll-ledger/pull/124>；branch `fix/etf-import-latest-state-idempotency`；base `ad7a205c67639211da617ec79cb0ba3ee5c087eb`；当前 head `91aa40c4c6afc024daa634527df47521787178b3`；ahead 1 / behind 0；2 个文件。
+- 在 React 状态更新器执行时重新运行 `planFundImports(rows, current.funds)`；候选 ID 在更新器外预先生成，避免 updater 内随机副作用；重复加入请求按最新账本状态幂等跳过。提示不再用旧闭包计划展示可能错误的精确新增计数。
+- 当前 head Frontend run `47972518860`：Unit/build job `147161867761` SUCCESS；Browser E2E job `147161867995` SUCCESS。
+- 当前 head Native run `47972518855`：Windows installer job `147161868206` IN_PROGRESS；Android ARM64 smoke job `147161867825` IN_PROGRESS；signed release job `147161869758` SKIPPED。Native 未终态。
+- #124 与 #123 文件所有权不重叠。PR 保持 OPEN；未取得准确 head 的全部必需 CI 终态，不合并。
+
+### 本轮执行边界与下一步
+- 本轮仅通过 GitHub 查询、提交、PR 和 CI 推进；未调用 Desktop Commander / Remote MCP。Local Claude Code 负责 Cargo.lock、本地 Windows/Android 原生请求与取消验证，以及真实全池行情重抓。
+- 不新增无调用方的基础设施。先完成 #123 原生行情 transport 阻断，再根据经本地实抓的 SSE/SZSE 原始请求与当前列表数据证据，推进官方 ETF 池实际生产接入；在真实参数、316 条差异及 listing 状态核验前不猜接口、不声明 P1 PASS。
+- #123 / #124 均未合并；本轮没有新的合并后 main SHA。当前阶段 P0-P4 仍按台账既有状态管理，任何子任务 CI SUCCESS 不等于阶段整体 PASS。
+- 未启用股票扩展、BaoStock、股票复权回退、股票账本写入、定时扫描、后台轮询、飞书推送或 sidecar。
