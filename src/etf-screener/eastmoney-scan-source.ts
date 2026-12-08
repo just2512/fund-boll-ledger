@@ -161,70 +161,84 @@ export async function fetchEastmoneyEtfDailyHistory(
   if (fromDate && !isIsoCalendarDate(fromDate)) throw new Error('增量历史起始日期无效');
   if (resume) {
     const cursorDate = `${resume.nextPageEnd.slice(0, 4)}-${resume.nextPageEnd.slice(4, 6)}-${resume.nextPageEnd.slice(6, 8)}`;
-    if (!/^\d{8}$/.test(resume.nextPageEnd) || !isIsoCalendarDate(cursorDate) || resume.bars.length === 0) {
+    if (!/^\\d{8}$/.test(resume.nextPageEnd) || !isIsoCalendarDate(cursorDate) || resume.bars.length === 0) {
       throw new Error('历史续跑缓存或分页游标无效');
     }
   }
   if (signal?.aborted) throw new Error('ETF 扫描已取消');
-  // Apply the 12-second deadline to each network page, not the entire multi-page backfill.
+
+  // Each page gets its own 12-second deadline; the complete backfill may span several pages.
   const bars = new Map<string, DailyBar>((resume?.bars ?? []).map((bar) => [bar.date, bar]));
-    let end = resume?.nextPageEnd ?? '20500101';
-    const maxPages = incremental ? 1 : 20;
-    let complete = false;
-    for (let page = 0; page < maxPages && bars.size < MAX_BARS; page += 1) {
-      if (signal?.aborted) throw new Error('ETF 扫描已取消');
-      const params = new URLSearchParams({
-        secid, fields1: 'f1,f2,f3,f4,f5,f6',
-        fields2: 'f51,f52,f53,f54,f55,f56,f57,f58,f59,f60,f61',
-        ut: 'fa5fd1943c7b386f172d6893dbbd1d0c', klt: '101', fqt: '0',
-        beg: fromDate ? fromDate.replace(/-/g, '') : '0',
-        end, lmt: String(Math.min(PAGE_SIZE, MAX_BARS - bars.size)), _: String(Date.now()),
-      });
-      const url = 'https://push2his.eastmoney.com/api/qt/stock/kline/get?' + params;
-      const payload = await withEastmoneyRequest(signal, (requestSignal) => eastmoneyJson(url, requestSignal));
-      const pageBars = parseEastmoneyScanDailyPage(payload, normalizedCode);
-      for (const bar of pageBars) {
-        const previous = bars.get(bar.date);
-        if (previous && previous.close !== bar.close) {
-          throw new Error(`东方财富历史分页日期 ${bar.date} 收盘价冲突：${previous.close} vs ${bar.close}`);
-        }
-        bars.set(bar.date, bar);
+  let pageEnd = resume?.nextPageEnd ?? '20500101';
+  const maxPages = incremental ? 1 : 20;
+  let complete = false;
+
+  for (let page = 0; page < maxPages && bars.size < MAX_BARS; page += 1) {
+    if (signal?.aborted) throw new Error('ETF 扫描已取消');
+    const params = new URLSearchParams({
+      secid, fields1: 'f1,f2,f3,f4,f5,f6',
+      fields2: 'f51,f52,f53,f54,f55,f56,f57,f58,f59,f60,f61',
+      ut: 'fa5fd1943c7b386f172d6893dbbd1d0c', klt: '101', fqt: '0',
+      beg: fromDate ? fromDate.replace(/-/g, '') : '0',
+      end: pageEnd, lmt: String(Math.min(PAGE_SIZE, MAX_BARS - bars.size)), _: String(Date.now()),
+    });
+    const url = 'https://push2his.eastmoney.com/api/qt/stock/kline/get?' + params;
+    const payload = await withEastmoneyRequest(signal, (requestSignal) => eastmoneyJson(url, requestSignal));
+    const pageBars = parseEastmoneyScanDailyPage(payload, normalizedCode);
+
+    for (const bar of pageBars) {
+      const previous = bars.get(bar.date);
+      if (previous && previous.close !== bar.close) {
+        throw new Error(`东方财富历史分页日期 ${bar.date} 收盘价冲突：${previous.close} vs ${bar.close}`);
       }
-      // Incremental requests remain a single overlapping latest page. Full
-      // backfills checkpoint each validated page before requesting older history.
-      if (incremental) {
-        complete = true;
-        break;
+      bars.set(bar.date, bar);
+    }
+
+    // Incremental requests remain a single overlapping latest page. Full
+    // backfills checkpoint each validated page before requesting older history.
+    if (incremental) {
+      complete = true;
+      break;
+    }
+    if (pageBars.length === 0) {
+      complete = true;
+      if (bars.size > 0 && options?.onCheckpoint) {
+        await options.onCheckpoint({
+          bars: [...bars.values()].sort((a, b) => a.date.localeCompare(b.date)).slice(-MAX_BARS),
+          historyComplete: true,
+        });
       }
-      if (pageBars.length === 0) {
-        complete = true;
-        if (bars.size > 0 && options?.onCheckpoint) {
-          await options.onCheckpoint({ bars: [...bars.values()].sort((a, b) => a.date.localeCompare(b.date)).slice(-MAX_BARS), historyComplete: true });
-        }
-        break;
-      }
-      if (bars.size >= MAX_BARS) {
-        complete = true;
-        if (options?.onCheckpoint) {
-          await options.onCheckpoint({ bars: [...bars.values()].sort((a, b) => a.date.localeCompare(b.date)).slice(-MAX_BARS), historyComplete: true });
-        }
-        break;
-      }
-      const oldest = pageBars.reduce((value, bar) => bar.date < value ? bar.date : value, pageBars[0].date);
-      const nextEnd = previousCalendarDay(oldest);
-      if (nextEnd >= end) throw new Error('东方财富历史分页游标未向前推进');
+      break;
+    }
+    if (bars.size >= MAX_BARS) {
+      complete = true;
       if (options?.onCheckpoint) {
         await options.onCheckpoint({
           bars: [...bars.values()].sort((a, b) => a.date.localeCompare(b.date)).slice(-MAX_BARS),
-          historyComplete: false,
-          nextPageEnd: nextEnd,
+          historyComplete: true,
         });
       }
-      end = nextEnd;
-      if (page === maxPages - 1) throw new Error('东方财富历史分页达到单次请求上限，已保存分页断点；请下次手动刷新续跑');
+      break;
     }
-    if (!complete && bars.size >= MAX_BARS) complete = true;
-    if (!complete && !incremental) throw new Error('东方财富历史分页未完成，已保留可续跑断点');
+
+    const oldest = pageBars.reduce((value, bar) => bar.date < value ? bar.date : value, pageBars[0].date);
+    const nextEnd = previousCalendarDay(oldest);
+    if (nextEnd >= pageEnd) throw new Error('东方财富历史分页游标未向前推进');
+    if (options?.onCheckpoint) {
+      await options.onCheckpoint({
+        bars: [...bars.values()].sort((a, b) => a.date.localeCompare(b.date)).slice(-MAX_BARS),
+        historyComplete: false,
+        nextPageEnd: nextEnd,
+      });
+    }
+    pageEnd = nextEnd;
+    if (page === maxPages - 1) {
+      throw new Error('东方财富历史分页达到单次请求上限，已保存分页断点；请下次手动刷新续跑');
+    }
+  }
+
+  if (!complete && bars.size >= MAX_BARS) complete = true;
+  if (!complete && !incremental) throw new Error('东方财富历史分页未完成，已保留可续跑断点');
   return [...bars.values()].sort((a, b) => a.date.localeCompare(b.date)).slice(-MAX_BARS);
 }
 
