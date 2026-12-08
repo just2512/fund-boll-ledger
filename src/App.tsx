@@ -561,13 +561,24 @@ export default function App() {
           {activePage === 'history' && <HistoryPage data={data} filter={historyFundFilter} setFilter={setHistoryFundFilter} lastBackupAt={lastBackupAt} onDeleteSnapshot={(id) => { if (window.confirm('确定删除这条价格快照吗？')) setData((old) => ({ ...old, snapshots: old.snapshots.filter((s) => s.id !== id) })); }} onExportCsv={exportCsv} onExportJson={exportJson} onImport={() => void handleImportClick()} onDeleteFund={handleDeleteFund}/>}
         </>}
         {activePage === 'scanner' && <ScannerPage funds={data.funds} onRefreshScan={handleRefreshEtfScan} onAddFunds={(rows: EtfScanRow[]) => {
-            const plan = planFundImports(rows, data.funds);
-            const created = plan.candidates.filter((c) => c.disposition === 'toAdd' && c.fund).map((c) => {
-              const base = newFund(c.fund!.name);
-              return { ...base, ...c.fund! };
+            // Prepare IDs outside the updater; re-plan against its latest ledger snapshot
+            // inside the updater so rapid repeated clicks cannot insert the same ETF twice.
+            const prepared = planFundImports(rows, []).candidates
+              .filter((candidate) => candidate.disposition === 'toAdd' && candidate.fund)
+              .map((candidate) => ({
+                key: `${candidate.exchange}:${candidate.code}`,
+                fund: { ...newFund(candidate.fund!.name), ...candidate.fund! },
+              }));
+            setData((current) => {
+              const latestPlan = planFundImports(rows, current.funds);
+              const latestToAdd = new Set(
+                latestPlan.candidates
+                  .filter((candidate) => candidate.disposition === 'toAdd')
+                  .map((candidate) => `${candidate.exchange}:${candidate.code}`),
+              );
+              const created = prepared.filter((candidate) => latestToAdd.has(candidate.key)).map((candidate) => candidate.fund);
+              return created.length > 0 ? { ...current, funds: [...current.funds, ...created] } : current;
             });
-            if (created.length > 0) setData((old) => ({ ...old, funds: [...old.funds, ...created] }));
-            return created.length > 0;
           }}/>}
         <footer className="app-footer"><span>仅在点击时获取公开行情，不自动轮询、不连接券商账户。</span><span>计算价格不代表买卖建议。</span></footer>
       </main></div>
