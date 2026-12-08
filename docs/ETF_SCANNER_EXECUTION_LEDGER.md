@@ -2056,3 +2056,34 @@ NOT_STARTED / IN_PROGRESS / PASS / FAIL / BLOCKED / MISSING / UNKNOWN。
 - 不新增无调用方的基础设施。先完成 #123 原生行情 transport 阻断，再根据经本地实抓的 SSE/SZSE 原始请求与当前列表数据证据，推进官方 ETF 池实际生产接入；在真实参数、316 条差异及 listing 状态核验前不猜接口、不声明 P1 PASS。
 - #123 / #124 均未合并；本轮没有新的合并后 main SHA。当前阶段 P0-P4 仍按台账既有状态管理，任何子任务 CI SUCCESS 不等于阶段整体 PASS。
 - 未启用股票扩展、BaoStock、股票复权回退、股票账本写入、定时扫描、后台轮询、飞书推送或 sidecar。
+
+## 2026-12-08 UTC+8：PR #124 集成、PR #123 重基线与 P4 状态展示并行落地
+
+### 主线与已合并代码
+- PR #124（ETF 入账基于最新 AppData 状态幂等去重）已 squash merge；merge SHA / main：`b859fe0c9e41245df3cf0a4b761725a608cfbead`。变更 `src/App.tsx` 与 `src/etf-screener/ScannerPage.tsx`；状态更新器中重新按 `current.funds` 计算导入计划，候选 ID 在更新器外生成。
+- PR #124 准确 head `91aa40c4c6afc024daa634527df47521787178b3` 的 Unit/build、Browser E2E、Windows installer、Android ARM64 smoke 全部 SUCCESS；Android signed release 按 workflow 设计 SKIPPED。
+- 合并后 main Frontend run `47974704722`：Unit/build job `147169125057` SUCCESS；Browser E2E job `147169125288` SUCCESS。
+- 合并后 main Native run `47974704557`：Windows installer job `147169124827` SUCCESS；Android ARM64 smoke job `147169124502` 当前 IN_PROGRESS；signed release job `147169126570` SKIPPED。main 四项必需检查暂未全部终态，不标 post-merge CI PASS。
+
+### PR #123：Tauri Native HTTP transport（重基线后继续验收）
+- PR：<https://github.com/just2512/fund-boll-ledger/pull/123>；branch `fix/etf-tauri-native-http-transport`；已从原 base `ad7a205c67639211da617ec79cb0ba3ee5c087eb` 更新到当前 main `b859fe0c9e41245df3cf0a4b761725a608cfbead`。
+- 更新后 head：`b2c23b4b0ab885ea8ba5a65969d1a9cfe6f132ca`；compare ahead 5 / behind 0；变更文件仍只有 7 个：package/package-lock、Cargo.toml、Tauri capability / Rust plugin registration，以及 Eastmoney request transport 与测试。P6 两个文件已来自 main，不再出现在该 PR diff。
+- 更新后 Frontend run `47975006848`：Unit/build job `147170141955` SUCCESS；Browser E2E job `147170142342` SUCCESS。
+- 更新后 Native run `47975006851`：Windows installer job `147170142392` 与 Android ARM64 smoke job `147170142043` 当前 IN_PROGRESS；signed release job `147170145001` SKIPPED。旧 head CI 不替代当前 head 的 Native 终态。
+- 当前分支 `src-tauri/Cargo.lock` blob `48efc55a7cc8fc35bbf54e449d9e89fa8a5ee81f` 仍不含 `tauri-plugin-http`。必须由本地 Claude Code 在该分支运行 Cargo 解析并提交生成的 lock；不得手工伪造。Cargo.lock 更新后须对新的准确 head 重跑 CI。
+- Windows / Android 真机的 Eastmoney HTTP 请求与 AbortSignal 取消仍需本地宿主实测；CI 构建成功不能替代真实行情请求验收。上述 lock 和实机证据补齐前 PR 不合并，相关实机状态保持 UNKNOWN。
+
+### PR #125：P4 结果表显示 instrumentStatus（独立并行分支）
+- PR：<https://github.com/just2512/fund-boll-ledger/pull/125>；branch `fix/etf-show-instrument-status-20261208`；base `b859fe0c9e41245df3cf0a4b761725a608cfbead`；head `5d69022b36d92ecbcaaa5dd2671618e620a0d8cf`；2 个文件。
+- 现状核对：`EtfScanRow` 已含五态 `active / suspended / delisted / stale / unknown`，但 ScannerPage 结果表此前没有展示状态列。v1.2 手册要求结果展示 instrumentStatus；本 PR 只补 UI 展示，不创造新的状态来源或推断逻辑。
+- 结果表新增五态中文显示：在市、停牌、已退市、状态过期、未知（待核验）；UNKNOWN 带说明“数据源尚未提供可核验的在市/退市状态；UNKNOWN 不表示在市”。新增 Browser E2E 校验 unknown 与 active 显示。
+- 文件所有权仅 `src/etf-screener/ScannerPage.tsx` 和 `e2e/scanner.spec.ts`；与 #123 的 7 个文件完全不重叠，也未修改已合并的 #124 文件。
+- Frontend run `47975346025`：Unit/build job `147171257285`、Browser E2E job `147171256725` 当前 IN_PROGRESS。Native run `47975346040`：Windows installer job `147171256921`、Android ARM64 smoke job `147171257364` 当前 IN_PROGRESS；signed release job `147171260160` SKIPPED。
+
+### 当前并行关系与范围
+- 当前开放代码 PR 是 #123（原生 HTTP）和 #125（P4 状态展示）；两个分支基线相同，修改文件不重叠，CI 并行运行。#124 已合并。
+- PR #123 / #125 的当前 head 未完成必需 CI 前均不合并。旧 head 的失败 / 通过记录保留，不能覆盖更新后准确 SHA。
+- P2 缓存、增量、断点续跑、单 ETF 失败隔离、取消、共享限流已有实际生产调用链；本轮不新建重复设施。官方 SSE/SZSE source parser 与差异适配已存在，但 `manual-scan.ts` 默认 universe 仍走 Eastmoney clist；官方池 production 接入、316 个历史差异解释和 instrumentStatus 来源仍 MISSING / UNKNOWN，不凭官方列表存在就推断在市。
+- 股票多选、股票策略和股票复权仍后置；BaoStock NOT_ENABLED。未增加定时扫描、后台轮询、飞书推送或 Python sidecar。
+- 本轮仅使用 GitHub 查询、提交、PR 与 Actions；未调用 Desktop Commander / Remote MCP。Cargo.lock 和 Windows/Android 真机请求 / 取消交由本地 Claude Code。
+- P0-P4 阶段整体状态沿用台账既有门槛；PR #124 的合并、PR #123/#125 的局部 CI 都不代表 P0-P4 或 P1 整体 PASS。
