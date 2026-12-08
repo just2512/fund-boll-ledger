@@ -14,6 +14,13 @@ function dailyKlines(count: number, lastDate: string): string[] {
   return rows.reverse();
 }
 
+async function configureMonthlyDifPositive(page: import('@playwright/test').Page) {
+  await page.locator('.scanner-period-head input[type="checkbox"]').nth(0).check();
+  const monthlyRules = page.getByTestId('rules-monthly');
+  await monthlyRules.getByRole('button', { name: '＋ 加规则' }).click();
+  await monthlyRules.getByLabel('MACD 筛选条件').last().selectOption('dif-positive');
+}
+
 test('空配置阻止手动刷新行情', async ({ page }) => {
   let universeRequests = 0;
   await page.route('**/api/qt/clist/get**', async (route) => {
@@ -70,7 +77,7 @@ test('手动刷新真实调用 ETF 池和同源日线，并隔离单只失败', 
 
   await page.goto('/');
   await page.getByRole('button', { name: 'ETF 扫描' }).click();
-  await page.getByRole('button', { name: '月线宽松 60 预设' }).click();
+  await configureMonthlyDifPositive(page);
   await page.getByRole('button', { name: '手动刷新扫描' }).click();
 
   await expect(page.getByText('扫描完成：2 只 ETF')).toBeVisible({ timeout: 15000 });
@@ -98,7 +105,7 @@ test('取消手动刷新后显示取消状态并恢复刷新入口', async ({ pa
   try {
     await page.goto('/');
     await page.getByRole('button', { name: 'ETF 扫描' }).click();
-    await page.getByRole('button', { name: '月线宽松 60 预设' }).click();
+    await configureMonthlyDifPositive(page);
     const universeRequest = page.waitForRequest((request) => request.url().includes('/api/qt/clist/get'));
     await page.getByRole('button', { name: '手动刷新扫描' }).click();
     await universeRequest;
@@ -148,7 +155,7 @@ test('手动刷新失败时保留上次成功快照并标记过期，禁止继�
 
   await page.goto('/');
   await page.getByRole('button', { name: 'ETF 扫描' }).click();
-  await page.getByRole('button', { name: '月线宽松 60 预设' }).click();
+  await configureMonthlyDifPositive(page);
   await page.getByRole('button', { name: '手动刷新扫描' }).click();
   await expect(page.getByText('扫描完成：1 只 ETF')).toBeVisible({ timeout: 15000 });
 
