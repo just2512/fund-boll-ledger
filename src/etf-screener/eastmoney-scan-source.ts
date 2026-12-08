@@ -165,13 +165,14 @@ export async function fetchEastmoneyEtfDailyHistory(
       throw new Error('历史续跑缓存或分页游标无效');
     }
   }
-  return withEastmoneyRequest(signal, async (requestSignal) => {
-    const bars = new Map<string, DailyBar>((resume?.bars ?? []).map((bar) => [bar.date, bar]));
+  if (signal?.aborted) throw new Error('ETF 扫描已取消');
+  // Apply the 12-second deadline to each network page, not the entire multi-page backfill.
+  const bars = new Map<string, DailyBar>((resume?.bars ?? []).map((bar) => [bar.date, bar]));
     let end = resume?.nextPageEnd ?? '20500101';
     const maxPages = incremental ? 1 : 20;
     let complete = false;
     for (let page = 0; page < maxPages && bars.size < MAX_BARS; page += 1) {
-      if (requestSignal.aborted) throw new Error('ETF 扫描已取消');
+      if (signal?.aborted) throw new Error('ETF 扫描已取消');
       const params = new URLSearchParams({
         secid, fields1: 'f1,f2,f3,f4,f5,f6',
         fields2: 'f51,f52,f53,f54,f55,f56,f57,f58,f59,f60,f61',
@@ -179,7 +180,8 @@ export async function fetchEastmoneyEtfDailyHistory(
         beg: fromDate ? fromDate.replace(/-/g, '') : '0',
         end, lmt: String(Math.min(PAGE_SIZE, MAX_BARS - bars.size)), _: String(Date.now()),
       });
-      const payload = await eastmoneyJson('https://push2his.eastmoney.com/api/qt/stock/kline/get?' + params, requestSignal);
+      const url = 'https://push2his.eastmoney.com/api/qt/stock/kline/get?' + params;
+      const payload = await withEastmoneyRequest(signal, (requestSignal) => eastmoneyJson(url, requestSignal));
       const pageBars = parseEastmoneyScanDailyPage(payload, normalizedCode);
       for (const bar of pageBars) {
         const previous = bars.get(bar.date);
@@ -223,8 +225,7 @@ export async function fetchEastmoneyEtfDailyHistory(
     }
     if (!complete && bars.size >= MAX_BARS) complete = true;
     if (!complete && !incremental) throw new Error('东方财富历史分页未完成，已保留可续跑断点');
-    return [...bars.values()].sort((a, b) => a.date.localeCompare(b.date)).slice(-MAX_BARS);
-  });
+  return [...bars.values()].sort((a, b) => a.date.localeCompare(b.date)).slice(-MAX_BARS);
 }
 
 /** ETF 扫描兼容入口：报价与历史都固定使用东方财富，不跨源拼接。 */
