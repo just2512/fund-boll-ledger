@@ -2507,3 +2507,12 @@ NOT_STARTED / IN_PROGRESS / PASS / FAIL / BLOCKED / MISSING / UNKNOWN。
 - 同一 head Native run `48059866169`：Windows desktop installer 与 Android ARM64 smoke 仍 IN_PROGRESS；Android signed release 按设计 SKIPPED。故 PR #139 整体检查仍 IN_PROGRESS，不能合并。
 - PR #139 仍 OPEN；P4 整体仍 IN_PROGRESS，后续还须完成已确认 K 线交叉事件语义定向测试、历史不足诊断与旧配置兼容验收。不得将该 UI PR 的局部通过写成 P4 PASS。
 - 本轮 main 未变化；没有代码合并进入 main。
+
+### 2026-12-08 P1 PR 基线与 exact-head CI 再核对
+
+- PR #123 head `82500b2ee544b4c42c305ce4c04777d75d1cf3c0`：Frontend run `47988662025` SUCCESS（Unit / Build、Browser E2E）；Native run `47988661798` SUCCESS（Windows installer、Android ARM64 smoke）；signed release 按设计 SKIPPED。
+- PR #123 相对当前 main `553d0663e92758a19191681766c0cb6457ec3ae3`：ahead 8 / behind 4，merge base 为 `edc439e8d955908cc764715e45e5a4c55ff78559`。设备证据已补充，但分支仍需在合并前同步当前 main 并对新 head 重跑 CI；AbortSignal 设备中断测试仍 UNKNOWN。
+- PR #129 head `b25aa5be8447a7c7f4e6719f472e0db318414baf`，base 为 PR #123 head `82500b2ee544b4c42c305ce4c04777d75d1cf3c0`；相对当前 main ahead 18 / behind 4，merge base 同为 `edc439e8d955908cc764715e45e5a4c55ff78559`。
+- PR #129 exact-head Frontend run `48009457710` SUCCESS；未检索到该 exact head 的 Native manual workflow run，Native 状态 MISSING。不得沿用 PR #123 的 Native CI 结果替代 #129。
+- PR #129 官方名单 316 条差异逐项核验仍 MISSING / UNKNOWN；用户设备 curl 的 SZSE 成功不是 App 官方名单请求路径的成功证据。
+- P1 仍 IN_PROGRESS；两个 PR 均不合并，直到分支同步、exact-head 必需 CI、真实 App 路径及其余数据证据闭环。
