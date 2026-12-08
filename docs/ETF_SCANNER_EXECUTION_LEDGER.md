@@ -2633,3 +2633,31 @@ NOT_STARTED / IN_PROGRESS / PASS / FAIL / BLOCKED / MISSING / UNKNOWN。
 - PR #129 当前 head `b25aa5be8447a7c7f4e6719f472e0db318414baf`；相对当前 main ahead 18 / behind 8；Frontend exact-head run `48009457710` SUCCESS，Native exact-head 证据 MISSING。官方名单抓取器仍不得接入生产默认池。
 - 不擅自增加用户可见的“拉官方名单”按钮。若要验证 SZSE 的 App/reqwest 路径，必须先明确批准一个最小手动触发入口；否则保持 MISSING。
 - P1 不因 native HTTP 路由证据而整体 PASS。官方差异解释、listingStatus 语义、SZSE App 路径成功、设备中途取消仍未全部满足。
+
+## 2026-12-08 UTC+8：PR #151 官方 ETF 名单抓取器合并与 CI 复核
+
+### 主线代码交付
+- 合并 PR #151：<https://github.com/just2512/fund-boll-ledger/pull/151>，squash merge commit：`c157ed186d11f42713a77fd4fbbf937ee904970c`。
+- PR head：`f758a153fefaa4df89827da1dee2eebea62f8ad6`；base main：`74c8c6dd03e382c2eeb4cddb33703f05ac2c5178`。
+- 变更仅四个文件：`official-universe.ts`、`official-universe-fetch.ts`、`official-universe-fetch.test.ts`、`official-universe.live.test.ts`。新增 SSE FUND_LIST / SZSE 1000_lf 分页抓取、请求参数证据、分页元数据和 rowCount 校验、交易所身份及重复代码校验、共享限流、取消传播；listingStatus 保持 UNKNOWN，货币 ETF 仍 opt-in。
+- 不接入生产手动扫描入口、不切换默认池、不新增按钮、调度、后台任务或通知。
+
+### Exact-head 与合并后 CI
+- PR #151 Frontend run `48083910100`：Unit/production build、Browser E2E 均 SUCCESS。
+- PR #151 Native run `48083909726`：Windows installer、Android ARM64 ephemeral-signed smoke 均 SUCCESS；长期签名 release 按工作流条件 SKIPPED。
+- 合并后 main SHA：`c157ed186d11f42713a77fd4fbbf937ee904970c`。
+- 合并后 main Frontend run `48087892400`：本记录时 IN_PROGRESS。
+- 合并后 main Native run `48087892235`：本记录时 IN_PROGRESS。
+- main 合并后 CI 未终态前不得标记 main 完整验收 PASS；必须继续按准确 SHA 轮询。
+
+### 被替代 PR 清理
+- PR #123（Native HTTP）由已合并 PR #149 的同一组 8 个文件变更替代，已关闭，未合并。
+- PR #129（旧基线官方名单抓取）和 PR #150（旧基线重建）均由 PR #151 的四文件当前 main 基线实现替代，已关闭，未合并。
+- PR #151 合并前已核对 changed files 与 main compare：仅四个目标文件，ahead 4 / behind 0。
+
+### 阶段状态与未完成证据
+- P1 官方名单抓取代码：代码已合并；PR exact-head Frontend/Native 自动验收 PASS。
+- P1 官方名单真实重抓、官方与 Eastmoney 差异逐项权威解释、App 内官方源成功请求、Tauri 原生请求中途取消：仍按既有状态 MISSING / UNKNOWN，不因 CI 或代码合并升级。
+- P0 默认 `epsRel=1e-4` 的 ground-truth 正确性仍 UNKNOWN；不修改默认容差。
+- 不启动 P2，也不越级合并 P2/P4 工作；等待 P0/P1 必需真实数据与设备门槛满足后按路线图推进。
+- 本轮本地设备实测与真实数据重抓由本地 Claude Code 执行；本轮没有伪称完成本地验收。
