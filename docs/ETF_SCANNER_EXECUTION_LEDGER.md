@@ -2398,3 +2398,13 @@ NOT_STARTED / IN_PROGRESS / PASS / FAIL / BLOCKED / MISSING / UNKNOWN。
 - PR #134（P2 取消边界）head `1b5dc17e6b4d419f93f293de5ba73f2525ce9d96` 的 Frontend 与 Native smoke CI 均 SUCCESS，但 base 为旧 main `85e49650...`，且 P0/P1 前置门槛未完成，继续 OPEN / HOLD。
 - PR #127（P2 缓存重启 E2E）、#126（P6 入账 E2E）、#128（P8 快照持久化）继续按 v1.2 依赖顺序 HOLD；不因历史 head CI 绿灯越级合并。
 - 本轮未新增生产代码：P0 容差决策和 P1 目标设备 / listingStatus 证据仍有明确阻断，当前没有可在不越级、不猜测数据语义前提下合并的下一阶段生产代码任务。下一批代码工作应在 P0/P1 门槛解除后推进；不得为了满足“每轮代码落地”制造无效或越界改动。
+
+
+## 2026-12-08 UTC+8：CI 触发去重与当前轮次复核
+
+- 当前 main 基线仍为 `41e2f7154d8115fc2208d6935427dc82404b4b48`；该 SHA 的 Frontend run `48018056248` 与 Native run `48018056310` 均已终态 SUCCESS。Native signed release SKIPPED（按工作流设计），不属于本轮必需 smoke gate。
+- 第一性原理复核发现 Frontend Checks 对 `feat/**`、`test/**` 分支 push 和 PR targeting main 同时触发；每个工作分支已有 PR 时，会对同一 head 重复运行 Unit/Build 与 Browser E2E。为减少重复计算但不削弱验收，已在独立分支 `chore/ci-dedupe-frontend-push-main-20261208` 将 push 触发限制为 main，保留 `pull_request: branches: [main]` 和 `workflow_dispatch`；测试内容、顺序、门槛均未更改，Native App Build workflow 未改。
+- PR #136：head `271221f5ef675cd94600aa7d34029b0116a4f204`，base main `41e2f7154d8115fc2208d6935427dc82404b4b48`。准确 head Frontend run `48020208714`：Unit/Build SUCCESS；Browser E2E 最近查询 IN_PROGRESS。未取得终态前 PR 检查状态保持 IN_PROGRESS，不合并。
+- 旧 PR #132 因 base 停留在旧 main 且与 #136 重复，已关闭；新 PR #136 从当前 main 建立，避免把旧分支的历史 CI 当成当前验收。
+- P0/P1 的阻断没有改变：P0 容差默认值正确性仍 UNKNOWN（live 敏感性已执行，但缺少 ground truth 和误判判据）；P1 目标设备 HTTP/AbortSignal 实测仍 UNKNOWN，316/24 官方名单差异的逐项权威状态核验仍 MISSING。PR #123/#129 保持 OPEN；#134/#127 等后续阶段仍 HOLD，不得越级合并。
+- 本轮新增的是一项 CI 配置变更（非生产功能代码）；它减少无效重复 CI，不宣称将总开发周期必然缩短 90%。没有启动后台轮询；Actions 状态以本轮最后一次查询为准。
