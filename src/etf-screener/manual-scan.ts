@@ -114,9 +114,12 @@ async function loadWithHistoryCache(
     cached = await repository.load(identity);
   } catch {
     counters.cacheErrors += 1;
+    // Cancellation wins over the cache fallback: do not start new live requests.
+    if (signal.aborted) throw new Error('ETF 扫描已取消');
     // Cache I/O is an optimization; a storage fault must not discard a usable live scan.
     return dependencies.loadInput(item, signal);
   }
+  if (signal.aborted) throw new Error('ETF 扫描已取消');
 
   const quote = await dependencies.loadQuote!(item, signal);
   let daily: DailyBar[];
