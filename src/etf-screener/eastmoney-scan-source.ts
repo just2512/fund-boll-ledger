@@ -163,7 +163,9 @@ export async function fetchEastmoneyEtfDailyHistory(
         }
         bars.set(bar.date, bar);
       }
-      if (incremental || pageBars.length < PAGE_SIZE) break;
+      // A short non-empty page is not proof of end-of-history. Continue until
+      // the provider returns an empty page or the configured history cap is reached.
+      if (incremental || pageBars.length === 0) break;
       const oldest = pageBars[0]?.date;
       if (!oldest) break;
       const nextEnd = previousCalendarDay(oldest);

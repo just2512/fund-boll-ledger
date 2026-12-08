@@ -98,4 +98,36 @@ describe('Eastmoney ETF scan response parsing', () => {
     await expect(pending).rejects.toThrow('ETF 扫描已取消');
     vi.unstubAllGlobals();
   });
+  it('continues after a short non-empty page and stops only at an empty page', async () => {
+    const makeBars = (start: string, count: number, seed: number) => Array.from({ length: count }, (_, index) => {
+      const date = new Date(`${start}T00:00:00.000Z`);
+      date.setUTCDate(date.getUTCDate() + index);
+      const dateText = date.toISOString().slice(0, 10);
+      const close = (4.5 + (seed + index) * 0.001).toFixed(3);
+      return `${dateText},4.500,${close},4.600,4.400,1000,4500000,0,0,0,0`;
+    });
+    const pages = [
+      makeBars('2023-01-01', 1000, 0),
+      makeBars('2022-06-15', 200, 1000),
+      [],
+    ];
+    let requests = 0;
+    const fetchMock = vi.fn(async () => {
+      const klines = pages[requests] ?? [];
+      requests += 1;
+      return new Response(JSON.stringify({ data: { code: '510300', klines } }), { status: 200 });
+    });
+    vi.stubGlobal('fetch', fetchMock);
+
+    try {
+      const bars = await fetchEastmoneyEtfDailyHistory('510300', 'SH');
+      expect(requests).toBe(3);
+      expect(bars).toHaveLength(1200);
+      expect(bars[0].date).toBe('2022-06-15');
+      expect(bars.at(-1)?.date).toBe('2025-09-26');
+    } finally {
+      vi.unstubAllGlobals();
+    }
+  });
+
 });
