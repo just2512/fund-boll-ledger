@@ -1785,3 +1785,32 @@ NOT_STARTED / IN_PROGRESS / PASS / FAIL / BLOCKED / MISSING / UNKNOWN。
 - PR #113 Head `d250421abc5904a4eaa26b05210f97540fdca4c8`：Unit/build SUCCESS；Browser E2E IN_PROGRESS；Windows / Android smoke IN_PROGRESS；signed release SKIPPED。
 - 三条 PR 当前均 base `73abb75...`、mergeable=true，无失败 Job；尚未满足合并门槛。
 - 原生 CI 的长耗时主要集中在安装固定版本 Tauri CLI；PR #112 的缓存首次运行仍需 miss + 安装，是否改善后续构建以合并后的 main 后续 Native run cache-hit 证据判断。
+
+
+## 2026-12-08 UTC+8：#112 合并、#114/#115 新基线并行验收及 P1 宿主审计
+
+### PR #112 合并与 main 后置 CI
+- PR #112（Tauri CLI 固定版本缓存）已 squash merge；merge SHA / 新 main：`ea875e926c4ffcb38ee70814b04bb7da22c94eab`。
+- 旧 main `73abb75e423d0846040e52da3e7e8bb47317c197` 的合并后 CI 已终态：Frontend `47948696112` SUCCESS；Native `47948695956` Windows installer SUCCESS、Android ARM64 ephemeral smoke SUCCESS；Android signed release SKIPPED。
+- 新 main `ea875e9...` 的后置 CI：Frontend run `47951674896` Unit/build + Browser E2E SUCCESS；Native run `47951674704` Windows / Android smoke 最近轮询仍 IN_PROGRESS，signed release SKIPPED。必须继续轮询该准确 SHA。
+- PR #112 首次 Windows / Linux Tauri CLI cache key 均 MISS，按设计执行固定版本安装；不能据此声称已节省时间。后续新 main / PR run 必须看到 Tauri CLI cache hit 才能证明优化效果。npm cache hit 与 Tauri CLI cache 是不同缓存。
+
+### 旧基线 PR 迁移
+- #112 合并后，旧 PR #111、#113 的 base `73abb75...` 落后并返回 mergeable=false；未强行合并。两者已评论说明后关闭，代码迁移到新 main 基线独立 PR。
+- 旧 #111 Android job `147081840230` 曾因 Maven Central 对 Kotlin 2.0.21 artifacts 返回 HTTP 429 而失败（Rust 编译已成功）；已重跑该 job，run `47949009056` 当前重试仍 IN_PROGRESS。旧 PR 已关闭，其旧 SHA CI 不作为新 PR 的验收证据。
+
+### 新基线并行 PR（base 均为 `ea875e926c4ffcb38ee70814b04bb7da22c94eab`）
+- PR #114：branch `fix/p2-continue-history-after-short-page-main-ea875e9`；Head `d838c75c6db896fe1193371ddb1dc4904f8bb928`；仅改 `eastmoney-scan-source.ts`、对应单测、手动扫描 E2E。Compare：ahead 1 / behind 0；mergeable=true。Frontend run `47951858569` Unit/build SUCCESS、Browser E2E IN_PROGRESS；Native run `47951858539` Windows / Android smoke IN_PROGRESS；signed release SKIPPED。
+- PR #115：branch `fix/p1-block-unverified-instrument-status-main-ea875e9`；Head `10884c71783513a43fe012a8d307208068e271b9`；仅改 strategy readiness、ETF adapter 与对应单测。Compare：ahead 1 / behind 0；mergeable=true。Frontend run `47951922528` Unit/build SUCCESS、Browser E2E IN_PROGRESS；Native run `47951922778` Windows / Android smoke IN_PROGRESS；signed release SKIPPED。
+- #114 与 #115 文件集合不重叠，允许并行验收；必须等待每条 PR 最新 Head 的 Frontend、Windows installer、Android ARM64 smoke 全部 SUCCESS 后再合并。合并后验证新 main SHA 的 CI。
+
+### P1 当前源码审计（不是阶段 PASS）
+- 当前生产 ETF 池仍由 `manual-scan.ts` 调用 `fetchEastmoneyEtfUniverse()`；该数据源将 assetClass、marketScope、listingDate、instrumentStatus 保守标为 unknown。
+- `official-universe.ts` 有 SSE / SZSE 响应 parser、字段规范化和官方 / Eastmoney 差异比较纯函数，但没有生产 fetch/provider 调用链；SSE / SZSE 列表尚未接入生产 ETF 池。
+- Tauri 当前 `src-tauri/Cargo.toml` 仅有 Tauri、Dialog、FS 依赖；`src-tauri/src/lib.rs` 仅注册 Dialog / FS 插件，没有 HTTP 插件或行情 native command；`src-tauri/capabilities/default.json` 也未声明 HTTP 插件权限。现有 WebView fetch 对官方域名的 Windows / Android CORS 与实机可用性仍未验证。不得自行添加 Node / Python sidecar、云服务或推断官方列表等于 active。
+- 因此 P1 官方列表生产接入、在市 / 停牌 / 退市状态证据、Tauri Windows / Android 官方源访问仍为 MISSING / UNKNOWN / BLOCKED；#115 合并只能修复 fail-closed，不代表 P1 完成。
+
+### 范围回归与后续执行约束
+- 当前 ETF 闭环基础能力已存在：池获取、同源不复权日线、周月聚合、复用 MACD、条件筛选、结果 / 进度 / 失败展示、ETF 主动导入；P2 已有 IndexedDB 独立缓存、增量重叠校验、每标的失败隔离、取消和完成标的缓存复用。以上仍需真实全池与 Tauri 实机验收，不能因单测 / mock 视为完全交付。
+- 不再扩展 P7 / P9、股票池、BaoStock、定时任务、后台调度、飞书推送或额外常驻基础设施。下一步只补 ETF P1 必需证据及 P2 已定义的缺口；同一需求已有实现时先复用，不新建第二套。
+- 本轮不改变 DB schema、Fund / Trade / Snapshot 或现有账本备份结构。真实全池数据、Windows / Android Tauri 运行与 IndexedDB 跨重启仍交由本地 Claude Code 验证；GitHub CI 不替代实机数据验收。
