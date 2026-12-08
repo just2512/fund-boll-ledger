@@ -32,8 +32,8 @@ describe('histogram simple-condition compiler', () => {
       expect(identifyHistogramChange(rules, 0)).toEqual({ kind, count });
       for (let index = 0; index < count; index += 1) {
         const rule = rules[index];
-        expect(rule.kind).toBe('compare');
-        if (rule.kind === 'compare') {
+        expect(rule).toBeDefined();
+        if (rule?.kind === 'compare') {
           expect(rule.left.kind === 'metric' ? rule.left.lagBars : -1).toBe(index);
           expect(rule.right.kind === 'metric' ? rule.right.lagBars : -1).toBe(index + 1);
         }
@@ -58,7 +58,9 @@ describe('histogram simple-condition compiler', () => {
     const risingTwice = compileHistogramChange('value-rising', 2);
     expect(allTrue(risingTwice, [0.1, 0.3, 0.2])).toBe(false);
     expect(allTrue(risingTwice, [0.1, 0.2, 0.3])).toBe(true);
-    expect(evaluateRule(tail([0.1, 0.2]), risingTwice[1], 1e-4)).toBe('null');
+    const secondRule = risingTwice[1];
+    expect(secondRule).toBeDefined();
+    if (secondRule) expect(evaluateRule(tail([0.1, 0.2]), secondRule, 1e-4)).toBe('null');
   });
 
   it('rejects counts outside the v1 range', () => {
@@ -67,11 +69,18 @@ describe('histogram simple-condition compiler', () => {
     expect(() => compileHistogramChange('value-rising', 1.5)).toThrow(RangeError);
   });
 
-  it('does not group unrelated rules or a broken lag chain', () => {
+  it('does not group unrelated rules, a broken lag chain, or identity transforms', () => {
     const rules = compileHistogramChange('value-rising', 2);
     const broken = [rules[0], compileHistogramChange('value-falling')[0]];
     expect(identifyHistogramChange(broken, 0)).toEqual({ kind: 'value-rising', count: 1 });
     expect(identifyHistogramChange([compileHistogramChange('length-expanding')[0]], 0))
       .toEqual({ kind: 'length-expanding', count: 1 });
+    const identityRule: Rule = {
+      kind: 'compare',
+      left: { kind: 'metric', metric: 'histogram', lagBars: 0, transform: 'identity' },
+      op: 'gt',
+      right: { kind: 'metric', metric: 'histogram', lagBars: 1 },
+    };
+    expect(identifyHistogramChange([identityRule], 0)).toBeUndefined();
   });
 });
