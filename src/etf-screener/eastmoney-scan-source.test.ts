@@ -198,11 +198,13 @@ describe('Eastmoney ETF scan response parsing', () => {
     try {
       const checkpoints: Array<{ historyComplete: boolean; nextPageEnd?: string; bars: number }> = [];
       const pending = fetchEastmoneyEtfDailyHistory('510300', 'SH', undefined, {
-        onCheckpoint: (checkpoint) => checkpoints.push({
-          historyComplete: checkpoint.historyComplete,
-          nextPageEnd: checkpoint.nextPageEnd,
-          bars: checkpoint.bars.length,
-        }),
+        onCheckpoint: (checkpoint) => {
+          checkpoints.push({
+            historyComplete: checkpoint.historyComplete,
+            nextPageEnd: checkpoint.nextPageEnd,
+            bars: checkpoint.bars.length,
+          });
+        },
       });
       const assertion = expect(pending).rejects.toThrow('请求超时');
       await started;
