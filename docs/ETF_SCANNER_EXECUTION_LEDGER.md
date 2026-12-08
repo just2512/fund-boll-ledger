@@ -251,3 +251,9 @@ NOT_STARTED / IN_PROGRESS / PASS / FAIL / BLOCKED / MISSING / UNKNOWN。
 - 当前 `src/etf-screener/manual-scan.ts` 已在生产手动扫描调用链使用 IndexedDB 历史缓存、增量更新、未完成历史续取和逐只隔离；缓存 I/O 失败时回退到当次可用的实时数据，不丢弃扫描结果。P2 仍需按台账要求完成端到端重启/复用证据，不能仅凭源码存在宣告 PASS。
 - PR #127（P2 缓存集成 E2E）、#126（P6 ETF 导入端到端）、#128（P8 快照持久化）继续按依赖顺序 HOLD；不得提前合并。
 - 本轮不新增定时扫描、后台调度、飞书推送、股票账本写入或 BaoStock fallback；不因“每轮提交”要求擅自变更默认 EPS、生产行情池或扩展股票阶段。
+
+### 2026-12-08 CI 轮询补充（覆盖本节前述“last poll”状态）
+
+- PR #129 当前实现与台账 head `bc223550e4645da78bbdd3362086b7e2782f8f66` 的 Frontend run `48008867082` 已终态：Unit/Production Build SUCCESS，Browser E2E SUCCESS。该结果覆盖该准确 head。
+- PR #127 P2 缓存重启 E2E 分支已同步 main `85e49650db331c16e28b5070dede098eb37b4406`，同步提交 head `e337a1dfa269fd06c402909e6158fdb54a9003af`。Frontend run `48009022558` 已终态：Unit/Production Build SUCCESS，Browser E2E SUCCESS。PR #127 仍按阶段依赖 HOLD，不提前合并。
+- 以上 CI 只证明对应分支提交的自动化检查通过，不解除 P0 容差决策、P1 官方名单差异 / 状态语义和 Native 实机网络 UNKNOWN。
