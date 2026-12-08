@@ -2433,3 +2433,16 @@ NOT_STARTED / IN_PROGRESS / PASS / FAIL / BLOCKED / MISSING / UNKNOWN。
 - PR #134（P2）、#127（P2 cache E2E）、#126（P6）、#128（P8）继续 HOLD；不得越过 P0/P1 门槛集成。
 - 当前没有可安全合并的下一阶段生产代码任务：强行修改 IPv4 优先、切换官方默认池或推进 P2 都会超出证据/阶段授权。下一批并行工作应分成两个互不冲突的本地验收：其一完成 Tauri APK 的真实请求与取消；其二对 316/24 差异逐项关联权威上市/终止上市公告。P0 epsilon 决策须先取得 ground truth / 误判判据，不能靠增加测试数量替代。
 - 本轮没有使用 Remote Desktop Commander；没有添加后台扫描、定时任务、飞书推送、BaoStock、股票账本写入或额外基础设施。
+
+
+---
+
+## 2026-12-08 P4 产品交互纠偏记录
+
+- 发现：当前 ScannerPage.tsx 将通用 Operand / Rule DSL 直接暴露给用户（左右操作数、常数、lagBars、abs、minBars、周期内及周期间 AND/OR）。这与用户明确要求的简单 MACD 条件配置不符。
+- 根因：不仅是 UI 文案问题；v1.2 手册原先也将通用规则编辑器写成了产品目标，导致代码按过度通用的抽象实现。
+- 规范修正：以手册新增的“v1.2 产品交互纠偏补充：MACD 简单条件模型”为准。P4 目标改为固定简单条件；底层 Rule / evaluator 可作为兼容层，不得继续暴露其 DSL。
+- 当前代码证据：main 553d0663e92758a19191681766c0cb6457ec3ae3 的 ScannerPage.tsx 存在 OperandEditor / RuleEditor，filter.ts 存在通用 operand、lag、abs、cross 和 AND/OR 求值。该事实不代表新交互已实现。
+- 独立修正 PR：#137，head 14a30a141316bfcf798d149d857c182243a000d2，仅修正交叉事件标签，尚未取得准确 head CI，不能标 PASS。
+- P4 状态：IN_PROGRESS。完整简化 UI、旧配置无损兼容、连续 N 根变化及其测试均未完成；不得将本条局部修正视为 P4 完成。
+- 不变约束：MACD 公式、H/2、容差版本与默认值、确认 K 线、历史不足语义、ETF P0-P4 优先顺序均不因界面简化而改变。
