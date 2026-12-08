@@ -2305,3 +2305,23 @@ NOT_STARTED / IN_PROGRESS / PASS / FAIL / BLOCKED / MISSING / UNKNOWN。
 - 最新 head `b19f9ab6488dbab19967bdf137afe1dbaf078ded` 的 Frontend run `47984326895`：Unit/build job `147200931284` SUCCESS；Browser E2E job `147200930931` 仍 IN_PROGRESS（最近步骤 `Run browser end-to-end tests`）。不把该 run 标记整体 SUCCESS。
 - 最新 live audit 测试新增对官方 SSE/SZSE 与 Eastmoney 当前 ETF 池的同轮集合比较，输出逐所 officialOnly / eastmoneyOnly / common 和抓取时间。该文件在普通 CI 中因 opt-in 环境变量未设置而跳过，必须由本地 Claude Code 使用 `ETF_OFFICIAL_UNIVERSE_LIVE=1` 运行。
 - latest head `b19f9ab6` 相比 `19ba4aa1` 仅增加 live comparison 输出；timeout/queue composed AbortSignal 修正仍保留。PR base 仍为 #123 `9eb91bee...`，不直接合并 main。
+
+## 2026-12-08 UTC+8：P0 / P1 两条独立测试分支并行落地
+
+### 本轮代码提交
+- P0 分支 test/p0-tolerance-invalid-inputs-20261208，PR #130，head 3a6f4318b54bca4326d55ddd095e75e597034704，base main edc439e8d955908cc764715e45e5a4c55ff78559。仅修改 src/etf-screener/filter.test.ts，新增负数 / 非有限 tolerance、非正 / 非有限 close 的 fail-closed 边界断言，并确认零容差有效；不改变生产逻辑和默认 epsilon。
+- P1 分支 test/p1-official-pagination-integrity-20261208，PR #131，head 85b94ba05edcb11d03fe1012f46b53a4c78160e3，base PR #129 head b19f9ab6488dbab19967bdf137afe1dbaf078ded。仅修改 src/etf-screener/official-universe-fetch.test.ts，新增同一交易所官方快照重复代码时整批拒绝的断言；不改变生产抓取逻辑、不推断 listingStatus、不切换生产扫描源。
+- 两个分支分别拥有不同测试文件，互不冲突；按 P0 / P1 各自范围并行推进，不触碰 P2 之后阶段。
+
+### 准确 SHA CI（最近轮询）
+- PR #129 head b19f9ab6488dbab19967bdf137afe1dbaf078ded：Frontend run 47984326895 的 Unit/build 147200931284 SUCCESS、Browser E2E 147200930931 SUCCESS。该结果只证明 mock / CI 测试；opt-in live API 仍未运行。
+- PR #130 head 3a6f4318b54bca4326d55ddd095e75e597034704：push Frontend run 47985816970 的 Unit/build SUCCESS、Browser E2E IN_PROGRESS；PR Frontend run 47985846850 的 Unit/build SUCCESS、Browser E2E IN_PROGRESS；Native run 47985846868 的 Windows / Android smoke IN_PROGRESS，signed release SKIPPED。尚未达到准确 SHA 全部必要检查 PASS。
+- PR #131 head 85b94ba05edcb11d03fe1012f46b53a4c78160e3：push Frontend run 47985823420 的 Unit/build SUCCESS、Browser E2E IN_PROGRESS。该 PR 仅改测试文件，Native 不适用；E2E 未终态前不标记 CI PASS。
+- 所有未完成 job 保持 IN_PROGRESS；不得以 Unit/build 单项通过替代整个 PR 检查通过。
+
+### 阶段与合并边界
+- PR #130 是 P0 单元测试边界补齐，不替代真实行情敏感性分析；P0 仍 IN_PROGRESS，仍需本地 Claude Code 执行 ETF_TOLERANCE_LIVE=1 npx vitest run src/etf-screener/tolerance-sensitivity.live.test.ts 并保存真实输出。
+- PR #131 是 P1 官方名单完整性测试补齐，不替代官方源 live 抓取、316 条历史差异解释、上市 / 终止上市公告语义核验或 Tauri 设备请求证据；P1 仍 IN_PROGRESS，UNKNOWN 不变。
+- PR #131 依赖 PR #129；PR #129 又依赖 PR #123。不能越过依赖合并。PR #123 Cargo.lock 真实生成与目标设备 HTTP / cancellation 证据仍 BLOCKED。
+- #126 P6、#127 P2、#128 P8 继续 HOLD；本轮没有提前合并后续阶段。
+- 本轮没有新增 Provider、缓存框架、后台任务、定时扫描、飞书推送、BaoStock 或股票账本写入。
