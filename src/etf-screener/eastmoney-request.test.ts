@@ -1,11 +1,33 @@
 import { afterEach, describe, expect, it, vi } from 'vitest';
+import { isTauri } from '@tauri-apps/api/core';
+import { fetch as tauriHttpFetch } from '@tauri-apps/plugin-http';
 import { fetchWithTransientRetry } from './eastmoney-request';
 
+vi.mock('@tauri-apps/api/core', () => ({ isTauri: vi.fn(() => false) }));
+vi.mock('@tauri-apps/plugin-http', () => ({ fetch: vi.fn() }));
+
 afterEach(() => {
+  vi.mocked(isTauri).mockReturnValue(false);
+  vi.mocked(tauriHttpFetch).mockReset();
   vi.unstubAllGlobals();
 });
 
 describe('Eastmoney transient request retry', () => {
+  it('uses the Rust-backed Tauri HTTP client in the native application', async () => {
+    const url = 'https://push2.eastmoney.com/api/qt/clist/get?pn=1';
+    const controller = new AbortController();
+    const browserFetch = vi.fn();
+    vi.stubGlobal('fetch', browserFetch);
+    vi.mocked(isTauri).mockReturnValue(true);
+    vi.mocked(tauriHttpFetch).mockResolvedValue(new Response('{"ok":true}', {status: 200}));
+
+    const response = await fetchWithTransientRetry(url, {signal: controller.signal}, '东方财富 ETF 列表');
+
+    expect(response.status).toBe(200);
+    expect(tauriHttpFetch).toHaveBeenCalledWith(url, {signal: controller.signal});
+    expect(browserFetch).not.toHaveBeenCalled();
+  });
+
   it('honors Retry-After on HTTP 429 and succeeds on the next attempt', async () => {
     const fetchMock = vi.fn()
       .mockResolvedValueOnce(new Response('rate limited', {

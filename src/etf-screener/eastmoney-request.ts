@@ -1,7 +1,15 @@
+import { isTauri } from '@tauri-apps/api/core';
+import { fetch as tauriHttpFetch } from '@tauri-apps/plugin-http';
+
 const MAX_ATTEMPTS = 3;
 const BASE_RETRY_DELAY_MS = 300;
 const MAX_RETRY_DELAY_MS = 10_000;
 const RETRYABLE_STATUS = new Set([408, 425, 429, 500, 502, 503, 504]);
+
+function requestFetch(input: RequestInfo | URL, init: RequestInit): Promise<Response> {
+  // Tauri production uses the Rust HTTP client to avoid WebView CORS; browser preview keeps native fetch.
+  return isTauri() ? tauriHttpFetch(input, init) : globalThis.fetch(input, init);
+}
 
 function retryAfterMilliseconds(value: string | null): number | undefined {
   if (!value) return undefined;
@@ -43,7 +51,7 @@ export async function fetchWithTransientRetry(
 
     let response: Response;
     try {
-      response = await fetch(input, init);
+      response = await requestFetch(input, init);
     } catch (error) {
       if (signal?.aborted || attempt === MAX_ATTEMPTS - 1) throw error;
       await waitForRetry(BASE_RETRY_DELAY_MS * (2 ** attempt), signal);
