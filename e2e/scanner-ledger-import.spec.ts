@@ -1,6 +1,4 @@
 import { expect, test } from '@playwright/test';
-import { readFileSync } from 'node:fs';
-
 function period(periodName: 'monthly' | 'weekly' | 'daily') {
   const point = {
     date: '2026-12-04',
@@ -82,11 +80,32 @@ test('重复触发同一 ETF 入账只创建一条基金档案且不创建交易
   await expect(page.locator('.fund-list-item', { hasText: '沪深300ETF' })).toHaveCount(1);
   await expect(page.locator('.save-state.saved')).toBeVisible({ timeout: 10_000 });
 
-  const downloadPromise = page.waitForEvent('download');
-  await page.getByRole('button', { name: '历史与备份' }).click();
-  await page.getByRole('button', { name: '导出 JSON' }).click();
-  const download = await downloadPromise;
-  const backup = JSON.parse(readFileSync((await download.path())!, 'utf8'));
+  const readLedger = async () => page.evaluate(async () => {
+    const db = await new Promise<IDBDatabase>((resolve, reject) => {
+      const request = indexedDB.open('fund-boll-ledger', 2);
+      request.onsuccess = () => resolve(request.result);
+      request.onerror = () => reject(request.error ?? new Error('打开账本 IndexedDB 失败'));
+      request.onblocked = () => reject(new Error('账本 IndexedDB 打开被阻塞'));
+    });
+    try {
+      return await new Promise<any>((resolve, reject) => {
+        const request = db.transaction('app-state', 'readonly')
+          .objectStore('app-state')
+          .get('main');
+        request.onsuccess = () => resolve(request.result ?? null);
+        request.onerror = () => reject(request.error ?? new Error('读取账本 IndexedDB 失败'));
+      });
+    } finally {
+      db.close();
+    }
+  });
+
+  // Poll the persisted record, not the UI's debounce status or browser download UI.
+  await expect.poll(async () => {
+    const stored = await readLedger();
+    return stored?.funds?.length ?? 0;
+  }, { timeout: 10_000 }).toBe(1);
+  const backup = await readLedger();
 
   expect(backup.funds).toHaveLength(1);
   expect(backup.funds[0]).toMatchObject({
