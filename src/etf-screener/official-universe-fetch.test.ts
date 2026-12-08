@@ -88,4 +88,23 @@ describe('fetchOfficialEtfUniverse', () => {
       .rejects.toThrow('官方 ETF 列表获取已取消');
     expect(request).not.toHaveBeenCalled();
   });
+
+  it('rejects duplicate codes within an official exchange snapshot instead of returning a partial universe', async () => {
+    const duplicate = { ...sseRow };
+    const request: OfficialUniverseRequest = vi.fn(async (input) => {
+      const url = new URL(String(input));
+      if (url.hostname === 'query.sse.com.cn') {
+        return new Response('jsonpCallback(' + JSON.stringify({
+          pageHelp: { pageNo: 1, pageSize: 25, pageCount: 1, total: 2, data: [sseRow, duplicate] },
+        }) + ');', { status: 200 });
+      }
+      return new Response(JSON.stringify([{
+        metadata: { pageno: 1, pagesize: 20, pagecount: 1, recordcount: 1, subname: '2026-12-04' },
+        data: [szseRow],
+      }]), { status: 200 });
+    });
+
+    await expect(fetchOfficialEtfUniverse(new AbortController().signal, request))
+      .rejects.toThrow('SSE duplicate ETF code: 510300');
+  });
 });
