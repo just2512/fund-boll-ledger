@@ -2524,3 +2524,29 @@ NOT_STARTED / IN_PROGRESS / PASS / FAIL / BLOCKED / MISSING / UNKNOWN。
 - P2 取消后缓存回退修复已从旧基线 PR #134 转为当前 main 基线 PR #142：`https://github.com/just2512/fund-boll-ledger/pull/142`；head `2dcee417db0d85371166887cac3d5cfe30c164bb`，base `553d0663e92758a19191681766c0cb6457ec3ae3`，ahead 2 / behind 0，仅修改 `manual-scan.ts` 与其测试。
 - PR #142 已触发 Frontend run `48061134481`、Native run `48061134082`，最近轮询均 IN_PROGRESS；PR #134 已关闭并由 #142 取代，不能沿用旧 head CI 作为 #142 的验收。
 - 当前 P4 与 P2 两条代码工作流并行运行；无同文件修改冲突。main 未变化，未合并新代码进入 main。
+
+
+## 2026-12-08 UTC+8：PR #142 / #139 exact-head CI 终态复核
+
+### main 基线
+- 当前 main 仍为 `553d0663e92758a19191681766c0cb6457ec3ae3`，本轮没有合并 PR。
+- main Frontend push run `48029152322` 已终态 SUCCESS（Unit/Build、Browser E2E）。该 SHA 未检索到 Native workflow_dispatch / push run；main Native 完整验收记为 MISSING，不把 PR 分支 Native CI 外推到 main。
+
+### PR #142：P2 取消后停止缓存回退
+- PR head `2dcee417db0d85371166887cac3d5cfe30c164bb`，base main `553d0663e92758a19191681766c0cb6457ec3ae3`，ahead 2 / behind 0。
+- 变更严格限定于 `src/etf-screener/manual-scan.ts` 与 `src/etf-screener/manual-scan.test.ts`；新增 3 行生产逻辑、30 行测试，覆盖缓存读取 reject / delayed resolve 在取消后不得触发实时回退，同时保留未取消时 cache I/O 故障的 live fallback。
+- Frontend run `48061134481`：Unit tests、Type-check / production build、Browser E2E 均 SUCCESS。
+- Native run `48061134082`：Windows installer、Android ARM64 ephemeral-signed smoke 均 SUCCESS；signed release SKIPPED（按工作流设计）。
+- PR #142 exact-head 自动检查 PASS；PR 保持 OPEN。P2 阶段及合并仍受 P0/P1 依赖门槛约束，不提前集成。
+
+### PR #139：P4 MACD 简化条件 UI
+- PR head `7e723a706081c8bd74b5d849569973a4cdc45705`，base main `553d0663e92758a19191681766c0cb6457ec3ae3`，ahead 14 / behind 0。
+- Frontend run `48059866147`：Unit tests、Type-check / production build、Browser E2E 60/60 均 SUCCESS。
+- Native run `48059866169`：Windows installer、Android ARM64 ephemeral-signed smoke 均 SUCCESS；signed release SKIPPED（按工作流设计）。
+- PR #139 exact-head 自动检查 PASS；PR 保持 OPEN。P4 阶段整体仍受 P0-P3 依赖约束，且历史不足诊断、旧配置兼容及交叉事件语义仍按前述台账要求核验；不得将局部 UI PR 标为 P4 PASS。
+
+### 当前集成决策
+- PR #142、#139 均不合并 main：CI 绿灯只证明各自 head 的自动检查，不解除阶段依赖。
+- PR #123 相对当前 main 仍 ahead 8 / behind 4；PR #129 ahead 18 / behind 4；PR #127 ahead 3 / behind 3。旧 head CI 不替代同步后 exact-head CI。
+- P0 epsilon 正确性继续 UNKNOWN；P1 真实 App 路径取消、SZSE 官方源成功与 316/24 差异权威核验继续 UNKNOWN / MISSING。
+- 本轮没有擅自创建越级生产改动。当前可安全推进的代码批次已在 PR #142 / #139 落地并通过 exact-head CI；下一批生产集成需先关闭 P0/P1 的数据与设备证据门槛。不得为制造提交而修改默认容差、推断 listingStatus、切换生产名单或绕过阶段顺序。
