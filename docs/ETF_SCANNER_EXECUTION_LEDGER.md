@@ -2255,3 +2255,18 @@ NOT_STARTED / IN_PROGRESS / PASS / FAIL / BLOCKED / MISSING / UNKNOWN。
 - PR #129 base 是 PR #123 分支 `9eb91bee...`，其准确 head仍待 PR #123 的 Windows / Android Native 结果与 Cargo.lock / 设备证据；#129 不直接合并 main。
 - PR #123 新 head `9eb91bee093287609dba81060cd6e18d831a082f` 的 Frontend PR run `47980679986` 两项 SUCCESS；Native run `47980680037` 的 Windows installer `147188965527` 与 Android smoke `147188965766` 最近轮询仍 IN_PROGRESS；signed release `147188967285` SKIPPED。
 - main `edc439e8d955908cc764715e45e5a4c55ff78559` 的 Android 429 单 job 重试 attempt 2 已 SUCCESS：Android `147184483312`、Windows `147184486148` SUCCESS；Frontend `47977587997` 两项 SUCCESS。因此 main 四项必需 CI 当前全绿。
+
+### 2026-12-08 UTC+8：PR #123 Native CI 终态成功，但 Cargo.lock / 设备证据仍阻断
+- PR #123 准确 head `9eb91bee093287609dba81060cd6e18d831a082f` 的 Frontend run `47980679986`：Unit/build `147188965610` SUCCESS，Browser E2E `147188965321` SUCCESS。
+- Native run `47980680037` 已终态 SUCCESS：Windows installer `147188965527` SUCCESS，Android ARM64 smoke `147188965766` SUCCESS；signed release `147188967285` 按设计 SKIPPED。
+- 因此 PR #123 当前 head 四项适用 GitHub CI 全部 SUCCESS；但 PR 仍 OPEN / BLOCKED，不合并。
+- 真实 Cargo.lock blob `48efc55a7cc8fc35bbf54e449d9e89fa8a5ee81f` 经重新检查仍不含 `tauri-plugin-http`。必须本地 Claude Code 运行真实 Cargo dependency resolution 并提交生成锁文件；不能手工伪造。锁文件提交形成新 SHA 后需重新跑全部适用 CI。
+- Windows / Android 设备上 Eastmoney list/quote/kline、SSE/SZSE official list 和 AbortSignal cancellation 未取得本地实测证据，继续 UNKNOWN；GitHub build PASS 不能代替设备 HTTP 行为。
+
+### 2026-12-08 UTC+8：PR #129 准确 head Frontend 终态成功
+- PR #129 head `c2f424c85d83aec7ae37a1700bc552fd4b8ac80c`，base PR #123 `9eb91bee...`。
+- Frontend push run `47981000243` 已终态 SUCCESS：Unit/build `147190011988` SUCCESS、Browser E2E `147190011522` SUCCESS。
+- Vitest 输出：52 test files PASS / 7 skipped；505 tests PASS / 7 skipped；`official-universe-fetch.test.ts` 两个新增单测 PASS。
+- `official-universe.live.test.ts` 在该 CI 中 SKIPPED（未设置 `ETF_OFFICIAL_UNIVERSE_LIVE=1`）。所以 PR #129 目前只有 mocked API contract / pagination code path 的 CI 证据，没有实时官方全量抓取证据。
+- PR #129 仍是 P1 准备工作；默认 `manual-scan.ts` 仍使用 Eastmoney clist，没有切换生产源；listingStatus 继续 UNKNOWN；316 个历史差异未逐项解释。P0 tolerance decision 未完成前不合并 P1 阶段代码到 main。
+- #129 依赖 #123 原生 HTTP；#123 的真实 Cargo.lock 与目标设备请求/取消阻断未解除。
