@@ -144,6 +144,81 @@ describe('Eastmoney ETF scan response parsing', () => {
     }
   });
 
+  it('applies the 12-second deadline to each page instead of the whole multi-page backfill', async () => {
+    vi.useFakeTimers();
+    const pages = [
+      ['2026-12-03,4.10,4.15'],
+      [],
+    ];
+    let requests = 0;
+    vi.stubGlobal('fetch', vi.fn((_url: string | URL | Request, init?: RequestInit) =>
+      new Promise<Response>((resolve, reject) => {
+        const pageIndex = requests++;
+        const timer = setTimeout(() => resolve(new Response(JSON.stringify({
+          data: { code: '510300', klines: pages[pageIndex] ?? [] },
+        }), { status: 200 })), 8000);
+        init?.signal?.addEventListener('abort', () => {
+          clearTimeout(timer);
+          reject(new DOMException('Aborted', 'AbortError'));
+        }, { once: true });
+      }),
+    ));
+
+    try {
+      const pending = fetchEastmoneyEtfDailyHistory('510300', 'SH');
+      const assertion = expect(pending).resolves.toHaveLength(1);
+      await vi.advanceTimersByTimeAsync(8000);
+      await vi.advanceTimersByTimeAsync(8000);
+      await assertion;
+      expect(requests).toBe(2);
+    } finally {
+      vi.unstubAllGlobals();
+      vi.useRealTimers();
+    }
+  });
+
+  it('times out a stalled history page while preserving the previous verified checkpoint', async () => {
+    vi.useFakeTimers();
+    let requests = 0;
+    let secondRequestStarted!: () => void;
+    const started = new Promise<void>((resolve) => { secondRequestStarted = resolve; });
+    vi.stubGlobal('fetch', vi.fn((_url: string | URL | Request, init?: RequestInit) => {
+      requests += 1;
+      if (requests === 1) {
+        return Promise.resolve(new Response(JSON.stringify({
+          data: { code: '510300', klines: ['2026-12-04,4.10,4.20'] },
+        }), { status: 200 }));
+      }
+      secondRequestStarted();
+      return new Promise<Response>((_resolve, reject) => {
+        init?.signal?.addEventListener('abort', () => reject(new DOMException('Aborted', 'AbortError')), { once: true });
+      });
+    }));
+
+    try {
+      const checkpoints: Array<{ historyComplete: boolean; nextPageEnd?: string; bars: number }> = [];
+      const pending = fetchEastmoneyEtfDailyHistory('510300', 'SH', undefined, {
+        onCheckpoint: (checkpoint) => {
+          checkpoints.push({
+            historyComplete: checkpoint.historyComplete,
+            nextPageEnd: checkpoint.nextPageEnd,
+            bars: checkpoint.bars.length,
+          });
+        },
+      });
+      const assertion = expect(pending).rejects.toThrow('请求超时');
+      await started;
+      await vi.advanceTimersByTimeAsync(12000);
+      await assertion;
+      expect(checkpoints).toHaveLength(1);
+      expect(checkpoints[0]).toMatchObject({ historyComplete: false, bars: 1 });
+      expect(checkpoints[0].nextPageEnd).toBe('20261203');
+    } finally {
+      vi.unstubAllGlobals();
+      vi.useRealTimers();
+    }
+  });
+
   it('resumes an interrupted full-history backfill from the saved older-page cursor', async () => {
     const recent = [
       { date: '2026-12-02', close: 4.1 },
