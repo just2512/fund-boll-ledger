@@ -57,9 +57,6 @@ const CONDITION_BY_HISTOGRAM_KIND: Record<HistogramChangeKind, SimpleCondition> 
   'length-unchanged': 'histogram-length-unchanged',
 };
 
-function emptyCompareRule(): Rule {
-  return { kind: 'compare', left: { kind: 'metric', metric: 'dif', lagBars: 0 }, op: 'gt', right: { kind: 'constant', value: 0, unit: 'canonical-price-difference' } };
-}
 
 function simpleConditionFor(rule: Rule): SimpleCondition {
   if (rule.kind === 'cross') return rule.metric === 'histogram' && rule.withinBars === 1 ? (rule.direction === 'up' ? 'golden-cross' : 'death-cross') : 'legacy';
@@ -134,6 +131,12 @@ function RuleEditor({ rules, onChange, onRemove }: { rules: Rule[]; onChange: (r
     </div>
   );
 }
+function parseSnapshot(text: string): EtfScanSnapshot {
+  const value = JSON.parse(text);
+  if (!value || typeof value !== 'object' || !Array.isArray(value.rows)) throw new Error('文件不是有效的扫描快照（缺少 rows 数组）');
+  return value as EtfScanSnapshot;
+}
+
 export interface ScannerProgress { completed: number; total: number; failed: number; cacheHits?: number; cacheMisses?: number; cacheErrors?: number; }
 
 export default function ScannerPage({ funds, onAddFunds, onRefreshScan }: { funds: Fund[]; onAddFunds: (rows: import('./types').EtfScanRow[]) => void; onRefreshScan?: (signal: AbortSignal, onProgress: (progress: ScannerProgress) => void) => Promise<EtfScanSnapshot> }) {
