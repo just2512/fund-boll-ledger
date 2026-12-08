@@ -142,6 +142,36 @@ describe('manual ETF scan orchestration', () => {
     });
   });
 
+  it('does not start the live fallback when cache loading fails after cancellation', async () => {
+    const controller = new AbortController();
+    const item = universeRows[0];
+    const driver: HistoryCacheDriver = {
+      get: vi.fn(async () => {
+        controller.abort();
+        throw new Error('cache read failed');
+      }),
+      put: vi.fn(async () => undefined),
+    };
+    const repository = createHistoryCacheRepository(driver);
+    const loadInput = vi.fn(async () => input(item));
+    const loadQuote = vi.fn(async () => {
+      throw new Error('取消后不应继续请求报价');
+    });
+    const deps: ManualEtfScanDependencies = {
+      loadUniverse: vi.fn(async () => ({ rows: [item] })),
+      loadInput,
+      loadQuote,
+      loadDailyHistory: vi.fn(async () => []),
+      getHistoryCacheRepository: () => repository,
+    };
+
+    await expect(runManualEtfScan(controller.signal, () => undefined, deps))
+      .rejects.toThrow('ETF 扫描已取消');
+    expect(driver.get).toHaveBeenCalledTimes(1);
+    expect(loadInput).not.toHaveBeenCalled();
+    expect(loadQuote).not.toHaveBeenCalled();
+  });
+
   it('does not publish a partial snapshot after cancellation', async () => {
     const controller = new AbortController();
     const deps = dependencies(async (item) => {
