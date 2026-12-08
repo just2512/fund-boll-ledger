@@ -2,7 +2,7 @@ name: Frontend Checks (GitHub-hosted)
 
 on:
   push:
-    branches: [main, 'feat/**', 'test/**']
+    branches: [main]
   pull_request:
     branches: [main]
   workflow_dispatch:
