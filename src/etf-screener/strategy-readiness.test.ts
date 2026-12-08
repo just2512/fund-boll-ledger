@@ -154,6 +154,29 @@ describe('strategy readiness gate', () => {
     expect(resolveStrategyReadiness(definition, 'stock', evidence)).toEqual({ status: 'READY' });
   });
 
+  it('requires an explicitly active instrument before strategy execution', () => {
+    const execute = vi.fn(() => match('etf'));
+    for (const [instrumentStatus, reason] of [
+      ['unknown', 'INSTRUMENT_STATUS_UNKNOWN'],
+      ['suspended', 'INSTRUMENT_SUSPENDED'],
+      ['delisted', 'INSTRUMENT_DELISTED'],
+      ['stale', 'STALE_DATA'],
+    ] as const) {
+      const result = executeReadyStrategy(
+        definition,
+        'etf',
+        { ...readyEvidence, instrumentStatus },
+        execute,
+      );
+      expect(result).toMatchObject({ status: 'UNKNOWN', reason });
+    }
+    expect(execute).not.toHaveBeenCalled();
+    expect(resolveStrategyReadiness(definition, 'etf', {
+      ...readyEvidence,
+      instrumentStatus: 'active',
+    })).toEqual({ status: 'READY' });
+  });
+
   it('keeps ETF price history unadjusted', () => {
     expect(resolveStrategyReadiness(definition, 'etf', {
       ...readyEvidence,
