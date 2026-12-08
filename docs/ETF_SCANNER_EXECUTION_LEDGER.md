@@ -1999,3 +1999,25 @@ NOT_STARTED / IN_PROGRESS / PASS / FAIL / BLOCKED / MISSING / UNKNOWN。
 - 同一 main SHA Native run 47965703866：Windows installer job 147138890347 SUCCESS；Android ARM64 smoke job 147138890710 SUCCESS；signed release job 147138892326 SKIPPED。
 - main 37f35cf 的四项必要检查现已全部 SUCCESS；长期签名 release 仍为 SKIPPED，不计入必要四项通过。
 - PR #122 最新 Head 0bf596e36dbe4ed0ef2e55a6059ad2bd2fd62b87：Frontend Unit/build + Browser E2E 均 SUCCESS；Windows installer job 147140503935 和 Android ARM64 smoke job 147140503564 最近轮询仍 IN_PROGRESS；signed release job 147140505577 SKIPPED。不可合并，直到该准确 Head 的两项 Native job 也 SUCCESS。
+
+
+## 2026-12-08 UTC+8：PR #122 全局请求限流合并及新 main CI
+
+### PR #122 已合并：Eastmoney 来源级统一限流
+- PR #122 base `37f35cf0703c174a96492b2ccc6885e25cf98208`，最新 Head `0bf596e36dbe4ed0ef2e55a6059ad2bd2fd62b87`。
+- 最新 Head Frontend run `47966190013`：Unit/build job `147140504220` SUCCESS；Browser E2E job `147140504575` SUCCESS。
+- 最新 Head Native run `47966190219`：Windows installer job `147140503935` SUCCESS；Android ARM64 smoke job `147140503564` SUCCESS；signed release job `147140505577` SKIPPED。
+- squash merge SHA / 新 main：`ad7a205c67639211da617ec79cb0ba3ee5c087eb`。
+- 改动范围 6 文件：新增 `eastmoney-request-limit.ts` 与单测；quote / history page 请求和 ETF universe page 接入共享 FIFO scheduler。当前 Tauri WebView JS runtime 内最多 4 个 provider operation in-flight，操作启动最小间隔 150ms；等待队列取消可用；12 秒网络超时从取得 permit 后起算。未声明跨进程 / 多窗口共享。
+- 初次 CI 发现 fake/real clock 切换导致的队列时间状态问题、排队取消错误语义差异和定时测试未计入 150ms 间隔；均已修复于最新 Head。旧 Head 的失败不作为最新 Head 结论。
+
+### PR #122 合并后 main 验收
+- main SHA `ad7a205c67639211da617ec79cb0ba3ee5c087eb`。
+- Frontend run `47967216518`：Unit/build job `147143951840` SUCCESS；Browser E2E job `147143951451` IN_PROGRESS。
+- Native run `47967216669`：Windows installer job `147143952035` IN_PROGRESS；Android ARM64 smoke job `147143952317` IN_PROGRESS；signed release job `147143954458` SKIPPED。
+- 新 main SHA 的 E2E、Windows、Android 尚未全部终态；因此 PR #122 的 PR-level 四项通过已成立，但 post-merge main 的四项验收尚未完成。必须继续轮询这些准确 job。
+
+### 阶段边界
+- P2 当前已有缓存调用链、增量重叠验证、分页断点续跑、逐只失败隔离、取消、单页超时、失败响应清理和来源级限流代码。全池真实数据深度、源端限流 / 修订行为、Tauri IndexedDB 跨重启仍需本地 Claude Code 实测；不能用 CI fixture 替代。
+- P1 官方 SSE/SZSE 生产数据接入、可信 listing / instrumentStatus 状态及 Tauri 原生官方源访问仍 MISSING / UNKNOWN / BLOCKED。官方请求契约未实测前不接入生产 Provider，不猜测 endpoint / 参数。
+- 股票扩展、股票复权、BaoStock、股票账本写入、定时扫描、后台调度、飞书推送、sidecar、P7 / P9 扩展继续冻结。
