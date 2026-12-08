@@ -2570,3 +2570,34 @@ NOT_STARTED / IN_PROGRESS / PASS / FAIL / BLOCKED / MISSING / UNKNOWN。
 - head `b863b681645b9786947769e53b99b722e3af2f2b` 的 Frontend run `48064535805`：Unit tests / type-check / production build job 已 SUCCESS；Browser E2E job仍 IN_PROGRESS。
 - 同一 head Native run `48064535525`：Windows installer 与 Android ARM64 smoke job仍 IN_PROGRESS；Android signed release按工作流设计 SKIPPED。
 - 因 Browser E2E 和 Native smoke 尚未终态，PR #143 overall CI 保持 IN_PROGRESS，不合并、不标 PASS。
+
+
+## 2026-12-08 UTC+8：PR #143 完成验收与 P4 legacy 兼容缺陷修复
+
+### 基线与 main
+- 当前 main 仍为 `553d0663e92758a19191681766c0cb6457ec3ae3`，本轮未合并代码。
+- main Frontend push run `48029152322`：SUCCESS；该 SHA 的 Native push / workflow_dispatch run 未检索到，记 MISSING。
+
+### PR #143：histogram cross 边界测试
+- head `b863b681645b9786947769e53b99b722e3af2f2b)，base main，ahead 1 / behind 0。
+- Frontend run `48064535805`：Unit/Build 与 Browser E2E 均 SUCCESS。
+- Native run `48064535525`：Windows installer 与 Android ARM64 ephemeral-signed smoke 均 SUCCESS；signed release SKIPPED（按工作流设计）。
+- PR #143 exact-head 必需自动检查 PASS；PR 保持 OPEN。该提交只增加 `src/etf-screener/filter.test.ts` 的 H/2、严格 epsilon 边界和 withinBars 窗口测试，不改变生产计算或容差默认值；不代表 P4 阶段 PASS。
+
+### PR #139：legacy 条件占位项缺陷
+- 对已验收 UI 代码复核发现：`legacy` 选项对新规则仍可选；选择它会调用默认规则生成器，将规则替换成 DIF > 0，违反旧配置无损保留约束。
+- 已修复：`legacy` 仅在当前规则本身为 legacy 时保持可选；新建规则中的 legacy 选项禁用。未改 MACD evaluator、公式、H/2、epsilon、存储结构或行情逻辑。
+- 新增独立 E2E 文件 `e2e/scanner-legacy-condition.spec.ts`：以既有 v2 DIF >= 0 规则和 DIF=0 快照验证旧规则仍命中；验证新规则不能选 legacy；删除新规则后原规则仍命中。
+- 先在子分支 `fix/p4-preserve-legacy-rule-selection-20261208` 提交，随后 fast-forward 集成到 PR #139 分支；临时 PR #144 已关闭，避免对同一 PR head 的重复集成。
+- PR #139 最新 head `dbb7dd9f76a1383c1635e0e8d97604a508ea541c`，base main。Frontend run `48066256559`、Native run `48066256506` 已触发；最近轮询时 Unit/Build、Browser E2E、Windows installer、Android smoke 均 IN_PROGRESS。旧 head `7e723a706081c8bd74b5d849569973a4cdc45705` 的绿色 CI 不替代新 head；新 head 未终态前不标 CI PASS、不合并。
+- 本轮新增代码提交：生产 UI 一行行为修复 + 101 行新 E2E；commit `c2a3be1566165763ab3a535e5a5a971eb9751407`、`dbb7dd9f76a1383c1635e0e8d97604a508ea541c`。
+
+### PR #142
+- head `2dcee417db0d85371166887cac3d5cfe30c164bb` 的 Frontend run `48061134481` 与 Native run `48061134082` 均 SUCCESS；局部修复自动验收 PASS。
+- PR 保持 OPEN；P2 阶段依赖 P0/P1，仍不提前合并。
+
+### 未解除的阶段门槛
+- P0：真实行情敏感性执行已 PASS；默认 `1e-4 / tolerance-v1` 正确性因缺少认可 ground truth 和误判判据仍 UNKNOWN。
+- P1：官方名单 316 / 24 集合差异逐项权威核验仍 MISSING；listingStatus 仍 UNKNOWN；目标设备 App 路径的请求成功与真实 AbortSignal 中途取消仍 UNKNOWN / MISSING。
+- PR #123 / #129 继续受 P1 设备与名单证据门槛约束；P2/P6/P8 继续遵守 ETF-first 依赖顺序。
+- 不增加 Provider、缓存基础设施、定时扫描、后台调度、飞书推送、BaoStock 或股票账本写入。
