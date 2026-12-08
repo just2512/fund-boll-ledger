@@ -2686,3 +2686,43 @@ NOT_STARTED / IN_PROGRESS / PASS / FAIL / BLOCKED / MISSING / UNKNOWN。
 - Native run `48087892235`：Windows installer SUCCESS；Android ARM64 smoke IN_PROGRESS；signed release SKIPPED。
 - 本轮未获得新的 live 数据或真机请求样本；不改变 P0/P1 未决状态。
 - 本轮没有连接或执行本地 Claude Code；真实数据、SZSE 80 只覆盖差异和设备专项仍由本地环境执行。
+
+
+## 2026-12-08 UTC+8：PR #153 合并、PR #155 SZSE 80 条核验完成（本次复核更新）
+
+### 生产代码交付与 exact-head 验收
+- PR #153：<https://github.com/just2512/fund-boll-ledger/pull/153>，已 squash 合并。
+- 代码 head：`e7f5b4ac797e26c085a2ed0439dffff8c6c39fbb`；merge commit：`2ceae4b90df0a6725723a25a377ed87a7a89d1c1`。
+- 变更仅 `src/etf-screener/official-universe-fetch.ts`、`src/etf-screener/official-universe-fetch.test.ts`：SSE / SZSE 任一路失败时取消 sibling 在途请求；保留并行获取与全量成功才发布快照。
+- Exact-head Frontend run `48090687613`：Unit / Type-check / Build = SUCCESS；Browser E2E = SUCCESS。
+- Exact-head Native run `48090687575`：Windows installer = SUCCESS；Android ARM64 ephemeral-signed smoke = SUCCESS；signed release = SKIPPED（按工作流条件）。
+- 因此 PR #153 的 exact-head 必需 CI = PASS；不等同于设备上真实 Eastmoney 请求中途取消 PASS。
+
+### PR #155：官方名单 80 条 SZSE 差异核验
+- PR #155：<https://github.com/just2512/fund-boll-ledger/pull/155>，已 squash 合并 main，merge commit：`c5b64b3f261aa371ca879924ebb7db0fda00211c`。
+- 证据文档：`docs/ETF_SCANNER_LIVE_EVIDENCE_20261208.md`。
+- 对 80 条 SZSE 股票基金 official-only 逐项核验官方 `ssrq` 上市日期与简称：80/80 均为跨境港股 ETF，非港股 0；上市年份 2018–2026，不是新上市滞后。
+- 结论：这是 Eastmoney `clist b:MK0021,b:MK0022` 未覆盖跨境港股 ETF 段造成的口径差异，不是 A 股股票 ETF 漏项。
+- 已同步修正文档「未关闭」列表，不再把 80 条写为待核验。
+- 未推断任何 listingStatus；listingStatus 仍 UNKNOWN。SSE `subClass=33` 的 127 条细分仍需权威分类映射，不能按名称/代码猜测。
+
+### 最新 main 与合并后 CI
+- 当前 main：`c5b64b3f261aa371ca879924ebb7db0fda00211c`。
+- main 最新 Frontend push run `48094635540`：Unit / Build = SUCCESS；Browser E2E = IN_PROGRESS（查询时）。
+- Native run `48094521929` 对应代码 merge commit `2ceae4b90df0a6725723a25a377ed87a7a89d1c1`：Windows installer 与 Android ARM64 smoke 查询时均 IN_PROGRESS；signed release = SKIPPED。该 Native run 的 SHA 比当前 main 少一个仅更新证据文档的提交；不得写成当前 main exact-SHA Native PASS。
+- 当前 main SHA `c5b64b3f261aa371ca879924ebb7db0fda00211c` 尚未发现 Native workflow_dispatch run；当前 SHA 的 Native exact-SHA 状态记 MISSING，不用旧 SHA 结果替代。
+
+### P0 / P1 阶段边界（未改变）
+- P0 默认 `1e-4 / tolerance-v1`：15 组敏感性测试 PASS；默认值正确性仍 UNKNOWN。敏感性曲线没有自然断点，epsilon 是比较策略参数，不可从样本分布单独推导“唯一正确值”；没有认可的 ground truth / 判据前不改默认值。
+- P1 官方接口 curl 原始数据与现有解析器证据已记录：SSE 941、SZSE 781；当前 Node undici live 测试持续遭 SSE IPv4 reset，标 BLOCKED，不等同于解析器失败。
+- P1 80 条 SZSE 差异已关闭；24 条 Eastmoney-only 货币 ETF 口径差异已确证；316 条 official-only 其余类别已有分类统计，但 SSE subClass 33 的 127 条仍未完成权威细分映射。
+- P1 listingStatus = UNKNOWN；分类和上市日期不能证明当前 active / suspended / delisted。
+- P1 App 内官方名单成功请求 = MISSING：抓取器仍未接入生产扫描路径；本轮未增加用户可见按钮、未切换默认池。未经产品授权不得改变这一边界。
+- 设备 in-flight AbortSignal = UNKNOWN：本轮新增的 sibling 失败取消是确定性代码级测试；不代表设备上真实请求中途取消已复现。
+- P0/P1 必需门槛未全部满足；按手册 15.4 不启动依赖阶段 P2，不合并 P2/P4 后续分支。没有可在不越级、不扩大产品范围前提下独立推进的下一阶段生产代码任务。
+- 本轮没有连接或执行本地 Claude Code；没有声称完成本地构建、真实数据重抓或真机验收。
+
+### 流程复核
+- 本轮生产代码 PR #153 与官方名单证据 PR #155 分别小批量合并；exact-head CI 与 merge 后 CI 分开记录。
+- PR #153 的 exact-head 前端和原生门禁已终态 PASS；main merge 后的 Native 仍在旧于当前 main 一个文档提交的代码 SHA 上运行，当前 main Frontend Browser E2E 仍 IN_PROGRESS。
+- 不为满足“并行数量”制造无依赖任务；P2 依赖 P1 阶段门槛，不能并行提前开工。
