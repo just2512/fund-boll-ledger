@@ -111,23 +111,28 @@ async function withEastmoneyRequest<T>(
   signal: AbortSignal | undefined,
   action: (requestSignal: AbortSignal) => Promise<T>,
 ): Promise<T> {
-  return runWithEastmoneyRequestLimit(signal, async () => {
-    if (signal?.aborted) throw new Error('ETF 扫描已取消');
-    const controller = new AbortController();
-    const onAbort = () => controller.abort();
-    signal?.addEventListener('abort', onAbort, { once: true });
-    const timeout = setTimeout(() => controller.abort(), 12000);
-    try {
-      return await action(controller.signal);
-    } catch (error) {
+  try {
+    return await runWithEastmoneyRequestLimit(signal, async () => {
       if (signal?.aborted) throw new Error('ETF 扫描已取消');
-      if (controller.signal.aborted) throw new Error('东方财富 ETF 扫描行情请求超时');
-      throw error;
-    } finally {
-      clearTimeout(timeout);
-      signal?.removeEventListener('abort', onAbort);
-    }
-  });
+      const controller = new AbortController();
+      const onAbort = () => controller.abort();
+      signal?.addEventListener('abort', onAbort, { once: true });
+      const timeout = setTimeout(() => controller.abort(), 12000);
+      try {
+        return await action(controller.signal);
+      } catch (error) {
+        if (signal?.aborted) throw new Error('ETF 扫描已取消');
+        if (controller.signal.aborted) throw new Error('东方财富 ETF 扫描行情请求超时');
+        throw error;
+      } finally {
+        clearTimeout(timeout);
+        signal?.removeEventListener('abort', onAbort);
+      }
+    });
+  } catch (error) {
+    if (signal?.aborted) throw new Error('ETF 扫描已取消');
+    throw error;
+  }
 }
 
 /** 只读取东方财富报价；缓存命中时无需再次下载全部历史日线。 */
