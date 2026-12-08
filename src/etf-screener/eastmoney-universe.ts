@@ -4,6 +4,7 @@ import { fetchWithTransientRetry } from './eastmoney-request';
 const EASTMONEY_SOURCE = 'eastmoney-clist';
 const PAGE_SIZE = 100;
 const MAX_PAGES = 200;
+const PAGE_REQUEST_TIMEOUT_MS = 12_000;
 
 export interface EtfUniverseItem {
   code: string;
@@ -57,13 +58,28 @@ async function requestPage(page: number, signal: AbortSignal): Promise<{ total: 
     ut: 'bd1d9ddb04089700cf9c27f6f7426281', fltt: '2', invt: '2',
     fid: 'f3', fs: 'b:MK0021,b:MK0022', fields: 'f12,f13,f14', _: String(Date.now()),
   });
-  const response = await fetchWithTransientRetry('https://push2.eastmoney.com/api/qt/clist/get?' + params, {
-    cache: 'no-store', signal, headers: { 'User-Agent': 'Mozilla/5.0', Referer: 'https://quote.eastmoney.com/' },
-  }, '东方财富 ETF 列表');
-  if (!response.ok) throw new Error(`东方财富 ETF 列表 HTTP ${response.status}`);
-  let payload: unknown;
-  try { payload = await response.json(); } catch { throw new Error('东方财富 ETF 列表返回无效 JSON'); }
-  return parseEastmoneyEtfUniversePage(payload);
+  if (signal.aborted) throw new Error('ETF 列表刷新已取消');
+  const requestController = new AbortController();
+  const onParentAbort = () => requestController.abort();
+  signal.addEventListener('abort', onParentAbort, { once: true });
+  const timeout = setTimeout(() => requestController.abort(), PAGE_REQUEST_TIMEOUT_MS);
+  try {
+    const response = await fetchWithTransientRetry('https://push2.eastmoney.com/api/qt/clist/get?' + params, {
+      cache: 'no-store', signal: requestController.signal,
+      headers: { 'User-Agent': 'Mozilla/5.0', Referer: 'https://quote.eastmoney.com/' },
+    }, '东方财富 ETF 列表');
+    if (!response.ok) throw new Error(`东方财富 ETF 列表 HTTP ${response.status}`);
+    let payload: unknown;
+    try { payload = await response.json(); } catch { throw new Error('东方财富 ETF 列表返回无效 JSON'); }
+    return parseEastmoneyEtfUniversePage(payload);
+  } catch (error) {
+    if (signal.aborted) throw new Error('ETF 列表刷新已取消');
+    if (requestController.signal.aborted) throw new Error('东方财富 ETF 列表请求超时');
+    throw error;
+  } finally {
+    clearTimeout(timeout);
+    signal.removeEventListener('abort', onParentAbort);
+  }
 }
 
 function wait(ms: number, signal: AbortSignal): Promise<void> {
