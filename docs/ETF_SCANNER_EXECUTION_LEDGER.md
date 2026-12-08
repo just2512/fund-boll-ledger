@@ -1884,3 +1884,12 @@ NOT_STARTED / IN_PROGRESS / PASS / FAIL / BLOCKED / MISSING / UNKNOWN。
 - 官方 SSE/SZSE parser 及 normalization 仍是纯函数，没有真实 HTTP fetch/provider，也未接入 manual scan 的生产 ETF universe。
 - 当前 Tauri 仍无 HTTP native command/plugin 权限；官方 source Windows/Android 请求能力尚未实证。因此继续保持 MISSING / UNKNOWN / BLOCKED；不以 fixtures/parser 测试、webview fetch 猜测或列表出现推导 active。
 - 股票扩展、BaoStock、股票复权、股票账本写入、定时扫描、后台调度、飞书推送和额外 sidecar 继续冻结。
+
+
+### 2026-12-08 UTC+8：main / PR #118 Frontend 终态及 SSE 官方页面现状补充
+- main `e05eab0220376354314d739add4abc66105be4ff`：Frontend run `47956021599` Unit/build + Browser E2E 均 SUCCESS；Native run `47956021588` Windows installer 在 Test and build、Android ARM64 smoke 在 Build ARM64 APK，均 IN_PROGRESS；signed release SKIPPED。
+- PR #118 最新 Head `f6efef0ca4237c4a352652757916dde58ecac7bc`：Frontend run `47956131301` Unit/build + Browser E2E 均 SUCCESS；Native run `47956131237` Windows installer 在 Test and build、Android ARM64 smoke 在 Build ARM64 APK，均 IN_PROGRESS；signed release SKIPPED。
+- #118 与 main Native 的相关 job 已运行到原生构建步骤，最近轮询无失败 Job；只有终态 SUCCESS 才满足合并门槛。
+- 当前上交所官网 ETF 页面 `https://www.sse.com.cn/assortment/fund/etf/list/` 展示主动 / 被动 ETF、股票 / 债券 / 跨境 / 商品分类；另一个上交所 ETF 基金列表 `https://etf.sse.com.cn/fundlist/` 展示基金代码、简称、扩位简称、标的指数、上市日期、最新规模、管理人字段，并在页面引用脚本 `/xhtml/js/fundlist.js?v=V3.1.2_20260630`。这是当前官方页面线索，不是该脚本请求参数或数据响应的验收证据。
+- 官方 JS 文件和具体 API 响应未取得可解析内容；旧的 SSE parser 参数不得因页面存在而推定正确。SZSE 页面可确认存在，但本轮未得到可解析 live response。P1 接口参数、分页完整性、沪深差异和 listing status 仍 MISSING / UNKNOWN；不接入生产 provider，不宣称官方 universe PASS。
+- 不新增 sidecar / 云服务；Tauri native HTTP command 仍须以经验证的官方请求契约为前提。真实官方接口访问与 Tauri Windows / Android runtime evidence 尚未建立。
