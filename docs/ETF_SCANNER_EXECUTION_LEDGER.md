@@ -2208,3 +2208,11 @@ NOT_STARTED / IN_PROGRESS / PASS / FAIL / BLOCKED / MISSING / UNKNOWN。
 - 最新开放代码 PR：#123 Native HTTP（7 文件）、#126 P6 入账 E2E（1 个新文件）、#127 P2 cache E2E（1 个新文件）、#128 P8 snapshot persistence（2 个生产文件 + 1 个 E2E 文件）。四条文件所有权不重叠。
 - #126/#127 已在 main `edc439e8...` 上通过准确 head Frontend CI；#128 前端已绿、Native 未终态；#123 新基线 CI 在运行。当前不再建立重叠分支，也不提前合并未完成 Native CI 或有本地阻断的 PR。
 - 股票多选 / 股票策略仍后置；股票复权与 BaoStock 继续 UNKNOWN / NOT_ENABLED；股票不得进入基金账本。无定时扫描、后台轮询、飞书推送或额外常驻设施。
+
+### 2026-12-08 UTC+8：main `edc439e8...` Android post-merge CI 失败原因定位
+- main SHA `edc439e8d955908cc764715e45e5a4c55ff78559` 的 Frontend run `47977587997`：Unit/build `147178710435` SUCCESS、Browser E2E `147178710694` SUCCESS；Native run `47977587531`：Windows installer `147178709833` SUCCESS；Android smoke `147178709463` FAILURE；signed release `147178711784` SKIPPED。
+- Android 失败 job 的失败步骤是 `Build ARM64 APK`；Gradle 无法下载 Kotlin 2.0.21 的 `kotlin-stdlib` / `kotlin-gradle-plugin` / `kotlin-gradle-plugins-bom` 等 POM，Maven Central 返回 HTTP 429 Too Many Requests。Android SDK、Rust toolchain、项目初始化和 Gradle distribution warm-up 步骤均 SUCCESS。
+- 该错误是外部 Maven Central 限流，不是已识别的 Kotlin 源码编译错误；但 job 明确 FAILURE，main overall CI 不能 PASS。暂不更改 workflow 或加第二套镜像/代理；待当前 PR Native 并行构建结束后，仅 rerun 失败的 Android job `147178709463`，不重复跑已成功的 Windows / Frontend jobs。
+- 当前 PR #128 Native run `47978048813` 与 PR #123 Native run `47978262798` 正在并行执行 Android 构建；避免现在同时启动 main 重试以减少相互放大的 Maven 429。
+- PR #128 Frontend run `47978048824` 已终态 SUCCESS；该 PR Native Windows `147180255667`、Android `147180255328` 最近轮询仍 IN_PROGRESS。
+- PR #123 最新 head `4286d11844256d5678cd738084ae8c8fd00555ce` 的 Native Windows `147180982403` / Android smoke `147180982005` 与 Frontend Unit/build `147180982513` / Browser E2E `147180981984` 最近轮询仍 IN_PROGRESS；signed release SKIPPED。Cargo.lock 与目标设备实测阻断继续不变。
