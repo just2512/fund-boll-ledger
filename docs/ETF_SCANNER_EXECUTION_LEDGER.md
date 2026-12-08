@@ -2456,6 +2456,6 @@ NOT_STARTED / IN_PROGRESS / PASS / FAIL / BLOCKED / MISSING / UNKNOWN。
 - 新启用周期若旧配置历史门槛为 0，自动使用现有系统默认门槛（月 100、周/日 160），不向用户开放门槛编辑。MACD 公式、H/2 归一、容差版本和 evaluator 未修改。
 - PR #139 准确 head Frontend run `48055496932`、Native run `48055496958` 均已触发；最近查询均 IN_PROGRESS。未取得终态前不标记 CI PASS，不合并。
 - 当前 main `553d0663e92758a19191681766c0cb6457ec3ae3` 的 Frontend run `48029152322`：Unit/Build、Browser E2E 均 SUCCESS；同 SHA Native run 未查询到，记 MISSING。main 完整验收不能标 PASS。
-- P4 尚未完整完成：连续 N 根变化的简化配置与测试仍待实现；旧配置的 AND 语义转换需按用户提示确认；金叉/死叉边界与 epsilon 事件测试仍须专项验证。PR #139 是局部 UI 代码交付，不代表 P4 PASS。
+- P4 尚未完整完成：连续 N 根变化的简化配置与测试仍待实现；旧配置若原先使用 OR，加载时会明确提示其组合已统一为 AND，原规则保留；用户需检查筛选结果。金叉/死叉边界与 epsilon 事件测试仍须专项验证。PR #139 是局部 UI 代码交付，不代表 P4 PASS。
 - P0 真实 epsilon 正确性仍 UNKNOWN；P1 设备 HTTP / AbortSignal 仍 UNKNOWN，316 条官方独有差异逐项权威核验仍 MISSING。PR #123/#129 不得合并；P2/P6/P8 PR 继续 HOLD。
 - 本轮未启用定时扫描、后台轮询、飞书推送、BaoStock 或股票账本写入；未使用 Remote MCP。本记录只更新状态，不改变阶段门槛。
