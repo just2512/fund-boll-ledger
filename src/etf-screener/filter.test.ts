@@ -85,6 +85,15 @@ describe('容差与五比较符（§3.3）', () => {
     expect(computeEpsilon(1e-4, undefined)).toBeUndefined();
     expect(computeEpsilon(1e-4, 0)).toBeUndefined();
   });
+  it('computeEpsilon：拒绝负容差、非有限容差和非正/非有限收盘价', () => {
+    for (const tolerance of [-1, Number.NaN, Number.POSITIVE_INFINITY]) {
+      expect(computeEpsilon(tolerance, 2)).toBeUndefined();
+    }
+    for (const close of [-2, Number.NaN, Number.POSITIVE_INFINITY, Number.NEGATIVE_INFINITY]) {
+      expect(computeEpsilon(1e-4, close)).toBeUndefined();
+    }
+    expect(computeEpsilon(0, 2)).toBe(0);
+  });
 });
 
 describe('histogram 归一化（§3.2：柱体正负等价 DIF/DEA 关系）', () => {
