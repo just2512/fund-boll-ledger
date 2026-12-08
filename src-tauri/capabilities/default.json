@@ -36,6 +36,12 @@
         },
         {
           "url": "https://push2his.eastmoney.com/api/qt/stock/kline/get*"
+        },
+        {
+          "url": "https://query.sse.com.cn/commonSoaQuery.do*"
+        },
+        {
+          "url": "https://fund.szse.cn/api/report/ShowReport/data*"
         }
       ]
     }
