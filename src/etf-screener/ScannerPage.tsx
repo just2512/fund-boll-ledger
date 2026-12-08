@@ -16,7 +16,7 @@ import { migrateFilterConfig } from './migration';
 import { groupByIndex } from './group-by-index';
 import { emptyFilterConfig, applyLooseMonthlyPreset } from './presets';
 import { loadScannerFilterConfig, saveScannerFilterConfig } from '../storage';
-import { planFundImports, knownMarketFundKeys, dedupKey } from './import-plan';
+import { knownMarketFundKeys, dedupKey } from './import-plan';
 
 const PERIOD_LABEL: Record<PeriodKey, string> = { monthly: '月线', weekly: '周线', daily: '日线' };
 const METRICS: MacdMetric[] = ['dif', 'dea', 'histogram'];
@@ -163,11 +163,8 @@ export default function ScannerPage({ funds, onAddFunds, onRefreshScan }: { fund
         <td>{row.periods.daily.barCount}</td>
         <td>{row.historySource ?? '—'}</td>
         <td><button type="button" className="text-button" disabled={addDisabled} onClick={() => {
-          const candidate = planFundImports([row], funds).candidates[0];
           onAddFunds([row]);
-          setNotice(candidate?.disposition === 'needConfirm'
-            ? `${row.code} 暂未加入：${candidate.reason ?? '需要确认基金资料'}`
-            : `${row.code} 已加入基金账本`);
+          setNotice(`${row.code} 加入请求已提交；写入时会按最新账本去重，需确认的资料不会自动创建。`);
         }}>{already ? '已加入' : snapshotStale ? '数据过期' : '加入'}</button></td>
       </tr>
     );
@@ -238,9 +235,8 @@ export default function ScannerPage({ funds, onAddFunds, onRefreshScan }: { fund
     }
     const matched = evaluated.filter(({ ev }) => ev.overall === 'match').map(({ row }) => row);
     if (matched.length === 0) { setNotice('当前没有 match 行可加入'); return; }
-    const plan = planFundImports(matched, funds);
     onAddFunds(matched);
-    setNotice(`加入请求：待新增 ${plan.toAddCount}、已存在 ${plan.alreadyAddedCount}、需确认 ${plan.needConfirmCount}`);
+    setNotice(`已提交 ${matched.length} 只匹配 ETF 的加入请求；实际写入按最新账本去重，需确认的资料不会自动创建。`);
   };
 
   const statusLabel = (o: OverallVerdict) => ({ match: '匹配', no_match: '不匹配', unjudgeable: '无法判断', invalid_config: '配置无效' }[o]);
