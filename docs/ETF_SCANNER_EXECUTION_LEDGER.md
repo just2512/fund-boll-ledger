@@ -2366,3 +2366,35 @@ NOT_STARTED / IN_PROGRESS / PASS / FAIL / BLOCKED / MISSING / UNKNOWN。
 - P0 仍 IN_PROGRESS：真实行情容差敏感性报告及 EPS 语义决策仍须由本地 Claude Code 执行 `ETF_TOLERANCE_LIVE=1 npx vitest run src/etf-screener/tolerance-sensitivity.live.test.ts` 并保留 5 只 ETF × 日/周/月的请求时间、有效 bars、as-of 与候选 epsilon 分类差异。不得仅凭 PR/CI 绿灯改变默认值或将 P0 标为 PASS。
 - PR #134（P2 取消边界）、#127（P2 缓存重启 E2E）、#126（P6 入账 E2E）、#128（P8 快照持久化）继续 OPEN / HOLD；不因各自历史准确 head CI 成功而越级合并。PR #123/#129 的 P1 设备 HTTP、Cargo.lock、官方源差异与 listingStatus 证据仍按既有记录保持 BLOCKED / UNKNOWN / MISSING。
 - 本轮只通过 GitHub 远端操作；未调用 Desktop Commander / Remote MCP。没有增加无调用方基础设施、定时扫描、飞书推送、BaoStock 回退或股票账本写入。
+
+## 2026-12-08 UTC+8：本轮本地真实验收补录与 GitHub CI 复核
+
+### 当前 main 准确验收
+- 当前 main SHA：`41e2f7154d8115fc2208d6935427dc82404b4b48`（PR #135 merge commit）。
+- Frontend run `48018056248`：Unit tests / production build SUCCESS；Browser E2E SUCCESS。
+- Native run `48018056310`：Windows desktop installer SUCCESS；Android ARM64 ephemeral-signed smoke SUCCESS；signed release SKIPPED（按 workflow 设计）。
+- 因此该 main SHA 的四项必需 CI（Unit/Build、Browser E2E、Windows、Android smoke）均 SUCCESS；签名 release 不属于本轮必需 smoke gate。
+
+### P0 真实容差敏感性（用户提供的本地 Claude Code 实测，2026-12-08）
+- 在 main `41e2f71` 执行：`ETF_TOLERANCE_LIVE=1 NODE_OPTIONS=--dns-result-order=ipv4first npx vitest run src/etf-screener/tolerance-sensitivity.live.test.ts`，exit 0。
+- 15 组真实样本：5 只 ETF × 日/周/月；runAt `2026-12-08T08:22:56Z`；本地报告 `tolerance-report-main-41e2f71.txt`。
+- 默认 `1e-4 / tolerance-v1` 未修改。报告指出该候选值处于分类高敏感区，穿越 / 柱体事件随 epsilon 2×/5× 有明显分类变化。
+- 证据状态拆分：本轮 live test 执行 = PASS；“默认 epsilon 是否正确 / 是否应调整”的决策 = UNKNOWN（缺少经认可的 ground truth / false-positive 与 false-negative 判定标准）。因此 P0 阶段仍 IN_PROGRESS，不得将测试执行 PASS 等同于 P0 PASS。
+- 环境说明：本机对 Eastmoney / SSE / SZSE live 测试需设置 `NODE_OPTIONS=--dns-result-order=ipv4first`；已定位为本机 Node/undici IPv6 路由不可达而 IPv4 可达。该环境开关不改变产品代码，也不应无证据推广为 GitHub CI 或所有用户的必需配置。
+
+### P1 官方 ETF 名单差异（用户提供的本地实测）
+- SSE 941 + SZSE 781 = 官方集合 1,722；Eastmoney 1,430。
+- official-only：SSE 169 + SZSE 147 = 316；Eastmoney-only：24（SH）；跨所重复：0。
+- 抓取包含 requestedAt/fetchedAt；SSE 端点不提供 snapshot date，不能将两源请求时间解释为同一时点快照。
+- 此结果确认集合差异，不证明 316 只仍在市或 24 只已退市。逐项上市 / 终止上市公告核验与 listingStatus 语义仍 MISSING / UNKNOWN；生产 `manual-scan.ts` 继续使用现有 Eastmoney 池，不切换官方池。
+
+### PR #123 Cargo.lock 证据更正
+- PR #123 head：`82500b2ee544b4c42c305ce4c04777d75d1cf3c0`；已从该分支实际读取 `src-tauri/Cargo.lock`，确认包含 `tauri-plugin-http 2.2.0`。此前“Cargo.lock 缺少该包”的历史阻断记录已由真实 Cargo 生成提交解决。
+- 该 head 的 Frontend run `47988662025`：Unit/Build、Browser E2E SUCCESS；Native run `47988661798`：Windows installer、Android ARM64 smoke SUCCESS；signed release SKIPPED。
+- 仍未完成：Windows / Android 目标设备上的 Eastmoney 列表、报价、K 线、SSE/SZSE 官方列表 HTTP 请求，以及 AbortSignal 取消实测。目标设备证据继续 UNKNOWN；Cargo.lock 与 CI 不能替代实机验收。PR #123 暂不标 PASS。
+
+### 相关 PR 与依赖边界
+- PR #129 当前 head `b25aa5be8447a7c7f4e6719f472e0db318414baf`，base 为 PR #123 head `82500b2...`；Frontend push run `48009457710` 的 Unit/Build 与 Browser E2E 均 SUCCESS。它仍是官方名单证据 / 对账实现，不接入生产默认池；P0 容差决策、316/24 差异解释、listingStatus 权威核验及目标设备网络证据未齐前不合并 main。
+- PR #134（P2 取消边界）head `1b5dc17e6b4d419f93f293de5ba73f2525ce9d96` 的 Frontend 与 Native smoke CI 均 SUCCESS，但 base 为旧 main `85e49650...`，且 P0/P1 前置门槛未完成，继续 OPEN / HOLD。
+- PR #127（P2 缓存重启 E2E）、#126（P6 入账 E2E）、#128（P8 快照持久化）继续按 v1.2 依赖顺序 HOLD；不因历史 head CI 绿灯越级合并。
+- 本轮未新增生产代码：P0 容差决策和 P1 目标设备 / listingStatus 证据仍有明确阻断，当前没有可在不越级、不猜测数据语义前提下合并的下一阶段生产代码任务。下一批代码工作应在 P0/P1 门槛解除后推进；不得为了满足“每轮代码落地”制造无效或越界改动。
