@@ -2087,3 +2087,33 @@ NOT_STARTED / IN_PROGRESS / PASS / FAIL / BLOCKED / MISSING / UNKNOWN。
 - 股票多选、股票策略和股票复权仍后置；BaoStock NOT_ENABLED。未增加定时扫描、后台轮询、飞书推送或 Python sidecar。
 - 本轮仅使用 GitHub 查询、提交、PR 与 Actions；未调用 Desktop Commander / Remote MCP。Cargo.lock 和 Windows/Android 真机请求 / 取消交由本地 Claude Code。
 - P0-P4 阶段整体状态沿用台账既有门槛；PR #124 的合并、PR #123/#125 的局部 CI 都不代表 P0-P4 或 P1 整体 PASS。
+
+## 2026-12-08 UTC+8：三条并行分支 CI 续轮询与 main 验收终态
+
+### PR #124 合并后 main 验收完成
+- main SHA `b859fe0c9e41245df3cf0a4b761725a608cfbead`。
+- Frontend run `47974704722`：Unit/build job `147169125057` SUCCESS；Browser E2E job `147169125288` SUCCESS。
+- Native run `47974704557`：Windows installer job `147169124827` SUCCESS；Android ARM64 smoke job `147169124502` SUCCESS；signed release job `147169126570` 按 workflow 设计 SKIPPED。
+- 因此 main `b859fe0c...` 的四项必需 CI 已全部 SUCCESS；此结论只适用于该准确 main SHA，不等于 P0-P9 阶段整体完成。
+
+### PR #123：最新 head `b2c23b4b...`
+- Frontend run `47975006848`：Unit/build job `147170141955` SUCCESS；Browser E2E job `147170142342` SUCCESS。
+- Native run `47975006851`：Windows installer job `147170142392` 与 Android ARM64 smoke job `147170142043` 最近轮询仍 IN_PROGRESS；signed release `147170145001` SKIPPED。
+- PR 继续 OPEN，base 为 main `b859fe0...`，compare ahead 5 / behind 0。`src-tauri/Cargo.lock` 尚未包含 `tauri-plugin-http`；本地 Claude Code 生成并提交真实 lock、真机请求和取消测试完成前不得合并。UNKNOWN 保持 UNKNOWN。
+
+### PR #125：最新 head `5d69022b...`
+- Frontend run `47975346025`：Unit/build job `147171257285` SUCCESS；Browser E2E job `147171256725` SUCCESS。
+- Native run `47975346040`：Windows installer job `147171256921` 与 Android ARM64 smoke job `147171257364` 最近轮询仍 IN_PROGRESS；signed release `147171260160` SKIPPED。
+- PR 只改 ScannerPage 结果展示与对应 E2E；五态按现有 instrumentStatus 原样显示，UNKNOWN 明确说明不表示在市。Native 完成前不合并。
+
+### PR #126：最新 head `6a7825c3...`
+- 独立分支 `test/etf-ledger-import-end-to-end-20261208`，仅新增 `e2e/scanner-ledger-import.spec.ts`，验证同一 ETF 快速重复加入只产生一条 Fund、价格全空且不产生 Trade / PriceSnapshot。
+- 当前 PR Frontend run `47975729176`：Unit/build job `147172510192`、Browser E2E job `147172511550` 最近轮询均 IN_PROGRESS。
+- 同一准确 SHA 的 push Frontend run `47975705981`：Unit/build job `147172436143` SUCCESS；Browser E2E job `147172436010` IN_PROGRESS。push run 的部分通过不替代 PR run 的完整结果。
+- 该变更仅是 E2E 新文件，未触发 Native App Build path；Native 原生构建不是该测试文件的直接验收项。PR 保持 OPEN，等待 PR run 的 Unit/build 与 Browser E2E 终态。
+
+### 并行文件所有权和状态边界
+- PR #123：Tauri HTTP 依赖、Rust plugin、capability、Eastmoney transport；PR #125：`ScannerPage.tsx` + `e2e/scanner.spec.ts`；PR #126：新增独立入账 E2E 文件。三条分支文件集合不重叠，均以 main `b859fe0...` 为基线。
+- #123 / #125 的准确 head Native 检查仍 IN_PROGRESS；#126 的准确 head PR Frontend 检查仍 IN_PROGRESS。没有将运行中状态标为 PASS，也没有把旧 head 的结果沿用到新 head。
+- P6 入账幂等生产代码已通过 PR #124 合并；#126 增补其 UI / IndexedDB / JSON 导出路径验收。P4 instrumentStatus 显示由 #125 推进。二者均不意味着 P0-P4 或 P1 整体 PASS。
+- 本轮未调用 Desktop Commander / Remote MCP。Cargo.lock 和 Windows/Android 真机网络及取消行为仍由本地 Claude Code 执行；禁止伪造 lock 或将未实测平台改为 PASS。
