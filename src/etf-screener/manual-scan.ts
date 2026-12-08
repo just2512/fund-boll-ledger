@@ -4,6 +4,8 @@ import {
   fetchEastmoneyEtfScanInput,
   fetchEastmoneyEtfScanQuote,
   type EastmoneyEtfScanQuote,
+  type EastmoneyEtfDailyHistoryCheckpoint,
+  type EastmoneyEtfDailyHistoryRequest,
 } from './eastmoney-scan-source';
 import { mapLimit } from './batch';
 import { buildEtfScanSnapshot, type ScanInputRow } from './scan-engine';
@@ -40,7 +42,7 @@ export interface ManualEtfScanDependencies {
   loadUniverse: (signal: AbortSignal) => Promise<{ rows: EtfUniverseItem[] }>;
   loadInput: (item: EtfUniverseItem, signal: AbortSignal) => Promise<ScanInputRow>;
   loadQuote?: (item: EtfUniverseItem, signal: AbortSignal) => Promise<EastmoneyEtfScanQuote>;
-  loadDailyHistory?: (item: EtfUniverseItem, signal: AbortSignal, fromDate?: string) => Promise<DailyBar[]>;
+  loadDailyHistory?: (item: EtfUniverseItem, signal: AbortSignal, request?: EastmoneyEtfDailyHistoryRequest) => Promise<DailyBar[]>;
   getHistoryCacheRepository?: () => HistoryCacheRepository;
   now?: () => string;
 }
@@ -57,7 +59,7 @@ const defaultDependencies: ManualEtfScanDependencies = {
   loadUniverse: (signal) => fetchEastmoneyEtfUniverse(signal),
   loadInput: (item, signal) => fetchEastmoneyEtfScanInput(item.code, item.exchange, item.name, signal),
   loadQuote: (item, signal) => fetchEastmoneyEtfScanQuote(item.code, item.exchange, signal),
-  loadDailyHistory: (item, signal, fromDate) => fetchEastmoneyEtfDailyHistory(item.code, item.exchange, signal, fromDate),
+  loadDailyHistory: (item, signal, request) => fetchEastmoneyEtfDailyHistory(item.code, item.exchange, signal, request),
   getHistoryCacheRepository: getDefaultHistoryCacheRepository,
 };
 
@@ -120,7 +122,40 @@ async function loadWithHistoryCache(
   let daily: DailyBar[];
   let record: HistoryCacheRecord;
 
-  if (cached.valid) {
+  const persistCheckpoint = async (checkpoint: EastmoneyEtfDailyHistoryCheckpoint) => {
+    if (checkpoint.bars.length === 0) return;
+    try {
+      await repository.save(createHistoryCacheRecord({
+        identity,
+        fetchedAt: (dependencies.now ?? (() => new Date().toISOString()))(),
+        bars: checkpoint.bars.slice(-MAX_CACHED_DAILY_BARS),
+        historyComplete: checkpoint.historyComplete,
+        ...(checkpoint.nextPageEnd ? { nextPageEnd: checkpoint.nextPageEnd } : {}),
+      }));
+    } catch {
+      // Cache writes are an optimization; keep the in-memory scan usable.
+      counters.cacheErrors += 1;
+    }
+  };
+  const loadFullHistory = (resume?: { bars: readonly DailyBar[]; nextPageEnd: string }) =>
+    dependencies.loadDailyHistory!(item, signal, {
+      ...(resume ? { resume } : {}),
+      onCheckpoint: persistCheckpoint,
+    });
+
+  if (cached.valid && !cached.record.historyComplete) {
+    // Resume the same provider/adjustment history at the last verified older-page cursor.
+    counters.cacheHits += 1;
+    daily = await loadFullHistory({
+      bars: cached.record.bars,
+      nextPageEnd: cached.record.nextPageEnd!,
+    });
+    record = createHistoryCacheRecord({
+      identity,
+      fetchedAt: (dependencies.now ?? (() => new Date().toISOString()))(),
+      bars: daily.slice(-MAX_CACHED_DAILY_BARS),
+    });
+  } else if (cached.valid) {
     const incoming = await dependencies.loadDailyHistory!(item, signal, cached.record.lastBarDate);
     if (signal.aborted) throw new Error('ETF 扫描已取消');
     const update = updateHistoryCacheRecord({
@@ -140,20 +175,20 @@ async function loadWithHistoryCache(
     } else {
       // Overlap changed or disappeared: do not splice. Re-download this ETF in full.
       counters.cacheMisses += 1;
-      daily = await dependencies.loadDailyHistory!(item, signal, undefined);
+      daily = await loadFullHistory();
       record = createHistoryCacheRecord({
         identity,
         fetchedAt: (dependencies.now ?? (() => new Date().toISOString()))(),
-        bars: daily,
+        bars: daily.slice(-MAX_CACHED_DAILY_BARS),
       });
     }
   } else {
     counters.cacheMisses += 1;
-    daily = await dependencies.loadDailyHistory!(item, signal, undefined);
+    daily = await loadFullHistory();
     record = createHistoryCacheRecord({
       identity,
       fetchedAt: (dependencies.now ?? (() => new Date().toISOString()))(),
-      bars: daily,
+      bars: daily.slice(-MAX_CACHED_DAILY_BARS),
     });
   }
 
