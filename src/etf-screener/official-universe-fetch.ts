@@ -208,19 +208,35 @@ export async function fetchOfficialEtfUniverse(
   now: () => string = () => new Date().toISOString(),
 ): Promise<OfficialEtfUniverseSnapshot> {
   if (signal.aborted) throw new Error('官方 ETF 列表获取已取消');
-  const [sse, szse] = await Promise.all([
-    fetchSseSnapshot(signal, request, now),
-    fetchSzseSnapshot(signal, request, now),
-  ]);
-  const rows = [...sse.rows, ...szse.rows];
-  return {
-    schemaVersion: 1,
-    fetchedAt: now(),
-    sse,
-    szse,
-    rows,
-    crossExchangeDuplicateCodes: findCrossExchangeDuplicates(rows),
-  };
+  const acquisition = new AbortController();
+  const onParentAbort = () => acquisition.abort();
+  signal.addEventListener('abort', onParentAbort, { once: true });
+  if (signal.aborted) acquisition.abort();
+
+  try {
+    const [sse, szse] = await Promise.all([
+      fetchSseSnapshot(acquisition.signal, request, now),
+      fetchSzseSnapshot(acquisition.signal, request, now),
+    ]);
+    if (signal.aborted) throw new Error('官方 ETF 列表获取已取消');
+    const rows = [...sse.rows, ...szse.rows];
+    return {
+      schemaVersion: 1,
+      fetchedAt: now(),
+      sse,
+      szse,
+      rows,
+      crossExchangeDuplicateCodes: findCrossExchangeDuplicates(rows),
+    };
+  } catch (error) {
+    // Both exchanges are required for a complete snapshot. Once one fails,
+    // abort its sibling so it cannot keep consuming shared request capacity.
+    acquisition.abort();
+    if (signal.aborted) throw new Error('官方 ETF 列表获取已取消');
+    throw error;
+  } finally {
+    signal.removeEventListener('abort', onParentAbort);
+  }
 }
 
 /** Audited default SSE classes; 05 remains an explicit opt-in query. */
