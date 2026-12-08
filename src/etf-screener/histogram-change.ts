@@ -70,8 +70,9 @@ export function identifyHistogramChange(
     || first.left.metric !== 'histogram' || first.right.metric !== 'histogram'
     || first.left.lagBars !== 0 || first.right.lagBars !== 1) return undefined;
 
-  const absolute = first.left.transform === 'abs' && first.right.transform === 'abs';
-  if ((first.left.transform === 'abs') !== (first.right.transform === 'abs')) return undefined;
+  const firstTransform = first.left.transform;
+  if ((firstTransform !== undefined && firstTransform !== 'abs') || first.right.transform !== firstTransform) return undefined;
+  const absolute = firstTransform === 'abs';
   const kind = (Object.entries(SPECS) as [HistogramChangeKind, ChangeSpec][])
     .find(([, spec]) => spec.op === first.op && spec.absolute === absolute)?.[0];
   if (!kind) return undefined;
@@ -84,8 +85,8 @@ export function identifyHistogramChange(
       || next.left.metric !== 'histogram' || next.right.metric !== 'histogram'
       || next.left.lagBars !== count || next.right.lagBars !== count + 1
       || next.op !== first.op
-      || (next.left.transform === 'abs') !== absolute
-      || (next.right.transform === 'abs') !== absolute) break;
+      || next.left.transform !== firstTransform
+      || next.right.transform !== firstTransform) break;
     count += 1;
   }
   return { kind, count: count as ConsecutiveCount };
