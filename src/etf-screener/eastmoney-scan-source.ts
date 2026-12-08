@@ -1,6 +1,7 @@
 import type { DailyBar } from './history';
 import type { ScanInputRow } from './scan-engine';
 import { fetchWithTransientRetry } from './eastmoney-request';
+import { runWithEastmoneyRequestLimit } from './eastmoney-request-limit';
 
 const EASTMONEY_SOURCE = '东方财富';
 const PAGE_SIZE = 1000;
@@ -110,21 +111,23 @@ async function withEastmoneyRequest<T>(
   signal: AbortSignal | undefined,
   action: (requestSignal: AbortSignal) => Promise<T>,
 ): Promise<T> {
-  if (signal?.aborted) throw new Error('ETF 扫描已取消');
-  const controller = new AbortController();
-  const onAbort = () => controller.abort();
-  signal?.addEventListener('abort', onAbort, { once: true });
-  const timeout = setTimeout(() => controller.abort(), 12000);
-  try {
-    return await action(controller.signal);
-  } catch (error) {
+  return runWithEastmoneyRequestLimit(signal, async () => {
     if (signal?.aborted) throw new Error('ETF 扫描已取消');
-    if (controller.signal.aborted) throw new Error('东方财富 ETF 扫描行情请求超时');
-    throw error;
-  } finally {
-    clearTimeout(timeout);
-    signal?.removeEventListener('abort', onAbort);
-  }
+    const controller = new AbortController();
+    const onAbort = () => controller.abort();
+    signal?.addEventListener('abort', onAbort, { once: true });
+    const timeout = setTimeout(() => controller.abort(), 12000);
+    try {
+      return await action(controller.signal);
+    } catch (error) {
+      if (signal?.aborted) throw new Error('ETF 扫描已取消');
+      if (controller.signal.aborted) throw new Error('东方财富 ETF 扫描行情请求超时');
+      throw error;
+    } finally {
+      clearTimeout(timeout);
+      signal?.removeEventListener('abort', onAbort);
+    }
+  });
 }
 
 /** 只读取东方财富报价；缓存命中时无需再次下载全部历史日线。 */

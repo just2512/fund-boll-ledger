@@ -62,6 +62,37 @@ describe('Eastmoney ETF universe parser', () => {
     expect(fetchMock).toHaveBeenCalledTimes(2);
   });
 
+  it('paces every ETF universe page through the shared provider limiter', async () => {
+    vi.useFakeTimers();
+    const starts: number[] = [];
+    const fetchMock = vi.fn(async (input: RequestInfo | URL) => {
+      starts.push(Date.now());
+      const page = Number(new URL(String(input)).searchParams.get('pn'));
+      const count = page === 1 ? 100 : page === 2 ? 100 : 1;
+      const start = page === 1 ? 0 : page === 2 ? 100 : 200;
+      const diff = Array.from({ length: count }, (_, index) => ({
+        f12: String(510000 + start + index).padStart(6, '0'),
+        f13: 1,
+        f14: `ETF ${start + index}`,
+      }));
+      return new Response(JSON.stringify({ data: { total: 201, diff } }), { status: 200 });
+    });
+    vi.stubGlobal('fetch', fetchMock);
+
+    try {
+      const pending = fetchEastmoneyEtfUniverse(new AbortController().signal);
+      const assertion = expect(pending).resolves.toMatchObject({ total: 201, count: 201 });
+      await vi.runAllTimersAsync();
+      await assertion;
+      expect(starts).toHaveLength(3);
+      expect(starts[1] - starts[0]).toBeGreaterThanOrEqual(150);
+      expect(starts[2] - starts[1]).toBeGreaterThanOrEqual(150);
+    } finally {
+      vi.unstubAllGlobals();
+      vi.useRealTimers();
+    }
+  });
+
   it('times out a stalled universe page and does not retry the aborted request', async () => {
     vi.useFakeTimers();
     const fetchMock = vi.fn((_input: RequestInfo | URL, init?: RequestInit) =>
