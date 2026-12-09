@@ -20,6 +20,7 @@ const readyEvidence: StrategyReadinessEvidence = {
   availableFields: ['daily.close'],
   availableIndicators: ['daily.ma20'],
   availableBars: 20,
+  adjustment: 'none',
 };
 
 const match = (assetType: 'stock' | 'etf'): StrategyResult => ({
@@ -175,6 +176,18 @@ describe('strategy readiness gate', () => {
       ...readyEvidence,
       instrumentStatus: 'active',
     })).toEqual({ status: 'READY' });
+  });
+
+  it('blocks ETF strategy execution when adjustment evidence is missing', () => {
+    const execute = vi.fn(() => match('etf'));
+    const result = executeReadyStrategy(
+      definition,
+      'etf',
+      { ...readyEvidence, adjustment: undefined },
+      execute,
+    );
+    expect(result).toMatchObject({ status: 'UNKNOWN', reason: 'ETF_ADJUSTMENT_UNVERIFIED' });
+    expect(execute).not.toHaveBeenCalled();
   });
 
   it('keeps ETF price history unadjusted', () => {
