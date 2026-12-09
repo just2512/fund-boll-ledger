@@ -342,10 +342,10 @@ export default function App() {
   // Read-only evidence refresh: official membership is not treated as proof of listing status
   // and is deliberately not injected into the production scan pool.
   const handleRefreshOfficialUniverse = useCallback(async (signal: AbortSignal) => {
-    const [official, eastmoney] = await Promise.all([
-      fetchOfficialEtfUniverse(signal),
-      fetchEastmoneyEtfUniverse(signal),
-    ]);
+    // Manual evidence reconciliation is deliberately sequential to avoid
+    // overlapping requests to the exchange and Eastmoney endpoints.
+    const official = await fetchOfficialEtfUniverse(signal);
+    const eastmoney = await fetchEastmoneyEtfUniverse(signal);
     return reconcileOfficialAndEastmoney(official, eastmoney);
   }, []);
 

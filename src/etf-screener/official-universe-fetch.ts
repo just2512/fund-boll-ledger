@@ -217,15 +217,15 @@ export async function fetchOfficialEtfUniverse(
   if (signal.aborted) acquisition.abort();
 
   try {
-    const [sse, szse] = await Promise.all([
-      fetchSseSnapshot(
-        acquisition.signal,
-        request,
-        now,
-        options.includeCurrencyEtfs ? SSE_ETF_QUERY_WITH_CURRENCY : SSE_ETF_QUERY,
-      ),
-      fetchSzseSnapshot(acquisition.signal, request, now),
-    ]);
+    // P1 reconciliation is an operator-triggered evidence fetch. Keep exchange
+    // requests sequential so the official endpoints are not hit concurrently.
+    const sse = await fetchSseSnapshot(
+      acquisition.signal,
+      request,
+      now,
+      options.includeCurrencyEtfs ? SSE_ETF_QUERY_WITH_CURRENCY : SSE_ETF_QUERY,
+    );
+    const szse = await fetchSzseSnapshot(acquisition.signal, request, now);
     if (signal.aborted) throw new Error('官方 ETF 列表获取已取消');
     const rows = [...sse.rows, ...szse.rows];
     return {
@@ -237,8 +237,8 @@ export async function fetchOfficialEtfUniverse(
       crossExchangeDuplicateCodes: findCrossExchangeDuplicates(rows),
     };
   } catch (error) {
-    // Both exchanges are required for a complete snapshot. Once one fails,
-    // abort its sibling so it cannot keep consuming shared request capacity.
+    // Both exchanges are required for a complete snapshot. Abort the acquisition
+    // on failure so any active page request is stopped before returning.
     acquisition.abort();
     if (signal.aborted) throw new Error('官方 ETF 列表获取已取消');
     throw error;

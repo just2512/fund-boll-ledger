@@ -9,10 +9,8 @@ import { reconcileOfficialAndEastmoney } from './official-universe-reconciliatio
 describe.skipIf(!process.env.ETF_UNIVERSE_LIVE)('P1 official SSE/SZSE vs Eastmoney live reconciliation', () => {
   it('fetches both complete source snapshots and prints the full discrepancy report without changing the scan pool', async () => {
     const controller = new AbortController();
-    const [official, eastmoney] = await Promise.all([
-      fetchOfficialEtfUniverse(controller.signal),
-      fetchEastmoneyEtfUniverse(controller.signal),
-    ]);
+    const official = await fetchOfficialEtfUniverse(controller.signal);
+    const eastmoney = await fetchEastmoneyEtfUniverse(controller.signal);
     const report = reconcileOfficialAndEastmoney(official, eastmoney);
 
     expect(report.official.sse.total).toBeGreaterThan(0);

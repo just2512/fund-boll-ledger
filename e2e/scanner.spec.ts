@@ -109,34 +109,48 @@ test('结果显示证券状态；UNKNOWN 不推断为在市', async ({ page }) =
 });
 
 test('手动核验两所官方 ETF 名单并与东方财富对照；结果不写入扫描池', async ({ page }) => {
+  let providerRequestsInFlight = 0;
+  let maxProviderRequestsInFlight = 0;
+  const trackProviderRequest = async (fulfill: () => Promise<void>) => {
+    providerRequestsInFlight += 1;
+    maxProviderRequestsInFlight = Math.max(maxProviderRequestsInFlight, providerRequestsInFlight);
+    try {
+      // Exceed the shared scheduler's 150 ms start interval so a parallel
+      // implementation would be observable as overlapping requests.
+      await new Promise((resolve) => setTimeout(resolve, 250));
+      await fulfill();
+    } finally {
+      providerRequestsInFlight -= 1;
+    }
+  };
   await page.route('https://push2.eastmoney.com/api/qt/clist/get**', async (route) => {
-    await route.fulfill({
+    await trackProviderRequest(async () => route.fulfill({
       status: 200,
       contentType: 'application/json',
       body: JSON.stringify({ data: { total: 2, diff: [
         { f12: '510300', f14: '沪深300ETF', f13: '1' },
         { f12: '513100', f14: '纳指ETF', f13: '1' },
       ] } }),
-    });
+    }));
   });
   await page.route('https://query.sse.com.cn/commonSoaQuery.do**', async (route) => {
-    await route.fulfill({
+    await trackProviderRequest(async () => route.fulfill({
       status: 200,
       contentType: 'application/javascript',
       body: 'jsonpCallback(' + JSON.stringify({ pageHelp: {
         pageNo: 1, pageSize: 25, pageCount: 1, total: 1,
         data: [{ fundCode: '510300', fundType: '00', fundAbbr: '沪深300ETF', secNameFull: '沪深300交易型开放式指数证券投资基金', listingDate: '20120405', subClass: '01' }],
       } }) + ');',
-    });
+    }));
   });
   await page.route('https://fund.szse.cn/api/report/ShowReport/data**', async (route) => {
-    await route.fulfill({
+    await trackProviderRequest(async () => route.fulfill({
       status: 200,
       contentType: 'application/json',
       body: JSON.stringify([{ metadata: { pageno: 1, pagesize: 50, pagecount: 1, recordcount: 1, subname: '2026-12-09' }, data: [
         { sys_key: "<a href='https://fund.szse.cn/marketdata/trade/index.html?code=159915'><u>159915</u></a>", jjjcurl: "<a href='https://fund.szse.cn/disclosurelist/index.html?stock=159915'><u>创业板ETF</u></a>", jjlb: 'ETF', tzlb: '股票基金', ssrq: '2011-05-25' },
       ] }]),
-    });
+    }));
   });
   await openScanner(page);
   await page.getByRole('button', { name: '核验交易所官方名单' }).click();
@@ -152,6 +166,7 @@ test('手动核验两所官方 ETF 名单并与东方财富对照；结果不写
   await expect(report).toContainText('159915 · 创业板ETF');
   await expect(report).toContainText('513100 · 纳指ETF');
   await expect(page.getByTestId('summary')).toHaveCount(0);
+  expect(maxProviderRequestsInFlight).toBe(1);
 });
 
 test('改条件只重求值，不触发行情请求', async ({ page }) => {
