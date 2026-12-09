@@ -2994,3 +2994,30 @@ NOT_STARTED / IN_PROGRESS / PASS / FAIL / BLOCKED / MISSING / UNKNOWN。
 - P1：官方证券池来源解析已有代码，但当前在市 / 退市语义、官方与行情源差异、Tauri 运行时和全量覆盖仍未 PASS；不得推断 `listingStatus`。
 - P2：保持 HOLD，直到 P0 / P1 门槛解除；不得提前进入全量历史缓存 / 双池生产验收。
 - P4：保持 HOLD，P3 未整体 PASS 前不启动正式条件筛选 UI。未启用 BaoStock、股票复权或股票指标 MATCH；未增加自动扫描、后台调度或飞书推送。
+
+
+## 2026-12-09 P1 代码推进：PR #169 集成、PR #170 官方名单差异报告
+
+### PR #169 merge / main 基线
+- PR #169 head `9eec050e700bef71173921dd5a02c1eafd065f3e` 的本地真实行情测试和构建由用户确认 PASS；Exact-head Frontend run `48258396221` 的 Unit/Build、Browser E2E SUCCESS。
+- Native run `48258396380` 首次 Android ARM64 smoke 因 Maven Central HTTP 429 失败；重跑失败 job `148154585282` 后 SUCCESS；Windows installer SUCCESS；signed release SKIPPED。首次失败保留。
+- PR #169 已 squash merge，merge SHA：`3b520c186bab144d033bb19ef5ef1852f75b4e64`。
+- merge SHA `3b520c1...` 的 Frontend run `48263081291`：Unit/Build SUCCESS、Browser E2E 查询时 IN_PROGRESS；Native run `48263081121`：Windows / Android ARM64 smoke 查询时 IN_PROGRESS，signed release SKIPPED。合并后 CI 未全终态。
+
+### PR #170：P1 官方 SSE/SZSE 与 Eastmoney 差异报告
+- PR：<https://github.com/just2512/fund-boll-ledger/pull/170>
+- Branch：`feat/p1-official-eastmoney-reconciliation-20261209`
+- 初始 base：`a2056ff351ff62d584d78b5aa77d595911c1592f`；最新 head：`6028fd20ed74f9bb4024c1ece51b0eda1f629b22`；compare 最新 main `3b520c186bab144d033bb19ef5ef1852f75b4e64`：ahead 6 / behind 1；mergeable=true。
+- 独占文件：`src/App.tsx`、`src/etf-screener/ScannerPage.tsx`、新增 `official-universe-reconciliation.ts`、单测和 live test。
+- 复用既有 SSE / SZSE 官方抓取、Eastmoney ETF 列表抓取和 `compareOfficialAndEastmoney`；显示 source timestamp、共同代码、官方独有、Eastmoney 独有、重复和跨所重复代码。仅作只读证据，不改变生产扫描池，不根据官方名单推断 `listingStatus`。
+- Exact-head 首轮 Frontend run `48263005704` 的 Unit/Build 失败原因：新文件 unused import（TS6133）；Browser E2E 因 webServer build exit 2 随之失败。已删除 unused import，修正 head 为 `6028fd20...`，保留旧失败。
+- 修正 head Frontend run `48263210665`：Unit/Build SUCCESS；Browser E2E 查询时 IN_PROGRESS。Native run `48263210687`：Windows installer、Android ARM64 smoke 查询时 IN_PROGRESS；signed release SKIPPED。
+- 本地单测 / build / live reconciliation 验收：MISSING，禁止合并。
+
+### 当前阶段门禁
+- P3 局部证据：#167 / #168 / #169 均有用户本地真实行情 PASS；#168 merge main SHA `a2056ff...` 的 Frontend 与 Native 均 SUCCESS；#169 已合并。P3 整体仍不得自动 PASS，须按手册完整核对交易日历、延迟 / 缺失、确认周期等全部验收项。
+- P0：`1e-4 / tolerance-v1` 的 ground-truth 正确性和默认策略决策仍 UNKNOWN。
+- P1：#170 正在补齐官方名单与 Eastmoney 的真实差异清单；在本地 live 报告、Exact-head CI 和 merge-main CI 完成前，P1 不 PASS。官方源没有独立在市 / 退市状态字段，`listingStatus` 继续 UNKNOWN。
+- P2：HOLD，依赖 P0 / P1 门禁；不扩展缓存或全市场扫描。
+- P4：正式 UI 阶段仍 HOLD；现有 ScannerPage 不等于 P4 全阶段验收通过。
+- 未启用股票扫描 / 股票复权 / BaoStock / Python sidecar；未增加定时扫描、后台调度或飞书推送。
