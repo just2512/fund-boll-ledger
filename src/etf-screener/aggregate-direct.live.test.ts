@@ -148,7 +148,20 @@ function assertMacdParity(
       expect(directValue, `${name} ${interval} 除息周期 ${field}`)
         .toBeCloseTo(aggregateValue, 10);
     }
-    console.log(name + ' ' + interval + ' ex-dividend ' + exDividendDate + ': period=' + eventDate + ', daily-aggregate/direct close and MACD equal');
+
+    // The normalized comparison operand is H/2 and must equal DIF - DEA on both sources.
+    const aggregateNormalized = aggregateEvent.histogram! / 2;
+    const directNormalized = directEvent.histogram! / 2;
+    const aggregateDifMinusDea = aggregateEvent.dif! - aggregateEvent.dea!;
+    const directDifMinusDea = directEvent.dif! - directEvent.dea!;
+    expect(aggregateNormalized, `${name} ${interval} 聚合除息周期 H/2`)
+      .toBeCloseTo(aggregateDifMinusDea, 10);
+    expect(directNormalized, `${name} ${interval} 直连除息周期 H/2`)
+      .toBeCloseTo(directDifMinusDea, 10);
+    expect(directNormalized, `${name} ${interval} 除息周期规范化值`)
+      .toBeCloseTo(aggregateNormalized, 10);
+
+    console.log(name + ' ' + interval + ' ex-dividend ' + exDividendDate + ': period=' + eventDate + ', close/DIF/DEA/H and H/2= DIF-DEA parity');
   }
 }
 
