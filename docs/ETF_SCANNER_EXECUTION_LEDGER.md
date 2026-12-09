@@ -2807,3 +2807,31 @@ NOT_STARTED / IN_PROGRESS / PASS / FAIL / BLOCKED / MISSING / UNKNOWN。
 - P3 聚合逐根对照专项：该组六类样本 PASS；P3 五只真实 confirmed 快照待 PR #163 合并及 live 重跑后复核，阶段整体仍 IN_PROGRESS。
 - P1 真机官方名单成功请求与 in-flight 取消：用户设备证据 PASS；`listingStatus` 仍 UNKNOWN，不能从分类 / 上市日期 / 名单成员资格推断 active / suspended / delisted；P1 整体仍 IN_PROGRESS。
 - P0 容差默认值正确性仍 UNKNOWN。P0/P1 未 PASS 前，不集成 P2 HOLD PR；P3 未 PASS 前，不启动 P4 正式 UI 纠偏。
+
+
+## 2026-12-09 UTC+8：P3 真实快照门槛修复合并、策略资格回归与前缀一致性并行验证
+
+### PR #163：五只 ETF 真实 confirmed 快照
+- PR #163 已 squash 合并，merge SHA：`3b714f54016980862206c71b3ad8cb2d5131b361`；head：`150f6469019e40c3db7085ea9298fa5e2e536c6e`。
+- 用户在精确 head、干净工作树执行 `ETF_LIVE=1 npx vitest run src/etf-screener/real-data.live.test.ts`：exit 0，真实行情测试通过；东方财富 5/5 报价日期为 2026-12-09，confirmed 快照均成功。
+- 实测日/周/月 barCount：510300 2999/632/148；159915 2999/632/148；512880 2509/528/124；510500 2999/632/148；588000 1471/310/73。588000 月线 73 根满足 MACD 公式 35 根计算下限，但不满足默认策略 100 根资格。
+- Exact-head Frontend run `48243663592` SUCCESS；Native run `48243663692` Windows installer、Android ARM64 smoke SUCCESS，signed release SKIPPED（按工作流条件）。
+- 此项关闭了五只样本真实 confirmed 快照门槛错误；不代表 P3 其它验收项已完成。
+
+### PR #164：快照可计算与策略 minBars 分离
+- PR #164 已 squash 合并，merge SHA：`616bbe291879d2cce338646a84ee7b35180f6285`；head：`1eabad180826630afd21db627fb2a339951ed12c`。
+- 用户在精确 head、干净工作树运行 `npx vitest run src/etf-screener/filter.test.ts`：exit 0，84 passed / 0 failed。
+- 新增断言：73 月线 / 默认 minBars=100 → `unjudgeable`；73 月线 / 宽松 minBars=60 → `match`。仅新增 `filter.test.ts` 15 行，无生产逻辑、公式、默认值或 UI 变化。
+- Exact-head Frontend run `48246197231` SUCCESS；Native run `48246197237` Windows installer、Android ARM64 smoke SUCCESS，signed release SKIPPED。
+
+### PR #165：P3 前缀一致性回归（进行中）
+- 基线 main：`616bbe291879d2cce338646a84ee7b35180f6285`；分支 `test/p3-prefix-invariance-20261209`；head 已重置为基于该 main 的 `77546bcfeb125c173c44e653a22688e44ed801f7`。
+- 仅修改 `src/etf-screener/snapshot.test.ts`：追加 5 根未来日线，比较追加前后日/周/月最近 10 根 historyTail 中日期重叠点的 close、DIF、DEA、原始 histogram 与 provisional 标记，锁定共同历史指标不因未来数据变化。
+- 不改生产代码、MACD 公式、EMA seed、容差、策略门槛、UI 或存储 schema。
+- PR #165 exact-head Frontend / Native CI 待终态；本地定向 Vitest 待 Claude Code 执行。不得在测试和 exact-head CI 通过前合并。
+
+### 阶段门禁
+- P3 五只真实快照专项：PASS（只覆盖本节列明的五只 ETF 和当次 2026-12-09 数据）；P3 聚合逐根对照专项：此前六类样本 1920 组 PASS；P3 前缀一致性新回归仍待验收。P3 阶段整体继续 IN_PROGRESS。
+- P0 默认 `1e-4 / tolerance-v1` ground-truth 正确性仍 UNKNOWN；P1 listingStatus 仍 UNKNOWN。不得从分类、上市日期或名单成员资格推断在市状态。
+- P0/P1 门槛未全部 PASS，P2 HOLD；P3 未整体 PASS，P4 正式 UI 改造 HOLD。不得越级合并 P2/P4 工作。
+- PR #163/#164 合并后 main SHA 为 `616bbe291879d2cce338646a84ee7b35180f6285`；其 Frontend push run `48247326678` 与 Native run `48247326700` 查询时均 IN_PROGRESS，须继续按此准确 SHA 轮询。
