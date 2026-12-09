@@ -3069,3 +3069,17 @@ NOT_STARTED / IN_PROGRESS / PASS / FAIL / BLOCKED / MISSING / UNKNOWN。
 - P1 官方名单 / Eastmoney 差异报告 (#170) 与货币 ETF 显式 opt-in (#171) 仍待本地验收 / 合并后复核；可靠 listingStatus 来源尚未建立，继续 UNKNOWN，绝不按官方名单成员资格、分类或上市日期推断。
 - P0 / P1 门槛未全部 PASS，P2 维持 HOLD；P3 未整体 PASS，P4 正式条件 UI、P5 指数分组、P6 加入基金继续 HOLD。
 - 未启用股票复权、股票策略 MATCH、BaoStock 或 Python sidecar；未增加自动扫描、定时调度、后台轮询、常驻服务、飞书推送或市场扫描 Actions schedule。
+
+
+### PR #170 最新基线同步与精确 SHA 复验
+- 因 #169 合并后 main 前进一个提交，已将最新 main `3b520c186bab144d033bb19ef5ef1852f75b4e64` 合入 #170 工作分支；保留原六个 PR 文件，并确认 #169 的 `real-history-prefix-invariance.live.test.ts` 仍存在于分支。
+- 新分支 HEAD：`b26ca40e12d2a5de2b6ad4a9d766ac6369e831c6`；compare main `3b520c1...`：ahead 8 / behind 0；PR 仍 OPEN / mergeable。
+- 新精确 HEAD Frontend run `48266064922`：Unit/Build 与 Browser E2E 查询时均 IN_PROGRESS；Native run `48266064597`：Windows installer 与 Android ARM64 smoke 查询时均 IN_PROGRESS，signed release SKIPPED。
+- 之前 head `ccb721927dd2b25a127327bf7ae0aa63c4060b11` 的 Frontend run `48265126869` Unit/Build + Browser E2E SUCCESS，但该旧 SHA 的绿灯不替代新头 `b26ca40...`；旧 head Native run `48265126769` 查询时 still IN_PROGRESS。
+- 因分支更新产生新 SHA，本地 Claude Code 必须针对 `b26ca40...` 重新确认工作树、单测、live reconciliation 和 build；之前在 `ccb7219...` 的结果（如有）不得直接作为新 SHA PASS。
+
+### PR #171 最新 CI
+- HEAD：`64a1c75b8149770b9ff6dbedd04632702fded1e9`，compare main ahead 2 / behind 0，PR OPEN / mergeable。
+- Frontend run `48265600358`：Unit/Build SUCCESS、Browser E2E SUCCESS。
+- Native run `48265600335`：Windows installer 与 Android ARM64 smoke 查询时均 IN_PROGRESS；signed release SKIPPED。
+- 本地测试 / build 仍 MISSING；无合并动作。
