@@ -399,6 +399,21 @@ describe('配置校验（§3.5）', () => {
   });
 });
 
+describe('真实上市历史与策略 minBars 分离', () => {
+  it('588000 月线 73 根可计算快照，但默认 100 根策略资格为 unjudgeable', () => {
+    const candidate = row();
+    candidate.periods.monthly = snap([pt()], { period: 'monthly', barCount: 73 });
+    const defaultConfig = cfg();
+    expect(evaluatePeriod(candidate.periods.monthly, defaultConfig.monthly, defaultConfig.tolerance.value)).toBe('null');
+    expect(evaluateRow(candidate, defaultConfig).overall).toBe('unjudgeable');
+
+    const looseConfig = cfg();
+    looseConfig.monthly.minBars = LOOSE_MONTHLY_MIN_BARS;
+    expect(evaluatePeriod(candidate.periods.monthly, looseConfig.monthly, looseConfig.tolerance.value)).toBe('true');
+    expect(evaluateRow(candidate, looseConfig).overall).toBe('match');
+  });
+});
+
 describe('摘要与逐行一致（§9）', () => {
   it('summarizeRows 分类统计', () => {
     const summary = summarizeRows([row(), row({ dailyDif: -0.5 })], cfg());
