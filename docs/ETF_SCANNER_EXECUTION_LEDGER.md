@@ -2933,7 +2933,7 @@ NOT_STARTED / IN_PROGRESS / PASS / FAIL / BLOCKED / MISSING / UNKNOWN。
 - 每只、每个周期均将 prefixHistory 的全部点与 extendedHistory 按日期映射后深比较 `toEqual`；日 / 周 / 月共同历史点全部全等。588000 月线保留真实 73 根，不因快照计算成功而将其视为满足默认策略 100 根。
 - 文件变更边界：#167 PR 合计仅新增 `src/etf-screener/real-history-prefix-invariance.live.test.ts`；第二个提交 `a0f8bdbb` 仅增加一行逐样本报价时间 / 历史深度日志。无生产代码、MACD 公式、EMA seed、容差、策略默认值、UI 或 schema 变化。
 - Exact-head Frontend run `48256282897`：Unit/Build 与 Browser E2E SUCCESS；Native run `48256282978`：Windows installer 与 Android ARM64 smoke SUCCESS；signed release SKIPPED。
-- 合并后 main SHA `0106366565da7c3d77197c7ca6ca7880099cdcbe`：Frontend run `48257520339` Unit/Build 与 Browser E2E SUCCESS；Native run `48257520308` 最近轮询时 Windows installer 与 Android ARM64 smoke IN_PROGRESS，signed release SKIPPED。Native 未终态前不写 main 完整 CI PASS。
+- 合并后 main SHA `0106366565da7c3d77197c7ca6ca7880099cdcbe`：Frontend run `48257520339` Unit/Build 与 Browser E2E SUCCESS；Native run `48257520308` 最新轮询：Windows installer SUCCESS；Android ARM64 smoke IN_PROGRESS；signed release SKIPPED。Native 未终态前不写 main 完整 CI PASS。
 
 ### P3 分红 / 除息事件官方证据
 - 已核实上交所官网公告：华泰柏瑞沪深300ETF（510300）分红公告，送出日期 2024-01-11。
