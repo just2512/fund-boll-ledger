@@ -21,6 +21,7 @@ const readyEvidence: StrategyReadinessEvidence = {
   availableIndicators: ['daily.ma20'],
   availableBars: 20,
   adjustment: 'none',
+  instrumentStatus: 'active',
 };
 
 const match = (assetType: 'stock' | 'etf'): StrategyResult => ({
