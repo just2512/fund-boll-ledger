@@ -3083,3 +3083,9 @@ NOT_STARTED / IN_PROGRESS / PASS / FAIL / BLOCKED / MISSING / UNKNOWN。
 - Frontend run `48265600358`：Unit/Build SUCCESS、Browser E2E SUCCESS。
 - Native run `48265600335`：Windows installer 与 Android ARM64 smoke 查询时均 IN_PROGRESS；signed release SKIPPED。
 - 本地测试 / build 仍 MISSING；无合并动作。
+
+
+### 2026-12-09 最新 CI 轮询快照（修正上一节运行中状态）
+- PR #170 exact head `b26ca40e12d2a5de2b6ad4a9d766ac6369e831c6`：Frontend run `48266064922` Unit/Build SUCCESS，Browser E2E IN_PROGRESS；Native run `48266064597` Windows installer 与 Android ARM64 smoke IN_PROGRESS，signed release SKIPPED。
+- PR #171 exact head `64a1c75b8149770b9ff6dbedd04632702fded1e9`：Frontend run `48265600358` Unit/Build SUCCESS、Browser E2E SUCCESS；Native run `48265600335` Windows installer 与 Android ARM64 smoke IN_PROGRESS，signed release SKIPPED。
+- 两 PR 均仍 OPEN；由于最新 Native job 未终态，且 #170 Browser E2E 未终态，均不可合并。#170 本地精确头验收 MISSING，#171 本地定向测试 / build MISSING。
