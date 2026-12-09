@@ -2781,3 +2781,29 @@ NOT_STARTED / IN_PROGRESS / PASS / FAIL / BLOCKED / MISSING / UNKNOWN。
 - main 当前界面已有固定语义选项，但仍将 DIF 零轴、DIF/DEA、交叉和柱体变化全部压在单个条件下拉框中；这是交互呈现不足，不是指标计算公式缺失。
 - 按手册 §9 / P4 纠偏要求，目标应为固定金融语义条件行：DIF 零轴关系、DIF/DEA 比较关系、金叉/死叉事件、柱体带符号变化、柱体绝对长度变化；比较关系由紧凑比较控件表达，月/周/日独立、全部 AND。内部 Rule/evaluator 继续兼容旧配置，不另写 MACD 计算器。
 - P3 当前仍 IN_PROGRESS；依手册 P3 未 PASS 前不得开始新的 P4 正式 UI 工作。本轮不越级提交 UI 改造，先完成 P3 真实数据逐根验收与 P0/P1 阻断项。
+
+## 2026-12-09 UTC+8：P3 live 样本门槛纠错与 CI 复核
+
+### 主线 / CI
+- PR #161 已以 squash merge 合并，merge SHA：`a77a4b1c0b1c04e6ffb1067f55275c480a830726`；仅同步 P1 真机官方源成功请求与 in-flight 取消证据文档。被替代的 PR #160 已关闭，未合并。
+- main SHA `8c94286677efadd78b61ef06cf4995c015d83df8` 的 Frontend run `48239189751`：Unit/Build、Browser E2E SUCCESS；Native run `48239189715`：Windows installer、Android ARM64 ephemeral smoke SUCCESS；signed release 按工作流设计 SKIPPED。
+- merge 后 main SHA `a77a4b1c0b1c04e6ffb1067f55275c480a830726` 的 Frontend push run `48243380554` 在记录时 Browser E2E IN_PROGRESS；Unit/Build SUCCESS。文档变更不需要把旧 SHA Native 结果冒充新 SHA Native 结果。
+
+### 本地专项验收（用户提供）
+- main `8c94286677efadd78b61ef06cf4995c015d83df8`：P3 六类 ETF 周/月聚合对照 PASS；6 类、每只周 200 / 月 120 有效交集，合计 1920 组收盘价 0 差异；MACD barsUsed/asOfDate/emaSeedDate、DIF/DEA/histogram 与最近 10 根 historyTail 断言全部通过。
+- P3 五只 ETF confirmed snapshot BLOCKED：588000 科创 50 ETF 于 2020-11-16 上市，完整历史 1472 根日线；原测试统一要求每只至少 2100 根，错误地把上市前不存在的数据作为快照构建前提。该失败是测试样本 / 门槛矛盾，不是行情源故障。
+- 修复原则：保留五只 ETF 和真实 confirmed 快照检查；快照生成只要求 MACD 公式最低历史根数（`MIN_MACD_BARS`），策略配置的 `minBars` 仍由 filter 阶段独立判定，绝不降低默认策略历史门槛或把不足 100 月线的标的当作策略合格。
+- P0 15 组真实容差敏感性测试 PASS；四个 epsilon 的原始计数显示没有自然分界点。默认 `1e-4 / tolerance-v1` 正确性仍 UNKNOWN，不更改公式、默认值或比较规则。
+
+### 代码修复 PR #163
+- 基线 main：`a77a4b1c0b1c04e6ffb1067f55275c480a830726`。
+- 分支：`test/p3-live-snapshot-listed-history-rebase-20261209`；head：`150f6469019e40c3db7085ea9298fa5e2e536c6e`；PR：<https://github.com/just2512/fund-boll-ledger/pull/163>。
+- 只修改 `src/etf-screener/real-data.live.test.ts`：移除统一 2100 日线断言；校验真实历史非空、月线快照达到 MACD 公式最低根数；输出每只 ETF 日 / 周 / 月 barCount。
+- 不改生产指标、MACD 公式、`1e-4` 容差、默认策略 `minBars`、数据源或产品范围。
+- PR #162 是同一修复在 PR #161 合并前生成的旧基线副本，已关闭未合并；PR #163 是基于最新 main 重建的唯一活动 PR。
+- PR #163 exact-head Frontend run `48243663592`、Native run `48243663692` 在记录时均 IN_PROGRESS；需继续轮询，终态 CI 通过后仍需本地重跑 live 专项。
+
+### 阶段门禁（不变）
+- P3 聚合逐根对照专项：该组六类样本 PASS；P3 五只真实 confirmed 快照待 PR #163 合并及 live 重跑后复核，阶段整体仍 IN_PROGRESS。
+- P1 真机官方名单成功请求与 in-flight 取消：用户设备证据 PASS；`listingStatus` 仍 UNKNOWN，不能从分类 / 上市日期 / 名单成员资格推断 active / suspended / delisted；P1 整体仍 IN_PROGRESS。
+- P0 容差默认值正确性仍 UNKNOWN。P0/P1 未 PASS 前，不集成 P2 HOLD PR；P3 未 PASS 前，不启动 P4 正式 UI 纠偏。
