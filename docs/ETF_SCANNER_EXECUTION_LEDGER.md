@@ -3248,3 +3248,22 @@ NOT_STARTED / IN_PROGRESS / PASS / FAIL / BLOCKED / MISSING / UNKNOWN。
 - 新 Tauri capability scope 已允许仅 `https://push2delay.eastmoney.com/api/qt/clist/get*`；Native CI build 仍未终态，不能仅凭配置文件写作设备运行时已验证。
 - 新 HEAD 本地完整 unit / build / E2E / live 尚 MISSING。Live test 成功只能验证 Node test 环境；还需在 Tauri 桌面运行时手动触发“核验交易所官方名单”操作，验证 plugin-http scope 实际允许 delay host。
 - PR #170 不合并，等待当前 Native CI 终态和新 SHA 的本地 live 结果。
+
+
+## 2026-12-09 UTC+8：PR #170 精确 HEAD e2386a0 本地 live 复验与 Native CI 终态
+
+### 本地精确 SHA 验收（用户 / 本地 Claude Code 报告）
+- 验收 SHA：`e2386a022c0daefe1679c9ab3837d4e23fae6cce`；执行前后 `git status --porcelain` 均为空；已恢复 main `144776d76c2506a6ff6ca97c138912ad87945463`，工作区干净。
+- 全量 `npm run test`：EXIT=1，527 passed / 9 skipped / 2 test files failed。失败文件为 `scripts/etf-screener/fetch-history.test.mjs` 与 `scripts/etf-screener/fetch-universe.test.mjs`，Vitest transform 报 `SyntaxError: Invalid or unexpected token`；同样失败已在 main 精确基线复现，故登记为仓库既有测试运行问题，不归因于 #170。用户报告 `node --check` 对两个 .mjs 文件通过；不得将全量测试写为 PASS。
+- #170 定向单测：2 files / 8 passed；Build EXIT=0；指定 scanner Browser E2E 11 passed。
+- Live EXIT=1：主机 `push2.eastmoney.com` 失败后，回退 `push2delay.eastmoney.com` 也失败；最终异常为 `EastmoneyHostUnavailableError: fetch failed（主机 push2delay.eastmoney.com）`，调用链经过 `requestPage → fetchSnapshotFromHost → fetchEastmoneyEtfUniverse`。本轮未提供底层 socket 的 remote IP / bytesWritten / bytesRead，按原始报告不补写。
+- SSE → SZSE → Eastmoney 串行阶段已到达 Eastmoney，说明前两来源请求未抛错；但最终异常导致 live 报告未输出。SSE / SZSE 本轮 requestedAt、total、pageCount、snapshotDate 以及 Eastmoney total/pageCount 均 MISSING；common、official-only、Eastmoney-only、重复代码、跨所重复及差异样本全部 MISSING。此前 curl 补取的 941 / 781 不属于本轮 live 输出，不得代替。
+- 扫描池未改变；`listingStatus` 保持 `unknown`（定向测试断言）；Tauri 桌面原生窗口无法通过当前本地脚本工具点击操作，实际 plugin-http 权限运行时验证 MISSING。未以 Browser E2E 或 Node fetch 替代。
+- 结论：#170 代码和定向自动化验收通过；完整实时三源对账仍 BLOCKED。回退逻辑确实触发，但两 host 在本机均不可达；这不是“备用 host 可用”的证据。PR 不合并。
+
+### 精确 HEAD e2386a0 GitHub Actions 终态
+- PR #170：OPEN / mergeable；head `e2386a022c0daefe1679c9ab3837d4e23fae6cce`；base main `144776d76c2506a6ff6ca97c138912ad87945463`。
+- Frontend run `48281321769`：Unit / TypeScript production build / Browser E2E 均 SUCCESS。
+- Native run `48281321950`：Windows desktop installer SUCCESS；Android ARM64 ephemeral-signed smoke APK SUCCESS；upgrade-compatible signed release SKIPPED（workflow 设计）。
+- Actions 全部必需构建 job 已终态成功；该结果不覆盖本地全量 Vitest 的既有失败，不验证真实 Eastmoney 网络可达，也不验证 Tauri 桌面 plugin-http 点击路径。
+- P0 默认 `1e-4 / tolerance-v1` ground-truth 正确性仍 UNKNOWN；P1 live 对账 BLOCKED，listingStatus 独立可靠来源仍 UNKNOWN；P2 HOLD；P3 IN_PROGRESS；P4 及以后 HOLD。不得越过 P0/P1 门禁启动 P2 功能实现。
