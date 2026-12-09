@@ -2910,3 +2910,49 @@ NOT_STARTED / IN_PROGRESS / PASS / FAIL / BLOCKED / MISSING / UNKNOWN。
 - PR #167 原 head `e60accff8836587761864bedc290bfde9349b317` 的 Frontend run `48255709571` SUCCESS；其 Native run `48255709876` 后续仍在运行。随后为让本地验收输出包含每只样本的东方财富报价日期 / 时间和日线根数，新增一条仅测试日志的提交，原 head 的 CI 不覆盖新 head。
 - PR #167 当前 head 更新为 `a0f8bdbb6f5c69c16ca02e8f0a664460fadf63c9`；base 仍为 `382eecfefcb1aa69ba57c82d03afff82576f1198`，compare ahead 2 / behind 0，仍只改一个 live test 文件（107 additions）。
 - 当前 head exact-SHA Frontend run `48256282897` 与 Native run `48256282978` 查询时均 IN_PROGRESS；必须等待这两个新 SHA 工作流终态。旧 head `e60accf` 的 Frontend PASS 不得转记为当前 head PASS。
+
+
+## 2026-12-09 UTC+8：PR #167 真实七样本前缀验收、合并与 PR #168 除息专项
+
+### PR #167：真实行情完整历史前缀一致性 PASS 并合并
+- PR：<https://github.com/just2512/fund-boll-ledger/pull/167>；分支 `test/p3-live-history-prefix-parity-20261209`。
+- 基线 main：`382eecfefcb1aa69ba57c82d03afff82576f1198`；最终 head：`a0f8bdbb6f5c69c16ca02e8f0a664460fadf63c9`；squash merge SHA / main：`0106366565da7c3d77197c7ca6ca7880099cdcbe`。
+- 用户本地精确 HEAD 匹配；执行前后 `git status --porcelain` 均无输出。
+- 真实 live 测试：`ETF_LIVE=1 npx vitest run src/etf-screener/real-history-prefix-invariance.live.test.ts`，`TEST_EXIT=0`，1 passed / 0 failed。
+- `npm run build`：`BUILD_EXIT=0`（`tsc -b && vite build`）。
+- 七只真实样本（均为东方财富不复权 `fqt=0`）：
+  | ETF | 源端报价时间（2026-12-09） | 日线总数 / prefix | daily prefix→extended | weekly prefix→extended | monthly prefix→extended |
+  |---|---:|---:|---:|---:|---:|
+  | 510300 沪深300宽基 | 16:02:11 | 2500 / 2495 | 2495→2500 | 525→526 | 124→124 |
+  | 159915 创业板成长 | 15:34:48 | 2500 / 2495 | 2495→2500 | 526→527 | 124→124 |
+  | 512880 证券行业 | 16:02:16 | 2500 / 2495 | 2495→2500 | 525→526 | 124→124 |
+  | 511010 国债债券 | 16:02:33 | 2500 / 2495 | 2495→2500 | 525→526 | 124→124 |
+  | 518880 黄金商品 | 16:02:31 | 2500 / 2495 | 2495→2500 | 525→526 | 124→124 |
+  | 513100 纳指跨境 | 16:02:30 | 2500 / 2495 | 2495→2500 | 526→527 | 124→124 |
+  | 588000 科创50较新上市 | 16:02:22 | 1472 / 1467 | 1467→1472 | 309→310 | 73→73 |
+- 每只、每个周期均将 prefixHistory 的全部点与 extendedHistory 按日期映射后深比较 `toEqual`；日 / 周 / 月共同历史点全部全等。588000 月线保留真实 73 根，不因快照计算成功而将其视为满足默认策略 100 根。
+- 文件变更边界：#167 PR 合计仅新增 `src/etf-screener/real-history-prefix-invariance.live.test.ts`；第二个提交 `a0f8bdbb` 仅增加一行逐样本报价时间 / 历史深度日志。无生产代码、MACD 公式、EMA seed、容差、策略默认值、UI 或 schema 变化。
+- Exact-head Frontend run `48256282897`：Unit/Build 与 Browser E2E SUCCESS；Native run `48256282978`：Windows installer 与 Android ARM64 smoke SUCCESS；signed release SKIPPED。
+- 合并后 main SHA `0106366565da7c3d77197c7ca6ca7880099cdcbe`：Frontend run `48257520339` Unit/Build 与 Browser E2E SUCCESS；Native run `48257520308` 最近轮询时 Windows installer 与 Android ARM64 smoke IN_PROGRESS，signed release SKIPPED。Native 未终态前不写 main 完整 CI PASS。
+
+### P3 分红 / 除息事件官方证据
+- 已核实上交所官网公告：华泰柏瑞沪深300ETF（510300）分红公告，送出日期 2024-01-11。
+- 公告记载：每 10 份派现 RMB 0.6900（即每份 RMB 0.069）；权益登记日 2024-01-17；除息日 2024-01-18；现金红利发放日 2024-01-23。
+- 官方原始公告 PDF：<https://www.sse.com.cn/disclosure/fund/announcement/c/new/2024-01-11/510300_20240111_QQFV.pdf>。
+- 因此 510300 是已由官方原始公告确认的真实分红 / 除息历史样本，不再只是类别候选。不能将该金额推算为除息日必然价格跌幅；真实市场收盘价仍以原始行情为准。
+
+### PR #168：除息周期日线聚合 / 直连周月行情 MACD 对照（进行中）
+- PR：<https://github.com/just2512/fund-boll-ledger/pull/168>；分支 `test/p3-ex-dividend-period-parity-20261209`。
+- 基线 main：`0106366565da7c3d77197c7ca6ca7880099cdcbe`；当前 head：`d11a99b929b62324b1b8f168f72a0705db7b8a22`；ahead 3 / behind 0；只修改 `src/etf-screener/aggregate-direct.live.test.ts`。
+- 新断言：确认东方财富 `fqt=0` 日线包含 2024-01-17 权益登记日与 2024-01-18 除息日；确认除息所在周 / 月同时存在于日线聚合与直连 `klt=102/103` 交集；对该事件周期的 close、DIF、DEA、原始 histogram 和规范化 `H/2 = DIF−DEA` 逐项比较。
+- 全部仍复用现有 6 类 ETF 周 / 月直连对照，不新建行情管线、不加入模拟行情，不改生产代码、MACD 公式、EMA seed、容差或策略默认值。
+- 前一 head `89bc1ae0d78b78c9a7391140b0e3fb6f7428310a` 的 Frontend CI 有真实失败：Unit 测试通过，但 TypeScript 构建在新增可选 MACD 历史字段上报 TS2345；Browser E2E 的 webServer 进程退出码 2。已增加显式 number 守卫；该失败记录保留，不算到修复后 head。
+- 当前修复后 head `d11a99b929b62324b1b8f168f72a0705db7b8a22` 的 exact-head Frontend run `48258175293` 查询时 QUEUED；Native run `48258175336` IN_PROGRESS。两条当前 head CI 均未终态，不得合并。
+- 本地真实除息对照尚未执行，状态 MISSING；由本地 Claude Code 对当前精确 head 执行 `ETF_LIVE=1 npx vitest run src/etf-screener/aggregate-direct.live.test.ts` 与 `npm run build`，报告全部 6 样本对照、510300 两个官方日期的日线存在性、除息周 / 月周期键及聚合 / 直连 close / DIF / DEA / histogram / H/2 结果。
+
+### P3 阶段门禁（本记录不提前关闭）
+- P3 合成历史全前缀一致性：PASS（#166）。
+- P3 真实七只 ETF 的日 / 周 / 月完整历史前缀一致性：PASS（#167）。
+- P3 6 类 ETF 周 / 月聚合与直连行情历史对照：保留既有 live 证据；本次除息事件周期专项由 #168 补强，仍 IN_PROGRESS。
+- P3 整体保持 IN_PROGRESS，待 #168 精确 head CI、本地真实除息日期与周 / 月事件点对照通过后，再按完整 P3 验收表复核；不能因单一除息样本通过自动宣告整个 P3 PASS。
+- P0 `1e-4 / tolerance-v1` ground-truth 正确性仍 UNKNOWN；P1 `listingStatus` 仍 UNKNOWN。P0/P1 未 PASS，P2 仍 HOLD；P3 未整体 PASS，P4 正式 UI 改造仍 HOLD。
