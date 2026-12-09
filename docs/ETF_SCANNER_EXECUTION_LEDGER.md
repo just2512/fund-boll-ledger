@@ -2956,3 +2956,17 @@ NOT_STARTED / IN_PROGRESS / PASS / FAIL / BLOCKED / MISSING / UNKNOWN。
 - P3 6 类 ETF 周 / 月聚合与直连行情历史对照：保留既有 live 证据；本次除息事件周期专项由 #168 补强，仍 IN_PROGRESS。
 - P3 整体保持 IN_PROGRESS，待 #168 精确 head CI、本地真实除息日期与周 / 月事件点对照通过后，再按完整 P3 验收表复核；不能因单一除息样本通过自动宣告整个 P3 PASS。
 - P0 `1e-4 / tolerance-v1` ground-truth 正确性仍 UNKNOWN；P1 `listingStatus` 仍 UNKNOWN。P0/P1 未 PASS，P2 仍 HOLD；P3 未整体 PASS，P4 正式 UI 改造仍 HOLD。
+
+
+### 2026-12-09 UTC+8：P3 除息事件专项与全历史 H/2 规范化值并行分支
+- PR #168：<https://github.com/just2512/fund-boll-ledger/pull/168>，分支 `test/p3-ex-dividend-period-parity-20261209`，基线 `0106366565da7c3d77197c7ca6ca7880099cdcbe`，当前 head `d11a99b929b62324b1b8f168f72a0705db7b8a22`。
+  - 唯一修改文件：`src/etf-screener/aggregate-direct.live.test.ts`。事件由上交所官方 510300 分红公告核验；新增 2024-01-17 登记日、2024-01-18 除息日真实不复权日线存在断言；对除息所在周 / 月聚合与直连周期的 close、DIF、DEA、histogram、H/2 规范化值逐项比较。
+  - 初始 head `89bc1ae0d78b78c9a7391140b0e3fb6f7428310a` Exact-head Frontend run `48257834087`：Unit tests SUCCESS，但 TypeScript build FAIL（TS2345，可选 MACD 历史字段未先做 number 守卫）；Browser E2E 的 webServer 进程退出码 2。该失败必须保留。
+  - 修复后当前 head `d11a99b929b62324b1b8f168f72a0705db7b8a22`：Frontend run `48258175293` 的 Unit/Build SUCCESS、Browser E2E 查询时 IN_PROGRESS；Native run `48258175336` 的 Windows installer 和 Android ARM64 smoke 查询时均 IN_PROGRESS，signed release SKIPPED。两项 exact-head CI 尚未终态。
+  - 本地真实数据验收状态 MISSING；不能把公告本身或 PR CI 当作真实行情逐根对照 PASS。
+- PR #169：<https://github.com/just2512/fund-boll-ledger/pull/169>，分支 `test/p3-real-history-normalized-histogram-20261209`，独立基线同为 `0106366565da7c3d77197c7ca6ca7880099cdcbe`，当前 head `9eec050e700bef71173921dd5a02c1eafd065f3e`。
+  - 唯一修改文件：`src/etf-screener/real-history-prefix-invariance.live.test.ts`，与 PR #168 修改文件完全不重叠。
+  - 对 #167 七只真实 ETF 的日 / 周 / 月 prefix 和 extended 全部历史点增加数值守卫，并验证每一点 `histogram / 2 = DIF - DEA`；继续保留 #167 的所有共同历史点逐点全等断言。
+  - Exact-head Frontend run `48258196221` 与 Native run `48258396380` 当前均已触发；最近轮询 Frontend / Native 均 IN_PROGRESS，须继续按当前准确 SHA 轮询。
+  - 本地真实行情验收尚未执行，状态 MISSING；需在当前 head 运行原 live 前缀测试与 build，确认 7 样本 × 3 周期的全部历史点规范化恒等式。
+- 两个 PR 基线相同、文件所有权不重叠，分别验证 P3 除息事件和真实历史 H/2 规范化要求；没有提前启动 P2、P4 或改变任何生产逻辑。
