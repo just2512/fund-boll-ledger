@@ -3203,3 +3203,39 @@ NOT_STARTED / IN_PROGRESS / PASS / FAIL / BLOCKED / MISSING / UNKNOWN。
 - P2：HOLD（P0/P1 前置门禁未解除）。
 - P3：既有真实前缀、H/2、除息及周期对照证据为局部 PASS；整体仍 IN_PROGRESS，不能跳过 P2。
 - P4/P5/P6：HOLD；#126/#127/#128 不因其旧 SHA CI 变绿而越级合并。
+
+
+## 2026-12-09 UTC+8：PR #170 Eastmoney clist 故障定位、同源镜像回退与原生权限修正
+
+### 用户本地对精确 HEAD `46933287dca1e5a0e4643612718b079ecdad5ac7` 的补充验收
+- 工作区执行前后干净，已回 main `144776d76c2506a6ff6ca97c138912ad87945463`。
+- Unit：2 files / 8 passed / 0 failed；Build exit 0；指定 reconciliation Browser E2E 1 passed。
+- Live exit 1，原始错误：`TypeError: fetch failed ← SocketError: other side closed`；remote `117.184.38.132:443`、`bytesWritten=428`、`bytesRead=0`。nslookup 指纹为 `push2.eastmoney.com`。
+- 串行顺序下 SSE 与 SZSE 已成功通过；用户用 curl 补取 SSE 941 条、SZSE 781 条 / 40 页 / snapshotDate `2026-12-09`。这两份补取不是 live test 输出，不能并入实时 reconciliation 报告。
+- Eastmoney clist 本轮 MISSING；common / official-only / Eastmoney-only / 两源重复 / 跨所重复统计全部 MISSING。扫描池未改变，listingStatus 仍全部 `unknown`。
+- 结论：前一轮 SSE/SZSE 并发路径问题经串行化修正后已闭环；剩余故障明确定位到 Eastmoney 主机链路。P1 live 仍 BLOCKED，不合并 #170。
+
+### PR #170 后续代码交付与失败修复记录
+- 当前 feature branch：`feat/p1-official-eastmoney-reconciliation-20261209`；base main：`144776d76c2506a6ff6ca97c138912ad87945463`。
+- 当前精确 HEAD：`e2386a022c0daefe1679c9ab3837d4e23fae6cce`；compare main ahead 6 / behind 0；PR OPEN / mergeable；当前尚未合并。
+- 依次提交：
+  - `46933287dca1e5a0e4643612718b079ecdad5ac7`：SSE→SZSE→Eastmoney 顺序抓取；新增请求峰值并发为 1 的 unit / E2E 验证。
+  - `216e780d37aef2470f07b5a872ddf058f7093154`：P1 人工对账主机失败时，允许从 Eastmoney `push2.eastmoney.com` 切换至同源 `push2delay.eastmoney.com`；每个 host 从 page 1 建立独立完整快照，不允许跨 host 混合分页；只对传输 / 可重试 HTTP 错误 failover，解析、重复代码、分页完整性错误不切换。该 head 首轮 Frontend unit 因改变原 timeout error prefix 而失败，保留失败记录。
+  - `bfafe467e2fefcf37078c1ba4b16c2a55d831ae7`：恢复 timeout error 的既有前缀。该 head 首轮 Frontend E2E 因生产手动扫描的 HTTP 503 错误文本被新异常包装改写而失败，保留失败记录。
+  - `f955b7a0b3fed9e1d13fddf5a6482b38a7fc763e`：保留原始 HTTP 状态文本（如 `东方财富 ETF 列表 HTTP 503`），只附加主机名。
+  - `e2386a022c0daefe1679c9ab3837d4e23fae6cce`：Tauri `src-tauri/capabilities/default.json` 的 `http:default` URL allowlist 增加精确的 `https://push2delay.eastmoney.com/api/qt/clist/get*`，避免 Web/Tauri HTTP 权限层阻断备用 host；不开放整个域名。
+- 当前 PR 变更文件 11 个，集中在 P1 对账请求、报告、测试和对应的 Tauri HTTP path scope。生产手动扫描调用仍默认不启用镜像 fallback；只有 P1 人工对账显式传入 `allowDelayMirrorFallback: true`。
+- 外部实现证据：AkShare ETF spot list 代码使用 Eastmoney `push2delay.eastmoney.com/api/qt/clist/get`；社区亦报告过该 host 曾出现 502。此证据只用于确认同源 endpoint 合理性，不构成镜像可用性证明。实际是否可用必须由本地精确 HEAD live 验收。
+- 精确 head `e2386a0...`：
+  - Frontend run `48281321769`：Unit tests / TypeScript build SUCCESS；Browser E2E SUCCESS。
+  - Native run `48281321950`：Windows installer、Android ARM64 ephemeral-signed smoke 查询时仍 IN_PROGRESS；upgrade-compatible signed release SKIPPED（workflow 设计）。
+  - CI 全部终态前不写 Native PASS；本地真实 P1 live 尚 MISSING。
+- 旧 head 的失败保留：`216e780...` 的 unit error-prefix 失败；`bfafe467...` 的生产扫描 HTTP 503 E2E 文案失败。后续修复不能覆盖这些历史失败，也不能将它们改记 PASS。
+
+### 当前阶段状态
+- P0：真实容差敏感性执行 PASS；默认 `1e-4 / tolerance-v1` ground-truth 正确性仍 UNKNOWN。
+- P1：SSE / SZSE 串行 live 已有用户报告证据；Eastmoney 主机失败后加入同源 delay mirror，仅用于人工对账；新 HEAD 的本地完整三源 live MISSING；listingStatus 独立可靠来源仍 UNKNOWN，保持 unknown。
+- P2：HOLD（P0 / P1 门禁未全部通过）。
+- P3：已有真实历史前缀、H/2、除息事件及周期逐根对照局部 PASS；整体仍 IN_PROGRESS，不能跳过 P2。
+- P4 / P5 / P6 / P7 / P8：按手册保持 HOLD；#126 / #127 / #128 未被本轮推进到可合并状态。
+- 未增加定时扫描、后台调度、常驻服务、推送、股票复权、BaoStock 或 Python sidecar。
