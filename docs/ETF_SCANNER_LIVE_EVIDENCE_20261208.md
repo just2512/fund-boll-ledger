@@ -80,12 +80,23 @@
   —— `error sending request for url` 是 **reqwest 报错格式**（非浏览器 fetch 的 `TypeError`），坐实 `isTauri()=true` 走 native HTTP；错误如实展示，未伪装成功、未静默、未 fallback 缓存冒充。
 - 网络层同设备对照：SZSE curl 200/0.40s；SSE curl 走不可达 IPv6 15s 超时；Eastmoney 两 host reset。
 
+## 3.1 P1 设备官方源成功请求 + in-flight 取消（2026-12-09，PR #159 手动入口）
+
+真机 `b2b45b8f` 装入含「核验交易所官方名单」按钮的 release APK（同签名 `adb install -r` 升级，用户数据保留），在「ETF 扫描 → 核验交易所官方名单」实测：
+
+- **成功请求 PASS**：界面显示
+  `核验成功：SSE 941条 / 1页；SZSE 781条 / 40页；跨所重复代码 0。获取时间 2026-12-09T05:39:07.238Z。此结果仅作来源核验，不代表证券在市状态，也未改变当前扫描池。`
+  → 真机 `tauri-plugin-http`(reqwest) **同时成功抓取 SSE 941 + SZSE 781**。reqwest Happy Eyeballs 回落 IPv4 成功，而设备 curl 因 IPv6 超时失败——坐实 native HTTP 成功路径可用，不只是错误路径。
+- **in-flight 取消 PASS**：重开「核验」启动抓取（SSE 1 页 + SZSE 40 页，约 15s 窗口），窗口内点「取消官方名单核验」，界面显示 `官方名单核验已取消；当前扫描池未改变。`，按钮复位、未写快照、未改扫描池。
+  → 这是此前 UNKNOWN 的「设备真实中途取消」证据：AbortSignal 在 in-flight 原生请求上生效，状态正确回滚。
+- 证据截图（本地）：`ou-check.png`（成功）、`cancel159.png`（取消）。
+
 ## 4. 未关闭（如实标注，不得改 PASS）
 
 - **P0 默认 1e-4 正确性 = UNKNOWN**：缺 ground truth 和误判判据，未改默认值。
 - **P1 listingStatus = UNKNOWN**：316/24 只做了官方分类归类，未核验逐项上市/退市状态。
-- **P1 SZSE App 请求 = 不可测**：`fetchOfficialEtfUniverse` 在扫描 UI 无任何触发入口（PR #129 明确「不接入默认数据源」），无触发点即无法在 App 内发该请求——需产品决定是否加官方名单按钮。
-- **P1 AbortSignal 取消 = 不可靠测**：设备 Eastmoney 即时 reset（0.13–0.18s），重试退避窗口仅 ~1.3s；「取消扫描」按钮比刷新按钮窄且右对齐，adb tap 精度不足以命中该窗口。
+- **P1 App 官方源成功请求 = PASS（2026-12-09 真机）**：SSE 941 + SZSE 781 均由 reqwest 成功抓取，见 §3.1。
+- **P1 设备 in-flight 取消 = PASS（2026-12-09 真机）**：官方名单抓取窗口内取消生效、状态回滚，见 §3.1。
 - **80 只 SZSE 股票基金覆盖差异 = 已核验**：80/80 全部为跨境港股 ETF，属于 Eastmoney clist 覆盖口径差异，不是 A 股股票 ETF 漏项；逐项依据见本节第 2 部分。
 
 ## 5. 复现命令
