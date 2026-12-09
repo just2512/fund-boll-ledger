@@ -35,6 +35,23 @@ const SAMPLE: Array<[string, 'SH' | 'SZ', string]> = [
 
 const sleep = (ms: number) => new Promise((resolve) => setTimeout(resolve, ms));
 
+function assertNormalizedHistogram(
+  points: ReturnType<typeof calculateMacdHistoryFromConfirmedSeries>,
+  label: string,
+): void {
+  for (const point of points) {
+    expect(point.dif, label + ' ' + point.date + ' DIF').toBeTypeOf('number');
+    expect(point.dea, label + ' ' + point.date + ' DEA').toBeTypeOf('number');
+    expect(point.histogram, label + ' ' + point.date + ' histogram').toBeTypeOf('number');
+    if (typeof point.dif !== 'number' || typeof point.dea !== 'number' ||
+        typeof point.histogram !== 'number') {
+      throw new Error(label + ' ' + point.date + ' MACD 历史字段缺失');
+    }
+    expect(point.histogram / 2, label + ' ' + point.date + ' H/2')
+      .toBeCloseTo(point.dif - point.dea, 10);
+  }
+}
+
 function confirmedHistory(
   daily: readonly DailyBar[],
   interval: MacdInterval,
@@ -83,6 +100,8 @@ describe.skipIf(!process.env.ETF_LIVE)('P3 真实行情完整历史前缀一致�
         const prefixHistory = confirmedHistory(prefixDaily, interval, prefixDate, prefixQuotedAt);
         const extendedHistory = confirmedHistory(daily, interval, quote.tradingDate, quote.quoteTime);
         const extendedByDate = new Map(extendedHistory.map((point) => [point.date, point]));
+        assertNormalizedHistogram(prefixHistory, name + ' ' + interval + ' prefix');
+        assertNormalizedHistogram(extendedHistory, name + ' ' + interval + ' extended');
 
         const minimumPoints = interval === 'daily' ? 500 : interval === 'weekly' ? 100 : 35;
         expect(prefixHistory.length, `${name} ${interval} prefix history`).toBeGreaterThanOrEqual(minimumPoints);
