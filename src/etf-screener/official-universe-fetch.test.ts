@@ -132,4 +132,56 @@ describe('fetchOfficialEtfUniverse', () => {
     await expect(fetchOfficialEtfUniverse(new AbortController().signal, request))
       .rejects.toThrow('SSE duplicate ETF code: 510300');
   });
+const currencySseRow = {
+  ...sseRow,
+  fundCode: '511990',
+  secNameFull: '华宝添益交易型开放式货币市场基金',
+  fundAbbr: '华宝添益ETF',
+  subClass: '05',
+};
+
+
+  it('excludes currency ETFs by default and includes them only after explicit opt-in', async () => {
+    const sseSubclasses: string[] = [];
+    const request: OfficialUniverseRequest = vi.fn(async (input) => {
+      const url = new URL(String(input));
+      if (url.hostname === 'query.sse.com.cn') {
+        const subclasses = url.searchParams.get('subClass') ?? '';
+        sseSubclasses.push(subclasses);
+        const includeCurrency = subclasses.split(',').includes('05');
+        const data = includeCurrency ? [sseRow, currencySseRow] : [sseRow];
+        return new Response('jsonpCallback(' + JSON.stringify({
+          pageHelp: {
+            pageNo: 1, pageSize: 25, pageCount: 1, total: data.length, data,
+          },
+        }) + ');', { status: 200 });
+      }
+      return new Response(JSON.stringify([{
+        metadata: { pageno: 1, pagesize: 20, pagecount: 1, recordcount: 1, subname: '2026-12-09' },
+        data: [szseRow],
+      }]), { status: 200 });
+    });
+
+    const defaultSnapshot = await fetchOfficialEtfUniverse(
+      new AbortController().signal, request, () => '2026-12-09T00:00:00.000Z',
+    );
+    expect(defaultSnapshot.sse.total).toBe(1);
+    expect(defaultSnapshot.rows.some((row) => row.code === '511990')).toBe(false);
+    expect(sseSubclasses[0].split(',')).not.toContain('05');
+
+    const inclusiveSnapshot = await fetchOfficialEtfUniverse(
+      new AbortController().signal,
+      request,
+      () => '2026-12-09T00:00:00.000Z',
+      { includeCurrencyEtfs: true },
+    );
+    const currency = inclusiveSnapshot.rows.find((row) => row.code === '511990');
+    expect(inclusiveSnapshot.sse.total).toBe(2);
+    expect(currency).toMatchObject({
+      currencyCategory: 'money_market',
+      listingStatus: 'unknown',
+    });
+    expect(currency?.sourceEvidence.requestParams.subClass.split(',')).toContain('05');
+    expect(sseSubclasses[1].split(',')).toContain('05');
+  });
 });
