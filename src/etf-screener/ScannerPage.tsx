@@ -138,8 +138,19 @@ function parseSnapshot(text: string): EtfScanSnapshot {
 }
 
 export interface ScannerProgress { completed: number; total: number; failed: number; cacheHits?: number; cacheMisses?: number; cacheErrors?: number; }
+export interface OfficialUniverseCheckResult {
+  fetchedAt: string;
+  sse: { total: number; pageCount: number };
+  szse: { total: number; pageCount: number };
+  duplicateCodes: number;
+}
 
-export default function ScannerPage({ funds, onAddFunds, onRefreshScan }: { funds: Fund[]; onAddFunds: (rows: import('./types').EtfScanRow[]) => void; onRefreshScan?: (signal: AbortSignal, onProgress: (progress: ScannerProgress) => void) => Promise<EtfScanSnapshot> }) {
+export default function ScannerPage({ funds, onAddFunds, onRefreshScan, onRefreshOfficialUniverse }: {
+  funds: Fund[];
+  onAddFunds: (rows: import('./types').EtfScanRow[]) => void;
+  onRefreshScan?: (signal: AbortSignal, onProgress: (progress: ScannerProgress) => void) => Promise<EtfScanSnapshot>;
+  onRefreshOfficialUniverse?: (signal: AbortSignal) => Promise<OfficialUniverseCheckResult>;
+}) {
   const [config, setConfig] = useState<FilterConfig>(emptyFilterConfig());
   const [snapshot, setSnapshot] = useState<EtfScanSnapshot | null>(null);
   const [snapshotStale, setSnapshotStale] = useState(false);
@@ -150,6 +161,9 @@ export default function ScannerPage({ funds, onAddFunds, onRefreshScan }: { fund
   const [needsAndConfirmation, setNeedsAndConfirmation] = useState(false);
   const fileRef = useRef<HTMLInputElement | null>(null);
   const scanControllerRef = useRef<AbortController | null>(null);
+  const officialControllerRef = useRef<AbortController | null>(null);
+  const [officialChecking, setOfficialChecking] = useState(false);
+  const [officialStatus, setOfficialStatus] = useState('');
   const [scanning, setScanning] = useState(false);
   const [scanProgress, setScanProgress] = useState<ScannerProgress | null>(null);
 
@@ -294,7 +308,30 @@ export default function ScannerPage({ funds, onAddFunds, onRefreshScan }: { fund
 
   const cancelScan = () => scanControllerRef.current?.abort();
 
-  useEffect(() => () => scanControllerRef.current?.abort(), []);
+  const handleOfficialUniverseCheck = async () => {
+    if (!onRefreshOfficialUniverse || officialChecking) return;
+    const controller = new AbortController();
+    officialControllerRef.current = controller;
+    setOfficialChecking(true);
+    setOfficialStatus('正在请求上交所、深交所官方 ETF 名单…');
+    try {
+      const result = await onRefreshOfficialUniverse(controller.signal);
+      if (!controller.signal.aborted) {
+        setOfficialStatus(`核验成功：SSE ${result.sse.total} 条 / ${result.sse.pageCount} 页；SZSE ${result.szse.total} 条 / ${result.szse.pageCount} 页；跨所重复代码 ${result.duplicateCodes}。获取时间 ${result.fetchedAt}。此结果仅作来源核验，不代表证券在市状态，也未改变当前扫描池。`);
+      }
+    } catch (error) {
+      if (!controller.signal.aborted) setOfficialStatus(`官方名单核验失败：${error instanceof Error ? error.message : String(error)}；当前扫描池未改变。`);
+    } finally {
+      if (officialControllerRef.current === controller) officialControllerRef.current = null;
+      setOfficialChecking(false);
+      if (controller.signal.aborted) setOfficialStatus('官方名单核验已取消；当前扫描池未改变。');
+    }
+  };
+
+  useEffect(() => () => {
+    scanControllerRef.current?.abort();
+    officialControllerRef.current?.abort();
+  }, []);
 
   const addMatched = () => {
     if (snapshotStale) {
@@ -351,12 +388,16 @@ export default function ScannerPage({ funds, onAddFunds, onRefreshScan }: { fund
             {onRefreshScan && (scanning
               ? <button type="button" className="button ghost" onClick={cancelScan}>取消扫描</button>
               : <button type="button" className="button primary" onClick={() => void handleRefreshScan()} disabled={!isConfigValid}>手动刷新扫描</button>)}
+            {onRefreshOfficialUniverse && (officialChecking
+              ? <button type="button" className="button ghost" onClick={() => officialControllerRef.current?.abort()}>取消官方名单核验</button>
+              : <button type="button" className="button ghost" onClick={() => void handleOfficialUniverseCheck()}>核验交易所官方名单</button>)}
             <button type="button" className="button ghost" onClick={() => fileRef.current?.click()}>加载快照 JSON</button>
             <button type="button" className="button primary" onClick={addMatched} disabled={!isConfigValid || summary?.match === 0 || snapshotStale}>加入匹配基金</button>
             <input ref={fileRef} type="file" accept=".json,application/json" hidden onChange={(e) => void handleFile(e.target.files?.[0])} />
           </div>
         </div>
         {notice && <p className="scanner-notice">{notice}</p>}
+        {officialStatus && <p className="scanner-notice" role="status" data-testid="official-universe-status">{officialStatus}</p>}
         {snapshotStale && snapshot && <p className="scanner-notice" role="status" data-testid="scanner-stale">上次成功扫描结果已过期，仅保留查看；请重新刷新后再加入基金。</p>}
         {scanProgress && <p className="scanner-notice" role="status">{scanning ? '扫描进度' : '上次扫描'}：{scanProgress.completed}/{scanProgress.total || '…'}，失败 {scanProgress.failed}{typeof scanProgress.cacheHits === 'number' && <>，缓存命中 {scanProgress.cacheHits}、未命中 {scanProgress.cacheMisses ?? 0}、缓存异常 {scanProgress.cacheErrors ?? 0}</>}</p>}
         {snapshot?.rows.some((row) => row.issues.length > 0) && (

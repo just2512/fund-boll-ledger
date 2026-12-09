@@ -16,6 +16,7 @@ import ScannerPage from './etf-screener/ScannerPage';
 import { planFundImports } from './etf-screener/import-plan';
 import type { EtfScanRow } from './etf-screener/types';
 import { runManualEtfScan, type ManualEtfScanProgress } from './etf-screener/manual-scan';
+import { fetchOfficialEtfUniverse } from './etf-screener/official-universe-fetch';
 
 const NAV_ITEMS = [
   { id: 'calculator', label: '价格计算', caption: 'BOLL 与十档定位' },
@@ -336,6 +337,18 @@ export default function App() {
     [],
   );
 
+  // Read-only evidence refresh: official membership is not treated as proof of listing status
+  // and is deliberately not injected into the production scan pool.
+  const handleRefreshOfficialUniverse = useCallback(async (signal: AbortSignal) => {
+    const snapshot = await fetchOfficialEtfUniverse(signal);
+    return {
+      fetchedAt: snapshot.fetchedAt,
+      sse: { total: snapshot.sse.total, pageCount: snapshot.sse.pageCount },
+      szse: { total: snapshot.szse.total, pageCount: snapshot.szse.pageCount },
+      duplicateCodes: snapshot.crossExchangeDuplicateCodes.length,
+    };
+  }, []);
+
   const handleSaveFund = (fund: Fund) => {
     setData((old) => ({ ...old, funds: old.funds.some((f) => f.id === fund.id) ? old.funds.map((f) => f.id === fund.id ? fund : f) : [...old.funds, fund] }));
     setSelectedFundId(fund.id);
@@ -560,7 +573,7 @@ export default function App() {
           {activePage === 'portfolio' && <PortfolioPage funds={data.funds} trades={data.trades} onSelect={(id) => { setSelectedFundId(id); setActivePage('calculator'); }}/>} 
           {activePage === 'history' && <HistoryPage data={data} filter={historyFundFilter} setFilter={setHistoryFundFilter} lastBackupAt={lastBackupAt} onDeleteSnapshot={(id) => { if (window.confirm('确定删除这条价格快照吗？')) setData((old) => ({ ...old, snapshots: old.snapshots.filter((s) => s.id !== id) })); }} onExportCsv={exportCsv} onExportJson={exportJson} onImport={() => void handleImportClick()} onDeleteFund={handleDeleteFund}/>}
         </>}
-        {activePage === 'scanner' && <ScannerPage funds={data.funds} onRefreshScan={handleRefreshEtfScan} onAddFunds={(rows: EtfScanRow[]) => {
+        {activePage === 'scanner' && <ScannerPage funds={data.funds} onRefreshScan={handleRefreshEtfScan} onRefreshOfficialUniverse={handleRefreshOfficialUniverse} onAddFunds={(rows: EtfScanRow[]) => {
             // Prepare IDs outside the updater; re-plan against its latest ledger snapshot
             // inside the updater so rapid repeated clicks cannot insert the same ETF twice.
             const prepared = planFundImports(rows, []).candidates
