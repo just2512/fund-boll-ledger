@@ -3089,3 +3089,29 @@ NOT_STARTED / IN_PROGRESS / PASS / FAIL / BLOCKED / MISSING / UNKNOWN。
 - PR #170 exact head `b26ca40e12d2a5de2b6ad4a9d766ac6369e831c6`：Frontend run `48266064922` Unit/Build SUCCESS，Browser E2E IN_PROGRESS；Native run `48266064597` Windows installer 与 Android ARM64 smoke IN_PROGRESS，signed release SKIPPED。
 - PR #171 exact head `64a1c75b8149770b9ff6dbedd04632702fded1e9`：Frontend run `48265600358` Unit/Build SUCCESS、Browser E2E SUCCESS；Native run `48265600335` Windows installer 与 Android ARM64 smoke IN_PROGRESS，signed release SKIPPED。
 - 两 PR 均仍 OPEN；由于最新 Native job 未终态，且 #170 Browser E2E 未终态，均不可合并。#170 本地精确头验收 MISSING，#171 本地定向测试 / build MISSING。
+
+
+## 2026-12-09 UTC+8：PR #170/#171 本地复核与 #171 集成
+
+### PR #170：官方名单 × 东方财富差异报告（BLOCKED，不合并）
+- PR：<https://github.com/just2512/fund-boll-ledger/pull/170>；分支 `feat/p1-official-eastmoney-reconciliation-20261209`；精确 HEAD：`b26ca40e12d2a5de2b6ad4a9d766ac6369e831c6`；base：`3b520c186bab144d033bb19ef5ef1852f75b4e64`；相对该 base ahead 8 / behind 0。
+- 用户本地精确 HEAD 匹配，工作树前后干净。单测 `official-universe-reconciliation.test.ts`：2 passed；`npm run build` exit 0。
+- 真实 live `ETF_UNIVERSE_LIVE=1`：BLOCKED。SSE Node undici 请求收到 `fetch failed / SocketError: other side closed`（远端 61.129.129.196:443，bytesRead=0）；同一时刻 curl 到 SSE 为 HTTP 200 / 721KB。Eastmoney clist curl 同时 HTTP 000 / reset。该失败按环境阻断记录，不归为代码缺陷，也不计 live PASS。
+- 先前已记录的历史真实差异 941 / 781 / 1430、316 official-only、24 Eastmoney-only 可作为历史等价证据，但不是本精确 HEAD 的新鲜三源 live 抓取。必须保留这个区别。
+- Exact-head Frontend run `48266064922`：Unit/Build 与 Browser E2E SUCCESS；Native run `48266064597`：Windows installer 与 Android ARM64 smoke SUCCESS；Android signed release SKIPPED。
+- 改动边界：官方名单与 Eastmoney 只读差异报告；不把官方成员资格当作 active，不注入生产扫描池。P1 live 差异报告仍 BLOCKED，PR 不合并。
+
+### PR #171：货币 ETF 显式 opt-in（已合并）
+- PR：<https://github.com/just2512/fund-boll-ledger/pull/171>；分支 `feat/p1-currency-etf-explicit-opt-in-20261209`；精确 HEAD：`64a1c75b8149770b9ff6dbedd04632702fded1e9`；base：`3b520c186bab144d033bb19ef5ef1852f75b4e64`。
+- 用户本地精确 HEAD 匹配，工作树前后干净；`official-universe-fetch.test.ts`：5 passed；`npm run build` exit 0。
+- 默认请求不包含 SSE `subClass=05)，默认结果排除 511990；显式 `includeCurrencyEtfs: true` 请求包含 05 并纳入 511990；分类为 `money_market`，`listingStatus=unknown)。未改变默认池，也未推断上市状态。
+- Exact-head Frontend run `48265600358`：Unit/Build、Browser E2E SUCCESS；Native run `48265600335`：Windows installer、Android ARM64 smoke SUCCESS；Android signed release SKIPPED。
+- 已 squash merge，main merge SHA：`144776d76c2506a6ff6ca97c138912ad87945463`。合并后 main push CI：Frontend run `48268992912` QUEUED；Native run `48268992556` IN_PROGRESS（Windows installer、Android ARM64 smoke 尚未终态；signed release SKIPPED）。不得提前写 main CI PASS。
+
+### 阶段状态（按本轮证据更新）
+- P0：`1e-4 / tolerance-v1` 的真实 ground-truth 敏感性仍 UNKNOWN；不能因现有边界单测通过而确定默认值正确。
+- P1：货币 ETF 显式 opt-in 的实现与测试已合并；官方名单 × Eastmoney 差异报告代码已具备，但本精确 HEAD live 抓取 BLOCKED；独立、可靠的 listingStatus 来源仍 UNKNOWN。官方名单成员资格、资产分类和上市日期均不得推断 active。
+- P2：HOLD，P0/P1 依赖门槛未解除。
+- P3：#167 / #168 / #169 的真实样本前缀、除息事件和 H/2 证据均已局部 PASS；P3 整体仍 IN_PROGRESS，须继续按手册核对交易日历、确认边界、延迟 / 缺失和 historyTail 等完整验收项。
+- P4 正式 UI、P5、P6：继续 HOLD；不越过 P3 门禁。
+- 未启用 BaoStock、Python sidecar、股票复权、定时扫描、后台调度或通知。
