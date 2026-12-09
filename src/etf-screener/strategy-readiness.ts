@@ -74,6 +74,9 @@ export function resolveStrategyReadiness(
     return { status: 'UNKNOWN', reason: 'SOURCE_MISMATCH' };
   }
 
+  if (evidence.instrumentStatus === undefined || evidence.instrumentStatus === 'unknown') {
+    return { status: 'UNKNOWN', reason: 'INSTRUMENT_STATUS_UNKNOWN' };
+  }
   if (evidence.instrumentStatus === 'stale' || evidence.stale) {
     return { status: 'UNKNOWN', reason: 'STALE_DATA' };
   }
@@ -82,9 +85,6 @@ export function resolveStrategyReadiness(
   }
   if (evidence.instrumentStatus === 'delisted') {
     return { status: 'UNKNOWN', reason: 'INSTRUMENT_DELISTED' };
-  }
-  if (evidence.instrumentStatus === 'unknown') {
-    return { status: 'UNKNOWN', reason: 'INSTRUMENT_STATUS_UNKNOWN' };
   }
 
   const availableFields = new Set(evidence.availableFields);
