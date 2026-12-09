@@ -3275,7 +3275,7 @@ NOT_STARTED / IN_PROGRESS / PASS / FAIL / BLOCKED / MISSING / UNKNOWN。
 - 唯一变更文件 `.gitattributes`，唯一规则 `*.mjs text eol=lf`；保留两个 .mjs 测试，不排除、不降范围；没有生产代码、MACD、公式、容差或默认值变更。
 - 用户本地精确 head 验收：两个定向 .mjs 测试 2 files / 10 passed；全量 `npm run test` exit 0，532 passed / 8 skipped。
 - Exact-head Frontend Actions run `48297736956` SUCCESS。PR 已于 2026-12-09 12:10:51Z squash merge；main merge SHA：`8f7377ae7f76c1d55ae513a3de2a3e3afd826ad3`。
-- 合并后 main push run `48298920560`：Unit tests and production build SUCCESS；Browser E2E 查询时 IN_PROGRESS。该 run 不是全绿终态，待轮询完成后再更新。
+- 合并后 main push run `48298920560`：Unit tests and production build SUCCESS；Browser end-to-end regression SUCCESS；该精确 merge SHA 的 Frontend CI 已全部终态 SUCCESS。
 
 ### 当前主线阶段门禁（未因 #172 改变）
 - P0：真实容差敏感性执行已有 PASS；默认 `1e-4 / tolerance-v1` 的正确性仍 UNKNOWN，缺独立 ground truth / false-positive 与 false-negative 验证。#172 不涉及此项。
