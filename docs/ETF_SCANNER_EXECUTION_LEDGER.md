@@ -3239,3 +3239,12 @@ NOT_STARTED / IN_PROGRESS / PASS / FAIL / BLOCKED / MISSING / UNKNOWN。
 - P3：已有真实历史前缀、H/2、除息事件及周期逐根对照局部 PASS；整体仍 IN_PROGRESS，不能跳过 P2。
 - P4 / P5 / P6 / P7 / P8：按手册保持 HOLD；#126 / #127 / #128 未被本轮推进到可合并状态。
 - 未增加定时扫描、后台调度、常驻服务、推送、股票复权、BaoStock 或 Python sidecar。
+
+
+### 2026-12-09 精确 HEAD e2386a0：Frontend 与 Windows 终态更新
+- 当前 PR #170 HEAD：`e2386a022c0daefe1679c9ab3837d4e23fae6cce`；base `144776d76c2506a6ff6ca97c138912ad87945463`；OPEN / mergeable。
+- Frontend run `48281321769`：Unit tests / production build SUCCESS；Browser E2E SUCCESS。
+- Native run `48281321950`：Windows desktop installer SUCCESS；Android ARM64 ephemeral-signed smoke 仍 IN_PROGRESS（Build ARM64 APK）；upgrade-compatible signed release SKIPPED（workflow 设计）。
+- 新 Tauri capability scope 已允许仅 `https://push2delay.eastmoney.com/api/qt/clist/get*`；Native CI build 仍未终态，不能仅凭配置文件写作设备运行时已验证。
+- 新 HEAD 本地完整 unit / build / E2E / live 尚 MISSING。Live test 成功只能验证 Node test 环境；还需在 Tauri 桌面运行时手动触发“核验交易所官方名单”操作，验证 plugin-http scope 实际允许 delay host。
+- PR #170 不合并，等待当前 Native CI 终态和新 SHA 的本地 live 结果。
