@@ -115,3 +115,39 @@ describe('buildPeriodSnapshot（§7）', () => {
     expect(snap.dif).toBeTypeOf('number');
   });
 });
+
+describe('P3 前缀一致性：追加未来日线不改变既有周期指标', () => {
+  it('日/周/月共同历史尾部的 OHLC 与 MACD 逐点保持一致', () => {
+    const allDaily = genTradingBars(2205);
+    const prefixDaily = allDaily.slice(0, 2200);
+
+    for (const period of ['daily', 'weekly', 'monthly'] as const) {
+      const before = buildPeriodSnapshot(
+        period,
+        prefixDaily,
+        afterPeriodContext(prefixDaily[prefixDaily.length - 1].date, period),
+      );
+      const after = buildPeriodSnapshot(
+        period,
+        allDaily,
+        afterPeriodContext(allDaily[allDaily.length - 1].date, period),
+      );
+
+      expect(before.status, `${period} prefix status`).toBe('ready');
+      expect(after.status, `${period} extended status`).toBe('ready');
+
+      const afterByDate = new Map(after.historyTail.map((point) => [point.date, point]));
+      const shared = before.historyTail.filter((point) => afterByDate.has(point.date));
+      expect(shared.length, `${period} shared tail points`).toBeGreaterThan(0);
+
+      for (const point of shared) {
+        const extended = afterByDate.get(point.date)!;
+        expect(extended.close, `${period} ${point.date} close`).toBe(point.close);
+        expect(extended.dif, `${period} ${point.date} DIF`).toBeCloseTo(point.dif, 12);
+        expect(extended.dea, `${period} ${point.date} DEA`).toBeCloseTo(point.dea, 12);
+        expect(extended.histogram, `${period} ${point.date} histogram`).toBeCloseTo(point.histogram, 12);
+        expect(extended.provisional).toBe(false);
+      }
+    }
+  });
+});
