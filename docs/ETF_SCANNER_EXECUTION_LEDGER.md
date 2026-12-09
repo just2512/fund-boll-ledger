@@ -3123,3 +3123,24 @@ NOT_STARTED / IN_PROGRESS / PASS / FAIL / BLOCKED / MISSING / UNKNOWN。
 - 新 exact-head Frontend run `48269491650`：Unit/Build 与 Browser E2E 查询时 IN_PROGRESS；Native run `48269491652`：Windows installer 与 Android ARM64 smoke 查询时 IN_PROGRESS；signed release SKIPPED。
 - 新 HEAD `212e101...` 的本地验收尚未提供，状态 MISSING。必须在该精确 SHA 重跑 reconciliation unit、live、build。此前 `b26ca40...` 的 live BLOCKED 仍保留为历史记录；不能移植到新 SHA，也不能自动改成 PASS。
 - PR #171 已 squash merge 至 main：`144776d76c2506a6ff6ca97c138912ad87945463`。该 main SHA Frontend run `48268992912` 的 Unit/Build、Browser E2E SUCCESS；Native run `48268992556` 的 Windows installer 与 Android ARM64 smoke 查询时仍 IN_PROGRESS，signed release SKIPPED。
+
+
+## 2026-12-09 17:15 UTC+8：#168–#171 验收更新与 #170 基线同步
+
+### 已合并的 P3 / P1 PR
+- PR #168（除息事件逐根对照）head `d11a99b929b62324b1b8f168f72a0705db7b8a22`：用户本地真实 Eastmoney fqt=0 验收 PASS；六只 ETF 周线各 200 根、月线各 120 根均 0 差异；510300 2024-01-17 登记日 / 2024-01-18 除息日原始日线存在，事件周/月 close、DIF、DEA、histogram、H/2 逐项一致。已合并，merge SHA `a2056ff351ff62d584d78b5aa77d595911c1592f`。Exact-head Frontend run `48258175293` 与 Native run `48258175336` 均 SUCCESS；签名 Release SKIPPED。
+- PR #169（七只真实 ETF 全历史 H/2）head `9eec050e700bef71173921dd5a02c1eafd065f3e`：用户本地真实 Eastmoney fqt=0 验收 PASS；七只样本日/周/月 prefix 与 extended 全部历史点满足 H/2 ≈ DIF−DEA，前缀共同历史点仍逐点 deep equal。已合并，merge SHA `3b520c186bab144d033bb19ef5ef1852f75b4e64`。Exact-head Frontend run `48258396221` 与 Native run `48258396380` 均 SUCCESS；签名 Release SKIPPED。
+- PR #171（货币 ETF 显式 opt-in）head `64a1c75b8149770b9ff6dbedd04632702fded1e9`：用户本地 unit 5/5、build exit 0；默认排除 subClass=05 / 511990，显式 includeCurrencyEtfs=true 后纳入 511990，分类 money_market，listingStatus unknown。已合并，main merge SHA `144776d76c2506a6ff6ca97c138912ad87945463`。Exact-head Frontend run `48265600358`、Native run `48265600335` 均 SUCCESS；合并后 main Frontend run `48268992912` Unit/Build + Browser E2E SUCCESS，Native run `48268992556` Windows / Android smoke 当时 IN_PROGRESS；签名 Release SKIPPED。
+
+### PR #170（官方名单 × Eastmoney 差异报告）
+- 用户本地精确原 head `b26ca40e12d2a5de2b6ad4a9d766ac6369e831c6`：unit 2/2、build exit 0；live `ETF_UNIVERSE_LIVE=1` BLOCKED。原始 Node undici SSE SocketError: other side closed（61.129.129.196:443），Eastmoney clist 同轮 HTTP 000 reset；curl 对 SSE 当时 HTTP 200 不代表 Node live 流程成功。此前 941/781/1430、316 official-only、24 Eastmoney-only 是历史等价证据，不是本 SHA 新鲜三源抓取。此项保持 BLOCKED，不得改记 PASS。
+- 已把 #170 的六个变更文件按原 blob 内容移植到最新 main `144776d76c2506a6ff6ca97c138912ad87945463` 之上，未覆盖 #171 的两个独立文件；新 branch head `212e10143919f877d2b03abd4dfc38bbbfb39797`，PR #170 当前 base 为最新 main，compare ahead 1 / behind 0，mergeable=true。
+- 新 SHA 的 Frontend run `48269491650` 与 Native run `48269491652` 已触发；Frontend Unit/Build、Browser E2E 和 Native Windows / Android smoke 查询时均 IN_PROGRESS；signed release SKIPPED。旧 SHA 的 CI 不覆盖新 SHA。
+- 新 SHA 必须重跑本地 unit、build 和 live；即使新 SHA CI 全绿，live 未成功仍不能宣称 P1 实时对账验收 PASS。
+
+### 当前主线与阶段门禁
+- main HEAD：`144776d76c2506a6ff6ca97c138912ad87945463`。
+- P0 当前默认 `1e-4 / tolerance-v1` 的真实数据敏感性结论仍 UNKNOWN；现有 opt-in live test `src/etf-screener/tolerance-sensitivity.live.test.ts` 尚需在当前 main 精确 SHA 运行。
+- P1：货币 ETF opt-in 子项代码已合并；官方名单 × Eastmoney 对账待 #170 新 SHA 本地 live 成功；可靠 listingStatus 来源仍 UNKNOWN，禁止按官方名单成员资格、资产分类或上市日期推断 active。
+- P2 继续 HOLD，直到 P0/P1 前置门槛满足；P3 仍 IN_PROGRESS，#168/#169 只补充除息事件与全历史规范化局部证据，不能替代 §13 完整验收；P4/P5/P6 不提前启动。
+- 未启用定时扫描、后台调度、常驻服务、推送、BaoStock 或 Python sidecar。
