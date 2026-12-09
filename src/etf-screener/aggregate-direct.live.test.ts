@@ -52,6 +52,16 @@ const SAMPLE: Array<[string, 'SH' | 'SZ', string]> = [
 const MIN_WEEKLY_OVERLAP = 160;
 const MIN_MONTHLY_OVERLAP = 100;
 
+// Official SSE fund-manager distribution notice:
+// 510300 paid RMB 0.69 per 10 units; record date 2024-01-17; ex-dividend date 2024-01-18.
+// https://www.sse.com.cn/disclosure/fund/announcement/c/new/2024-01-11/510300_20240111_QQFV.pdf
+const EX_DIVIDEND_CASE = {
+  code: '510300',
+  recordDate: '2024-01-17',
+  exDividendDate: '2024-01-18',
+  cashPerUnit: 0.069,
+} as const;
+
 function toKeyMap(bars: DailyBar[], keyOf: (d: string) => string): Map<string, number> {
   const m = new Map<string, number>();
   for (const b of bars) m.set(keyOf(b.date), b.close);
@@ -64,6 +74,7 @@ function assertMacdParity(
   keyOf: (date: string) => string,
   interval: 'weekly' | 'monthly',
   name: string,
+  exDividendDate?: string,
 ): void {
   const directByKey = new Map(directBars.map((bar) => [keyOf(bar.date), bar]));
   const overlap = aggregateBars.flatMap((bar) => {
@@ -112,6 +123,46 @@ function assertMacdParity(
   }));
   expect(tail(directResult.history), `${name} ${interval} historyTail`)
     .toEqual(tail(aggregateResult.history));
+
+  if (exDividendDate) {
+    const eventPeriodKey = keyOf(exDividendDate);
+    const eventPair = overlap.find(({ aggregate }) => keyOf(aggregate.date) === eventPeriodKey);
+    expect(eventPair, `${name} ${interval} 除息周期必须在日线聚合与直连交集中`).toBeDefined();
+    if (!eventPair) throw new Error(name + ' ' + interval + ' 缺少除息周期 ' + eventPeriodKey);
+
+    const eventDate = eventPair.aggregate.date;
+    const aggregateEvent = aggregateResult.history.find((point) => point.date === eventDate);
+    const directEvent = directResult.history.find((point) => point.date === eventDate);
+    expect(aggregateEvent, `${name} ${interval} 聚合除息周期 MACD`).toBeDefined();
+    expect(directEvent, `${name} ${interval} 直连除息周期 MACD`).toBeDefined();
+    if (!aggregateEvent || !directEvent) throw new Error(name + ' ' + interval + ' 缺少除息周期 MACD 历史点');
+
+    for (const field of ['close', 'dif', 'dea', 'histogram'] as const) {
+      const aggregateValue = aggregateEvent[field];
+      const directValue = directEvent[field];
+      expect(aggregateValue, `${name} ${interval} 聚合除息周期 ${field}`).toBeTypeOf('number');
+      expect(directValue, `${name} ${interval} 直连除息周期 ${field}`).toBeTypeOf('number');
+      if (typeof aggregateValue !== 'number' || typeof directValue !== 'number') {
+        throw new Error(name + ' ' + interval + ' 除息周期缺少 ' + field);
+      }
+      expect(directValue, `${name} ${interval} 除息周期 ${field}`)
+        .toBeCloseTo(aggregateValue, 10);
+    }
+
+    // The normalized comparison operand is H/2 and must equal DIF - DEA on both sources.
+    const aggregateNormalized = aggregateEvent.histogram! / 2;
+    const directNormalized = directEvent.histogram! / 2;
+    const aggregateDifMinusDea = aggregateEvent.dif! - aggregateEvent.dea!;
+    const directDifMinusDea = directEvent.dif! - directEvent.dea!;
+    expect(aggregateNormalized, `${name} ${interval} 聚合除息周期 H/2`)
+      .toBeCloseTo(aggregateDifMinusDea, 10);
+    expect(directNormalized, `${name} ${interval} 直连除息周期 H/2`)
+      .toBeCloseTo(directDifMinusDea, 10);
+    expect(directNormalized, `${name} ${interval} 除息周期规范化值`)
+      .toBeCloseTo(aggregateNormalized, 10);
+
+    console.log(name + ' ' + interval + ' ex-dividend ' + exDividendDate + ': period=' + eventDate + ', close/DIF/DEA/H and H/2= DIF-DEA parity');
+  }
 }
 
 describe.skipIf(!process.env.ETF_LIVE)('P3 周/月聚合 vs 直连行情逐根对照', () => {
@@ -120,6 +171,13 @@ describe.skipIf(!process.env.ETF_LIVE)('P3 周/月聚合 vs 直连行情逐根�
     for (const [code, exchange, name] of SAMPLE) {
       const secid = `${exchange === 'SH' ? '1' : '0'}.${code}`;
       const daily = await fetchEastmoneyEtfDailyHistory(code, exchange, new AbortController().signal);
+      const exDividendCase = code === EX_DIVIDEND_CASE.code ? EX_DIVIDEND_CASE : undefined;
+      if (exDividendCase) {
+        const dailyByDate = new Map(daily.map((bar) => [bar.date, bar.close]));
+        expect(dailyByDate.get(exDividendCase.recordDate), '除息前权益登记日真实不复权日线').toBeGreaterThan(0);
+        expect(dailyByDate.get(exDividendCase.exDividendDate), '官方除息日真实不复权日线').toBeGreaterThan(0);
+        console.log(code + ' official distribution: RMB ' + exDividendCase.cashPerUnit + '/unit; record=' + exDividendCase.recordDate + '; ex-date=' + exDividendCase.exDividendDate + '; source=Eastmoney fqt=0');
+      }
       const weeklyAgg = aggregateWeekly(daily);
       const monthlyAgg = aggregateMonthly(daily);
       const weeklyDirect = await klinePage(secid, '102', 200);
@@ -151,8 +209,8 @@ describe.skipIf(!process.env.ETF_LIVE)('P3 周/月聚合 vs 直连行情逐根�
       console.log(`${name}: 周线对照 ${wkSame} / ${wkDiff}；月线对照 ${moSame} / ${moDiff}`);
       expect(wkDiff).toBe(0);
       expect(moDiff).toBe(0);
-      assertMacdParity(weeklyAgg, weeklyDirect, weekKey, 'weekly', name);
-      assertMacdParity(monthlyAgg, monthlyDirect, monthKey, 'monthly', name);
+      assertMacdParity(weeklyAgg, weeklyDirect, weekKey, 'weekly', name, exDividendCase?.exDividendDate);
+      assertMacdParity(monthlyAgg, monthlyDirect, monthKey, 'monthly', name, exDividendCase?.exDividendDate);
     }
     expect(mismatches).toEqual([]);
     console.log('P3 逐根对照：6 类 ETF 周线/月线聚合收盘价与直连行情在交集上全部一致');
