@@ -2896,3 +2896,10 @@ NOT_STARTED / IN_PROGRESS / PASS / FAIL / BLOCKED / MISSING / UNKNOWN。
 - P3 整体仍 IN_PROGRESS，不能因 #166 合并或 #167 CI 通过而提前标记 PASS。
 - P0 默认 `1e-4 / tolerance-v1` ground-truth 正确性仍 UNKNOWN；P1 `listingStatus` 仍 UNKNOWN。
 - P0/P1 未 PASS 前，P2 保持 HOLD；P3 未整体 PASS 前，P4 正式 UI 改造保持 HOLD。不得启用 BaoStock、改变股票复权准入、推断 listingStatus 或扩展功能范围。
+
+
+### 2026-12-09 UTC+8 追加 CI 轮询结果（PR #167 / main SHA #166）
+- PR #167 head `e60accff8836587761864bedc290bfde9349b317` 的 Frontend run `48255709571`：Unit/Build 与 Browser E2E SUCCESS。
+- PR #167 Native run `48255709876`：最新轮询时 Windows installer 的 Test and build IN_PROGRESS；Android ARM64 smoke 的 Build ARM64 APK IN_PROGRESS；signed release SKIPPED。Native 尚未终态。
+- PR #167 compare 仍为 base `382eecfefcb1aa69ba57c82d03afff82576f1198`、ahead 1 / behind 0、仅新增上述一个 live test 文件。
+- PR #166 合并后 main SHA `382eecfefcb1aa69ba57c82d03afff82576f1198` 的 Native run `48255061618`：Windows installer SUCCESS；Android ARM64 smoke 的 Build ARM64 APK IN_PROGRESS；signed release SKIPPED。main Native 尚未全部终态。
