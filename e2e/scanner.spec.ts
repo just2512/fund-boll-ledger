@@ -108,7 +108,17 @@ test('结果显示证券状态；UNKNOWN 不推断为在市', async ({ page }) =
   await expect(rows.nth(1).getByTestId('instrument-status')).toHaveText('在市');
 });
 
-test('手动核验两所官方 ETF 名单；结果不写入扫描池', async ({ page }) => {
+test('手动核验两所官方 ETF 名单并与东方财富对照；结果不写入扫描池', async ({ page }) => {
+  await page.route('https://push2.eastmoney.com/api/qt/clist/get**', async (route) => {
+    await route.fulfill({
+      status: 200,
+      contentType: 'application/json',
+      body: JSON.stringify({ data: { total: 2, diff: [
+        { f12: '510300', f14: '沪深300ETF', f13: '1' },
+        { f12: '513100', f14: '纳指ETF', f13: '1' },
+      ] } }),
+    });
+  });
   await page.route('https://query.sse.com.cn/commonSoaQuery.do**', async (route) => {
     await route.fulfill({
       status: 200,
@@ -131,9 +141,16 @@ test('手动核验两所官方 ETF 名单；结果不写入扫描池', async ({ 
   await openScanner(page);
   await page.getByRole('button', { name: '核验交易所官方名单' }).click();
   const status = page.getByTestId('official-universe-status');
-  await expect(status).toContainText('SSE 1 条 / 1 页');
-  await expect(status).toContainText('SZSE 1 条 / 1 页');
+  await expect(status).toContainText('SSE 1 条');
+  await expect(status).toContainText('SZSE 1 条');
+  await expect(status).toContainText('东方财富 2 条');
+  await expect(status).toContainText('共同代码 1');
+  await expect(status).toContainText('官方独有 1');
+  await expect(status).toContainText('东方财富独有 1');
   await expect(status).toContainText('未改变当前扫描池');
+  const report = page.getByTestId('official-universe-diff');
+  await expect(report).toContainText('159915 · 创业板ETF');
+  await expect(report).toContainText('513100 · 纳指ETF');
   await expect(page.getByTestId('summary')).toHaveCount(0);
 });
 

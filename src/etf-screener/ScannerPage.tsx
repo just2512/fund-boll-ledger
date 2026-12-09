@@ -9,6 +9,7 @@ import { DEFAULT_MIN_BARS, emptyFilterConfig } from './presets';
 import { loadScannerFilterConfig, saveScannerFilterConfig } from '../storage';
 import { knownMarketFundKeys, dedupKey } from './import-plan';
 import { compileHistogramChange, identifyHistogramChange, type HistogramChangeKind } from './histogram-change';
+import type { OfficialUniverseReconciliation } from './official-universe-reconciliation';
 
 const PERIOD_LABEL: Record<PeriodKey, string> = { monthly: '月线', weekly: '周线', daily: '日线' };
 const INSTRUMENT_STATUS_LABEL: Record<import('./types').EtfScanRow['instrumentStatus'], string> = {
@@ -138,18 +139,13 @@ function parseSnapshot(text: string): EtfScanSnapshot {
 }
 
 export interface ScannerProgress { completed: number; total: number; failed: number; cacheHits?: number; cacheMisses?: number; cacheErrors?: number; }
-export interface OfficialUniverseCheckResult {
-  fetchedAt: string;
-  sse: { total: number; pageCount: number };
-  szse: { total: number; pageCount: number };
-  duplicateCodes: number;
-}
+
 
 export default function ScannerPage({ funds, onAddFunds, onRefreshScan, onRefreshOfficialUniverse }: {
   funds: Fund[];
   onAddFunds: (rows: import('./types').EtfScanRow[]) => void;
   onRefreshScan?: (signal: AbortSignal, onProgress: (progress: ScannerProgress) => void) => Promise<EtfScanSnapshot>;
-  onRefreshOfficialUniverse?: (signal: AbortSignal) => Promise<OfficialUniverseCheckResult>;
+  onRefreshOfficialUniverse?: (signal: AbortSignal) => Promise<OfficialUniverseReconciliation>;
 }) {
   const [config, setConfig] = useState<FilterConfig>(emptyFilterConfig());
   const [snapshot, setSnapshot] = useState<EtfScanSnapshot | null>(null);
@@ -164,6 +160,7 @@ export default function ScannerPage({ funds, onAddFunds, onRefreshScan, onRefres
   const officialControllerRef = useRef<AbortController | null>(null);
   const [officialChecking, setOfficialChecking] = useState(false);
   const [officialStatus, setOfficialStatus] = useState('');
+  const [officialResult, setOfficialResult] = useState<OfficialUniverseReconciliation | null>(null);
   const [scanning, setScanning] = useState(false);
   const [scanProgress, setScanProgress] = useState<ScannerProgress | null>(null);
 
@@ -313,14 +310,19 @@ export default function ScannerPage({ funds, onAddFunds, onRefreshScan, onRefres
     const controller = new AbortController();
     officialControllerRef.current = controller;
     setOfficialChecking(true);
-    setOfficialStatus('正在请求上交所、深交所官方 ETF 名单…');
+    setOfficialResult(null);
+    setOfficialStatus('正在请求上交所、深交所官方 ETF 名单和东方财富 ETF 列表…');
     try {
       const result = await onRefreshOfficialUniverse(controller.signal);
       if (!controller.signal.aborted) {
-        setOfficialStatus(`核验成功：SSE ${result.sse.total} 条 / ${result.sse.pageCount} 页；SZSE ${result.szse.total} 条 / ${result.szse.pageCount} 页；跨所重复代码 ${result.duplicateCodes}。获取时间 ${result.fetchedAt}。此结果仅作来源核验，不代表证券在市状态，也未改变当前扫描池。`);
+        setOfficialResult(result);
+        setOfficialStatus(`来源对照完成：SSE ${result.official.sse.total} 条；SZSE ${result.official.szse.total} 条；东方财富 ${result.eastmoney.total} 条；共同代码 ${result.commonCount}；官方独有 ${result.officialOnly.length}；东方财富独有 ${result.eastmoneyOnly.length}；官方重复代码 ${result.duplicateOfficialCodes.length}；跨所重复代码 ${result.crossExchangeDuplicateCodes.length}。此结果仅作来源差异核验，不代表证券在市状态，也未改变当前扫描池。`);
       }
     } catch (error) {
-      if (!controller.signal.aborted) setOfficialStatus(`官方名单核验失败：${error instanceof Error ? error.message : String(error)}；当前扫描池未改变。`);
+      if (!controller.signal.aborted) {
+        setOfficialResult(null);
+        setOfficialStatus(`官方名单 / 东方财富来源对照失败：${error instanceof Error ? error.message : String(error)}；当前扫描池未改变。`);
+      }
     } finally {
       if (officialControllerRef.current === controller) officialControllerRef.current = null;
       setOfficialChecking(false);
@@ -398,6 +400,27 @@ export default function ScannerPage({ funds, onAddFunds, onRefreshScan, onRefres
         </div>
         {notice && <p className="scanner-notice">{notice}</p>}
         {officialStatus && <p className="scanner-notice" role="status" data-testid="official-universe-status">{officialStatus}</p>}
+        {officialResult && (
+          <section className="scanner-issues" aria-label="官方名单与东方财富代码差异" data-testid="official-universe-diff">
+            <p>官方 SSE 请求时间：{officialResult.official.sse.requestedAt}（源端快照日期未提供）；官方 SZSE 请求时间：{officialResult.official.szse.requestedAt}（源端快照日期：{officialResult.official.szse.snapshotDate ?? '未提供'}）；东方财富抓取时间：{officialResult.eastmoney.fetchedAt}。不同来源的快照时间不完全同步。</p>
+            {officialResult.officialOnly.length > 0 && (
+              <details>
+                <summary>官方名单独有代码（{officialResult.officialOnly.length}）</summary>
+                <ul>{officialResult.officialOnly.map((row) => <li key={row.exchange + ':' + row.code}>{row.code} · {row.name} · {row.exchange}</li>)}</ul>
+              </details>
+            )}
+            {officialResult.eastmoneyOnly.length > 0 && (
+              <details>
+                <summary>东方财富独有代码（{officialResult.eastmoneyOnly.length}）</summary>
+                <ul>{officialResult.eastmoneyOnly.map((row) => <li key={row.exchange + ':' + row.code}>{row.code} · {row.name} · {row.exchange}</li>)}</ul>
+              </details>
+            )}
+            {officialResult.duplicateOfficialCodes.length > 0 && <p>官方列表重复代码：{officialResult.duplicateOfficialCodes.join('、')}</p>}
+            {officialResult.duplicateEastmoneyCodes.length > 0 && <p>东方财富重复代码：{officialResult.duplicateEastmoneyCodes.join('、')}</p>}
+            {officialResult.crossExchangeDuplicateCodes.length > 0 && <p>跨交易所重复代码：{officialResult.crossExchangeDuplicateCodes.join('、')}</p>}
+            <p>该差异报告只展示来源差异；不将官方名单成员资格解释为 active，不修改当前扫描池，也不触发扫描。</p>
+          </section>
+        )}
         {snapshotStale && snapshot && <p className="scanner-notice" role="status" data-testid="scanner-stale">上次成功扫描结果已过期，仅保留查看；请重新刷新后再加入基金。</p>}
         {scanProgress && <p className="scanner-notice" role="status">{scanning ? '扫描进度' : '上次扫描'}：{scanProgress.completed}/{scanProgress.total || '…'}，失败 {scanProgress.failed}{typeof scanProgress.cacheHits === 'number' && <>，缓存命中 {scanProgress.cacheHits}、未命中 {scanProgress.cacheMisses ?? 0}、缓存异常 {scanProgress.cacheErrors ?? 0}</>}</p>}
         {snapshot?.rows.some((row) => row.issues.length > 0) && (

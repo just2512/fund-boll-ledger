@@ -17,6 +17,8 @@ import { planFundImports } from './etf-screener/import-plan';
 import type { EtfScanRow } from './etf-screener/types';
 import { runManualEtfScan, type ManualEtfScanProgress } from './etf-screener/manual-scan';
 import { fetchOfficialEtfUniverse } from './etf-screener/official-universe-fetch';
+import { fetchEastmoneyEtfUniverse } from './etf-screener/eastmoney-universe';
+import { reconcileOfficialAndEastmoney } from './etf-screener/official-universe-reconciliation';
 
 const NAV_ITEMS = [
   { id: 'calculator', label: '价格计算', caption: 'BOLL 与十档定位' },
@@ -340,13 +342,11 @@ export default function App() {
   // Read-only evidence refresh: official membership is not treated as proof of listing status
   // and is deliberately not injected into the production scan pool.
   const handleRefreshOfficialUniverse = useCallback(async (signal: AbortSignal) => {
-    const snapshot = await fetchOfficialEtfUniverse(signal);
-    return {
-      fetchedAt: snapshot.fetchedAt,
-      sse: { total: snapshot.sse.total, pageCount: snapshot.sse.pageCount },
-      szse: { total: snapshot.szse.total, pageCount: snapshot.szse.pageCount },
-      duplicateCodes: snapshot.crossExchangeDuplicateCodes.length,
-    };
+    const [official, eastmoney] = await Promise.all([
+      fetchOfficialEtfUniverse(signal),
+      fetchEastmoneyEtfUniverse(signal),
+    ]);
+    return reconcileOfficialAndEastmoney(official, eastmoney);
   }, []);
 
   const handleSaveFund = (fund: Fund) => {
