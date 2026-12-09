@@ -2903,3 +2903,10 @@ NOT_STARTED / IN_PROGRESS / PASS / FAIL / BLOCKED / MISSING / UNKNOWN。
 - PR #167 Native run `48255709876`：最新轮询时 Windows installer 的 Test and build IN_PROGRESS；Android ARM64 smoke 的 Build ARM64 APK IN_PROGRESS；signed release SKIPPED。Native 尚未终态。
 - PR #167 compare 仍为 base `382eecfefcb1aa69ba57c82d03afff82576f1198`、ahead 1 / behind 0、仅新增上述一个 live test 文件。
 - PR #166 合并后 main SHA `382eecfefcb1aa69ba57c82d03afff82576f1198` 的 Native run `48255061618`：Windows installer SUCCESS；Android ARM64 smoke 的 Build ARM64 APK IN_PROGRESS；signed release SKIPPED。main Native 尚未全部终态。
+
+
+### 2026-12-09 UTC+8 二次轮询与 head 更新
+- PR #166 合并后 main SHA `382eecfefcb1aa69ba57c82d03afff82576f1198` 的 Native run `48255061618` 已终态 SUCCESS：Windows installer、Android ARM64 ephemeral smoke 均 PASS；signed release SKIPPED。合并后 main Frontend run `48255061634` 亦 SUCCESS。因此 #166 merge 后 main 必需 CI = PASS。
+- PR #167 原 head `e60accff8836587761864bedc290bfde9349b317` 的 Frontend run `48255709571` SUCCESS；其 Native run `48255709876` 后续仍在运行。随后为让本地验收输出包含每只样本的东方财富报价日期 / 时间和日线根数，新增一条仅测试日志的提交，原 head 的 CI 不覆盖新 head。
+- PR #167 当前 head 更新为 `a0f8bdbb6f5c69c16ca02e8f0a664460fadf63c9`；base 仍为 `382eecfefcb1aa69ba57c82d03afff82576f1198`，compare ahead 2 / behind 0，仍只改一个 live test 文件（107 additions）。
+- 当前 head exact-SHA Frontend run `48256282897` 与 Native run `48256282978` 查询时均 IN_PROGRESS；必须等待这两个新 SHA 工作流终态。旧 head `e60accf` 的 Frontend PASS 不得转记为当前 head PASS。
