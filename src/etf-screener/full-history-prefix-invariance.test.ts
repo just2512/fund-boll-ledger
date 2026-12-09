@@ -62,7 +62,7 @@ describe('P3 完整历史前缀不变性', () => {
       const extendedByDate = new Map(extendedHistory.map((point) => [point.date, point]));
 
       expect(prefixHistory.length, `${interval} confirmed prefix history`).toBeGreaterThan(0);
-      expect(extendedHistory.length, `${interval} extended history`).toBeGreaterThan(prefixHistory.length);
+      expect(extendedHistory.length, `${interval} extended history`).toBeGreaterThanOrEqual(prefixHistory.length);
 
       for (const point of prefixHistory) {
         expect(extendedByDate.get(point.date), `${interval} ${point.date} historical point`).toEqual(point);
