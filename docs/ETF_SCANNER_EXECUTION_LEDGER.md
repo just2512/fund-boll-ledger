@@ -3115,3 +3115,11 @@ NOT_STARTED / IN_PROGRESS / PASS / FAIL / BLOCKED / MISSING / UNKNOWN。
 - P3：#167 / #168 / #169 的真实样本前缀、除息事件和 H/2 证据均已局部 PASS；P3 整体仍 IN_PROGRESS，须继续按手册核对交易日历、确认边界、延迟 / 缺失和 historyTail 等完整验收项。
 - P4 正式 UI、P5、P6：继续 HOLD；不越过 P3 门禁。
 - 未启用 BaoStock、Python sidecar、股票复权、定时扫描、后台调度或通知。
+
+
+### 2026-12-09 UTC+8 补充：PR #170 更新到合并后主线基线
+- PR #170 在 #171 合并后已更新 base 为 main SHA `144776d76c2506a6ff6ca97c138912ad87945463`，当前精确 head 已推进至 `212e10143919f877d2b03abd4dfc38bbbfb39797`；不再是上一轮本地验收的 `b26ca40e...`。旧 SHA 的本地 unit/build 结果不得直接视为新 SHA 验收。
+- 当前 PR 相对旧共同基线 `3b520c...` 的 compare 显示 ahead 2 / behind 0；PR 当前 base 已为新 main。改动包含 #171 已合并的货币 ETF opt-in 文件变化，因此需以当前 PR base/main diff 为准审查，不能将这些文件误计为 PR #170 新增功能。
+- 新 exact-head Frontend run `48269491650`：Unit/Build 与 Browser E2E 查询时 IN_PROGRESS；Native run `48269491652`：Windows installer 与 Android ARM64 smoke 查询时 IN_PROGRESS；signed release SKIPPED。
+- 新 HEAD `212e101...` 的本地验收尚未提供，状态 MISSING。必须在该精确 SHA 重跑 reconciliation unit、live、build。此前 `b26ca40...` 的 live BLOCKED 仍保留为历史记录；不能移植到新 SHA，也不能自动改成 PASS。
+- PR #171 已 squash merge 至 main：`144776d76c2506a6ff6ca97c138912ad87945463`。该 main SHA Frontend run `48268992912` 的 Unit/Build、Browser E2E SUCCESS；Native run `48268992556` 的 Windows installer 与 Android ARM64 smoke 查询时仍 IN_PROGRESS，signed release SKIPPED。
