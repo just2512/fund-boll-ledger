@@ -3267,3 +3267,20 @@ NOT_STARTED / IN_PROGRESS / PASS / FAIL / BLOCKED / MISSING / UNKNOWN。
 - Native run `48281321950`：Windows desktop installer SUCCESS；Android ARM64 ephemeral-signed smoke APK SUCCESS；upgrade-compatible signed release SKIPPED（workflow 设计）。
 - Actions 全部必需构建 job 已终态成功；该结果不覆盖本地全量 Vitest 的既有失败，不验证真实 Eastmoney 网络可达，也不验证 Tauri 桌面 plugin-http 点击路径。
 - P0 默认 `1e-4 / tolerance-v1` ground-truth 正确性仍 UNKNOWN；P1 live 对账 BLOCKED，listingStatus 独立可靠来源仍 UNKNOWN；P2 HOLD；P3 IN_PROGRESS；P4 及以后 HOLD。不得越过 P0/P1 门禁启动 P2 功能实现。
+## 2026-12-09 UTC+8：Windows .mjs 行尾修复合并与阶段门禁复核
+
+### PR #172：Windows Vitest transform 行尾修复（已合并）
+- 根因由用户在精确 main 基线 `144776d76c2506a6ff6ca97c138912ad87945463` 复现：`core.autocrlf=true` 将工作树 `.mjs` 检出为 CRLF；Vitest/Vite transform 在导入源文件时抛出 `SyntaxError: Invalid or unexpected token`。逐层 probe 的 LF / CRLF 对照验证了根因；两个测试文件自身 `node --check` 均通过。
+- PR：https://github.com/just2512/fund-boll-ledger/pull/172；分支 `fix/mjs-lf-line-endings`；head `0dece4f7fc4e6f3d213303dbcda2fcd0121ee3be`；base `144776d76c2506a6ff6ca97c138912ad87945463`。
+- 唯一变更文件 `.gitattributes`，唯一规则 `*.mjs text eol=lf`；保留两个 .mjs 测试，不排除、不降范围；没有生产代码、MACD、公式、容差或默认值变更。
+- 用户本地精确 head 验收：两个定向 .mjs 测试 2 files / 10 passed；全量 `npm run test` exit 0，532 passed / 8 skipped。
+- Exact-head Frontend Actions run `48297736956` SUCCESS。PR 已于 2026-12-09 12:10:51Z squash merge；main merge SHA：`8f7377ae7f76c1d55ae513a3de2a3e3afd826ad3`。
+- 合并后 main push run `48298920560`：Unit tests and production build SUCCESS；Browser E2E 查询时 IN_PROGRESS。该 run 不是全绿终态，待轮询完成后再更新。
+
+### 当前主线阶段门禁（未因 #172 改变）
+- P0：真实容差敏感性执行已有 PASS；默认 `1e-4 / tolerance-v1` 的正确性仍 UNKNOWN，缺独立 ground truth / false-positive 与 false-negative 验证。#172 不涉及此项。
+- P1：货币 ETF 显式 opt-in 已合并；官方交易所名单与 Eastmoney 只读差异报告代码已实现，但 PR #170 精确 head `e2386a022c0daefe1679c9ab3837d4e23fae6cce` 的本地完整 live 仍 BLOCKED：主、备用 Eastmoney host 均不可达，完整三源统计 MISSING。#170 Frontend run `48281321769`、Native run `48281321950`（Windows installer / Android ARM64 smoke）均 SUCCESS；这些 CI 不覆盖真实 live。
+- P1 元数据：官方列表可解析 listingDate / 部分分类字段；`listingStatus` 仍固定 `unknown`，独立可靠交易状态来源尚未核验。禁止从官方名单成员资格、分类或上市日期推断 active / suspended / delisted。Tauri 桌面实际点击并验证 plugin-http 权限仍 MISSING。
+- P2：HOLD；P0 默认容差 ground-truth 与 P1 live / listingStatus 门槛均未解除，不得启动 P2 功能开发。
+- P3：IN_PROGRESS 的局部历史聚合、H/2、除息及前缀证据不替代整体验收；依赖顺序要求 P2 完成后再推进。P4～P8 继续 HOLD；P9 独立，不阻塞 P0～P8。
+- #172 是跨平台测试环境修复，不计为 ETF 扫描功能阶段完成；本次未新增无依据的 P2/P3 分支或功能。
