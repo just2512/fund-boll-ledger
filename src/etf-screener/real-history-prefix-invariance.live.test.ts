@@ -77,6 +77,7 @@ describe.skipIf(!process.env.ETF_LIVE)('P3 真实行情完整历史前缀一致�
       // Reconstruct the earlier historical cutoff at the source daily-close boundary.
       // This is not derived from device time or from a future quote.
       const prefixQuotedAt = `${prefixDate} 15:00:00（北京时间）`;
+      console.log(`${name} ${code}: source=东方财富/fqt=0; quote=${quote.tradingDate} ${quote.quoteTime}; dailyBars=${daily.length}; prefixDailyBars=${prefixDaily.length}`);
 
       for (const interval of ['daily', 'weekly', 'monthly'] as const) {
         const prefixHistory = confirmedHistory(prefixDaily, interval, prefixDate, prefixQuotedAt);
