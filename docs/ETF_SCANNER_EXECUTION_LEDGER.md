@@ -2967,6 +2967,6 @@ NOT_STARTED / IN_PROGRESS / PASS / FAIL / BLOCKED / MISSING / UNKNOWN。
 - PR #169：<https://github.com/just2512/fund-boll-ledger/pull/169>，分支 `test/p3-real-history-normalized-histogram-20261209`，独立基线同为 `0106366565da7c3d77197c7ca6ca7880099cdcbe`，当前 head `9eec050e700bef71173921dd5a02c1eafd065f3e`。
   - 唯一修改文件：`src/etf-screener/real-history-prefix-invariance.live.test.ts`，与 PR #168 修改文件完全不重叠。
   - 对 #167 七只真实 ETF 的日 / 周 / 月 prefix 和 extended 全部历史点增加数值守卫，并验证每一点 `histogram / 2 = DIF - DEA`；继续保留 #167 的所有共同历史点逐点全等断言。
-  - Exact-head Frontend run `48258196221` 与 Native run `48258396380` 当前均已触发；最近轮询 Frontend / Native 均 IN_PROGRESS，须继续按当前准确 SHA 轮询。
+  - Exact-head Frontend run `48258396221` 与 Native run `48258396380` 当前均已触发；最近轮询 Frontend / Native 均 IN_PROGRESS，须继续按当前准确 SHA 轮询。
   - 本地真实行情验收尚未执行，状态 MISSING；需在当前 head 运行原 live 前缀测试与 build，确认 7 样本 × 3 周期的全部历史点规范化恒等式。
 - 两个 PR 基线相同、文件所有权不重叠，分别验证 P3 除息事件和真实历史 H/2 规范化要求；没有提前启动 P2、P4 或改变任何生产逻辑。
