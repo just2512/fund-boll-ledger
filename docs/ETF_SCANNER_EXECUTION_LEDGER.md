@@ -3144,3 +3144,30 @@ NOT_STARTED / IN_PROGRESS / PASS / FAIL / BLOCKED / MISSING / UNKNOWN。
 - P1：货币 ETF opt-in 子项代码已合并；官方名单 × Eastmoney 对账待 #170 新 SHA 本地 live 成功；可靠 listingStatus 来源仍 UNKNOWN，禁止按官方名单成员资格、资产分类或上市日期推断 active。
 - P2 继续 HOLD，直到 P0/P1 前置门槛满足；P3 仍 IN_PROGRESS，#168/#169 只补充除息事件与全历史规范化局部证据，不能替代 §13 完整验收；P4/P5/P6 不提前启动。
 - 未启用定时扫描、后台调度、常驻服务、推送、BaoStock 或 Python sidecar。
+
+
+## 2026-12-09 UTC+8：P0 容差敏感性实测、PR #170 精确头 CI 终态
+
+### P0 真实行情容差敏感性（用户本地报告）
+- 精确 main SHA：`144776d76c2506a6ff6ca97c138912ad87945463`；数据源 Eastmoney push2his，ETF 不复权 `fqt=0`，请求时间 `2026-12-09T09:23:52.951Z`。
+- 5 只 ETF（510300 / 159915 / 512880 / 510050 / 513100）× 日 / 周 / 月共 15 组真实序列；各组分别 1965 日线、388 周线、65 月线（用户报告的统一根数），覆盖 2018-11 至 2026-12。
+- 比较候选 epsilon：5e-5 / 1e-4 / 2e-4 / 5e-4；当前默认仍为 `1e-4 / tolerance-v1`。用户报告 15 组四档分类计数；随 epsilon 增大，零轴附近分类计数增加，部分 crossUp/crossDown 与 histogram 变化事件减少，呈现明确分类敏感性。
+- live sensitivity test exit 0：本次“真实数据敏感性测试执行” PASS；但没有独立 ground truth、人工标注或可验证 false-positive / false-negative 标准，因此“默认 1e-4 是否正确”仍 UNKNOWN。不得据分类稳定性或单调趋势自行选择更宽 / 更窄 epsilon；不改默认值。
+- 需要保留报告中日线 bars 的原始值：15 组日线各 1965，周线各 388，月线各 65；firstDate / lastDate 以本次本地原始日志为准，不在台账中把近似日期范围替代精确源端字段。
+
+### PR #170：官方名单 × Eastmoney reconciliation
+- PR #170 当前 head：`212e10143919f877d2b03abd4dfc38bbbfb39797`；base main：`144776d76c2506a6ff6ca97c138912ad87945463`；PR OPEN / mergeable=true。
+- 用户本地对精确 head 的 reconciliation unit：2 passed；build exit 0；真实三源 live exit 1，状态 BLOCKED。SSE undici 错误：`fetch failed / SocketError: other side closed`，remote `47.112.165.11:443`，bytesRead=0；同一轮 Eastmoney clist curl 亦 reset。未取得本轮 SSE / SZSE / Eastmoney source timestamps、总数和差异统计。
+- 既有历史 941 / 781 / 1430、316 official-only、24 Eastmoney-only 只作为旧快照参照；本轮未复用为新 SHA 的 live 结果。
+- Exact-head Frontend run `48269491650`：Unit/Build SUCCESS，Browser E2E SUCCESS。Native run `48269491652`：Windows installer SUCCESS，Android ARM64 ephemeral-signed smoke SUCCESS；upgrade-compatible signed release SKIPPED（workflow 配置）。
+- CI 全绿不能替代本 PR 明确要求的本地真实三源对账；PR 保持 OPEN，不合并，直到同一 head 的 live 验收成功或有经批准的等价新鲜三源执行环境证据。
+
+### 合并后 main CI 与阶段状态
+- main SHA 仍为 `144776d76c2506a6ff6ca97c138912ad87945463`。
+- Main Frontend run `48268992912`：Unit/Build SUCCESS、Browser E2E SUCCESS。
+- Main Native run `48268992556`：Windows installer SUCCESS、Android ARM64 ephemeral-signed smoke SUCCESS；signed release SKIPPED。
+- P0：真实敏感性执行 PASS；默认 epsilon 正确性 UNKNOWN。
+- P1：货币 ETF 显式 opt-in 已合并；官方名单差异报告代码 CI PASS，但本轮 live BLOCKED；listingStatus 来源 / 语义仍 UNKNOWN。
+- P2：HOLD，P0 默认容差决策与 P1 官方名单 live / listingStatus 前置未清。
+- P3：现有聚合边界、确认、historyTail、前缀和除息样本局部测试已存在；P3 整体仍 IN_PROGRESS，不能跳过 P2 直接宣布完成。
+- P4 / P5 / P6：继续 HOLD。
