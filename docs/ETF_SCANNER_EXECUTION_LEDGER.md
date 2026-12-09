@@ -3296,3 +3296,31 @@ NOT_STARTED / IN_PROGRESS / PASS / FAIL / BLOCKED / MISSING / UNKNOWN。
 - Tauri 桌面原生窗口真实点击与 plugin-http 备用 host 权限验证仍 MISSING；Browser E2E、Native build 和 Node fetch 均不能替代。
 - 当前门禁：P0 容差敏感性执行 PASS；默认 `1e-4 / tolerance-v1` ground-truth 正确性 UNKNOWN。P1 对账代码及精确 head CI PASS；三源 live BLOCKED，listingStatus 独立可靠来源 UNKNOWN。P2 HOLD；P3 IN_PROGRESS（局部证据，不构成整体验收）；P4～P8 HOLD；P9 独立后续阶段。
 - 下一步仅针对 P1 未完成验收：在网络访问路径发生变化后重跑精确 head live；在 Tauri 桌面原生窗口手动点击“核验交易所官方名单”并保存运行日志/报告。P0 ground-truth 必须另有独立标注依据，不能用同一计算器自证。未满足 P0/P1 前置门槛，不启动 P2 功能分支。
+
+## 2026-12-09 UTC+8：PR #170 最新精确 HEAD 复核与桌面 / 网络阻断更新
+
+### 基线与分支差异
+- 当前 main：`8f7377ae7f76c1d55ae513a3de2a3e3afd826ad3`；PR #170 用户本地同步后的 head：`c95a30fbfed8a5047ba950683455fd6fe108d294`。
+- GitHub compare：ahead 7 / behind 0；PR #170 保持 OPEN。11 个差异文件仍集中于 P1 官方名单 / Eastmoney 只读对账、报告 UI、定向测试和精确 Tauri HTTP allowlist；无 P0 容差、P2 历史缓存、P3 MACD 或账本 schema 改动。
+- 已复核实现边界：官方 SSE、SZSE 与 Eastmoney 顺序请求；Eastmoney delay mirror 仅在 P1 对账显式启用，独立从 page 1 建立完整快照，不跨 host 混合分页；报告只读，不修改生产扫描池；`listingStatus` 固定 `unknown`。这属于代码静态复核，不替代 live / Tauri 运行时验收。
+
+### 精确 HEAD 自动化验收
+- 用户本地报告：`c95a30f` 全量 `npm run test` exit 0（537 passed / 9 skipped，55 files）；`npm run build` exit 0；指定 scanner E2E 11 passed。
+- GitHub Actions 精确 head：
+  - Frontend run [48302328445](https://github.com/just2512/fund-boll-ledger/actions/runs/48302328445)：Unit tests and production build、Browser end-to-end regression 两个 job 均 SUCCESS。
+  - Native run [48302328527](https://github.com/just2512/fund-boll-ledger/actions/runs/48302328527)：Windows desktop installer、Android ARM64 ephemeral-signed smoke 均 SUCCESS；upgrade-compatible signed release SKIPPED（workflow 条件）。
+- 上述 CI 证明构建和自动化测试通过，不证明 Tauri 窗口真实点击、HTTP 权限在运行时生效或实时行情源可达。
+
+### 最新本地阻断证据
+- `npm run desktop:dev` 在本地 90 秒限制内被 SIGTERM（exit 143）；release EXE 进程启动，但无法可靠捕获 WebView 内容与按钮状态。**Tauri 桌面点击 = MISSING**，不以进程存在、Browser E2E 或 Native build 替代。
+- 主机 `push2.eastmoney.com` 与 `push2delay.eastmoney.com` 探测均为 `UND_ERR_SOCKET`；按网络未变化不重复消耗原则，本轮未重跑 live。SSE / SZSE / Eastmoney 本轮完整 requestedAt、snapshotDate、total、pageCount 与差异统计均 MISSING；历史 941 / 781 不得代入。
+- P0 默认 `1e-4 / tolerance-v1` 正确性仍 UNKNOWN：现有 EPS 分类计数来自被测计算器自身，没有独立 ground truth，不能用于判定 false-positive / false-negative。
+- `listingStatus` 独立可靠来源仍 UNKNOWN；官方名单成员资格、上市日期或来源差异均不能推断 active / suspended / delisted。
+
+### 阶段门禁与执行决定
+- P0：敏感性执行 PASS；默认容差正确性 UNKNOWN，保持 IN_PROGRESS。
+- P1：对账实现及精确 HEAD 本地自动化 / GitHub CI PASS；三源 live BLOCKED / MISSING；Tauri 桌面点击 MISSING；listingStatus UNKNOWN。P1 整体 IN_PROGRESS。
+- P2：HOLD。不得因代码静态复核或 CI 成功启动 P2 功能开发。
+- P3：仅保留既有局部证据，整体 IN_PROGRESS；不得越过 P2。
+- P4–P8：HOLD；P9 仍为独立后续阶段。
+- 本次没有安全且有证据支持的 P2/P3 生产代码改动，因此没有创建空转工作分支或虚构代码交付。PR #170 是当前唯一有效的 P1 代码候选；在三源 live 与 Tauri 桌面运行时缺口关闭前不合并。
