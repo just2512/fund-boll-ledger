@@ -3171,3 +3171,35 @@ NOT_STARTED / IN_PROGRESS / PASS / FAIL / BLOCKED / MISSING / UNKNOWN。
 - P2：HOLD，P0 默认容差决策与 P1 官方名单 live / listingStatus 前置未清。
 - P3：现有聚合边界、确认、historyTail、前缀和除息样本局部测试已存在；P3 整体仍 IN_PROGRESS，不能跳过 P2 直接宣布完成。
 - P4 / P5 / P6：继续 HOLD。
+
+
+## 2026-12-09 UTC+8：PR #170 单请求探测与串行请求修正（46933287）
+
+### 前一精确 HEAD 212e101 的第三次 live 复核
+- 本地工作树执行前后干净；验收精确 SHA：`212e10143919f877d2b03abd4dfc38bbbfb39797`，随后已返回 main `144776d76c2506a6ff6ca97c138912ad87945463`。
+- 轻量单请求探测：SSE `subClass=01` 返回 HTTP 200、响应体 31,959 bytes。
+- 完整全类别三源并发 live 仍失败：`LIVE_EXIT=1`；原始异常 `TypeError: fetch failed ← SocketError: other side closed`，remote `43.144.251.121:443`，`bytesWritten=428`、`bytesRead=0`。
+- SSE / SZSE / Eastmoney 本轮 requestedAt、snapshotDate、total 全部 MISSING；common、official-only、Eastmoney-only、两源重复和跨所重复统计全部 MISSING；差异样本 MISSING。
+- 扫描池未改变；单测 2/2、build exit 0；所有 listingStatus 仍为 `unknown`。未使用 curl、mock、缓存或历史快照替代 live PASS。
+- 结论：这次探测说明 SSE 单请求可达，但不能证明全类别查询本身或完整业务流可用；失败发生在原有多个来源并发路径，故将其保留为 BLOCKED，不推断根因已唯一确定。
+
+### PR #170 请求串行化修正
+- PR：<https://github.com/just2512/fund-boll-ledger/pull/170>；base：`144776d76c2506a6ff6ca97c138912ad87945463`；branch：`feat/p1-official-eastmoney-reconciliation-20261209`。
+- 新提交：`46933287dca1e5a0e4643612718b079ecdad5ac7`，parent：`212e10143919f877d2b03abd4dfc38bbbfb39797`；compare main ahead 2 / behind 0；PR OPEN / mergeable。
+- 变更文件：
+  - `src/etf-screener/official-universe-fetch.ts`：SSE 完整获取后才请求 SZSE，不再并发获取两所名单；
+  - `src/App.tsx`：手动对账流程先完成官方 SSE/SZSE 快照，再请求 Eastmoney；
+  - `src/etf-screener/official-universe-fetch.test.ts`：新增请求峰值并发为 1 的测试；失败时验证不启动下一来源；
+  - `src/etf-screener/official-universe-reconciliation.live.test.ts`：live 验收采用同一串行请求顺序；
+  - `e2e/scanner.spec.ts`：对三家来源加入延迟响应和 inflight 计数，断言手动对账请求峰值并发为 1。
+- 不变项：不改 endpoint、查询参数、重试策略、全局限流器、生产扫描池、listingStatus 语义、MACD 公式或账本 schema。该修正只降低手动 P1 证据抓取的并发，不证明全类别 SSE 单请求一定成功；耗时会增加。
+- Exact-head Frontend run `48276114501`：Unit tests + production build SUCCESS；Browser E2E SUCCESS。
+- Exact-head Native run `48276114349`：最近轮询时 Windows installer、Android ARM64 ephemeral-signed smoke 仍 IN_PROGRESS；signed release SKIPPED（workflow 设计）。
+- 新 head 的本地 unit / build / targeted E2E / fresh live 尚未执行，均为 MISSING；不能用 `212e101` 的 unit/build/live 结果代替新提交的本地验收。#170 继续 OPEN，暂不合并。
+
+### P0/P1 门禁（本次不改变）
+- P0：真实容差敏感性执行 PASS；`1e-4 / tolerance-v1` 默认正确性仍 UNKNOWN。
+- P1：货币 ETF 显式 opt-in 已合并；#170 官方名单差异报告的新请求顺序修正待本地验收及 Native CI 终态；`listingStatus` 独立可靠来源仍 UNKNOWN，禁止推断 active。
+- P2：HOLD（P0/P1 前置门禁未解除）。
+- P3：既有真实前缀、H/2、除息及周期对照证据为局部 PASS；整体仍 IN_PROGRESS，不能跳过 P2。
+- P4/P5/P6：HOLD；#126/#127/#128 不因其旧 SHA CI 变绿而越级合并。
