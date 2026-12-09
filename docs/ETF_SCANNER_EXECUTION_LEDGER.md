@@ -3021,3 +3021,51 @@ NOT_STARTED / IN_PROGRESS / PASS / FAIL / BLOCKED / MISSING / UNKNOWN。
 - P2：HOLD，依赖 P0 / P1 门禁；不扩展缓存或全市场扫描。
 - P4：正式 UI 阶段仍 HOLD；现有 ScannerPage 不等于 P4 全阶段验收通过。
 - 未启用股票扫描 / 股票复权 / BaoStock / Python sidecar；未增加定时扫描、后台调度或飞书推送。
+
+
+## 2026-12-09 UTC+8：P3 #168/#169 真实验收完成；P1 #170/#171 并行推进
+
+### 主线基线与 P3 合并后复核
+- 当前 `main`：`3b520c186bab144d033bb19ef5ef1852f75b4e64`。
+- PR #168 已 squash merge：head `d11a99b929b62324b1b8f168f72a0705db7b8a22`，merge SHA `a2056ff351ff62d584d78b5aa77d595911c1592f`。
+- PR #169 已 squash merge：head `9eec050e700bef71173921dd5a02c1eafd065f3e`，merge SHA `3b520c186bab144d033bb19ef5ef1852f75b4e64`。
+- 两 PR 的本地真实行情测试和构建均由用户在对应精确 HEAD、干净工作树执行并报告 PASS；详见本节各专项记录。两项均仅改 live test，不改生产公式、EMA seed、容差、默认值或存储 schema。
+- #168 Exact-head Frontend `48258175293` SUCCESS，Native `48258175336` Windows installer / Android ARM64 smoke SUCCESS；signed release SKIPPED。
+- #169 Exact-head Frontend `48258396221` SUCCESS，Native `48258396380` Windows installer / Android ARM64 smoke 经重跑失败 job 后 SUCCESS；首次 Maven Central HTTP 429 失败保留，signed release SKIPPED。
+- merge main `3b520c1...` Frontend run `48263081291` Unit/Build 与 Browser E2E SUCCESS；Native run `48263081121` Windows installer 与 Android ARM64 smoke SUCCESS；signed release SKIPPED。
+
+### PR #168：除息事件真实对照（用户本地验收 PASS）
+- 精确 HEAD：`d11a99b929b62324b1b8f168f72a0705db7b8a22`；工作树前后干净。
+- `ETF_LIVE=1 npx vitest run src/etf-screener/aggregate-direct.live.test.ts`：exit 0，1 passed / 0 failed；`npm run build` exit 0。
+- 东方财富 `fqt=0`：沪深300、创业板、证券、国债、黄金、纳指六只 ETF；每只周线对照 200 根、月线 120 根，全部 0 不一致。
+- 上交所 510300 官方分红公告：每份现金分红 RMB 0.069，登记日 2024-01-17，除息日 2024-01-18；两日的未复权日线均存在。除息周 key `2024-01-15`、最后交易日 2024-01-19；除息月 key `2024-01`、最后交易日 2024-01-31。
+- 事件周 / 月聚合与直接周 / 月行情的 close、DIF、DEA、原始 histogram、H/2 逐项一致；对照有数值类型守卫和数值精度断言。
+
+### PR #169：七只 ETF 全历史规范化值（用户本地验收 PASS）
+- 精确 HEAD：`9eec050e700bef71173921dd5a02c1eafd065f3e`；工作树前后干净。
+- `ETF_LIVE=1 npx vitest run src/etf-screener/real-history-prefix-invariance.live.test.ts`：exit 0，1 passed / 0 failed；`npm run build` exit 0。
+- 七只真实 ETF（510300 / 159915 / 512880 / 511010 / 518880 / 513100 / 588000），各自日 / 周 / 月 prefix 与 extended 历史点全部断言 `histogram / 2 ≈ DIF - DEA`，精度 `toBeCloseTo(..., 10))；此前共同历史点前缀逐点 deep equal 保留。
+- 6 只样本日 / 周 / 月根数分别为日 2495→2500、周 525/526→526/527、月 124→124；588000 为日 1467→1472、周 309→310、月 73→73。
+- 本地试验复用东方财富 `fqt=0`，未改 MACD 生产实现。
+
+### P1 PR #170：官方交易所名单与东方财富差异报告
+- PR：<https://github.com/just2512/fund-boll-ledger/pull/170>；分支 `feat/p1-official-eastmoney-reconciliation-20261209`。
+- 原始 head `6028fd20ed74f9bb4024c1ece51b0eda1f629b22` 的 Frontend E2E 曾失败：62/63 通过；官方名单测试仍断言旧状态文案，且未 mock 新增的东方财富列表请求。Unit/Build 成功，Native Windows / Android smoke 成功。该失败保留。
+- 已修复 E2E，当前 head：`ccb721927dd2b25a127327bf7ae0aa63c4060b11`。只同步调整 `e2e/scanner.spec.ts`：mock 东方财富两条 ETF 记录；断言 SSE / SZSE / 东方财富数量、共同代码、来源独有代码及无扫描快照副作用。未改产品逻辑。
+- 修复 head Frontend run `48265126869`：Unit/Build SUCCESS、Browser E2E SUCCESS。Native run `48265126769` 查询时 Android ARM64 smoke 与 Windows installer 均 IN_PROGRESS，signed release SKIPPED。
+- PR 与最新 main 比较 ahead 7 / behind 1；mergeable=true。未合并。
+- 本地验收仍 MISSING：需本地 Claude Code 在精确 head 验证 reconciliation live test、reconciliation unit test、build，并报告来源时间、分页 / 条数、共同 / 独有 / 重复代码数与样本；确认扫描池未被改变、listingStatus 保持 UNKNOWN。
+
+### P1 PR #171：货币 ETF 显式纳入参数
+- PR：<https://github.com/just2512/fund-boll-ledger/pull/171>；分支 `feat/p1-currency-etf-explicit-opt-in-20261209`；基线为当前 main `3b520c186bab144d033bb19ef5ef1852f75b4e64`；head `64a1c75b8149770b9ff6dbedd04632702fded1e9`；ahead 2 / behind 0；mergeable=true。
+- 仅改 `src/etf-screener/official-universe-fetch.ts` 和 `src/etf-screener/official-universe-fetch.test.ts`。为官方 ETF universe fetch API 新增可选 `includeCurrencyEtfs`；默认仍排除 SSE `subClass=05`，显式 true 使用现有 `SSE_ETF_QUERY_WITH_CURRENCY`；请求参数继续进入 sourceEvidence。货币分类保留 money_market，listingStatus 仍为 unknown。
+- 新增真实抓取入口 mock 测试：默认不返回 511990 / 请求不含 05；显式 opt-in 返回 511990 / 请求含 05；确认货币分类与 listingStatus 未被误推断。
+- Exact-head Frontend run `48265600358` 的 Unit/Build、Browser E2E 查询时 IN_PROGRESS；Native run `48265600335` Windows / Android ARM64 smoke 查询时 IN_PROGRESS，signed release SKIPPED。
+- 本地验收 MISSING；需本地运行 `npx vitest run src/etf-screener/official-universe-fetch.test.ts` 与 `npm run build`。当前 PR 未合并。
+
+### 阶段门禁（保持严格）
+- P3 #167 / #168 / #169 已补齐七只 ETF 前缀、除息事件与全历史 H/2 证据，但本轮只更新三个专项证据；**P3 整体仍 IN_PROGRESS**，仍需按手册 §13 核对数据延迟 / 缺失、确认边界、historyTail 与所有周期收盘规则，不用局部测试替代整体阶段验收。
+- P0 默认 `1e-4 / tolerance-v1` 的 ground-truth 正确性仍 UNKNOWN。
+- P1 官方名单 / Eastmoney 差异报告 (#170) 与货币 ETF 显式 opt-in (#171) 仍待本地验收 / 合并后复核；可靠 listingStatus 来源尚未建立，继续 UNKNOWN，绝不按官方名单成员资格、分类或上市日期推断。
+- P0 / P1 门槛未全部 PASS，P2 维持 HOLD；P3 未整体 PASS，P4 正式条件 UI、P5 指数分组、P6 加入基金继续 HOLD。
+- 未启用股票复权、股票策略 MATCH、BaoStock 或 Python sidecar；未增加自动扫描、定时调度、后台轮询、常驻服务、飞书推送或市场扫描 Actions schedule。
