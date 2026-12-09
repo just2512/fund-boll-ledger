@@ -2970,3 +2970,27 @@ NOT_STARTED / IN_PROGRESS / PASS / FAIL / BLOCKED / MISSING / UNKNOWN。
   - Exact-head Frontend run `48258396221` 与 Native run `48258396380` 当前均已触发；最近轮询 Frontend / Native 均 IN_PROGRESS，须继续按当前准确 SHA 轮询。
   - 本地真实行情验收尚未执行，状态 MISSING；需在当前 head 运行原 live 前缀测试与 build，确认 7 样本 × 3 周期的全部历史点规范化恒等式。
 - 两个 PR 基线相同、文件所有权不重叠，分别验证 P3 除息事件和真实历史 H/2 规范化要求；没有提前启动 P2、P4 或改变任何生产逻辑。
+
+
+## 2026-12-09 UTC+8：PR #168 本地真实除息验收并合并；PR #169 真实 H/2 验收完成
+
+### PR #168：除息事件周期对照已合并
+- PR #168 head：`d11a99b929b62324b1b8f168f72a0705db7b8a22`；base：`0106366565da7c3d77197c7ca6ca7880099cdcbe`；compare：ahead 3 / behind 0；仅修改 `src/etf-screener/aggregate-direct.live.test.ts`。
+- 用户本地精确 HEAD 匹配，执行前后工作树干净；`ETF_LIVE=1 npx vitest run src/etf-screener/aggregate-direct.live.test.ts`：exit 0，1 passed / 0 failed；`npm run build`：exit 0。
+- 东方财富 `fqt=0`：六只 ETF 周线每只 200 根、月线每只 120 根，均 0 不一致。
+- 510300 上交所公告确认每份派现 RMB 0.069、登记日 2024-01-17、除息日 2024-01-18；两根日线均真实存在。除息周周期键 2024-01-15、最后实际交易日 2024-01-19；除息月周期键 2024-01、最后实际交易日 2024-01-31。事件周期 close / DIF / DEA / 原始 histogram / H/2 与 DIF-DEA 的聚合和直连对照全部一致。
+- Exact-head Frontend run `48258175293`：Unit/Build、Browser E2E SUCCESS；Native run `48258175336`：Windows installer、Android ARM64 smoke SUCCESS；signed release SKIPPED。
+- 已 squash merge，merge SHA：`a2056ff351ff62d584d78b5aa77d595911c1592f`。该 SHA 的 Frontend run `48260850516`：Unit/Build、Browser E2E SUCCESS；Native run `48260850404`：Windows installer、Android ARM64 smoke 查询时 IN_PROGRESS，signed release SKIPPED。合并后 main CI 尚未全部终态。
+
+### PR #169：真实历史 H/2 规范化本地验收 PASS，Native Android 重试中
+- PR #169 head：`9eec050e700bef71173921dd5a02c1eafd065f3e`；基线：`0106366565da7c3d77197c7ca6ca7880099cdcbe`；仅修改 `src/etf-screener/real-history-prefix-invariance.live.test.ts`（+19 行），与 #168 文件所有权不重叠。
+- 用户本地精确 HEAD 匹配、工作树干净；live test exit 0，1 passed / 0 failed；build exit 0。七只真实 ETF × 日 / 周 / 月 prefix 与 extended 全部历史点均验证 `histogram / 2 ≈ DIF - DEA`（toBeCloseTo 10）；原有共同历史点逐点深比较仍全等。
+- Exact-head Frontend run `48258396221`：Unit/Build、Browser E2E SUCCESS；Native run `48258396380`：Windows installer SUCCESS；Android ARM64 smoke 首次 FAILURE，日志确认 Gradle 从 Maven Central 获取 Kotlin 2.0.21 POM / BOM 时收到 HTTP 429 Too Many Requests；Rust 编译已成功，失败发生于 Gradle 依赖解析，不是仓库代码编译错误。已仅重跑失败的 Android job，重试 job `148154585282` 当前 IN_PROGRESS；signed release SKIPPED。不得将首次 Android FAILURE 覆盖为 PASS，只有重试终态成功后才可合并。
+- #168 合并后 main 为 `a2056ff351ff62d584d78b5aa77d595911c1592f`；#169 分支相对新 main ahead 1 / behind 1，文件无冲突迹象；合并前仍须复核 PR head、mergeability 与 exact-head CI。
+
+### 阶段门禁
+- P3：#167 七样本完整历史前缀一致性 PASS；#168 六样本周/月逐根对照及 510300 官方除息事件点 PASS；#169 七样本全历史 H/2 规范化恒等式本地 PASS。以上均为 P3 局部证据，不自动将 P3 整体标记 PASS；仍须按手册完整验收表核对交易日历 / 延迟与缺失等边界及依赖阶段状态。
+- P0：`1e-4 / tolerance-v1` ground-truth 正确性 / 默认值决策仍 UNKNOWN。
+- P1：官方证券池来源解析已有代码，但当前在市 / 退市语义、官方与行情源差异、Tauri 运行时和全量覆盖仍未 PASS；不得推断 `listingStatus`。
+- P2：保持 HOLD，直到 P0 / P1 门槛解除；不得提前进入全量历史缓存 / 双池生产验收。
+- P4：保持 HOLD，P3 未整体 PASS 前不启动正式条件筛选 UI。未启用 BaoStock、股票复权或股票指标 MATCH；未增加自动扫描、后台调度或飞书推送。
