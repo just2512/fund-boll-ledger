@@ -20,6 +20,8 @@ const readyEvidence: StrategyReadinessEvidence = {
   availableFields: ['daily.close'],
   availableIndicators: ['daily.ma20'],
   availableBars: 20,
+  adjustment: 'none',
+  instrumentStatus: 'active',
 };
 
 const match = (assetType: 'stock' | 'etf'): StrategyResult => ({
@@ -154,6 +156,13 @@ describe('strategy readiness gate', () => {
     expect(resolveStrategyReadiness(definition, 'stock', evidence)).toEqual({ status: 'READY' });
   });
 
+  it('blocks strategy readiness when instrument status evidence is missing', () => {
+    expect(resolveStrategyReadiness(definition, 'etf', {
+      ...readyEvidence,
+      instrumentStatus: undefined,
+    })).toEqual({ status: 'UNKNOWN', reason: 'INSTRUMENT_STATUS_UNKNOWN' });
+  });
+
   it('requires an explicitly active instrument before strategy execution', () => {
     const execute = vi.fn(() => match('etf'));
     for (const [instrumentStatus, reason] of [
@@ -175,6 +184,18 @@ describe('strategy readiness gate', () => {
       ...readyEvidence,
       instrumentStatus: 'active',
     })).toEqual({ status: 'READY' });
+  });
+
+  it('blocks ETF strategy execution when adjustment evidence is missing', () => {
+    const execute = vi.fn(() => match('etf'));
+    const result = executeReadyStrategy(
+      definition,
+      'etf',
+      { ...readyEvidence, adjustment: undefined },
+      execute,
+    );
+    expect(result).toMatchObject({ status: 'UNKNOWN', reason: 'ETF_ADJUSTMENT_UNVERIFIED' });
+    expect(execute).not.toHaveBeenCalled();
   });
 
   it('keeps ETF price history unadjusted', () => {

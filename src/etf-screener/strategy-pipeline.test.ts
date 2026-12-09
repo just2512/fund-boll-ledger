@@ -25,6 +25,7 @@ const readyEvidence: StrategyReadinessEvidence = {
   availableFields: ['close'],
   availableIndicators: ['ma20'],
   availableBars: 30,
+  instrumentStatus: 'active',
   adjustment: 'qfq',
   adjustmentVerification: {
     status: 'verified',
