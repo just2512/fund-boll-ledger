@@ -36,7 +36,7 @@
 
 | 数量 | 交易所 | 官方分类 | assetClass |
 |---|---|---|---|
-| 127 | SSE | subClass **33** | unknown（分类表未映射） |
+| 127 | SSE | subClass **33** | cross_border（SSE 官方跨境宽泛类别；assetClass 不揭示底层） |
 | 80 | SZSE | **股票基金** | stock |
 | 48 | SZSE | 其它基金 | other |
 | 22 | SSE | subClass 02 | bond |
@@ -59,9 +59,16 @@
 - 上市年份跨 2018–2026（2018:1 / 2021:7 / 2022:3 / 2023:2 / 2024:10 / 2025:34 / 2026:23），**不是「新上市滞后」**。
 - **判定**：这 80 条不是"A 股股票 ETF 漏项"，而是 Eastmoney clist `b:MK0021,b:MK0022` 不覆盖的**跨境港股 ETF 段**。属于双方口径差异，不是真实缺口。
 
+### 127 条 SSE subClass=33 权威定性（2026-12-09 追加）
+
+- 权威依据：`src/etf-screener/official-classification.ts` 的 `SSE_SUBCLASS_CLASSIFICATION['33'] = { assetClass: 'unknown', marketScope: 'cross_border' }`，来源 URL = SSE 官方 `search_fund_2021.js`。即 **subClass 33 是 SSE 官方的「跨境宽泛类别」**。
+- `assetClass: unknown` 是 SSE 宽泛跨境类别本身不揭示底层 stock/bond 的正常结果（代码注释：Broad cross-border SSE categories do not reveal the underlying asset class），**不是分类缺失或按名称猜测**。
+- 原始数据核验：SSE 941 条中 subClass=33 共 **129 条**（其中 127 为 official-only，2 在 Eastmoney）；129 条里 **120 条名称含跨境关键词**（日经225/港股科技/恒指/中概/德国/法国/海外…），与官方 cross_border 映射相互印证。
+- **判定**：127 条 = **跨境宽泛类别 ETF**，非分类缺失。未按名称单独定类；名称仅作交叉印证。
+
 ### 结论
 
-316 official-only 的构成：跨境港股(80 SZSE + 513xxx SSE 72 + SSE cat33 127 中相当部分)、债券(53)、黄金(8)、其它(48) —— 主要都是 Eastmoney clist `b:MK0021,b:MK0022` **不覆盖的跨境/债券/黄金/新发类别**；24 eastmoney-only 是官方默认排除的货币 ETF。**未据此推断任何上市/退市状态；listingStatus 仍 UNKNOWN。** SSE cat33（127）细分迁移到跨境口径仍需以 class 映射证据确认，但 SZSE 80 已 100% 定性为跨境。
+316 official-only 的构成：**跨境类（127 SSE subClass=33 cross_border + 80 SZSE 港股ETF + 72 513xxx）**、债券(53)、黄金(8)、其它(48) —— 主要都是 Eastmoney clist `b:MK0021,b:MK0022` **不覆盖的跨境/债券/黄金/新发类别**；24 eastmoney-only 是官方默认排除的货币 ETF。**未据此推断任何上市/退市状态；listingStatus 仍 UNKNOWN。**
 
 ## 3. P1 App 原生 HTTP（真机）
 
