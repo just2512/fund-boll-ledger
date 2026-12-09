@@ -2867,3 +2867,32 @@ NOT_STARTED / IN_PROGRESS / PASS / FAIL / BLOCKED / MISSING / UNKNOWN。
 - 首次 head `85af9d2503fdb3fb3b8ee61323873a266e777b7e` 的 CI 显示新增测试文件误用了相对于仓库根目录的导入路径，导致 Vitest 与 TypeScript 无法解析模块；该失败是本次新测试文件错误，不记为环境问题或 PASS。
 - 已将导入修正为相对于 `src/etf-screener/` 的 `./aggregate`、`./history`、`../macd`、`../technical-state/types`，当前 head 为 `2d27d4f4edd2efed31db12a426377de83ba1da5e`。该 SHA 的 exact-head CI 重新运行中，须以新 run 终态验收。
 - 旧 main Native run `48247326700` 的 Android Gradle 失败已查明为 Maven Central 对 Kotlin 2.0.21 POM 返回 HTTP 429；不能据此修改项目依赖或将失败归因于代码。
+
+
+## 2026-12-09 UTC+8：PR #166 合并与 P3 真实行情历史前缀并行验证
+
+### PR #166：完整合成历史前缀一致性已验收并合并
+- PR：<https://github.com/just2512/fund-boll-ledger/pull/166>；分支 `test/p3-full-history-prefix-invariance-20261209`。
+- 基线 main：`5e6de0ebf1904902ab6e8ff5b241d8a89a023299`；修复后 head：`2d27d4f4edd2efed31db12a426377de83ba1da5e`；squash merge SHA：`382eecfefcb1aa69ba57c82d03afff82576f1198`。
+- 用户本地在精确 head、工作树干净情况下验收：`full-history-prefix-invariance.test.ts` 1 passed / 0 failed，exit 0；`npm run build` exit 0。
+- 日 / 周 / 月前缀与扩展历史点数：2200 / 2205、439 / 440、101 / 101；共同历史点分别 2200、439、101 个，逐点深比较全等。
+- 仅新增 `src/etf-screener/full-history-prefix-invariance.test.ts`；不改生产代码、MACD 公式、EMA seed、容差、策略默认值、UI 或 schema。
+- 旧 head `85af9d2503fdb3fb3b8ee61323873a266e777b7e` 的导入路径错误保留为 FAIL 记录；修复 head 的结果独立验收，不覆盖旧失败。
+- Exact-head Frontend run `48253096725`：Unit/Build、Browser E2E SUCCESS；Native run `48253097108`：Windows installer、Android ARM64 smoke SUCCESS；signed release 按工作流条件 SKIPPED。
+- 合并后 main SHA `382eecfefcb1aa69ba57c82d03afff82576f1198`：Frontend run `48255061634` 的 Unit/Build、Browser E2E SUCCESS；Native run `48255061618` 查询时 Windows installer 与 Android ARM64 smoke IN_PROGRESS，signed release SKIPPED。必须继续按该 main SHA 轮询 Native 终态。
+
+### PR #167：真实行情完整历史前缀一致性（进行中）
+- PR：<https://github.com/just2512/fund-boll-ledger/pull/167>；分支 `test/p3-live-history-prefix-parity-20261209`。
+- 基线 main：`382eecfefcb1aa69ba57c82d03afff82576f1198`；head：`e60accff8836587761864bedc290bfde9349b317`；compare ahead 1 / behind 0。
+- 仅新增 `src/etf-screener/real-history-prefix-invariance.live.test.ts`：复用既有东方财富不复权历史 Provider、周/月聚合和 MACD confirmed-bar 选择逻辑；在真实历史日线尾部切去 5 根，比较所有共同已确认日 / 周 / 月 MACD 历史点。
+- 样本复用既有六类逐根对照集合（权益宽基、成长、行业、债券、商品、跨境），并增加 588000 较新上市权益 ETF。分类标签沿用既有 P3 样本定义，不在本测试中推断 listingStatus 或资产底层分类。
+- 测试只验证真实价格序列上的历史计算前缀一致性；不把 588000 月线不足默认策略 100 根解释为策略合格，不修改任何策略资格门槛。
+- PR exact-head Native run `48255709876` 查询时 Windows installer 与 Android ARM64 smoke 均 IN_PROGRESS；signed release SKIPPED。Frontend exact-head run 尚未从该 SHA 的 workflow 查询结果中确认，状态 MISSING，不能记 PASS。
+- 本地真实数据验收尚未执行，状态 MISSING；必须由本地 Claude Code 在精确 head、干净工作树执行 live test 和 build，并报告每个样本日 / 周 / 月 prefix 与 extended 点数、报价日期 / 时间及逐点比较结果。CI PASS 不替代本地真实行情验收。
+
+### 当前阶段门禁
+- P3 合成完整历史前缀一致性：PASS（仅覆盖合成数据回归）。
+- P3 真实行情多类型聚合与直连逐根对照：既有六类样本的历史证据保留；PR #167 增加真实序列完整历史前缀一致性，仍 IN_PROGRESS。
+- P3 整体仍 IN_PROGRESS，不能因 #166 合并或 #167 CI 通过而提前标记 PASS。
+- P0 默认 `1e-4 / tolerance-v1` ground-truth 正确性仍 UNKNOWN；P1 `listingStatus` 仍 UNKNOWN。
+- P0/P1 未 PASS 前，P2 保持 HOLD；P3 未整体 PASS 前，P4 正式 UI 改造保持 HOLD。不得启用 BaoStock、改变股票复权准入、推断 listingStatus 或扩展功能范围。
