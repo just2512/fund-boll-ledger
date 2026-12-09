@@ -1,11 +1,11 @@
 import { describe, expect, it } from 'vitest';
-import { aggregateMonthly, aggregateWeekly } from './etf-screener/aggregate';
-import type { DailyBar } from './etf-screener/history';
+import { aggregateMonthly, aggregateWeekly } from './aggregate';
+import type { DailyBar } from './history';
 import {
   calculateMacdHistoryFromConfirmedSeries,
   selectConfirmedMacdBars,
-} from './macd';
-import type { ConfirmedTechnicalSeries, TechnicalInterval } from './technical-state/types';
+} from '../macd';
+import type { ConfirmedTechnicalSeries, TechnicalInterval } from '../technical-state/types';
 
 function genTradingBars(count: number): DailyBar[] {
   const bars: DailyBar[] = [];
