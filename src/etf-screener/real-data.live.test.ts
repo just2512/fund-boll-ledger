@@ -13,6 +13,7 @@ import { describe, it, expect } from 'vitest';
 import { buildEtfScanSnapshot, type ScanInputRow } from './scan-engine';
 import { fetchLatestQuote } from '../market-data';
 import type { DailyBar } from './history';
+import { MIN_MACD_BARS } from '../macd';
 
 const HEADERS = { 'User-Agent': 'Mozilla/5.0', Referer: 'https://quote.eastmoney.com/' };
 const UT = 'bd1d9ddb04089700cf9c27f6f7426281';
@@ -72,7 +73,11 @@ describe.skipIf(!process.env.ETF_LIVE)('真实行情：日线→周/月聚合→
     const rows: ScanInputRow[] = [];
     for (const [code, exchange, name] of SAMPLE) {
       const daily = await fetchDaily(code, exchange, 2200);
-      expect(daily.length).toBeGreaterThanOrEqual(2100);
+      // Do not require every ETF to have the same listing history. The live fixture
+      // includes 588000 (listed 2020-11-16; 1472 daily bars in the 2026-12-09 run).
+      // Snapshot construction only requires the MACD formula minimum; user-configured
+      // minBars (for example monthly 100) is enforced later by the filter, not here.
+      expect(daily.length).toBeGreaterThan(0);
       const quote = await fetchLatestQuote({ code, market: exchange === 'SH' ? '沪市' : '深市' });
       expect(quote.source).toBe('东方财富');
       expect(quote.tradingDate).toMatch(/^\d{4}-\d{2}-\d{2}$/);
@@ -90,11 +95,12 @@ describe.skipIf(!process.env.ETF_LIVE)('真实行情：日线→周/月聚合→
       expect(row.periods.daily.status).toBe('ready');
       expect(row.periods.weekly.status).toBe('ready');
       expect(row.periods.monthly.status).toBe('ready');
+      expect(row.periods.monthly.barCount).toBeGreaterThanOrEqual(MIN_MACD_BARS);
       expect(row.quoteSource).toBe(row.historySource);
       expect(row.tradingDate).toBe(asOf);
       expect(row.periods.daily.historyTail.length).toBeGreaterThanOrEqual(6);
       expect(row.periods.daily.dif).toBeTypeOf('number');
     }
-    console.log(`live confirmed snapshot: ${snapshot.rows.length} ETFs, weekly barCounts=${snapshot.rows.map((r) => r.periods.weekly.barCount).join(',')}`);
+    console.log(`live confirmed snapshot: ${snapshot.rows.length} ETFs; daily=${snapshot.rows.map((r) => `${r.code}:${r.periods.daily.barCount}`).join(',')}; weekly=${snapshot.rows.map((r) => `${r.code}:${r.periods.weekly.barCount}`).join(',')}; monthly=${snapshot.rows.map((r) => `${r.code}:${r.periods.monthly.barCount}`).join(',')}`);
   }, 120_000);
 });
