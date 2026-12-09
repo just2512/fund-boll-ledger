@@ -155,6 +155,13 @@ describe('strategy readiness gate', () => {
     expect(resolveStrategyReadiness(definition, 'stock', evidence)).toEqual({ status: 'READY' });
   });
 
+  it('blocks strategy readiness when instrument status evidence is missing', () => {
+    expect(resolveStrategyReadiness(definition, 'etf', {
+      ...readyEvidence,
+      instrumentStatus: undefined,
+    })).toEqual({ status: 'UNKNOWN', reason: 'INSTRUMENT_STATUS_UNKNOWN' });
+  });
+
   it('requires an explicitly active instrument before strategy execution', () => {
     const execute = vi.fn(() => match('etf'));
     for (const [instrumentStatus, reason] of [
