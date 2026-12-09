@@ -35,7 +35,10 @@ export function resolveStrategyReadiness(
   }
 
   if (assetType === 'etf') {
-    if (evidence.adjustment !== undefined && evidence.adjustment !== 'none') {
+    if (evidence.adjustment === undefined) {
+      return { status: 'UNKNOWN', reason: 'ETF_ADJUSTMENT_UNVERIFIED' };
+    }
+    if (evidence.adjustment !== 'none') {
       return { status: 'UNKNOWN', reason: 'ETF_ADJUSTMENT_MUST_REMAIN_UNADJUSTED' };
     }
   } else {
