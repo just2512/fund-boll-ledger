@@ -3284,3 +3284,15 @@ NOT_STARTED / IN_PROGRESS / PASS / FAIL / BLOCKED / MISSING / UNKNOWN。
 - P2：HOLD；P0 默认容差 ground-truth 与 P1 live / listingStatus 门槛均未解除，不得启动 P2 功能开发。
 - P3：IN_PROGRESS 的局部历史聚合、H/2、除息及前缀证据不替代整体验收；依赖顺序要求 P2 完成后再推进。P4～P8 继续 HOLD；P9 独立，不阻塞 P0～P8。
 - #172 是跨平台测试环境修复，不计为 ETF 扫描功能阶段完成；本次未新增无依据的 P2/P3 分支或功能。
+
+
+## 2026-12-09 UTC+8：PR #170 同步 main 后精确 SHA CI 复核
+
+- 当前 main HEAD：`8f7377ae7f76c1d55ae513a3de2a3e3afd826ad3`（PR #172 合并后）。
+- PR #170 分支：`feat/p1-official-eastmoney-reconciliation-20261209`；用户本地报告同步后的 head：`c95a30fbfed8a5047ba950683455fd6fe108d294`；相对当前 main：ahead 7 / behind 0；PR OPEN。该 head 相对 main 的 11 个文件 diff 仍只涉及 P1 官方名单/Eastmoney 对账、报告 UI、定向测试和精确 Tauri HTTP allowlist；没有 P0 容差、P2 历史缓存、P3 MACD 或账本 schema 改动。
+- 用户本地对精确 head `c95a30f` 验收报告：全量 `npm run test` exit 0（537 passed / 9 skipped，55 files）；`npm run build` exit 0；指定 scanner E2E 11 passed。该记录是用户提供的本地执行结果。
+- 精确 head GitHub Actions：Frontend run `48302328445` SUCCESS（Unit tests and production build、Browser end-to-end regression 两个 job 均 SUCCESS）；Native run `48302328527` SUCCESS（Windows desktop installer、Android ARM64 ephemeral-signed smoke 均 SUCCESS；upgrade-compatible signed release SKIPPED，属 workflow 配置）。CI 证据仅覆盖构建和自动化测试。
+- 本轮 live 未重跑：用户报告主 / 备用 Eastmoney host 仍 UND_ERR_SOCKET，网络未变化；SSE / SZSE / Eastmoney 本轮完整请求时间、total、pageCount、snapshotDate 和差异统计均 MISSING。历史 941 / 781 不得补入本轮 live 报告。
+- Tauri 桌面原生窗口真实点击与 plugin-http 备用 host 权限验证仍 MISSING；Browser E2E、Native build 和 Node fetch 均不能替代。
+- 当前门禁：P0 容差敏感性执行 PASS；默认 `1e-4 / tolerance-v1` ground-truth 正确性 UNKNOWN。P1 对账代码及精确 head CI PASS；三源 live BLOCKED，listingStatus 独立可靠来源 UNKNOWN。P2 HOLD；P3 IN_PROGRESS（局部证据，不构成整体验收）；P4～P8 HOLD；P9 独立后续阶段。
+- 下一步仅针对 P1 未完成验收：在网络访问路径发生变化后重跑精确 head live；在 Tauri 桌面原生窗口手动点击“核验交易所官方名单”并保存运行日志/报告。P0 ground-truth 必须另有独立标注依据，不能用同一计算器自证。未满足 P0/P1 前置门槛，不启动 P2 功能分支。
