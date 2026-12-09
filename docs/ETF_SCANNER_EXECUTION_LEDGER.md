@@ -2726,3 +2726,29 @@ NOT_STARTED / IN_PROGRESS / PASS / FAIL / BLOCKED / MISSING / UNKNOWN。
 - 本轮生产代码 PR #153 与官方名单证据 PR #155 分别小批量合并；exact-head CI 与 merge 后 CI 分开记录。
 - PR #153 的 exact-head 前端和原生门禁已终态 PASS；main merge 后的 Native 仍在旧于当前 main 一个文档提交的代码 SHA 上运行，当前 main Frontend Browser E2E 仍 IN_PROGRESS。
 - 不为满足“并行数量”制造无依赖任务；P2 依赖 P1 阶段门槛，不能并行提前开工。
+
+
+## 2026-12-09 当前主线复核与 P1 官方名单运行时入口
+
+### 最新主线与已集成修复
+- PR #157 已合并，merge SHA：`085c9a0df2a1fd6ca2aa64eff47567574c931744`。修复 ETF 策略 readiness 对缺失 `adjustment` 和缺失 / unknown `instrumentStatus` 的放行问题；缺失证据保持 UNKNOWN，策略 executor 不执行。
+- PR #158 已合并，merge SHA / 当前 main：`3180ceaed4930c7ca0dae776f4caca2b707154f5`。127 条 SSE subClass=33 已按官方分类表定性为 `marketScope=cross_border`；`assetClass=unknown` 是官方宽泛跨境分类不揭示底层资产的结果。listingStatus 继续 UNKNOWN。
+- PR #157 准确 head `6f70b875f8df7b85fdaaabe83a6ac6adacb71fc1`：Frontend Unit/Build、Browser E2E、Native Windows installer、Android ARM64 ephemeral smoke 均 PASS；Android signed release 按流程 SKIPPED。
+- PR #158 准确 head `77f9095dc9c41586ec6eaf3ec16d41bd974d21c4`：Frontend Unit/Build、Browser E2E PASS。两 PR 合并后的 main SHA `3180ceaed4930c7ca0dae776f4caca2b707154f5` 的合并后 Frontend / Native workflow 已触发，当前仍 IN_PROGRESS，未以 PR head CI 替代 main CI。
+
+### P0 状态
+- ETF 缺失复权和证券状态证据门禁已由 PR #157 修复并合并。
+- 真实样本 15 组的 epsilon 敏感性结果没有自然分界点；默认 `1e-4 / tolerance-v1` 缺 ground truth 与误判判据，继续 UNKNOWN，不调整默认值。
+- P0 阶段整体仍 IN_PROGRESS，不因 PR #157 合并而 PASS。
+
+### P1 官方名单与设备
+- PR #158 已关闭 subClass=33 分类解释缺口；316 条 official-only 与 24 条 Eastmoney-only 的差异解释按该专项证据记录，不据此推断 listingStatus。
+- 新增 PR #159：`https://github.com/just2512/fund-boll-ledger/pull/159`。分支 `feat/p1-official-universe-manual-entry-20261209`，基于最新 main `3180ceaed4930c7ca0dae776f4caca2b707154f5`，head `67b6941f84f4e8972f5282c24cbb6e436baea06c`，compare ahead 1 / behind 0。
+- PR #159 在 ETF 扫描页增加用户手动触发的两所官方名单只读核验入口，复用既有 `fetchOfficialEtfUniverse` 与 Tauri HTTP transport，支持取消，展示 SSE / SZSE 页数与条数；失败不改变当前扫描池。E2E 覆盖两所模拟响应和“不写入扫描池”边界。
+- PR #159 不将官方名单直接作为生产扫描池；listingStatus 仍 UNKNOWN。其 Frontend / Browser E2E / Native Windows / Android smoke 当前均 IN_PROGRESS；Android signed release 按流程 SKIPPED。必须等待准确 head 的必要 job 完成。
+- 设备证据（用户提供）：Native HTTP 路由在设备 commit `b2b45b8f` 已验证；官方名单成功请求此前因无 UI 入口而 MISSING。PR #159 提供了手动触发点，但真机成功请求尚未取得新证据；in-flight 取消仍 UNKNOWN，待设备上形成可取消的挂起请求窗口。
+- P1 整体继续 IN_PROGRESS；官方分类专项已完成不等于运行时接入和设备验收完成。
+
+### 阶段顺序
+- P0 / P1 阶段门槛未全部 PASS 前，不推进 P2 集成，不合并旧 base 的 #126 / #127 / #128。
+- 不启用 BaoStock，不扩展股票池，不更改 ETF 不复权口径，不把股票写入基金账本；不增加定时扫描、后台调度、常驻轮询或飞书推送。
