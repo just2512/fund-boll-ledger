@@ -32,6 +32,9 @@
           "url": "https://push2.eastmoney.com/api/qt/clist/get*"
         },
         {
+          "url": "https://push2delay.eastmoney.com/api/qt/clist/get*"
+        },
+        {
           "url": "https://push2.eastmoney.com/api/qt/stock/get*"
         },
         {
