@@ -2835,3 +2835,29 @@ NOT_STARTED / IN_PROGRESS / PASS / FAIL / BLOCKED / MISSING / UNKNOWN。
 - P0 默认 `1e-4 / tolerance-v1` ground-truth 正确性仍 UNKNOWN；P1 listingStatus 仍 UNKNOWN。不得从分类、上市日期或名单成员资格推断在市状态。
 - P0/P1 门槛未全部 PASS，P2 HOLD；P3 未整体 PASS，P4 正式 UI 改造 HOLD。不得越级合并 P2/P4 工作。
 - PR #163/#164 合并后 main SHA 为 `616bbe291879d2cce338646a84ee7b35180f6285`；其 Frontend push run `48247326678` 与 Native run `48247326700` 查询时均 IN_PROGRESS，须继续按此准确 SHA 轮询。
+
+
+## 2026-12-09 UTC+8：PR #165 合并、P3 完整历史回归并行推进
+
+### PR #165：最近十根历史尾部前缀一致性
+- PR #165 已 squash 合并，合并 SHA：`5e6de0ebf1904902ab6e8ff5b241d8a89a023299`；head：`77546bcfeb125c173c44e653a22688e44ed801f7`。
+- 用户在精确 head、干净工作树执行 `npx vitest run src/etf-screener/snapshot.test.ts`：7 passed / 0 failed，exit 0；`npm run build` exit 0。
+- 用户复核日 / 周 / 月共享历史尾部点分别为 5 / 9 / 9，close、DIF、DEA、histogram、provisional 全部逐点一致。
+- PR exact-head Frontend run `48247439726`：Unit / production build 与 Browser E2E SUCCESS；Native run `48247439727`：Windows installer 与 Android ARM64 ephemeral smoke SUCCESS，signed release SKIPPED。
+- 仅新增 / 修订 `src/etf-screener/snapshot.test.ts` 回归断言；生产代码、MACD 公式、EMA seed、容差、策略默认值、UI 和存储 schema 均未改变。
+
+### PR #166：完整已确认历史前缀一致性（新任务）
+- PR：`https://github.com/just2512/fund-boll-ledger/pull/166`；分支 `test/p3-full-history-prefix-invariance-20261209`；基线 `5e6de0ebf1904902ab6e8ff5b241d8a89a023299`；当前 head `85af9d2503fdb3fb3b8ee61323873a266e777b7e`。
+- 新增独立文件 `src/etf-screener/full-history-prefix-invariance.test.ts`，复用现有 `aggregateWeekly/Monthly`、`selectConfirmedMacdBars` 和 `calculateMacdHistoryFromConfirmedSeries`，比较追加未来 5 根日线前后所有共同的已确认日 / 周 / 月 MACD 历史点，不局限于快照导出的最近 10 根。
+- 比较前按真实确认边界排除当前未完成周 / 月；同日 15:00 仅确认日线。月线追加五个交易日可能不产生新确认月线，测试允许历史点数相同，但要求所有旧确认点逐点全等。
+- 仅新增测试文件；不改生产代码、公式、EMA seed、容差、策略默认值、UI 或 schema。PR #166 Frontend run `48252834013` 与 Native run `48252833909` 查询时 IN_PROGRESS；本地精确 SHA 定向验收待用户执行。不得在 exact-head CI 与本地测试 PASS 前合并。
+
+### CI 故障复核与当前主线
+- PR #163/#164 合并后 main SHA `616bbe291879d2cce338646a84ee7b35180f6285` 的 Frontend run `48247326678` 最终 SUCCESS；Native run `48247326700` 最终 FAILURE。失败仅发生在 Android ARM64 Gradle 依赖解析：Maven Central 对 Kotlin 2.0.21 相关 POM 返回 HTTP 429 Too Many Requests；Windows installer job SUCCESS，Android signed release SKIPPED。此证据指向依赖仓库限流，不是项目源码编译错误。
+- PR #165 合并后 main SHA 为 `5e6de0ebf1904902ab6e8ff5b241d8a89a023299`。其 Frontend push run `48252447362` SUCCESS；Native run `48252447481` 查询时 IN_PROGRESS，须继续轮询。
+- PR #165 exact-head CI SUCCESS 不替代合并后 main CI；上一 SHA 的 Native FAILURE 也不能转写成新 SHA 的结论。
+
+### 阶段门禁（更新）
+- P3 前缀一致性子项：最近十根 historyTail 前缀一致性 PASS；完整历史前缀一致性 PR #166 IN_PROGRESS。P3 整体仍 IN_PROGRESS。
+- P0 默认 `1e-4 / tolerance-v1` ground-truth 正确性仍 UNKNOWN；P1 `listingStatus` 仍 UNKNOWN。
+- P0/P1 未全部 PASS，P2 HOLD；P3 未整体 PASS，P4 正式 UI 改造 HOLD。不得越级集成或合并依赖阶段 PR。
