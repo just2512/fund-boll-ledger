@@ -9,6 +9,7 @@ import {
   SSE_ETF_API_URL,
   SSE_ETF_LIST_PAGE,
   SSE_ETF_QUERY,
+  SSE_ETF_QUERY_WITH_CURRENCY,
   SSE_ETF_SUBCLASS_CODES,
   SZSE_ETF_API_URL,
   SZSE_ETF_LIST_PAGE,
@@ -114,6 +115,7 @@ async function fetchSseSnapshot(
   signal: AbortSignal,
   request: OfficialUniverseRequest,
   now: () => string,
+  query: Readonly<Record<string, string>>,
 ): Promise<OfficialEtfSourceSnapshot> {
   const requestedAt = now();
   const rows: OfficialEtfListing[] = [];
@@ -121,7 +123,7 @@ async function fetchSseSnapshot(
   for (let pageNo = 1; !previous || pageNo <= previous.pageCount; pageNo += 1) {
     if (signal.aborted) throw new Error('SSE ETF 列表获取已取消');
     const requestParams: Record<string, string> = {
-      ...SSE_ETF_QUERY,
+      ...query,
       jsonCallBack: SSE_JSONP_CALLBACK,
       'pageHelp.pageSize': String(SSE_PAGE_SIZE),
       'pageHelp.pageNo': String(pageNo),
@@ -206,6 +208,7 @@ export async function fetchOfficialEtfUniverse(
   signal: AbortSignal,
   request: OfficialUniverseRequest = fetchWithTransientRetry,
   now: () => string = () => new Date().toISOString(),
+  options: { includeCurrencyEtfs?: boolean } = {},
 ): Promise<OfficialEtfUniverseSnapshot> {
   if (signal.aborted) throw new Error('官方 ETF 列表获取已取消');
   const acquisition = new AbortController();
@@ -215,7 +218,12 @@ export async function fetchOfficialEtfUniverse(
 
   try {
     const [sse, szse] = await Promise.all([
-      fetchSseSnapshot(acquisition.signal, request, now),
+      fetchSseSnapshot(
+        acquisition.signal,
+        request,
+        now,
+        options.includeCurrencyEtfs ? SSE_ETF_QUERY_WITH_CURRENCY : SSE_ETF_QUERY,
+      ),
       fetchSzseSnapshot(acquisition.signal, request, now),
     ]);
     if (signal.aborted) throw new Error('官方 ETF 列表获取已取消');
