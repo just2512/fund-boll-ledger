@@ -2847,10 +2847,10 @@ NOT_STARTED / IN_PROGRESS / PASS / FAIL / BLOCKED / MISSING / UNKNOWN。
 - 仅新增 / 修订 `src/etf-screener/snapshot.test.ts` 回归断言；生产代码、MACD 公式、EMA seed、容差、策略默认值、UI 和存储 schema 均未改变。
 
 ### PR #166：完整已确认历史前缀一致性（新任务）
-- PR：`https://github.com/just2512/fund-boll-ledger/pull/166`；分支 `test/p3-full-history-prefix-invariance-20261209`；基线 `5e6de0ebf1904902ab6e8ff5b241d8a89a023299`；当前 head `85af9d2503fdb3fb3b8ee61323873a266e777b7e`。
+- PR：`https://github.com/just2512/fund-boll-ledger/pull/166`；分支 `test/p3-full-history-prefix-invariance-20261209`；基线 `5e6de0ebf1904902ab6e8ff5b241d8a89a023299`；当前 head `2d27d4f4edd2efed31db12a426377de83ba1da5e`。
 - 新增独立文件 `src/etf-screener/full-history-prefix-invariance.test.ts`，复用现有 `aggregateWeekly/Monthly`、`selectConfirmedMacdBars` 和 `calculateMacdHistoryFromConfirmedSeries`，比较追加未来 5 根日线前后所有共同的已确认日 / 周 / 月 MACD 历史点，不局限于快照导出的最近 10 根。
 - 比较前按真实确认边界排除当前未完成周 / 月；同日 15:00 仅确认日线。月线追加五个交易日可能不产生新确认月线，测试允许历史点数相同，但要求所有旧确认点逐点全等。
-- 仅新增测试文件；不改生产代码、公式、EMA seed、容差、策略默认值、UI 或 schema。PR #166 Frontend run `48252834013` 与 Native run `48252833909` 查询时 IN_PROGRESS；本地精确 SHA 定向验收待用户执行。不得在 exact-head CI 与本地测试 PASS 前合并。
+- 仅新增测试文件；不改生产代码、公式、EMA seed、容差、策略默认值、UI 或 schema。PR #166 首次 CI head `85af9d2503fdb3fb3b8ee61323873a266e777b7e` 的 Frontend / Native job 因新测试文件相对导入路径错误失败；已在 head `2d27d4f4edd2efed31db12a426377de83ba1da5e` 修正导入路径。新 exact-head Frontend run `48253096725` 与 Native run `48253097108` 查询时 IN_PROGRESS；本地精确 SHA 定向验收待用户执行。不得在 exact-head CI 与本地测试 PASS 前合并。
 
 ### CI 故障复核与当前主线
 - PR #163/#164 合并后 main SHA `616bbe291879d2cce338646a84ee7b35180f6285` 的 Frontend run `48247326678` 最终 SUCCESS；Native run `48247326700` 最终 FAILURE。失败仅发生在 Android ARM64 Gradle 依赖解析：Maven Central 对 Kotlin 2.0.21 相关 POM 返回 HTTP 429 Too Many Requests；Windows installer job SUCCESS，Android signed release SKIPPED。此证据指向依赖仓库限流，不是项目源码编译错误。
@@ -2861,3 +2861,9 @@ NOT_STARTED / IN_PROGRESS / PASS / FAIL / BLOCKED / MISSING / UNKNOWN。
 - P3 前缀一致性子项：最近十根 historyTail 前缀一致性 PASS；完整历史前缀一致性 PR #166 IN_PROGRESS。P3 整体仍 IN_PROGRESS。
 - P0 默认 `1e-4 / tolerance-v1` ground-truth 正确性仍 UNKNOWN；P1 `listingStatus` 仍 UNKNOWN。
 - P0/P1 未全部 PASS，P2 HOLD；P3 未整体 PASS，P4 正式 UI 改造 HOLD。不得越级集成或合并依赖阶段 PR。
+
+
+### PR #166 首轮 CI 失败修复记录
+- 首次 head `85af9d2503fdb3fb3b8ee61323873a266e777b7e` 的 CI 显示新增测试文件误用了相对于仓库根目录的导入路径，导致 Vitest 与 TypeScript 无法解析模块；该失败是本次新测试文件错误，不记为环境问题或 PASS。
+- 已将导入修正为相对于 `src/etf-screener/` 的 `./aggregate`、`./history`、`../macd`、`../technical-state/types`，当前 head 为 `2d27d4f4edd2efed31db12a426377de83ba1da5e`。该 SHA 的 exact-head CI 重新运行中，须以新 run 终态验收。
+- 旧 main Native run `48247326700` 的 Android Gradle 失败已查明为 Maven Central 对 Kotlin 2.0.21 POM 返回 HTTP 429；不能据此修改项目依赖或将失败归因于代码。
