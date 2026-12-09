@@ -18,9 +18,9 @@ class EastmoneyHostUnavailableError extends Error {
   constructor(host: string, cause: unknown) {
     const detail = cause instanceof Error ? cause.message : String(cause);
     const prefix = detail.startsWith('请求超时')
-      ? `东方财富 ETF 列表请求超时（主机 ${host}）`
-      : `东方财富 ETF 列表主机 ${host} 连接失败`;
-    super(`${prefix}：${detail}`);
+      ? '东方财富 ETF 列表请求超时'
+      : detail;
+    super(`${prefix}（主机 ${host}）`);
     this.name = 'EastmoneyHostUnavailableError';
   }
 }
