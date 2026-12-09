@@ -138,8 +138,15 @@ function assertMacdParity(
     if (!aggregateEvent || !directEvent) throw new Error(name + ' ' + interval + ' 缺少除息周期 MACD 历史点');
 
     for (const field of ['close', 'dif', 'dea', 'histogram'] as const) {
-      expect(directEvent[field], `${name} ${interval} 除息周期 ${field}`)
-        .toBeCloseTo(aggregateEvent[field], 10);
+      const aggregateValue = aggregateEvent[field];
+      const directValue = directEvent[field];
+      expect(aggregateValue, `${name} ${interval} 聚合除息周期 ${field}`).toBeTypeOf('number');
+      expect(directValue, `${name} ${interval} 直连除息周期 ${field}`).toBeTypeOf('number');
+      if (typeof aggregateValue !== 'number' || typeof directValue !== 'number') {
+        throw new Error(name + ' ' + interval + ' 除息周期缺少 ' + field);
+      }
+      expect(directValue, `${name} ${interval} 除息周期 ${field}`)
+        .toBeCloseTo(aggregateValue, 10);
     }
     console.log(name + ' ' + interval + ' ex-dividend ' + exDividendDate + ': period=' + eventDate + ', daily-aggregate/direct close and MACD equal');
   }
