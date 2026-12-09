@@ -2752,3 +2752,32 @@ NOT_STARTED / IN_PROGRESS / PASS / FAIL / BLOCKED / MISSING / UNKNOWN。
 ### 阶段顺序
 - P0 / P1 阶段门槛未全部 PASS 前，不推进 P2 集成，不合并旧 base 的 #126 / #127 / #128。
 - 不启用 BaoStock，不扩展股票池，不更改 ETF 不复权口径，不把股票写入基金账本；不增加定时扫描、后台调度、常驻轮询或飞书推送。
+
+
+## 2026-12-09 UTC+8：PR #159 合并与 P1 真机证据更新
+
+### 当前主线与 PR #159
+- PR #159「核验交易所官方名单」已 squash 合并，merge SHA：8c94286677efadd78b61ef06cf4995c015d83df8；合并前 head：67b6941f84f4e8972f5282c24cbb6e436baea06c。
+- Exact-head Frontend run 48228775149：Unit / production build SUCCESS、Browser E2E SUCCESS。
+- Exact-head Native run 48228775147：Windows installer SUCCESS、Android ARM64 ephemeral smoke SUCCESS；Android signed release SKIPPED（按工作流条件）。
+- PR #159 只提供手动、只读的 SSE/SZSE 官方名单核验入口；不改变生产扫描池，不把官方名单成员资格解释为在市状态。
+- 合并后 main SHA 8c94286677efadd78b61ef06cf4995c015d83df8 的 Frontend run 48239189751 与 Native run 48239189715 查询时均 IN_PROGRESS；须继续按该 SHA 轮询，不能用 PR exact-head 结果替代合并后 CI。
+
+### P1 真机证据（用户提供，PR #160 文档变更待同步）
+- OPPO b2b45b8f 安装 PR #159 手动入口 release APK，同签名覆盖升级且数据保留。
+- App 通过 Tauri reqwest 成功抓取 SSE 941 条 / 1 页、SZSE 781 条 / 40 页，跨所重复代码 0；获取时间 2026-12-09T05:39:07.238Z。此项从 MISSING 更新为 PASS。
+- 官方名单请求进行中点击取消，界面确认已取消、按钮复位、未写快照、未改变扫描池；设备 in-flight AbortSignal 取消从 UNKNOWN 更新为 PASS。
+- Native HTTP 成功请求路径与原生错误透传均有设备证据。真机截图由用户本地保留，不将截图文件伪称已提交。
+- PR #160 因旧基线 mergeability=false，已从当前 main 重建等价证据同步 PR #161（单文件文档变更）；PR #161 exact-head CI 与可合并状态待核验。
+
+### P0 / P1 未决边界
+- P1 官方名单分类差异 316 / 24 已按官方字段解释；真机 App 成功请求与 in-flight 取消已 PASS。
+- listingStatus 仍 UNKNOWN：分类、上市日期、官方名单成员资格均不能单独证明 active / suspended / delisted；不得把 unknown 改成 active，也不得将官方名单直接并入生产扫描池。
+- P1 阶段整体仍 IN_PROGRESS，直至 listingStatus 权威来源与逐项状态语义达到手册门槛。
+- P0 默认 1e-4 / tolerance-v1 正确性仍 UNKNOWN：15 组敏感性曲线没有自然分界点，缺少已认可 ground truth / 误判判据；不调整默认值。
+- P0/P1 未 PASS 前不提前集成依赖阶段 P2，也不合并 P2/P6/P8 的 HOLD PR。
+
+### MACD 条件界面执行边界
+- main 当前界面已有固定语义选项，但仍将 DIF 零轴、DIF/DEA、交叉和柱体变化全部压在单个条件下拉框中；这是交互呈现不足，不是指标计算公式缺失。
+- 按手册 §9 / P4 纠偏要求，目标应为固定金融语义条件行：DIF 零轴关系、DIF/DEA 比较关系、金叉/死叉事件、柱体带符号变化、柱体绝对长度变化；比较关系由紧凑比较控件表达，月/周/日独立、全部 AND。内部 Rule/evaluator 继续兼容旧配置，不另写 MACD 计算器。
+- P3 当前仍 IN_PROGRESS；依手册 P3 未 PASS 前不得开始新的 P4 正式 UI 工作。本轮不越级提交 UI 改造，先完成 P3 真实数据逐根验收与 P0/P1 阻断项。
