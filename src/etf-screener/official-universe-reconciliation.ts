@@ -14,7 +14,7 @@ export interface OfficialUniverseReconciliation {
     sse: { total: number; requestedAt: string; snapshotDate: string | null };
     szse: { total: number; requestedAt: string; snapshotDate: string | null };
   };
-  eastmoney: { fetchedAt: string; total: number };
+  eastmoney: { fetchedAt: string; total: number; endpoint: string };
   commonCount: number;
   officialOnly: UniverseCodeDifference[];
   eastmoneyOnly: UniverseCodeDifference[];
@@ -58,7 +58,7 @@ export function reconcileOfficialAndEastmoney(
         snapshotDate: official.szse.snapshotDate,
       },
     },
-    eastmoney: { fetchedAt: eastmoney.fetchedAt, total: eastmoney.total },
+    eastmoney: { fetchedAt: eastmoney.fetchedAt, total: eastmoney.total, endpoint: eastmoney.endpoint },
     commonCount: diff.common.length,
     officialOnly: diff.officialOnly.map((row) => ({
       code: row.code, name: row.name ?? '', exchange: row.exchange,

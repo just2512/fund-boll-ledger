@@ -10,7 +10,7 @@ describe.skipIf(!process.env.ETF_UNIVERSE_LIVE)('P1 official SSE/SZSE vs Eastmon
   it('fetches both complete source snapshots and prints the full discrepancy report without changing the scan pool', async () => {
     const controller = new AbortController();
     const official = await fetchOfficialEtfUniverse(controller.signal);
-    const eastmoney = await fetchEastmoneyEtfUniverse(controller.signal);
+    const eastmoney = await fetchEastmoneyEtfUniverse(controller.signal, { allowDelayMirrorFallback: true });
     const report = reconcileOfficialAndEastmoney(official, eastmoney);
 
     expect(report.official.sse.total).toBeGreaterThan(0);

@@ -124,6 +124,9 @@ test('手动核验两所官方 ETF 名单并与东方财富对照；结果不写
     }
   };
   await page.route('https://push2.eastmoney.com/api/qt/clist/get**', async (route) => {
+    await route.abort('failed');
+  });
+  await page.route('https://push2delay.eastmoney.com/api/qt/clist/get**', async (route) => {
     await trackProviderRequest(async () => route.fulfill({
       status: 200,
       contentType: 'application/json',
@@ -165,6 +168,7 @@ test('手动核验两所官方 ETF 名单并与东方财富对照；结果不写
   const report = page.getByTestId('official-universe-diff');
   await expect(report).toContainText('159915 · 创业板ETF');
   await expect(report).toContainText('513100 · 纳指ETF');
+  await expect(report).toContainText('https://push2delay.eastmoney.com/api/qt/clist/get');
   await expect(page.getByTestId('summary')).toHaveCount(0);
   expect(maxProviderRequestsInFlight).toBe(1);
 });

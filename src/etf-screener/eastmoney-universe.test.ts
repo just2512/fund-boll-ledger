@@ -26,6 +26,49 @@ describe('Eastmoney ETF universe parser', () => {
     expect(result.rows[0].instrumentStatus).toBe('unknown');
   });
 
+  it('uses the Eastmoney ETF delay mirror after primary-host transport failures when explicitly enabled', async () => {
+    vi.useFakeTimers();
+    const requestedHosts: string[] = [];
+    const fetchMock = vi.fn(async (input: RequestInfo | URL) => {
+      const host = new URL(String(input)).hostname;
+      requestedHosts.push(host);
+      if (host === 'push2.eastmoney.com') throw new TypeError('fetch failed');
+      return new Response(JSON.stringify({
+        data: { total: 1, diff: [{ f12: '510300', f13: 1, f14: '沪深300ETF' }] },
+      }), { status: 200, headers: { 'content-type': 'application/json' } });
+    });
+    vi.stubGlobal('fetch', fetchMock);
+    try {
+      const pending = fetchEastmoneyEtfUniverse(new AbortController().signal, { allowDelayMirrorFallback: true });
+      const assertion = expect(pending).resolves.toMatchObject({
+        total: 1, count: 1,
+        endpoint: 'https://push2delay.eastmoney.com/api/qt/clist/get',
+      });
+      await vi.runAllTimersAsync();
+      await assertion;
+      expect(requestedHosts).toEqual([
+        'push2.eastmoney.com', 'push2.eastmoney.com', 'push2.eastmoney.com', 'push2delay.eastmoney.com',
+      ]);
+    } finally {
+      vi.unstubAllGlobals();
+      vi.useRealTimers();
+    }
+  });
+
+  it('keeps production-universe fetches on the primary host by default', async () => {
+    const requestedHosts: string[] = [];
+    const fetchMock = vi.fn(async (input: RequestInfo | URL) => {
+      requestedHosts.push(new URL(String(input)).hostname);
+      return new Response(JSON.stringify({
+        data: { total: 1, diff: [{ f12: '510300', f13: 1, f14: '沪深300ETF' }] },
+      }), { status: 200, headers: { 'content-type': 'application/json' } });
+    });
+    vi.stubGlobal('fetch', fetchMock);
+    const result = await fetchEastmoneyEtfUniverse(new AbortController().signal);
+    expect(result.endpoint).toBe('https://push2.eastmoney.com/api/qt/clist/get');
+    expect(requestedHosts).toEqual(['push2.eastmoney.com']);
+  });
+
   it('rejects unknown exchange codes rather than guessing', () => {
     expect(() => parseEastmoneyEtfUniversePage({
       data: { total: 1, diff: [{ f12: '510300', f13: 2, f14: 'ETF' }] },

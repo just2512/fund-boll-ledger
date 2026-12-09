@@ -345,7 +345,7 @@ export default function App() {
     // Manual evidence reconciliation is deliberately sequential to avoid
     // overlapping requests to the exchange and Eastmoney endpoints.
     const official = await fetchOfficialEtfUniverse(signal);
-    const eastmoney = await fetchEastmoneyEtfUniverse(signal);
+    const eastmoney = await fetchEastmoneyEtfUniverse(signal, { allowDelayMirrorFallback: true });
     return reconcileOfficialAndEastmoney(official, eastmoney);
   }, []);
 
