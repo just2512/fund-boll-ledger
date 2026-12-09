@@ -28,7 +28,7 @@ class EastmoneyHostUnavailableError extends Error {
 function isHostFailoverEligible(error: unknown): boolean {
   if (error instanceof TypeError) return true;
   const message = error instanceof Error ? error.message : String(error);
-  return /fetch failed|socketerror|other side closed|econnreset|etimedout|eai_again|enotfound|network error|connection reset|connection refused|HTTP (408|425|429|500|502|503|504)/i.test(message);
+  return /fetch failed|socketerror|other side closed|econnreset|etimedout|eai_again|enotfound|network error|connection reset|connection refused|error sending request for url|HTTP (408|425|429|500|502|503|504)/i.test(message);
 }
 
 export interface EtfUniverseItem {
