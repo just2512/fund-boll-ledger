@@ -3324,3 +3324,31 @@ NOT_STARTED / IN_PROGRESS / PASS / FAIL / BLOCKED / MISSING / UNKNOWN。
 - P3：仅保留既有局部证据，整体 IN_PROGRESS；不得越过 P2。
 - P4–P8：HOLD；P9 仍为独立后续阶段。
 - 本次没有安全且有证据支持的 P2/P3 生产代码改动，因此没有创建空转工作分支或虚构代码交付。PR #170 是当前唯一有效的 P1 代码候选；在三源 live 与 Tauri 桌面运行时缺口关闭前不合并。
+
+
+## 2026-12-09 UTC+8：PR #170 原生 reqwest 备用 host 回退缺陷修复
+
+### 精确基线与实机证据
+- main 基线：`8f7377ae7f76c1d55ae513a3de2a3e3afd826ad3`。
+- PR #170 原始 head：`c95a30fbfed8a5047ba950683455fd6fe108d294`；本地 Tauri release build 成功，真实 UIA WebView 树可访问，并通过 InvokePattern 实际点击“核验交易所官方名单”。
+- 实机路径确认 SSE / SZSE 请求已完成；Eastmoney 主 host 返回 reqwest 传输错误 `error sending request for url`。该错误未命中原 `isHostFailoverEligible`，因此 delay mirror 没有被尝试。此为可复现 P1 代码缺陷，不是 HTTP scope 拒绝。
+- 点击前后生产扫描池未改变；`listingStatus` 继续为 `unknown`。P0 独立 ground truth 缺失，默认 `1e-4 / tolerance-v1` 正确性保持 UNKNOWN。
+
+### 代码修复与集成
+- 独立工作分支：`fix/p1-eastmoney-reqwest-failover-20261209`，基于 PR #170 精确 head `c95a30f...`。
+- 实现提交：`48d28c83bbd1dd352d2f25cb10a8168dec2a1c9c`；仅扩展原生 reqwest 传输错误识别。
+- 回归测试提交 / 分支 head：`29e6e46f2ed3fada33530458db0d73ab3b774c3e`；仅新增对应测试，验证主 host 三次瞬态重试后切换 delay mirror，并确认生产扫描默认仍只走主 host。
+- 代码 diff 仅两个文件：`src/etf-screener/eastmoney-universe.ts`、`src/etf-screener/eastmoney-universe.test.ts`；33 additions / 1 deletion。
+- 曾创建堆叠 PR #173。由于仓库 Frontend / Native workflow 的 pull_request 触发条件只包含 base=main，指向 PR #170 分支的堆叠 PR 不触发 CI。按执行契约改为将独立分支快进集成到 PR #170 分支；PR #173 随之关闭（提交已进入 PR #170 head，不是合并到 main）。
+- PR #170 当前 head 更新为 `29e6e46f2ed3fada33530458db0d73ab3b774c3e`；相对 main `8f7377a...` ahead 9 / behind 0；PR 保持 OPEN。
+
+### 最新 head 云端 CI（运行中，不能提前标 PASS）
+- Frontend run [48329139876](https://github.com/just2512/fund-boll-ledger/actions/runs/48329139876)：Unit tests / production build job 已 SUCCESS；Browser E2E 仍 IN_PROGRESS。
+- Native run [48329139701](https://github.com/just2512/fund-boll-ledger/actions/runs/48329139701)：Windows installer 的 Test and build 正在执行；Android ARM64 smoke 正在安装依赖后进入构建；upgrade-compatible signed release 按 workflow 设计 SKIPPED。
+- 该 SHA 当前整体 CI 状态为 IN_PROGRESS，不沿用 `c95a30f` 的 CI 作为新 head 验收。
+
+### 当前门禁与下一步
+- P1：代码级 reqwest failover 缺陷已修复并有回归测试；准确 head CI 尚未终态；本地 Tauri 新版本必须重新点击核验按钮，观察主 host 失败后是否请求 delay mirror。即使两 host 都不可达，也必须在最终错误中看到 delay host，才证明桌面回退分支实际执行。完整三源差异统计仍 MISSING，P1 整体 IN_PROGRESS。
+- P0：真实敏感性执行有既有证据，但独立 ground truth / false-positive / false-negative 评估仍 MISSING，默认容差正确性 UNKNOWN。
+- P2：HOLD；P3：仅保留局部实现证据，整体 IN_PROGRESS；P4–P8 HOLD；P9 独立。
+- 不改变扫描池，不推断 listingStatus，不调整 EPS，不启动 P2/P3 越级功能；不扩展股票池、BaoStock、缓存、调度或推送。
