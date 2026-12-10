@@ -3522,3 +3522,25 @@ NOT_STARTED / IN_PROGRESS / PASS / FAIL / BLOCKED / MISSING / UNKNOWN。
 - P0：敏感性执行 PASS；默认 `1e-4 / tolerance-v1` 独立 ground truth / FP-FN 判据仍 MISSING，正确性 UNKNOWN。
 - P1：reqwest failover PASS；三源 live BLOCKED；listingStatus UNKNOWN；整体 IN_PROGRESS。
 - P2 HOLD；P3 按依赖顺序，不越级；P4–P8 HOLD；P9 独立后续阶段。
+
+
+## 2026-12-10 UTC+8：P1 双 host 失败回归测试与 SZSE 专用数据交换状态源审查
+
+### P1 双 host 失败 UI 回归测试（集成 PR #170）
+- 独立分支 `test/p1-eastmoney-double-host-failure-ui-20261210` 从 PR #170 精确 head `5e8841b9bca1077198df1067274dbbca3bbbe29b` 创建，只拥有 `e2e/scanner.spec.ts`。
+- `304224734c7607e84a62faa64fbbee02ee20c195` 增加一个 Browser E2E：SSE/SZSE 正常返回、Eastmoney 主 host 与 delay mirror 均失败；断言错误包含 delay mirror、没有生成部分三源报告，已有扫描 summary 和行数前后完全一致。
+- `036a625253227d47aa4e6d3bc8edda42d6c77821` 移除尾随空格并作为集成 head 快进到 PR #170。
+- PR #170 当前 head：`036a625253227d47aa4e6d3bc8edda42d6c77821`；main `8f7377ae7f76c1d55ae513a3de2a3e3afd826ad3`；ahead 17 / behind 0；PR OPEN / mergeable。
+- 精确新 head CI：Frontend run `48476612438`（Unit/Build SUCCESS，Browser E2E IN_PROGRESS）；Native run `48476612388`（Windows installer / Android ARM64 smoke IN_PROGRESS，signed release SKIPPED）。未终态前不写本 head 完整 CI PASS。
+
+### 官方生命周期状态源新增线索（只记录，不接入生产）
+- 深交所《数据文件交换接口规范》Ver1.34（2022-08）说明：`securities.xml` 是开市前发布的静态交易参考信息文件，包含交易所上市证券的基本信息，每只证券一条记录；文件通过 FTS / 交易所数据交换渠道向证券公司等会员及相关市场参与主体提供，而非公开网页 API。
+- 该规范 `Status` 字段枚举包含：1 停牌、8 恢复上市首日 / 重新上市首日、10 退市整理期、14 暂停上市后协议转让、18 退市整理期首日等；字段语义比公开 ETF 名单或行情盘中阶段更接近生命周期状态。
+- 但当前没有证据证明个人应用可通过现有公开 HTTPS 接口下载该文件，也没有用户提供的 FTS 访问权限 / 接入契约。该文件不能直接作为本项目生产 Provider，也不能推断所有状态枚举与当前 `active/suspended/delisted/stale/unknown` 五态一一对应。
+- 因此：不新增 FTS client、不新增 Provider、不改扫描池或 `listingStatus` 默认值。listingStatus 仍 UNKNOWN；如将来有合法可用的数据分发渠道，再单独审查文件可得性、证券类别覆盖、快照时点、状态枚举和历史回溯语义。
+- 官方文档：https://www.szse.cn/marketServices/technicalservice/interface/P020220802614701143418.pdf
+
+### 当前门禁
+- P0：真实敏感性执行 PASS；`1e-4 / tolerance-v1` 默认正确性仍因独立 ground truth / FP-FN 标注缺失而 UNKNOWN。
+- P1：reqwest primary→delay failover 的本地 Tauri 实证 PASS；三源 live BLOCKED（两 Eastmoney host TLS reset）；listingStatus UNKNOWN；整体 IN_PROGRESS。
+- P2 HOLD；P3 不越级；P4–P8 HOLD；P9 独立。
