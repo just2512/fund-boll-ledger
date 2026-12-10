@@ -43,7 +43,7 @@ describe('Eastmoney ETF universe parser', () => {
       const assertion = expect(pending).resolves.toMatchObject({
         total: 1, count: 1, pageSize: 100, pageCount: 1,
         snapshotDate: null,
-        requestedAt: expect.stringMatching(/^\\d{4}-\\d{2}-\\d{2}T\\d{2}:\\d{2}:\\d{2}\\.\\d{3}Z$/),
+        requestedAt: expect.stringMatching(/^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}:\d{2}\.\d{3}Z$/),
         endpoint: 'https://push2delay.eastmoney.com/api/qt/clist/get',
       });
       await vi.runAllTimersAsync();
@@ -76,7 +76,7 @@ describe('Eastmoney ETF universe parser', () => {
       const assertion = expect(pending).resolves.toMatchObject({
         total: 1, count: 1, pageSize: 100, pageCount: 1,
         snapshotDate: null,
-        requestedAt: expect.stringMatching(/^\\d{4}-\\d{2}-\\d{2}T\\d{2}:\\d{2}:\\d{2}\\.\\d{3}Z$/),
+        requestedAt: expect.stringMatching(/^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}:\d{2}\.\d{3}Z$/),
         endpoint: 'https://push2delay.eastmoney.com/api/qt/clist/get',
       });
       await vi.runAllTimersAsync();
@@ -106,7 +106,7 @@ describe('Eastmoney ETF universe parser', () => {
       pageSize: 100,
       pageCount: 1,
       snapshotDate: null,
-      requestedAt: expect.stringMatching(/^\\d{4}-\\d{2}-\\d{2}T\\d{2}:\\d{2}:\\d{2}\\.\\d{3}Z$/),
+      requestedAt: expect.stringMatching(/^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}:\d{2}\.\d{3}Z$/),
     });
     expect(requestedHosts).toEqual(['push2.eastmoney.com']);
   });
@@ -172,7 +172,7 @@ describe('Eastmoney ETF universe parser', () => {
         pageSize: 100,
         pageCount: 3,
         snapshotDate: null,
-        requestedAt: expect.stringMatching(/^\\d{4}-\\d{2}-\\d{2}T\\d{2}:\\d{2}:\\d{2}\\.\\d{3}Z$/),
+        requestedAt: expect.stringMatching(/^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}:\d{2}\.\d{3}Z$/),
       });
       await vi.runAllTimersAsync();
       await assertion;
