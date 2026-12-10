@@ -3620,3 +3620,10 @@ NOT_STARTED / IN_PROGRESS / PASS / FAIL / BLOCKED / MISSING / UNKNOWN。
 - P0：样本准备与覆盖审计工具进入代码验收；真实市场样本与独立人工 expectedEqual 标签仍 MISSING，`1e-4 / tolerance-v1` 正确性仍 UNKNOWN。
 - P1：PR #170 代码与原 exact-head CI SUCCESS；三源 live reconciliation 仍 BLOCKED（Eastmoney 双 host TLS/socket reset）；listingStatus 来源 UNKNOWN；PR 未合并。
 - P2 / P3 / P4–P8 仍按 v1.2 顺序 HOLD；P9 独立未启动。
+
+
+### 增量集成结果
+- PR #178 已通过 exact-head Frontend Unit/build 与 Browser E2E，已 squash merge。
+- PR #178 合并 SHA：`5d1fc21b03f405024aa680a3aa61714958e530f0`。新增覆盖审计脚本及测试进入 main；该合并只增加 P0 证据工具，不改变生产容差或阶段状态。
+- 合并后 main Frontend run `48487773471`：Unit/build SUCCESS，Browser E2E 仍 IN_PROGRESS（截至本记录）。
+- PR #177 修复后 exact HEAD `1a3f19caf5a56719e7f57e402d118e2e8a411e88`：Unit tests / production build SUCCESS；Browser E2E `148950337442` 仍 IN_PROGRESS（截至本记录）。未提前合并。
