@@ -34,7 +34,10 @@ describe('P0 tolerance ground-truth coverage audit', () => {
   it('rejects duplicate IDs and malformed sample rows', () => {
     expect(() => auditToleranceGroundTruthCoverage([
       sample('same', 'daily', 'sse', true),
-      sample(' same ', 'weekly', 'szse', false),
+      sample('same', 'weekly', 'szse', false),
+    ])).toThrow('duplicate sample id: same');
+    expect(() => auditToleranceGroundTruthCoverage([
+      { ...sample('bad-id', 'daily', 'sse', true), id: ' bad-id ' },
     ])).toThrow('trimmed stable id');
     expect(() => auditToleranceGroundTruthCoverage([
       { ...sample('bad', 'daily', 'sse', null), close: 0 },
