@@ -3531,7 +3531,7 @@ NOT_STARTED / IN_PROGRESS / PASS / FAIL / BLOCKED / MISSING / UNKNOWN。
 - `304224734c7607e84a62faa64fbbee02ee20c195` 增加一个 Browser E2E：SSE/SZSE 正常返回、Eastmoney 主 host 与 delay mirror 均失败；断言错误包含 delay mirror、没有生成部分三源报告，已有扫描 summary 和行数前后完全一致。
 - `036a625253227d47aa4e6d3bc8edda42d6c77821` 移除尾随空格并作为集成 head 快进到 PR #170。
 - PR #170 当前 head：`036a625253227d47aa4e6d3bc8edda42d6c77821`；main `8f7377ae7f76c1d55ae513a3de2a3e3afd826ad3`；ahead 17 / behind 0；PR OPEN / mergeable。
-- 精确新 head CI：Frontend run `48476612438`（Unit/Build SUCCESS，Browser E2E IN_PROGRESS）；Native run `48476612388`（Windows installer / Android ARM64 smoke IN_PROGRESS，signed release SKIPPED）。未终态前不写本 head 完整 CI PASS。
+- 精确新 head CI：Frontend run `48476612438`（Unit tests / production build SUCCESS；Browser E2E SUCCESS；workflow SUCCESS）；Native run `48476612388`（Windows installer / Android ARM64 smoke 本条更新时仍 IN_PROGRESS；signed release SKIPPED）。Native 尚未终态，不写本 head 完整 CI PASS。
 
 ### 官方生命周期状态源新增线索（只记录，不接入生产）
 - 深交所《数据文件交换接口规范》Ver1.34（2022-08）说明：`securities.xml` 是开市前发布的静态交易参考信息文件，包含交易所上市证券的基本信息，每只证券一条记录；文件通过 FTS / 交易所数据交换渠道向证券公司等会员及相关市场参与主体提供，而非公开网页 API。
