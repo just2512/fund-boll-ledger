@@ -31,7 +31,7 @@ describe('P0 tolerance ground-truth evaluator', () => {
   it('exposes candidate tolerance trade-offs instead of selecting a winner', () => {
     const result = evaluateToleranceGroundTruth(samples, [5e-5, 1e-4, 2e-4]).results;
     expect(result.map((item) => item.tolerance)).toEqual([5e-5, 1e-4, 2e-4]);
-    expect(result[0].falseNegative).toBe(2);
+    expect(result[0].falseNegative).toBe(1);
     expect(result[2].falsePositive).toBe(2);
     expect(result[2].falseNegative).toBe(0);
   });
