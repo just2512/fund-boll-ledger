@@ -19,7 +19,7 @@ describe('P0 tolerance ground-truth workflow', () => {
     // These fixture labels stand in for a human review step; production tooling never assigns them.
     const reviewed = template.samples.map(sample => ({
       ...sample,
-      expectedEqual: sample.id.endsWith('equal'),
+      expectedEqual: !sample.id.endsWith('not-equal'),
     }));
     const coverage = auditToleranceGroundTruthCoverage(reviewed);
     expect(coverage).toMatchObject({
