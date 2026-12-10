@@ -3704,3 +3704,23 @@ NOT_STARTED / IN_PROGRESS / PASS / FAIL / BLOCKED / MISSING / UNKNOWN。
 - P0：IN_PROGRESS。工具链证据校验已加强，但真实市场样本及独立人工标签仍 MISSING；`1e-4 / tolerance-v1` 正确性 UNKNOWN。
 - P1：IN_PROGRESS / BLOCKED。PR #170 仍 OPEN，ahead 18 / behind 3；Eastmoney 双 host live 阻断未变化。
 - P2 / P3 / P4–P8：HOLD；P9：NOT_STARTED。
+
+
+## 2026-12-10 UTC+8：P0 三分支集成终态复核
+
+### 三个并行 PR 均已合并
+- PR #180 → merge SHA `51c0d5a539789266f82d6aab8cb44daeff19f476`；exact-head Frontend run `48491631607` 的 Unit/build、Browser E2E 均 SUCCESS；该 merge SHA 的 main push run `48492026335` 两个 job 均 SUCCESS。
+- PR #179 → merge SHA `274a17087e7835dfea1cf7ab542d7d661288f3af`；exact-head Frontend run `48491625353` 的 Unit/build、Browser E2E 均 SUCCESS；该 merge SHA 的 main push run `48492065900` 两个 job 均 SUCCESS。
+- PR #181 → merge SHA `8ee9a2d4945b5e2c46c1d04e27fd0cc7e9f6a0b6`；exact-head Frontend run `48491955969` 的 Unit/build、Browser E2E 均 SUCCESS。
+- 三个分支文件所有权不重叠：PR #179 只改 evaluator，PR #180 只新增 pipeline 测试，PR #181 只改 coverage audit 及测试。合并顺序为 #180 → #179 → #181。
+- 最新 main HEAD：`8ee9a2d4945b5e2c46c1d04e27fd0cc7e9f6a0b6`。其合并后 push run `48492378238` 已创建，记录时点 QUEUED；不得沿用之前 merge SHA 的绿灯替代最新 main 验收。
+
+### 当前 P0 交付边界
+- 现在样本模板、覆盖审计、评估器与端到端 fixture 形成一条可执行、证据校验一致的工具链。
+- 工具链拒绝无来源 / 无证券代码 / 无观测时间 / 无原始指标证据 / 差值与原始值不一致的样本；评估器还要求独立布尔标签，coverage audit 允许 null 标签以统计未标注覆盖。
+- 所有新增代码仍是 P0 证据准备 / 验证工具，不是生产容差参数变更，不是实际市场 ground truth。
+- P0 仍 IN_PROGRESS：真实市场样本 MISSING；独立人工 expectedEqual 标签 MISSING；默认 `1e-4 / tolerance-v1` 正确性 UNKNOWN。不得仅凭新工具和绿色 CI 将 P0 改为 PASS。
+
+### 其他阶段
+- P1：PR #170 仍 OPEN，head `24c1a13037cde6f2341e017b70bd4944b32e9873`，相对 main 仍需重新 compare；Eastmoney 双 host TLS/socket reset 未出现网络恢复证据，live reconciliation BLOCKED；`listingStatus` UNKNOWN。
+- P2 / P3 / P4–P8：HOLD；P9：NOT_STARTED。
