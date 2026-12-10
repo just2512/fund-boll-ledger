@@ -3544,3 +3544,29 @@ NOT_STARTED / IN_PROGRESS / PASS / FAIL / BLOCKED / MISSING / UNKNOWN。
 - P0：真实敏感性执行 PASS；`1e-4 / tolerance-v1` 默认正确性仍因独立 ground truth / FP-FN 标注缺失而 UNKNOWN。
 - P1：reqwest primary→delay failover 的本地 Tauri 实证 PASS；三源 live BLOCKED（两 Eastmoney host TLS reset）；listingStatus UNKNOWN；整体 IN_PROGRESS。
 - P2 HOLD；P3 不越级；P4–P8 HOLD；P9 独立。
+
+
+## 2026-12-10 UTC+8：PR #170 HEAD 036a6252 最终 CI 与双 host 故障验收闭环
+
+### 精确 HEAD 与自动验收
+- PR #170 head：`036a625253227d47aa4e6d3bc8edda42d6c77821`；main：`8f7377ae7f76c1d55ae513a3de2a3e3afd826ad3`；compare：17 ahead / 0 behind。
+- Frontend run `48476612438`：Unit tests / production build SUCCESS；Browser end-to-end regression SUCCESS；workflow SUCCESS。
+- Native run `48476612388`：Windows desktop installer SUCCESS；Android ARM64 ephemeral-signed smoke SUCCESS；Android ARM64 signed release SKIPPED（按 workflow 条件）；workflow SUCCESS。
+- 本地针对双 host 同时失败的 Playwright E2E：1 passed / 18.3s。断言覆盖 SSE/SZSE 成功、Eastmoney primary 与 delay mirror 均失败、错误包含 mirror、成功报告不渲染、已有扫描快照 summary 与结果行数不变。该结果为用户提供的本地执行证据。
+
+### 代码侧 P1 裁定
+- P1 报告成功路径已有 Browser E2E：模拟 SSE/SZSE 与 Eastmoney mirror 成功，核对三源 requestedAt / snapshotDate / total / pageSize / pageCount、差异列表及全局限速串行。
+- P1 双 host 失败路径已有 Browser E2E：禁止半成品报告且扫描池不变。
+- Native Windows / Android 构建与 Browser E2E 均在精确 HEAD 终态成功；用户本地 Tauri 原生点击另已确认 failover 确实触达 delay mirror。
+- 因此本轮不再增加重复的 P1 UI / failover 测试代码。代码层面不等于数据源实时验收。
+
+### 未解除的外部门禁
+- Eastmoney `push2.eastmoney.com` 与 `push2delay.eastmoney.com` 本地探测仍 HTTP 000 / TLS reset；三源 live reconciliation 未运行，common / source-only / duplicate 统计本轮仍 MISSING，P1 live BLOCKED。
+- SSE / SZSE 名单与 SSE 逐只快照不提供经验证的批量生命周期字段；深交所 securities.xml 需 FTS / 交易所数据交换渠道，当前无公开 HTTPS 获取证据；listingStatus 维持 UNKNOWN。
+- P0 默认 `1e-4 / tolerance-v1` 独立 ground truth 与近零穿越标注仍 MISSING；不得用公式单测、历史行情或同公式复算冒充标签。
+- P2 / P3 / P4–P8 继续 HOLD；P9 独立未启动。
+
+### 下一步执行门槛
+- P1：Eastmoney 任一 host 路径恢复后，由本地在同一精确 HEAD 上只执行一次完整 live reconciliation；若仍 reset，不重复重试。
+- P0：先取得可追溯人工标注 TP / FP / FN 样本，再评估默认容差；在标签缺失期间不改 EPS / tolerance。
+- 未解除以上门禁前，不合并 PR #170，不启动 P2 / P3 生产功能。
