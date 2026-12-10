@@ -3627,3 +3627,11 @@ NOT_STARTED / IN_PROGRESS / PASS / FAIL / BLOCKED / MISSING / UNKNOWN。
 - PR #178 合并 SHA：`5d1fc21b03f405024aa680a3aa61714958e530f0`。新增覆盖审计脚本及测试进入 main；该合并只增加 P0 证据工具，不改变生产容差或阶段状态。
 - 合并后 main Frontend run `48487773471`：Unit/build SUCCESS，Browser E2E 仍 IN_PROGRESS（截至本记录）。
 - PR #177 修复后 exact HEAD `1a3f19caf5a56719e7f57e402d118e2e8a411e88`：Unit tests / production build SUCCESS；Browser E2E `148950337442` 仍 IN_PROGRESS（截至本记录）。未提前合并。
+
+
+### P0 标注模板工具集成
+- PR #177 exact HEAD `1a3f19caf5a56719e7f57e402d118e2e8a411e88`：Frontend Unit/build SUCCESS；Browser E2E SUCCESS。
+- 首轮失败原因（证券代码校验正则转义错误）已修复并由新 SHA 全量 CI 覆盖；未忽略失败记录。
+- PR #177 已 squash merge；merge SHA：`3c6d162f3cdaa1de158174bb7b38be3d479146b6`。
+- main 当前已包含 PR #178 覆盖审计和 PR #177 标注模板两项 P0 工具。P0 真值样本仍必须来自真实数据，并由独立审核者设置标签；工具合并不构成 P0 PASS。
+- PR #177 合并后主线 CI 尚未取得本记录内的终态；须以 merge SHA 对应的 push run / jobs 为准。
