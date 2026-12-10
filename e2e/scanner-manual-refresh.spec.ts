@@ -1,5 +1,70 @@
 import { expect, test } from '@playwright/test';
 
+type OfficialFixtureRow = { code: string; name: string; category: string };
+
+function ssePage(row: OfficialFixtureRow): string {
+  return 'jsonpCallback(' + JSON.stringify({
+    pageHelp: {
+      pageNo: 1,
+      pageSize: 25,
+      pageCount: 1,
+      total: 1,
+      data: [{
+        fundCode: row.code,
+        secNameFull: `${row.name}交易型开放式证券投资基金`,
+        fundAbbr: row.name,
+        subClass: row.category,
+        etfApType: '0',
+        fundType: '00',
+        listingDate: '20120528',
+      }],
+    },
+  }) + ');';
+}
+
+function szsePage(row: OfficialFixtureRow) {
+  return [{
+    metadata: { pageno: 1, pagesize: 20, pagecount: 1, recordcount: 1, subname: '2026-12-07' },
+    data: [{
+      sys_key: `<a><u>${row.code}</u></a>`,
+      jjjcurl: `<a><u>${row.name}</u></a>`,
+      jjlb: 'ETF',
+      tzlb: row.category,
+      ssrq: '2011-12-09',
+    }],
+  }];
+}
+
+async function mockOfficialUniverse(
+  page: import('@playwright/test').Page,
+  options: {
+    sse?: OfficialFixtureRow;
+    szse?: OfficialFixtureRow;
+    failSseFromCall?: number;
+  } = {},
+): Promise<{ sseCalls: () => number }> {
+  const sse = options.sse ?? { code: '510300', name: '沪深300ETF', category: '01' };
+  const szse = options.szse ?? { code: '159915', name: '创业板ETF', category: '股票基金' };
+  let sseCalls = 0;
+
+  await page.route('**/commonSoaQuery.do**', async (route) => {
+    sseCalls += 1;
+    if (options.failSseFromCall !== undefined && sseCalls >= options.failSseFromCall) {
+      await route.fulfill({ status: 503, body: 'temporary SSE list failure' });
+      return;
+    }
+    await route.fulfill({
+      status: 200,
+      contentType: 'application/javascript',
+      body: ssePage(sse),
+    });
+  });
+  await page.route('**/ShowReport/data**', async (route) => {
+    await route.fulfill({ json: szsePage(szse) });
+  });
+  return { sseCalls: () => sseCalls };
+}
+
 function dailyKlines(count: number, lastDate: string): string[] {
   const rows: string[] = [];
   const cursor = new Date(`${lastDate}T00:00:00.000Z`);
@@ -22,9 +87,13 @@ async function configureMonthlyDifPositive(page: import('@playwright/test').Page
 }
 
 test('空配置阻止手动刷新行情', async ({ page }) => {
-  let universeRequests = 0;
-  await page.route('**/api/qt/clist/get**', async (route) => {
-    universeRequests += 1;
+  let officialUniverseRequests = 0;
+  await page.route('**/commonSoaQuery.do**', async (route) => {
+    officialUniverseRequests += 1;
+    await route.abort();
+  });
+  await page.route('**/ShowReport/data**', async (route) => {
+    officialUniverseRequests += 1;
     await route.abort();
   });
 
@@ -34,30 +103,18 @@ test('空配置阻止手动刷新行情', async ({ page }) => {
 
   const refresh = page.getByRole('button', { name: '手动刷新扫描' });
   await expect(refresh).toBeDisabled();
-  expect(universeRequests).toBe(0);
+  expect(officialUniverseRequests).toBe(0);
 });
 
-test('手动刷新真实调用 ETF 池和同源日线，并隔离单只失败', async ({ page }) => {
+test('手动刷新真实调用沪深官方 ETF 池和同源日线，并隔离单只失败', async ({ page }) => {
   const tradingDate = '2026-12-07';
   const quoteTimestamp = String(Math.floor(Date.parse('2026-12-07T07:00:00.000Z') / 1000));
-
-  await page.route('**/api/qt/clist/get**', async (route) => {
-    await route.fulfill({
-      json: {
-        data: {
-          total: 2,
-          diff: [
-            { f12: '510300', f13: 1, f14: '沪深300ETF' },
-            { f12: '159915', f13: 0, f14: '创业板ETF' },
-          ],
-        },
-      },
-    });
-  });
+  await mockOfficialUniverse(page);
 
   await page.route('**/api/qt/stock/get**', async (route) => {
     const secid = new URL(route.request().url()).searchParams.get('secid') ?? '';
-    if (secid.endsWith('159915')) {
+    const code = secid.split('.')[1] ?? '';
+    if (code === '159915') {
       await route.fulfill({ status: 503, body: 'temporary quote failure' });
       return;
     }
@@ -67,9 +124,8 @@ test('手动刷新真实调用 ETF 池和同源日线，并隔离单只失败', 
   });
 
   await page.route('**/api/qt/stock/kline/get**', async (route) => {
-    const end = new URL(route.request().url()).searchParams.get('end');
-    // The first page has 120 historical bars. Subsequent earlier-page requests
-    // return an empty page to model the actual end of available history.
+    const url = new URL(route.request().url());
+    const end = url.searchParams.get('end');
     await route.fulfill({
       json: { data: { code: '510300', klines: end === '20500101' ? dailyKlines(120, tradingDate) : [] } },
     });
@@ -92,21 +148,28 @@ test('手动刷新真实调用 ETF 池和同源日线，并隔离单只失败', 
 test('取消手动刷新后显示取消状态并恢复刷新入口', async ({ page }) => {
   let releaseUniverse: () => void = () => undefined;
   const universeGate = new Promise<void>((resolve) => { releaseUniverse = resolve; });
-
-  await page.route('**/api/qt/clist/get**', async (route) => {
+  const routeOfficialList = async (route: import('@playwright/test').Route, exchange: 'SSE' | 'SZSE') => {
     await universeGate;
     try {
-      await route.fulfill({ json: { data: { total: 0, diff: [] } } });
+      if (exchange === 'SSE') {
+        await route.fulfill({ status: 200, contentType: 'application/javascript', body: ssePage({ code: '510300', name: '沪深300ETF', category: '01' }) });
+      } else {
+        await route.fulfill({ json: szsePage({ code: '159915', name: '创业板ETF', category: '股票基金' }) });
+      }
     } catch {
       // The browser request is expected to have been aborted by the cancellation action.
     }
-  });
+  };
+  await page.route('**/commonSoaQuery.do**', (route) => routeOfficialList(route, 'SSE'));
+  await page.route('**/ShowReport/data**', (route) => routeOfficialList(route, 'SZSE'));
 
   try {
     await page.goto('/');
     await page.getByRole('button', { name: 'ETF 扫描' }).click();
     await configureMonthlyDifPositive(page);
-    const universeRequest = page.waitForRequest((request) => request.url().includes('/api/qt/clist/get'));
+    const universeRequest = page.waitForRequest((request) =>
+      request.url().includes('commonSoaQuery.do') || request.url().includes('/ShowReport/data'),
+    );
     await page.getByRole('button', { name: '手动刷新扫描' }).click();
     await universeRequest;
     await page.getByRole('button', { name: '取消扫描' }).click();
@@ -120,25 +183,10 @@ test('取消手动刷新后显示取消状态并恢复刷新入口', async ({ pa
 
 
 test('手动刷新失败时保留上次成功快照并标记过期，禁止继续加入基金', async ({ page }) => {
-  let universeCalls = 0;
   const tradingDate = '2026-12-07';
   const quoteTimestamp = String(Math.floor(Date.parse('2026-12-07T07:00:00.000Z') / 1000));
+  await mockOfficialUniverse(page, { failSseFromCall: 2 });
 
-  await page.route('**/api/qt/clist/get**', async (route) => {
-    universeCalls += 1;
-    if (universeCalls > 1) {
-      await route.fulfill({ status: 503, body: 'temporary universe failure' });
-      return;
-    }
-    await route.fulfill({
-      json: {
-        data: {
-          total: 1,
-          diff: [{ f12: '510300', f13: 1, f14: '沪深300ETF' }],
-        },
-      },
-    });
-  });
   await page.route('**/api/qt/stock/get**', async (route) => {
     await route.fulfill({
       json: { data: { f57: '510300', f58: '沪深300ETF', f86: quoteTimestamp } },
@@ -146,8 +194,6 @@ test('手动刷新失败时保留上次成功快照并标记过期，禁止继�
   });
   await page.route('**/api/qt/stock/kline/get**', async (route) => {
     const end = new URL(route.request().url()).searchParams.get('end');
-    // The first page has 120 historical bars. Subsequent earlier-page requests
-    // return an empty page to model the actual end of available history.
     await route.fulfill({
       json: { data: { code: '510300', klines: end === '20500101' ? dailyKlines(120, tradingDate) : [] } },
     });
@@ -157,15 +203,15 @@ test('手动刷新失败时保留上次成功快照并标记过期，禁止继�
   await page.getByRole('button', { name: 'ETF 扫描' }).click();
   await configureMonthlyDifPositive(page);
   await page.getByRole('button', { name: '手动刷新扫描' }).click();
-  await expect(page.getByText('扫描完成：1 只 ETF')).toBeVisible({ timeout: 15000 });
+  await expect(page.getByText('扫描完成：2 只 ETF')).toBeVisible({ timeout: 15000 });
 
   const row = page.getByTestId('results');
   await expect(row.getByText('沪深300ETF')).toBeVisible();
-  await expect(row.getByRole('button', { name: '加入' })).toBeEnabled();
+  await expect(row.getByRole('button', { name: '加入' }).first()).toBeEnabled();
 
   await page.getByRole('button', { name: '手动刷新扫描' }).click();
   await expect(page.getByTestId('scanner-stale')).toBeVisible({ timeout: 20000 });
-  await expect(page.getByText(/扫描失败：东方财富 ETF 列表 HTTP 503/)).toBeVisible();
+  await expect(page.getByText(/扫描失败：SSE ETF 列表 HTTP 503/)).toBeVisible();
   await expect(row.getByText('沪深300ETF')).toBeVisible();
-  await expect(row.getByRole('button', { name: '数据过期' })).toBeDisabled();
+  await expect(row.getByRole('button', { name: '数据过期' }).first()).toBeDisabled();
 });
