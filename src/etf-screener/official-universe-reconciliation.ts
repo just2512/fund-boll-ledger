@@ -14,7 +14,15 @@ export interface OfficialUniverseReconciliation {
     sse: { total: number; pageSize: number; pageCount: number; requestedAt: string; snapshotDate: string | null };
     szse: { total: number; pageSize: number; pageCount: number; requestedAt: string; snapshotDate: string | null };
   };
-  eastmoney: { fetchedAt: string; total: number; pageSize: number; pageCount: number; endpoint: string };
+  eastmoney: {
+    requestedAt: string;
+    fetchedAt: string;
+    snapshotDate: null;
+    total: number;
+    pageSize: number;
+    pageCount: number;
+    endpoint: string;
+  };
   commonCount: number;
   officialOnly: UniverseCodeDifference[];
   eastmoneyOnly: UniverseCodeDifference[];
@@ -63,7 +71,9 @@ export function reconcileOfficialAndEastmoney(
       },
     },
     eastmoney: {
+      requestedAt: eastmoney.requestedAt,
       fetchedAt: eastmoney.fetchedAt,
+      snapshotDate: eastmoney.snapshotDate,
       total: eastmoney.total,
       pageSize: eastmoney.pageSize,
       pageCount: eastmoney.pageCount,

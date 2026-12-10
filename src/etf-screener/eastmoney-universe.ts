@@ -45,7 +45,9 @@ export interface EtfUniverseItem {
 export interface EtfUniverseSnapshot {
   schemaVersion: 1;
   source: typeof EASTMONEY_SOURCE;
+  requestedAt: string;
   fetchedAt: string;
+  snapshotDate: null;
   total: number;
   count: number;
   pageSize: number;
@@ -128,6 +130,7 @@ async function requestPage(page: number, signal: AbortSignal, host: string): Pro
   }
 }
 async function fetchSnapshotFromHost(signal: AbortSignal, host: string): Promise<EtfUniverseSnapshot> {
+  const requestedAt = new Date().toISOString();
   const first = await requestPage(1, signal, host);
   const expected = first.total;
   const firstExpectedRows = Math.min(PAGE_SIZE, expected);
@@ -153,7 +156,8 @@ async function fetchSnapshotFromHost(signal: AbortSignal, host: string): Promise
     seen.add(row.code);
   }
   return {
-    schemaVersion: 1, source: EASTMONEY_SOURCE, fetchedAt: new Date().toISOString(),
+    schemaVersion: 1, source: EASTMONEY_SOURCE,
+    requestedAt, fetchedAt: new Date().toISOString(), snapshotDate: null,
     total: expected, count: rows.length, pageSize: PAGE_SIZE, pageCount: pagesRead,
     endpoint: `https://${host}/api/qt/clist/get`, rows,
   };

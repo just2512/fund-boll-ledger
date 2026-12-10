@@ -38,7 +38,9 @@ describe('reconcileOfficialAndEastmoney', () => {
     const eastmoney = {
       schemaVersion: 1,
       source: 'eastmoney-clist',
+      requestedAt: '2026-12-09T08:00:30.000Z',
       fetchedAt: '2026-12-09T08:01:00.000Z',
+      snapshotDate: null,
       total: 2,
       endpoint: 'https://push2delay.eastmoney.com/api/qt/clist/get',
       pageSize: 100,
@@ -59,7 +61,9 @@ describe('reconcileOfficialAndEastmoney', () => {
         szse: { total: 1, pageSize: 20, pageCount: 1, requestedAt: '2026-12-09T07:59:30.000Z', snapshotDate: '2026-12-08' },
       },
       eastmoney: {
+        requestedAt: '2026-12-09T08:00:30.000Z',
         fetchedAt: '2026-12-09T08:01:00.000Z',
+        snapshotDate: null,
         total: 2,
         pageSize: 100,
         pageCount: 1,
@@ -83,8 +87,10 @@ describe('reconcileOfficialAndEastmoney', () => {
       rows: [listing], crossExchangeDuplicateCodes: [],
     } as unknown as OfficialEtfUniverseSnapshot;
     const eastmoney = {
-      schemaVersion: 1, source: 'eastmoney-clist', fetchedAt: '2026-12-09T08:01:00.000Z',
-      total: 1, count: 1, endpoint: 'https://push2.eastmoney.com/api/qt/clist/get',
+      schemaVersion: 1, source: 'eastmoney-clist',
+      requestedAt: '2026-12-09T08:00:30.000Z', fetchedAt: '2026-12-09T08:01:00.000Z',
+      snapshotDate: null, total: 1, count: 1,
+      pageSize: 100, pageCount: 1, endpoint: 'https://push2.eastmoney.com/api/qt/clist/get',
       rows: [{ code: '510300', name: '沪深300ETF', exchange: 'SH', assetClass: 'unknown', marketScope: 'unknown', listingDate: 'unknown', instrumentStatus: 'unknown', classificationSource: 'eastmoney-clist' }],
     } as unknown as EtfUniverseSnapshot;
 
