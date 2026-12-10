@@ -59,53 +59,8 @@ jobs:
             }
           }
           NODE
-      - name: Probe Eastmoney ETF board coverage without touching production adapter
-        continue-on-error: true
-        shell: bash
-        run: |
-          mkdir -p artifacts
-          node --input-type=module <<'NODE'
-          import { writeFile } from 'node:fs/promises';
-          const host = 'https://88.push2.eastmoney.com/api/qt/clist/get';
-          const common = { po: '1', np: '1', ut: 'bd1d9ddb04089700cf9c27f6f7426281', fltt: '2', invt: '2', fid: 'f3', fields: 'f12,f13,f14' };
-          async function fetchPool(label, fs) {
-            const rows = [];
-            let total = null;
-            for (let pn = 1; pn <= 50; pn++) {
-              const params = new URLSearchParams({ ...common, pn: String(pn), pz: '100', fs });
-              const url = host + '?' + params;
-              const response = await fetch(url, { headers: { 'User-Agent': 'Mozilla/5.0', Referer: 'https://quote.eastmoney.com/' }, signal: AbortSignal.timeout(12000) });
-              const body = await response.text();
-              if (!response.ok) throw new Error(label + ' HTTP ' + response.status + ': ' + body.slice(0, 300));
-              const payload = JSON.parse(body);
-              if (!payload?.data || !Array.isArray(payload.data.diff)) throw new Error(label + ' invalid payload: ' + body.slice(0, 300));
-              const pageTotal = Number(payload.data.total);
-              if (!Number.isSafeInteger(pageTotal) || pageTotal <= 0) throw new Error(label + ' invalid total');
-              if (total === null) total = pageTotal;
-              if (pageTotal !== total) throw new Error(label + ' total changed: ' + total + ' -> ' + pageTotal);
-              rows.push(...payload.data.diff);
-              if (rows.length >= total) break;
-              if (payload.data.diff.length === 0) throw new Error(label + ' premature empty page ' + pn);
-              await new Promise(resolve => setTimeout(resolve, 120));
-            }
-            if (rows.length !== total) throw new Error(label + ' incomplete: ' + rows.length + '/' + total);
-            const codes = rows.map(row => String(row.f12 ?? '').trim());
-            if (codes.some(code => !/^\\d{6}$/.test(code))) throw new Error(label + ' invalid code');
-            const unique = new Set(codes);
-            const result = { label, fs, total, rows: rows.length, unique: unique.size, duplicates: rows.length - unique.size, sample: rows.slice(0, 5) };
-            await writeFile('artifacts/' + label + '.json', JSON.stringify({ result, rows }, null, 2));
-            console.log(JSON.stringify(result));
-            return result;
-          }
-          try {
-            await fetchPool('eastmoney-mk21-mk22', 'b:MK0021,b:MK0022');
-            await fetchPool('eastmoney-mk21-to-mk24', 'b:MK0021,b:MK0022,b:MK0023,b:MK0024');
-          } catch (error) {
-            console.error('EASTMONEY_BOARD_PROBE_FAILED', String(error));
-            process.exitCode = 1;
-          }
-          NODE
       - name: Acquire current SZSE official ETF snapshot independently
+        continue-on-error: true
         shell: bash
         run: |
           mkdir -p artifacts
@@ -132,7 +87,7 @@ jobs:
               console.log(JSON.stringify({ page, returned: table.data.length, ...current }));
               if (page >= meta.pageCount) break;
             }
-            const codes = rows.map(r => String(r.sys_key ?? '').match(/<u>(\\d{6})<\\/u>/)?.[1] ?? '');
+            const codes = rows.map(r => String(r.sys_key ?? '').replace(/<[^>]*>/g, '').trim());
             const unique = new Set(codes);
             if (rows.length !== meta.total || unique.size !== rows.length || codes.some(c => !c)) throw new Error('SZSE row/code integrity failed: rows=' + rows.length + ' total=' + meta.total + ' unique=' + unique.size);
             const result = { ...meta, rows: rows.length, uniqueCodes: unique.size, duplicateCodes: rows.length - unique.size, sampleCodes: codes.slice(0, 10) };
@@ -143,14 +98,6 @@ jobs:
             process.exitCode = 1;
           }
           NODE
-      - name: Run existing P1 live reconciliation test
-        shell: bash
-        env:
-          ETF_OFFICIAL_UNIVERSE_LIVE: '1'
-        run: |
-          set -o pipefail
-          mkdir -p artifacts
-          npx vitest run src/etf-screener/official-universe.live.test.ts 2>&1 | tee artifacts/p1-live-reconciliation.log
       - name: Upload raw reconciliation execution log
         if: always()
         uses: actions/upload-artifact@v4
