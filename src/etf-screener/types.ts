@@ -180,7 +180,7 @@ export interface EtfScanSnapshot {
   mode: ScanMode;
   asOf: string;
   generatedAt: string;
-  adjustment: 'none' | 'qfq';
+  adjustment: 'none';
   macdFormulaVersion: string;
   emaSeedPolicy: string;
   aggregationVersion: string;
