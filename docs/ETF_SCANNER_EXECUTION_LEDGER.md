@@ -3594,3 +3594,29 @@ NOT_STARTED / IN_PROGRESS / PASS / FAIL / BLOCKED / MISSING / UNKNOWN。
 - P0：默认 `1e-4 / tolerance-v1` 独立 ground truth 与误判标注仍 MISSING，正确性 UNKNOWN。
 - P1：代码和 exact-head CI 已通过；三源 live reconciliation BLOCKED；listingStatus UNKNOWN；P1 整体 IN_PROGRESS。
 - P2 / P3 / P4–P8 继续按依赖关系 HOLD；P9 独立未启动。不得因 CI 缓存 PR 合并而提前启动后续生产阶段。
+
+
+## 2026-12-10 UTC+8：P0 真值样本准备工具双分支并行交付
+
+### 合并后 main CI 终态
+- Main SHA：`7885bc596071815f372a8f1f16ca1829d2d42e36`。
+- Frontend run `48486083486`：Unit tests / production build 与 Browser E2E 均 SUCCESS。
+- Native run `48486083656`：Windows installer 与 Android ARM64 smoke APK 均 SUCCESS；signed release 按未启用签名条件 SKIPPED。
+- Gradle cache 步骤与 Android ARM64 APK 构建均 SUCCESS。该 CI 改善不改变扫描器阶段状态。
+
+### P0 并行代码分支
+- 分支 A：`feat/p0-ground-truth-annotation-template-20261210`，PR #177。
+  - 基线：`7885bc596071815f372a8f1f16ca1829d2d42e36`。
+  - 初始提交：`83704b1ee0ddcc3bb4401007e172ce4046a724b6`；首轮 CI 发现六位证券代码正则多转义，未通过。
+  - 修复提交：`1a3f19caf5a56719e7f57e402d118e2e8a411e88`；新 SHA 的 Frontend Unit/build 与 Browser E2E 正在执行，待终态。
+  - 新增观测数据转标注模板工具及定向测试。保留来源、证券代码、观测时间、周期、收盘价和原始指标；histogram / 2 规范化；`expectedEqual` 显式为 null，必须独立人工审核，不生成标签。
+- 分支 B：`feat/p0-ground-truth-coverage-audit-20261210`，PR #178。
+  - 基线：`7885bc596071815f372a8f1f16ca1829d2d42e36`；HEAD `f01720ce6de5d81e85cde2457dcef265a15bebd6`。
+  - 新增标注覆盖审计工具及定向测试，按数据源与月/周/日统计已标注/未标注数量、close 和相对差值范围；不选取容差、不推断标签。
+  - Frontend Unit/build SUCCESS；Browser E2E 正在执行，待终态。
+- 两分支文件所有权完全分离，均为 P0 真值准备工具，不改生产容差、MACD 公式、扫描行为或阶段门禁。
+
+### 阶段状态（不因工具交付而提前 PASS）
+- P0：样本准备与覆盖审计工具进入代码验收；真实市场样本与独立人工 expectedEqual 标签仍 MISSING，`1e-4 / tolerance-v1` 正确性仍 UNKNOWN。
+- P1：PR #170 代码与原 exact-head CI SUCCESS；三源 live reconciliation 仍 BLOCKED（Eastmoney 双 host TLS/socket reset）；listingStatus 来源 UNKNOWN；PR 未合并。
+- P2 / P3 / P4–P8 仍按 v1.2 顺序 HOLD；P9 独立未启动。
