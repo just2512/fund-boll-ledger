@@ -3482,3 +3482,43 @@ NOT_STARTED / IN_PROGRESS / PASS / FAIL / BLOCKED / MISSING / UNKNOWN。
 - P1：报告分页 / 时间元数据 / UI 展示为代码交付；最终集成 HEAD 的 CI 尚未全部终态；三源 live 仍 BLOCKED；listingStatus 来源 UNKNOWN；P1 整体 IN_PROGRESS。
 - P2 / P3 / P4–P8：HOLD；P9 独立未启动。
 - 本轮没有因 CI 通过而启动 P2/P3，也没有改变阶段门禁。
+
+
+## 2026-12-10 UTC+8：PR #170 最终原生验收与双 host live 阻断复核
+
+### 准确代码基线与 GitHub 自动验收
+- main：`8f7377ae7f76c1d55ae513a3de2a3e3afd826ad3`。
+- PR #170 集成 head：`5e8841b9bca1077198df1067274dbbca3bbbe29b`，相对 main ahead 14 / behind 0；本条归档时 PR OPEN。
+- 该准确 SHA 的 Frontend run `48472829424`：Unit tests / production build SUCCESS，Browser end-to-end regression SUCCESS，workflow SUCCESS。
+- 该准确 SHA 的 Native run `48472829404`：Windows desktop installer SUCCESS，Android ARM64 ephemeral-signed smoke APK SUCCESS；upgrade-compatible signed release SKIPPED（按 workflow 条件设计）；workflow SUCCESS。
+- CI 仅证明该 SHA 的自动测试与构建，不代替实时三源请求。
+
+### 用户提供的精确 SHA 本地原生验收（用户报告，非远端推断）
+- 工作区 HEAD 与 PR 分支精确匹配 `5e8841b9...`，porcelain 0。
+- `cargo tauri build --no-bundle` exit 0；生成新 EXE `src-tauri/target/release/fund-boll-ledger.exe`，16,580,608 bytes。
+- 新 EXE 实际启动 Tauri WebView 窗口；UI Automation InvokePattern 实际点击“ETF 扫描”和“核验交易所官方名单”。
+- Eastmoney 主 host 与 delay mirror 各探测一次，均 HTTP 000 / schannel server closed abruptly；均未取得有效 JSON。
+- 原生按钮点击最终错误 URL 和主机后缀均指向 `push2delay.eastmoney.com`，证明主 host 失败后 failover 到 delay mirror 已实际执行。
+- 点击前后扫描池均为空且未变化；`listingStatus` 仍为 `unknown`。
+- 因 Eastmoney 失败，对账函数未执行，三源 common / official-only / Eastmoney-only / duplicate 统计均未生成；不引用历史 941 / 781 / 1430 / 316 / 24 代替本轮结果。
+- live test 未执行：双 host 均 HTTP 000 / TLS reset，不循环重试。
+
+### P1 阶段裁定
+- P1 原生 reqwest failover：**PASS**（精确 SHA 本地 Tauri 实际点击证明 primary 失败后请求 delay mirror）。
+- P1 三源实时完整对账：**BLOCKED**（Eastmoney 双 host TLS reset）。
+- P1 成功报告路径原生实景渲染：**BLOCKED**（Eastmoney 未成功，reconcile 未执行，因此成功结果对象没有生成；成功报告 UI 和 Browser E2E 代码存在，但本轮没有原生成功路径样本）。
+- P1 listingStatus 独立可靠来源：**UNKNOWN**；不从名单成员资格、上市日期、交易阶段或行情缺失推断 active / suspended / delisted。
+- P1 整体仍 **IN_PROGRESS**。
+
+### 本轮新增远端回归测试
+- 从准确基线 `5e8841b9...` 建立独立工作分支 `test/p1-eastmoney-double-host-failure-ui-20261210`，只拥有 `e2e/scanner.spec.ts`。
+- `304224734c7607e84a62faa64fbbee02ee20c195`：增加双 host 同时失败的 Browser E2E，先注入已有扫描快照并记录 summary / 行数，再模拟 SSE/SZSE 成功、Eastmoney primary 与 mirror 失败；断言最终错误包含 mirror host、没有生成部分对账报告、已有扫描 summary 和行数保持不变。
+- `036a625253227d47aa4e6d3bc8edda42d6c77821`：移除该测试段的尾随空格；最终工作分支 fast-forward 集成到 PR #170。
+- 当前 PR #170 head：`036a625253227d47aa4e6d3bc8edda42d6c77821`，相对 main ahead 17 / behind 0；PR OPEN / mergeable。
+- 新 head Frontend run `48476612438`、Native run `48476612388`：本条归档时 IN_PROGRESS；不得沿用 `5e8841b9...` 的成功 CI 作为新 head 的验收。
+- 新增测试只验证既有失败契约，不改变生产扫描池、数据源、错误策略、listingStatus、货币 ETF 默认 opt-in 或 P0 容差语义。
+
+### 阶段门禁
+- P0：敏感性执行 PASS；默认 `1e-4 / tolerance-v1` 独立 ground truth / FP-FN 判据仍 MISSING，正确性 UNKNOWN。
+- P1：reqwest failover PASS；三源 live BLOCKED；listingStatus UNKNOWN；整体 IN_PROGRESS。
+- P2 HOLD；P3 按依赖顺序，不越级；P4–P8 HOLD；P9 独立后续阶段。
