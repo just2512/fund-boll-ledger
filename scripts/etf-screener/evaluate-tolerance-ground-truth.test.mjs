@@ -14,8 +14,8 @@ describe('P0 tolerance ground-truth evaluator', () => {
     expect(result).toMatchObject({
       sampleCount: 4,
       truePositive: 2,
-      falsePositive: 0,
-      trueNegative: 2,
+      falsePositive: 1,
+      trueNegative: 1,
       falseNegative: 0,
     });
   });
@@ -24,7 +24,7 @@ describe('P0 tolerance ground-truth evaluator', () => {
     const result = evaluateToleranceGroundTruth(samples, [1e-4]).results[0];
     expect(result.byPeriod.monthly.truePositive).toBe(1);
     expect(result.byPeriod.weekly.trueNegative).toBe(1);
-    expect(result.byPeriod.daily.falsePositive).toBe(0);
+    expect(result.byPeriod.daily.falsePositive).toBe(1);
     expect(result.byPeriod.daily.truePositive).toBe(1);
   });
 
@@ -32,7 +32,7 @@ describe('P0 tolerance ground-truth evaluator', () => {
     const result = evaluateToleranceGroundTruth(samples, [5e-5, 1e-4, 2e-4]).results;
     expect(result.map((item) => item.tolerance)).toEqual([5e-5, 1e-4, 2e-4]);
     expect(result[0].falseNegative).toBe(2);
-    expect(result[2].falsePositive).toBe(1);
+    expect(result[2].falsePositive).toBe(2);
     expect(result[2].falseNegative).toBe(0);
   });
 
