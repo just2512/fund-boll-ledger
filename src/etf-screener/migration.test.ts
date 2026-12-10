@@ -68,4 +68,19 @@ describe('FilterConfig v1 → v2 迁移（§3.4）', () => {
       monthly: { ...V1.monthly, rules: [{ left: 'dif', op: 'gt', right: { kind: 'wat' } }] },
     })).toMatchObject({ ok: false });
   });
+
+  it('损坏：旧 tolerance 版本和数值无效时拒绝迁移', () => {
+    for (const version of [undefined, '', '   ', 1]) {
+      expect(migrateFilterConfig({
+        ...V1,
+        tolerance: { ...V1.tolerance, version },
+      })).toMatchObject({ ok: false });
+    }
+    for (const value of [-1, Number.NaN, Number.POSITIVE_INFINITY]) {
+      expect(migrateFilterConfig({
+        ...V1,
+        tolerance: { ...V1.tolerance, value },
+      })).toMatchObject({ ok: false });
+    }
+  });
 });

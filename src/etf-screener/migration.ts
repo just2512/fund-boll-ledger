@@ -48,7 +48,16 @@ function migrateV1Period(raw: unknown): PeriodCondition | null {
 
 function migrateV1toV2(input: Record<string, unknown>): MigrationResult {
   if (input.combine !== 'and') return { ok: false, error: '旧 combine 字段损坏' };
-  if (!isRecord(input.tolerance) || input.tolerance.mode !== 'relative-to-close' || typeof input.tolerance.value !== 'number') {
+  const tolerance = isRecord(input.tolerance) ? input.tolerance : undefined;
+  if (
+    !tolerance ||
+    tolerance.mode !== 'relative-to-close' ||
+    typeof tolerance.version !== 'string' ||
+    tolerance.version.trim().length === 0 ||
+    typeof tolerance.value !== 'number' ||
+    !Number.isFinite(tolerance.value) ||
+    tolerance.value < 0
+  ) {
     return { ok: false, error: '旧 tolerance 字段损坏' };
   }
   const monthly = migrateV1Period(input.monthly);
@@ -63,7 +72,7 @@ function migrateV1toV2(input: Record<string, unknown>): MigrationResult {
       weekly,
       daily,
       periodCombine: 'and',
-      tolerance: { version: String(input.tolerance.version), mode: 'relative-to-close', value: input.tolerance.value },
+      tolerance: { version: tolerance.version, mode: 'relative-to-close', value: tolerance.value },
     },
   };
 }
