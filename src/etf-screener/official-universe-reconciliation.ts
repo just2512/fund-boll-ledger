@@ -11,10 +11,10 @@ export interface UniverseCodeDifference {
 export interface OfficialUniverseReconciliation {
   official: {
     fetchedAt: string;
-    sse: { total: number; requestedAt: string; snapshotDate: string | null };
-    szse: { total: number; requestedAt: string; snapshotDate: string | null };
+    sse: { total: number; pageSize: number; pageCount: number; requestedAt: string; snapshotDate: string | null };
+    szse: { total: number; pageSize: number; pageCount: number; requestedAt: string; snapshotDate: string | null };
   };
-  eastmoney: { fetchedAt: string; total: number; endpoint: string };
+  eastmoney: { fetchedAt: string; total: number; pageSize: number; pageCount: number; endpoint: string };
   commonCount: number;
   officialOnly: UniverseCodeDifference[];
   eastmoneyOnly: UniverseCodeDifference[];
@@ -49,16 +49,26 @@ export function reconcileOfficialAndEastmoney(
       fetchedAt: official.fetchedAt,
       sse: {
         total: official.sse.total,
+        pageSize: official.sse.pageSize,
+        pageCount: official.sse.pageCount,
         requestedAt: official.sse.requestedAt,
         snapshotDate: official.sse.snapshotDate,
       },
       szse: {
         total: official.szse.total,
+        pageSize: official.szse.pageSize,
+        pageCount: official.szse.pageCount,
         requestedAt: official.szse.requestedAt,
         snapshotDate: official.szse.snapshotDate,
       },
     },
-    eastmoney: { fetchedAt: eastmoney.fetchedAt, total: eastmoney.total, endpoint: eastmoney.endpoint },
+    eastmoney: {
+      fetchedAt: eastmoney.fetchedAt,
+      total: eastmoney.total,
+      pageSize: eastmoney.pageSize,
+      pageCount: eastmoney.pageCount,
+      endpoint: eastmoney.endpoint,
+    },
     commonCount: diff.common.length,
     officialOnly: diff.officialOnly.map((row) => ({
       code: row.code, name: row.name ?? '', exchange: row.exchange,

@@ -17,6 +17,12 @@ describe.skipIf(!process.env.ETF_UNIVERSE_LIVE)('P1 official SSE/SZSE vs Eastmon
     expect(report.official.szse.total).toBeGreaterThan(0);
     expect(report.eastmoney.total).toBeGreaterThan(0);
     expect(report.commonCount + report.officialOnly.length).toBeGreaterThan(0);
+    expect(report.official.sse.pageSize).toBeGreaterThan(0);
+    expect(report.official.sse.pageCount).toBeGreaterThan(0);
+    expect(report.official.szse.pageSize).toBeGreaterThan(0);
+    expect(report.official.szse.pageCount).toBeGreaterThan(0);
+    expect(report.eastmoney.pageSize).toBeGreaterThan(0);
+    expect(report.eastmoney.pageCount).toBeGreaterThan(0);
 
     console.log('P1 source reconciliation report:');
     console.log(JSON.stringify(report, null, 2));

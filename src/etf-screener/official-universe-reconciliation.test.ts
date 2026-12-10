@@ -41,6 +41,8 @@ describe('reconcileOfficialAndEastmoney', () => {
       fetchedAt: '2026-12-09T08:01:00.000Z',
       total: 2,
       endpoint: 'https://push2delay.eastmoney.com/api/qt/clist/get',
+      pageSize: 100,
+      pageCount: 1,
       count: 2,
       rows: [
         { code: '510300', name: '沪深300ETF', exchange: 'SH', assetClass: 'unknown', marketScope: 'unknown', listingDate: 'unknown', instrumentStatus: 'unknown', classificationSource: 'eastmoney-clist' },
@@ -53,12 +55,14 @@ describe('reconcileOfficialAndEastmoney', () => {
     expect(result).toMatchObject({
       official: {
         fetchedAt: '2026-12-09T08:00:00.000Z',
-        sse: { total: 2, requestedAt: '2026-12-09T07:59:00.000Z', snapshotDate: null },
-        szse: { total: 1, requestedAt: '2026-12-09T07:59:30.000Z', snapshotDate: '2026-12-08' },
+        sse: { total: 2, pageSize: 25, pageCount: 1, requestedAt: '2026-12-09T07:59:00.000Z', snapshotDate: null },
+        szse: { total: 1, pageSize: 20, pageCount: 1, requestedAt: '2026-12-09T07:59:30.000Z', snapshotDate: '2026-12-08' },
       },
       eastmoney: {
         fetchedAt: '2026-12-09T08:01:00.000Z',
         total: 2,
+        pageSize: 100,
+        pageCount: 1,
         endpoint: 'https://push2delay.eastmoney.com/api/qt/clist/get',
       },
       commonCount: 1,

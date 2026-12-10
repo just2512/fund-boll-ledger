@@ -48,6 +48,8 @@ export interface EtfUniverseSnapshot {
   fetchedAt: string;
   total: number;
   count: number;
+  pageSize: number;
+  pageCount: number;
   endpoint: string;
   rows: EtfUniverseItem[];
 }
@@ -133,6 +135,7 @@ async function fetchSnapshotFromHost(signal: AbortSignal, host: string): Promise
     throw new Error(`东方财富 ETF 列表第 1 页行数不完整：${first.rows.length}/${firstExpectedRows}`);
   }
   const rows = [...first.rows];
+  let pagesRead = 1;
   for (let page = 2; rows.length < expected && page <= MAX_PAGES; page += 1) {
     const next = await requestPage(page, signal, host);
     if (next.total !== expected) throw new Error(`ETF 列表分页总数变化：${expected} → ${next.total}`);
@@ -141,6 +144,7 @@ async function fetchSnapshotFromHost(signal: AbortSignal, host: string): Promise
       throw new Error(`东方财富 ETF 列表第 ${page} 页行数不完整：${next.rows.length}/${expectedRows}`);
     }
     rows.push(...next.rows);
+    pagesRead = page;
   }
   if (rows.length !== expected) throw new Error(`ETF 列表不完整：${rows.length}/${expected}`);
   const seen = new Set<string>();
@@ -150,7 +154,7 @@ async function fetchSnapshotFromHost(signal: AbortSignal, host: string): Promise
   }
   return {
     schemaVersion: 1, source: EASTMONEY_SOURCE, fetchedAt: new Date().toISOString(),
-    total: expected, count: rows.length,
+    total: expected, count: rows.length, pageSize: PAGE_SIZE, pageCount: pagesRead,
     endpoint: `https://${host}/api/qt/clist/get`, rows,
   };
 }
