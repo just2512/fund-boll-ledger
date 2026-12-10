@@ -3397,3 +3397,14 @@ NOT_STARTED / IN_PROGRESS / PASS / FAIL / BLOCKED / MISSING / UNKNOWN。
 - P1：等待 Eastmoney 网络路径变化后，只执行一次完整 live reconciliation；保存本轮请求时间、各源 snapshotDate、total、pageCount、完整差异报告及扫描池不变证据。若仍 TLS reset，继续 BLOCKED，不循环重试。
 - P0：只有找到真正独立的人工/外部标签样本，才能评估 `1e-4` 的 FP/FN；若没有可取得的独立标签来源，明确记录该验收项长期 MISSING，不得用公式测试替代。
 - 前置门禁未解除前，不启动 P2/P3 功能开发，不合并 PR #170。
+
+## 2026-12-10 UTC+8：P1 listingStatus 官方来源补充核查（不改变状态）
+
+- 核查基线：main `8f7377ae7f76c1d55ae513a3de2a3e3afd826ad3`；PR #170 head `29e6e46f2ed3fada33530458db0d73ab3b774c3e`；本台账分支原 head `57ce2987c78ed01a1cccb1696b8ab32634e1239e`。
+- 上交所 ETF 基金档案公开页面列出“交易状态”“盘后交易状态”字段，并同时列出基金基本资料。页面可见字段不等于已验证的批量接口：本轮未取得其底层 XHR/API 的稳定 endpoint、请求参数、响应字段、分页完整性和状态枚举，不能据此写生产 Provider。页面：https://etf.sse.com.cn/fundlist/funddetail/index.shtml
+- 上交所基金列表页面公开字段包含基金代码、简称、基金管理人、上市日期等，但页面本身未证明提供批量生命周期状态字段：https://etf.sse.com.cn/fundlist/
+- 深交所《证券投资基金上市规则》将停牌/复牌与暂停上市/恢复上市/终止上市分别规定；这些法律/业务状态不能不经映射就压成单一 active/suspended/delisted 字段：https://www.szse.cn/lawrules/rule/fund/list/t20101126_565168.html
+- 因此本轮仅确认“存在官方交易状态展示入口及官方状态规则”，没有确认可供应用稳定批量读取的状态数据契约；也没有证明 SSE 实时交易状态字段覆盖 delisted / stale 等生命周期语义。不得从名单成员资格、上市日期、行情缺失或页面字段名称推断 instrumentStatus。
+- 代码结论：`src/etf-screener/official-universe-fetch.ts` 继续只负责官方 ETF 名单；其注释明确 listingStatus remains UNKNOWN。当前 `EtfScanRow.instrumentStatus` 允许 active / suspended / delisted / stale / unknown，但不得在缺乏来源契约时新增映射或改变默认 unknown。未修改生产代码、未创建重复测试分支。
+- P1 listingStatus 来源：UNKNOWN；P1 三源 live：BLOCKED（Eastmoney 双 host TLS reset）；P1 整体 IN_PROGRESS；P0 默认 `1e-4 / tolerance-v1` ground-truth 正确性 UNKNOWN / MISSING；P2 HOLD；P3 不越级启动；P4–P8 HOLD；P9 独立未启动。
+- 下一步仅在取得可复核的官方批量接口证据（endpoint、请求参数、响应样例、字段含义、分页/快照语义、状态枚举）后，才创建独立 P1 代码分支；否则维持 UNKNOWN，不增加 Provider、不改变扫描池。
