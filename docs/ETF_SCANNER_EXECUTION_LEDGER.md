@@ -3724,3 +3724,10 @@ NOT_STARTED / IN_PROGRESS / PASS / FAIL / BLOCKED / MISSING / UNKNOWN。
 ### 其他阶段
 - P1：PR #170 仍 OPEN，head `24c1a13037cde6f2341e017b70bd4944b32e9873`，相对 main 仍需重新 compare；Eastmoney 双 host TLS/socket reset 未出现网络恢复证据，live reconciliation BLOCKED；`listingStatus` UNKNOWN。
 - P2 / P3 / P4–P8：HOLD；P9：NOT_STARTED。
+
+
+### 最新复核补充（2026-12-10 UTC+8）
+- main 当前 HEAD 仍为 `8ee9a2d4945b5e2c46c1d04e27fd0cc7e9f6a0b6`。
+- 合并后最新 main Frontend run `48492378238`：Unit tests / production build SUCCESS；Browser end-to-end regression IN_PROGRESS（最后轮询时）；因此最新 main workflow 尚未终态。
+- PR #170 当前仍 OPEN / merged=false，head `24c1a13037cde6f2341e017b70bd4944b32e9873`；相对最新 main ahead 18 / behind 6，merge base 仍为 `b5eee2d75d2b19d30c4b20a5446816530e1d6c4e`。旧的 ahead 18 / behind 3 已过期。
+- P1 live 不重跑：Eastmoney 双 host 无网络恢复证据；待网络恢复后先将 PR #170 分支同步最新 main、以新 SHA 通过 exact-head CI，再执行一次 live reconciliation。
