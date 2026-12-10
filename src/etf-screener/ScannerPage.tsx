@@ -402,7 +402,12 @@ export default function ScannerPage({ funds, onAddFunds, onRefreshScan, onRefres
         {officialStatus && <p className="scanner-notice" role="status" data-testid="official-universe-status">{officialStatus}</p>}
         {officialResult && (
           <section className="scanner-issues" aria-label="官方名单与东方财富代码差异" data-testid="official-universe-diff">
-            <p>官方 SSE 请求时间：{officialResult.official.sse.requestedAt}（源端快照日期未提供）；官方 SZSE 请求时间：{officialResult.official.szse.requestedAt}（源端快照日期：{officialResult.official.szse.snapshotDate ?? '未提供'}）；东方财富抓取时间：{officialResult.eastmoney.fetchedAt}，接口：{officialResult.eastmoney.endpoint}。不同来源的快照时间不完全同步。</p>
+            <p>
+              官方名单抓取完成：{officialResult.official.fetchedAt}。
+              SSE 请求开始：{officialResult.official.sse.requestedAt}；源端快照日期：{officialResult.official.sse.snapshotDate ?? '未提供'}；总数：{officialResult.official.sse.total}；分页：{officialResult.official.sse.pageSize} 条/页 × {officialResult.official.sse.pageCount} 页。
+              SZSE 请求开始：{officialResult.official.szse.requestedAt}；源端快照日期：{officialResult.official.szse.snapshotDate ?? '未提供'}；总数：{officialResult.official.szse.total}；分页：{officialResult.official.szse.pageSize} 条/页 × {officialResult.official.szse.pageCount} 页。
+              东方财富请求开始：{officialResult.eastmoney.requestedAt}；抓取完成：{officialResult.eastmoney.fetchedAt}；源端快照日期：{officialResult.eastmoney.snapshotDate ?? '未提供'}；总数：{officialResult.eastmoney.total}；分页：{officialResult.eastmoney.pageSize} 条/页 × {officialResult.eastmoney.pageCount} 页；接口：{officialResult.eastmoney.endpoint}。不同来源的请求和快照时间不完全同步。
+            </p>
             {officialResult.officialOnly.length > 0 && (
               <details>
                 <summary>官方名单独有代码（{officialResult.officialOnly.length}）</summary>
