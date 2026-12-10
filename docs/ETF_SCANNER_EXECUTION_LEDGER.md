@@ -33,8 +33,8 @@ NOT_STARTED / IN_PROGRESS / PASS / FAIL / BLOCKED / MISSING / UNKNOWN。
 | 阶段 | 当前状态 | v1.2 主要交付 | 完成门槛 |
 |---|---|---|---|
 | P0 数据契约与条件模型 | PASS（ETF 公式 / 规范化 / 简单条件 / 快照 / 迁移；v1.2 assetType、结果状态及股票复权启用门禁均有契约与测试；真实行情数值敏感性完成；`1e-4 / tolerance-v1` 保留为当前候选） | 保留 MACD v2 条件模型；预留 assetType；冻结 ETF 不复权口径与股票后续启用边界 | 以 main `8be447f79628a54dfc22fa5e33b5b33e991752a2`、P0 专项测试、真实行情敏感性记录和合并后 CI 为证据；股票真实复权研究属于 ETF P0-P4 后的股票扩展前置，不阻塞 ETF P0 |
-| P1 证券池 | IN_PROGRESS / BLOCKED（官方名单接入及只读对账代码、exact-head CI PASS；2026-12-10 live 对账实跑失败，未生成差异报告；`listingStatus` 可靠来源 UNKNOWN） | 先完成沪深 ETF 池；ETF P0-P4 验收后再扩展 A 股股票池及过滤配置 | ETF 官方列表与元数据证据；股票证券池、ST/北交所/退市整理期/新股配置单独验收 |
-| P2 历史数据与缓存 | HOLD（P0 已 PASS；P1 三源 live 对账仍 BLOCKED，按阶段依赖暂不集成） | 日线历史、缓存、全局限流、进度、取消、断点续跑；后续接入股票和 Provider 适配 | 缓存键完整；同源同复权；股票复权研究；BaoStock 实测准入 |
+| P1 证券池 | IN_PROGRESS（2026-12-08 同时点三源差异报告已由原始历史 JSON 恢复；316 官方独有项属于 Eastmoney clist 覆盖范围外，非分类/过滤缺陷；官方名单生产扫描池接入见 PR #190，exact-head CI 与 Tauri 官方独有品种行情兼容验收未完成） | 先完成沪深 ETF 池；ETF P0-P4 验收后再扩展 A 股股票池及过滤配置 | ETF 官方列表与元数据证据；股票证券池、ST/北交所/退市整理期/新股配置单独验收 |
+| P2 历史数据与缓存 | HOLD（P0 已 PASS；P1 官方 SSE/SZSE 名单生产池接入与官方独有品种数据链验收尚未完成，按阶段依赖不提前集成 P2 专项验收 PR） | 日线历史、缓存、全局限流、进度、取消、断点续跑；后续接入股票和 Provider 适配 | 缓存键完整；同源同复权；股票复权研究；BaoStock 实测准入 |
 | P3 周月聚合与指标 | HOLD（不得越过 P2；既有局部实现证据保留） | 先完成 ETF 同源日线聚合、MACD、historyTail；股票启用需先冻结复权 | 真实数据逐根对照、周期确认、历史深度与数据质量测试 |
 | P4 条件与策略配置 | HOLD（不得越过 P0–P3 依赖） | 保留 ETF MACD 条件 UI；后续增加策略注册表、资产适用性及股票/ETF 独立参数 | 条件本地重算；策略算法版本、所需字段/指标/历史长度和逐根测试 |
 | P5 统一入口、结果视图与 ETF 同指数分组 | HOLD（依赖阶段未完成） | 单页股票/ETF 多选、单次刷新、双池独立进度与统一 SecurityScanRow；同指数分组仍仅 ETF | 空选择阻止；资产池与策略隔离；双池共用限流器；ETF 分组不排名 |
@@ -3873,3 +3873,40 @@ NOT_STARTED / IN_PROGRESS / PASS / FAIL / BLOCKED / MISSING / UNKNOWN。
 - 修复提交：`3561b10af4fc4d74524f45ba0f150e74da527277`；PR #127 exact-head compare：5 ahead / 0 behind；changed files 仍只有 `e2e/scanner-cache-integration.spec.ts`。
 - exact-head Frontend run `48548229907`：Unit/build SUCCESS、Browser E2E SUCCESS。
 - 裁定：P2 跨 reload 缓存集成测试已通过准确 SHA 的 CI；这只是 P2 预验收，不是 P2 阶段 PASS。P2 仍 HOLD，等待 P1 阶段门槛；不提前推进 P3 / P4。
+
+
+---
+
+## 2026-12-10 P1 证据恢复与官方池生产接入进展
+
+### 三源历史差异证据恢复（不等同于当日重新抓取）
+
+- 本地离线审计找到原始产物 `official-universe-report.txt`（8,266 B / 409 行），JSON 中的 `fetchedAt=2026-12-08T04:36:34.502Z`。它是 2026-12-08 同一时点的三源对账输出，不是估算或拼接。
+- SSE：官方 941 / Eastmoney 796 / common 772 / officialOnly 169 / EastmoneyOnly 24 / duplicates 0。
+- SZSE：官方 781 / Eastmoney 634 / common 634 / officialOnly 147 / EastmoneyOnly 0 / duplicates 0。
+- Eastmoney：1,430 行 / 1,430 unique。
+- 24 个 Eastmoney-only 均为 511xxx、SSE `subClass=05` 货币 ETF，符合现有默认排除规则。
+- 316 个 official-only：SSE `subClass=33` 127、`02` 22、`37` 4、`06` 8、`32` 8；SZSE `股票基金` 80、`其它基金` 48、`债券基金` 19。分类汇总为 unknown 127 / bond 53 / commodity 8 / stock 80 / other 48。
+- 316 条 listingDate 均存在；listingStatus 仍全部 UNKNOWN。没有根据名单成员资格推断 active / delisted。
+- 316 个旧差异代码与 2026-12-10 官方快照全部匹配；该快照仅补充名称、分类、上市日期。此为“2026-12-08 差异代码 + 2026-12-10 官方元数据”的跨时点 join，不得称为 2026-12-10 同时点三源差异。
+- 结论：316 条是 Eastmoney clist `b:MK0021,b:MK0022` 口径之外的官方类别，不构成 parser / 分类映射 / 默认过滤缺陷。不重复访问此前失败的 Eastmoney clist 主机，不改货币 ETF 默认排除语义。
+
+### 生产扫描池接入（PR #190，进行中）
+
+- PR：https://github.com/just2512/fund-boll-ledger/pull/190
+- Branch：`feat/p1-official-universe-production-pool-20261210`
+- Base：`main` `8be447f79628a54dfc22fa5e33b5b33e991752a2`
+- 最新 HEAD：`227968ab89b22b27dc79d08093d1ad0edb49ef22`（5 commits ahead / 0 behind）。
+- 生产手动 ETF 扫描证券池改为现有 SSE / SZSE 官方列表；Eastmoney 保持为既有报价与不复权日线 Provider，不新增数据源、host fallback、定时任务或持久化。
+- 货币 ETF 默认排除；仅通过显式 API 参数 `includeCurrencyEtfs: true` 纳入，不增加 UI 开关。证券状态仍 UNKNOWN；基准元数据保持 pending；分类字段、上市日期及源请求证据随扫描行保留。
+- 变更文件：`manual-scan.ts`、`manual-scan.test.ts`、`official-scan-universe.ts`、`official-scan-universe.test.ts`、`scan-engine.ts`、`scan-engine.test.ts`、`types.ts`、`presets.ts`。
+- 最新 SHA 的 Unit tests + TypeScript + production build：PASS；Frontend Browser E2E：IN_PROGRESS；Windows desktop installer：IN_PROGRESS；Android ARM64 smoke：IN_PROGRESS；Android upgrade-compatible signed release：SKIPPED（按 workflow 条件，不计 PASS）。
+- 真实 Tauri 运行时尚未抽样验证 official-only 代码的 Eastmoney quote / daily-history 覆盖；因此 P1 仍 IN_PROGRESS，PR 不合并，P2 保持 HOLD。
+
+### P1 未完成门槛（只保留实际缺口）
+
+1. PR #190 最新 HEAD 的 Frontend Browser E2E、Windows installer、Android ARM64 smoke 取得终态结果。
+2. 真实 Tauri runtime 对 316 官方独有记录的类别分层样本执行现有 Eastmoney quote + unadjusted daily-history 请求；逐只保留成功/失败结果，不切换 Provider、不增添 fallback、不从失败推断退市。样本通过不等于 316 全量覆盖。
+3. 将本台账记录的 GitHub CI 结果更新到最终 exact-head SHA 后，再评估 P1 是否满足合并门槛。
+
+不得再把“缺少完整 Eastmoney 历史差异文件”作为 blocker；不得把 2026-12-08 历史 diff 描述成 2026-12-10 新鲜 live diff。
