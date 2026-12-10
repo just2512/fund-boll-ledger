@@ -3,15 +3,15 @@ import { runManualEtfScan, type ManualEtfScanDependencies } from './manual-scan'
 import type { EastmoneyEtfDailyHistoryRequest } from './eastmoney-scan-source';
 import { createHistoryCacheRepository, type HistoryCacheDriver } from './history-cache-storage';
 import type { HistoryCacheRecord } from './history';
-import type { EtfUniverseItem } from './eastmoney-universe';
+import type { ScanUniverseItem } from './official-scan-universe';
 import type { ScanInputRow } from './scan-engine';
 
-const universeRows: EtfUniverseItem[] = [
-  { code: '510300', name: '沪深300ETF', exchange: 'SH', assetClass: 'unknown', marketScope: 'unknown', listingDate: 'unknown', instrumentStatus: 'unknown', classificationSource: 'eastmoney-clist' },
-  { code: '159915', name: '创业板ETF', exchange: 'SZ', assetClass: 'unknown', marketScope: 'unknown', listingDate: 'unknown', instrumentStatus: 'unknown', classificationSource: 'eastmoney-clist' },
+const universeRows: ScanUniverseItem[] = [
+  { code: '510300', name: '沪深300ETF', exchange: 'SH', assetClass: 'unknown', marketScope: 'unknown', listingDate: 'unknown', instrumentStatus: 'unknown' },
+  { code: '159915', name: '创业板ETF', exchange: 'SZ', assetClass: 'unknown', marketScope: 'unknown', listingDate: 'unknown', instrumentStatus: 'unknown' },
 ];
 
-function input(item: EtfUniverseItem): ScanInputRow {
+function input(item: ScanUniverseItem): ScanInputRow {
   const daily = Array.from({ length: 220 }, (_, index) => {
     const date = new Date(Date.UTC(2025, 0, 1 + index));
     return { date: date.toISOString().slice(0, 10), close: 3 + index * 0.002 };
@@ -88,10 +88,10 @@ describe('manual ETF scan orchestration', () => {
       { date: '2026-12-03', close: 4.15 },
       { date: '2026-12-04', close: 4.2 },
     ];
-    const quote = vi.fn(async (_item: EtfUniverseItem, _signal: AbortSignal) => ({
+    const quote = vi.fn(async (_item: ScanUniverseItem, _signal: AbortSignal) => ({
       code: item.code, name: item.name, tradingDate: '2026-12-04', quoteTime: '2026-12-04 15:00:00（北京时间）',
     }));
-    const daily = vi.fn(async (_item: EtfUniverseItem, _signal: AbortSignal, request?: EastmoneyEtfDailyHistoryRequest) =>
+    const daily = vi.fn(async (_item: ScanUniverseItem, _signal: AbortSignal, request?: EastmoneyEtfDailyHistoryRequest) =>
       typeof request === 'string' ? [
         { date: '2026-12-04', close: 4.2 },
         { date: '2026-12-07', close: 4.3 },
@@ -129,7 +129,7 @@ describe('manual ETF scan orchestration', () => {
   });
 
   it('falls back to the full live scan when the independent cache cannot be opened', async () => {
-    const loadInput = vi.fn(async (item: EtfUniverseItem) => input(item));
+    const loadInput = vi.fn(async (item: ScanUniverseItem) => input(item));
     const onProgress = vi.fn();
     const deps: ManualEtfScanDependencies = {
       ...dependencies(loadInput),
@@ -200,7 +200,7 @@ describe('manual ETF scan orchestration', () => {
     const quote = vi.fn(async () => ({
       code: item.code, name: item.name, tradingDate: '2026-12-04', quoteTime: '2026-12-04 15:00:00（北京时间）',
     }));
-    const daily = vi.fn(async (_item: EtfUniverseItem, _signal: AbortSignal, request?: EastmoneyEtfDailyHistoryRequest) =>
+    const daily = vi.fn(async (_item: ScanUniverseItem, _signal: AbortSignal, request?: EastmoneyEtfDailyHistoryRequest) =>
       typeof request === 'string' ? [
         { date: '2026-12-04', close: 4.2 },
         { date: '2026-12-07', close: 4.3 },
@@ -253,7 +253,7 @@ describe('manual ETF scan orchestration', () => {
       code: item.code, name: item.name, tradingDate: '2026-12-07', quoteTime: '2026-12-07 15:00:00（北京时间）',
     }));
     const controller = new AbortController();
-    const daily = vi.fn(async (_item: EtfUniverseItem, _signal: AbortSignal, request?: EastmoneyEtfDailyHistoryRequest) => {
+    const daily = vi.fn(async (_item: ScanUniverseItem, _signal: AbortSignal, request?: EastmoneyEtfDailyHistoryRequest) => {
       if (typeof request === 'object' && request.resume) {
         expect(request.resume.bars).toEqual(firstPage);
         expect(request.resume.nextPageEnd).toBe('20261201');

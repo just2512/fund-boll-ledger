@@ -109,6 +109,39 @@ describe('buildEtfScanRow（§7）', () => {
     expect(row.periods.monthly.lastBarDate?.slice(0, 7)).not.toBe(tradingDate.slice(0, 7));
   });
 
+  it('官方分类、基准状态与来源证据完整透传', () => {
+    const classificationSource = {
+      exchange: 'SSE' as const,
+      field: 'subClass' as const,
+      value: '33',
+      referenceUrl: 'https://www.sse.com.cn/example',
+    };
+    const sourceEvidence = {
+      endpoint: 'https://query.sse.com.cn/commonSoaQuery.do',
+      queryId: 'FUND_LIST',
+      requestParams: { subClass: '01,02,33' },
+      requestedAt: '2026-12-10T01:00:00.000Z',
+      responseSnapshotDate: null,
+    };
+    const benchmark = {
+      verification: 'pending' as const,
+      indexCode: 'HSTECH',
+      indexName: '恒生科技指数',
+      evidenceSource: sourceEvidence.endpoint,
+      sourceUpdatedAt: sourceEvidence.requestedAt,
+    };
+    const row = buildEtfScanRow(inputRow({
+      assetClass: 'unknown',
+      marketScope: 'cross_border',
+      instrumentStatus: 'unknown',
+      benchmark,
+      classificationSource,
+      sourceEvidence,
+    }));
+    expect(row.instrumentStatus).toBe('unknown');
+    expect(row).toMatchObject({ benchmark, classificationSource, sourceEvidence });
+  });
+
   it('可选字段与资产分类如实透传', () => {
     const row = buildEtfScanRow(inputRow({ code: '159915', exchange: 'SZ', assetClass: 'stock', marketScope: 'domestic', listingDate: '2013-01-08' }));
     expect(row.exchange).toBe('SZ');

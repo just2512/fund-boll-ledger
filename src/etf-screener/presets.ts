@@ -16,7 +16,7 @@ export const LOOSE_MONTHLY_MIN_BARS = 60;
 export const AGGREGATION_VERSION = 'aggregation-v1';
 export const EMA_SEED_POLICY = 'first-close-seed';
 export const COMPARISON_POLICY_VERSION = 'comparison-v2';
-export const SOURCE_UNIVERSE_VERSION = 'universe-v1';
+export const SOURCE_UNIVERSE_VERSION = 'official-sse-szse-etf-v1';
 export const SCAN_SNAPSHOT_SCHEMA_VERSION = 1;
 export const MIN_BARS_LOWER_BOUND = MIN_MACD_BARS;
 

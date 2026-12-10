@@ -11,6 +11,9 @@ import { AGGREGATION_VERSION, COMPARISON_POLICY_VERSION, EMA_SEED_POLICY, SCAN_S
 import type { DailyBar } from './history';
 import type {
   EtfAssetClass,
+  EtfBenchmarkMetadata,
+  EtfClassificationSourceEvidence,
+  EtfListingSourceEvidence,
   EtfExchange,
   EtfInstrumentStatus,
   EtfMarketScope,
@@ -27,6 +30,9 @@ export interface ScanInputRow {
   marketScope: EtfMarketScope;
   listingDate?: string;
   instrumentStatus: EtfInstrumentStatus;
+  benchmark?: EtfBenchmarkMetadata;
+  classificationSource?: EtfClassificationSourceEvidence;
+  sourceEvidence?: EtfListingSourceEvidence;
   daily: readonly DailyBar[];
   historySource?: string;
   quoteSource?: string;
@@ -71,6 +77,9 @@ export function buildEtfScanRow(input: ScanInputRow, expectedTradingDate?: strin
     marketScope: input.marketScope,
     ...(input.listingDate ? { listingDate: input.listingDate } : {}),
     instrumentStatus: input.instrumentStatus,
+    ...(input.benchmark ? { benchmark: input.benchmark } : {}),
+    ...(input.classificationSource ? { classificationSource: input.classificationSource } : {}),
+    ...(input.sourceEvidence ? { sourceEvidence: input.sourceEvidence } : {}),
     periods: {
       monthly: buildPeriodSnapshot('monthly', input.daily, quoteContext, unavailableReason),
       weekly: buildPeriodSnapshot('weekly', input.daily, quoteContext, unavailableReason),

@@ -1,4 +1,4 @@
-import { fetchEastmoneyEtfUniverse, type EtfUniverseItem } from './eastmoney-universe';
+import { fetchOfficialEtfScanUniverse, type ScanUniverseItem } from './official-scan-universe';
 import {
   fetchEastmoneyEtfDailyHistory,
   fetchEastmoneyEtfScanInput,
@@ -39,10 +39,10 @@ export interface ManualEtfScanProgress {
 }
 
 export interface ManualEtfScanDependencies {
-  loadUniverse: (signal: AbortSignal) => Promise<{ rows: EtfUniverseItem[] }>;
-  loadInput: (item: EtfUniverseItem, signal: AbortSignal) => Promise<ScanInputRow>;
-  loadQuote?: (item: EtfUniverseItem, signal: AbortSignal) => Promise<EastmoneyEtfScanQuote>;
-  loadDailyHistory?: (item: EtfUniverseItem, signal: AbortSignal, request?: EastmoneyEtfDailyHistoryRequest) => Promise<DailyBar[]>;
+  loadUniverse: (signal: AbortSignal) => Promise<{ rows: ScanUniverseItem[] }>;
+  loadInput: (item: ScanUniverseItem, signal: AbortSignal) => Promise<ScanInputRow>;
+  loadQuote?: (item: ScanUniverseItem, signal: AbortSignal) => Promise<EastmoneyEtfScanQuote>;
+  loadDailyHistory?: (item: ScanUniverseItem, signal: AbortSignal, request?: EastmoneyEtfDailyHistoryRequest) => Promise<DailyBar[]>;
   getHistoryCacheRepository?: () => HistoryCacheRepository;
   now?: () => string;
 }
@@ -56,7 +56,7 @@ function getDefaultHistoryCacheRepository(): HistoryCacheRepository {
 }
 
 const defaultDependencies: ManualEtfScanDependencies = {
-  loadUniverse: (signal) => fetchEastmoneyEtfUniverse(signal),
+  loadUniverse: (signal) => fetchOfficialEtfScanUniverse(signal),
   loadInput: (item, signal) => fetchEastmoneyEtfScanInput(item.code, item.exchange, item.name, signal),
   loadQuote: (item, signal) => fetchEastmoneyEtfScanQuote(item.code, item.exchange, signal),
   loadDailyHistory: (item, signal, request) => fetchEastmoneyEtfDailyHistory(item.code, item.exchange, signal, request),
@@ -67,7 +67,7 @@ function errorMessage(error: unknown): string {
   return error instanceof Error ? error.message : String(error);
 }
 
-function cacheIdentity(item: EtfUniverseItem): HistoryCacheIdentity {
+function cacheIdentity(item: ScanUniverseItem): HistoryCacheIdentity {
   return {
     assetType: 'etf',
     code: item.code,
@@ -81,7 +81,7 @@ function cacheIdentity(item: EtfUniverseItem): HistoryCacheIdentity {
 }
 
 function buildScanInput(
-  item: EtfUniverseItem,
+  item: ScanUniverseItem,
   quote: EastmoneyEtfScanQuote,
   daily: readonly DailyBar[],
 ): ScanInputRow {
@@ -93,6 +93,9 @@ function buildScanInput(
     marketScope: item.marketScope,
     instrumentStatus: item.instrumentStatus,
     listingDate: item.listingDate === 'unknown' ? undefined : item.listingDate,
+    ...(item.benchmark ? { benchmark: item.benchmark } : {}),
+    ...(item.classificationSource ? { classificationSource: item.classificationSource } : {}),
+    ...(item.sourceEvidence ? { sourceEvidence: item.sourceEvidence } : {}),
     daily,
     historySource: '东方财富',
     quoteSource: '东方财富',
@@ -102,7 +105,7 @@ function buildScanInput(
 }
 
 async function loadWithHistoryCache(
-  item: EtfUniverseItem,
+  item: ScanUniverseItem,
   signal: AbortSignal,
   dependencies: ManualEtfScanDependencies,
   repository: HistoryCacheRepository,
@@ -285,6 +288,9 @@ export async function runManualEtfScan(
         marketScope: item.marketScope,
         instrumentStatus: item.instrumentStatus,
         ...(item.listingDate === 'unknown' ? {} : { listingDate: item.listingDate }),
+        ...(item.benchmark ? { benchmark: item.benchmark } : {}),
+        ...(item.classificationSource ? { classificationSource: item.classificationSource } : {}),
+        ...(item.sourceEvidence ? { sourceEvidence: item.sourceEvidence } : {}),
       };
     }
     return {
@@ -294,6 +300,9 @@ export async function runManualEtfScan(
       assetClass: item.assetClass,
       marketScope: item.marketScope,
       instrumentStatus: item.instrumentStatus,
+      ...(item.benchmark ? { benchmark: item.benchmark } : {}),
+      ...(item.classificationSource ? { classificationSource: item.classificationSource } : {}),
+      ...(item.sourceEvidence ? { sourceEvidence: item.sourceEvidence } : {}),
       daily: [],
     };
   });
