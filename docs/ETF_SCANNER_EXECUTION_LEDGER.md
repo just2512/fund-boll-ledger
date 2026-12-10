@@ -3642,3 +3642,36 @@ NOT_STARTED / IN_PROGRESS / PASS / FAIL / BLOCKED / MISSING / UNKNOWN。
 - 最新 main Frontend run `48487973971`：Unit tests / production build SUCCESS；Browser E2E IN_PROGRESS（本记录时尚未终态）。
 - 前一合并点 run `48487773471`：Unit/build 与 Browser E2E 均 SUCCESS。
 - PR #170 仍 OPEN，head `24c1a13037cde6f2341e017b70bd4944b32e9873`；相对当前 main ahead 18 / behind 3。其 exact-head Frontend / Native CI 既有结果 SUCCESS；live 三源对账仍 BLOCKED，未因代码 CI 通过而合并。
+
+
+## 2026-12-10 UTC+8：并行 P0 证据链加固与当前主线复核
+
+### 当前主线与 CI（以本节记录时点为准）
+- main HEAD：`3c6d162f3cdaa1de158174bb7b38be3d479146b6`。
+- Frontend run `48487973971`：Unit tests / production build job `148951510233` SUCCESS；Browser end-to-end regression job `148951509843` SUCCESS；workflow SUCCESS。
+- 该 SHA 的 CI 只证明当前主线自动化测试与构建通过，不代表 P0 / P1 专项验收完成。
+
+### PR #170 P1 状态纠正
+- PR #170 仍为 OPEN，`merged=false`，head `24c1a13037cde6f2341e017b70bd4944b32e9873`。
+- 相对 main `3c6d162f3cdaa1de158174bb7b38be3d479146b6`：ahead 18 / behind 3；merge base 为 `b5eee2d75d2b19d30c4b20a5446816530e1d6c4e`。
+- GitHub 返回的非空 `merge_commit_sha=91ea2faadf404c8ef16d1f64fb3a086919513ecc` 不是合并事实；PR 的 `merged=false` / `merged_at=null` 才是状态依据。当前 main 的 `src/App.tsx` 尚未接入 `reconcileOfficialAndEastmoney`，也没有 PR #170 新增的 `official-universe-reconciliation.ts`；该实现仍仅存在于 PR 分支。
+- PR #170 旧 exact-head Frontend / Native CI 曾 SUCCESS，但不覆盖 main 新 SHA；Eastmoney primary 与 delay mirror 的 TLS/socket reset 未出现网络恢复证据，live 三源对账继续 BLOCKED。不得重跑、不得以历史数据替代。
+
+### P0 两条互不重叠分支并行交付
+- 分支 A / PR #179：`fix/p0-tolerance-evaluator-provenance-20261210`，当前 head `c8bd7a17c461a23b014554921f85ad23159ae25d`。
+  - 仅修改 `scripts/etf-screener/evaluate-tolerance-ground-truth.mjs` 与对应测试。
+  - 评估器改为 fail-closed：拒绝缺失/非法来源、证券代码、ISO 时间、原始指标元数据、非独立布尔标签；校验规范化 DIF-DEA 值与保留原始指标值一致；拒绝重复容差候选；不再静默丢弃坏样本后计算混淆矩阵。
+  - 不改生产 EPS、MACD 公式或默认 tolerance，不自动生成标签。
+  - Frontend run `48491625353`：Unit/build 与 Browser E2E 均 IN_PROGRESS（记录时点）；待精确 head 终态。
+
+- 分支 B / PR #180：`test/p0-tolerance-ground-truth-pipeline-20261210`，当前 head `78848aa60a7d695e5e37fee97a069007a03f9aa1`。
+  - 仅新增 `scripts/etf-screener/tolerance-ground-truth-pipeline.test.mjs`。
+  - 覆盖观测数据 → 未标注模板 → 显式审核 fixture → 覆盖审计 → FP/FN 评估；验证原始 histogram 保留且除以 2、工具本身不赋标签。
+  - 这是工具链 fixture 集成测试，不是真实行情样本，也不构成容差正确性证据。
+  - Frontend run `48491631607`：Unit/build 与 Browser E2E 均 IN_PROGRESS（记录时点）；待精确 head 终态。
+
+### 阶段门禁
+- P0：IN_PROGRESS。评估器证据校验与工具链回归正在并行 CI；真实市场样本与独立人工标签仍 MISSING；`1e-4 / tolerance-v1` 正确性 UNKNOWN。
+- P1：IN_PROGRESS / BLOCKED。PR #170 代码仍未合并；三源 live reconciliation BLOCKED；`listingStatus` 可靠来源 UNKNOWN。
+- P2 / P3 / P4–P8：继续 HOLD，不越级开发生产功能。
+- P9：NOT_STARTED。
