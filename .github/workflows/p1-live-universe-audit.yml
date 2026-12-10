@@ -1,0 +1,47 @@
+name: P1 Live Official ETF Universe Reconciliation
+
+on:
+  push:
+    paths:
+      - '.github/workflows/p1-live-universe-audit.yml'
+      - 'src/etf-screener/official-universe*.ts'
+      - 'src/etf-screener/eastmoney-universe.ts'
+      - 'src/etf-screener/official-eastmoney-*.ts'
+      - 'src/etf-screener/official-universe.live.test.ts'
+      - 'src/etf-screener/eastmoney-request*.ts'
+      - 'package.json'
+      - 'package-lock.json'
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  live-reconciliation:
+    name: GitHub-hosted live source acquisition and reconciliation
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+      - name: Install locked dependencies
+        run: npm ci
+      - name: Run existing P1 live reconciliation test
+        shell: bash
+        env:
+          ETF_OFFICIAL_UNIVERSE_LIVE: '1'
+        run: |
+          set -o pipefail
+          mkdir -p artifacts
+          npx vitest run src/etf-screener/official-universe.live.test.ts 2>&1 | tee artifacts/p1-live-reconciliation.log
+      - name: Upload raw reconciliation execution log
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: p1-live-official-eastmoney-reconciliation
+          path: artifacts/p1-live-reconciliation.log
+          if-no-files-found: warn
+          retention-days: 30
