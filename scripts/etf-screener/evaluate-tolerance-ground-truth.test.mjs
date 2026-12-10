@@ -42,6 +42,13 @@ describe('P0 tolerance ground-truth evaluator', () => {
     expect(result.results[0].sampleCount).toBe(4);
   });
 
+  it('rejects duplicate valid sample IDs instead of double-weighting observations', () => {
+    expect(() => evaluateToleranceGroundTruth([
+      ...samples,
+      { ...samples[0], expectedEqual: false },
+    ], [1e-4])).toThrow('duplicate ground-truth sample id: m-1');
+  });
+
   it('rejects empty datasets and invalid tolerance candidates', () => {
     expect(() => evaluateToleranceGroundTruth([], [1e-4])).toThrow('non-empty array');
     expect(() => evaluateToleranceGroundTruth(samples, [Number.NaN])).toThrow('finite non-negative');

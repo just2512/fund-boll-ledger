@@ -37,6 +37,15 @@ export function evaluateToleranceGroundTruth(samples, toleranceValues = [1e-4]) 
   }
 
   const valid = samples.filter(isValidSample);
+  const ids = new Set();
+  for (const sample of valid) {
+    const id = sample.id.trim();
+    if (ids.has(id)) {
+      throw new Error(`duplicate ground-truth sample id: ${id}`);
+    }
+    ids.add(id);
+  }
+
   const invalidSamples = samples.length - valid.length;
   const byTolerance = toleranceValues.map((tolerance) => {
     const counts = {
