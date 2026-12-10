@@ -3749,3 +3749,27 @@ NOT_STARTED / IN_PROGRESS / PASS / FAIL / BLOCKED / MISSING / UNKNOWN。
 ### 最新主线
 - main HEAD `8ee9a2d4945b5e2c46c1d04e27fd0cc7e9f6a0b6` 的 Frontend push run `48492378238`：Unit/build SUCCESS，Browser E2E SUCCESS；最新 main 自动验收已终态成功。
 - PR #170 仍 OPEN / merged=false；相对当前 main ahead 18 / behind 6。Eastmoney 双 host live 仍 BLOCKED，不重试。
+
+
+## 2026-12-10 PR #182 合并、P0 真实观测采集与 P1 分支重基线
+
+### 主线合并后 CI
+- PR #182（P0 容差边界真实观测采集器）已 squash 合并；merge SHA / main 基线：`7f72acdd4a7d57bde952fe0468f85790185df5b1`。
+- 合并后 Frontend push run `48520305093`：Unit tests / production build SUCCESS；Browser end-to-end regression SUCCESS。
+- 合并后 Native push run `48520304831`：Windows desktop installer SUCCESS；Android ARM64 ephemeral-signed smoke APK SUCCESS；Android signed release SKIPPED（按 workflow 条件设计）。
+- 上述结果仅证明该 main SHA 的适用 CI 通过，不构成 P0 容差正确性验收。
+
+### P0 真实行情观测采集（本地执行证据，产物未入库）
+- 用户在 worktree `D:\\fund-boll-ledger-p0-capture`、HEAD `7f72acdd4a7d57bde952fe0468f85790185df5b1` 执行真实采集：capture 测试 exit 0（2 passed），annotation template 生成 exit 0，coverage audit exit 0。
+- 来源为 Eastmoney `push2his`，5 只 ETF：510300、159915、512880、510050、513100；均为 `fqt=0` 不复权，各取得 2,000 根日线，区间为 2018-09 至 2026-12-10。
+- 共形成 84 条去重观测：daily 40、weekly 36、monthly 8。日线、周线四个候选容差的 within / outside 均为 5/5；月线 within 覆盖分别为 0/5、0/5、2/5、2/5，outside 均为 5/5。月线稀疏是当前样本覆盖限制，不补造、不外推。
+- observations SHA-256：`8eb9fb5b4731047764be2114d86d46bb9bcc7b24890076448273f87d426cf146`；annotation template SHA-256：`fbc6214287a20e0ec04fb2548fa063c062216818789e36b0b7c00758f83939b9`。
+- 84/84 样本均通过原始证据一致性审计（`evidenceVerifiedCount=84`）；template 的 `expectedEqual` 84/84 均为 null，observations 不包含标签字段。当前没有独立人工标签，故候选容差（包括 1e-4）的误报 / 漏报表现仍 UNKNOWN；P0 保持 IN_PROGRESS，不得据此调整默认容差或标记 PASS。
+- 两个 JSON 位于本地 gitignored 的 `dist-etf-screener`，未提交仓库。该证据记录不意味着产物已进入版本控制。
+
+### P1 官方名单 / Eastmoney 对账
+- PR #170 仍 OPEN；分支 `feat/p1-official-eastmoney-reconciliation-20261209`，最新 HEAD `5022df6406cba5d88fb9465c6334ca8802597510`，base SHA `7f72acdd4a7d57bde952fe0468f85790185df5b1`。
+- 该分支已合并最新 main，无冲突；compare 为 ahead 19 / behind 0；工作区 clean（由用户本地执行结果提供）。
+- PR #170 准确 HEAD 的 Frontend run `48522302095` 与 Native run `48522302133` 均 SUCCESS。
+- Eastmoney `push2` / `push2delay` 列表源仍无 TLS 恢复证据；本轮未执行 live、未重复探测已知失败端点。因此 P1 保持 BLOCKED / IN_PROGRESS，不能以 CI 通过替代三源 live 对账。
+- P0、P1 仍按独立证据门槛管理；P2 及后续阶段不得越过手册依赖顺序提前集成。
