@@ -29,7 +29,7 @@ export interface ScanUniverseItem {
 }
 
 function toScanUniverseItem(row: OfficialEtfListing): ScanUniverseItem {
-  const sourceUpdatedAt = row.sourceEvidence.responseSnapshotDate ?? row.sourceEvidence.requestedAt;
+  const sourceUpdatedAt = row.sourceEvidence.responseSnapshotDate;
   return {
     code: row.code,
     name: row.shortName,
