@@ -3352,3 +3352,15 @@ NOT_STARTED / IN_PROGRESS / PASS / FAIL / BLOCKED / MISSING / UNKNOWN。
 - P0：真实敏感性执行有既有证据，但独立 ground truth / false-positive / false-negative 评估仍 MISSING，默认容差正确性 UNKNOWN。
 - P2：HOLD；P3：仅保留局部实现证据，整体 IN_PROGRESS；P4–P8 HOLD；P9 独立。
 - 不改变扫描池，不推断 listingStatus，不调整 EPS，不启动 P2/P3 越级功能；不扩展股票池、BaoStock、缓存、调度或推送。
+
+
+## 2026-12-10 UTC+8：PR #170 reqwest failover 修复精确 HEAD CI 终态
+
+- PR #170 当前候选 head：`29e6e46f2ed3fada33530458db0d73ab3b774c3e`；相对 main `8f7377ae7f76c1d55ae513a3de2a3e3afd826ad3` ahead 9 / behind 0，11 个差异文件，范围仍限于 P1 官方名单/Eastmoney 只读对账及测试、Tauri HTTP allowlist。
+- 原生 reqwest 错误识别修复：`src/etf-screener/eastmoney-universe.ts` 的 `isHostFailoverEligible` 已识别 `error sending request for url`；测试覆盖该错误经过主 host 三次瞬态请求后尝试 delay mirror，并验证默认生产扫描仍只请求主 host。改动提交 `48d28c83bbd1dd352d2f25cb10a8168dec2a1c9c`，测试提交 / 当前 head `29e6e46f2ed3fada33530458db0d73ab3b774c3e`。
+- 精确 head Frontend run [48329139876](https://github.com/just2512/fund-boll-ledger/actions/runs/48329139876)：Unit tests / production build、Browser E2E 两个 job 均 SUCCESS。
+- 精确 head Native run [48329139701](https://github.com/just2512/fund-boll-ledger/actions/runs/48329139701)：Windows desktop installer、Android ARM64 smoke 均 SUCCESS；upgrade-compatible signed release 按 workflow 设计 SKIPPED。
+- CI 终态只证明自动化构建 / 测试；**新 SHA 的 Tauri 桌面真实点击与 reqwest 失败后 delay mirror 实际请求仍待本地复验**。主/备用 host 若均不可达，最终错误或请求日志必须明确包含 `push2delay.eastmoney.com`，才能证明 failover 分支已运行；不能把网络可达性记为 PASS。
+- P1 完整 SSE/SZSE/Eastmoney 三源本轮请求时间、snapshotDate、total、pageCount、差异统计仍 MISSING；listingStatus 独立可靠来源 UNKNOWN。
+- P0 独立 ground truth / false-positive / false-negative 评估仍 MISSING，默认 `1e-4 / tolerance-v1` 正确性 UNKNOWN。P2 HOLD；P3 不越级启动；P4–P8 HOLD；P9 独立。
+- 下一步：本地在精确 head `29e6e46f2ed3fada33530458db0d73ab3b774c3e` 构建 Tauri release 并真实 InvokePattern 点击核验按钮；同时在网络可用性变化后补齐 live 三源报告。不得改扫描池、listingStatus、EPS、行情公式或增加后台任务 / provider。
