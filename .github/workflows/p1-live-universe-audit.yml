@@ -29,6 +29,33 @@ jobs:
           cache: npm
       - name: Install locked dependencies
         run: npm ci
+      - name: Capture alternative official SSE fund portal implementation
+        shell: bash
+        run: |
+          mkdir -p artifacts
+          node --input-type=module <<'NODE'
+          import { writeFile } from 'node:fs/promises';
+          const targets = [
+            ['sse-fund-portal.html', 'https://etf.sse.com.cn/fundlist/'],
+            ['sse-fund-portal.js', 'https://etf.sse.com.cn/xhtml/js/fundlist.js?v=V3.1.2_20260630'],
+          ];
+          for (const [file, url] of targets) {
+            try {
+              const response = await fetch(url, { signal: AbortSignal.timeout(15000) });
+              const body = await response.text();
+              await writeFile(`artifacts/${file}`, body);
+              console.log(JSON.stringify({ url, status: response.status, bytes: body.length, file }));
+              if (file.endsWith('.js')) {
+                const lines = body.split(/\\r?\\n/).filter(line => /ajax|api|url:|export|fundlist|search/i.test(line));
+                console.log('RELEVANT_JS_LINES_BEGIN');
+                console.log(lines.join('\\n'));
+                console.log('RELEVANT_JS_LINES_END');
+              }
+            } catch (error) {
+              console.error(JSON.stringify({ url, error: String(error) }));
+            }
+          }
+          NODE
       - name: Run existing P1 live reconciliation test
         shell: bash
         env:
@@ -42,6 +69,6 @@ jobs:
         uses: actions/upload-artifact@v4
         with:
           name: p1-live-official-eastmoney-reconciliation
-          path: artifacts/p1-live-reconciliation.log
+          path: artifacts/*
           if-no-files-found: warn
           retention-days: 30
