@@ -32,7 +32,7 @@ NOT_STARTED / IN_PROGRESS / PASS / FAIL / BLOCKED / MISSING / UNKNOWN。
 
 | 阶段 | 当前状态 | v1.2 主要交付 | 完成门槛 |
 |---|---|---|---|
-| P0 数据契约与条件模型 | IN_PROGRESS（公式 / 规范化 / 简单条件 / 快照 / 迁移已有局部 PASS；真实行情数值敏感性分析已完成；保留 `1e-4 / tolerance-v1`，不宣称其为最优，默认值是否修订尚未裁定） | 保留 MACD v2 条件模型；预留 assetType；冻结 ETF 口径与股票扩展边界 | v1.1 既有测试证据保留；v1.2 资产身份、结果状态和股票复权启用门槛需补契约与测试 |
+| P0 数据契约与条件模型 | PASS（ETF 公式 / 规范化 / 简单条件 / 快照 / 迁移；v1.2 assetType、结果状态及股票复权启用门禁均有契约与测试；真实行情数值敏感性完成；`1e-4 / tolerance-v1` 保留为当前候选） | 保留 MACD v2 条件模型；预留 assetType；冻结 ETF 不复权口径与股票后续启用边界 | 以 main `8be447f79628a54dfc22fa5e33b5b33e991752a2`、P0 专项测试、真实行情敏感性记录和合并后 CI 为证据；股票真实复权研究属于 ETF P0-P4 后的股票扩展前置，不阻塞 ETF P0 |
 | P1 证券池 | IN_PROGRESS / BLOCKED（官方名单接入及只读对账代码、exact-head CI PASS；2026-12-10 live 对账实跑失败，未生成差异报告；`listingStatus` 可靠来源 UNKNOWN） | 先完成沪深 ETF 池；ETF P0-P4 验收后再扩展 A 股股票池及过滤配置 | ETF 官方列表与元数据证据；股票证券池、ST/北交所/退市整理期/新股配置单独验收 |
 | P2 历史数据与缓存 | HOLD（P0 阶段尚未正式裁定；P1 三源 live 对账未完成） | 日线历史、缓存、全局限流、进度、取消、断点续跑；后续接入股票和 Provider 适配 | 缓存键完整；同源同复权；股票复权研究；BaoStock 实测准入 |
 | P3 周月聚合与指标 | HOLD（不得越过 P2；既有局部实现证据保留） | 先完成 ETF 同源日线聚合、MACD、historyTail；股票启用需先冻结复权 | 真实数据逐根对照、周期确认、历史深度与数据质量测试 |
@@ -47,7 +47,7 @@ NOT_STARTED / IN_PROGRESS / PASS / FAIL / BLOCKED / MISSING / UNKNOWN。
 
 ### P0
 - v1.1 历史状态：PASS（该结论只覆盖 v1.1 MACD 条件模型范围；真实样本容差敏感性按 §13 留待 P2 真实日线）
-- v1.2 当前状态：IN_PROGRESS（本阶段 ETF 既有公式 / 条件 / 快照链路已落地；股票 none/qfq/hfq 真实样本和股票策略启用门槛仍 UNKNOWN；2026-12-10 容差敏感性子任务已完成，详见本台账最新记录）
+- v1.2 当前状态：PASS（2026-12-10 main `8be447f79628a54dfc22fa5e33b5b33e991752a2`；ETF P0 数据契约、条件模型、迁移保护、快照不复权约束、assetType / 策略结果状态及股票复权启用门禁已有代码与测试；真实行情敏感性子任务完成；完整 Frontend / Browser E2E / Windows / Android smoke CI 成功）。股票 none/qfq/hfq 真实样本仍 UNKNOWN，但按手册 H 节属于 ETF P0-P4 完成后的股票扩展前置，不阻塞 ETF P0。
 - 2026-12-06 新增：PR #30 head `4ee5870244e5510d239a5a204450c4576fc5e54e` 将 `ScannerPage` 现有 ETF 筛选接入 `runStrategyPipeline` → `executeReadyStrategy` → `aggregateStrategyResults`；7/7 专项单测、生产构建 PASS，PR 云端 CI 运行中。
 - 已完成实现 SHA：fe2bc71（`types.ts` / `filter.ts` / `migration.ts` / `snapshot.ts` / `presets.ts` v2；`ScannerPage.tsx` 与 e2e fixture 切 schema v2）
 - 历史验证：`npm test` 210 passed（2 skipped）；`npx tsc -b` 通过；`npx playwright test` 51 passed
@@ -3824,6 +3824,30 @@ NOT_STARTED / IN_PROGRESS / PASS / FAIL / BLOCKED / MISSING / UNKNOWN。
 
 ### 本轮 P0 迁移缺陷修复 PR
 
-- PR #185：`https://github.com/just2512/fund-boll-ledger/pull/185`；分支 `fix/p0-reject-invalid-legacy-tolerance-20261210`；head `06c0f3a75fb9536fc35775fd1a311929bdc78829`。
+- PR #185：`https://github.com/just2512/fund-boll-ledger/pull/185`；分支 `fix/p0-reject-invalid-legacy-tolerance-20261210`；head `06c0f3a75fb9536fc35775fd1a311929bdc78829`；已 squash 合并，merge SHA `869fae56bd5f611e77112ecb220b6b2dc4331cd8`。
 - 修改仅限 `src/etf-screener/migration.ts` 与 `src/etf-screener/migration.test.ts`：旧版 FilterConfig 迁移拒绝缺失 / 空白 / 非字符串 tolerance version，以及负数 / NaN / Infinity 容差；不改默认 EPS、MACD、筛选行为或存储结构。
-- PR exact-head CI 已触发，最终状态以该 SHA 的完整必需 job 终态为准；本条不构成代码已合并或 P0 阶段 PASS 的声明。
+- PR #187：`https://github.com/just2512/fund-boll-ledger/pull/187`；分支 `fix/p0-etf-snapshot-unadjusted-only-20261210`；head `74c94e3ede99d5d4f6f70404599b76639c3ca506`；已 squash 合并，merge SHA `8be447f79628a54dfc22fa5e33b5b33e991752a2`。
+- 修改仅限 `src/etf-screener/types.ts` 与 `src/etf-screener/scan-engine.ts`：ETF 快照的 adjustment 类型及生成器固定为 `none`，不允许调用方把 ETF 快照标记为 qfq；通用 SecurityScanRow 的股票复权类型未改。
+- 两个 PR 的 exact-head Frontend（Unit/build、Browser E2E）及 Native（Windows installer、Android ARM64 smoke）均 SUCCESS；signed release 按 workflow 条件 SKIPPED。
+- 最新 main `8be447f79628a54dfc22fa5e33b5b33e991752a2` 的合并后 push CI：Frontend run `48537839485` SUCCESS；Native run `48537839447` SUCCESS（Windows installer、Android ARM64 smoke SUCCESS；signed release SKIPPED）。
+- P0 阶段 PASS 仅表示 ETF P0 数据契约与条件模型范围完成；不表示 P1 证券池、P2-P8 或股票数据源 / 股票复权已完成。
+
+
+## 2026-12-10 主线集成后阶段裁定（main `8be447f79628a54dfc22fa5e33b5b33e991752a2`）
+
+### P0：PASS
+
+- 手册 §13.1 的 P0 范围是 ETF MACD 数据契约与条件模型；v1.2 的 assetType 预留、策略适用性 / N/A / UNKNOWN 结果、股票复权未验证前禁止执行的门禁均已有实现和专项测试（`strategy-results.test.ts`、`strategy-readiness.test.ts`、`strategy-pipeline.test.ts`）。
+- 既有 MACD 公式、EMA seed、H/2 规范化、比较 / cross / lag / 连续变化、三值求值、minBars、historyTail、配置迁移及账本隔离测试继续保留；迁移损坏配置保护由 PR #185 补强。
+- ETF 历史序列与快照 adjustment 固定为 `none`；PR #187 收紧类型与快照生成器。
+- 真实行情敏感性分析已完成，15 组 histogram/2 一致性违规数为 0；四档候选容差变化、符号 / 绝对长度变化和月线欠采样均已如实记录。未证明 `1e-4` 不适用，因此不改默认值、不宣称最优。
+- P0 真实敏感性分析记录见本台账前文；该本地分析文件不入库。此 PASS 不依赖人工标签、第三方审核或混淆矩阵。
+- PR #185、#187 已合并；main SHA `8be447f79628a54dfc22fa5e33b5b33e991752a2` 的 Frontend / Browser E2E / Windows installer / Android ARM64 smoke 全部 SUCCESS，Android signed release 按 workflow 条件 SKIPPED。
+- 股票 none/qfq/hfq 的真实数据研究仍为 UNKNOWN，但手册 H 节明确把股票池与股票复权研究放在 ETF P0-P4 完成之后；当前只保留“证据未验证不得执行股票策略”的门禁，不把股票真实样本错误提升为 ETF P0 的阻塞项。
+
+### P1：BLOCKED
+
+- PR #170 代码 HEAD `5022df6406cba5d88fb9465c6334ca8802597510` 的 Frontend / Native CI 均 SUCCESS；本地 live 对账实际 exit 1，Eastmoney `push2` 与 `push2delay` 均不可用，未生成三源差异报告，生产扫描池未变。
+- PR #185 / #187 合并后，PR #170 仍以 `7f72acdd4a7d57bde952fe0468f85790185df5b1` 为 base；相对最新 main ahead 19 / behind 2，GitHub 报告 mergeable=false。其 11 个变更文件与本次 P0 两个修复文件无重叠；但必须先同步最新 main，再由同步后 SHA 触发 CI。
+- 不重复请求已失败的 Eastmoney host，不以 CI 通过替代 live 报告。既有 live 失败证据对应旧 HEAD；同步 main 后若 live 测试依赖文件未改变，可引用旧失败证据，不盲目重跑相同失败端点。
+- P2 及后续阶段继续 HOLD，直至 P1 完成。
