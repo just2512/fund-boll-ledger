@@ -80,6 +80,38 @@ describe('fetchOfficialEtfUniverse', () => {
     expect(new Headers(szseCall.init.headers).get('referer')).toBe('https://fund.szse.cn/marketdata/etf/');
   });
 
+  it('keeps SSE and SZSE source requests sequential', async () => {
+    let activeRequests = 0;
+    let maxActiveRequests = 0;
+    const request: OfficialUniverseRequest = vi.fn(async (input) => {
+      const url = new URL(String(input));
+      activeRequests += 1;
+      maxActiveRequests = Math.max(maxActiveRequests, activeRequests);
+      try {
+        // Longer than the shared scheduler's 150 ms start interval: parallel
+        // source acquisition would produce overlapping requests in this test.
+        await new Promise((resolve) => setTimeout(resolve, 240));
+        if (url.hostname === 'query.sse.com.cn') {
+          return new Response('jsonpCallback(' + JSON.stringify({
+            pageHelp: { pageNo: 1, pageSize: 25, pageCount: 1, total: 1, data: [sseRow] },
+          }) + ');', { status: 200 });
+        }
+        return new Response(JSON.stringify([{
+          metadata: { pageno: 1, pagesize: 20, pagecount: 1, recordcount: 1, subname: '2026-12-04' },
+          data: [szseRow],
+        }]), { status: 200 });
+      } finally {
+        activeRequests -= 1;
+      }
+    });
+
+    const result = await fetchOfficialEtfUniverse(new AbortController().signal, request);
+
+    expect(result.sse.total).toBe(1);
+    expect(result.szse.total).toBe(1);
+    expect(maxActiveRequests).toBe(1);
+  });
+
   it('rejects an aborted request before reaching either source', async () => {
     const controller = new AbortController();
     controller.abort();
@@ -89,29 +121,16 @@ describe('fetchOfficialEtfUniverse', () => {
     expect(request).not.toHaveBeenCalled();
   });
 
-  it('aborts the sibling exchange request when one official source fails', async () => {
-    const siblingSignals: AbortSignal[] = [];
-    const request: OfficialUniverseRequest = vi.fn(async (input, init) => {
-      const url = new URL(String(input));
-      if (url.hostname === 'query.sse.com.cn') {
-        // Let the other source pass the shared 150 ms start interval first.
-        await new Promise((resolve) => setTimeout(resolve, 300));
-        return new Response('not-jsonp', { status: 200 });
-      }
-
-      const siblingSignal = init.signal as AbortSignal;
-      siblingSignals.push(siblingSignal);
-      return await new Promise<Response>((_resolve, reject) => {
-        const onAbort = () => reject(new DOMException('sibling request aborted', 'AbortError'));
-        if (siblingSignal.aborted) onAbort();
-        else siblingSignal.addEventListener('abort', onAbort, { once: true });
-      });
+  it('does not start the SZSE request after the required SSE snapshot fails', async () => {
+    const requestedHosts: string[] = [];
+    const request: OfficialUniverseRequest = vi.fn(async (input) => {
+      requestedHosts.push(new URL(String(input)).hostname);
+      return new Response('not-jsonp', { status: 200 });
     });
 
     await expect(fetchOfficialEtfUniverse(new AbortController().signal, request))
       .rejects.toThrow('Invalid SSE JSONP envelope');
-    expect(siblingSignals).toHaveLength(1);
-    expect(siblingSignals[0].aborted).toBe(true);
+    expect(requestedHosts).toEqual(['query.sse.com.cn']);
   });
 
   it('rejects duplicate codes within an official exchange snapshot instead of returning a partial universe', async () => {
