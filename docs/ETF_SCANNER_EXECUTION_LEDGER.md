@@ -3896,17 +3896,20 @@ NOT_STARTED / IN_PROGRESS / PASS / FAIL / BLOCKED / MISSING / UNKNOWN。
 - PR：https://github.com/just2512/fund-boll-ledger/pull/190
 - Branch：`feat/p1-official-universe-production-pool-20261210`
 - Base：`main` `8be447f79628a54dfc22fa5e33b5b33e991752a2`
-- 最新 HEAD：`227968ab89b22b27dc79d08093d1ad0edb49ef22`（5 commits ahead / 0 behind）。
+- 最新 HEAD：`1f37f51bd48e0f08d0259de6189a3802bb246bf2`（6 commits ahead / 0 behind）。
 - 生产手动 ETF 扫描证券池改为现有 SSE / SZSE 官方列表；Eastmoney 保持为既有报价与不复权日线 Provider，不新增数据源、host fallback、定时任务或持久化。
 - 货币 ETF 默认排除；仅通过显式 API 参数 `includeCurrencyEtfs: true` 纳入，不增加 UI 开关。证券状态仍 UNKNOWN；基准元数据保持 pending；分类字段、上市日期及源请求证据随扫描行保留。
-- 变更文件：`manual-scan.ts`、`manual-scan.test.ts`、`official-scan-universe.ts`、`official-scan-universe.test.ts`、`scan-engine.ts`、`scan-engine.test.ts`、`types.ts`、`presets.ts`。
-- 最新 SHA 的 Unit tests + TypeScript + production build：PASS；Frontend Browser E2E：IN_PROGRESS；Windows desktop installer：IN_PROGRESS；Android ARM64 smoke：IN_PROGRESS；Android upgrade-compatible signed release：SKIPPED（按 workflow 条件，不计 PASS）。
+- 变更文件：`manual-scan.ts`、`manual-scan.test.ts`、`official-scan-universe.ts`、`official-scan-universe.test.ts`、`scan-engine.ts`、`scan-engine.test.ts`、`types.ts`、`presets.ts`、`e2e/scanner-manual-refresh.spec.ts`。
+- 最新 SHA `1f37f51bd48e0f08d0259de6189a3802bb246bf2`：Unit tests + TypeScript + production build PASS；Browser E2E PASS（63/63）；Windows desktop installer PASS；Android ARM64 smoke IN_PROGRESS；Android upgrade-compatible signed release SKIPPED（按 workflow 条件，不计 PASS）。Frontend run `48573116161` SUCCESS；Native run `48573116065` 仍运行中。
 - 真实 Tauri 运行时尚未抽样验证 official-only 代码的 Eastmoney quote / daily-history 覆盖；因此 P1 仍 IN_PROGRESS，PR 不合并，P2 保持 HOLD。
 
 ### P1 未完成门槛（只保留实际缺口）
 
-1. PR #190 最新 HEAD 的 Frontend Browser E2E、Windows installer、Android ARM64 smoke 取得终态结果。
+1. PR #190 当前 HEAD 的 Frontend Browser E2E 与 Windows installer 已 PASS；Android ARM64 smoke 仍需取得终态结果。
 2. 真实 Tauri runtime 对 316 官方独有记录的类别分层样本执行现有 Eastmoney quote + unadjusted daily-history 请求；逐只保留成功/失败结果，不切换 Provider、不增添 fallback、不从失败推断退市。样本通过不等于 316 全量覆盖。
 3. 将本台账记录的 GitHub CI 结果更新到最终 exact-head SHA 后，再评估 P1 是否满足合并门槛。
 
 不得再把“缺少完整 Eastmoney 历史差异文件”作为 blocker；不得把 2026-12-08 历史 diff 描述成 2026-12-10 新鲜 live diff。
+
+
+- E2E 修正说明（HEAD `1f37f51bd48e0f08d0259de6189a3802bb246bf2`）：`scanner-manual-refresh.spec.ts` 原有 3 项仍 mock Eastmoney `clist`，与官方名单生产池切换后的请求链不符；现改为 mock SSE JSONP + SZSE 官方分页响应。新 HEAD Browser E2E 63/63 PASS，覆盖空配置、官方池手动刷新、单只失败隔离、取消、失败后保留旧快照。
