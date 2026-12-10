@@ -37,7 +37,7 @@ export interface ScanInputRow {
 export interface ScanSnapshotOptions {
   mode: ScanMode;
   asOf: string;
-  adjustment?: 'none' | 'qfq';
+  adjustment?: 'none';
   rows: readonly ScanInputRow[];
 }
 
@@ -91,7 +91,7 @@ export function buildEtfScanSnapshot(options: ScanSnapshotOptions): EtfScanSnaps
     mode: options.mode,
     asOf: options.asOf,
     generatedAt: new Date().toISOString(),
-    adjustment: options.adjustment ?? 'none',
+    adjustment: 'none',
     macdFormulaVersion: TECHNICAL_FORMULA_VERSION,
     emaSeedPolicy: EMA_SEED_POLICY,
     aggregationVersion: AGGREGATION_VERSION,
