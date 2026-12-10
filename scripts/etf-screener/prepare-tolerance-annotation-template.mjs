@@ -28,7 +28,7 @@ export function prepareToleranceAnnotationTemplate(observations) {
     if (ids.has(id)) throw new Error(`duplicate observation id: ${id}`);
     ids.add(id);
     if (typeof item.source !== 'string' || !item.source.trim()) throw new Error(`observation ${id} requires source provenance`);
-    if (typeof item.instrumentCode !== 'string' || !/^\\d{6}$/.test(item.instrumentCode)) {
+    if (typeof item.instrumentCode !== 'string' || !/^\d{6}$/.test(item.instrumentCode)) {
       throw new Error(`observation ${id} requires a six-digit instrumentCode`);
     }
     if (!validDate(item.observedAt)) throw new Error(`observation ${id} requires a valid observedAt timestamp`);
