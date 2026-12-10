@@ -24,7 +24,7 @@ export interface ScanUniverseItem {
   listingDate?: string;
   instrumentStatus: EtfInstrumentStatus;
   benchmark?: EtfBenchmarkMetadata;
-  classificationSource?: EtfClassificationSourceEvidence;
+  classificationSource?: EtfClassificationSourceEvidence | string;
   sourceEvidence?: EtfListingSourceEvidence;
 }
 
