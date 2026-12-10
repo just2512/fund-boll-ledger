@@ -3731,3 +3731,21 @@ NOT_STARTED / IN_PROGRESS / PASS / FAIL / BLOCKED / MISSING / UNKNOWN。
 - 合并后最新 main Frontend run `48492378238`：Unit tests / production build SUCCESS；Browser end-to-end regression IN_PROGRESS（最后轮询时）；因此最新 main workflow 尚未终态。
 - PR #170 当前仍 OPEN / merged=false，head `24c1a13037cde6f2341e017b70bd4944b32e9873`；相对最新 main ahead 18 / behind 6，merge base 仍为 `b5eee2d75d2b19d30c4b20a5446816530e1d6c4e`。旧的 ahead 18 / behind 3 已过期。
 - P1 live 不重跑：Eastmoney 双 host 无网络恢复证据；待网络恢复后先将 PR #170 分支同步最新 main、以新 SHA 通过 exact-head CI，再执行一次 live reconciliation。
+
+
+## 2026-12-10 UTC+8：P0 真实样本采集器分支
+
+- PR #182：`feat/p0-tolerance-observation-capture-20261210`，head `4a35561e121ca33368330b6bf0521f6389c9cb22`，base main `8ee9a2d4945b5e2c46c1d04e27fd0cc7e9f6a0b6`。
+- 新增 `src/etf-screener/tolerance-ground-truth-capture.live.test.ts`：
+  - 复用现有 `scripts/etf-screener/fetch-history.mjs`，不重复实现行情接口或分页；
+  - 使用现有周/月聚合与 `src/macd.ts`；
+  - 对 5 只 ETF × 日/周/月，在现有候选容差边界两侧选取最近真实观测，去重后写出本地未标注 JSON；
+  - 原始 histogram 保留，后续模板工具统一除以 2；
+  - 不生成 expectedEqual，不改变生产容差或 MACD。
+- 默认 CI 不访问网络；纯边界样本选择单测始终执行。仅设置 `ETF_TOLERANCE_CAPTURE=1` 才会重抓真实行情。
+- exact-head Frontend run `48492957636`：Unit/build SUCCESS，Browser E2E IN_PROGRESS；Native run `48492957629`：Windows / Android smoke IN_PROGRESS，signed release SKIPPED。待终态后集成。
+- 该采集器只生成候选边界样本，标签仍需独立审核；不能把采样阈值当作 expectedEqual。
+
+### 最新主线
+- main HEAD `8ee9a2d4945b5e2c46c1d04e27fd0cc7e9f6a0b6` 的 Frontend push run `48492378238`：Unit/build SUCCESS，Browser E2E SUCCESS；最新 main 自动验收已终态成功。
+- PR #170 仍 OPEN / merged=false；相对当前 main ahead 18 / behind 6。Eastmoney 双 host live 仍 BLOCKED，不重试。
