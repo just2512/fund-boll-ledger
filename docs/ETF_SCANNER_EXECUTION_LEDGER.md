@@ -32,9 +32,9 @@ NOT_STARTED / IN_PROGRESS / PASS / FAIL / BLOCKED / MISSING / UNKNOWN。
 
 | 阶段 | 当前状态 | v1.2 主要交付 | 完成门槛 |
 |---|---|---|---|
-| P0 数据契约与条件模型 | IN_PROGRESS（公式/规范化/敏感性局部 PASS；默认 `1e-4 / tolerance-v1` 正确性 UNKNOWN，独立 ground truth MISSING） | 保留 MACD v2 条件模型；预留 assetType；冻结 ETF 口径与股票扩展边界 | v1.1 既有测试证据保留；v1.2 资产身份、结果状态和股票复权启用门槛需补契约与测试 |
-| P1 证券池 | IN_PROGRESS（reqwest failover 与桌面实际备用 host 尝试 PASS；三源 live 对账 BLOCKED；`listingStatus` 可靠来源 UNKNOWN） | 先完成沪深 ETF 池；ETF P0-P4 验收后再扩展 A 股股票池及过滤配置 | ETF 官方列表与元数据证据；股票证券池、ST/北交所/退市整理期/新股配置单独验收 |
-| P2 历史数据与缓存 | HOLD（P0 默认容差与 P1 三源 live 前置门禁未解除） | 日线历史、缓存、全局限流、进度、取消、断点续跑；后续接入股票和 Provider 适配 | 缓存键完整；同源同复权；股票复权研究；BaoStock 实测准入 |
+| P0 数据契约与条件模型 | IN_PROGRESS（公式 / 规范化 / 简单条件 / 快照 / 迁移已有局部 PASS；真实行情数值敏感性分析已完成；保留 `1e-4 / tolerance-v1`，不宣称其为最优，默认值是否修订尚未裁定） | 保留 MACD v2 条件模型；预留 assetType；冻结 ETF 口径与股票扩展边界 | v1.1 既有测试证据保留；v1.2 资产身份、结果状态和股票复权启用门槛需补契约与测试 |
+| P1 证券池 | IN_PROGRESS / BLOCKED（官方名单接入及只读对账代码、exact-head CI PASS；2026-12-10 live 对账实跑失败，未生成差异报告；`listingStatus` 可靠来源 UNKNOWN） | 先完成沪深 ETF 池；ETF P0-P4 验收后再扩展 A 股股票池及过滤配置 | ETF 官方列表与元数据证据；股票证券池、ST/北交所/退市整理期/新股配置单独验收 |
+| P2 历史数据与缓存 | HOLD（P0 阶段尚未正式裁定；P1 三源 live 对账未完成） | 日线历史、缓存、全局限流、进度、取消、断点续跑；后续接入股票和 Provider 适配 | 缓存键完整；同源同复权；股票复权研究；BaoStock 实测准入 |
 | P3 周月聚合与指标 | HOLD（不得越过 P2；既有局部实现证据保留） | 先完成 ETF 同源日线聚合、MACD、historyTail；股票启用需先冻结复权 | 真实数据逐根对照、周期确认、历史深度与数据质量测试 |
 | P4 条件与策略配置 | HOLD（不得越过 P0–P3 依赖） | 保留 ETF MACD 条件 UI；后续增加策略注册表、资产适用性及股票/ETF 独立参数 | 条件本地重算；策略算法版本、所需字段/指标/历史长度和逐根测试 |
 | P5 统一入口、结果视图与 ETF 同指数分组 | HOLD（依赖阶段未完成） | 单页股票/ETF 多选、单次刷新、双池独立进度与统一 SecurityScanRow；同指数分组仍仅 ETF | 空选择阻止；资产池与策略隔离；双池共用限流器；ETF 分组不排名 |
@@ -47,13 +47,13 @@ NOT_STARTED / IN_PROGRESS / PASS / FAIL / BLOCKED / MISSING / UNKNOWN。
 
 ### P0
 - v1.1 历史状态：PASS（该结论只覆盖 v1.1 MACD 条件模型范围；真实样本容差敏感性按 §13 留待 P2 真实日线）
-- v1.2 当前状态：IN_PROGRESS（ETF 生产策略链已进入 PR #30；股票 none/qfq/hfq 真实样本和股票策略启用门槛仍 UNKNOWN）
+- v1.2 当前状态：IN_PROGRESS（本阶段 ETF 既有公式 / 条件 / 快照链路已落地；股票 none/qfq/hfq 真实样本和股票策略启用门槛仍 UNKNOWN；2026-12-10 容差敏感性子任务已完成，详见本台账最新记录）
 - 2026-12-06 新增：PR #30 head `4ee5870244e5510d239a5a204450c4576fc5e54e` 将 `ScannerPage` 现有 ETF 筛选接入 `runStrategyPipeline` → `executeReadyStrategy` → `aggregateStrategyResults`；7/7 专项单测、生产构建 PASS，PR 云端 CI 运行中。
 - 已完成实现 SHA：fe2bc71（`types.ts` / `filter.ts` / `migration.ts` / `snapshot.ts` / `presets.ts` v2；`ScannerPage.tsx` 与 e2e fixture 切 schema v2）
 - 历史验证：`npm test` 210 passed（2 skipped）；`npx tsc -b` 通过；`npx playwright test` 51 passed
 - v1.1 已验证内容：histogram÷2 规范化比较（柱体正负 ≡ DIF/DEA 关系）、lagBars 0～5、abs 变换、显式 cross 容差边界 + withinBars 1～5、连续 N 展开为 N 个原子比较（N+1 根需求）、周期内 / 周期间 AND-OR 三值真值表、historyTail 最近 10 根、v1→v2 确定性幂等迁移 + 损坏/未知版本保护、账本结构未改
 - 失败记录：无（v1.0 测试曾修正一次浮点边界取值，未降断言）
-- 未覆盖：真实 ETF 样本容差敏感性待 P2/P3 真实日线数据
+- 当前未完成：`1e-4 / tolerance-v1` 是否需要修订尚未裁定；本次分析不提供绝对真值，不据此改动生产默认值。
 
 ### P1
 - 状态：IN_PROGRESS（官方接口追踪子任务 PASS；证券池产品接入仍待验）
@@ -3791,3 +3791,39 @@ NOT_STARTED / IN_PROGRESS / PASS / FAIL / BLOCKED / MISSING / UNKNOWN。
 - P0：IN_PROGRESS。真实行情采集已完成；数值敏感性分析待完成；人工标签 / 第三方审核不适用。
 - P1：PR #170 代码与 exact-head Frontend / Native CI 已通过；官方交易所名单与 Eastmoney 的 live 对账仍待一次实际执行结果。此项是专项数据验收，不是新增产品功能。
 - P2 及后续阶段：继续遵守 v1.2 阶段依赖，不越级集成。
+
+
+## 2026-12-10 后续执行结果：P0 数值敏感性与 P1 live 对账
+
+### P0：真实行情数值敏感性分析完成（子任务 PASS；阶段仍 IN_PROGRESS）
+
+- Worktree：`D:\\fund-boll-ledger-p0-capture`；HEAD `7f72acdd4a7d57bde952fe0468f85790185df5b1`；porcelain=0；分析临时脚本已删除，未提交任何本地文件。
+- 复用已有 `aggregateWeekly` / `aggregateMonthly` 与 `calculateMacdHistoryFromConfirmedSeries`；不重抓行情、不另写 MACD。
+- 原始数据：Eastmoney `push2his`、`fqt=0`；5 只 ETF × 每只 2,000 根日线，覆盖 2018-09 至 2026-12-10；15 个证券 / 周期组合。
+- 规范化一致性：15 组 `histogram / 2 == DIF - DEA` 违规数均为 0，判定阈值为 `max(1e-12, |spread|·1e-10)`。
+- `abs(DIF - DEA) / close` 的 p50（日 / 周 / 月）：
+  - 510300：0.00232 / 0.00470 / 0.01309
+  - 159915：0.00368 / 0.00820 / 0.02800
+  - 512880：0.00367 / 0.00746 / 0.01318
+  - 510050：0.00221 / 0.00409 / 0.01327
+  - 513100：0.00269 / 0.00692 / 0.06326
+- 按价格量级分桶后，日线 p50 约为 0.002–0.004；归一化结果未显示价格量级导致的系统性偏移。510300 日线仅 50 / 1,965（2.5%）落在 ratio ≤ 1e-4。
+- 四档容差敏感性（510300 日线示例）：5e-5 / 1e-4 / 2e-4 / 5e-4 对应 cross up/down 为 63/62、57/54、42/41、10/16；DIF 近零计数为 9、13、26、56；spread 近零计数为 32、50、85、223；band50 为 16、37、70、239。容差增大时交叉事件减少，近零分类增加。
+- 带符号 histogram/2 翻转次数与容差无关（5 只日线分别为 158、134、128、161、149）；绝对长度跨阈变化次数随容差变化（510300 日线由 5e-5 下的 927/934 降至 5e-4 下的 547/529），两类变化未混算。
+- 月线每组 65 根可计算历史，但阈值附近样本稀疏：513100 / 159915 / 512880 在四档容差下 band50 均为 0；不插值、不外推。月线敏感性明确标记欠采样。
+- 分析产物不入库：`C:\\Users\\Jerry\\.claude\\jobs\\e17c4833\\tmp\\p0-sensitivity.json`；SHA-256 `b2fd14ed90a174a986420f968249337628ab580c5c626af2feab661115d91d34`。
+- 裁定：P0 数值敏感性分析子任务 PASS；`1e-4 / tolerance-v1` 仍保留为当前候选，不以本次分析宣称其为最优，也不擅自修改默认值。P0 阶段保持 IN_PROGRESS，绝不以人工标签 / 第三方审核作为门槛。
+
+### P1：官方名单 / Eastmoney live 对账实跑失败
+
+- 分支：`feat/p1-official-eastmoney-reconciliation-20261209`；准确 HEAD `5022df6406cba5d88fb9465c6334ca8802597510`；相对 main `7f72acdd4a7d57bde952fe0468f85790185df5b1` ahead 19 / behind 0。
+- 准确 HEAD 的 Frontend run `48522302095` 和 Native run `48522302133` 均 SUCCESS（Unit / build、Browser E2E、Windows installer、Android ARM64 smoke；signed release 按 workflow 条件 SKIPPED）。
+- 本地 live test 实际 exit 1（不是 tee 管道 exit 0）：SSE / SZSE 官方快照步骤先完成；Eastmoney 主 host `push2.eastmoney.com` 请求失败，切换 `push2delay.eastmoney.com` 后仍失败，最终抛出 `EastmoneyHostUnavailableError`。无 Eastmoney 快照，因此没有三源差异报告。
+- 失败日志：`C:\\Users\\Jerry\\.claude\\jobs\\e17c4833\\tmp\\p1-live-5022df64.log`。失败发生在取数阶段；生产扫描池未写入、`listingStatus` 未变更。该 live 测试不重跑，不以旧快照代替。
+- 裁定：P1 live reconciliation BLOCKED；代码和 exact-head CI 通过不等于 P1 阶段 PASS。P2 及后续阶段继续 HOLD。
+
+### 本轮 P0 迁移缺陷修复 PR
+
+- PR #185：`https://github.com/just2512/fund-boll-ledger/pull/185`；分支 `fix/p0-reject-invalid-legacy-tolerance-20261210`；head `06c0f3a75fb9536fc35775fd1a311929bdc78829`。
+- 修改仅限 `src/etf-screener/migration.ts` 与 `src/etf-screener/migration.test.ts`：旧版 FilterConfig 迁移拒绝缺失 / 空白 / 非字符串 tolerance version，以及负数 / NaN / Infinity 容差；不改默认 EPS、MACD、筛选行为或存储结构。
+- PR exact-head CI 已触发，最终状态以该 SHA 的完整必需 job 终态为准；本条不构成代码已合并或 P0 阶段 PASS 的声明。
