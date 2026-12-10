@@ -3570,3 +3570,27 @@ NOT_STARTED / IN_PROGRESS / PASS / FAIL / BLOCKED / MISSING / UNKNOWN。
 - P1：Eastmoney 任一 host 路径恢复后，由本地在同一精确 HEAD 上只执行一次完整 live reconciliation；若仍 reset，不重复重试。
 - P0：先取得可追溯人工标注 TP / FP / FN 样本，再评估默认容差；在标签缺失期间不改 EPS / tolerance。
 - 未解除以上门禁前，不合并 PR #170，不启动 P2 / P3 生产功能。
+
+
+## 2026-12-10 UTC+8：Android Gradle 缓存集成与 PR #170 原生重跑结果
+
+### 远端 CI 维护代码已合并
+- PR #176：`ci(android): cache Gradle dependencies across native builds`，分支 `fix/ci-cache-gradle-dependencies-20261210`。
+- 精确 PR head：`d2575f88c39403d6b771dbd7927e4473b5a5b6fd`；相对合并前 main `b5eee2d75d2b19d30c4b20a5446816530e1d6c4e` ahead 1 / behind 0；唯一修改文件 `.github/workflows/native-build.yml`（4 additions / 0 deletions）。
+- Android debug / release 构建加入 `gradle/actions/setup-gradle@v4` 依赖缓存；未修改应用代码、依赖版本、运行时行为、签名或产物。
+- 精确 head Frontend run `48483860042` SUCCESS；Native run `48483859738` SUCCESS：Android ARM64 smoke APK job `148937808799` SUCCESS（Cache Gradle dependencies、Build ARM64 APK 均 SUCCESS），Windows job `148937809287` SUCCESS，签名发布 job `148937810929` SKIPPED（workflow 条件）。
+- PR #176 已 squash merge；合并 SHA：`7885bc596071815f372a8f1f16ca1829d2d42e36`。该提交只改善 CI 依赖缓存，不改变任何扫描阶段状态。
+
+### PR #170 当前远端 CI 复核
+- PR #170 head 仍为 `24c1a13037cde6f2341e017b70bd4944b32e9873`。
+- Frontend run `48483141981` SUCCESS；Native run `48483141985` 最终 SUCCESS：Android ARM64 smoke 重跑 job `148940316399` SUCCESS，Windows job `148940318155` SUCCESS，签名发布 job `148940384156` SKIPPED（workflow 条件）。
+- PR #170 相对当前 main `7885bc596071815f372a8f1f16ca1829d2d42e36` ahead 18 / behind 1；behind 仅包含新合入的 CI 缓存提交。PR 未合并。
+- 这次 CI 成功不覆盖本地 live 门禁：Eastmoney 双 host TLS/socket reset 未发生网络恢复证据，本轮没有重跑真实行情；三源对账仍 BLOCKED，listingStatus 仍 UNKNOWN。不得使用历史集合数量替代本轮数据。
+
+### 合并后主线验收
+- 合并 SHA `7885bc596071815f372a8f1f16ca1829d2d42e36` 的 push Frontend run `48486083486` 在本记录时 QUEUED；Native run `48486083656` IN_PROGRESS。以该 SHA 的完整 job 终态为准，不沿用 PR head CI 替代合并后主线验收。
+
+### 阶段门禁不变
+- P0：默认 `1e-4 / tolerance-v1` 独立 ground truth 与误判标注仍 MISSING，正确性 UNKNOWN。
+- P1：代码和 exact-head CI 已通过；三源 live reconciliation BLOCKED；listingStatus UNKNOWN；P1 整体 IN_PROGRESS。
+- P2 / P3 / P4–P8 继续按依赖关系 HOLD；P9 独立未启动。不得因 CI 缓存 PR 合并而提前启动后续生产阶段。
