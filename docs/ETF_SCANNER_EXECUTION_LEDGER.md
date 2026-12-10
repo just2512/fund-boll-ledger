@@ -34,7 +34,7 @@ NOT_STARTED / IN_PROGRESS / PASS / FAIL / BLOCKED / MISSING / UNKNOWN。
 |---|---|---|---|
 | P0 数据契约与条件模型 | PASS（ETF 公式 / 规范化 / 简单条件 / 快照 / 迁移；v1.2 assetType、结果状态及股票复权启用门禁均有契约与测试；真实行情数值敏感性完成；`1e-4 / tolerance-v1` 保留为当前候选） | 保留 MACD v2 条件模型；预留 assetType；冻结 ETF 不复权口径与股票后续启用边界 | 以 main `8be447f79628a54dfc22fa5e33b5b33e991752a2`、P0 专项测试、真实行情敏感性记录和合并后 CI 为证据；股票真实复权研究属于 ETF P0-P4 后的股票扩展前置，不阻塞 ETF P0 |
 | P1 证券池 | IN_PROGRESS / BLOCKED（官方名单接入及只读对账代码、exact-head CI PASS；2026-12-10 live 对账实跑失败，未生成差异报告；`listingStatus` 可靠来源 UNKNOWN） | 先完成沪深 ETF 池；ETF P0-P4 验收后再扩展 A 股股票池及过滤配置 | ETF 官方列表与元数据证据；股票证券池、ST/北交所/退市整理期/新股配置单独验收 |
-| P2 历史数据与缓存 | HOLD（P0 阶段尚未正式裁定；P1 三源 live 对账未完成） | 日线历史、缓存、全局限流、进度、取消、断点续跑；后续接入股票和 Provider 适配 | 缓存键完整；同源同复权；股票复权研究；BaoStock 实测准入 |
+| P2 历史数据与缓存 | HOLD（P0 已 PASS；P1 三源 live 对账仍 BLOCKED，按阶段依赖暂不集成） | 日线历史、缓存、全局限流、进度、取消、断点续跑；后续接入股票和 Provider 适配 | 缓存键完整；同源同复权；股票复权研究；BaoStock 实测准入 |
 | P3 周月聚合与指标 | HOLD（不得越过 P2；既有局部实现证据保留） | 先完成 ETF 同源日线聚合、MACD、historyTail；股票启用需先冻结复权 | 真实数据逐根对照、周期确认、历史深度与数据质量测试 |
 | P4 条件与策略配置 | HOLD（不得越过 P0–P3 依赖） | 保留 ETF MACD 条件 UI；后续增加策略注册表、资产适用性及股票/ETF 独立参数 | 条件本地重算；策略算法版本、所需字段/指标/历史长度和逐根测试 |
 | P5 统一入口、结果视图与 ETF 同指数分组 | HOLD（依赖阶段未完成） | 单页股票/ETF 多选、单次刷新、双池独立进度与统一 SecurityScanRow；同指数分组仍仅 ETF | 空选择阻止；资产池与策略隔离；双池共用限流器；ETF 分组不排名 |
@@ -3851,3 +3851,25 @@ NOT_STARTED / IN_PROGRESS / PASS / FAIL / BLOCKED / MISSING / UNKNOWN。
 - PR #185 / #187 合并后，PR #170 仍以 `7f72acdd4a7d57bde952fe0468f85790185df5b1` 为 base；相对最新 main ahead 19 / behind 2，GitHub 报告 mergeable=false。其 11 个变更文件与本次 P0 两个修复文件无重叠；但必须先同步最新 main，再由同步后 SHA 触发 CI。
 - 不重复请求已失败的 Eastmoney host，不以 CI 通过替代 live 报告。既有 live 失败证据对应旧 HEAD；同步 main 后若 live 测试依赖文件未改变，可引用旧失败证据，不盲目重跑相同失败端点。
 - P2 及后续阶段继续 HOLD，直至 P1 完成。
+
+
+## 2026-12-10：PR #170 / PR #127 最新 SHA 复核与 P2 E2E 修复
+
+### P1：PR #170 exact-head CI PASS；live 对账仍 BLOCKED
+
+- 分支：`feat/p1-official-eastmoney-reconciliation-20261209`；HEAD：`044f5d6dd93cb850f027b42049fcfae96abe312d`；base：main `8be447f79628a54dfc22fa5e33b5b33e991752a2`；compare：20 ahead / 0 behind。
+- 原有 11 个 P1 文件仍是 PR 的全部差异文件；PR 同步 main 时只带入 P0 migration / scan-engine / types 文件，没有改变 P1 文件所有权。
+- exact-head Frontend run `48540770784`：Unit/build SUCCESS、Browser E2E SUCCESS。
+- exact-head Native run `48540770775`：Windows installer SUCCESS、Android ARM64 smoke SUCCESS；signed release 按 workflow 条件 SKIPPED。
+- P1 的三源 live 对账仍引用此前准确执行失败证据：SSE / SZSE 已取得快照；Eastmoney primary / delay mirror 均失败，未生成差异报告；扫描池未写入，listingStatus 未改变。本轮未重复请求已知失败端点。
+- 裁定：PR #170 代码和 exact-head CI PASS；P1 阶段仍 BLOCKED，不能以 CI 代替 live 对账。
+
+### P2：PR #127 跨 reload 缓存 E2E 预验收
+
+- 分支：`test/p2-etf-manual-scan-cache-integration-20261208`；main 基线：`8be447f79628a54dfc22fa5e33b5b33e991752a2`。
+- 首轮同步提交：`737b9aea7386b8f40f40511654a829712092b894`。compare main：0 behind；仅新增 `e2e/scanner-cache-integration.spec.ts`。
+- 首轮 run `48547036915`：Unit/build SUCCESS；Browser E2E 63 passed / 1 failed。唯一失败是新增 E2E 使用了当前 ScannerPage 已不存在的“月线宽松 60 预设”按钮及 minBars 输入框选择器；不是生产扫描 / 缓存代码失败。
+- 修复仅作用于该 E2E 文件：复用现有页面交互，启用月线并选择已有 `dif-positive` 条件；reload 后验证该条件持久化。没有修改生产代码、缓存实现、请求次数断言或数据契约。
+- 修复提交：`3561b10af4fc4d74524f45ba0f150e74da527277`；PR #127 exact-head compare：5 ahead / 0 behind；changed files 仍只有 `e2e/scanner-cache-integration.spec.ts`。
+- exact-head Frontend run `48548229907`：Unit/build SUCCESS、Browser E2E SUCCESS。
+- 裁定：P2 跨 reload 缓存集成测试已通过准确 SHA 的 CI；这只是 P2 预验收，不是 P2 阶段 PASS。P2 仍 HOLD，等待 P1 阶段门槛；不提前推进 P3 / P4。
