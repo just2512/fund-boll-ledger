@@ -76,6 +76,30 @@ describe('official ETF scan-pool adapter', () => {
     expect(rows.map((row) => row.code)).toEqual(['510300']);
   });
 
+  it('includes money-market rows only when explicitly requested', () => {
+    const moneyRows = [
+      listing({ code: '511600', currencyCategory: 'money_market', assetClass: 'money' }),
+      listing({
+        code: '159001',
+        exchange: 'SZSE',
+        categoryCode: null,
+        categoryLabel: '货币市场基金',
+        currencyCategory: 'money_market',
+        assetClass: 'money',
+        marketScope: 'unknown',
+        classificationSource: {
+          exchange: 'SZSE',
+          field: 'tzlb',
+          value: '货币市场基金',
+          referenceUrl: 'https://fund.szse.cn/reference',
+        },
+      }),
+    ];
+    expect(mapOfficialEtfListingsToScanUniverse(moneyRows)).toHaveLength(0);
+    expect(mapOfficialEtfListingsToScanUniverse(moneyRows, { includeCurrencyEtfs: true }).map((row) => row.code))
+      .toEqual(['511600', '159001']);
+  });
+
   it('maps official rows to SH/SZ and retains classification, listing date and evidence', () => {
     const rows = mapOfficialEtfListingsToScanUniverse([
       listing({

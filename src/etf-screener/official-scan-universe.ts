@@ -54,18 +54,20 @@ function toScanUniverseItem(row: OfficialEtfListing): ScanUniverseItem {
 /** Exclude money-market ETFs by default on both exchanges, using source classification only. */
 export function mapOfficialEtfListingsToScanUniverse(
   rows: readonly OfficialEtfListing[],
+  options: { includeCurrencyEtfs?: boolean } = {},
 ): ScanUniverseItem[] {
   return rows
-    .filter((row) => row.currencyCategory !== 'money_market')
+    .filter((row) => options.includeCurrencyEtfs || row.currencyCategory !== 'money_market')
     .map(toScanUniverseItem);
 }
 
 /** Manual-refresh-only official ETF pool; no timers, persistence, or ledger writes. */
 export async function fetchOfficialEtfScanUniverse(
   signal: AbortSignal,
+  options: { includeCurrencyEtfs?: boolean } = {},
 ): Promise<{ rows: ScanUniverseItem[] }> {
-  const snapshot = await fetchOfficialEtfUniverse(signal);
-  const rows = mapOfficialEtfListingsToScanUniverse(snapshot.rows);
+  const snapshot = await fetchOfficialEtfUniverse(signal, undefined, undefined, options);
+  const rows = mapOfficialEtfListingsToScanUniverse(snapshot.rows, options);
   if (rows.length === 0) {
     throw new Error('沪深官方 ETF 扫描池为空，拒绝生成空扫描结果');
   }
