@@ -5,7 +5,7 @@
 > v1.1 文档分支起点 main SHA：607e603b080e0e52243b6bec76c5601769fde580  
 > 当前状态：v1.2 按 P0-P9 分阶段推进；2026-12-06 新增证据：P0 ETF 策略执行链 PR #30、P1 沪深两所官方 ETF 列表接口分页核验 PASS、P2 双池调度链 PR #31；均以最新 SHA 的云端 CI 与合并后 main 验收为准，未完成项见本台账最新执行记录  
 > v1.2 基线 main SHA：c48cbac4434230d3f444cc4d13d73d76f337d2c9  
-> 更新时间：2026-12-07
+> 更新时间：2026-12-10 UTC+8（追加本轮证据；历史记录保留）
 
 本文件跟踪 A 股股票与沪深场内 ETF 扫描器。状态不能仅凭文档或口头报告更新；PASS 必须有准确 commit SHA、GitHub Actions / 专项验收 URL 和测试范围。
 
@@ -32,16 +32,16 @@ NOT_STARTED / IN_PROGRESS / PASS / FAIL / BLOCKED / MISSING / UNKNOWN。
 
 | 阶段 | 当前状态 | v1.2 主要交付 | 完成门槛 |
 |---|---|---|---|
-| P0 数据契约与条件模型 | IN_PROGRESS（ETF 策略执行链 PR #30；股票复权真实样本仍 UNKNOWN） | 保留 MACD v2 条件模型；预留 assetType；冻结 ETF 口径与股票扩展边界 | v1.1 既有测试证据保留；v1.2 资产身份、结果状态和股票复权启用门槛需补契约与测试 |
-| P1 证券池 | IN_PROGRESS（官方 ETF 列表接口追踪 PASS；在市语义与运行时接入待验） | 先完成沪深 ETF 池；ETF P0-P4 验收后再扩展 A 股股票池及过滤配置 | ETF 官方列表与元数据证据；股票证券池、ST/北交所/退市整理期/新股配置单独验收 |
-| P2 历史数据与缓存 | IN_PROGRESS（双池全局限流调用链 PR #31；云端 CI / 合并待验） | 日线历史、缓存、全局限流、进度、取消、断点续跑；后续接入股票和 Provider 适配 | 缓存键完整；同源同复权；股票复权研究；BaoStock 实测准入 |
-| P3 周月聚合与指标 | IN_PROGRESS | 先完成 ETF 同源日线聚合、MACD、historyTail；股票启用需先冻结复权 | 真实数据逐根对照、周期确认、历史深度与数据质量测试 |
-| P4 条件与策略配置 | IN_PROGRESS | 保留 ETF MACD 条件 UI；后续增加策略注册表、资产适用性及股票/ETF 独立参数 | 条件本地重算；策略算法版本、所需字段/指标/历史长度和逐根测试 |
-| P5 统一入口、结果视图与 ETF 同指数分组 | IN_PROGRESS | 单页股票/ETF 多选、单次刷新、双池独立进度与统一 SecurityScanRow；同指数分组仍仅 ETF | 空选择阻止；资产池与策略隔离；双池共用限流器；ETF 分组不排名 |
-| P6 用户自主加入我的基金 | IN_PROGRESS | 仅用户主动将 ETF 加入基金账本；股票结果只展示 | 股票不调用 newFund；ETF 不覆盖既有 Fund；账本 CRUD / 备份回归 |
-| P7 可选手动盘中预览 | IN_PROGRESS | 仅用户主动刷新临时行情；不轮询 | provisional 隔离、不覆盖确认数据、可信时间与三周期同源 |
-| P8 手动刷新完整性验收 | IN_PROGRESS | 手动刷新、进度、取消/恢复、失败隔离、性能和数据一致性 | 不含定时扫描、后台调度、飞书推送或市场扫描 Actions schedule |
-| P9 同指数 ETF 产品质量比较 | IN_PROGRESS | 独立 ETF 产品质量比较 | 仅 ETF；产品数据源与算法口径核验；不使用 MACD 排名，不阻塞 P0-P8 |
+| P0 数据契约与条件模型 | IN_PROGRESS（公式/规范化/敏感性局部 PASS；默认 `1e-4 / tolerance-v1` 正确性 UNKNOWN，独立 ground truth MISSING） | 保留 MACD v2 条件模型；预留 assetType；冻结 ETF 口径与股票扩展边界 | v1.1 既有测试证据保留；v1.2 资产身份、结果状态和股票复权启用门槛需补契约与测试 |
+| P1 证券池 | IN_PROGRESS（reqwest failover 与桌面实际备用 host 尝试 PASS；三源 live 对账 BLOCKED；`listingStatus` 可靠来源 UNKNOWN） | 先完成沪深 ETF 池；ETF P0-P4 验收后再扩展 A 股股票池及过滤配置 | ETF 官方列表与元数据证据；股票证券池、ST/北交所/退市整理期/新股配置单独验收 |
+| P2 历史数据与缓存 | HOLD（P0 默认容差与 P1 三源 live 前置门禁未解除） | 日线历史、缓存、全局限流、进度、取消、断点续跑；后续接入股票和 Provider 适配 | 缓存键完整；同源同复权；股票复权研究；BaoStock 实测准入 |
+| P3 周月聚合与指标 | HOLD（不得越过 P2；既有局部实现证据保留） | 先完成 ETF 同源日线聚合、MACD、historyTail；股票启用需先冻结复权 | 真实数据逐根对照、周期确认、历史深度与数据质量测试 |
+| P4 条件与策略配置 | HOLD（不得越过 P0–P3 依赖） | 保留 ETF MACD 条件 UI；后续增加策略注册表、资产适用性及股票/ETF 独立参数 | 条件本地重算；策略算法版本、所需字段/指标/历史长度和逐根测试 |
+| P5 统一入口、结果视图与 ETF 同指数分组 | HOLD（依赖阶段未完成） | 单页股票/ETF 多选、单次刷新、双池独立进度与统一 SecurityScanRow；同指数分组仍仅 ETF | 空选择阻止；资产池与策略隔离；双池共用限流器；ETF 分组不排名 |
+| P6 用户自主加入我的基金 | HOLD（依赖阶段未完成） | 仅用户主动将 ETF 加入基金账本；股票结果只展示 | 股票不调用 newFund；ETF 不覆盖既有 Fund；账本 CRUD / 备份回归 |
+| P7 可选手动盘中预览 | HOLD（依赖阶段未完成） | 仅用户主动刷新临时行情；不轮询 | provisional 隔离、不覆盖确认数据、可信时间与三周期同源 |
+| P8 手动刷新完整性验收 | HOLD（依赖阶段未完成） | 手动刷新、进度、取消/恢复、失败隔离、性能和数据一致性 | 不含定时扫描、后台调度、飞书推送或市场扫描 Actions schedule |
+| P9 同指数 ETF 产品质量比较 | 独立后续阶段（不阻塞 P0–P8；当前未启动） | 独立 ETF 产品质量比较 | 仅 ETF；产品数据源与算法口径核验；不使用 MACD 排名，不阻塞 P0-P8 |
 
 ## 阶段证据
 
@@ -3364,3 +3364,36 @@ NOT_STARTED / IN_PROGRESS / PASS / FAIL / BLOCKED / MISSING / UNKNOWN。
 - P1 完整 SSE/SZSE/Eastmoney 三源本轮请求时间、snapshotDate、total、pageCount、差异统计仍 MISSING；listingStatus 独立可靠来源 UNKNOWN。
 - P0 独立 ground truth / false-positive / false-negative 评估仍 MISSING，默认 `1e-4 / tolerance-v1` 正确性 UNKNOWN。P2 HOLD；P3 不越级启动；P4–P8 HOLD；P9 独立。
 - 下一步：本地在精确 head `29e6e46f2ed3fada33530458db0d73ab3b774c3e` 构建 Tauri release 并真实 InvokePattern 点击核验按钮；同时在网络可用性变化后补齐 live 三源报告。不得改扫描池、listingStatus、EPS、行情公式或增加后台任务 / provider。
+
+
+## 2026-12-10 UTC+8：P0 / P1 剩余证据并行复核（精确基线 29e6e46）
+
+### 基线与远端状态
+- 本地验收基线由用户报告：main `8f7377ae7f76c1d55ae513a3de2a3e3afd826ad3`；PR #170 head `29e6e46f2ed3fada33530458db0d73ab3b774c3e`；detached HEAD 精确匹配、工作区 clean、porcelain 0；`git fetch --prune` 后 PR head 未变化。
+- GitHub compare 再核验：main → PR #170 为 ahead 9 / behind 0，共 11 个差异文件。PR #170 仍 OPEN，不合并。
+- 精确 HEAD Frontend run [48329139876](https://github.com/just2512/fund-boll-ledger/actions/runs/48329139876) SUCCESS；Native run [48329139701](https://github.com/just2512/fund-boll-ledger/actions/runs/48329139701) SUCCESS。Frontend 的单测/生产构建与 Browser E2E 成功；Native Windows installer 与 Android ARM64 smoke 成功，upgrade-compatible signed release 按 workflow 设计 SKIPPED。自动化 CI 不替代 live 数据或独立真值验收。
+
+### P1 三源 live 数据重抓：BLOCKED
+- 用户本轮 2026-12-10 10:26:36（UTC+8）本地 curl 复探：SSE `query.sse.com.cn` HTTP 200；SZSE `fund.szse.cn` HTTP 200；Eastmoney `push2.eastmoney.com` 与 `push2delay.eastmoney.com` 均 HTTP 000，curl 报 Schannel server closed abruptly / missing close_notify，属于 TLS/socket reset。
+- 按网络未变化不重复消耗原则，本轮未运行 `official-universe-reconciliation.live.test.ts`；不复用历史 941 / 781 / 1430 / 316 / 24 作为本轮数据。
+- 本轮仅做可达性探测：扫描池零改动，`listingStatus` 零改动。SSE/SZSE 可达与桌面请求链先行完成相互印证；Eastmoney 双 host 环境不可达不构成新的代码缺陷，PR #170 failover 修复保持已验状态。
+- 三源完整请求时间、snapshotDate、total、pageCount、common / source-only / duplicate 差异统计仍 MISSING；P1 三源 live 子任务 BLOCKED。
+
+### P0 默认容差独立真值：MISSING / UNKNOWN
+- 用户对精确 SHA 全库 `src/docs/test/scripts/e2e` 的 `.ts/.tsx/.md/.json/.csv` 重扫未找到独立 ground truth、golden 样本、人工标注、独立计算真值或基准真值。命中的 golden 是 MACD 金叉标识；“真值表”是过滤三值逻辑，不是容差标定样本。
+- 标准 MACD 公式（EMA12/26/9、DIF、DEA、histogram = 2 × (DIF − DEA)）与公式单测只能验证公式实现，不构成私有分类阈值 `epsRel=1e-4` 的独立正确性判据。
+- 项目自有敏感性文档将候选配置定位为研究样本；`anchor-reference-only` 不是推荐默认值。行情源只提供行情，不提供近零穿越事件的人工标签，不能据此计算可信 FP/FN。
+- BaoStock / stockdb_MACD 即使能独立重算公式值，也不能给出 `1e-4` 分类阈值的 ground truth；不同来源价格值更不能替代标签。本轮未调用该工具，避免混淆公式复算与容差标注。
+- 未修改 `1e-4`、`tolerance-v1`、EMA seed、MACD 公式或 H/2 规范化；未伪造 fixture、标注或通过率。
+
+### 当前阶段裁定
+- P0 公式 / 规范化 / 敏感性：局部 PASS（既有证据）；默认 `1e-4 / tolerance-v1` 正确性 UNKNOWN，独立 ground truth MISSING。
+- P1 原生 reqwest failover：PASS（精确 SHA 的本地 Tauri 实际点击已观察到主 host 失败后尝试 `push2delay.eastmoney.com`；本轮不重复验收）。
+- P1 三源实时完整对账：BLOCKED；`listingStatus` 独立可靠来源 UNKNOWN；P1 整体 IN_PROGRESS。
+- P2 HOLD；P3 不越级启动；P4–P8 HOLD；P9 独立。
+- 本轮未修改生产代码、未启动 P2/P3、未合并 PR #170、未增加 Provider / 缓存 / 后台任务 / 推送。此记录只固定证据与门禁，不代表生产代码交付或阶段 PASS。
+
+### 下一步唯一有效工作
+- P1：等待 Eastmoney 网络路径变化后，只执行一次完整 live reconciliation；保存本轮请求时间、各源 snapshotDate、total、pageCount、完整差异报告及扫描池不变证据。若仍 TLS reset，继续 BLOCKED，不循环重试。
+- P0：只有找到真正独立的人工/外部标签样本，才能评估 `1e-4` 的 FP/FN；若没有可取得的独立标签来源，明确记录该验收项长期 MISSING，不得用公式测试替代。
+- 前置门禁未解除前，不启动 P2/P3 功能开发，不合并 PR #170。
