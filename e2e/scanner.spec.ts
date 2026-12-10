@@ -182,7 +182,8 @@ test('手动核验两所官方 ETF 名单并与东方财富对照；结果不写
   await expect(report).toContainText('https://push2delay.eastmoney.com/api/qt/clist/get');
   await expect(page.getByTestId('summary')).toHaveCount(0);
   expect(maxProviderRequestsInFlight).toBe(1);
-}); 
+});
+
 test('官方名单成功但 Eastmoney 两个 host 都失败时不生成部分对账报告且扫描池不变', async ({ page }) => {
   let primaryAttempts = 0;
   let mirrorAttempts = 0;
