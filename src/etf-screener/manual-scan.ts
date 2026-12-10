@@ -94,7 +94,7 @@ function buildScanInput(
     instrumentStatus: item.instrumentStatus,
     listingDate: item.listingDate === 'unknown' ? undefined : item.listingDate,
     ...(item.benchmark ? { benchmark: item.benchmark } : {}),
-    ...(item.classificationSource ? { classificationSource: item.classificationSource } : {}),
+    ...(item.classificationSource && typeof item.classificationSource !== 'string' ? { classificationSource: item.classificationSource } : {}),
     ...(item.sourceEvidence ? { sourceEvidence: item.sourceEvidence } : {}),
     daily,
     historySource: '东方财富',
@@ -289,7 +289,7 @@ export async function runManualEtfScan(
         instrumentStatus: item.instrumentStatus,
         ...(item.listingDate === 'unknown' ? {} : { listingDate: item.listingDate }),
         ...(item.benchmark ? { benchmark: item.benchmark } : {}),
-        ...(item.classificationSource ? { classificationSource: item.classificationSource } : {}),
+        ...(item.classificationSource && typeof item.classificationSource !== 'string' ? { classificationSource: item.classificationSource } : {}),
         ...(item.sourceEvidence ? { sourceEvidence: item.sourceEvidence } : {}),
       };
     }
@@ -301,7 +301,7 @@ export async function runManualEtfScan(
       marketScope: item.marketScope,
       instrumentStatus: item.instrumentStatus,
       ...(item.benchmark ? { benchmark: item.benchmark } : {}),
-      ...(item.classificationSource ? { classificationSource: item.classificationSource } : {}),
+      ...(item.classificationSource && typeof item.classificationSource !== 'string' ? { classificationSource: item.classificationSource } : {}),
       ...(item.sourceEvidence ? { sourceEvidence: item.sourceEvidence } : {}),
       daily: [],
     };
