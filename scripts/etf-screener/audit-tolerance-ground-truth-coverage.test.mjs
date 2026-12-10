@@ -3,6 +3,12 @@ import { auditToleranceGroundTruthCoverage } from './audit-tolerance-ground-trut
 
 const sample = (id, period, source, expectedEqual, close = 4, difference = 0.0002) => ({
   id, period, source, expectedEqual, close, difference,
+  evidence: {
+    instrumentCode: '510300',
+    observedAt: '2026-01-06T00:00:00.000Z',
+    inputMetric: 'canonical-dif-minus-dea',
+    inputValue: difference,
+  },
 });
 
 describe('P0 tolerance ground-truth coverage audit', () => {
@@ -16,6 +22,7 @@ describe('P0 tolerance ground-truth coverage audit', () => {
       sampleCount: 3,
       labeledCount: 2,
       unlabeledCount: 1,
+      evidenceVerifiedCount: 3,
       toleranceSelection: 'not-performed',
     });
     expect(result.groups).toContainEqual(expect.objectContaining({
@@ -24,13 +31,27 @@ describe('P0 tolerance ground-truth coverage audit', () => {
     }));
   });
 
-  it('rejects duplicate IDs and malformed annotation rows', () => {
+  it('rejects duplicate IDs and malformed sample rows', () => {
     expect(() => auditToleranceGroundTruthCoverage([
       sample('same', 'daily', 'sse', true),
       sample(' same ', 'weekly', 'szse', false),
-    ])).toThrow('duplicate sample id: same');
+    ])).toThrow('trimmed stable id');
     expect(() => auditToleranceGroundTruthCoverage([
       { ...sample('bad', 'daily', 'sse', null), close: 0 },
-    ])).toThrow('positive close');
+    ])).toThrow('positive finite close');
+  });
+
+  it('requires source-linked evidence and checks canonical values against raw input', () => {
+    const { evidence: _evidence, ...withoutEvidence } = sample('missing', 'daily', 'sse', null);
+    expect(() => auditToleranceGroundTruthCoverage([withoutEvidence]))
+      .toThrow('requires raw evidence metadata');
+    expect(() => auditToleranceGroundTruthCoverage([{
+      ...sample('mismatch', 'daily', 'sse', true),
+      difference: 0.0003,
+    }])).toThrow('does not match its preserved raw evidence');
+    expect(() => auditToleranceGroundTruthCoverage([{
+      ...sample('bad-code', 'daily', 'sse', true),
+      evidence: { ...sample('bad-code', 'daily', 'sse', true).evidence, instrumentCode: '51030' },
+    }])).toThrow('six-digit evidence.instrumentCode');
   });
 });
