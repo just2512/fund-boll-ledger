@@ -56,7 +56,7 @@ function validateSample(sample, index) {
   if (!evidence || typeof evidence !== 'object' || Array.isArray(evidence)) {
     throw new Error(`sample ${id} requires raw evidence metadata`);
   }
-  if (typeof evidence.instrumentCode !== 'string' || !/^\\d{6}$/.test(evidence.instrumentCode)) {
+  if (typeof evidence.instrumentCode !== 'string' || !/^\d{6}$/.test(evidence.instrumentCode)) {
     throw new Error(`sample ${id} requires a six-digit evidence.instrumentCode`);
   }
   if (typeof evidence.observedAt !== 'string' || !Number.isFinite(Date.parse(evidence.observedAt))) {
