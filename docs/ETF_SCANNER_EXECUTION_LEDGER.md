@@ -3635,3 +3635,10 @@ NOT_STARTED / IN_PROGRESS / PASS / FAIL / BLOCKED / MISSING / UNKNOWN。
 - PR #177 已 squash merge；merge SHA：`3c6d162f3cdaa1de158174bb7b38be3d479146b6`。
 - main 当前已包含 PR #178 覆盖审计和 PR #177 标注模板两项 P0 工具。P0 真值样本仍必须来自真实数据，并由独立审核者设置标签；工具合并不构成 P0 PASS。
 - PR #177 合并后主线 CI 尚未取得本记录内的终态；须以 merge SHA 对应的 push run / jobs 为准。
+
+
+### PR #177 合并后主线 CI 与 P1 分支基线复核
+- 当前 main 最新合并 SHA：`3c6d162f3cdaa1de158174bb7b38be3d479146b6`。
+- 最新 main Frontend run `48487973971`：Unit tests / production build SUCCESS；Browser E2E IN_PROGRESS（本记录时尚未终态）。
+- 前一合并点 run `48487773471`：Unit/build 与 Browser E2E 均 SUCCESS。
+- PR #170 仍 OPEN，head `24c1a13037cde6f2341e017b70bd4944b32e9873`；相对当前 main ahead 18 / behind 3。其 exact-head Frontend / Native CI 既有结果 SUCCESS；live 三源对账仍 BLOCKED，未因代码 CI 通过而合并。
