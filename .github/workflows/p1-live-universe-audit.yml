@@ -104,6 +104,44 @@ jobs:
             process.exitCode = 1;
           }
           NODE
+      - name: Acquire current SZSE official ETF snapshot independently
+        shell: bash
+        run: |
+          mkdir -p artifacts
+          node --input-type=module <<'NODE'
+          import { writeFile } from 'node:fs/promises';
+          const endpoint = 'https://fund.szse.cn/api/report/ShowReport/data';
+          const common = { SHOWTYPE: 'JSON', CATALOGID: '1000_lf', TABKEY: 'tab1', selectJjlb: 'ETF' };
+          const rows = [];
+          let meta = null;
+          try {
+            for (let page = 1; page <= 100; page++) {
+              const url = endpoint + '?' + new URLSearchParams({ ...common, PAGENO: String(page) });
+              const response = await fetch(url, { headers: { Referer: 'https://fund.szse.cn/marketdata/etf/', 'User-Agent': 'Mozilla/5.0' }, signal: AbortSignal.timeout(12000) });
+              const body = await response.text();
+              if (!response.ok) throw new Error('SZSE HTTP ' + response.status + ': ' + body.slice(0, 300));
+              const payload = JSON.parse(body);
+              const table = payload?.[0];
+              if (!Array.isArray(table?.data) || !table?.metadata) throw new Error('SZSE invalid response envelope');
+              const m = table.metadata;
+              const current = { snapshotDate: m.subname, pageCount: Number(m.pagecount), total: Number(m.recordcount), pageSize: Number(m.pagesize) };
+              if (!meta) meta = current;
+              else if (JSON.stringify(meta) !== JSON.stringify(current)) throw new Error('SZSE metadata changed across pages');
+              rows.push(...table.data);
+              console.log(JSON.stringify({ page, returned: table.data.length, ...current }));
+              if (page >= meta.pageCount) break;
+            }
+            const codes = rows.map(r => String(r.sys_key ?? '').match(/<u>(\\d{6})<\\/u>/)?.[1] ?? '');
+            const unique = new Set(codes);
+            if (rows.length !== meta.total || unique.size !== rows.length || codes.some(c => !c)) throw new Error('SZSE row/code integrity failed: rows=' + rows.length + ' total=' + meta.total + ' unique=' + unique.size);
+            const result = { ...meta, rows: rows.length, uniqueCodes: unique.size, duplicateCodes: rows.length - unique.size, sampleCodes: codes.slice(0, 10) };
+            await writeFile('artifacts/szse-official-current.json', JSON.stringify({ result, rows }, null, 2));
+            console.log('SZSE_OFFICIAL_SNAPSHOT_PASS', JSON.stringify(result));
+          } catch (error) {
+            console.error('SZSE_OFFICIAL_SNAPSHOT_FAILED', String(error));
+            process.exitCode = 1;
+          }
+          NODE
       - name: Run existing P1 live reconciliation test
         shell: bash
         env:
