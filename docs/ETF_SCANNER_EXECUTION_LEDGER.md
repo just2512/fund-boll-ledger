@@ -3442,3 +3442,43 @@ NOT_STARTED / IN_PROGRESS / PASS / FAIL / BLOCKED / MISSING / UNKNOWN。
 
 ### 与 PR #170 冲突
 - 本轮仅追加本台账记录，未触碰 `official-universe-fetch.ts`、`ScannerPage.tsx` 或 PR #170 任何文件，无冲突。
+
+
+## 2026-12-10 UTC+8：PR #170 P1 对账元数据与报告 UI 补齐（远端 GitHub 交付）
+
+### 基线与代码集成
+- 当前 main：`8f7377ae7f76c1d55ae513a3de2a3e3afd826ad3`。
+- PR #170 当前分支：`feat/p1-official-eastmoney-reconciliation-20261209`。
+- P1 数据元数据提交：
+  - `17cfb873108c3ff9a6dddc05914702bd67bae1a6`：Eastmoney 快照增加 `requestedAt`、`snapshotDate: null`；对账报告透传请求开始时间 / 抓取完成时间 / 源端日期 / 分页字段；补充三页分页断言及时间字段测试。
+  - `249778536846ac735940285d250a310e46fde18e`：修正 ISO 时间断言正则的转义；该 SHA 的 Frontend 和 Native CI 均终态成功。
+- 独立 UI 分支：`fix/p1-reconciliation-report-ui-20261210`，从准确基线 `249778536846ac735940285d250a310e46fde18e` 创建；文件所有权只包含 `src/etf-screener/ScannerPage.tsx`、`e2e/scanner.spec.ts`。
+  - `37489204714886d3152a49e948848f75c175ceef`：在对账 UI 显示三源时间、源端快照日期、总数和分页信息，并增加 Browser E2E 断言。
+  - `5e8841b9bca1077198df1067274dbbca3bbbe29b`：明确标注每个来源的 snapshotDate 字段，Eastmoney 的源端日期明确显示“未提供”。
+- UI 分支经 fast-forward 集成进 PR #170，没有创建不触发 CI 的堆叠 PR，也没有合入 main。
+- PR #170 最终集成 HEAD：`5e8841b9bca1077198df1067274dbbca3bbbe29b`；相对 main ahead 14 / behind 0；PR OPEN / mergeable。
+
+### 精确 HEAD CI（`5e8841b9...`）
+- Frontend run `48472829424`：
+  - Unit tests and production build：SUCCESS。
+  - Browser end-to-end regression：本条归档时 IN_PROGRESS。
+- Native run `48472829404`：
+  - Windows desktop installer：本条归档时 IN_PROGRESS。
+  - Android ARM64 ephemeral-signed smoke APK：本条归档时 IN_PROGRESS。
+  - Android ARM64 signed release：SKIPPED（按 workflow 条件设计）。
+- 不沿用上一 SHA `2497785...` 的 CI 替代最终集成 HEAD。新 SHA 只有在其所有适用 job 终态后才能记录完整 CI 结果。
+
+### 代码变更边界
+- Eastmoney `requestedAt` 在每个 host 的完整快照抓取开始、第一页请求前生成；mirror 成功时使用 mirror 自己的请求开始时间。
+- Eastmoney `fetchedAt` 在该 host 全部分页读取、数量完整性及重复代码校验通过后生成。
+- Eastmoney clist 当前无源端 snapshotDate，显式输出 `null`；不以请求时间或本机日期伪造源端日期。
+- Eastmoney pageCount 按实际成功读完的页码计数；201 条 / 100 条每页测试断言三页。
+- UI 分来源展示 SSE / SZSE / Eastmoney 的请求时间、抓取时间（源快照结构支持时）、源端 snapshotDate、total、pageSize、pageCount。
+- 没有改动生产扫描池、`instrumentStatus/listingStatus` 默认 UNKNOWN、货币 ETF 默认排除与 opt-in、Provider、限流 / 重试、MACD / EMA / EPS / tolerance、账本 schema。
+- 不执行 live test；Eastmoney 双 host TLS/socket 阻断仍按 BLOCKED 处理。
+
+### 阶段门禁
+- P0：局部公式 / 规范化 / 敏感性已有 PASS；默认 `1e-4 / tolerance-v1` 独立 ground truth 仍 MISSING，正确性 UNKNOWN。
+- P1：报告分页 / 时间元数据 / UI 展示为代码交付；最终集成 HEAD 的 CI 尚未全部终态；三源 live 仍 BLOCKED；listingStatus 来源 UNKNOWN；P1 整体 IN_PROGRESS。
+- P2 / P3 / P4–P8：HOLD；P9 独立未启动。
+- 本轮没有因 CI 通过而启动 P2/P3，也没有改变阶段门禁。
