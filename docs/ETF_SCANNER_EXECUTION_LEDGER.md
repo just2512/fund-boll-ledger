@@ -3675,3 +3675,32 @@ NOT_STARTED / IN_PROGRESS / PASS / FAIL / BLOCKED / MISSING / UNKNOWN。
 - P1：IN_PROGRESS / BLOCKED。PR #170 代码仍未合并；三源 live reconciliation BLOCKED；`listingStatus` 可靠来源 UNKNOWN。
 - P2 / P3 / P4–P8：继续 HOLD，不越级开发生产功能。
 - P9：NOT_STARTED。
+
+
+## 2026-12-10 UTC+8：P0 证据工具两批集成与第三分支验收
+
+### 已完成集成
+- PR #180（工具链端到端 fixture）已 squash merge，merge SHA `51c0d5a539789266f82d6aab8cb44daeff19f476`。
+  - exact-head run `48491631607`：Unit/build SUCCESS；Browser E2E SUCCESS。
+  - 新增测试仅验证现有样本模板、人工审核边界、覆盖审计和 FP/FN evaluator 的组合契约，不产生真实标签。
+- PR #179（评估器 fail-closed / provenance）已 squash merge，merge SHA `274a17087e7835dfea1cf7ab542d7d661288f3af`。
+  - exact-head run `48491625353`：Unit/build SUCCESS；Browser E2E SUCCESS。
+  - 评估器现在要求样本来源、六位证券代码、观测时间、原始指标类型和值、独立布尔标签；规范化差值必须与原始证据一致；无效样本不再被静默排除；重复候选容差拒绝。
+  - 不改生产容差、MACD 公式或 EPS 参数。
+
+### 第三条独立分支（文件所有权不重叠）
+- PR #181：`fix/p0-tolerance-coverage-provenance-20261210`，head `fe43704f5c51aca260bec320ada836b7a4fe6b70`。
+- 仅修改覆盖审计脚本及其测试；与 PR #179 的 evaluator 文件、PR #180 的新增 pipeline 测试均不重叠。
+- 覆盖审计要求与 evaluator 相同的原始证据字段，验证差值规范化一致性，拒绝无效 / 重复样本，并输出 evidenceVerifiedCount。
+- exact-head run `48491955969`：Unit/build SUCCESS；Browser E2E IN_PROGRESS（记录时点）。
+- 该分支相对最新 main 有 4 个独有提交 / 2 个主线提交；改动文件无重叠，PR 当前 mergeable=true。待 Browser E2E 终态后小批量集成。
+
+### 合并后主线自动验收
+- PR #180 merge SHA `51c0d5a539789266f82d6aab8cb44daeff19f476`：push run `48492026335`，Unit/build SUCCESS，Browser E2E IN_PROGRESS。
+- PR #179 merge SHA `274a17087e7835dfea1cf7ab542d7d661288f3af`（当前 main HEAD）：push run `48492065900`，Unit/build SUCCESS，Browser E2E IN_PROGRESS。
+- 不把 PR exact-head 绿灯替代 merge SHA 的主线验收；待两个主线 Browser E2E 终态。
+
+### 阶段门禁
+- P0：IN_PROGRESS。工具链证据校验已加强，但真实市场样本及独立人工标签仍 MISSING；`1e-4 / tolerance-v1` 正确性 UNKNOWN。
+- P1：IN_PROGRESS / BLOCKED。PR #170 仍 OPEN，ahead 18 / behind 3；Eastmoney 双 host live 阻断未变化。
+- P2 / P3 / P4–P8：HOLD；P9：NOT_STARTED。
