@@ -14,6 +14,13 @@ function dailyKlines(count: number, lastDate: string): string[] {
   return rows.reverse();
 }
 
+async function configureMonthlyDifPositive(page: import('@playwright/test').Page) {
+  await page.locator('.scanner-period-head input[type="checkbox"]').nth(0).check();
+  const monthlyRules = page.getByTestId('rules-monthly');
+  await monthlyRules.getByRole('button', { name: '＋ 加规则' }).click();
+  await monthlyRules.getByLabel('MACD 筛选条件').last().selectOption('dif-positive');
+}
+
 test('连续两次手动刷新通过生产调用链复用 IndexedDB ETF 历史缓存', async ({ page }) => {
   let quoteDate = '2026-12-07';
   const historyRequests: Array<{ beg: string | null; end: string | null }> = [];
@@ -69,7 +76,7 @@ test('连续两次手动刷新通过生产调用链复用 IndexedDB ETF 历史�
 
   await page.goto('/');
   await page.getByRole('button', { name: 'ETF 扫描' }).click();
-  await page.getByRole('button', { name: '月线宽松 60 预设' }).click();
+  await configureMonthlyDifPositive(page);
   await page.getByRole('button', { name: '手动刷新扫描' }).click();
   await expect(page.getByText('扫描完成：1 只 ETF')).toBeVisible({ timeout: 15_000 });
   expect(historyRequests).toHaveLength(2);
@@ -79,7 +86,7 @@ test('连续两次手动刷新通过生产调用链复用 IndexedDB ETF 历史�
   quoteDate = '2026-12-08';
   await page.reload();
   await page.getByRole('button', { name: 'ETF 扫描' }).click();
-  await expect(page.locator('.scanner-minbars-label input').first()).toHaveValue('60');
+  await expect(page.getByTestId('rules-monthly').getByLabel('MACD 筛选条件').last()).toHaveValue('dif-positive');
   await page.getByRole('button', { name: '手动刷新扫描' }).click();
 
   await expect(page.getByText('扫描完成：1 只 ETF')).toBeVisible({ timeout: 15_000 });
