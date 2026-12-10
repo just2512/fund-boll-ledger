@@ -3408,3 +3408,37 @@ NOT_STARTED / IN_PROGRESS / PASS / FAIL / BLOCKED / MISSING / UNKNOWN。
 - 代码结论：`src/etf-screener/official-universe-fetch.ts` 继续只负责官方 ETF 名单；其注释明确 listingStatus remains UNKNOWN。当前 `EtfScanRow.instrumentStatus` 允许 active / suspended / delisted / stale / unknown，但不得在缺乏来源契约时新增映射或改变默认 unknown。未修改生产代码、未创建重复测试分支。
 - P1 listingStatus 来源：UNKNOWN；P1 三源 live：BLOCKED（Eastmoney 双 host TLS reset）；P1 整体 IN_PROGRESS；P0 默认 `1e-4 / tolerance-v1` ground-truth 正确性 UNKNOWN / MISSING；P2 HOLD；P3 不越级启动；P4–P8 HOLD；P9 独立未启动。
 - 下一步仅在取得可复核的官方批量接口证据（endpoint、请求参数、响应样例、字段含义、分页/快照语义、状态枚举）后，才创建独立 P1 代码分支；否则维持 UNKNOWN，不增加 Provider、不改变扫描池。
+
+## 2026-12-10 UTC+8：P1 官方生命周期状态接口实测归档（调查完成，UNKNOWN 维持）
+
+### 实测定基线
+- 本地在 PR #170 head `29e6e46f2ed3fada33530458db0d73ab3b774c3e` 下只读抓取官方名单原始响应与官方页面脚本，未改任何生产代码。
+
+### SSE 官方名单：14 字段，无生命周期状态
+- 实测 `GET https://query.sse.com.cn/commonSoaQuery.do`（`sqlId=FUND_LIST&fundType=00&subClass=…&jsonCallBack=jsonpCallback&pageHelp.pageSize=N`），HTTP 200，返回 `result`。
+- 单行实际 14 个字段：`fundCode / fundAbbr / secNameFull / fundType / subClass / etfApType / listingDate / companyName / fundManager / TRUSTEE_NAME / INDEX_CODE / INDEX_NAME / LAW_FIRM / CONTACT_MOBILE`。**不含任何生命周期交易状态字段**（无 status / 上市状态 / 停牌 / 暂停上市 / 恢复上市 / 终止上市 / 退市）。字段清单恒定；条数随日期增长且含 / 不含 `subClass=05` 货币子类口径不同，本记录不固化总数。
+
+### SZSE 官方名单：8 列，无生命周期状态
+- 实测 `GET https://fund.szse.cn/api/report/ShowReport/data`（`SHOWTYPE=JSON&CATALOGID=1000_lf&TABKEY=tab1&selectJjlb=ETF&PAGENO=1`），HTTP 200。
+- `metadata.cols` 实际 8 列：`sys_key(代码) / jjjcurl(简称) / jjlb(类别) / tzlb(投资类别) / ssrq(上市日期) / dqgm(规模) / glrmc(管理人) / zxjjjz(净值)`。**不含任何交易或生命周期状态字段**。
+
+### SSE 快照“交易状态” = 盘中阶段，非生命周期
+- 官方详情页脚本 `funddetail_new.js`（`etf.sse.com.cn/xhtml/js/funddetail_new.js`）中，“交易状态”来自实时快照：`yhq + "/v1/sh1/snap/" + code`（`yhq` 为页面共用行情基址，定义于外层脚本，本记录不固化端口；快照逐只请求）。
+- `snap[10]` 为盘中交易阶段，`getTradephaseText` 枚举：`S开市前 / C集合竞价 / D竞价结束 / T连续竞价 / B午间休市 / E闭市 / P停牌 / M熔断可恢复 / N熔断至闭市 / U收盘集合竞价`。`P` 表示**当日盘中停牌**，非“暂停上市”。
+- `snap[15]` 为盘后交易阶段：`I开市前 / A集中撮合 / H连续交易 / D闭市 / F停牌`。
+- **该枚举不含暂停上市、恢复上市、终止上市、退市等生命周期状态**；退市标的无实时行情，快照取不到，只会落 stale/unknown，无法产出 delisted。
+
+### 代码落地门槛：不满足，不写生产代码
+- 两个交易所名单接口均不提供生命周期状态；唯一“交易状态”是 SSE 盘中快照阶段，逐只请求且语义不同（盘中停牌 ≠ 暂停上市）。
+- 逐只快照不能未经授权扩展为全市场 Provider 或后台批量机制（违反当前执行边界；且手册规定全市场请求不放 React 页面逐只执行）。
+- 因此不新增状态映射、不新增 Provider、不改变 `instrumentStatus` 默认值、不修改扫描池。
+
+### 状态区分（不得把“调查完成”写成“状态功能已实现”）
+- 官方生命周期状态来源调查：**调查完成**（结论 = 无可用官方批量生命周期接口，UNKNOWN 是符合手册 §4.5“无法证明时标 unknown”的正确结果）。
+- P1 三源实时完整对账：**BLOCKED**（Eastmoney 双 host TLS reset，未重跑）。
+- P1 listingStatus 来源：**UNKNOWN**。
+- P1 整体：**IN_PROGRESS**。
+- P0 默认 `1e-4 / tolerance-v1` 正确性：**UNKNOWN / MISSING**；P2 HOLD；P3 不越级；P4–P8 HOLD；P9 独立未启动。
+
+### 与 PR #170 冲突
+- 本轮仅追加本台账记录，未触碰 `official-universe-fetch.ts`、`ScannerPage.tsx` 或 PR #170 任何文件，无冲突。
