@@ -38,6 +38,9 @@ jobs:
           const targets = [
             ['sse-fund-portal.html', 'https://etf.sse.com.cn/fundlist/'],
             ['sse-fund-portal.js', 'https://etf.sse.com.cn/xhtml/js/fundlist.js?v=V3.1.2_20260630'],
+            ['sse-api.js', 'https://etf.sse.com.cn/xhtml/js/api.js'],
+            ['sse-common.js', 'https://etf.sse.com.cn/xhtml/js/common.js'],
+            ['sse-base.js', 'https://etf.sse.com.cn/xhtml/js/base.js'],
           ];
           for (const [file, url] of targets) {
             try {
