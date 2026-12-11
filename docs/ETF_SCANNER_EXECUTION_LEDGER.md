@@ -3,7 +3,7 @@
 > 权威实施依据：[ETF 多周期指标扫描执行手册](ETF_SCANNER_EXECUTION_HANDBOOK.md)  
 > 历史源码核验基线 SHA：14ea2a0059cb542839665d8c66cf9e4af7c39bb8  
 > v1.1 文档分支起点 main SHA：607e603b080e0e52243b6bec76c5601769fde580  
-> 当前状态：v1.2 按依赖阶段持续推进；2026-12-11 PR #208 已将官方 SSE/SZSE ETF 池、原生行情访问、FilterConfig 深度选择、BaoStock 和并发历史备用源接入整合为 main 基线候选；PR #209 的代码已快进集成至 PR #208 分支并关闭冗余 PR。当前未合并 main 的功能保持 IN_PROGRESS，完整全池覆盖未 PASS。  
+> 当前状态：v1.2 按依赖阶段持续推进；2026-12-11 PR #208 已将官方 SSE/SZSE ETF 池、原生行情访问、FilterConfig 深度选择、BaoStock 和三源同轮历史竞速接入整合为 main 基线候选；PR #209 与 PR #211 的独立代码已分别快进集成至 PR #208 分支并关闭冗余 PR。当前未合并 main 的功能保持 IN_PROGRESS，完整全池覆盖未 PASS。  
 > v1.2 基线 main SHA：c48cbac4434230d3f444cc4d13d73d76f337d2c9  
 > 更新时间：2026-12-11 UTC+8（追加 BaoStock exact-head 实连与多源扫描性能修正记录；历史记录保留）
 
@@ -4267,3 +4267,14 @@ NOT_STARTED / IN_PROGRESS / PASS / FAIL / BLOCKED / MISSING / UNKNOWN。
   - Android：`fund-boll-ledger-android-arm64-debug-only`，7,797,569 bytes，SHA256 `f4c836e0c10206f99c7f3f7327afe3ef66005ffb7da2b2c97146c350d8ff67e8`。
 - Frontend 与 Native 两个必需 workflow 均覆盖该准确 SHA 并 terminal SUCCESS。PR #208 仍 OPEN / DRAFT，未合并 main。
 - 全量官方 ETF 池历史覆盖独立于 CI，仍 MISSING；不能由三只 ETF 样本、CI 构建成功或 fixture E2E 外推为全池 PASS。
+
+
+### PR #211 / 三条 ETF 不复权历史同轮竞速 — 2026-12-11
+
+- 独立分支：`perf/scanner-race-all-unadjusted-history-20261211`；PR #211 以 integration HEAD `3d536e427bed45a8ca5ff26f78d475104ef022ae` 为基线，仅修改 `src/etf-screener/manual-scan.ts` 与 `src/etf-screener/manual-scan.test.ts`。
+- PR #211 已通过 compare 确认 ahead 3 / behind 0，再 fast-forward 集成至 `integration/p1-official-pool-baostock-main-20261211`；当前集成 HEAD 为 `a98c628ca0ddea1a49f7f98e216e6e50966f339e`。PR #211 自动关闭，代码保留在 PR #208 集成分支，未合并 main。
+- 当前历史获取行为：东方财富缓存/增量/完整日线请求，与腾讯和 BaoStock 两条不复权历史备用请求同一轮启动；首个满足所有启用周期 minBars 的完整单源胜出并取消其他请求。若都不足，保留 bar 数最多的完整单源。用户取消会同时取消两条请求波次。不同 Provider 的 K 线不拼接。
+- 新回归测试将东方财富、腾讯、BaoStock 三个请求同时保持 pending，只释放满足月线 100 根条件的 BaoStock 序列，并断言东方财富与腾讯请求均收到取消信号。
+- 本批未改变 quote source、MACD、FilterConfig、用户 minBars、schema、UI、定时任务、股票池或回测。百度前复权历史仍不进入 ETF 不复权技术序列。
+- 新 HEAD `a98c628...` 的 exact-head Frontend / Browser E2E / Windows / Android CI 尚待运行结果；不得引用前一 SHA `3d536e4...` 的绿色 CI 为新 HEAD 背书。
+- PR #208 继续 OPEN / DRAFT，full official ETF pool 的真实覆盖状态仍 MISSING。
