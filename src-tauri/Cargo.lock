@@ -988,6 +988,9 @@ dependencies = [
 name = "fund-boll-ledger"
 version = "0.3.0"
 dependencies = [
+ "serde_json",
+ "flate2",
+ "crc32fast",
  "reqwest 0.12.28",
  "serde",
  "tauri",
