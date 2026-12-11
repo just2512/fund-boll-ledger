@@ -327,6 +327,82 @@ describe('manual ETF scan orchestration', () => {
     );
   });
 
+  it('starts BaoStock and Tencent history fallback together and accepts the first sufficient complete series', async () => {
+    const values = new Map<string, unknown>();
+    const driver: HistoryCacheDriver = {
+      get: vi.fn(async (key: string) => values.get(key)),
+      put: vi.fn(async (key: string, value: HistoryCacheRecord) => { values.set(key, value); }),
+    };
+    const repository = createHistoryCacheRepository(driver);
+    const item = universeRows[0];
+    const tradingDate = '2026-12-11';
+    const quote = vi.fn(async () => ({
+      code: item.code,
+      name: item.name,
+      tradingDate,
+      quoteTime: '2026-12-11 15:00:00（北京时间）',
+    }));
+    const monthBars = (startYear: number, count: number) => {
+      const bars = Array.from({ length: count }, (_, index) => {
+        const date = new Date(Date.UTC(startYear, index, 15));
+        return { date: date.toISOString().slice(0, 10), close: 4 + index * 0.001 };
+      });
+      bars.push({ date: tradingDate, close: 4.5 });
+      return bars;
+    };
+    const shallowEastmoney = monthBars(2020, 80);
+    const deepBaoStock = monthBars(2016, 120);
+    const loadDailyHistory = vi.fn(async () => shallowEastmoney);
+    let releaseBaoStock!: () => void;
+    let notifyBothStarted!: () => void;
+    const bothProvidersStarted = new Promise<void>((resolve) => { notifyBothStarted = resolve; });
+    const started = new Set<string>();
+    const normalized = (provider: string, bars: Array<{ date: string; close: number }>) => ({
+      validity: 'VALID' as const,
+      series: {
+        interval: 'daily' as const,
+        asOfDate: tradingDate,
+        bars: bars.map((bar) => ({ date: bar.date, close: String(bar.close) })),
+        excludedInProgressBar: false,
+        source: provider,
+      },
+    });
+    vi.mocked(fetchNoAdjustTechnicalHistoryFromProvider).mockImplementation(
+      async (_request, _quote, provider) => {
+        started.add(provider);
+        if (started.size === 2) notifyBothStarted();
+        if (provider === 'BaoStock') {
+          return new Promise((resolve) => {
+            releaseBaoStock = () => resolve(normalized('BaoStock', deepBaoStock) as never);
+          });
+        }
+        return normalized('腾讯行情', shallowEastmoney) as never;
+      },
+    );
+
+    const config = emptyFilterConfig();
+    config.monthly.enabled = true;
+    config.monthly.minBars = 100;
+    const deps: ManualEtfScanDependencies = {
+      loadUniverse: vi.fn(async () => ({ rows: [item] })),
+      loadInput: vi.fn(async () => input(item)),
+      loadQuote: quote,
+      loadDailyHistory,
+      getHistoryCacheRepository: () => repository,
+      now: () => '2026-12-11T08:00:00.000Z',
+    };
+
+    const scan = runManualEtfScan(new AbortController().signal, () => undefined, deps, config);
+    await bothProvidersStarted;
+    expect([...started]).toEqual(['BaoStock', '腾讯行情']);
+    releaseBaoStock();
+
+    const snapshot = await scan;
+    expect(snapshot.rows[0].historySource).toBe('BaoStock');
+    expect(snapshot.rows[0].periods.monthly.status).toBe('ready');
+    expect(fetchNoAdjustTechnicalHistoryFromProvider).toHaveBeenCalledTimes(2);
+  });
+
   it('reuses BaoStock history under its own cache identity after shallow P1 Eastmoney history', async () => {
     const values = new Map<string, unknown>();
     const driver: HistoryCacheDriver = {
