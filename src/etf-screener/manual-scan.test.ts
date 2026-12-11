@@ -363,7 +363,7 @@ describe('manual ETF scan orchestration', () => {
       now: () => '2026-12-11T08:00:00.000Z',
     };
     vi.mocked(fetchNoAdjustTechnicalHistoryFromProvider).mockImplementation(
-      async (_request, _quote, provider, _signal, startDate) => ({
+      async (_request, _quote, provider, _signal, _startDate) => ({
         validity: 'VALID',
         series: {
           interval: 'daily',
