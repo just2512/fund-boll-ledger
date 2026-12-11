@@ -69,6 +69,32 @@ describe('manual ETF scan orchestration', () => {
     expect(onProgress).toHaveBeenLastCalledWith({ completed: 2, total: 2, failed: 1, cacheHits: 0, cacheMisses: 0, cacheErrors: 0 });
   });
 
+
+  it('falls back from the Eastmoney cache path to the existing multi-source input adapter per ETF', async () => {
+    const item = universeRows[0];
+    const repository = createHistoryCacheRepository({
+      get: vi.fn(async () => { throw new Error('Eastmoney cache unavailable'); }),
+      put: vi.fn(async () => undefined),
+    });
+    const fallback = vi.fn(async () => ({
+      ...input(item),
+      historySource: '腾讯行情',
+      quoteSource: '东方财富',
+    }));
+    const deps: ManualEtfScanDependencies = {
+      loadUniverse: vi.fn(async () => ({ rows: [item] })),
+      loadInput: fallback,
+      loadQuote: vi.fn(async () => { throw new Error('Eastmoney quote TLS EOF'); }),
+      loadDailyHistory: vi.fn(async () => []),
+      getHistoryCacheRepository: () => repository,
+    };
+    const snapshot = await runManualEtfScan(new AbortController().signal, () => undefined, deps);
+    expect(fallback).toHaveBeenCalledTimes(1);
+    expect(snapshot.rows[0].historySource).toBe('腾讯行情');
+    expect(snapshot.rows[0].quoteSource).toBe('东方财富');
+    expect(snapshot.rows[0].periods.daily.status).toBe('ready');
+  });
+
   it('does not turn an all-failed pool into an empty successful scan', async () => {
     const deps = dependencies(async (item) => { throw new Error(`${item.code} unavailable`); });
     await expect(runManualEtfScan(new AbortController().signal, () => undefined, deps))
