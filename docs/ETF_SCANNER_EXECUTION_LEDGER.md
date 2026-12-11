@@ -4126,3 +4126,19 @@ NOT_STARTED / IN_PROGRESS / PASS / FAIL / BLOCKED / MISSING / UNKNOWN。
 - Exact-head Frontend run `48781891339`: IN_PROGRESS at ledger update; unit-test step SUCCESS, remaining build/E2E jobs running.
 - Exact-head Native run `48781891351`: IN_PROGRESS at ledger update.
 - PR #201 remains OPEN; no P2 stage PASS is claimed. The change does not resolve the P1 live TLS outage or substitute for real-market history-depth validation.
+
+
+### 2026-12-11 MVP focus and provider-provenance correction
+
+- Product focus reaffirmed from v1.2 §1.1: current manual ETF MACD screening only. Historical strategy backtesting, returns, win rate, drawdown, and historical performance ranking are explicitly out of scope. Do not add backtesting work to P0-P8.
+- Current application `src/market-data.ts` already implements quote and K-line providers Eastmoney, Tencent, and Baidu, with sequential fallback for quotes and per-interval K-line history. This existing capability must be reused rather than treating Eastmoney as the only source.
+- v1.2 §5.1 still requires each ETF's complete daily history to come from one provider and one adjustment contract. Provider fallback means re-fetching the complete series from the selected provider; it does not permit per-bar source mixing.
+- Code review found `src/etf-screener/scan-engine.ts` added an extra equality condition `quoteSource === historySource`. This is stricter than the data contract: the quote provides trusted trading date/time; the history provider identifies the complete K-line series. The shared technical-state model explicitly records these as independent provenance fields.
+- New PR #202: https://github.com/just2512/fund-boll-ledger/pull/202
+  - Branch `fix/p3-allow-independent-quote-and-history-providers-20261211`
+  - HEAD `f5e6bbef6d4c0cbed365c7c5812d57e0b5f5e32d`; base main `9d4b93f65141b361a8dbb1d7e4a97e0072da163f`; 2 ahead / 0 behind.
+  - Files: `src/etf-screener/scan-engine.ts`, `src/etf-screener/scan-engine.test.ts`.
+  - Requires both provenance fields but no longer requires them to name the same provider; retains one-provider-per-history-series rule and all date/close confirmation checks.
+  - Exact-head Frontend run `48784242888` IN_PROGRESS; Native run `48784242190` IN_PROGRESS at this record.
+- PR #201 exact-head `88e81276c3fbd082191a8521137076c6097a0678`: Frontend run `48781891339` terminal SUCCESS; Native run `48781891351` terminal SUCCESS. PR remains OPEN pending review/integration and does not establish P2 live-data PASS.
+- MVP implementation priority: complete current market snapshot acquisition and evaluate only the user's configured MACD conditions; changing conditions must re-evaluate cached current snapshots without network requests. No backtest subsystem or historical-performance analysis is authorized.
