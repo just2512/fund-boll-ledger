@@ -14,7 +14,7 @@ import { describeTechnicalMultiTimeframeState } from './technical-state/engine';
 import { createId, emptyAppData, newFund, type AppData, type Fund, type FundCategory, type FundPrices, type LadderDirection, type PriceBasisKey, type PriceSnapshot, type Trade, type TradeSide } from './types';
 import ScannerPage from './etf-screener/ScannerPage';
 import { planFundImports } from './etf-screener/import-plan';
-import type { EtfScanRow } from './etf-screener/types';
+import type { EtfScanRow, FilterConfig } from './etf-screener/types';
 import { runManualEtfScan, type ManualEtfScanProgress } from './etf-screener/manual-scan';
 import { fetchOfficialEtfUniverse } from './etf-screener/official-universe-fetch';
 import { fetchEastmoneyEtfUniverse } from './etf-screener/eastmoney-universe';
@@ -334,8 +334,8 @@ export default function App() {
   }, []);
 
   const handleRefreshEtfScan = useCallback(
-    (signal: AbortSignal, onProgress: (progress: ManualEtfScanProgress) => void) =>
-      runManualEtfScan(signal, onProgress),
+    (signal: AbortSignal, onProgress: (progress: ManualEtfScanProgress) => void, filterConfig: FilterConfig) =>
+      runManualEtfScan(signal, onProgress, undefined, filterConfig),
     [],
   );
 
