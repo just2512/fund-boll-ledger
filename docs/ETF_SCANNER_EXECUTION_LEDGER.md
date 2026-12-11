@@ -4148,3 +4148,36 @@ NOT_STARTED / IN_PROGRESS / PASS / FAIL / BLOCKED / MISSING / UNKNOWN。
   - PR #205 and PR #190 both change `src/etf-screener/manual-scan.ts` and `src/etf-screener/manual-scan.test.ts`; P1 also owns the manual-refresh E2E file.
 - Therefore PR #204 / #205 remain DRAFT / HOLD and must not be merged independently into main. Integration must preserve P1's official universe and IPv4 request adapter while adding the BaoStock commands and active-FilterConfig history selection. After integration, run new exact-head Frontend + Windows + Android CI.
 - Immediate local-only verification: run the existing Rust library suite and the ignored three-ETF live test once at current PR #204 head `d49ddbb...`; do not repeat the already passed ancestor test at `71346bf...`.
+
+---
+
+## 2026-12-11 PR #208 — P1 official ETF pool + depth-aware multi-source integration
+
+- PR: `#208` — https://github.com/just2512/fund-boll-ledger/pull/208
+- Integration branch: `integration/p1-official-pool-baostock-main-20261211`
+- Current SHA: `1e94e67cca50f8f89622b8903c11999e337388e4`
+- Base: main `bd11deace1a2afc5d0e5541e4c1811eaf8aabbcd`
+- PR remains OPEN / DRAFT / mergeable; not merged.
+
+### What is now in the same main-based candidate
+
+- P1 official SSE/SZSE ETF universe and native IPv4 Eastmoney request path are preserved.
+- BaoStock Rust TCP command and Eastmoney IPv4 commands coexist in the Tauri host; Cargo dependencies/lock retain both clients. No Python sidecar.
+- The current page `FilterConfig` is passed into the manual scan. Only enabled periods contribute their configured `minBars`.
+- Eastmoney remains primary. When its complete history fails or is too shallow, provider order is selected from active history depth: BaoStock first for deep requirements; Tencent first where its 2,000-day measured capacity may be sufficient.
+- Provider history is kept as one complete source per ETF. Fallback cache identities are separate: `BaoStock/baostock-rust-v1` and `腾讯行情/tencent-kline-v1`. Incremental updates use the last-bar overlap check; overlap failure causes a full fetch. No cross-provider bars are spliced.
+- Quote source and history source are independent, preserving the PR #202 contract. Baidu forward-adjusted history remains excluded from the no-adjust ETF technical series.
+- P1 benchmark, sourceEvidence, official-universe reconciliation, request cancellation and manual refresh E2E wiring are retained.
+
+### Exact-head CI — SHA `1e94e67...`
+
+- Frontend run `48811139504`: Unit tests / type-check / production build SUCCESS; 61 test files passed, 9 skipped; 576 tests passed, 10 skipped; Browser E2E SUCCESS (64 passed).
+- Native run `48811139622`: Android ARM64 smoke SUCCESS; Windows desktop installer still IN_PROGRESS at the time of this ledger update; upgrade-compatible Android signed release SKIPPED by workflow.
+- Do not mark Native CI fully PASS until the Windows installer job is terminal SUCCESS.
+
+### Remaining release gates
+
+- PR #204 current Rust head `d49ddbbf80d8c1e743ba7f6dd258634abc34839e` has Frontend/Windows/Android smoke CI SUCCESS. Its ancestor `71346bf...` has the user-reported 3-ETF live Rust test PASS (2658/2658/2485 bars, all adjustflag=3, duplicates 0, volume=shares, amount=CNY). A targeted live rerun at exact current head `d49ddbb...` is still MISSING.
+- Three-ETF live evidence is a targeted provider-admission sample, not proof that the entire official exchange ETF universe has complete BaoStock coverage. Full-pool scan success/failure must remain accurately reported per ETF; no global PASS is inferred.
+- PR #204 / #205 remain source branches; do not merge them independently because PR #208 contains their required behavior on top of the P1 official-universe path.
+- Keep PR #208 DRAFT / HOLD until the Windows installer is terminal SUCCESS and the exact d49 BaoStock live rerun is reported. After that, perform the final exact-head diff/CI check before requesting review or merging.
