@@ -4048,3 +4048,67 @@ NOT_STARTED / IN_PROGRESS / PASS / FAIL / BLOCKED / MISSING / UNKNOWN。
 
 - P1 HEAD `5a674567786ae568d17a41da580e1826af6915f7` 的 Native run `48738969566` 中，新增的 `Verify Rust formatting and unit tests` step 已 terminal SUCCESS，即 `cargo fmt --manifest-path src-tauri/Cargo.toml -- --check` 与 `cargo test --manifest-path src-tauri/Cargo.toml --lib` 均通过。
 - 同一 Native run 的 Windows `Test and build` 与 Android `Build ARM64 APK` 尚在执行，整个 Native workflow 仍 IN_PROGRESS；不能提前判 Native PASS。
+
+
+---
+
+## 2026-12-11 ETF 历史行情四源准入与 BaoStock 原生接入预验收
+
+### 一、用户实测的 4 源 × 3 ETF 数据裁定
+
+本节只记录本轮用户提供的真实抓取结果，不把开发环境 Python 测试冒充 Tauri 原生生产链路验收。
+
+| Provider | 510300 / 159915 / 512000 实测 | 当前裁定 | 使用边界 |
+|---|---|---|---|
+| 东方财富 | 3/3 `RemoteDisconnected`，无 K 线 | `MISSING` | 本轮不可用，不再在同一端点上反复阻塞 |
+| 腾讯 | 每只 2,000 根；不复权；成交量单位手；最大 2,000 根 | `PASS`（不复权口径）；默认 100 月深度不足 | 作为不复权历史回退源；是否满足某次筛选由当前 FilterConfig 实际周期根数决定 |
+| 百度 | 实测前复权；直连存在 403 | `REJECT`（不复权历史） | 不得进入 ETF 不复权技术序列；报价回退与历史 K 线来源分开 |
+| BaoStock | `adjustflag=3`；三只 ETF 分别 2,658 / 2,658 / 2,485 根；成交量股、成交额元；无重复日期 | `PASS`（仅本次 3 ETF 样本） | 原生运行时仍待 Tauri Rust 实连验收；不得据此声称已覆盖全部 ETF、股票或指数 |
+
+补充交叉验证：
+
+- 腾讯与 BaoStock 在三只 ETF 的重叠 2,000 个交易日上，8,000 个 OHLC 值逐值相同，最大相对差为 0；重叠日期集合一致。
+- 百度与 BaoStock 的价格序列不一致；510300 定向样本显示百度为前复权，故不得把百度 K 线混入不复权 MACD 序列。
+- 腾讯 2,000 根约 93–95 个月，不能满足默认月线 100 根；BaoStock 的三只样本满足该深度。月线 60 根等宽松配置不应无条件请求更深数据。
+- 本项是当前 MACD 快照所需的历史覆盖，不是历史回测。所有周期只使用既有已确认 K 线规则。
+
+### 二、代码分支与准确 SHA
+
+#### PR #204 — BaoStock 原生 TCP 传输
+
+- Branch：`feat/baostock-native-kline-transport-20261211`
+- HEAD：`d49ddbbf80d8c1e743ba7f6dd258634abc34839e`
+- Base：`bd11deace1a2afc5d0e5541e4c1811eaf8aabbcd`
+- 文件所有权：`src-tauri/src/baostock.rs`（新增）、`src-tauri/src/lib.rs`、`src-tauri/Cargo.toml`、`src-tauri/Cargo.lock`。
+- 已实现 Tauri/Rust 原生 TCP 协议客户端：匿名登录、ETF 日线分页、`adjustflag=3`、响应长度与 zlib 解压、证券代码/日期/价格/成交量/成交额/复权口径验证、重复日期拒绝、超时和请求取消。
+- 不引入 Python sidecar、Node 常驻进程或额外行情服务。
+- Exact-head Frontend run `48801555431`：Unit/build SUCCESS；Browser E2E SUCCESS。
+- Exact-head Native run `48801555365`：Windows installer SUCCESS；Android ARM64 smoke SUCCESS；upgrade-compatible signed release 按现有工作流条件 SKIPPED。
+- 自动构建验收：适用任务 PASS。Rust 本地单元测试及三 ETF 真实 TCP 实连：`MISSING`，不得将 CI 编译结果视为 live source PASS。
+- PR 保持 DRAFT / HOLD，不启用生产回退，直到本机精确 SHA 实连测试完成。
+
+#### PR #205 — 按当前 FilterConfig 选择不复权历史源
+
+- Branch：`feat/scanner-baostock-history-fallback-20261211`
+- HEAD：`6f74447a2d04d986e39cc1e7269b4771e774cba4`
+- Base：`bd11deace1a2afc5d0e5541e4c1811eaf8aabbcd`
+- 文件：`src/market-data.ts`、`src/market-data.test.ts`、`src/technical-state/types.ts`、`src/etf-screener/manual-scan.ts`、`src/etf-screener/manual-scan.test.ts`、`src/etf-screener/ScannerPage.tsx`、`src/App.tsx`、两处 scanner E2E fixture。
+- 已将页面当前 `FilterConfig` 传入手动扫描、缓存深度判断与数据源选择。只对启用的日/周/月周期按各自 `minBars` 验证已确认 K 线根数；禁用周期不增加门槛。
+- Eastmoney 优先；BaoStock 与腾讯的先后顺序由当前配置所需深度决定。默认月线 100 根时优先尝试 BaoStock；月线 60 根且腾讯实测覆盖足够时先使用腾讯。最终以实际已确认周期根数决定是否可用。
+- 缓存即使成功返回，若不满足当前配置深度，也会整只 ETF 切换至完整单源历史；不同 provider 的 bars 不拼接。全部来源都不足时保留覆盖最多的单一来源，由既有筛选器标记历史不足。
+- 百度前复权历史不再进入 ETF 不复权技术序列；报价来源和历史来源仍分开。
+- 未修改 MACD 公式、筛选条件、用户 `minBars`、缓存 schema、基金账本、自动调度或回测。
+- Exact-head Frontend run `48802915116`：Unit/build SUCCESS；Browser E2E SUCCESS。
+- Exact-head Native run `48802914794`：Android ARM64 smoke SUCCESS；Windows installer 在本记录时仍 IN_PROGRESS；upgrade-compatible signed release SKIPPED。整体 Native 状态不得提前标 PASS。
+- PR 保持 DRAFT / HOLD；还依赖 PR #204 原生 Tauri 命令及本机真实连接验收。
+
+### 三、依赖与并行集成边界
+
+- P1 PR #190 当前 HEAD：`5a674567786ae568d17a41da580e1826af6915f7`。准确 SHA 的 Frontend run `48738969574` 与 Native run `48738969566` 均已 terminal SUCCESS（Windows、Android ARM64 smoke；签名 upgrade release 按条件 SKIPPED）。
+- P1 真实全池行情仍为 618 / 1,719 成功、1,101 失败；定向样本跨轮次翻转。P1 仍为 `BLOCKED`，不能因代码 CI 通过改记 PASS。
+- P1 PR #190 相对当前 main `bd11deace1a2afc5d0e5541e4c1811eaf8aabbcd` 为 18 ahead / 1 behind，需先同步基线并重新验收。
+- PR #204 与 P1 PR #190 在 `src-tauri/src/lib.rs`、`src-tauri/Cargo.toml`、`src-tauri/Cargo.lock` 存在文件重叠；PR #205 与 P1 在 `manual-scan.ts`、`manual-scan.test.ts`、scanner E2E fixture 存在文件重叠。按执行契约，不允许两个分支同时继续修改这些共享文件；P1 基线同步/验收后再做顺序集成与冲突核对。
+- 旧 PR #203 已关闭，原因是其百度历史回退路径被本轮复权实测否定，功能分支由 PR #205 替代。
+- P2 仍保持 `HOLD`；#204/#205 的代码与自动 CI 预验收不构成 P2 阶段 PASS，也不授权提前合并。
+- 本地设备连接在本轮不可用，已向本机 Claude Code 提供 PR #204 精确 SHA 的 Rust 单测及三 ETF 实连命令；结果未回传前，原生 BaoStock 实连状态保持 `MISSING`。
+
