@@ -4028,3 +4028,10 @@ NOT_STARTED / IN_PROGRESS / PASS / FAIL / BLOCKED / MISSING / UNKNOWN。
 - 正确回调类型修复后的 HEAD `fde4783054ebed0b916738308308ccc5ff112626`：Frontend run `48738558171` terminal SUCCESS，Unit/build SUCCESS、Browser E2E SUCCESS。
 - 首次失败 SHA `f4d73660a3ab320ea2b809c2eb869331a4aa95a7` 的 TS2322 失败保留在历史中，不覆盖或抹除。
 - Native run `48738558174` 在本次更新时仍 IN_PROGRESS，Windows installer / Android ARM64 smoke 未取得终态。
+
+
+### 2026-12-11 P1 连接池 HEAD Frontend CI 终态
+
+- HEAD `5a674567786ae568d17a41da580e1826af6915f7` 的 Frontend run `48738969574` terminal SUCCESS：Unit/build SUCCESS；Browser E2E SUCCESS。
+- Native run `48738969566` 仍 IN_PROGRESS：Windows job 执行新增 Rustfmt / cargo test；Android ARM64 smoke 构建中。
+- 不能以 Frontend PASS 替代 Rust 编译/单测或 Tauri 真实运行；外部 TLS peer-close 是否改善仍待原生运行数据验证。
