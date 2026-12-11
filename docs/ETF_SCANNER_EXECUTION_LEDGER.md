@@ -4197,3 +4197,11 @@ NOT_STARTED / IN_PROGRESS / PASS / FAIL / BLOCKED / MISSING / UNKNOWN。
 - Latest exact-head Frontend run 48792524136 and Native run 48792524720 are IN_PROGRESS. Do not mark PASS until terminal.
 - Handbook §1 says the data engine fetches the complete market snapshot and does not trim the universe/history according to current filter conditions. Do not introduce per-condition request pruning. The user's configured MACD rules are applied locally to the current fetched snapshot; no backtest.
 - Remaining monthly-depth solution: Tencent's verified ceiling cannot meet the default 100-month threshold. BaoStock has sufficient unadjusted history, but the documented Python sidecar is not authorized. Keep the scanner honest (insufficient history) until a native in-process BaoStock transport or an explicitly accepted runtime is implemented; do not silently label Tencent as meeting 100 months or allow Baidu qfq.
+
+
+### PR #203 exact-head CI correction after provider-contract tests
+
+- HEAD c16ff4f14e324fcc19b350696fc19545ab73a44b failed Frontend run 48792524136 and Native run 48792524720. Exact root cause: fetchIntervalHistory accepted the allowBaidu=false parameter but the branch had not applied the corresponding conditional before the Baidu request. Unit test reproduced Baidu qfq being returned as VALID; TypeScript also reported allowBaidu unused. Android/Windows failures were downstream of this shared TypeScript build failure, not independent native defects.
+- Fixed in commit 0b22b3ce02524687c9e010b74ebfde4097840d0d: the ETF scan path now stops after Eastmoney and Tencent history both fail, and explicitly reports that Baidu qfq is rejected. The existing general single-fund history fallback retains its Baidu path by default.
+- New exact-head Frontend run 48792933567 and Native run 48792933630 are IN_PROGRESS. Current unit/build, Browser E2E, Windows and Android smoke jobs are running; signed upgrade-compatible Android release is SKIPPED by existing workflow condition. No PASS claimed.
+- Prior failed runs remain in history; the correction is based on the exact failure assertion and compiler diagnostic, not a blind retry.
