@@ -1,7 +1,6 @@
 import { fetchEastmoneyEtfUniverse, type EtfUniverseItem } from './eastmoney-universe';
 import {
   fetchEastmoneyEtfDailyHistory,
-  fetchEastmoneyEtfScanInput,
   fetchEastmoneyEtfScanQuote,
   type EastmoneyEtfScanQuote,
   type EastmoneyEtfDailyHistoryCheckpoint,
