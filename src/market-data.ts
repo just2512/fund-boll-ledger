@@ -754,7 +754,7 @@ export async function fetchLatestFallbackQuote(
   signal?: AbortSignal,
 ): Promise<MarketQuote> {
   const code = request.code.trim();
-  if (!/^\\d{6}$/.test(code)) throw new Error('请先在基金档案中填写有效的 6 位场内基金代码。');
+  if (!/^\d{6}$/.test(code)) throw new Error('请先在基金档案中填写有效的 6 位场内基金代码。');
 
   let tencentError: Error;
   try {
@@ -775,7 +775,7 @@ export async function fetchLatestFallbackQuote(
 
 export async function fetchLatestQuote(request: MarketQuoteRequest, signal?: AbortSignal): Promise<MarketQuote> {
   const code = request.code.trim();
-  if (!/^\\d{6}$/.test(code)) throw new Error('请先在基金档案中填写有效的 6 位场内基金代码。');
+  if (!/^\d{6}$/.test(code)) throw new Error('请先在基金档案中填写有效的 6 位场内基金代码。');
 
   let eastmoneyError: Error;
   try {
