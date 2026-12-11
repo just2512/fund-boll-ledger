@@ -57,7 +57,7 @@ function getDefaultHistoryCacheRepository(): HistoryCacheRepository {
 
 
 /**
- * Use one complete no-adjust history series: Eastmoney → Tencent → BaoStock.
+ * Use one complete no-adjust history series: Eastmoney → BaoStock → Tencent.
  * Baidu is quote-only here because its ETF daily history was measured as forward-adjusted.
  */
 async function fetchMultiSourceScanInput(item: EtfUniverseItem, signal: AbortSignal): Promise<ScanInputRow> {
