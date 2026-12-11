@@ -4035,3 +4035,10 @@ NOT_STARTED / IN_PROGRESS / PASS / FAIL / BLOCKED / MISSING / UNKNOWN。
 - HEAD `5a674567786ae568d17a41da580e1826af6915f7` 的 Frontend run `48738969574` terminal SUCCESS：Unit/build SUCCESS；Browser E2E SUCCESS。
 - Native run `48738969566` 仍 IN_PROGRESS：Windows job 执行新增 Rustfmt / cargo test；Android ARM64 smoke 构建中。
 - 不能以 Frontend PASS 替代 Rust 编译/单测或 Tauri 真实运行；外部 TLS peer-close 是否改善仍待原生运行数据验证。
+
+
+### 2026-12-11 PR #196 修正 SHA Native CI 终态
+
+- HEAD `fde4783054ebed0b916738308308ccc5ff112626` 的 Native run `48738558174` terminal SUCCESS：Windows desktop installer SUCCESS；Android ARM64 ephemeral-signed smoke APK SUCCESS；Android upgrade-compatible signed release 按既有条件 SKIPPED，不计 PASS。
+- 同 SHA Frontend run `48738558171` 已 terminal SUCCESS（Unit/build 与 Browser E2E）。
+- 因此 #196 精确 SHA 的适用 Frontend / Windows / Android smoke 自动验收全部 PASS。该 PR 只增加 2,500 根上限完成状态的 fixture 单测，不代表真实行情 100 月覆盖；P1 尚未阶段 PASS，PR 继续 OPEN / HOLD。
