@@ -988,6 +988,10 @@ dependencies = [
 name = "fund-boll-ledger"
 version = "0.3.0"
 dependencies = [
+ "crc32fast",
+ "flate2",
+ "serde",
+ "serde_json",
  "tauri",
  "tauri-build",
  "tauri-plugin-dialog",
