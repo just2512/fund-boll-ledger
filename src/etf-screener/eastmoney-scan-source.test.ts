@@ -222,6 +222,26 @@ describe('Eastmoney ETF scan response parsing', () => {
     }
   });
 
+  it.each([
+    { label: 'impossible calendar date', bars: [{ date: '2026-02-30', close: 4.1 }], cursor: '20260228', message: '第 1 根日线无效' },
+    { label: 'non-positive close', bars: [{ date: '2026-12-02', close: 0 }], cursor: '20261201', message: '第 1 根日线无效' },
+    { label: 'non-finite close', bars: [{ date: '2026-12-02', close: Number.NaN }], cursor: '20261201', message: '第 1 根日线无效' },
+    { label: 'unordered dates', bars: [{ date: '2026-12-03', close: 4.2 }, { date: '2026-12-02', close: 4.1 }], cursor: '20261201', message: '严格升序' },
+    { label: 'duplicate dates', bars: [{ date: '2026-12-02', close: 4.1 }, { date: '2026-12-02', close: 4.2 }], cursor: '20261201', message: '严格升序' },
+    { label: 'cursor not older than cached history', bars: [{ date: '2026-12-02', close: 4.1 }], cursor: '20261202', message: '必须早于缓存' },
+  ])('rejects an invalid resume checkpoint: $label', async ({ bars, cursor, message }) => {
+    const fetchMock = vi.fn();
+    vi.stubGlobal('fetch', fetchMock);
+    try {
+      await expect(fetchEastmoneyEtfDailyHistory('510300', 'SH', undefined, {
+        resume: { bars, nextPageEnd: cursor },
+      })).rejects.toThrow(message);
+      expect(fetchMock).not.toHaveBeenCalled();
+    } finally {
+      vi.unstubAllGlobals();
+    }
+  });
+
   it('resumes an interrupted full-history backfill from the saved older-page cursor', async () => {
     const recent = [
       { date: '2026-12-02', close: 4.1 },
