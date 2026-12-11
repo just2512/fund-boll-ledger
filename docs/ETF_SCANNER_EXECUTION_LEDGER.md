@@ -3979,3 +3979,34 @@ NOT_STARTED / IN_PROGRESS / PASS / FAIL / BLOCKED / MISSING / UNKNOWN。
 - 新 HEAD `09871e98f574223f57975af01854fbc076094ae4` 的 Native run `48735958398` terminal SUCCESS：Windows desktop installer SUCCESS；Android ARM64 ephemeral-signed smoke APK SUCCESS；Android upgrade-compatible signed release 按 workflow 条件 SKIPPED，不计 PASS。
 - 同一 SHA 的 Frontend run `48735958400` 已 SUCCESS（Unit/build 与 Browser E2E）。
 - 因此该 HEAD 的适用 Frontend / Windows / Android smoke 自动验收全部终态 PASS。该结论仅覆盖代码构建与自动化测试；1,719 只行情运行成功 618 / 失败 1,101，P1 真实行情覆盖仍 IN_PROGRESS / BLOCKED，PR 不合并，P2 不提前集成。
+
+
+---
+
+## 2026-12-11 P2 independent parallel acceptance branches
+
+### PR #127 — paginated backfill + reload cache integration
+
+- Branch: `test/p2-etf-manual-scan-cache-integration-20261208`.
+- Current HEAD: `891594d30aef3f4dd61d5a413045bbe5422c2d45`; compare main `9d4b93f65141b361a8dbb1d7e4a97e0072da163f`: 8 ahead / 0 behind.
+- Owned file remains `e2e/scanner-cache-integration.spec.ts` only.
+- Fixture increased from 120 to 2,400 weekday bars; exact production path asserts 1,000 + 1,000 + 400 + empty terminal page; reload then asserts one incremental overlap request and durable cache hit.
+- Frontend run `48738058265` terminal SUCCESS: Unit/build SUCCESS; Browser E2E SUCCESS.
+- Synthetic fixture proves pagination / cache mechanism, not live 100-month data coverage. PR remains OPEN / HOLD pending P1.
+
+### PR #196 — production 2,500-bar cap completion test
+
+- Branch: `test/p2-history-cap-completion-20261211`.
+- Current HEAD: `fde4783054ebed0b916738308308ccc5ff112626`; compare main: 3 ahead / 0 behind.
+- Owned file: `src/etf-screener/eastmoney-scan-source.test.ts` only; no overlap with PR #190 or #127.
+- Added deterministic 2,500 weekday-bar test asserting 1,000 + 1,000 + 500 requests, no fourth request, and checkpoint completion only at 2,500 bars.
+- First implementation head `f4d73660a3ab320ea2b809c2eb869331a4aa95a7` failed exact-head Frontend / Windows build because the checkpoint callback returned the numeric result of `Array.push()`; this was corrected with a void block callback in current HEAD. Previous failure is retained, not erased.
+- Current exact-head Frontend run `48738558171` and Native run `48738558174` are IN_PROGRESS at this update. Do not mark PASS before terminal results.
+- PR remains OPEN / HOLD pending exact-head CI and P1 stage gate.
+
+### Parallel execution boundary
+
+- P1 PR #190 owns its official-universe / native-request files.
+- P2 PR #127 owns its standalone Playwright E2E file.
+- P2 PR #196 owns the Eastmoney source test file.
+- These three independent branches do not edit the same file. Their exact-head CI runs are concurrent; no P2 branch is merged ahead of the P1 dependency.
