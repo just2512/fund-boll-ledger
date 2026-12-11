@@ -4109,3 +4109,10 @@ NOT_STARTED / IN_PROGRESS / PASS / FAIL / BLOCKED / MISSING / UNKNOWN。
 
 - 初始 HEAD `86800afebfbc17710fc9ea91653cef20380c83e0` 的 Frontend 单测发现新增游标数字正则转义错误，导致合法恢复路径也被拒绝；保留该失败记录，不计 PASS。
 - 已修正正则，当前 HEAD `65c312a97abd66b79aee149b3a0ff42c7d2e878a`，只追加修改同一生产源文件；新 exact-head Frontend / Native CI 重新触发，必须以新 SHA 终态验收。
+
+### PR #200 修正 SHA exact-head CI 终态
+
+- PR #200 当前 HEAD `65c312a97abd66b79aee149b3a0ff42c7d2e878a`：Frontend run `48779020026` terminal SUCCESS（Unit/build、Browser E2E）；Native run `48779020063` terminal SUCCESS（Windows installer、Android ARM64 ephemeral-signed smoke）；Android upgrade-compatible signed release SKIPPED，不计 PASS。
+- 首轮错误 SHA `86800afebfbc17710fc9ea91653cef20380c83e0` 的失败由合法断点回归测试捕获；修正后当前 SHA 的适用 CI 全部通过。
+- PR #200 只验证已存在的历史断点内容，不新增扫描能力或改变分页协议；保持 OPEN / HOLD。P1 真实行情仍 BLOCKED，P2真实100月历史证据仍 MISSING，不能判 P2 PASS。
+- main 基线仍为 `9d4b93f65141b361a8dbb1d7e4a97e0072da163f`；本记录仅在执行台账 PR 分支，未改变 main。
