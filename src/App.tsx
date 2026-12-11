@@ -334,8 +334,8 @@ export default function App() {
   }, []);
 
   const handleRefreshEtfScan = useCallback(
-    (signal: AbortSignal, onProgress: (progress: ManualEtfScanProgress) => void) =>
-      runManualEtfScan(signal, onProgress),
+    (signal: AbortSignal, onProgress: (progress: ManualEtfScanProgress) => void, filterConfig: FilterConfig) =>
+      runManualEtfScan(signal, onProgress, undefined, filterConfig),
     [],
   );
 
