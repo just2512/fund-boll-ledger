@@ -144,7 +144,7 @@ export interface ScannerProgress { completed: number; total: number; failed: num
 export default function ScannerPage({ funds, onAddFunds, onRefreshScan, onRefreshOfficialUniverse }: {
   funds: Fund[];
   onAddFunds: (rows: import('./types').EtfScanRow[]) => void;
-  onRefreshScan?: (signal: AbortSignal, onProgress: (progress: ScannerProgress) => void) => Promise<EtfScanSnapshot>;
+  onRefreshScan?: (signal: AbortSignal, onProgress: (progress: ScannerProgress) => void, config: FilterConfig) => Promise<EtfScanSnapshot>;
   onRefreshOfficialUniverse?: (signal: AbortSignal) => Promise<OfficialUniverseReconciliation>;
 }) {
   const [config, setConfig] = useState<FilterConfig>(emptyFilterConfig());
@@ -280,7 +280,7 @@ export default function ScannerPage({ funds, onAddFunds, onRefreshScan, onRefres
     setScanProgress({ completed: 0, total: 0, failed: 0 });
     setNotice('正在手动刷新 ETF 行情…');
     try {
-      const next = await onRefreshScan(controller.signal, setScanProgress);
+      const next = await onRefreshScan(controller.signal, setScanProgress, config);
       if (!controller.signal.aborted) {
         setSnapshot(next);
         setSnapshotStale(false);
