@@ -66,6 +66,31 @@ test('手动刷新真实调用 ETF 池和同源日线，并隔离单只失败', 
     });
   });
 
+  // The scanner now retries a failed Eastmoney item through the existing
+  // Tencent/Baidu quote adapters. Keep this failure-isolation test deterministic
+  // by making those providers fail for the same instrument as well.
+  await page.route('**/qt.gtimg.cn/**', async (route) => {
+    if (route.request().url().includes('159915')) {
+      await route.fulfill({ status: 503, body: 'temporary Tencent quote failure' });
+      return;
+    }
+    await route.continue();
+  });
+  await page.route('**/finance.pae.baidu.com/**', async (route) => {
+    if (route.request().url().includes('159915')) {
+      await route.fulfill({ status: 503, body: 'temporary Baidu quote failure' });
+      return;
+    }
+    await route.continue();
+  });
+  await page.route('**/5LMDcjW6BwF3otqbppnN2DJv/finance.pae.baidu.com/**', async (route) => {
+    if (route.request().url().includes('159915')) {
+      await route.fulfill({ status: 503, body: 'temporary Baidu proxy quote failure' });
+      return;
+    }
+    await route.continue();
+  });
+
   await page.route('**/api/qt/stock/kline/get**', async (route) => {
     const end = new URL(route.request().url()).searchParams.get('end');
     // The first page has 120 historical bars. Subsequent earlier-page requests
@@ -83,7 +108,7 @@ test('手动刷新真实调用 ETF 池和同源日线，并隔离单只失败', 
   await expect(page.getByText('扫描完成：2 只 ETF')).toBeVisible({ timeout: 15000 });
   await expect(page.getByTestId('results').getByText('沪深300ETF')).toBeVisible();
   await expect(page.getByTestId('results').getByText('创业板ETF')).toBeVisible();
-  await expect(page.getByRole('region', { name: '扫描失败和数据异常标的' })).toContainText('东方财富行情 HTTP 503');
+  await expect(page.getByRole('region', { name: '扫描失败和数据异常标的' })).toContainText('现有多源回退失败');
   await expect(page.getByTestId('results')).toContainText('510300');
   await expect(page.getByTestId('results')).toContainText('159915');
 });
