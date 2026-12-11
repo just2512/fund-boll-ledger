@@ -3966,3 +3966,9 @@ NOT_STARTED / IN_PROGRESS / PASS / FAIL / BLOCKED / MISSING / UNKNOWN。
 - PR #127 同步后的 HEAD `b07e9c6e66cca3cfd3e69e14f68ea983f24b2d0f`，相对 main `9d4b93f65141b361a8dbb1d7e4a97e0072da163f` 为 6 ahead / 0 behind，唯一文件差异仍为 `e2e/scanner-cache-integration.spec.ts`。
 - Frontend run `48735971083` terminal SUCCESS：Unit tests / production build SUCCESS；Browser E2E SUCCESS。
 - 该结果只证明现有 IndexedDB 跨 reload 缓存集成测试在当前 main 基线上通过。P1 尚未完成原生全样本运行验收，因此 PR #127 继续 OPEN / HOLD，不合并、不将 P2 标记 PASS。
+
+
+### 2026-12-11 PR #190 listener-cleanup patch Frontend CI 终态
+
+- 新 HEAD `09871e98f574223f57975af01854fbc076094ae4` 的 Frontend run `48735958400` terminal SUCCESS：Unit tests / production build SUCCESS；Browser end-to-end regression SUCCESS。
+- Native run `48735958398` 截至本记录仍为 IN_PROGRESS（Windows installer 与 Android ARM64 smoke），不得提前记为 PASS。
