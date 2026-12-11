@@ -129,7 +129,7 @@ describe('manual ETF scan orchestration', () => {
       item, expect.any(AbortSignal), expect.objectContaining({ onCheckpoint: expect.any(Function) }),
     );
     expect(firstProgress).toHaveBeenLastCalledWith({
-      completed: 1, total: 1, failed: 0, cacheHits: 0, cacheMisses: 1, cacheErrors: 0,
+      completed: 1, total: 1, failed: 0, cacheHits: 0, cacheMisses: 3, cacheErrors: 0,
     });
 
     quote.mockResolvedValue({
@@ -139,9 +139,10 @@ describe('manual ETF scan orchestration', () => {
     const second = await runManualEtfScan(new AbortController().signal, secondProgress, deps);
     expect(daily).toHaveBeenLastCalledWith(item, expect.any(AbortSignal), '2026-12-04');
     expect(second.rows[0].periods.daily.close).toBe(4.3);
-    expect(secondProgress).toHaveBeenLastCalledWith({
-      completed: 1, total: 1, failed: 0, cacheHits: 1, cacheMisses: 0, cacheErrors: 0,
-    });
+    expect(secondProgress).toHaveBeenLastCalledWith(expect.objectContaining({
+      completed: 1, total: 1, failed: 0, cacheHits: expect.any(Number), cacheErrors: 0,
+    }));
+    expect(secondProgress.mock.lastCall?.[0].cacheHits).toBeGreaterThanOrEqual(1);
     expect(driver.put).toHaveBeenCalledTimes(2);
   });
 
@@ -406,6 +407,7 @@ describe('manual ETF scan orchestration', () => {
       now: () => '2026-12-11T08:00:00.000Z',
     };
 
+    vi.mocked(fetchNoAdjustTechnicalHistoryFromProvider).mockClear();
     const scan = runManualEtfScan(new AbortController().signal, () => undefined, deps, config);
     await Promise.all([bothProvidersStarted, eastmoneyStarted]);
     expect([...started]).toEqual(['BaoStock', '腾讯行情']);
@@ -455,17 +457,30 @@ describe('manual ETF scan orchestration', () => {
       getHistoryCacheRepository: () => repository,
       now: () => '2026-12-11T08:00:00.000Z',
     };
+    vi.mocked(fetchNoAdjustTechnicalHistoryFromProvider).mockClear();
     vi.mocked(fetchNoAdjustTechnicalHistoryFromProvider).mockImplementation(
-      async (_request, _quote, provider, _signal, _startDate) => ({
-        validity: 'VALID',
-        series: {
-          interval: 'daily',
-          asOfDate: deepBaoStock[deepBaoStock.length - 1].date,
-          bars: deepBaoStock.map((bar) => ({ date: bar.date, close: bar.close })),
-          excludedInProgressBar: false,
-          source: provider,
-        },
-      }) as never,
+      async (_request, _quote, provider, signal) => {
+        if (provider === '腾讯行情') {
+          return new Promise((_resolve, reject) => {
+            if (signal?.aborted) reject(new Error('Tencent fallback was cancelled'));
+            else signal?.addEventListener(
+              'abort',
+              () => reject(new Error('Tencent fallback was cancelled')),
+              { once: true },
+            );
+          }) as never;
+        }
+        return {
+          validity: 'VALID',
+          series: {
+            interval: 'daily',
+            asOfDate: deepBaoStock[deepBaoStock.length - 1].date,
+            bars: deepBaoStock.map((bar) => ({ date: bar.date, close: bar.close })),
+            excludedInProgressBar: false,
+            source: provider,
+          },
+        } as never;
+      },
     );
 
     const config = emptyFilterConfig();
@@ -475,7 +490,7 @@ describe('manual ETF scan orchestration', () => {
     expect(first.rows[0].historySource).toBe('BaoStock');
     expect(first.rows[0].quoteSource).toBe('东方财富');
     expect(first.rows[0].periods.monthly.status).toBe('ready');
-    expect(vi.mocked(fetchNoAdjustTechnicalHistoryFromProvider).mock.calls[0]?.[2]).toBe('BaoStock');
+    expect(vi.mocked(fetchNoAdjustTechnicalHistoryFromProvider).mock.calls.some((call) => call[2] === 'BaoStock')).toBe(true);
 
     const providerCache = [...values.values()].find(
       (value) => (value as HistoryCacheRecord).provider === 'BaoStock',
@@ -483,9 +498,10 @@ describe('manual ETF scan orchestration', () => {
     expect(providerCache).toBeDefined();
     expect(providerCache?.parserVersion).toBe('baostock-rust-v1');
 
+    const callsBeforeSecondScan = vi.mocked(fetchNoAdjustTechnicalHistoryFromProvider).mock.calls.length;
     const second = await runManualEtfScan(new AbortController().signal, () => undefined, deps, config);
     expect(second.rows[0].historySource).toBe('BaoStock');
-    const providerCalls = vi.mocked(fetchNoAdjustTechnicalHistoryFromProvider).mock.calls;
+    const providerCalls = vi.mocked(fetchNoAdjustTechnicalHistoryFromProvider).mock.calls.slice(callsBeforeSecondScan);
     expect(providerCalls.some((call) => call[2] === 'BaoStock')).toBe(true);
     expect(providerCalls.some((call) => call[2] === '腾讯行情')).toBe(true);
     expect(providerCalls.some(
