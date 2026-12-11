@@ -1,0 +1,75 @@
+import { fetchOfficialEtfUniverse } from './official-universe-fetch';
+import type { OfficialEtfListing } from './official-universe';
+import type {
+  EtfAssetClass,
+  EtfBenchmarkMetadata,
+  EtfClassificationSourceEvidence,
+  EtfExchange,
+  EtfInstrumentStatus,
+  EtfListingSourceEvidence,
+  EtfMarketScope,
+} from './types';
+
+/**
+ * The manual ETF scanner takes its membership from the two exchange-official
+ * ETF lists. Eastmoney remains the quote/history provider; its clist is no
+ * longer used to decide which official ETFs are eligible to appear in the pool.
+ */
+export interface ScanUniverseItem {
+  code: string;
+  name: string;
+  exchange: EtfExchange;
+  assetClass: EtfAssetClass;
+  marketScope: EtfMarketScope;
+  listingDate?: string;
+  instrumentStatus: EtfInstrumentStatus;
+  benchmark?: EtfBenchmarkMetadata;
+  classificationSource?: EtfClassificationSourceEvidence | string;
+  sourceEvidence?: EtfListingSourceEvidence;
+}
+
+function toScanUniverseItem(row: OfficialEtfListing): ScanUniverseItem {
+  const sourceUpdatedAt = row.sourceEvidence.responseSnapshotDate;
+  return {
+    code: row.code,
+    name: row.shortName,
+    exchange: row.exchange === 'SSE' ? 'SH' : 'SZ',
+    assetClass: row.assetClass,
+    marketScope: row.marketScope,
+    ...(row.listingDate ? { listingDate: row.listingDate } : {}),
+    // Official list membership is not proof of active/trading status.
+    instrumentStatus: 'unknown',
+    benchmark: {
+      verification: 'pending',
+      ...(row.benchmark.indexCode ? { indexCode: row.benchmark.indexCode } : {}),
+      ...(row.benchmark.indexName ? { indexName: row.benchmark.indexName } : {}),
+      evidenceSource: row.sourceEvidence.endpoint,
+      ...(sourceUpdatedAt ? { sourceUpdatedAt } : {}),
+    },
+    classificationSource: row.classificationSource,
+    sourceEvidence: row.sourceEvidence,
+  };
+}
+
+/** Exclude money-market ETFs by default on both exchanges, using source classification only. */
+export function mapOfficialEtfListingsToScanUniverse(
+  rows: readonly OfficialEtfListing[],
+  options: { includeCurrencyEtfs?: boolean } = {},
+): ScanUniverseItem[] {
+  return rows
+    .filter((row) => options.includeCurrencyEtfs || row.currencyCategory !== 'money_market')
+    .map(toScanUniverseItem);
+}
+
+/** Manual-refresh-only official ETF pool; no timers, persistence, or ledger writes. */
+export async function fetchOfficialEtfScanUniverse(
+  signal: AbortSignal,
+  options: { includeCurrencyEtfs?: boolean } = {},
+): Promise<{ rows: ScanUniverseItem[] }> {
+  const snapshot = await fetchOfficialEtfUniverse(signal, undefined, undefined, options);
+  const rows = mapOfficialEtfListingsToScanUniverse(snapshot.rows, options);
+  if (rows.length === 0) {
+    throw new Error('沪深官方 ETF 扫描池为空，拒绝生成空扫描结果');
+  }
+  return { rows };
+}
