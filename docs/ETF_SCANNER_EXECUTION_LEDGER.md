@@ -4072,3 +4072,18 @@ NOT_STARTED / IN_PROGRESS / PASS / FAIL / BLOCKED / MISSING / UNKNOWN。
 - PR #196 HEAD `fde4783054ebed0b916738308308ccc5ff112626`：Frontend run `48738558171` 与 Native run `48738558174` 均 SUCCESS；Windows installer 与 Android ARM64 smoke SUCCESS，Android 长期签名 release SKIPPED。2,500 根为 fixture，只证明分页上限 / checkpoint 完成行为。
 - 两 PR 均保持 OPEN / HOLD；P1 阶段门禁未满足，不提前合并或标记 P2 PASS。
 - 当前 main 仍为 `9d4b93f65141b361a8dbb1d7e4a97e0072da163f`。本轮并行新增 P2 缓存来源隔离回归测试分支，独占 `src/etf-screener/history-cache-update.test.ts`，验证 provider / adjustment / timeframe 任一身份维度不一致时必须 full refresh，不能把缓存混入增量序列。该测试不改生产行为；待其 exact-head CI 终态后再记录。
+
+
+### 2026-12-11 17:17–17:18 UTC+8：P1 Eastmoney 端点恢复门禁复测
+
+- 使用既有 CI Windows EXE，SHA-256 `967f27f27df9546548bb290d45f83853fb17578e73a69059d699ba1705865bd3`，与预期一致；未本地重建、未改配置、未清缓存、未运行全量扫描。
+- `push2.eastmoney.com/api/qt/stock/get`：HTTP 000，5/5 失败。
+- `push2his.eastmoney.com/api/qt/stock/kline/get`：HTTP 000，4/4 失败。
+- 同时段 baidu.com HTTP 200。curl Schannel 原文：`server closed abruptly (missing close_notify)`；DNS 解析成功、TCP 可达，失败在 TLS 对端关闭。
+- 两个 Eastmoney endpoint 均未达到 HTTP 200，按预设门禁未启动 1,719 全池扫描；本轮无缓存统计、无样本结果、无状态写入。上一轮 1,719/1,719 全失败结果不重复计数。
+- 裁定：P1 live 继续 BLOCKED；连接池优化仍 INCONCLUSIVE。没有证据归因于应用代码，也没有证据证明优化改善。处理方式不变：Eastmoney 两个 endpoint 在同一有效窗口恢复 HTTP 200 后，才用同一 CI EXE 与原 1,719 池执行一次全量复测；未恢复则停止，不增加 provider / fallback / retry / 并发或调度行为。
+
+### 2026-12-11 PR #197 / #199 并行 P2 代码验收
+
+- PR #197 HEAD `0336ceabec6b1b7e27c6fb870e336b62c27bdb50`：Frontend run `48748339438` SUCCESS；Native run `48748339572` terminal SUCCESS（Windows installer、Android ARM64 ephemeral smoke PASS；signed upgrade-compatible release SKIPPED）。仅覆盖缓存增量身份隔离测试；P2 仍 HOLD。
+- PR #199 HEAD `dd95345c9ffce633df5958a7e922ad0f4e61cc1c`：独立修复 `nextPageEndFromBars` 对 impossible calendar date 的验证缺口；仅改 `history.ts` 和对应 `history.test.ts`。Frontend run `48753412899`、Native run `48753413057` 已启动，记录时仍 IN_PROGRESS。该修复不改变分页参数、provider、重试、并发或缓存 schema。
