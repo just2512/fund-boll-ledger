@@ -3,7 +3,7 @@
 > 权威实施依据：[ETF 多周期指标扫描执行手册](ETF_SCANNER_EXECUTION_HANDBOOK.md)  
 > 历史源码核验基线 SHA：14ea2a0059cb542839665d8c66cf9e4af7c39bb8  
 > v1.1 文档分支起点 main SHA：607e603b080e0e52243b6bec76c5601769fde580  
-> 当前状态：v1.2 按依赖阶段持续推进；2026-12-11 PR #208 已将官方 SSE/SZSE ETF 池、原生行情访问、FilterConfig 深度选择和 BaoStock 接入整合为 main 基线候选；PR #209 在独立分支推进并发数据源获取。当前未合并 main 的功能保持 IN_PROGRESS，完整全池覆盖未 PASS。  
+> 当前状态：v1.2 按依赖阶段持续推进；2026-12-11 PR #208 已将官方 SSE/SZSE ETF 池、原生行情访问、FilterConfig 深度选择、BaoStock 和并发历史备用源接入整合为 main 基线候选；PR #209 的代码已快进集成至 PR #208 分支并关闭冗余 PR。当前未合并 main 的功能保持 IN_PROGRESS，完整全池覆盖未 PASS。  
 > v1.2 基线 main SHA：c48cbac4434230d3f444cc4d13d73d76f337d2c9  
 > 更新时间：2026-12-11 UTC+8（追加 BaoStock exact-head 实连与多源扫描性能修正记录；历史记录保留）
 
@@ -4230,9 +4230,20 @@ NOT_STARTED / IN_PROGRESS / PASS / FAIL / BLOCKED / MISSING / UNKNOWN。
 - 保留 provider 独立缓存、重叠更新验证、报价/历史来源独立和禁止 K 线跨源拼接。没有修改 MACD 公式、条件、用户 minBars、界面、schema、定时扫描或回测。
 - 同一变更修正缓存路径重复访问东方财富报价的问题：首个东方财富报价失败后直接访问腾讯/百度备用报价，不再在 fallback helper 中重复请求已失败的东方财富端点；百度报价仍须有可信交易日期和时间才能确认快照。
 - 新增测试：两个历史 Provider 同轮启动并选择第一个满足深度的序列；direct fallback quote 不重复访问东方财富。PR #209 的目标 base 是 integration 分支，现有 GitHub Actions 仅对 main 目标分支触发，故当前该 PR exact-head CI 为 MISSING；集成到 PR #208 分支后由其 main-target PR 自动跑完整 CI。
-- PR #209 当前仍 OPEN / DRAFT；CI 未完成前不得标记 PASS。
+- PR #209 代码已通过 fast-forward 进入 PR #208 集成分支，PR #209 因与 base 相同而自动关闭；代码保留在 PR #208 当前候选，不曾合并 main。
 
 ### 工具链复核说明
 
 - 用户本机 rustfmt 1.10.0 对 `baostock.rs` 有三处格式差异；PR #208 exact-head CI 的 Rust 1.100.1 已通过同一格式检查。
 - 本轮不以旧本机 formatter 的输出为由大范围格式化 Rust 文件，也不修改 CI 测试门槛。需要本机复现云端格式检查时，应使用 Rust 1.100.1 的 rustfmt 运行同一命令。
+
+
+### PR #208 并发数据源集成 CI 更新 — 2026-12-11
+
+- 最新集成 HEAD：`3d536e427bed45a8ca5ff26f78d475104ef022ae`，base main `bd11deace1a2afc5d0e5541e4c1811eaf8aabbcd`。
+- 原 PR #209（`perf/scanner-parallel-history-fallback-20261211`）由独立分支快进集成；最终代码文件为 `src/etf-screener/manual-scan.ts`、`src/etf-screener/manual-scan.test.ts`、`src/market-data.ts`、`src/market-data.test.ts`。另修正 E2E 旧错误文案断言 `e2e/scanner-manual-refresh.spec.ts`。
+- PR #208 当前行为：Eastmoney 主链路失败或历史深度不足后，BaoStock / 腾讯不复权历史请求并行启动；首个满足当前启用周期 minBars 的完整单源历史获胜并取消另一个请求；均不足时保留覆盖最大单源，由原有筛选器标记历史不足。缓存身份、重叠更新校验、来源 provenance 保持独立，禁止跨源拼接。
+- 报价路径不再在第一次 Eastmoney 失败后重复请求相同主源；直接进入腾讯 / 百度报价回退，且缺少可信交易日期 / 时间仍不得确认快照。
+- Exact-head Frontend run `48823318003`：terminal SUCCESS；Unit tests 61 files passed / 9 skipped，578 tests passed / 10 skipped；Browser E2E terminal SUCCESS。
+- Exact-head Native run `48823318883`：本台账追加时仍 IN_PROGRESS。Windows 正运行 `Verify Rust formatting and unit tests`，Android ARM64 smoke 正运行 `Build ARM64 APK`；upgrade-compatible release 按 workflow 条件 SKIPPED。未取得终态前 Native 不标 PASS。
+- PR #208 仍 OPEN / DRAFT，未合并 main。完整官方 ETF 池历史覆盖仍 MISSING，不能由三只样本或 CI 替代。
