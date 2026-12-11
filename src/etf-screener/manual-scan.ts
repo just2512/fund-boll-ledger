@@ -312,11 +312,11 @@ export async function runManualEtfScan(
           if (!hasSufficientTechnicalHistory(cachedInput.daily, { tradingDate: cachedInput.tradingDate, quotedAt: cachedInput.quoteTime }, historyRequirements)) {
             // A successful but shallow Eastmoney cache is not a usable scan source.
             // Re-fetch this ETF as a whole through the no-adjust provider selector.
-            return await dependencies.loadInput(item, itemSignal);
+            return await dependencies.loadInput(item, itemSignal, historyRequirements);
           }
           return cachedInput;
         }
-        return await dependencies.loadInput(item, itemSignal);
+        return await dependencies.loadInput(item, itemSignal, historyRequirements);
       } catch (error) {
         if (!itemSignal.aborted) failed += 1;
         throw error;
