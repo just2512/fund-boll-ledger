@@ -14,7 +14,7 @@
 
 use std::collections::HashMap;
 use std::net::{SocketAddr, ToSocketAddrs};
-use std::sync::Mutex;
+use std::sync::{Arc, Mutex};
 use std::time::Duration;
 
 use reqwest::ClientBuilder;
@@ -147,12 +147,50 @@ impl EastmoneyIpv4Registry {
     }
 }
 
+/// Reuses the reqwest connection pool for each allowed host while its resolved
+/// IPv4 set remains unchanged. A DNS change replaces that host's client; active
+/// requests keep their own Arc until completion.
+#[derive(Default)]
+pub struct EastmoneyIpv4ClientPool {
+    clients: Mutex<HashMap<String, (Vec<SocketAddr>, Arc<reqwest::Client>)>>,
+}
+
+impl EastmoneyIpv4ClientPool {
+    fn client_for(
+        &self,
+        host: &str,
+        resolved: &[SocketAddr],
+    ) -> Result<Arc<reqwest::Client>, EastmoneyIpv4Error> {
+        let mut clients = self
+            .clients
+            .lock()
+            .map_err(|_| EastmoneyIpv4Error::RequestFailed("原生 HTTP 客户端池锁已损坏".to_string()))?;
+
+        if let Some((known_addresses, client)) = clients.get(host) {
+            if known_addresses == resolved {
+                return Ok(Arc::clone(client));
+            }
+        }
+
+        let client = Arc::new(
+            reqwest::Client::builder()
+                .connect_timeout(Duration::from_millis(CONNECT_TIMEOUT_MS))
+                .resolve_to_addrs(host, resolved)
+                .build()
+                .map_err(|error| EastmoneyIpv4Error::RequestFailed(error.to_string()))?,
+        );
+        clients.insert(host.to_string(), (resolved.to_vec(), Arc::clone(&client)));
+        Ok(client)
+    }
+}
+
 /// Monotonic request ids: unique per in-flight request, so the cancel command
 /// can only target the exact handle the caller received.
 /// Perform one Eastmoney request over IPv4 with the original hostname intact.
 pub async fn request_over_ipv4(
     request: EastmoneyIpv4Request,
     token: CancellationToken,
+    client_pool: &EastmoneyIpv4ClientPool,
 ) -> Result<EastmoneyIpv4Response, EastmoneyIpv4Error> {
     let url = reqwest::Url::parse(&request.url)
         .map_err(|_| EastmoneyIpv4Error::InvalidUrl(request.url.clone()))?;
@@ -160,16 +198,9 @@ pub async fn request_over_ipv4(
     let resolved = resolve_ipv4(&host)?;
     let headers = parse_headers(&request.headers)?;
 
-    let mut builder: ClientBuilder = reqwest::Client::builder()
-        .connect_timeout(Duration::from_millis(CONNECT_TIMEOUT_MS))
-        .resolve_to_addrs(&host, &resolved);
-    if !headers.is_empty() {
-        builder = builder.default_headers(headers.iter().cloned().collect());
-    }
-
-    let client = builder
-        .build()
-        .map_err(|error| EastmoneyIpv4Error::RequestFailed(error.to_string()))?;
+    // The client owns reqwest's keep-alive pool. Request headers remain per
+    // request so one scan row cannot leak headers into another request.
+    let client = client_pool.client_for(&host, &resolved)?;
     let pending = client.get(url).headers(headers.into_iter().collect());
 
     let response = tokio::select! {
@@ -213,6 +244,7 @@ pub async fn request_over_ipv4(
 pub async fn eastmoney_ipv4_fetch(
     request: EastmoneyIpv4Request,
     registry: State<'_, EastmoneyIpv4Registry>,
+    client_pool: State<'_, EastmoneyIpv4ClientPool>,
 ) -> Result<EastmoneyIpv4Response, String> {
     reqwest::Url::parse(&request.url)
         .map_err(|_| EastmoneyIpv4Error::InvalidUrl(request.url.clone()).to_string())?;
@@ -227,7 +259,7 @@ pub async fn eastmoney_ipv4_fetch(
 
     // Always release the cancellation handle, including DNS, connect, HTTP-body,
     // and cancellation failures. Otherwise repeated failed scans leak registry entries.
-    let result = request_over_ipv4(request, token.clone()).await;
+    let result = request_over_ipv4(request, token.clone(), &client_pool).await;
     registry.remove(&id);
     let mut response = result.map_err(|error| error.to_string())?;
     response.request_id = id;
@@ -304,6 +336,30 @@ mod tests {
             .expect("headers parse");
         assert_eq!(parsed.len(), 1);
         assert!(parse_headers(&["broken-line".to_string()]).is_err());
+    }
+
+    #[test]
+    fn reuses_client_for_the_same_host_and_ipv4_set_and_rebuilds_after_dns_change() {
+        let pool = EastmoneyIpv4ClientPool::default();
+        let first_address: SocketAddr = "127.0.0.1:443".parse().expect("valid IPv4 socket");
+        let changed_address: SocketAddr = "127.0.0.2:443".parse().expect("valid IPv4 socket");
+
+        let first = pool
+            .client_for("push2.eastmoney.com", &[first_address])
+            .expect("first client");
+        let reused = pool
+            .client_for("push2.eastmoney.com", &[first_address])
+            .expect("reused client");
+        assert!(Arc::ptr_eq(&first, &reused));
+
+        let refreshed = pool
+            .client_for("push2.eastmoney.com", &[changed_address])
+            .expect("client after DNS change");
+        assert!(!Arc::ptr_eq(&first, &refreshed));
+        let refreshed_again = pool
+            .client_for("push2.eastmoney.com", &[changed_address])
+            .expect("reused client after DNS change");
+        assert!(Arc::ptr_eq(&refreshed, &refreshed_again));
     }
 
     #[test]
