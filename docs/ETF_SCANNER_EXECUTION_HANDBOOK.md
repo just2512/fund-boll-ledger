@@ -1168,7 +1168,7 @@ export interface StrategyDefinition {
 
 1. 第一批先完成原 ETF P0～P4：数据契约、ETF 池、历史缓存、周月聚合 / MACD / historyTail、条件筛选 UI。assetType 字段可以预留，但不得在股票复权口径未冻结时提前启用股票指标。
 2. ETF P0～P4 验收后，再完成股票池扩展：证券列表、ST / 北交所 / 退市整理期 / 新股过滤配置、股票复权研究与历史深度验证。
-3. 股票数据契约稳定后，再抽象并验收 MarketDataProvider；BaoStock 只有通过 E 节准入测试才可启用。
+3. ETF P2 先落地并验收现有 Tauri/Rust Provider 路径（东方财富、腾讯、BaoStock），按 E 节和当前 FilterConfig 确认不复权历史；之后股票数据契约稳定时，再独立评估股票 Provider 与股票复权口径。ETF 的 BaoStock 样本准入不自动授权股票使用。
 4. 最后实施策略形态引擎：先 MA、成交量、N 日突破、BOLL、RSI；RPS 和高紧旗形后置。
 5. 各步骤可并行准备不互相冲突的资料审计和测试夹具，但同一文件只能有一个活跃修改者；不得让后续策略 UI 反向改变 P0 数据模型。
 6. P5 同指数分组、P6 ETF 用户加入基金、P7 手动盘中预览、P8 手动刷新验收、P9 同指数质量比较继续保持各自边界，不得因股票扩展而混入股票账本或指数产品比较。
@@ -1197,7 +1197,7 @@ export interface StrategyDefinition {
 - [ ] 缓存键含 assetType + exchange + symbol + provider + adjustment + timeframe + schemaVersion，股票 / ETF / 指数不会串数据。
 - [ ] 股票过滤配置显式展示 ST、北交所、退市整理期、新上市证券选项。
 - [ ] 股票复权三口径评估完成前，不把股票指标结果标为正常 MATCH。
-- [ ] BaoStock 覆盖、字段、单位、复权和 Python sidecar 决策均有实测记录；未通过则保持未启用。
+- [ ] ETF BaoStock 原生适配按 E 节完成样本级准入；三只 ETF 样本 PASS 不得外推为全沪深 ETF 全池覆盖 PASS；股票 / 北交所 / 指数的 BaoStock 覆盖保持独立 UNKNOWN；不引入 Python sidecar。
 - [ ] 策略先按资产类型过滤；N/A 不执行、不参与 AND / OR、不计统计。
 - [ ] 股票和 ETF 策略参数独立保存。
 - [ ] UNKNOWN 有明确原因；NO_MATCH 只用于数据充分但条件不满足。
