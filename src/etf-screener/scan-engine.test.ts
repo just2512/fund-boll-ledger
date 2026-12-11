@@ -62,10 +62,12 @@ describe('buildEtfScanRow（§7）', () => {
     expect(row.periods.daily.reason).toContain('缺少可信源端交易日期');
   });
 
-  it('历史来源与报价来源不一致时拒绝确认', () => {
-    const row = buildEtfScanRow(inputRow({ quoteSource: '腾讯行情' }));
-    expect(row.periods.daily.status).toBe('unavailable');
-    expect(row.periods.daily.reason).toContain('来源不一致');
+  it('报价与历史 K 线可来自不同 Provider，但整条历史仍保留单一来源', () => {
+    const row = buildEtfScanRow(inputRow({ quoteSource: '腾讯行情', historySource: '东方财富' }));
+    expect(row.periods.daily.status).toBe('ready');
+    expect(row.historySource).toBe('东方财富');
+    expect(row.quoteSource).toBe('腾讯行情');
+    expect(row.periods.daily.historyTail.length).toBeGreaterThan(0);
   });
 
   it('同日 14:59 的日线不进入 confirmed 指标与 historyTail', () => {
