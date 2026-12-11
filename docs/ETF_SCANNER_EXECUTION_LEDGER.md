@@ -3959,3 +3959,10 @@ NOT_STARTED / IN_PROGRESS / PASS / FAIL / BLOCKED / MISSING / UNKNOWN。
 - 已通过双父提交把最新 main 作为第一父提交同步进 P2 分支，保留原 P2 E2E 提交作为第二父提交；新 HEAD `b07e9c6e66cca3cfd3e69e14f68ea983f24b2d0f`。
 - compare main：6 ahead / 0 behind；唯一文件差异仍为 `e2e/scanner-cache-integration.spec.ts`，没有生产代码变更。
 - 该分支保持 OPEN / HOLD。准确 HEAD 的 Frontend CI 尚未观察到 run，不得把同步操作写成 E2E PASS；待 Actions 产生终态后补录。
+
+
+### 2026-12-11 P2 预验收 CI 终态补充
+
+- PR #127 同步后的 HEAD `b07e9c6e66cca3cfd3e69e14f68ea983f24b2d0f`，相对 main `9d4b93f65141b361a8dbb1d7e4a97e0072da163f` 为 6 ahead / 0 behind，唯一文件差异仍为 `e2e/scanner-cache-integration.spec.ts`。
+- Frontend run `48735971083` terminal SUCCESS：Unit tests / production build SUCCESS；Browser E2E SUCCESS。
+- 该结果只证明现有 IndexedDB 跨 reload 缓存集成测试在当前 main 基线上通过。P1 尚未完成原生全样本运行验收，因此 PR #127 继续 OPEN / HOLD，不合并、不将 P2 标记 PASS。
