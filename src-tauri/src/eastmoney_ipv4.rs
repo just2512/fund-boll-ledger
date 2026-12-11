@@ -72,6 +72,9 @@ pub enum EastmoneyIpv4Error {
 
 /// Reject any host outside the existing Eastmoney set before opening a socket.
 pub fn assert_allowed_host(url: &reqwest::Url) -> Result<String, EastmoneyIpv4Error> {
+    if url.scheme() != "https" || url.port_or_known_default() != Some(443) {
+        return Err(EastmoneyIpv4Error::InvalidUrl(url.to_string()));
+    }
     let host = url
         .host_str()
         .ok_or_else(|| EastmoneyIpv4Error::InvalidUrl(url.to_string()))?;
@@ -153,9 +156,6 @@ pub async fn request_over_ipv4(
 ) -> Result<EastmoneyIpv4Response, EastmoneyIpv4Error> {
     let url = reqwest::Url::parse(&request.url)
         .map_err(|_| EastmoneyIpv4Error::InvalidUrl(request.url.clone()))?;
-    if url.scheme() != "https" || url.port_or_known_default() != Some(443) {
-        return Err(EastmoneyIpv4Error::InvalidUrl(request.url.clone()));
-    }
     let host = assert_allowed_host(&url)?;
     let resolved = resolve_ipv4(&host)?;
     let headers = parse_headers(&request.headers)?;
@@ -259,9 +259,8 @@ mod tests {
             "http://push2.eastmoney.com/api/qt/stock/get",
             "https://push2.eastmoney.com:8443/api/qt/stock/get",
         ] {
-            let parsed = url(bad);
             assert!(
-                parsed.scheme() == "https" && parsed.port_or_known_default() == Some(443),
+                matches!(assert_allowed_host(&url(bad)), Err(EastmoneyIpv4Error::InvalidUrl(_))),
                 "unsupported transport must be rejected: {bad}"
             );
         }
