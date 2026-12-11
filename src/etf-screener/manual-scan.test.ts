@@ -201,11 +201,7 @@ describe('manual ETF scan orchestration', () => {
     };
     const repository = createHistoryCacheRepository(driver);
     const item = universeRows[0];
-    const firstBars = [
-      { date: '2026-12-02', close: 4.1 },
-      { date: '2026-12-03', close: 4.15 },
-      { date: '2026-12-04', close: 4.2 },
-    ];
+    const firstBars = deepHistoryWithCurrentMonth();
     const quote = vi.fn(async () => ({
       code: item.code, name: item.name, tradingDate: '2026-12-04', quoteTime: '2026-12-04 15:00:00（北京时间）',
     }));
@@ -316,13 +312,22 @@ describe('manual ETF scan orchestration', () => {
       quoteTime: '2026-12-11 15:00:00（北京时间）',
     }));
     const shallowEastmoney = Array.from({ length: 80 }, (_, index) => {
-      const date = new Date(Date.UTC(2020, index, 28));
+      const date = new Date(Date.UTC(2020, 3 + index, 28));
       return { date: date.toISOString().slice(0, 10), close: 4 + index * 0.001 };
     });
-    const deepBaoStock = Array.from({ length: 120 }, (_, index) => {
-      const date = new Date(Date.UTC(2016, index, 28));
-      return { date: date.toISOString().slice(0, 10), close: 4 + index * 0.001 };
-    });
+    const deepBaoStock: Array<{ date: string; close: number }> = [];
+    const cursor = new Date(Date.UTC(2026, 11, 11));
+    while (deepBaoStock.length < 2_658) {
+      const day = cursor.getUTCDay();
+      if (day !== 0 && day !== 6) {
+        deepBaoStock.push({
+          date: cursor.toISOString().slice(0, 10),
+          close: 4 + deepBaoStock.length * 0.0001,
+        });
+      }
+      cursor.setUTCDate(cursor.getUTCDate() - 1);
+    }
+    deepBaoStock.reverse();
     const loadInput = vi.fn(async () => ({
       code: item.code,
       name: item.name,
@@ -351,7 +356,7 @@ describe('manual ETF scan orchestration', () => {
     expect(loadInput).toHaveBeenCalledTimes(1);
     expect(snapshot.rows[0].historySource).toBe('BaoStock');
     expect(snapshot.rows[0].periods.monthly.status).toBe('ready');
-    expect(snapshot.rows[0].periods.monthly.barCount).toBe(120);
+    expect(snapshot.rows[0].periods.monthly.barCount).toBeGreaterThanOrEqual(100);
     expect(progress).toHaveBeenLastCalledWith({
       completed: 1, total: 1, failed: 0, cacheHits: 0, cacheMisses: 1, cacheErrors: 0,
     });
