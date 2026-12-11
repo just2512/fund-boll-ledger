@@ -158,6 +158,24 @@ describe('Eastmoney native IPv4 request path', () => {
     expect(tauriHttpFetch).not.toHaveBeenCalled();
   });
 
+  it('removes the native AbortSignal listener after a request settles', async () => {
+    vi.mocked(isTauri).mockReturnValue(true);
+    vi.mocked(invoke).mockResolvedValue(JSON.parse(nativeResponse('ok')));
+    const controller = new AbortController();
+
+    const response = await fetchWithTransientRetry(
+      'https://push2.eastmoney.com/api/qt/stock/get?secid=1.510300',
+      { signal: controller.signal },
+      '东方财富行情',
+    );
+
+    expect(response.status).toBe(200);
+    vi.mocked(invoke).mockClear();
+    controller.abort();
+    // A completed request must not retain a listener that issues a stale cancel command.
+    expect(invoke).not.toHaveBeenCalled();
+  });
+
   it('preserves the Retry-After header so existing retry rules still apply', async () => {
     vi.mocked(isTauri).mockReturnValue(true);
     vi.mocked(invoke)

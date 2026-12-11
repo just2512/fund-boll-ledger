@@ -71,19 +71,27 @@ function requestFetch(input: RequestInfo | URL, init: RequestInit): Promise<Resp
   const pending = invoke<NativeEastmoneyResponse>('eastmoney_ipv4_fetch', {
     request: { url, headers: headerLines(headers), requestId },
   });
+  let onAbort: (() => void) | undefined;
   const cancelled = new Promise<never>((_resolve, reject) => {
     if (!signal) return;
     if (signal.aborted) { reject(new DOMException('请求已取消', 'AbortError')); return; }
-    signal.addEventListener('abort', () => {
+    onAbort = () => {
       void invoke('eastmoney_ipv4_cancel', { requestId });
       reject(new DOMException('请求已取消', 'AbortError'));
-    }, { once: true });
+    };
+    signal.addEventListener('abort', onAbort, { once: true });
   });
   // The losing branch of the race must not surface as an unhandled rejection.
   const settled = Promise.race([pending, cancelled]);
   pending.catch(() => undefined);
   cancelled.catch(() => undefined);
-  return settled.then((resolved) => toWebResponse(resolved));
+  return settled
+    .finally(() => {
+      // A scan shares one AbortSignal across many symbols. Release each listener
+      // as soon as its native request settles instead of retaining it until scan end.
+      if (signal && onAbort) signal.removeEventListener('abort', onAbort);
+    })
+    .then((resolved) => toWebResponse(resolved));
 }
 
 function retryAfterMilliseconds(value: string | null): number | undefined {
