@@ -412,7 +412,7 @@ async function fetchTencentCloses(code: string, market: MarketQuoteRequest['mark
   const intervalLabel = interval === 'daily' ? '日线' : interval === 'weekly' ? '周线' : '月线';
   const period = interval === 'daily' ? 'day' : interval === 'weekly' ? 'week' : 'month';
   const symbol = marketPrefix(code, market) + code;
-  const url = 'https://ifzq.gtimg.cn/appstock/app/kline/kline?param=' + encodeURIComponent(`${symbol},${period},,,320`) + '&_=' + Date.now();
+  const url = 'https://ifzq.gtimg.cn/appstock/app/kline/kline?param=' + encodeURIComponent(`${symbol},${period},,,${interval === 'daily' ? 2000 : 320}`) + '&_=' + Date.now();
   const raw = await requestText(url, undefined, signal);
   let payload: unknown;
   try { payload = JSON.parse(raw); } catch { throw new Error(`腾讯${intervalLabel}返回内容不是有效 JSON`); }
@@ -565,7 +565,7 @@ interface IntervalHistory {
 }
 
 /** One source request per interval returns both the bars and their actual provider provenance. */
-async function fetchIntervalHistory(code: string, market: MarketQuoteRequest['market'], interval: BollInterval, signal?: AbortSignal): Promise<IntervalHistory> {
+async function fetchIntervalHistory(code: string, market: MarketQuoteRequest['market'], interval: BollInterval, signal?: AbortSignal, allowBaidu = true): Promise<IntervalHistory> {
   try { return { bars: await fetchEastmoneyCloses(code, market, interval, signal), source: '东方财富' }; }
   catch (eastmoneyError) {
     if (signal?.aborted) throw new Error('行情请求已取消');
@@ -640,10 +640,11 @@ export async function fetchConfirmedTechnicalHistory(
   interval: BollInterval,
   quote?: MarketQuote,
   signal?: AbortSignal,
+  options: { allowBaidu?: boolean } = {},
 ): Promise<TechnicalNormalizationResult> {
   const currentQuote = quote ?? await fetchLatestQuote(request, signal);
   if (currentQuote.code !== request.code.trim()) throw new Error('现价代码与历史 K 线请求代码不一致');
-  const history = await fetchIntervalHistory(request.code.trim(), request.market, interval, signal);
+  const history = await fetchIntervalHistory(request.code.trim(), request.market, interval, signal, options.allowBaidu !== false);
   return normalizeIntervalHistory(history, currentQuote, interval);
 }
 
