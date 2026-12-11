@@ -3915,3 +3915,47 @@ NOT_STARTED / IN_PROGRESS / PASS / FAIL / BLOCKED / MISSING / UNKNOWN。
 - E2E 修正说明（HEAD `1f37f51bd48e0f08d0259de6189a3802bb246bf2`）：`scanner-manual-refresh.spec.ts` 原有 3 项仍 mock Eastmoney `clist`，与官方名单生产池切换后的请求链不符；现改为 mock SSE JSONP + SZSE 官方分页响应。新 HEAD Browser E2E 63/63 PASS，覆盖空配置、官方池手动刷新、单只失败隔离、取消、失败后保留旧快照。
 
 - Native exact-head 终态补充：Android ARM64 ephemeral-signed smoke APK（非升级兼容发布包）PASS；Windows installer PASS；Android upgrade-compatible signed release 仍按 workflow 条件 SKIPPED，不计 PASS。至此 `1f37f51bd48e0f08d0259de6189a3802bb246bf2` 的远端 Frontend、Windows、Android smoke 验收全部终态 PASS。
+
+
+---
+
+## 2026-12-11 P1 全样本原生运行记录与并行推进
+
+### PR #190 原生构建与全量扫描（用户本地执行，HEAD `2cd1502c52393de520e7fe7b3edc898d33d893c5`）
+
+- Worktree：`D:\\fund-boll-ledger-p1-2cd1502`；detached HEAD 与起始工作区均核验 clean。
+- `npm ci`、`npm run verify:upgrade-contract`、`npm run test`、`npm run desktop:build` 均 exit 0；单测 568 passed / 10 skipped / 0 failed。
+- Windows EXE：`src-tauri/target/release/fund-boll-ledger.exe`，16,899,584 bytes，构建时间 2026-12-11 14:21:05（UTC+8）；NSIS 安装包构建成功。
+- 本次完整扫描官方池 1,719 只：成功 618、失败 1,101、成功率 35.95%；缓存命中 72、未命中 655、缓存异常 0。该成功率不能被表述为全市场行情验收 PASS。
+- 定向样本：510900 FAIL（本轮 quote 请求传输失败，上一轮曾取得 2,499 根历史）；511010、518600、551500、511360、158000 FAIL；158042 OK（50 根）；159110 OK（292 根）。本轮 8 样本为 2/8 成功。历史不足仍按实际 barCount / 周期呈现，不作网络错误或上市状态推断。
+- 8 个样本的 `instrumentStatus` 全部保持 UNKNOWN。
+- 临时诊断使用相同 reqwest 0.12.28、IPv4 resolve、12s connect timeout：请求错误链包含 TLS peer closed / unexpected-eof；DNS 解析正常，TCP 已建立，错误不在响应体读取或解码阶段。同 IP curl 与数分钟后的同配置 reqwest 请求恢复 HTTP 200。该证据支持“对端间歇关闭连接”，但不能据此把 1,101 次失败全部归因于单一根因，也不能替代后续稳定性验收。
+- 临时诊断 bin 已删除；图标生成产生的文件已 restore；工作区最终 clean；该轮未对生产代码作变更。
+
+### 准确 SHA 的 GitHub Actions
+
+- 原 HEAD `2cd1502c52393de520e7fe7b3edc898d33d893c5`：Frontend run `48723614018` SUCCESS；Native run `48723613998` SUCCESS（Windows installer、Android ARM64 smoke）；Android upgrade-compatible signed release 按条件 SKIPPED，不计 PASS。
+- 该状态只证明 2cd1502 的自动构建和测试通过，不证明 1,719 只行情均可用。
+
+### P1 取消资源清理的代码复核与修复
+
+- 对 PR #190 的现有生产调用链复核发现：`requestFetch()` 为 Tauri 原生 Eastmoney 请求在共享 `AbortSignal` 上注册一次性监听器，但请求正常完成或传输失败后未主动移除该监听器。全池任务复用同一 signal，已完成的请求监听器会保留到整轮 signal 结束；随后取消可能对已经结束的 requestId 发出过期 cancel。
+- 此缺陷属于既有 P1 原生取消 / 资源清理范围，不增加产品能力，不修改请求端点、重试次数、并发参数、数据源或扫描规则。
+- 已在 PR #190 同一文件所有权内修复：保存 abort handler 引用，在 native request race 的 `finally` 中调用 `removeEventListener`；新增回归测试：请求成功后再 abort，不应再发出 `eastmoney_ipv4_cancel`。
+- 修复 HEAD：`09871e98f574223f57975af01854fbc076094ae4`；仅改 `src/etf-screener/eastmoney-request.ts` 与 `src/etf-screener/eastmoney-request.test.ts`。该准确 SHA 的 Frontend run `48735958400` 已排队；Native run `48735958398` 执行中，未取得终态时不得标 PASS。
+- 该监听器修复解决资源生命周期缺陷，不宣称解决 Eastmoney TLS unexpected-eof。
+
+### P1 当前阶段裁定
+
+- 官方 SSE/SZSE 池接入及 1,719 条池边界：代码与既有多轮运行证据 PASS。
+- IPv4 原生请求接入、URL 主机与端口限制、取消 token 清理、空池错误隔离：原 HEAD 自动 CI PASS；新的 JS AbortSignal 监听器清理补丁等待准确 SHA CI。
+- Tauri 全样本行情：IN_PROGRESS / BLOCKED。当前 1,719 只只有 618 只本轮成功；8 个定向样本 2/8 成功且跨轮次翻转。没有充分证据证明全样本行情支持稳定。
+- 不因外部 TLS 失败而新增 provider、host fallback、并发参数、自动调度或额外重试策略；这些均不属于本轮授权范围。
+- P2 继续 HOLD，直到 P1 阶段完整验收通过。P2 PR #127 仅做主线同步和已有 E2E 预验收，不提前集成或宣布阶段 PASS。
+
+### P2 并行预验收分支同步
+
+- PR #127 分支 `test/p2-etf-manual-scan-cache-integration-20261208` 原 HEAD `3561b10af4fc4d74524f45ba0f150e74da527277` 相对最新 main `9d4b93f65141b361a8dbb1d7e4a97e0072da163f` 落后 1 个提交。
+- 已通过双父提交把最新 main 作为第一父提交同步进 P2 分支，保留原 P2 E2E 提交作为第二父提交；新 HEAD `b07e9c6e66cca3cfd3e69e14f68ea983f24b2d0f`。
+- compare main：6 ahead / 0 behind；唯一文件差异仍为 `e2e/scanner-cache-integration.spec.ts`，没有生产代码变更。
+- 该分支保持 OPEN / HOLD。准确 HEAD 的 Frontend CI 尚未观察到 run，不得把同步操作写成 E2E PASS；待 Actions 产生终态后补录。
