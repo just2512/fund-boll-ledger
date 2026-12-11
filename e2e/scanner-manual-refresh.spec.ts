@@ -144,7 +144,7 @@ test('手动刷新真实调用沪深官方 ETF 池和同源日线，并隔离单
   await expect(page.getByTestId('results').getByText('创业板ETF')).toBeVisible();
   const failedRegion = page.getByRole('region', { name: '扫描失败和数据异常标的' });
   await expect(failedRegion).toContainText('159915');
-  await expect(failedRegion).toContainText('东方财富失败');
+  await expect(failedRegion).toContainText('东方财富报价失败');
   await expect(failedRegion).toContainText('腾讯失败');
   await expect(failedRegion).toContainText('百度失败');
   await expect(page.getByTestId('results')).toContainText('510300');
