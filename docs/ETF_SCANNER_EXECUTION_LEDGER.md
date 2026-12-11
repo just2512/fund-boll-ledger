@@ -4021,3 +4021,10 @@ NOT_STARTED / IN_PROGRESS / PASS / FAIL / BLOCKED / MISSING / UNKNOWN。
 - Native workflow 增加 `cargo fmt --manifest-path src-tauri/Cargo.toml -- --check` 与 `cargo test --manifest-path src-tauri/Cargo.toml --lib`，保证 Rust 单测进入 Native exact-head CI。
 - 准确 SHA Frontend run `48738969574`：Unit/build SUCCESS；Browser E2E IN_PROGRESS。Native run `48738969566`：Windows job 正在执行 Rustfmt/Rust 单测，Android ARM64 smoke 正在构建。未终态前不判 PASS。
 - 连接池复用旨在减少每次请求都重新建连/TLS 的开销，是可验证的传输优化假设；不能据此宣称 Eastmoney TLS peer-close 已解决。仍需新的原生真实运行数据验证。
+
+
+### 2026-12-11 PR #196 修正 SHA Frontend CI 终态
+
+- 正确回调类型修复后的 HEAD `fde4783054ebed0b916738308308ccc5ff112626`：Frontend run `48738558171` terminal SUCCESS，Unit/build SUCCESS、Browser E2E SUCCESS。
+- 首次失败 SHA `f4d73660a3ab320ea2b809c2eb869331a4aa95a7` 的 TS2322 失败保留在历史中，不覆盖或抹除。
+- Native run `48738558174` 在本次更新时仍 IN_PROGRESS，Windows installer / Android ARM64 smoke 未取得终态。
