@@ -4048,3 +4048,168 @@ NOT_STARTED / IN_PROGRESS / PASS / FAIL / BLOCKED / MISSING / UNKNOWN。
 
 - P1 HEAD `5a674567786ae568d17a41da580e1826af6915f7` 的 Native run `48738969566` 中，新增的 `Verify Rust formatting and unit tests` step 已 terminal SUCCESS，即 `cargo fmt --manifest-path src-tauri/Cargo.toml -- --check` 与 `cargo test --manifest-path src-tauri/Cargo.toml --lib` 均通过。
 - 同一 Native run 的 Windows `Test and build` 与 Android `Build ARM64 APK` 尚在执行，整个 Native workflow 仍 IN_PROGRESS；不能提前判 Native PASS。
+
+
+---
+
+## 2026-12-11 P1 连接池优化运行时复核与并行 P2 预验收
+
+### P1 PR #190 — exact-head CI 终态与真实运行裁定
+
+- main 基线：`9d4b93f65141b361a8dbb1d7e4a97e0072da163f`；PR HEAD：`5a674567786ae568d17a41da580e1826af6915f7`。
+- Frontend run `48738969574`：SUCCESS（Unit/build、Browser E2E）。
+- Native run `48738969566`：SUCCESS。Windows installer SUCCESS；Android ARM64 ephemeral-signed smoke APK SUCCESS；Android upgrade-compatible signed release SKIPPED（按既有条件，不计 PASS）。
+- Native exact-head 新增步骤 `Verify Rust formatting and unit tests` SUCCESS；`cargo fmt --check` 与 `cargo test --lib` 已执行通过。
+- Windows CI Artifact：`fund-boll-ledger-windows-x64`，artifact id `16498103219`，SHA-256 `3aad9c8bd2e069c5d7b58551ff13b73d394ef975322dbee387dfd7ffc6cecf75`；运行时用户实际使用的 CI 构建 EXE SHA-256 为 `967f27f27df9546548bb290d45f83853fb17578e73a69059d699ba1705865bd3`，文件大小 16,891,392 bytes，未本地重建。
+- 用户在该准确 SHA 产物上运行完整官方池：1,719/1,719 行情失败（0 成功）；UI 聚合显示全部 quote 请求失败。定向样本与 510900 对照同样失败，逐行结果未渲染；instrumentStatus 仍 UNKNOWN。
+- 同一时段独立网络对照：push2 quote curl 5/5 HTTP 000；push2his kline curl 3/3 HTTP 000；baidu HTTP 200。reqwest 错误阶段为发送请求，`peer closed connection without sending TLS close_notify (unexpected-eof)`；`is_connect=false`、`is_body=false`、`is_decode=false`。这与 Eastmoney 端点 / 中间链路时段性不可达一致，不能归因于连接池改动，也不能证明连接池改善。
+- 工作区 clean；没有发现可由本轮证据确认的生产代码缺陷。
+- 裁定：PR #190 代码与 exact-head CI PASS；连接池运行时改善 INCONCLUSIVE；P1 真实行情验收仍 BLOCKED / IN_PROGRESS。不得因同时间窗 curl 全失败而重试或扩大实现；待既有 Eastmoney endpoint 可达的有效时间窗再使用相同 CI 产物、相同 1,719 池与原样本执行一次对照。期间不改 provider、fallback、重试、并发、调度或扫描语义。PR #190 不合并，P2 阶段门禁不放行。
+
+### P2 并行预验收 — 既有 PR exact-head CI 终态
+
+- PR #127 HEAD `891594d30aef3f4dd61d5a413045bbe5422c2d45`：Frontend run `48738058265` SUCCESS（Unit/build、Browser E2E）。2,400 根数据为 fixture，只证明分页 / reload cache 路径，不替代真实 100 月历史深度。
+- PR #196 HEAD `fde4783054ebed0b916738308308ccc5ff112626`：Frontend run `48738558171` 与 Native run `48738558174` 均 SUCCESS；Windows installer 与 Android ARM64 smoke SUCCESS，Android 长期签名 release SKIPPED。2,500 根为 fixture，只证明分页上限 / checkpoint 完成行为。
+- 两 PR 均保持 OPEN / HOLD；P1 阶段门禁未满足，不提前合并或标记 P2 PASS。
+- 当前 main 仍为 `9d4b93f65141b361a8dbb1d7e4a97e0072da163f`。本轮并行新增 P2 缓存来源隔离回归测试分支，独占 `src/etf-screener/history-cache-update.test.ts`，验证 provider / adjustment / timeframe 任一身份维度不一致时必须 full refresh，不能把缓存混入增量序列。该测试不改生产行为；待其 exact-head CI 终态后再记录。
+
+
+### 2026-12-11 17:17–17:18 UTC+8：P1 Eastmoney 端点恢复门禁复测
+
+- 使用既有 CI Windows EXE，SHA-256 `967f27f27df9546548bb290d45f83853fb17578e73a69059d699ba1705865bd3`，与预期一致；未本地重建、未改配置、未清缓存、未运行全量扫描。
+- `push2.eastmoney.com/api/qt/stock/get`：HTTP 000，5/5 失败。
+- `push2his.eastmoney.com/api/qt/stock/kline/get`：HTTP 000，4/4 失败。
+- 同时段 baidu.com HTTP 200。curl Schannel 原文：`server closed abruptly (missing close_notify)`；DNS 解析成功、TCP 可达，失败在 TLS 对端关闭。
+- 两个 Eastmoney endpoint 均未达到 HTTP 200，按预设门禁未启动 1,719 全池扫描；本轮无缓存统计、无样本结果、无状态写入。上一轮 1,719/1,719 全失败结果不重复计数。
+- 裁定：P1 live 继续 BLOCKED；连接池优化仍 INCONCLUSIVE。没有证据归因于应用代码，也没有证据证明优化改善。处理方式不变：Eastmoney 两个 endpoint 在同一有效窗口恢复 HTTP 200 后，才用同一 CI EXE 与原 1,719 池执行一次全量复测；未恢复则停止，不增加 provider / fallback / retry / 并发或调度行为。
+
+### 2026-12-11 PR #197 / #199 并行 P2 代码验收
+
+- PR #197 HEAD `0336ceabec6b1b7e27c6fb870e336b62c27bdb50`：Frontend run `48748339438` SUCCESS；Native run `48748339572` terminal SUCCESS（Windows installer、Android ARM64 ephemeral smoke PASS；signed upgrade-compatible release SKIPPED）。仅覆盖缓存增量身份隔离测试；P2 仍 HOLD。
+- PR #199 HEAD `dd95345c9ffce633df5958a7e922ad0f4e61cc1c`：独立修复 `nextPageEndFromBars` 对 impossible calendar date 的验证缺口；仅改 `history.ts` 和对应 `history.test.ts`。Frontend run `48753412899`、Native run `48753413057` 已启动，记录时仍 IN_PROGRESS。该修复不改变分页参数、provider、重试、并发或缓存 schema。
+
+
+### PR #199 精确 SHA 修正记录
+
+- 初始提交 `dd95345c` 的验证只覆盖所选最早日期；复核后发现无效日期若不是最早 bar 仍可能漏检，因此在同一分支追加修正。
+- 当前 PR #199 HEAD 为 `d5b9e7ad5297c08075a3c9c4fcda9ea79ec6aed1`：在遍历分页返回的每一根 bar 时，逐根验证日期格式和 UTC 日历日期往返一致；新增“无效日期不是最早 bar”回归用例。
+- 旧 HEAD `dd95345c` 的 CI 不作为当前 head 验收。当前 exact-head Frontend run `48753884096` QUEUED；Native run `48753884092` IN_PROGRESS；当前仍无 CI PASS 声明。
+
+
+### 2026-12-11 PR #199 exact-head CI 终态与 PR #200 并行修复
+
+- PR #199 HEAD `d5b9e7ad5297c08075a3c9c4fcda9ea79ec6aed1`：Frontend run `48753884096` terminal SUCCESS（Unit/build、Browser E2E）；Native run `48753884092` terminal SUCCESS（Windows installer、Android ARM64 ephemeral smoke）；Android upgrade-compatible signed release SKIPPED，不计 PASS。
+- PR #199 修复分页 bar 日期的逐根日历校验，当前 exact-head 适用 CI 已通过；PR 保持 OPEN / HOLD，P2真实行情与阶段门禁未通过，不提前合并。
+- 新开 PR #200：`fix/p2-validate-history-resume-checkpoint-20261211`，HEAD `86800afebfbc17710fc9ea91653cef20380c83e0`，基于 main `9d4b93f65141b361a8dbb1d7e4a97e0072da163f`。
+- PR #200 仅改 `src/etf-screener/eastmoney-scan-source.ts` 与对应测试：恢复历史分页时逐根校验缓存日线日期、正有限收盘价、严格升序/无重复、既有 2,500 根上限，以及 nextPageEnd 必须严格早于最早缓存日线；新增 6 类损坏断点回归测试，并断言非法断点在任何网络请求前被拒绝。
+- PR #200 exact-head Native run `48778641569` 已启动；前端与原生 exact-head CI 均以 HEAD `86800afebfbc17710fc9ea91653cef20380c83e0` 为准，未终态前不计 PASS。
+- 本轮 main 仍为 `9d4b93f65141b361a8dbb1d7e4a97e0072da163f`。没有启动本地重建或重复 Eastmoney 扫描；P1 runtime 继续 BLOCKED，P2 live 100 月证据继续 MISSING。
+
+### PR #200 首轮 CI 缺陷修正
+
+- 初始 HEAD `86800afebfbc17710fc9ea91653cef20380c83e0` 的 Frontend 单测发现新增游标数字正则转义错误，导致合法恢复路径也被拒绝；保留该失败记录，不计 PASS。
+- 已修正正则，当前 HEAD `65c312a97abd66b79aee149b3a0ff42c7d2e878a`，只追加修改同一生产源文件；新 exact-head Frontend / Native CI 重新触发，必须以新 SHA 终态验收。
+
+### PR #200 修正 SHA exact-head CI 终态
+
+- PR #200 当前 HEAD `65c312a97abd66b79aee149b3a0ff42c7d2e878a`：Frontend run `48779020026` terminal SUCCESS（Unit/build、Browser E2E）；Native run `48779020063` terminal SUCCESS（Windows installer、Android ARM64 ephemeral-signed smoke）；Android upgrade-compatible signed release SKIPPED，不计 PASS。
+- 首轮错误 SHA `86800afebfbc17710fc9ea91653cef20380c83e0` 的失败由合法断点回归测试捕获；修正后当前 SHA 的适用 CI 全部通过。
+- PR #200 只验证已存在的历史断点内容，不新增扫描能力或改变分页协议；保持 OPEN / HOLD。P1 真实行情仍 BLOCKED，P2真实100月历史证据仍 MISSING，不能判 P2 PASS。
+- main 基线仍为 `9d4b93f65141b361a8dbb1d7e4a97e0072da163f`；本记录仅在执行台账 PR 分支，未改变 main。
+
+### 2026-12-11 — incremental cache freshness ordering
+
+- New independent P2 PR: [#201](https://github.com/just2512/fund-boll-ledger/pull/201), branch `fix/p2-reject-stale-cache-refresh-20261211`.
+- Base SHA: `9d4b93f65141b361a8dbb1d7e4a97e0072da163f`; current head: `88e81276c3fbd082191a8521137076c6097a0678` (2 commits ahead / 0 behind).
+- Production change: `src/etf-screener/history-cache-update.ts` rejects an incremental fetch whose canonical `fetchedAt` predates the existing validated cache record. This prevents a slower, older overlapping refresh from regressing cache freshness after a newer refresh has already completed.
+- Regression tests: new `src/etf-screener/history-cache-update-freshness.test.ts` covers stale rejection and equal/newer timestamp acceptance.
+- Exact-head Frontend run `48781891339`: IN_PROGRESS at ledger update; unit-test step SUCCESS, remaining build/E2E jobs running.
+- Exact-head Native run `48781891351`: IN_PROGRESS at ledger update.
+- PR #201 remains OPEN; no P2 stage PASS is claimed. The change does not resolve the P1 live TLS outage or substitute for real-market history-depth validation.
+
+
+### 2026-12-11 MVP focus and provider-provenance correction
+
+- Product focus reaffirmed from v1.2 §1.1: current manual ETF MACD screening only. Historical strategy backtesting, returns, win rate, drawdown, and historical performance ranking are explicitly out of scope. Do not add backtesting work to P0-P8.
+- Current application `src/market-data.ts` already implements quote and K-line providers Eastmoney, Tencent, and Baidu, with sequential fallback for quotes and per-interval K-line history. This existing capability must be reused rather than treating Eastmoney as the only source.
+- v1.2 §5.1 still requires each ETF's complete daily history to come from one provider and one adjustment contract. Provider fallback means re-fetching the complete series from the selected provider; it does not permit per-bar source mixing.
+- Code review found `src/etf-screener/scan-engine.ts` added an extra equality condition `quoteSource === historySource`. This is stricter than the data contract: the quote provides trusted trading date/time; the history provider identifies the complete K-line series. The shared technical-state model explicitly records these as independent provenance fields.
+- New PR #202: https://github.com/just2512/fund-boll-ledger/pull/202
+  - Branch `fix/p3-allow-independent-quote-and-history-providers-20261211`
+  - HEAD `f5e6bbef6d4c0cbed365c7c5812d57e0b5f5e32d`; base main `9d4b93f65141b361a8dbb1d7e4a97e0072da163f`; 2 ahead / 0 behind.
+  - Files: `src/etf-screener/scan-engine.ts`, `src/etf-screener/scan-engine.test.ts`.
+  - Requires both provenance fields but no longer requires them to name the same provider; retains one-provider-per-history-series rule and all date/close confirmation checks.
+  - Exact-head Frontend run `48784242888` IN_PROGRESS; Native run `48784242190` IN_PROGRESS at this record.
+- PR #201 exact-head `88e81276c3fbd082191a8521137076c6097a0678`: Frontend run `48781891339` terminal SUCCESS; Native run `48781891351` terminal SUCCESS. PR remains OPEN pending review/integration and does not establish P2 live-data PASS.
+- MVP implementation priority: complete current market snapshot acquisition and evaluate only the user's configured MACD conditions; changing conditions must re-evaluate cached current snapshots without network requests. No backtest subsystem or historical-performance analysis is authorized.
+
+
+### 2026-12-11 current-state MVP and existing-provider reuse
+
+- The MVP target is the current manual ETF snapshot: acquire current quote + one complete, internally consistent daily history series; derive monthly/weekly/daily MACD; evaluate only the user's current configured conditions. Editing conditions reuses the loaded snapshot. No historical strategy backtest, returns, win-rate, drawdown or historical-performance ranking is part of this target (handbook §1.1 explicitly excludes these).
+- Handbook §5.1 clarifies: spot quote source and historical K-line source may differ, but each ETF's complete history series must remain one provider + one adjustment + one parser version. No per-bar cross-provider stitching.
+- PR #202: https://github.com/just2512/fund-boll-ledger/pull/202
+  - HEAD `f5e6bbef6d4c0cbed365c7c5812d57e0b5f5e32d`; base main `9d4b93f65141b361a8dbb1d7e4a97e0072da163f`; 2 ahead / 0 behind.
+  - Files `src/etf-screener/scan-engine.ts`, `src/etf-screener/scan-engine.test.ts`.
+  - Removes the unsupported equality check between quote provider and history provider, while requiring both provenance fields and retaining all date / close confirmation checks.
+  - Frontend run `48784242888` SUCCESS; Native run `48784242190` SUCCESS. OPEN; no live-data PASS implied.
+- PR #203: https://github.com/just2512/fund-boll-ledger/pull/203 (DRAFT / HOLD)
+  - HEAD `d09f0648c1823fb738fd9e0266a180aac37c854d`; base main `9d4b93f65141b361a8dbb1d7e4a97e0072da163f`; 3 ahead / 0 behind.
+  - Files `src/market-data.ts`, `src/etf-screener/manual-scan.ts`, `src/etf-screener/manual-scan.test.ts`.
+  - Reuses existing Eastmoney/Tencent/Baidu adapters when the Eastmoney-only cache path fails for one ETF; cancellation signal is threaded into quote/history requests; fallback history is not written into the Eastmoney cache.
+  - Frontend run `48785243429` IN_PROGRESS; Native run `48785243557` IN_PROGRESS.
+  - HOLD is intentional: handbook §5.1 and §E require independent provider adjustment/depth/overlap validation. Tencent/Baidu fallback must not be enabled for confirmed MACD matching until that evidence exists.
+- BaoStock remains a separate candidate per handbook §E. It may be used for development-time validation; no Python sidecar/runtime dependency is introduced. Production enablement remains subject to coverage, OHLC/volume units, adjustment, continuity and same-date comparison evidence.
+
+
+### PR #203 initial CI failure and corrected head
+
+- Initial head `d09f0648c1823fb738fd9e0266a180aac37c854d` failed exact-head Frontend run `48785243429` and Native run `48785243557`.
+- Concrete causes:
+  1. The new test expected a ready row with Tencent history + Eastmoney quote, but PR #203 was based on main and did not contain PR #202's independent-provider provenance correction. This was a cross-PR dependency in the test, not a provider transport failure.
+  2. Native type-check found unused `fetchEastmoneyEtfScanInput` import after the default input path changed.
+  3. Browser E2E and Android builds stopped because the shared TypeScript test/build step failed; no independent runtime failure was established.
+- Corrected HEAD: `23d72ada5ce62bc8c7bf2b225b530f2b5878a59e`; removed the unused import and made PR #203's fallback-path test independent of PR #202. Cross-provider provenance remains separately tested in #202.
+- New exact-head Frontend run `48785649838`: QUEUED; Native run `48785649837`: QUEUED. Initial failed runs remain recorded.
+- PR #203 remains DRAFT / HOLD pending new exact-head CI and live source-contract validation.
+
+
+### PR #203 corrected exact-head CI polling
+
+- Corrected branch HEAD: `23d72ada5ce62bc8c7bf2b225b530f2b5878a59e`.
+- Exact-head Frontend run `48785649838`: IN_PROGRESS.
+- Exact-head Native run `48785649837`: IN_PROGRESS.
+- PR #202's exact-head Frontend `48784242888` and Native `48784242190` both terminal SUCCESS.
+- PR #203's initial failures are not discarded; the correction addresses the unused import and removes an unmerged-PR dependency from its isolated fallback test.
+
+
+### 2026-12-11 live provider admission result and MVP corrective implementation
+
+- User supplied one-time real-data comparison for ETFs 510300, 159915, 512000 across Eastmoney, Tencent, Baidu and BaoStock. This is a 3-symbol provider-contract sample, not whole-universe coverage.
+- Eastmoney: MISSING in the tested network window; all 3 symbols failed with RemoteDisconnected.
+- Tencent: 3/3 succeeded; 2,000-bar requests returned the same 2,000 dates and all 8,000 OHLC values exactly equal to BaoStock adjustflag=3. Daily request cap is 2,000 bars (about 93–95 monthly bars), so it does not satisfy the default 100-month history threshold by itself. Existing application code requested only 320 daily bars.
+- Baidu: 3/3 data retrieval succeeded, but its history was empirically forward-adjusted (qfq), not unadjusted; reject it as a source for the ETF unadjusted MACD history contract. Its successful HTTP response is not an acceptable history PASS.
+- BaoStock: 3/3 succeeded with adjustflag=3, unadjusted OHLC, 2,485–2,658 bars, volume in shares and amount in CNY; all compared OHLC values matched Tencent on the overlapping 2,000 bars. Data-contract sample is PASS; production runtime integration is still NOT_ENABLED because handbook §E explicitly forbids adding a Python runtime / sidecar without user acceptance.
+- No per-bar provider mixing. Quote source may differ from history source; one ETF's complete history must remain a single provider, adjustment and parser identity.
+- Corrective production changes were added to PR #203 (not merged): Tencent daily history request now asks for its empirically verified 2,000-bar ceiling; weekly/monthly request sizes remain unchanged. ETF scan's existing-provider fallback explicitly excludes Baidu history because the verified qfq adjustment conflicts with the ETF none contract. Existing single-fund Baidu fallback behavior is not globally removed. Manual-scan E2E now fails Eastmoney, Tencent and Baidu for the same test symbol, verifying per-symbol failure isolation after provider fallback. Regression tests cover the Tencent daily 2,000-bar request and rejection of Baidu adjusted history in the ETF scan path.
+- PR #203 latest HEAD at this record: c16ff4f14e324fcc19b350696fc19545ab73a44b; base main 9d4b93f65141b361a8dbb1d7e4a97e0072da163f. Changed paths now include src/market-data.ts, src/market-data.test.ts, src/etf-screener/manual-scan.ts, src/etf-screener/manual-scan.test.ts, and e2e/scanner-manual-refresh.spec.ts.
+- Previous corrected-head Frontend run 48785649838 failed only in Browser E2E because the test still expected Eastmoney-only failure text after fallback; unit tests/build passed. Native run 48785649837 terminal SUCCESS (Windows installer + Android ARM64 smoke; signed upgrade-compatible release SKIPPED).
+- Latest exact-head Frontend run 48792524136 and Native run 48792524720 are IN_PROGRESS. Do not mark PASS until terminal.
+- Handbook §1 says the data engine fetches the complete market snapshot and does not trim the universe/history according to current filter conditions. Do not introduce per-condition request pruning. The user's configured MACD rules are applied locally to the current fetched snapshot; no backtest.
+- Remaining monthly-depth solution: Tencent's verified ceiling cannot meet the default 100-month threshold. BaoStock has sufficient unadjusted history, but the documented Python sidecar is not authorized. Keep the scanner honest (insufficient history) until a native in-process BaoStock transport or an explicitly accepted runtime is implemented; do not silently label Tencent as meeting 100 months or allow Baidu qfq.
+
+
+### PR #203 exact-head CI correction after provider-contract tests
+
+- HEAD c16ff4f14e324fcc19b350696fc19545ab73a44b failed Frontend run 48792524136 and Native run 48792524720. Exact root cause: fetchIntervalHistory accepted the allowBaidu=false parameter but the branch had not applied the corresponding conditional before the Baidu request. Unit test reproduced Baidu qfq being returned as VALID; TypeScript also reported allowBaidu unused. Android/Windows failures were downstream of this shared TypeScript build failure, not independent native defects.
+- Fixed in commit 0b22b3ce02524687c9e010b74ebfde4097840d0d: the ETF scan path now stops after Eastmoney and Tencent history both fail, and explicitly reports that Baidu qfq is rejected. The existing general single-fund history fallback retains its Baidu path by default.
+- New exact-head Frontend run 48792933567 and Native run 48792933630 are IN_PROGRESS. Current unit/build, Browser E2E, Windows and Android smoke jobs are running; signed upgrade-compatible Android release is SKIPPED by existing workflow condition. No PASS claimed.
+- Prior failed runs remain in history; the correction is based on the exact failure assertion and compiler diagnostic, not a blind retry.
+
+
+### PR #203 integration dependency and current branch state
+
+- Current PR #203 head: 0b22b3ce02524687c9e010b74ebfde4097840d0d; base main remains 9d4b93f65141b361a8dbb1d7e4a97e0072da163f. PR remains DRAFT / HOLD.
+- The fallback adapter may legitimately return an Eastmoney quote with a Tencent history series when Eastmoney quote succeeds but its history endpoint fails. The scan row must accept independent quote/history provenance; PR #202 is the isolated implementation of that required P3 correction. Do not merge #203 without #202's change in the integration base.
+- Exact-head CI for #203 HEAD 0b22b3ce02524687c9e010b74ebfde4097840d0d: Frontend run 48792933567 and Native run 48792933630 IN_PROGRESS at this update.
+- Current main rechecked through latest commit query: 9d4b93f65141b361a8dbb1d7e4a97e0072da163f. No main merge occurred in this round.
