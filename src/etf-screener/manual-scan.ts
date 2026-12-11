@@ -288,8 +288,9 @@ export async function runManualEtfScan(
       const itemSignal = workerSignal ?? signal;
       try {
         if (repository && dependencies.loadQuote && dependencies.loadDailyHistory) {
+          let cachedInput: ScanInputRow;
           try {
-            const cachedInput = await loadWithHistoryCache(item, itemSignal, dependencies, repository, {
+            cachedInput = await loadWithHistoryCache(item, itemSignal, dependencies, repository, {
               get cacheHits() { return cacheHits; },
               set cacheHits(value: number) { cacheHits = value; },
               get cacheMisses() { return cacheMisses; },
@@ -297,13 +298,6 @@ export async function runManualEtfScan(
               get cacheErrors() { return cacheErrors; },
               set cacheErrors(value: number) { cacheErrors = value; },
             });
-            if (itemSignal.aborted) throw new Error('ETF 扫描已取消');
-            if (confirmedMonthlyHistoryCount(cachedInput.daily, cachedInput.tradingDate) < DEFAULT_MIN_BARS.monthly) {
-              // A successful but shallow Eastmoney cache is not a usable scan source.
-              // Re-fetch this ETF as a whole through the no-adjust provider selector.
-              return await dependencies.loadInput(item, itemSignal);
-            }
-            return cachedInput;
           } catch (primaryError) {
             if (itemSignal.aborted) throw new Error('ETF 扫描已取消');
             try {
@@ -311,9 +305,16 @@ export async function runManualEtfScan(
               return await dependencies.loadInput(item, itemSignal);
             } catch (fallbackError) {
               if (itemSignal.aborted) throw new Error('ETF 扫描已取消');
-              throw new Error(`东方财富缓存扫描失败：${errorMessage(primaryError)}；现有多源回退失败：${errorMessage(fallbackError)}`);
+              throw new Error(\`东方财富缓存扫描失败：\${errorMessage(primaryError)}；现有多源回退失败：\${errorMessage(fallbackError)}\`);
             }
           }
+          if (itemSignal.aborted) throw new Error('ETF 扫描已取消');
+          if (confirmedMonthlyHistoryCount(cachedInput.daily, cachedInput.tradingDate) < DEFAULT_MIN_BARS.monthly) {
+            // A successful but shallow Eastmoney cache is not a usable scan source.
+            // Re-fetch this ETF as a whole through the no-adjust provider selector.
+            return await dependencies.loadInput(item, itemSignal);
+          }
+          return cachedInput;
         }
         return await dependencies.loadInput(item, itemSignal);
       } catch (error) {
