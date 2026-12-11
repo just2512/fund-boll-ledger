@@ -4116,3 +4116,13 @@ NOT_STARTED / IN_PROGRESS / PASS / FAIL / BLOCKED / MISSING / UNKNOWN。
 - 首轮错误 SHA `86800afebfbc17710fc9ea91653cef20380c83e0` 的失败由合法断点回归测试捕获；修正后当前 SHA 的适用 CI 全部通过。
 - PR #200 只验证已存在的历史断点内容，不新增扫描能力或改变分页协议；保持 OPEN / HOLD。P1 真实行情仍 BLOCKED，P2真实100月历史证据仍 MISSING，不能判 P2 PASS。
 - main 基线仍为 `9d4b93f65141b361a8dbb1d7e4a97e0072da163f`；本记录仅在执行台账 PR 分支，未改变 main。
+
+### 2026-12-11 — incremental cache freshness ordering
+
+- New independent P2 PR: [#201](https://github.com/just2512/fund-boll-ledger/pull/201), branch `fix/p2-reject-stale-cache-refresh-20261211`.
+- Base SHA: `9d4b93f65141b361a8dbb1d7e4a97e0072da163f`; current head: `88e81276c3fbd082191a8521137076c6097a0678` (2 commits ahead / 0 behind).
+- Production change: `src/etf-screener/history-cache-update.ts` rejects an incremental fetch whose canonical `fetchedAt` predates the existing validated cache record. This prevents a slower, older overlapping refresh from regressing cache freshness after a newer refresh has already completed.
+- Regression tests: new `src/etf-screener/history-cache-update-freshness.test.ts` covers stale rejection and equal/newer timestamp acceptance.
+- Exact-head Frontend run `48781891339`: IN_PROGRESS at ledger update; unit-test step SUCCESS, remaining build/E2E jobs running.
+- Exact-head Native run `48781891351`: IN_PROGRESS at ledger update.
+- PR #201 remains OPEN; no P2 stage PASS is claimed. The change does not resolve the P1 live TLS outage or substitute for real-market history-depth validation.
