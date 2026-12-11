@@ -23,7 +23,11 @@ async function configureMonthlyDifPositive(page: import('@playwright/test').Page
 
 test('连续两次手动刷新通过生产调用链复用 IndexedDB ETF 历史缓存', async ({ page }) => {
   let quoteDate = '2026-12-07';
-  const historyRequests: Array<{ beg: string | null; end: string | null }> = [];
+  const historyRequests: Array<{ beg: string | null; end: string | null; lmt: number; returned: number }> = [];
+  // 2,400 weekday bars exercise the production 1,000-bar page boundary and
+  // provide enough synthetic monthly depth to exercise the existing cache path.
+  // This fixture is not a substitute for the separate real-market 100-month audit.
+  const fullHistory = dailyKlines(2400, '2026-12-07');
 
   await page.route('**/api/qt/clist/get**', async (route) => {
     await route.fulfill({
@@ -42,36 +46,29 @@ test('连续两次手动刷新通过生产调用链复用 IndexedDB ETF 历史�
     const params = new URL(route.request().url()).searchParams;
     const beg = params.get('beg');
     const end = params.get('end');
-    historyRequests.push({ beg, end });
+    const lmt = Number(params.get('lmt'));
+    let klines: string[];
 
     if (beg === '0') {
-      await route.fulfill({
-        json: {
-          data: {
-            code: '510300',
-            klines: end === '20500101' ? dailyKlines(120, '2026-12-07') : [],
-          },
-        },
-      });
-      return;
+      const endDate = end === '20500101'
+        ? '9999-12-31'
+        : end && /^\\d{8}$/.test(end)
+          ? `${end.slice(0, 4)}-${end.slice(4, 6)}-${end.slice(6, 8)}`
+          : '';
+      klines = fullHistory.filter((line) => line.slice(0, 10) <= endDate).slice(-lmt);
+    } else if (beg === '20261207') {
+      klines = [
+        '2026-12-07,4.50,4.55,4.60,4.48,1000,4550000,0,0,0,0',
+        '2026-12-08,4.51,4.56,4.61,4.49,1100,5016000,0,0,0,0',
+      ];
+    } else {
+      throw new Error('Unexpected ETF history request: beg=' + beg + ' end=' + end);
     }
 
-    if (beg === '20261207') {
-      await route.fulfill({
-        json: {
-          data: {
-            code: '510300',
-            klines: [
-              '2026-12-07,4.50,4.55,4.60,4.48,1000,4550000,0,0,0,0',
-              '2026-12-08,4.51,4.56,4.61,4.49,1100,5016000,0,0,0,0',
-            ],
-          },
-        },
-      });
-      return;
-    }
-
-    throw new Error('Unexpected ETF history request: beg=' + beg + ' end=' + end);
+    historyRequests.push({ beg, end, lmt, returned: klines.length });
+    await route.fulfill({
+      json: { data: { code: '510300', klines } },
+    });
   });
 
   await page.goto('/');
@@ -79,8 +76,12 @@ test('连续两次手动刷新通过生产调用链复用 IndexedDB ETF 历史�
   await configureMonthlyDifPositive(page);
   await page.getByRole('button', { name: '手动刷新扫描' }).click();
   await expect(page.getByText('扫描完成：1 只 ETF')).toBeVisible({ timeout: 15_000 });
-  expect(historyRequests).toHaveLength(2);
-  expect(historyRequests.map((request) => request.beg)).toEqual(['0', '0']);
+  // Three non-empty pages (1,000 + 1,000 + 400 bars), followed by the
+  // empty terminal page. The scanner must not mistake a short page for EOF.
+  expect(historyRequests).toHaveLength(4);
+  expect(historyRequests.map((request) => request.beg)).toEqual(['0', '0', '0', '0']);
+  expect(historyRequests.map((request) => request.returned)).toEqual([1000, 1000, 400, 0]);
+  expect(historyRequests.map((request) => request.lmt)).toEqual([1000, 1000, 500, 100]);
 
   // Reload the app so the next run must read the durable cache from IndexedDB.
   quoteDate = '2026-12-08';
@@ -91,8 +92,11 @@ test('连续两次手动刷新通过生产调用链复用 IndexedDB ETF 历史�
 
   await expect(page.getByText('扫描完成：1 只 ETF')).toBeVisible({ timeout: 15_000 });
   await expect(page.getByText(/缓存命中 1、未命中 0/)).toBeVisible();
-  expect(historyRequests).toHaveLength(3);
-  expect(historyRequests[2].beg).toBe('20261207');
-  expect(historyRequests[2].end).toBe('20500101');
+  expect(historyRequests).toHaveLength(5);
+  expect(historyRequests[4]).toMatchObject({
+    beg: '20261207',
+    end: '20500101',
+    returned: 2,
+  });
   await expect(page.getByTestId('results')).toContainText('510300');
 });
