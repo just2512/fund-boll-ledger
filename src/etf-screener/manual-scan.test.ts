@@ -42,6 +42,19 @@ function dependencies(loadInput: ManualEtfScanDependencies['loadInput']): Manual
   };
 }
 
+function deepHistoryWithCurrentMonth() {
+  const closedMonths = Array.from({ length: 120 }, (_, index) => {
+    const date = new Date(Date.UTC(2016, index, 28));
+    return { date: date.toISOString().slice(0, 10), close: 4 + index * 0.001 };
+  });
+  return [
+    ...closedMonths,
+    { date: '2026-12-02', close: 4.1 },
+    { date: '2026-12-03', close: 4.15 },
+    { date: '2026-12-04', close: 4.2 },
+  ];
+}
+
 describe('manual ETF scan orchestration', () => {
   it('builds one confirmed snapshot from same-source ETF rows and reports progress', async () => {
     const onProgress = vi.fn();
@@ -83,11 +96,7 @@ describe('manual ETF scan orchestration', () => {
     };
     const repository = createHistoryCacheRepository(driver);
     const item = universeRows[0];
-    const firstBars = [
-      { date: '2026-12-02', close: 4.1 },
-      { date: '2026-12-03', close: 4.15 },
-      { date: '2026-12-04', close: 4.2 },
-    ];
+    const firstBars = deepHistoryWithCurrentMonth();
     const quote = vi.fn(async (_item: EtfUniverseItem, _signal: AbortSignal) => ({
       code: item.code, name: item.name, tradingDate: '2026-12-04', quoteTime: '2026-12-04 15:00:00（北京时间）',
     }));
@@ -239,13 +248,8 @@ describe('manual ETF scan orchestration', () => {
     };
     const repository = createHistoryCacheRepository(driver);
     const item = universeRows[0];
-    const firstPage = [
-      { date: '2026-12-02', close: 4.1 },
-      { date: '2026-12-03', close: 4.15 },
-      { date: '2026-12-04', close: 4.2 },
-    ];
+    const firstPage = deepHistoryWithCurrentMonth();
     const completeBars = [
-      { date: '2026-11-30', close: 4.0 },
       ...firstPage,
       { date: '2026-12-07', close: 4.3 },
     ];
