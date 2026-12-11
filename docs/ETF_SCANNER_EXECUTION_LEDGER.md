@@ -3,9 +3,9 @@
 > 权威实施依据：[ETF 多周期指标扫描执行手册](ETF_SCANNER_EXECUTION_HANDBOOK.md)  
 > 历史源码核验基线 SHA：14ea2a0059cb542839665d8c66cf9e4af7c39bb8  
 > v1.1 文档分支起点 main SHA：607e603b080e0e52243b6bec76c5601769fde580  
-> 当前状态：v1.2 按 P0-P9 分阶段推进；2026-12-06 新增证据：P0 ETF 策略执行链 PR #30、P1 沪深两所官方 ETF 列表接口分页核验 PASS、P2 双池调度链 PR #31；均以最新 SHA 的云端 CI 与合并后 main 验收为准，未完成项见本台账最新执行记录  
+> 当前状态：v1.2 按依赖阶段持续推进；2026-12-11 PR #208 已将官方 SSE/SZSE ETF 池、原生行情访问、FilterConfig 深度选择和 BaoStock 接入整合为 main 基线候选；PR #209 在独立分支推进并发数据源获取。当前未合并 main 的功能保持 IN_PROGRESS，完整全池覆盖未 PASS。  
 > v1.2 基线 main SHA：c48cbac4434230d3f444cc4d13d73d76f337d2c9  
-> 更新时间：2026-12-10 UTC+8（追加本轮证据；历史记录保留）
+> 更新时间：2026-12-11 UTC+8（追加 BaoStock exact-head 实连与多源扫描性能修正记录；历史记录保留）
 
 本文件跟踪 A 股股票与沪深场内 ETF 扫描器。状态不能仅凭文档或口头报告更新；PASS 必须有准确 commit SHA、GitHub Actions / 专项验收 URL 和测试范围。
 
@@ -34,7 +34,7 @@ NOT_STARTED / IN_PROGRESS / PASS / FAIL / BLOCKED / MISSING / UNKNOWN。
 |---|---|---|---|
 | P0 数据契约与条件模型 | PASS（ETF 公式 / 规范化 / 简单条件 / 快照 / 迁移；v1.2 assetType、结果状态及股票复权启用门禁均有契约与测试；真实行情数值敏感性完成；`1e-4 / tolerance-v1` 保留为当前候选） | 保留 MACD v2 条件模型；预留 assetType；冻结 ETF 不复权口径与股票后续启用边界 | 以 main `8be447f79628a54dfc22fa5e33b5b33e991752a2`、P0 专项测试、真实行情敏感性记录和合并后 CI 为证据；股票真实复权研究属于 ETF P0-P4 后的股票扩展前置，不阻塞 ETF P0 |
 | P1 证券池 | IN_PROGRESS（PR #208 将 SSE/SZSE 官方 ETF 池与原生行情链整合到 main 基线候选；BaoStock 三 ETF 样本已实连通过，但官方全池行情覆盖与失败代码仍未验收，不得记为全池 PASS） | 先完成沪深 ETF 池；ETF P0-P4 验收后再扩展 A 股股票池及过滤配置 | 官方 ETF 名单、分类/状态语义、全池行情成功率与单只失败隔离均有可追溯证据；股票池单独验收 |
-| P2 历史数据与缓存 | IN_PROGRESS（PR #208 候选已接入按当前 FilterConfig 深度选择腾讯/BaoStock、单源历史缓存和来源隔离；BaoStock exact-head 三 ETF 实连 PASS；PR #209 正在修复备用历史源串行等待，CI 尚待集成触发） | 当前 ETF 手动扫描所需日线、缓存、限流、取消/恢复、失败隔离；仅用启用周期的 minBars 判断当前快照是否够用 | 当前候选完整单源历史能快速满足启用周期；缓存增量校验、来源/复权隔离、取消和失败状态正确；完整全池扫描仍单独验收 |
+| P2 历史数据与缓存 | IN_PROGRESS（PR #208 候选已接入按当前 FilterConfig 深度选择腾讯/BaoStock、单源历史缓存和来源隔离；BaoStock 三 ETF 实连 PASS；PR #209 独立分支已落地并发备用历史请求与取消慢源、直接报价回退，待集成后触发 exact-head CI） | 当前 ETF 手动扫描所需日线、缓存、限流、取消/恢复、失败隔离；仅用启用周期的 minBars 判断当前快照是否够用 | 当前候选完整单源历史能快速满足启用周期；缓存增量校验、来源/复权隔离、取消和失败状态正确；完整全池扫描仍单独验收 |
 | P3 周月聚合与指标 | HOLD（不得越过 P2；既有局部实现证据保留） | 先完成 ETF 同源日线聚合、MACD、historyTail；股票启用需先冻结复权 | 真实数据逐根对照、周期确认、历史深度与数据质量测试 |
 | P4 条件与策略配置 | HOLD（不得越过 P0–P3 依赖） | 保留 ETF MACD 条件 UI；后续增加策略注册表、资产适用性及股票/ETF 独立参数 | 条件本地重算；策略算法版本、所需字段/指标/历史长度和逐根测试 |
 | P5 统一入口、结果视图与 ETF 同指数分组 | HOLD（依赖阶段未完成） | 单页股票/ETF 多选、单次刷新、双池独立进度与统一 SecurityScanRow；同指数分组仍仅 ETF | 空选择阻止；资产池与策略隔离；双池共用限流器；ETF 分组不排名 |
