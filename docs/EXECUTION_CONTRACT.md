@@ -185,6 +185,7 @@
 2. CI 必须覆盖最新 head SHA；旧 SHA 的绿灯不能覆盖新提交。
 3. PR open、CI green、已提交、已合并是不同状态。
 4. 合并后必须核对 main merge commit，并验证该准确 main SHA 的必需 CI。
+5. 每次开 PR 前必须检查对应 workflow 的 `on.pull_request.branches` / `paths` 过滤条件。若 workflow 只对 base `main` 触发，指向 integration branch 的独立工作 PR 不会产生该 workflow run；应先保持独立分支和文件所有权，完成 diff 核查后将小批次快进到已经指向 `main` 的集成候选分支，再以该候选分支的最新 SHA 验收。没有 run / job 的 PR 只能记为 MISSING，不能记为 CI PASS。
 5. 只有阶段验收全部满足、台账证据更新、无未解决的必需 FAIL / BLOCKED / MISSING / UNKNOWN，才能把阶段标为 PASS。
 6. 文档批准或合并不代表代码功能完成；单只证券成功不代表全市场成功；fixture 单测不代表真实行情成功。
 
