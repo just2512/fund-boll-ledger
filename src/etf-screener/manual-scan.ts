@@ -305,7 +305,7 @@ export async function runManualEtfScan(
               return await dependencies.loadInput(item, itemSignal);
             } catch (fallbackError) {
               if (itemSignal.aborted) throw new Error('ETF 扫描已取消');
-              throw new Error(\`东方财富缓存扫描失败：\${errorMessage(primaryError)}；现有多源回退失败：\${errorMessage(fallbackError)}\`);
+              throw new Error('东方财富缓存扫描失败：' + errorMessage(primaryError) + '；现有多源回退失败：' + errorMessage(fallbackError));
             }
           }
           if (itemSignal.aborted) throw new Error('ETF 扫描已取消');
