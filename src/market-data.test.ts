@@ -1,7 +1,13 @@
+import { invoke } from '@tauri-apps/api/core';
 import { afterEach, describe, expect, it, vi } from 'vitest';
+
+vi.mock('@tauri-apps/api/core', () => ({ invoke: vi.fn() }));
 import { calculateBollBands, fetchConfirmedTechnicalHistory, fetchLatestMarketData, fetchLatestQuote } from './market-data';
 
-afterEach(() => vi.unstubAllGlobals());
+afterEach(() => {
+  vi.unstubAllGlobals();
+  vi.mocked(invoke).mockReset();
+});
 
 function marketTime(): string {
   const now = new Date();
@@ -359,55 +365,60 @@ describe('BOLL(20,2)', () => {
     expect(market.weeklyBollRange).toBeDefined();
     expect(market.monthlyBollRange).toBeDefined();
   });
-  it('preserves the Eastmoney quote and falls back to Baidu K lines when Eastmoney history fails', async () => {
-    const baiduKline = (interval: 'daily' | 'weekly' | 'monthly') => {
-      const rows = intervalCloses(interval).map((line) => {
-        const [date, close] = line.split(',');
-        return [date, close, close, close, close, '1000', '1000'].join(',');
-      });
-      return new Response(JSON.stringify({
-        ResultCode: 0,
-        Result: {
-          newMarketData: {
-            keys: ['time', 'open', 'close', 'high', 'low', 'volume', 'amount'],
-            marketData: rows.join(';'),
-          },
-        },
-      }), { status: 200, headers: { 'Content-Type': 'application/json' } });
-    };
+  it('rejects Baidu forward-adjusted history when no no-adjust source is available', async () => {
     const fetchMock = vi.fn<typeof fetch>().mockImplementation(async (input: RequestInfo | URL) => {
       const url = String(input);
       if (url.includes('push2.eastmoney.com/api/qt/stock/get?')) {
         return eastmoneyResponse({ f57: '510300', f58: '沪深300ETF', f43: '4.125', f60: '4.000', f86: marketTime() });
       }
-      if (url.includes('push2his.eastmoney.com')) return new Response('', { status: 503 });
-      if (url.includes('ifzq.gtimg.cn')) return new Response('', { status: 503 }); // Tencent klines unavailable too
-      if (url.includes('finance.pae.baidu.com/selfselect/getstockquotation')) {
-        const eprop = new URL(url).searchParams.get('eprop');
-        const interval = eprop === 'weekK' ? 'weekly' : eprop === 'monthK' ? 'monthly' : 'daily';
-        return baiduKline(interval);
+      if (url.includes('push2his.eastmoney.com') || url.includes('ifzq.gtimg.cn')) {
+        return new Response('', { status: 503 });
       }
       return new Response('', { status: 404 });
     });
     vi.stubGlobal('fetch', fetchMock);
     const market = await fetchLatestMarketData({ code: '510300', market: '沪市' });
-    // 1 quote + 3 intervals × (Eastmoney fail + Tencent fail + Baidu success) = 10.
-    expect(fetchMock).toHaveBeenCalledTimes(10);
-    expect(market.price).toBe('4.125');
-    expect(market.technicalState?.daily.source).toBe('百度行情');
-    expect(market.technicalState?.daily.quoteSource).toBe('东方财富');
-    expect(market.technicalState?.weekly.source).toBe('百度行情');
-    expect(market.technicalState?.monthly.source).toBe('百度行情');
-    expect(market.boll?.middle).toMatch(/^\d+\.\d{3}$/);
-    expect(market.weeklyBollRange).toEqual({ upper: expect.any(String), lower: expect.any(String) });
-    expect(market.monthlyBollRange).toEqual({ upper: expect.any(String), lower: expect.any(String) });
-    const baiduCall = fetchMock.mock.calls.find(([input]) => String(input).includes('finance.pae.baidu.com'));
-    expect(baiduCall).toBeDefined();
-    expect(baiduCall?.[1]?.headers).toMatchObject({
-      Accept: 'application/vnd.finance-web.v1+json',
-      Referer: 'https://finance.baidu.com/',
-    });
+    expect(fetchMock).toHaveBeenCalledTimes(7);
+    expect(market.technicalState?.daily.validity).toBe('UNAVAILABLE');
+    expect(market.technicalState?.daily.reason).toContain('百度历史实测为前复权');
+    expect(market.technicalState?.weekly.validity).toBe('UNAVAILABLE');
+    expect(market.technicalState?.monthly.validity).toBe('UNAVAILABLE');
+    expect(fetchMock.mock.calls.some(([input]) => String(input).includes('finance.pae.baidu.com/selfselect/getstockquotation'))).toBe(false);
   });
+
+  it('uses BaoStock only after Eastmoney and Tencent fail on the scanner no-adjust path', async () => {
+    const daily = intervalCloses('daily').map((line) => {
+      const [date, close] = line.split(',');
+      return { date, open: close, high: close, low: close, close, volume: '1000', amount: '4000' };
+    });
+    vi.mocked(invoke).mockResolvedValueOnce(daily as never);
+    const fetchMock = vi.fn<typeof fetch>()
+      .mockResolvedValueOnce(eastmoneyResponse({
+        f57: '510300', f58: '沪深300ETF', f43: '4.125', f60: '4.000', f86: marketTime(),
+      }))
+      .mockResolvedValueOnce(eastmoneyResponse(null))
+      .mockResolvedValueOnce(new Response('', { status: 503 }));
+    vi.stubGlobal('fetch', fetchMock);
+
+    const result = await fetchConfirmedTechnicalHistory(
+      { code: '510300', market: '沪市' },
+      'daily',
+      undefined,
+      undefined,
+      { allowBaoStock: true },
+    );
+    expect(result.validity).toBe('VALID');
+    if (result.validity === 'VALID') {
+      expect(result.series.source).toBe('BaoStock');
+      expect(result.series.bars.length).toBeGreaterThanOrEqual(35);
+    }
+    expect(vi.mocked(invoke)).toHaveBeenCalledWith('fetch_baostock_etf_daily_history', expect.objectContaining({
+      code: '510300',
+      market: 'sh',
+      startDate: '2000-01-01',
+    }));
+  });
+
   it('preserves the Eastmoney quote and falls back to Tencent K lines when Eastmoney history fails', async () => {
     const tencentKline = (period: 'day' | 'week' | 'month') => {
       const interval = period === 'day' ? 'daily' : period === 'week' ? 'weekly' : 'monthly';
@@ -504,6 +515,60 @@ describe('extended confirmed market history', () => {
     expect(String(fetchMock.mock.calls[0][0])).toContain('lmt=1000');
     expect(result.validity).toBe('VALID');
     if (result.validity === 'VALID') expect(result.series.bars).toHaveLength(400);
+  });
+
+  it('requests the verified 2000-bar Tencent daily-history ceiling', async () => {
+    const rows = extendedRows();
+    const symbol = 'sh510300';
+    const payload = {
+      code: 0,
+      data: {
+        [symbol]: {
+          day: rows.map(({ date, close }) => [date, close, close, close, close, '1000', '1000']),
+        },
+      },
+    };
+    const fetchMock = vi.fn<typeof fetch>()
+      .mockResolvedValueOnce(new Response('', { status: 503 })) // Eastmoney history
+      .mockResolvedValueOnce(new Response(JSON.stringify(payload), { status: 200 })); // Tencent history
+    vi.stubGlobal('fetch', fetchMock);
+    const result = await fetchConfirmedTechnicalHistory(
+      { code: '510300', market: '沪市' },
+      'daily',
+      quoteForHistory(),
+    );
+    const requested = new URL(String(fetchMock.mock.calls[1][0]));
+    expect(requested.searchParams.get('param')).toBe('sh510300,day,,,2000');
+    expect(result.validity).toBe('VALID');
+    if (result.validity === 'VALID') {
+      expect(result.series.source).toBe('腾讯行情');
+      expect(result.series.bars).toHaveLength(400);
+    }
+  });
+
+  it('rejects Baidu adjusted history for the ETF unadjusted scan path', async () => {
+    const payload = {
+      ResultCode: 0,
+      Result: {
+        newMarketData: {
+          keys: ['time', 'open', 'close', 'high', 'low', 'volume', 'amount'],
+          marketData: '2026-12-10,4.50,4.55,4.60,4.48,1000,4550000',
+        },
+      },
+    };
+    const fetchMock = vi.fn<typeof fetch>()
+      .mockResolvedValueOnce(new Response('', { status: 503 })) // Eastmoney history
+      .mockResolvedValueOnce(new Response('', { status: 503 })) // Tencent history
+      .mockResolvedValueOnce(new Response(JSON.stringify(payload), { status: 200 })); // Baidu must not be called
+    vi.stubGlobal('fetch', fetchMock);
+    await expect(fetchConfirmedTechnicalHistory(
+      { code: '510300', market: '沪市' },
+      'daily',
+      quoteForHistory(),
+      undefined,
+      { allowBaidu: false },
+    )).rejects.toThrow('百度历史为前复权');
+    expect(fetchMock).toHaveBeenCalledTimes(2);
   });
 
   it('retains more than 320 Baidu bars after Eastmoney history failure', async () => {
