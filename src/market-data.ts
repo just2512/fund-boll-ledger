@@ -1,10 +1,11 @@
+import { invoke } from '@tauri-apps/api/core';
 import { summarizeMacdPeriods, unavailableMacdPeriod, type MacdMultiTimeframeState, type MacdPeriodState, type MacdInterval } from './macd';
 import { calculateTechnicalStateSnapshot, unavailableTechnicalState } from './technical-state/engine';
 import { normalizeConfirmedTechnicalSeries } from './technical-state/series';
 import { bollStateConfigFor } from './technical-state/config';
 import type { TechnicalMultiTimeframeState, TechnicalNormalizationResult, TechnicalStateSnapshot } from './technical-state/types';
 
-export type QuoteSource = '东方财富' | '腾讯行情' | '百度行情';
+export type QuoteSource = '东方财富' | '腾讯行情' | '百度行情' | 'BaoStock';
 
 export interface BollBands {
   upper: string;
@@ -179,22 +180,27 @@ function parseMarketTime(value: unknown): string | undefined {
   return parsed.time ? (parsed.date ? `${parsed.date} ${parsed.time}（北京时间）` : `${parsed.time}（北京时间）`) : (parsed.date ? `${parsed.date}（北京时间）` : undefined);
 }
 
-async function requestText(url: string, headers?: Record<string, string>): Promise<string> {
+async function requestText(url: string, headers?: Record<string, string>, signal?: AbortSignal): Promise<string> {
+  if (signal?.aborted) throw new Error('行情请求已取消');
   const controller = new AbortController();
+  const onAbort = () => controller.abort();
+  signal?.addEventListener('abort', onAbort, { once: true });
   const timeout = setTimeout(() => controller.abort(), REQUEST_TIMEOUT_MS);
   try {
     const response = await fetch(url, { cache: 'no-store', signal: controller.signal, ...(headers ? { headers } : {}) });
     if (!response.ok) throw new Error('行情服务返回 HTTP ' + response.status);
     return await response.text();
   } catch (error) {
+    if (signal?.aborted) throw new Error('行情请求已取消');
     if (controller.signal.aborted) throw new Error('行情请求超时');
     throw error;
   } finally {
     clearTimeout(timeout);
+    signal?.removeEventListener('abort', onAbort);
   }
 }
 
-async function requestBaiduText(path: string, params: URLSearchParams): Promise<string> {
+async function requestBaiduText(path: string, params: URLSearchParams, signal?: AbortSignal): Promise<string> {
   const headers = {
     'User-Agent': 'Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 Chrome/126.0.0.0 Safari/537.36',
     Accept: 'application/vnd.finance-web.v1+json',
@@ -205,7 +211,7 @@ async function requestBaiduText(path: string, params: URLSearchParams): Promise<
   // treating that as a success would skip the CDN proxy retry. Detect it and fail so the proxy is attempted.
   const isCaptchaBlocked = (raw: string): boolean => raw.includes('"isCaptchaEnabled":true') || raw.includes('"hit risk"') || raw.includes('"code":403');
   const request = async (url: string): Promise<string> => {
-    const raw = await requestText(url, headers);
+    const raw = await requestText(url, headers, signal);
     if (isCaptchaBlocked(raw)) throw new Error('百度风控拦截（403 hit risk）');
     return raw;
   };
@@ -248,7 +254,7 @@ function createQuote(
   };
 }
 
-async function fetchEastmoneyQuote(code: string, market: MarketQuoteRequest['market']): Promise<MarketQuote> {
+async function fetchEastmoneyQuote(code: string, market: MarketQuoteRequest['market'], signal?: AbortSignal): Promise<MarketQuote> {
   const secid = eastmoneyMarket(code, market) + '.' + code;
   const params = new URLSearchParams({
     secid,
@@ -257,7 +263,7 @@ async function fetchEastmoneyQuote(code: string, market: MarketQuoteRequest['mar
     invt: '2',
     _: String(Date.now()),
   });
-  const raw = await requestText('https://push2.eastmoney.com/api/qt/stock/get?' + params.toString());
+  const raw = await requestText('https://push2.eastmoney.com/api/qt/stock/get?' + params.toString(), undefined, signal);
   let payload: unknown;
   try {
     payload = JSON.parse(raw);
@@ -274,9 +280,12 @@ async function fetchEastmoneyQuote(code: string, market: MarketQuoteRequest['mar
 }
 
 /** Tencent quote carries a trusted source timestamp (fields[30]) and has GBK-encoded multi-byte names. */
-async function fetchTencentQuote(code: string, market: MarketQuoteRequest['market']): Promise<MarketQuote> {
+async function fetchTencentQuote(code: string, market: MarketQuoteRequest['market'], signal?: AbortSignal): Promise<MarketQuote> {
   const symbol = marketPrefix(code, market) + code;
+  if (signal?.aborted) throw new Error('行情请求已取消');
   const controller = new AbortController();
+  const onAbort = () => controller.abort();
+  signal?.addEventListener('abort', onAbort, { once: true });
   const timeout = setTimeout(() => controller.abort(), REQUEST_TIMEOUT_MS);
   try {
     const response = await fetch('https://qt.gtimg.cn/q=' + symbol + '&_=' + String(Date.now()), { cache: 'no-store', signal: controller.signal });
@@ -293,10 +302,12 @@ async function fetchTencentQuote(code: string, market: MarketQuoteRequest['marke
     const name = fields[1]?.trim() || undefined;
     return createQuote(code, name, fields[3], fields[4], fields[30], '腾讯行情');
   } catch (error) {
+    if (signal?.aborted) throw new Error('行情请求已取消');
     if (controller.signal.aborted) throw new Error('行情请求超时');
     throw error;
   } finally {
     clearTimeout(timeout);
+    signal?.removeEventListener('abort', onAbort);
   }
 }
 
@@ -372,7 +383,7 @@ interface IntervalIndicators {
   macd: MacdPeriodState;
   technicalState: TechnicalStateSnapshot;
 }
-async function fetchEastmoneyCloses(code: string, market: MarketQuoteRequest['market'], interval: BollInterval): Promise<DailyClose[]> {
+async function fetchEastmoneyCloses(code: string, market: MarketQuoteRequest['market'], interval: BollInterval, signal?: AbortSignal): Promise<DailyClose[]> {
   const secid = eastmoneyMarket(code, market) + '.' + code;
   const intervalLabel = interval === 'daily' ? '日线' : interval === 'weekly' ? '周线' : '月线';
   const params = new URLSearchParams({
@@ -381,7 +392,7 @@ async function fetchEastmoneyCloses(code: string, market: MarketQuoteRequest['ma
     klt: interval === 'daily' ? '101' : interval === 'weekly' ? '102' : '103',
     fqt: '0', end: '20500101', lmt: '1000', _: String(Date.now()),
   });
-  const raw = await requestText('https://push2his.eastmoney.com/api/qt/stock/kline/get?' + params.toString());
+  const raw = await requestText('https://push2his.eastmoney.com/api/qt/stock/kline/get?' + params.toString(), undefined, signal);
   let payload: unknown;
   try { payload = JSON.parse(raw); } catch { throw new Error(`东方财富${intervalLabel}返回内容不是有效 JSON`); }
   if (!payload || typeof payload !== 'object') throw new Error(`东方财富${intervalLabel}响应无效`);
@@ -398,12 +409,12 @@ async function fetchEastmoneyCloses(code: string, market: MarketQuoteRequest['ma
 }
 
 /** Tencent kline fallback: ifzq.gtimg.cn serves day/week/month bars with the same [date, open, close, high, low, ...] shape Eastmoney uses. */
-async function fetchTencentCloses(code: string, market: MarketQuoteRequest['market'], interval: BollInterval): Promise<DailyClose[]> {
+async function fetchTencentCloses(code: string, market: MarketQuoteRequest['market'], interval: BollInterval, signal?: AbortSignal): Promise<DailyClose[]> {
   const intervalLabel = interval === 'daily' ? '日线' : interval === 'weekly' ? '周线' : '月线';
   const period = interval === 'daily' ? 'day' : interval === 'weekly' ? 'week' : 'month';
   const symbol = marketPrefix(code, market) + code;
-  const url = 'https://ifzq.gtimg.cn/appstock/app/kline/kline?param=' + encodeURIComponent(`${symbol},${period},,,320`) + '&_=' + Date.now();
-  const raw = await requestText(url);
+  const url = 'https://ifzq.gtimg.cn/appstock/app/kline/kline?param=' + encodeURIComponent(`${symbol},${period},,,${interval === 'daily' ? 2000 : 320}`) + '&_=' + Date.now();
+  const raw = await requestText(url, undefined, signal);
   let payload: unknown;
   try { payload = JSON.parse(raw); } catch { throw new Error(`腾讯${intervalLabel}返回内容不是有效 JSON`); }
   const data = (payload as { code?: unknown; data?: Record<string, unknown> | null }).data;
@@ -415,82 +426,49 @@ async function fetchTencentCloses(code: string, market: MarketQuoteRequest['mark
     return [{ date: entry[0], close: String(entry[2]) }];
   });
 }
-function normalizeBaiduKlineDate(value: string): string {
-  const raw = value.trim();
-  if (/^\d{4}-\d{2}-\d{2}/.test(raw)) return raw.slice(0, 10);
-  if (/^\d{8}$/.test(raw)) return raw.slice(0, 4) + '-' + raw.slice(4, 6) + '-' + raw.slice(6, 8);
-  const digits = raw.replace(/\D/g, '');
-  if ((digits.length === 10 || digits.length === 13) && digits === raw) {
-    const milliseconds = digits.length === 13 ? Number(digits) : Number(digits) * 1000;
-    const parts = shanghaiParts(new Date(milliseconds));
-    return parts.year + '-' + parts.month + '-' + parts.day;
-  }
-  return raw;
+interface BaoStockDailyBar {
+  date: string;
+  open: string;
+  high: string;
+  low: string;
+  close: string;
+  volume: string;
+  amount: string;
 }
 
-async function fetchBaiduCloses(code: string, interval: BollInterval): Promise<DailyClose[]> {
-  const period = interval === 'daily'
-    ? { eprop: 'dayK', ktype: '1' }
-    : interval === 'weekly'
-      ? { eprop: 'weekK', ktype: '2' }
-      : { eprop: 'monthK', ktype: '3' };
-  const params = new URLSearchParams({
-    all: '1',
-    isIndex: 'false',
-    isBk: 'false',
-    isBlock: 'false',
-    isFutures: 'false',
-    isStock: 'true',
-    newFormat: '1',
-    group: 'quotation_kline_ab',
-    finClientType: 'pc',
-    market_type: 'ab',
-    financeType: 'etf',
-    code,
-    query: code,
-    start_time: '',
-    eprop: period.eprop,
-    ktype: period.ktype,
-  });
-  const raw = await requestBaiduText('/selfselect/getstockquotation', params);
-  let payload: unknown;
-  try {
-    payload = JSON.parse(raw);
-  } catch {
-    throw new Error('百度行情 K 线返回内容不是有效 JSON');
-  }
-  if (!payload || typeof payload !== 'object') throw new Error('百度行情 K 线响应无效');
-  const envelope = payload as {
-    ResultCode?: string | number;
-    ResultMsg?: string;
-    Result?: { newMarketData?: { keys?: unknown; marketData?: unknown } };
+/** BaoStock is only a whole-series, no-adjust daily fallback for the ETF scanner. */
+async function fetchBaoStockCloses(
+  code: string,
+  market: MarketQuoteRequest['market'],
+  interval: BollInterval,
+  signal?: AbortSignal,
+  startDate = '2000-01-01',
+): Promise<DailyClose[]> {
+  if (interval !== 'daily') throw new Error('BaoStock 生产回退当前仅取日线，再由现有引擎聚合周线和月线。');
+  if (signal?.aborted) throw new Error('行情请求已取消');
+  const parts = shanghaiParts(new Date());
+  const requestId = 'baostock-' + Date.now() + '-' + Math.random().toString(36).slice(2);
+  const cancelRequest = () => {
+    void invoke<boolean>('cancel_baostock_request', { requestId }).catch(() => false);
   };
-  if (envelope.ResultCode !== undefined && String(envelope.ResultCode) !== '0') {
-    throw new Error('百度行情 K 线业务错误：' + String(envelope.ResultMsg ?? envelope.ResultCode));
+  signal?.addEventListener('abort', cancelRequest, { once: true });
+  try {
+    const bars = await invoke<BaoStockDailyBar[]>('fetch_baostock_etf_daily_history', {
+      requestId,
+      code,
+      market: marketPrefix(code, market),
+      startDate,
+      endDate: parts.year + '-' + parts.month + '-' + parts.day,
+    });
+    if (signal?.aborted) throw new Error('行情请求已取消');
+    if (!Array.isArray(bars) || bars.length === 0) throw new Error('BaoStock 未返回可用的 ETF 日线历史');
+    return bars.map((bar) => ({ date: bar.date, close: bar.close }));
+  } finally {
+    signal?.removeEventListener('abort', cancelRequest);
   }
-  const marketData = envelope.Result?.newMarketData;
-  if (!marketData || !Array.isArray(marketData.keys) || typeof marketData.marketData !== 'string') {
-    throw new Error('百度行情未返回结构完整的 K 线数据');
-  }
-  const keys = marketData.keys.map((key) => String(key));
-  const dateIndex = keys.indexOf('time');
-  const closeIndex = keys.indexOf('close');
-  if (dateIndex < 0 || closeIndex < 0) throw new Error('百度行情 K 线缺少 time/close 字段');
-  const bars = marketData.marketData.split(';').flatMap((row): DailyClose[] => {
-    if (!row.trim()) return [];
-    const fields = row.split(',');
-    if (fields.length <= Math.max(dateIndex, closeIndex)) return [];
-    return [{
-      date: normalizeBaiduKlineDate(fields[dateIndex]),
-      close: fields[closeIndex],
-    }];
-  });
-  if (bars.length === 0) throw new Error('百度行情未返回可用的历史 K 线');
-  return bars;
 }
 
- 
-async function fetchBaiduQuote(code: string): Promise<MarketQuote> {
+async function fetchBaiduQuote(code: string, signal?: AbortSignal): Promise<MarketQuote> {
   const params = new URLSearchParams({
     code,
     market_type: 'ab',
@@ -501,7 +479,7 @@ async function fetchBaiduQuote(code: string): Promise<MarketQuote> {
     finClientType: 'pc',
     query: code,
   });
-  const raw = await requestBaiduText('/vapi/v1/getquotation', params);
+  const raw = await requestBaiduText('/vapi/v1/getquotation', params, signal);
   let payload: unknown;
   try {
     payload = JSON.parse(raw);
@@ -554,22 +532,167 @@ interface IntervalHistory {
   source: QuoteSource;
 }
 
-/** One source request per interval returns both the bars and their actual provider provenance. */
-async function fetchIntervalHistory(code: string, market: MarketQuoteRequest['market'], interval: BollInterval): Promise<IntervalHistory> {
-  try { return { bars: await fetchEastmoneyCloses(code, market, interval), source: '东方财富' }; }
-  catch (eastmoneyError) {
-    try { return { bars: await fetchTencentCloses(code, market, interval), source: '腾讯行情' }; }
-    catch (tencentError) {
-      try { return { bars: await fetchBaiduCloses(code, interval), source: '百度行情' }; }
-      catch (baiduError) {
-        throw new Error(
-          `东方财富失败：${eastmoneyError instanceof Error ? eastmoneyError.message : '未知错误'}；腾讯失败：${tencentError instanceof Error ? tencentError.message : '未知错误'}；百度失败：${baiduError instanceof Error ? baiduError.message : '未知错误'}。请检查网络连接。`,
-        );
-      }
-    }
-  }
+/** History-depth gates mirror the enabled MACD filter periods; they are not backtest requirements. */
+export interface HistoryDepthRequirements {
+  minimumDailyBars?: number;
+  minimumWeeklyBars?: number;
+  minimumMonthlyBars?: number;
 }
-function normalizeIntervalHistory(history: IntervalHistory, quote: MarketQuote, interval: BollInterval): TechnicalNormalizationResult {
+
+export interface HistoryDepthQuote {
+  tradingDate?: string;
+  quotedAt?: string;
+}
+
+interface HistoryDepthCoverage {
+  dailyBars: number;
+  weeklyBars: number;
+  monthlyBars: number;
+}
+
+function mondayOfTradingWeek(date: string): string {
+  const value = new Date(date + 'T00:00:00.000Z');
+  const day = value.getUTCDay();
+  value.setUTCDate(value.getUTCDate() - ((day + 6) % 7));
+  return value.toISOString().slice(0, 10);
+}
+
+function confirmedHistoryCoverage(
+  bars: readonly DailyClose[],
+  quote: HistoryDepthQuote | undefined,
+): HistoryDepthCoverage {
+  const tradingDate = quote?.tradingDate;
+  if (!tradingDate || !/^\d{4}-\d{2}-\d{2}$/.test(tradingDate)) {
+    return { dailyBars: 0, weeklyBars: 0, monthlyBars: 0 };
+  }
+  const quoteMonth = tradingDate.slice(0, 7);
+  const quoteWeek = mondayOfTradingWeek(tradingDate);
+  const quotedDate = quote.quotedAt?.match(/^(\d{4}-\d{2}-\d{2})/)?.[1];
+  const timeMatch = quote.quotedAt?.match(/(?:^|\s)(\d{2}):(\d{2})(?::(\d{2}))?/);
+  const currentDailyBarConfirmed = quotedDate === tradingDate
+    && !!timeMatch
+    && Number(timeMatch[1]) * 60 + Number(timeMatch[2]) >= 15 * 60;
+
+  const dailyDates = new Set<string>();
+  const weeklyPeriods = new Set<string>();
+  const monthlyPeriods = new Set<string>();
+  for (const bar of bars) {
+    if (!/^\d{4}-\d{2}-\d{2}$/.test(bar.date) || bar.date > tradingDate) continue;
+    if (bar.date < tradingDate || currentDailyBarConfirmed) dailyDates.add(bar.date);
+    const week = mondayOfTradingWeek(bar.date);
+    if (week < quoteWeek) weeklyPeriods.add(week);
+    const month = bar.date.slice(0, 7);
+    if (month < quoteMonth) monthlyPeriods.add(month);
+  }
+  return {
+    dailyBars: dailyDates.size,
+    weeklyBars: weeklyPeriods.size,
+    monthlyBars: monthlyPeriods.size,
+  };
+}
+
+export function hasSufficientTechnicalHistory(
+  bars: readonly DailyClose[],
+  quote: HistoryDepthQuote | undefined,
+  requirements?: HistoryDepthRequirements,
+): boolean {
+  if (!requirements) return true;
+  const coverage = confirmedHistoryCoverage(bars, quote);
+  return (requirements.minimumDailyBars === undefined || coverage.dailyBars >= requirements.minimumDailyBars)
+    && (requirements.minimumWeeklyBars === undefined || coverage.weeklyBars >= requirements.minimumWeeklyBars)
+    && (requirements.minimumMonthlyBars === undefined || coverage.monthlyBars >= requirements.minimumMonthlyBars);
+}
+
+function shouldPreferDeepHistoryProvider(requirements?: HistoryDepthRequirements): boolean {
+  if (!requirements) return false;
+  // Tencent is capped at 2,000 daily bars. Choose BaoStock first only when the active
+  // MACD requirements need more history; exact period counts still decide admission.
+  const equivalentDailyBars = Math.max(
+    requirements.minimumDailyBars ?? 0,
+    (requirements.minimumWeeklyBars ?? 0) * 5,
+    (requirements.minimumMonthlyBars ?? 0) * 21,
+  );
+  return equivalentDailyBars > 2_000;
+}
+
+/** One source request per interval returns both the bars and their actual provider provenance. */
+async function fetchIntervalHistory(
+  code: string,
+  market: MarketQuoteRequest['market'],
+  interval: BollInterval,
+  signal?: AbortSignal,
+  options: {
+    allowBaoStock?: boolean;
+    requirements?: HistoryDepthRequirements;
+    quote?: HistoryQuoteContext;
+  } = {},
+): Promise<IntervalHistory> {
+  const candidates: Array<{ history: IntervalHistory; dailyBars: number }> = [];
+  const failures: string[] = [];
+  const requirements = interval === 'daily' ? options.requirements : undefined;
+
+  const trySource = async (
+    source: QuoteSource,
+    load: () => Promise<DailyClose[]>,
+  ): Promise<IntervalHistory | undefined> => {
+    try {
+      const bars = await load();
+      if (signal?.aborted) throw new Error('行情请求已取消');
+      if (bars.length === 0) throw new Error('返回空历史序列');
+      const history: IntervalHistory = { bars, source };
+      if (hasSufficientTechnicalHistory(bars, options.quote, requirements)) return history;
+      const coverage = confirmedHistoryCoverage(bars, options.quote);
+      candidates.push({ history, dailyBars: coverage.dailyBars });
+      failures.push(
+        source + '历史深度不足（日' + coverage.dailyBars
+        + '/周' + coverage.weeklyBars + '/月' + coverage.monthlyBars + '）',
+      );
+      return undefined;
+    } catch (error) {
+      if (signal?.aborted) throw new Error('行情请求已取消');
+      failures.push(source + '失败：' + (error instanceof Error ? error.message : '未知错误'));
+      return undefined;
+    }
+  };
+
+  const eastmoney = await trySource(
+    '东方财富',
+    () => fetchEastmoneyCloses(code, market, interval, signal),
+  );
+  if (eastmoney) return eastmoney;
+
+  const useBaoStockFirst = shouldPreferDeepHistoryProvider(requirements);
+  const fallbackSources: Array<{ source: QuoteSource; load: () => Promise<DailyClose[]> }> = [];
+  if (options.allowBaoStock) {
+    const baoStock = { source: 'BaoStock' as const, load: () => fetchBaoStockCloses(code, market, interval, signal) };
+    const tencent = { source: '腾讯行情' as const, load: () => fetchTencentCloses(code, market, interval, signal) };
+    fallbackSources.push(...(useBaoStockFirst ? [baoStock, tencent] : [tencent, baoStock]));
+  } else {
+    fallbackSources.push({ source: '腾讯行情', load: () => fetchTencentCloses(code, market, interval, signal) });
+  }
+  for (const candidate of fallbackSources) {
+    const selected = await trySource(candidate.source, candidate.load);
+    if (selected) return selected;
+  }
+
+  if (candidates.length > 0) {
+    // If all providers are shallow, keep the widest single-provider series. The configured
+    // evaluator will mark periods below the user's minBars as unjudgeable.
+    candidates.sort((left, right) => right.dailyBars - left.dailyBars);
+    return candidates[0].history;
+  }
+
+  throw new Error(
+    failures.join('；') + '；百度历史实测为前复权，不能用于 ETF 不复权序列，已拒绝混用。',
+  );
+}
+
+export interface HistoryQuoteContext extends HistoryDepthQuote {
+  code: string;
+  source: QuoteSource;
+}
+
+function normalizeIntervalHistory(history: IntervalHistory, quote: HistoryQuoteContext, interval: BollInterval): TechnicalNormalizationResult {
   return normalizeConfirmedTechnicalSeries({
     interval,
     bars: history.bars,
@@ -578,8 +701,37 @@ function normalizeIntervalHistory(history: IntervalHistory, quote: MarketQuote, 
   });
 }
 
-async function fetchIntervalIndicators(code: string, market: MarketQuoteRequest['market'], quote: MarketQuote, interval: BollInterval): Promise<IntervalIndicators> {
-  const history = await fetchIntervalHistory(code, market, interval);
+export type NoAdjustHistoryProvider = 'BaoStock' | '腾讯行情';
+
+/** Select provider order from the existing active filter's depth; no fixed monthly threshold. */
+export function noAdjustHistoryProviderOrder(
+  requirements?: HistoryDepthRequirements,
+): NoAdjustHistoryProvider[] {
+  return shouldPreferDeepHistoryProvider(requirements)
+    ? ['BaoStock', '腾讯行情']
+    : ['腾讯行情', 'BaoStock'];
+}
+
+/** Fetch exactly one no-adjust provider. Used by provider-keyed cache and manual scan. */
+export async function fetchNoAdjustTechnicalHistoryFromProvider(
+  request: MarketQuoteRequest,
+  quote: HistoryQuoteContext,
+  provider: NoAdjustHistoryProvider,
+  signal?: AbortSignal,
+  startDate = '2000-01-01',
+): Promise<TechnicalNormalizationResult> {
+  if (signal?.aborted) throw new Error('行情请求已取消');
+  if (quote.code !== request.code.trim()) throw new Error('现价代码与历史 K 线请求代码不一致');
+  const bars = provider === 'BaoStock'
+    ? await fetchBaoStockCloses(request.code.trim(), request.market, 'daily', signal, startDate)
+    : await fetchTencentCloses(request.code.trim(), request.market, 'daily', signal);
+  if (signal?.aborted) throw new Error('行情请求已取消');
+  if (!bars.length) throw new Error(provider + '未返回有效不复权日线');
+  return normalizeIntervalHistory({ bars, source: provider }, quote, 'daily');
+}
+
+async function fetchIntervalIndicators(code: string, market: MarketQuoteRequest['market'], quote: MarketQuote, interval: BollInterval, signal?: AbortSignal): Promise<IntervalIndicators> {
+  const history = await fetchIntervalHistory(code, market, interval, signal);
   let boll: BollBands | undefined;
   let bollError: string | undefined;
   if (!quote.tradingDate) {
@@ -596,22 +748,25 @@ async function fetchIntervalIndicators(code: string, market: MarketQuoteRequest[
   return { boll, bollError, macd: technicalState.macd, technicalState };
 }
 
-export async function fetchLatestQuote(request: MarketQuoteRequest): Promise<MarketQuote> {
+export async function fetchLatestQuote(request: MarketQuoteRequest, signal?: AbortSignal): Promise<MarketQuote> {
   const code = request.code.trim();
   if (!/^\d{6}$/.test(code)) throw new Error('请先在基金档案中填写有效的 6 位场内基金代码。');
   let eastmoneyError: Error | undefined;
   try {
-    return await fetchEastmoneyQuote(code, request.market);
+    return await fetchEastmoneyQuote(code, request.market, signal);
   } catch (error) {
+    if (signal?.aborted) throw new Error('行情请求已取消');
     eastmoneyError = error instanceof Error ? error : new Error('东方财富请求失败');
   }
   try {
-    return await fetchTencentQuote(code, request.market);
+    return await fetchTencentQuote(code, request.market, signal);
   } catch (error) {
+    if (signal?.aborted) throw new Error('行情请求已取消');
     const tencentError = error instanceof Error ? error : new Error('腾讯行情请求失败');
     try {
-      return await fetchBaiduQuote(code);
+      return await fetchBaiduQuote(code, signal);
     } catch (baiduErrorRaw) {
+      if (signal?.aborted) throw new Error('行情请求已取消');
       const baiduError = baiduErrorRaw instanceof Error ? baiduErrorRaw : new Error('百度行情请求失败');
       // Surface every source failure so "wrong code" and "network down" are distinguishable.
       throw new Error(`东方财富失败：${eastmoneyError.message}；腾讯失败：${tencentError.message}；百度失败：${baiduError.message}。请检查基金代码或网络连接。`);
@@ -624,10 +779,12 @@ export async function fetchConfirmedTechnicalHistory(
   request: MarketQuoteRequest,
   interval: BollInterval,
   quote?: MarketQuote,
+  signal?: AbortSignal,
+  options: { allowBaoStock?: boolean; requirements?: HistoryDepthRequirements } = {},
 ): Promise<TechnicalNormalizationResult> {
-  const currentQuote = quote ?? await fetchLatestQuote(request);
+  const currentQuote = quote ?? await fetchLatestQuote(request, signal);
   if (currentQuote.code !== request.code.trim()) throw new Error('现价代码与历史 K 线请求代码不一致');
-  const history = await fetchIntervalHistory(request.code.trim(), request.market, interval);
+  const history = await fetchIntervalHistory(request.code.trim(), request.market, interval, signal, { ...options, quote: currentQuote });
   return normalizeIntervalHistory(history, currentQuote, interval);
 }
 
