@@ -98,11 +98,11 @@ const defaultDependencies: ManualEtfScanDependencies = {
 };
 
 function confirmedMonthlyHistoryCount(daily: readonly DailyBar[], tradingDate?: string): number {
-  if (!tradingDate || !/^\\d{4}-\\d{2}-\\d{2}$/.test(tradingDate)) return 0;
+  if (!tradingDate || !/^\d{4}-\d{2}-\d{2}$/.test(tradingDate)) return 0;
   const quoteMonth = tradingDate.slice(0, 7);
   const months = new Set<string>();
   for (const bar of daily) {
-    if (/^\\d{4}-\\d{2}-\\d{2}$/.test(bar.date) && bar.date.slice(0, 7) < quoteMonth) {
+    if (/^\d{4}-\d{2}-\d{2}$/.test(bar.date) && bar.date.slice(0, 7) < quoteMonth) {
       months.add(bar.date.slice(0, 7));
     }
   }
