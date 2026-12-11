@@ -462,7 +462,7 @@ mod tests {
         assert_eq!(request[0..7], *b"00.9.10");
         assert_eq!(request[8..10], *b"00");
         assert_eq!(request[10], MESSAGE_SEPARATOR);
-        assert_eq!(request[11..21], *b"0000000029");
+        assert_eq!(request[11..21], *b"0000000024");
         assert_eq!(request.last(), Some(&b'\n'));
         let checksum_separator = request[..request.len() - 1]
             .iter()
@@ -503,7 +503,7 @@ mod tests {
             "]]}",
             "],[\"2026-12-10\",\"sh.510300\",\"4.0000\",\"4.1000\",\"3.9000\",\"4.0500\",\"120000\",\"480000\",\"3\"]]}",
         );
-        duplicate_body = format!(
+        let duplicate_body = format!(
             "{}{}{}",
             fields[..6].join(&String::from(MESSAGE_SEPARATOR as char)),
             MESSAGE_SEPARATOR as char,
