@@ -97,6 +97,18 @@ const defaultDependencies: ManualEtfScanDependencies = {
   getHistoryCacheRepository: getDefaultHistoryCacheRepository,
 };
 
+function confirmedMonthlyHistoryCount(daily: readonly DailyBar[], tradingDate?: string): number {
+  if (!tradingDate || !/^\\d{4}-\\d{2}-\\d{2}$/.test(tradingDate)) return 0;
+  const quoteMonth = tradingDate.slice(0, 7);
+  const months = new Set<string>();
+  for (const bar of daily) {
+    if (/^\\d{4}-\\d{2}-\\d{2}$/.test(bar.date) && bar.date.slice(0, 7) < quoteMonth) {
+      months.add(bar.date.slice(0, 7));
+    }
+  }
+  return months.size;
+}
+
 function errorMessage(error: unknown): string {
   return error instanceof Error ? error.message : String(error);
 }
@@ -277,7 +289,7 @@ export async function runManualEtfScan(
       try {
         if (repository && dependencies.loadQuote && dependencies.loadDailyHistory) {
           try {
-            return await loadWithHistoryCache(item, itemSignal, dependencies, repository, {
+            const cachedInput = await loadWithHistoryCache(item, itemSignal, dependencies, repository, {
               get cacheHits() { return cacheHits; },
               set cacheHits(value: number) { cacheHits = value; },
               get cacheMisses() { return cacheMisses; },
@@ -285,6 +297,13 @@ export async function runManualEtfScan(
               get cacheErrors() { return cacheErrors; },
               set cacheErrors(value: number) { cacheErrors = value; },
             });
+            if (itemSignal.aborted) throw new Error('ETF 扫描已取消');
+            if (confirmedMonthlyHistoryCount(cachedInput.daily, cachedInput.tradingDate) < DEFAULT_MIN_BARS.monthly) {
+              // A successful but shallow Eastmoney cache is not a usable scan source.
+              // Re-fetch this ETF as a whole through the no-adjust provider selector.
+              return await dependencies.loadInput(item, itemSignal);
+            }
+            return cachedInput;
           } catch (primaryError) {
             if (itemSignal.aborted) throw new Error('ETF 扫描已取消');
             try {
