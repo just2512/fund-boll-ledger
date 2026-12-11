@@ -4245,7 +4245,7 @@ NOT_STARTED / IN_PROGRESS / PASS / FAIL / BLOCKED / MISSING / UNKNOWN。
 - PR #208 当前行为：Eastmoney 主链路失败或历史深度不足后，BaoStock / 腾讯不复权历史请求并行启动；首个满足当前启用周期 minBars 的完整单源历史获胜并取消另一个请求；均不足时保留覆盖最大单源，由原有筛选器标记历史不足。缓存身份、重叠更新校验、来源 provenance 保持独立，禁止跨源拼接。
 - 报价路径不再在第一次 Eastmoney 失败后重复请求相同主源；直接进入腾讯 / 百度报价回退，且缺少可信交易日期 / 时间仍不得确认快照。
 - Exact-head Frontend run `48823318003`：terminal SUCCESS；Unit tests 61 files passed / 9 skipped，578 tests passed / 10 skipped；Browser E2E terminal SUCCESS。
-- Exact-head Native run `48823318883`：Android ARM64 smoke job terminal SUCCESS；Windows `Verify Rust formatting and unit tests` step terminal SUCCESS（`cargo fmt --check` 与 Rust library tests 已完成）；Windows `Test and build` 桌面安装包步骤仍 IN_PROGRESS，Artifact 尚未上传。upgrade-compatible release 按 workflow 条件 SKIPPED。Native workflow 在 Windows 安装包 build terminal 前仍不标总 PASS。
+- Exact-head Native run `48823318883`：workflow terminal SUCCESS；Windows `cargo fmt --check` PASS，Rust library tests 13 passed / 0 failed / 1 ignored；Windows 桌面安装包构建 PASS；Android ARM64 debug-only smoke PASS；upgrade-compatible Android signed release 按 workflow 条件 SKIPPED。Artifacts：`fund-boll-ledger-windows-x64`（SHA256 `00332c2128060d52d6301c6819c1810cbcd524c9cd18da749865690479d05d79`）与 `fund-boll-ledger-android-arm64-debug-only`（SHA256 `f4c836e0c10206f99c7f3f7327afe3ef66005ffb7da2b2c97146c350d8ff67e8`）。
 - PR #208 仍 OPEN / DRAFT，未合并 main。完整官方 ETF 池历史覆盖仍 MISSING，不能由三只样本或 CI 替代。
 
 
@@ -4253,5 +4253,17 @@ NOT_STARTED / IN_PROGRESS / PASS / FAIL / BLOCKED / MISSING / UNKNOWN。
 
 - 精确 SHA 仍为 `3d536e427bed45a8ca5ff26f78d475104ef022ae`。
 - Frontend run `48823318003`：workflow terminal SUCCESS；61 test files passed / 9 skipped，578 tests passed / 10 skipped；Browser E2E SUCCESS。
-- Native run `48823318883`：Android ARM64 ephemeral-signed smoke job SUCCESS；Windows `Verify Rust formatting and unit tests` step SUCCESS；Windows `Test and build` 仍 IN_PROGRESS，不能把 Native workflow 总状态记为 PASS。
+- Native run `48823318883`：workflow terminal SUCCESS；Windows `cargo fmt --check` PASS，Rust library tests 13 passed / 0 failed / 1 ignored，Windows desktop installer PASS；Android ARM64 debug-only smoke PASS；upgrade-compatible release SKIPPED。Windows 与 Android smoke artifacts 已上传。
 - PR #208 保持 OPEN / DRAFT；本轮不合并 main。完整官方 ETF 池实时数据覆盖仍待本机真实运行验收。
+
+
+### PR #208 Native CI 终态 — 2026-12-11
+
+- Exact-head SHA：`3d536e427bed45a8ca5ff26f78d475104ef022ae`。
+- Frontend run `48823318003`：SUCCESS；61 test files passed / 9 skipped，578 passed / 10 skipped；Browser E2E SUCCESS。
+- Native run `48823318883`：SUCCESS；`cargo fmt --check` PASS；Rust library tests 13 passed / 0 failed / 1 ignored；Windows Tauri NSIS installer `基金阶梯账本_0.3.0_x64-setup.exe` build PASS；Android ARM64 debug-only smoke APK PASS；upgrade-compatible Android signed release SKIPPED（workflow 既定条件）。
+- Uploaded artifacts：
+  - Windows：`fund-boll-ledger-windows-x64`，9,810,032 bytes，SHA256 `00332c2128060d52d6301c6819c1810cbcd524c9cd18da749865690479d05d79`。
+  - Android：`fund-boll-ledger-android-arm64-debug-only`，7,797,569 bytes，SHA256 `f4c836e0c10206f99c7f3f7327afe3ef66005ffb7da2b2c97146c350d8ff67e8`。
+- Frontend 与 Native 两个必需 workflow 均覆盖该准确 SHA 并 terminal SUCCESS。PR #208 仍 OPEN / DRAFT，未合并 main。
+- 全量官方 ETF 池历史覆盖独立于 CI，仍 MISSING；不能由三只 ETF 样本、CI 构建成功或 fixture E2E 外推为全池 PASS。
