@@ -355,6 +355,11 @@ describe('manual ETF scan orchestration', () => {
     const snapshot = await runManualEtfScan(new AbortController().signal, progress, deps, defaultFilterConfig());
 
     expect(loadInput).toHaveBeenCalledTimes(1);
+    expect(loadInput).toHaveBeenCalledWith(item, expect.any(AbortSignal), {
+      minimumDailyBars: 160,
+      minimumWeeklyBars: 160,
+      minimumMonthlyBars: 100,
+    });
     expect(snapshot.rows[0].historySource).toBe('BaoStock');
     expect(snapshot.rows[0].periods.monthly.status).toBe('ready');
     expect(snapshot.rows[0].periods.monthly.barCount).toBeGreaterThanOrEqual(100);
