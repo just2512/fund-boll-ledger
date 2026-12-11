@@ -4142,3 +4142,21 @@ NOT_STARTED / IN_PROGRESS / PASS / FAIL / BLOCKED / MISSING / UNKNOWN。
   - Exact-head Frontend run `48784242888` IN_PROGRESS; Native run `48784242190` IN_PROGRESS at this record.
 - PR #201 exact-head `88e81276c3fbd082191a8521137076c6097a0678`: Frontend run `48781891339` terminal SUCCESS; Native run `48781891351` terminal SUCCESS. PR remains OPEN pending review/integration and does not establish P2 live-data PASS.
 - MVP implementation priority: complete current market snapshot acquisition and evaluate only the user's configured MACD conditions; changing conditions must re-evaluate cached current snapshots without network requests. No backtest subsystem or historical-performance analysis is authorized.
+
+
+### 2026-12-11 current-state MVP and existing-provider reuse
+
+- The MVP target is the current manual ETF snapshot: acquire current quote + one complete, internally consistent daily history series; derive monthly/weekly/daily MACD; evaluate only the user's current configured conditions. Editing conditions reuses the loaded snapshot. No historical strategy backtest, returns, win-rate, drawdown or historical-performance ranking is part of this target (handbook §1.1 explicitly excludes these).
+- Handbook §5.1 clarifies: spot quote source and historical K-line source may differ, but each ETF's complete history series must remain one provider + one adjustment + one parser version. No per-bar cross-provider stitching.
+- PR #202: https://github.com/just2512/fund-boll-ledger/pull/202
+  - HEAD `f5e6bbef6d4c0cbed365c7c5812d57e0b5f5e32d`; base main `9d4b93f65141b361a8dbb1d7e4a97e0072da163f`; 2 ahead / 0 behind.
+  - Files `src/etf-screener/scan-engine.ts`, `src/etf-screener/scan-engine.test.ts`.
+  - Removes the unsupported equality check between quote provider and history provider, while requiring both provenance fields and retaining all date / close confirmation checks.
+  - Frontend run `48784242888` SUCCESS; Native run `48784242190` SUCCESS. OPEN; no live-data PASS implied.
+- PR #203: https://github.com/just2512/fund-boll-ledger/pull/203 (DRAFT / HOLD)
+  - HEAD `d09f0648c1823fb738fd9e0266a180aac37c854d`; base main `9d4b93f65141b361a8dbb1d7e4a97e0072da163f`; 3 ahead / 0 behind.
+  - Files `src/market-data.ts`, `src/etf-screener/manual-scan.ts`, `src/etf-screener/manual-scan.test.ts`.
+  - Reuses existing Eastmoney/Tencent/Baidu adapters when the Eastmoney-only cache path fails for one ETF; cancellation signal is threaded into quote/history requests; fallback history is not written into the Eastmoney cache.
+  - Frontend run `48785243429` IN_PROGRESS; Native run `48785243557` IN_PROGRESS.
+  - HOLD is intentional: handbook §5.1 and §E require independent provider adjustment/depth/overlap validation. Tencent/Baidu fallback must not be enabled for confirmed MACD matching until that evidence exists.
+- BaoStock remains a separate candidate per handbook §E. It may be used for development-time validation; no Python sidecar/runtime dependency is introduced. Production enablement remains subject to coverage, OHLC/volume units, adjustment, continuity and same-date comparison evidence.
