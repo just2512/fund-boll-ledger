@@ -4094,3 +4094,13 @@ NOT_STARTED / IN_PROGRESS / PASS / FAIL / BLOCKED / MISSING / UNKNOWN。
 - 初始提交 `dd95345c` 的验证只覆盖所选最早日期；复核后发现无效日期若不是最早 bar 仍可能漏检，因此在同一分支追加修正。
 - 当前 PR #199 HEAD 为 `d5b9e7ad5297c08075a3c9c4fcda9ea79ec6aed1`：在遍历分页返回的每一根 bar 时，逐根验证日期格式和 UTC 日历日期往返一致；新增“无效日期不是最早 bar”回归用例。
 - 旧 HEAD `dd95345c` 的 CI 不作为当前 head 验收。当前 exact-head Frontend run `48753884096` QUEUED；Native run `48753884092` IN_PROGRESS；当前仍无 CI PASS 声明。
+
+
+### 2026-12-11 PR #199 exact-head CI 终态与 PR #200 并行修复
+
+- PR #199 HEAD `d5b9e7ad5297c08075a3c9c4fcda9ea79ec6aed1`：Frontend run `48753884096` terminal SUCCESS（Unit/build、Browser E2E）；Native run `48753884092` terminal SUCCESS（Windows installer、Android ARM64 ephemeral smoke）；Android upgrade-compatible signed release SKIPPED，不计 PASS。
+- PR #199 修复分页 bar 日期的逐根日历校验，当前 exact-head 适用 CI 已通过；PR 保持 OPEN / HOLD，P2真实行情与阶段门禁未通过，不提前合并。
+- 新开 PR #200：`fix/p2-validate-history-resume-checkpoint-20261211`，HEAD `86800afebfbc17710fc9ea91653cef20380c83e0`，基于 main `9d4b93f65141b361a8dbb1d7e4a97e0072da163f`。
+- PR #200 仅改 `src/etf-screener/eastmoney-scan-source.ts` 与对应测试：恢复历史分页时逐根校验缓存日线日期、正有限收盘价、严格升序/无重复、既有 2,500 根上限，以及 nextPageEnd 必须严格早于最早缓存日线；新增 6 类损坏断点回归测试，并断言非法断点在任何网络请求前被拒绝。
+- PR #200 exact-head Native run `48778641569` 已启动；前端与原生 exact-head CI 均以 HEAD `86800afebfbc17710fc9ea91653cef20380c83e0` 为准，未终态前不计 PASS。
+- 本轮 main 仍为 `9d4b93f65141b361a8dbb1d7e4a97e0072da163f`。没有启动本地重建或重复 Eastmoney 扫描；P1 runtime 继续 BLOCKED，P2 live 100 月证据继续 MISSING。
