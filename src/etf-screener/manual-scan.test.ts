@@ -327,7 +327,7 @@ describe('manual ETF scan orchestration', () => {
     );
   });
 
-  it('starts BaoStock and Tencent history fallback together and accepts the first sufficient complete series', async () => {
+  it('races Eastmoney, BaoStock and Tencent histories and cancels the slower incomplete sources', async () => {
     const values = new Map<string, unknown>();
     const driver: HistoryCacheDriver = {
       get: vi.fn(async (key: string) => values.get(key)),
@@ -350,9 +350,18 @@ describe('manual ETF scan orchestration', () => {
       bars.push({ date: tradingDate, close: 4.5 });
       return bars;
     };
-    const shallowEastmoney = monthBars(2020, 80);
     const deepBaoStock = monthBars(2016, 120);
-    const loadDailyHistory = vi.fn(async () => shallowEastmoney);
+    let eastmoneySignal: AbortSignal | undefined;
+    let notifyEastmoneyStarted!: () => void;
+    const eastmoneyStarted = new Promise<void>((resolve) => { notifyEastmoneyStarted = resolve; });
+    const loadDailyHistory = vi.fn(async (_item: ScanUniverseItem, signal: AbortSignal) => {
+      eastmoneySignal = signal;
+      notifyEastmoneyStarted();
+      return new Promise<never>((_resolve, reject) => {
+        if (signal.aborted) reject(new Error('Eastmoney history was cancelled'));
+        else signal.addEventListener('abort', () => reject(new Error('Eastmoney history was cancelled')), { once: true });
+      });
+    });
     let releaseBaoStock!: () => void;
     let notifyBothStarted!: () => void;
     const bothProvidersStarted = new Promise<void>((resolve) => { notifyBothStarted = resolve; });
@@ -398,8 +407,9 @@ describe('manual ETF scan orchestration', () => {
     };
 
     const scan = runManualEtfScan(new AbortController().signal, () => undefined, deps, config);
-    await bothProvidersStarted;
+    await Promise.all([bothProvidersStarted, eastmoneyStarted]);
     expect([...started]).toEqual(['BaoStock', '腾讯行情']);
+    expect(eastmoneySignal?.aborted).toBe(false);
     releaseBaoStock();
 
     const snapshot = await scan;
@@ -407,6 +417,7 @@ describe('manual ETF scan orchestration', () => {
     expect(snapshot.rows[0].periods.monthly.status).toBe('ready');
     expect(fetchNoAdjustTechnicalHistoryFromProvider).toHaveBeenCalledTimes(2);
     expect(tencentSignal?.aborted).toBe(true);
+    expect(eastmoneySignal?.aborted).toBe(true);
   });
 
   it('reuses BaoStock history under its own cache identity after shallow P1 Eastmoney history', async () => {
