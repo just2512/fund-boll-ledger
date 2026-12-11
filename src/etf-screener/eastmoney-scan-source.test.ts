@@ -164,7 +164,7 @@ describe('Eastmoney ETF scan response parsing', () => {
       const lmt = Number(params.get('lmt'));
       const endDate = end === '20500101'
         ? '9999-12-31'
-        : end && /^\\d{8}$/.test(end)
+        : end && /^\d{8}$/.test(end)
           ? `${end.slice(0, 4)}-${end.slice(4, 6)}-${end.slice(6, 8)}`
           : '';
       const klines = fullHistory.filter((line) => line.slice(0, 10) <= endDate).slice(-lmt);
