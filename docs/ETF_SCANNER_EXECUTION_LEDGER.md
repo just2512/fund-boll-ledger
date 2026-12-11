@@ -4104,3 +4104,8 @@ NOT_STARTED / IN_PROGRESS / PASS / FAIL / BLOCKED / MISSING / UNKNOWN。
 - PR #200 仅改 `src/etf-screener/eastmoney-scan-source.ts` 与对应测试：恢复历史分页时逐根校验缓存日线日期、正有限收盘价、严格升序/无重复、既有 2,500 根上限，以及 nextPageEnd 必须严格早于最早缓存日线；新增 6 类损坏断点回归测试，并断言非法断点在任何网络请求前被拒绝。
 - PR #200 exact-head Native run `48778641569` 已启动；前端与原生 exact-head CI 均以 HEAD `86800afebfbc17710fc9ea91653cef20380c83e0` 为准，未终态前不计 PASS。
 - 本轮 main 仍为 `9d4b93f65141b361a8dbb1d7e4a97e0072da163f`。没有启动本地重建或重复 Eastmoney 扫描；P1 runtime 继续 BLOCKED，P2 live 100 月证据继续 MISSING。
+
+### PR #200 首轮 CI 缺陷修正
+
+- 初始 HEAD `86800afebfbc17710fc9ea91653cef20380c83e0` 的 Frontend 单测发现新增游标数字正则转义错误，导致合法恢复路径也被拒绝；保留该失败记录，不计 PASS。
+- 已修正正则，当前 HEAD `65c312a97abd66b79aee149b3a0ff42c7d2e878a`，只追加修改同一生产源文件；新 exact-head Frontend / Native CI 重新触发，必须以新 SHA 终态验收。
