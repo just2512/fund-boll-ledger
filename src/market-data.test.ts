@@ -414,7 +414,7 @@ describe('BOLL(20,2)', () => {
       'daily',
       undefined,
       undefined,
-      { allowBaoStock: true, minimumMonthlyHistory: 100 },
+      { allowBaoStock: true, requirements: { minimumMonthlyBars: 100 } },
     );
     expect(result.validity).toBe('VALID');
     if (result.validity === 'VALID') {
@@ -427,6 +427,48 @@ describe('BOLL(20,2)', () => {
       market: 'sh',
       startDate: '2000-01-01',
     }));
+  });
+
+  it('uses Tencent first when the active monthly minBars is within its verified history depth', async () => {
+    const today = new Date();
+    const shallowEastmoney = Array.from({ length: 30 }, (_, index) => {
+      const date = new Date(today.getFullYear(), today.getMonth() - (29 - index), 1);
+      const close = (4 + index * 0.001).toFixed(3);
+      return [dateIso(date), close, close, close, close, '1000', '4000', '0'].join(',');
+    });
+    const tencentBars: string[][] = [];
+    const cursor = new Date(today.getFullYear(), today.getMonth() - 69, 1);
+    while (cursor <= today) {
+      const day = cursor.getDay();
+      if (day !== 0 && day !== 6) {
+        const close = (4 + tencentBars.length * 0.0001).toFixed(4);
+        tencentBars.push([dateIso(cursor), close, close, close, close, '1000', '4000']);
+      }
+      cursor.setDate(cursor.getDate() + 1);
+    }
+    const fetchMock = vi.fn<typeof fetch>()
+      .mockResolvedValueOnce(eastmoneyResponse({
+        f57: '510300', f58: '沪深300ETF', f43: '4.125', f60: '4.000', f86: marketTime(),
+      }))
+      .mockResolvedValueOnce(eastmoneyResponse({ code: '510300', klines: shallowEastmoney }))
+      .mockResolvedValueOnce(new Response(JSON.stringify({
+        data: { sh510300: { day: tencentBars } },
+      }), { status: 200, headers: { 'Content-Type': 'application/json' } }));
+    vi.stubGlobal('fetch', fetchMock);
+
+    const result = await fetchConfirmedTechnicalHistory(
+      { code: '510300', market: '沪市' },
+      'daily',
+      undefined,
+      undefined,
+      { allowBaoStock: true, requirements: { minimumMonthlyBars: 60 } },
+    );
+
+    expect(result.validity).toBe('VALID');
+    if (result.validity === 'VALID') expect(result.series.source).toBe('腾讯行情');
+    expect(fetchMock).toHaveBeenCalledTimes(3);
+    expect(String(fetchMock.mock.calls[2][0])).toContain('ifzq.gtimg.cn/appstock/app/kline/kline');
+    expect(vi.mocked(invoke)).not.toHaveBeenCalled();
   });
 
   it('preserves the Eastmoney quote and falls back to Tencent K lines when Eastmoney history fails', async () => {
