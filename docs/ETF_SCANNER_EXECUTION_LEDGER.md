@@ -4205,3 +4205,11 @@ NOT_STARTED / IN_PROGRESS / PASS / FAIL / BLOCKED / MISSING / UNKNOWN。
 - Fixed in commit 0b22b3ce02524687c9e010b74ebfde4097840d0d: the ETF scan path now stops after Eastmoney and Tencent history both fail, and explicitly reports that Baidu qfq is rejected. The existing general single-fund history fallback retains its Baidu path by default.
 - New exact-head Frontend run 48792933567 and Native run 48792933630 are IN_PROGRESS. Current unit/build, Browser E2E, Windows and Android smoke jobs are running; signed upgrade-compatible Android release is SKIPPED by existing workflow condition. No PASS claimed.
 - Prior failed runs remain in history; the correction is based on the exact failure assertion and compiler diagnostic, not a blind retry.
+
+
+### PR #203 integration dependency and current branch state
+
+- Current PR #203 head: 0b22b3ce02524687c9e010b74ebfde4097840d0d; base main remains 9d4b93f65141b361a8dbb1d7e4a97e0072da163f. PR remains DRAFT / HOLD.
+- The fallback adapter may legitimately return an Eastmoney quote with a Tencent history series when Eastmoney quote succeeds but its history endpoint fails. The scan row must accept independent quote/history provenance; PR #202 is the isolated implementation of that required P3 correction. Do not merge #203 without #202's change in the integration base.
+- Exact-head CI for #203 HEAD 0b22b3ce02524687c9e010b74ebfde4097840d0d: Frontend run 48792933567 and Native run 48792933630 IN_PROGRESS at this update.
+- Current main rechecked through latest commit query: 9d4b93f65141b361a8dbb1d7e4a97e0072da163f. No main merge occurred in this round.
