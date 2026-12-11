@@ -199,7 +199,12 @@ async function loadFastestSufficientHistory(
 ): Promise<ScanInputRow> {
   if (parentSignal.aborted) throw new Error('ETF 扫描已取消');
   const controller = new AbortController();
-  const abortFromParent = () => controller.abort();
+  let resolveParentAbort!: () => void;
+  const parentAborted = new Promise<void>((resolve) => { resolveParentAbort = resolve; });
+  const abortFromParent = () => {
+    controller.abort();
+    resolveParentAbort();
+  };
   parentSignal.addEventListener('abort', abortFromParent, { once: true });
 
   let winnerResolved = false;
@@ -229,9 +234,10 @@ async function loadFastestSufficientHistory(
     const outcome = await Promise.race([
       winner.then((row) => ({ kind: 'sufficient' as const, row })),
       attempts.then((results) => ({ kind: 'exhausted' as const, results })),
+      parentAborted.then(() => ({ kind: 'aborted' as const })),
     ]);
 
-    if (parentSignal.aborted) {
+    if (outcome.kind === 'aborted' || parentSignal.aborted) {
       controller.abort();
       throw new Error('ETF 扫描已取消');
     }
