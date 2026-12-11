@@ -543,26 +543,25 @@ async function fetchIntervalHistory(
     return { bars: await fetchEastmoneyCloses(code, market, interval, signal), source: '东方财富' };
   } catch (eastmoneyError) {
     if (signal?.aborted) throw new Error('行情请求已取消');
-    try {
-      return { bars: await fetchTencentCloses(code, market, interval, signal), source: '腾讯行情' };
-    } catch (tencentError) {
-      if (signal?.aborted) throw new Error('行情请求已取消');
-      if (!allowBaoStock) {
-        throw new Error(
-          \`东方财富失败：\${eastmoneyError instanceof Error ? eastmoneyError.message : '未知错误'}；腾讯失败：\${tencentError instanceof Error ? tencentError.message : '未知错误'}；百度历史实测为前复权，不能用于 ETF 不复权序列，已拒绝混用；BaoStock 仅在扫描回退路径启用。\`,
-        );
-      }
+    let baoStockError: unknown;
+    if (allowBaoStock) {
       try {
         return {
           bars: await fetchBaoStockCloses(code, market, interval, signal),
           source: 'BaoStock',
         };
-      } catch (baoStockError) {
+      } catch (error) {
         if (signal?.aborted) throw new Error('行情请求已取消');
-        throw new Error(
-          \`东方财富失败：\${eastmoneyError instanceof Error ? eastmoneyError.message : '未知错误'}；腾讯失败：\${tencentError instanceof Error ? tencentError.message : '未知错误'}；BaoStock 失败：\${baoStockError instanceof Error ? baoStockError.message : '未知错误'}。\`,
-        );
+        baoStockError = error;
       }
+    }
+    try {
+      return { bars: await fetchTencentCloses(code, market, interval, signal), source: '腾讯行情' };
+    } catch (tencentError) {
+      if (signal?.aborted) throw new Error('行情请求已取消');
+      throw new Error(
+        \`东方财富失败：\${eastmoneyError instanceof Error ? eastmoneyError.message : '未知错误'}；\${allowBaoStock ? 'BaoStock 失败：' + (baoStockError instanceof Error ? baoStockError.message : '未知错误') + '；' : ''}腾讯失败：\${tencentError instanceof Error ? tencentError.message : '未知错误'}；百度历史实测为前复权，不能用于 ETF 不复权序列，已拒绝混用。\`,
+      );
     }
   }
 }
