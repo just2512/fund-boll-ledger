@@ -218,7 +218,7 @@ export async function runManualEtfScan(
 
   const universe = await dependencies.loadUniverse(signal);
   const total = universe.rows.length;
-  if (total === 0) throw new Error('东方财富 ETF 池为空，拒绝生成空扫描结果');
+  if (total === 0) throw new Error('沪深交易所官方 ETF 池为空，拒绝生成空扫描结果');
 
   let completed = 0;
   let failed = 0;

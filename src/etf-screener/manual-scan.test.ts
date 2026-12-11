@@ -43,6 +43,16 @@ function dependencies(loadInput: ManualEtfScanDependencies['loadInput']): Manual
 }
 
 describe('manual ETF scan orchestration', () => {
+  it('rejects an empty official exchange universe with source-accurate diagnostics', async () => {
+    const deps: ManualEtfScanDependencies = {
+      loadUniverse: vi.fn(async () => ({ rows: [] })),
+      loadInput: vi.fn(async () => { throw new Error('must not load a symbol'); }),
+    };
+    await expect(runManualEtfScan(new AbortController().signal, () => undefined, deps))
+      .rejects.toThrow('沪深交易所官方 ETF 池为空，拒绝生成空扫描结果');
+    expect(deps.loadInput).not.toHaveBeenCalled();
+  });
+
   it('builds one confirmed snapshot from same-source ETF rows and reports progress', async () => {
     const onProgress = vi.fn();
     const deps = dependencies(async (item) => input(item));
