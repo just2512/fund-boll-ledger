@@ -396,8 +396,7 @@ describe('BOLL(20,2)', () => {
       .mockResolvedValueOnce(eastmoneyResponse({
         f57: '510300', f58: '沪深300ETF', f43: '4.125', f60: '4.000', f86: marketTime(),
       }))
-      .mockResolvedValueOnce(eastmoneyResponse(null))
-      .mockResolvedValueOnce(new Response('', { status: 503 }));
+      .mockResolvedValueOnce(eastmoneyResponse(null));
     vi.stubGlobal('fetch', fetchMock);
 
     const result = await fetchConfirmedTechnicalHistory(
