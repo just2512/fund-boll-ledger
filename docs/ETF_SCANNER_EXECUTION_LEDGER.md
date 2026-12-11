@@ -4181,3 +4181,15 @@ NOT_STARTED / IN_PROGRESS / PASS / FAIL / BLOCKED / MISSING / UNKNOWN。
 - Three-ETF live evidence is a targeted provider-admission sample, not proof that the entire official exchange ETF universe has complete BaoStock coverage. Full-pool scan success/failure must remain accurately reported per ETF; no global PASS is inferred.
 - PR #204 / #205 remain source branches; do not merge them independently because PR #208 contains their required behavior on top of the P1 official-universe path.
 - Keep PR #208 DRAFT / HOLD until the Windows installer is terminal SUCCESS and the exact d49 BaoStock live rerun is reported. After that, perform the final exact-head diff/CI check before requesting review or merging.
+
+### PR #208 Native CI terminal update — 2026-12-11
+
+- PR #208 exact head remains `1e94e67cca50f8f89622b8903c11999e337388e4`, base main `bd11deace1a2afc5d0e5541e4c1811eaf8aabbcd`.
+- Frontend workflow run `48811139504`: Unit tests/type-check/production build SUCCESS; 61 test files passed, 9 skipped; 576 tests passed, 10 skipped; Browser E2E SUCCESS (64 passed).
+- Native workflow run `48811139622`:
+  - Windows desktop installer SUCCESS. Rust fmt/unit tests SUCCESS; release build produced `基金阶梯账本_0.3.0_x64-setup.exe`.
+  - Android ARM64 ephemeral-signed smoke APK SUCCESS; debug-only artifact created and uploaded.
+  - Android upgrade-compatible signed release SKIPPED by workflow conditions.
+- Therefore exact-head required cloud gates Frontend + Browser E2E + Windows installer + Android ARM64 smoke are all terminal SUCCESS.
+- Remaining release gate is still the local targeted BaoStock live rerun on current native adapter head `d49ddbbf80d8c1e743ba7f6dd258634abc34839e`; previous 3-ETF live PASS is on its ancestor `71346bf...`. No claim of current-head live PASS until that exact SHA is tested.
+- PR #208 stays DRAFT / HOLD pending this local live rerun and final diff review; do not merge automatically from CI success alone.
