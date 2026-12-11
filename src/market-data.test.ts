@@ -506,6 +506,60 @@ describe('extended confirmed market history', () => {
     if (result.validity === 'VALID') expect(result.series.bars).toHaveLength(400);
   });
 
+  it('requests the verified 2000-bar Tencent daily-history ceiling', async () => {
+    const rows = extendedRows();
+    const symbol = 'sh510300';
+    const payload = {
+      code: 0,
+      data: {
+        [symbol]: {
+          day: rows.map(({ date, close }) => [date, close, close, close, close, '1000', '1000']),
+        },
+      },
+    };
+    const fetchMock = vi.fn<typeof fetch>()
+      .mockResolvedValueOnce(new Response('', { status: 503 })) // Eastmoney history
+      .mockResolvedValueOnce(new Response(JSON.stringify(payload), { status: 200 })); // Tencent history
+    vi.stubGlobal('fetch', fetchMock);
+    const result = await fetchConfirmedTechnicalHistory(
+      { code: '510300', market: '沪市' },
+      'daily',
+      quoteForHistory(),
+    );
+    const requested = new URL(String(fetchMock.mock.calls[1][0]));
+    expect(requested.searchParams.get('param')).toBe('sh510300,day,,,2000');
+    expect(result.validity).toBe('VALID');
+    if (result.validity === 'VALID') {
+      expect(result.series.source).toBe('腾讯行情');
+      expect(result.series.bars).toHaveLength(400);
+    }
+  });
+
+  it('rejects Baidu adjusted history for the ETF unadjusted scan path', async () => {
+    const payload = {
+      ResultCode: 0,
+      Result: {
+        newMarketData: {
+          keys: ['time', 'open', 'close', 'high', 'low', 'volume', 'amount'],
+          marketData: '2026-12-10,4.50,4.55,4.60,4.48,1000,4550000',
+        },
+      },
+    };
+    const fetchMock = vi.fn<typeof fetch>()
+      .mockResolvedValueOnce(new Response('', { status: 503 })) // Eastmoney history
+      .mockResolvedValueOnce(new Response('', { status: 503 })) // Tencent history
+      .mockResolvedValueOnce(new Response(JSON.stringify(payload), { status: 200 })); // Baidu must not be called
+    vi.stubGlobal('fetch', fetchMock);
+    await expect(fetchConfirmedTechnicalHistory(
+      { code: '510300', market: '沪市' },
+      'daily',
+      quoteForHistory(),
+      undefined,
+      { allowBaidu: false },
+    )).rejects.toThrow('百度历史为前复权');
+    expect(fetchMock).toHaveBeenCalledTimes(2);
+  });
+
   it('retains more than 320 Baidu bars after Eastmoney history failure', async () => {
     const rows = extendedRows();
     const payload = {
