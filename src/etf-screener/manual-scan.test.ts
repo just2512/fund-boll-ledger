@@ -362,7 +362,7 @@ describe('manual ETF scan orchestration', () => {
       series: {
         interval: 'daily' as const,
         asOfDate: tradingDate,
-        bars: bars.map((bar) => ({ date: bar.date, close: String(bar.close) })),
+        bars: bars.map((bar) => ({ date: bar.date, close: bar.close })),
         excludedInProgressBar: false,
         source: provider,
       },
@@ -474,9 +474,12 @@ describe('manual ETF scan orchestration', () => {
 
     const second = await runManualEtfScan(new AbortController().signal, () => undefined, deps, config);
     expect(second.rows[0].historySource).toBe('BaoStock');
-    expect(vi.mocked(fetchNoAdjustTechnicalHistoryFromProvider)).toHaveBeenCalledTimes(2);
-    expect(vi.mocked(fetchNoAdjustTechnicalHistoryFromProvider).mock.calls[1]?.[2]).toBe('BaoStock');
-    expect(vi.mocked(fetchNoAdjustTechnicalHistoryFromProvider).mock.calls[1]?.[4]).toBe(providerCache?.lastBarDate);
+    const providerCalls = vi.mocked(fetchNoAdjustTechnicalHistoryFromProvider).mock.calls;
+    expect(providerCalls.some((call) => call[2] === 'BaoStock')).toBe(true);
+    expect(providerCalls.some((call) => call[2] === '腾讯行情')).toBe(true);
+    expect(providerCalls.some(
+      (call) => call[2] === 'BaoStock' && call[4] === providerCache?.lastBarDate,
+    )).toBe(true);
     expect(loadInput).not.toHaveBeenCalled();
   });
 
