@@ -4160,3 +4160,15 @@ NOT_STARTED / IN_PROGRESS / PASS / FAIL / BLOCKED / MISSING / UNKNOWN。
   - Frontend run `48785243429` IN_PROGRESS; Native run `48785243557` IN_PROGRESS.
   - HOLD is intentional: handbook §5.1 and §E require independent provider adjustment/depth/overlap validation. Tencent/Baidu fallback must not be enabled for confirmed MACD matching until that evidence exists.
 - BaoStock remains a separate candidate per handbook §E. It may be used for development-time validation; no Python sidecar/runtime dependency is introduced. Production enablement remains subject to coverage, OHLC/volume units, adjustment, continuity and same-date comparison evidence.
+
+
+### PR #203 initial CI failure and corrected head
+
+- Initial head `d09f0648c1823fb738fd9e0266a180aac37c854d` failed exact-head Frontend run `48785243429` and Native run `48785243557`.
+- Concrete causes:
+  1. The new test expected a ready row with Tencent history + Eastmoney quote, but PR #203 was based on main and did not contain PR #202's independent-provider provenance correction. This was a cross-PR dependency in the test, not a provider transport failure.
+  2. Native type-check found unused `fetchEastmoneyEtfScanInput` import after the default input path changed.
+  3. Browser E2E and Android builds stopped because the shared TypeScript test/build step failed; no independent runtime failure was established.
+- Corrected HEAD: `23d72ada5ce62bc8c7bf2b225b530f2b5878a59e`; removed the unused import and made PR #203's fallback-path test independent of PR #202. Cross-provider provenance remains separately tested in #202.
+- New exact-head Frontend run `48785649838`: QUEUED; Native run `48785649837`: QUEUED. Initial failed runs remain recorded.
+- PR #203 remains DRAFT / HOLD pending new exact-head CI and live source-contract validation.
