@@ -190,25 +190,48 @@ async function loadFallbackHistory(
 ): Promise<ScanInputRow> {
   const candidates: Array<{ source: string; bars: DailyBar[] }> = [];
   const failures: string[] = [];
-  if (primaryCandidate?.bars.length) candidates.push({ source: primaryCandidate.source, bars: [...primaryCandidate.bars] });
+  if (primaryCandidate?.bars.length) {
+    candidates.push({ source: primaryCandidate.source, bars: [...primaryCandidate.bars] });
+  }
 
-  for (const provider of noAdjustHistoryProviderOrder(requirements)) {
-    if (signal.aborted) throw new Error('ETF 扫描已取消');
-    const identity = cacheIdentity(item, provider, FALLBACK_PARSER_VERSION[provider]);
-    let cached: HistoryCacheValidation = { valid: false, reason: 'cache_unavailable' };
-    if (repository) {
-      try { cached = await repository.load(identity); }
-      catch (error) {
-        if (counters) counters.cacheErrors += 1;
-        failures.push(provider + '缓存读取失败：' + errorMessage(error));
-      }
-    }
+  const providers = noAdjustHistoryProviderOrder(requirements);
+  const controllers = new Map<NoAdjustHistoryProvider, AbortController>();
+  let resolveFirstSufficient!: (candidate: { source: string; bars: DailyBar[] }) => void;
+  let firstSufficientResolved = false;
+  const firstSufficient = new Promise<{ source: string; bars: DailyBar[] }>((resolve) => {
+    resolveFirstSufficient = resolve;
+  });
+
+  // Every eligible no-adjust provider starts in the same scan wave. The first complete
+  // series that satisfies the active periods wins and cancels the sibling request.
+  const attempts = providers.map(async (provider) => {
+    const controller = new AbortController();
+    controllers.set(provider, controller);
+    const abortFromParent = () => controller.abort();
+    if (signal.aborted) controller.abort();
+    else signal.addEventListener('abort', abortFromParent, { once: true });
 
     try {
+      if (controller.signal.aborted) throw new Error('ETF 扫描已取消');
+      const identity = cacheIdentity(item, provider, FALLBACK_PARSER_VERSION[provider]);
+      let cached: HistoryCacheValidation = { valid: false, reason: 'cache_unavailable' };
+      if (repository) {
+        try {
+          cached = await repository.load(identity);
+        } catch (error) {
+          if (counters) counters.cacheErrors += 1;
+          failures.push(provider + '缓存读取失败：' + errorMessage(error));
+        }
+      }
+      if (controller.signal.aborted) throw new Error('ETF 扫描已取消');
+
       let daily: DailyBar[];
       if (cached.valid && cached.record.historyComplete) {
         if (counters) counters.cacheHits += 1;
-        const incoming = await fetchProviderDaily(item, quote, provider, signal, cached.record.lastBarDate);
+        const incoming = await fetchProviderDaily(
+          item, quote, provider, controller.signal, cached.record.lastBarDate,
+        );
+        if (controller.signal.aborted) throw new Error('ETF 扫描已取消');
         const update = updateHistoryCacheRecord({
           existing: cached.record,
           identity,
@@ -217,12 +240,14 @@ async function loadFallbackHistory(
         });
         daily = update.status === 'updated'
           ? update.record.bars.slice(-MAX_CACHED_DAILY_BARS)
-          : (await fetchProviderDaily(item, quote, provider, signal)).slice(-MAX_CACHED_DAILY_BARS);
+          : (await fetchProviderDaily(item, quote, provider, controller.signal)).slice(-MAX_CACHED_DAILY_BARS);
       } else {
         if (counters) counters.cacheMisses += 1;
-        daily = (await fetchProviderDaily(item, quote, provider, signal)).slice(-MAX_CACHED_DAILY_BARS);
+        daily = (await fetchProviderDaily(item, quote, provider, controller.signal))
+          .slice(-MAX_CACHED_DAILY_BARS);
       }
 
+      if (controller.signal.aborted) throw new Error('ETF 扫描已取消');
       if (repository && daily.length) {
         try {
           await repository.save(createHistoryCacheRecord({
@@ -236,24 +261,50 @@ async function loadFallbackHistory(
         }
       }
 
-      candidates.push({ source: provider, bars: daily });
-      if (hasSufficientTechnicalHistory(daily, quote, requirements)) {
-        return buildScanInput(item, quote, daily, provider);
+      const candidate = { source: provider, bars: daily };
+      candidates.push(candidate);
+      if (hasSufficientTechnicalHistory(daily, quote, requirements) && !firstSufficientResolved) {
+        firstSufficientResolved = true;
+        resolveFirstSufficient(candidate);
       }
+      return candidate;
     } catch (error) {
-      if (signal.aborted) throw new Error('ETF 扫描已取消');
-      failures.push(provider + '失败：' + errorMessage(error));
+      if (!signal.aborted && !controller.signal.aborted) {
+        failures.push(provider + '失败：' + errorMessage(error));
+      }
+      return undefined;
+    } finally {
+      signal.removeEventListener('abort', abortFromParent);
     }
+  });
+
+  const completedAttempts = Promise.all(attempts);
+  const outcome = await Promise.race([
+    firstSufficient.then((candidate) => ({ kind: 'sufficient' as const, candidate })),
+    completedAttempts.then(() => ({ kind: 'exhausted' as const })),
+  ]);
+
+  if (signal.aborted) {
+    controllers.forEach((controller) => controller.abort());
+    throw new Error('ETF 扫描已取消');
+  }
+
+  if (outcome.kind === 'sufficient') {
+    for (const [provider, controller] of controllers) {
+      if (provider !== outcome.candidate.source) controller.abort();
+    }
+    return buildScanInput(item, quote, outcome.candidate.bars, outcome.candidate.source);
   }
 
   if (candidates.length) {
+    // If every source is shallow, retain the widest complete single-provider series.
+    // The existing evaluator marks periods below the active minBars as unjudgeable.
     candidates.sort((left, right) => right.bars.length - left.bars.length);
     const best = candidates[0];
     return buildScanInput(item, quote, best.bars, best.source);
   }
   throw new Error('不复权历史源均不可用：' + failures.join('；'));
 }
-
 async function fetchPrimaryOrFallbackScanInput(
   item: ScanUniverseItem,
   signal: AbortSignal,
