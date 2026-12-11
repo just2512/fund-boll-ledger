@@ -111,6 +111,9 @@ test('手动刷新真实调用沪深官方 ETF 池和同源日线，并隔离单
   const quoteTimestamp = String(Math.floor(Date.parse('2026-12-07T07:00:00.000Z') / 1000));
   await mockOfficialUniverse(page);
 
+  await page.route('**/qt.gtimg.cn/**', (route) => route.fulfill({ status: 503, body: 'temporary Tencent quote failure' }));
+  await page.route('**/finance.pae.baidu.com/**', (route) => route.fulfill({ status: 503, body: 'temporary Baidu quote failure' }));
+
   await page.route('**/api/qt/stock/get**', async (route) => {
     const secid = new URL(route.request().url()).searchParams.get('secid') ?? '';
     const code = secid.split('.')[1] ?? '';
@@ -127,7 +130,7 @@ test('手动刷新真实调用沪深官方 ETF 池和同源日线，并隔离单
     const url = new URL(route.request().url());
     const end = url.searchParams.get('end');
     await route.fulfill({
-      json: { data: { code: '510300', klines: end === '20500101' ? dailyKlines(120, tradingDate) : [] } },
+      json: { data: { code: '510300', klines: end === '20500101' ? dailyKlines(2500, tradingDate) : [] } },
     });
   });
 
@@ -139,7 +142,11 @@ test('手动刷新真实调用沪深官方 ETF 池和同源日线，并隔离单
   await expect(page.getByText('扫描完成：2 只 ETF')).toBeVisible({ timeout: 15000 });
   await expect(page.getByTestId('results').getByText('沪深300ETF')).toBeVisible();
   await expect(page.getByTestId('results').getByText('创业板ETF')).toBeVisible();
-  await expect(page.getByRole('region', { name: '扫描失败和数据异常标的' })).toContainText('东方财富行情 HTTP 503');
+  const failedRegion = page.getByRole('region', { name: '扫描失败和数据异常标的' });
+  await expect(failedRegion).toContainText('159915');
+  await expect(failedRegion).toContainText('东方财富失败');
+  await expect(failedRegion).toContainText('腾讯失败');
+  await expect(failedRegion).toContainText('百度失败');
   await expect(page.getByTestId('results')).toContainText('510300');
   await expect(page.getByTestId('results')).toContainText('159915');
 });
@@ -195,7 +202,7 @@ test('手动刷新失败时保留上次成功快照并标记过期，禁止继�
   await page.route('**/api/qt/stock/kline/get**', async (route) => {
     const end = new URL(route.request().url()).searchParams.get('end');
     await route.fulfill({
-      json: { data: { code: '510300', klines: end === '20500101' ? dailyKlines(120, tradingDate) : [] } },
+      json: { data: { code: '510300', klines: end === '20500101' ? dailyKlines(2500, tradingDate) : [] } },
     });
   });
 
