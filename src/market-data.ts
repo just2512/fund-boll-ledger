@@ -442,6 +442,7 @@ async function fetchBaoStockCloses(
   market: MarketQuoteRequest['market'],
   interval: BollInterval,
   signal?: AbortSignal,
+  startDate = '2000-01-01',
 ): Promise<DailyClose[]> {
   if (interval !== 'daily') throw new Error('BaoStock 生产回退当前仅取日线，再由现有引擎聚合周线和月线。');
   if (signal?.aborted) throw new Error('行情请求已取消');
@@ -456,7 +457,7 @@ async function fetchBaoStockCloses(
       requestId,
       code,
       market: marketPrefix(code, market),
-      startDate: '2000-01-01',
+      startDate,
       endDate: parts.year + '-' + parts.month + '-' + parts.day,
     });
     if (signal?.aborted) throw new Error('行情请求已取消');
@@ -623,7 +624,7 @@ async function fetchIntervalHistory(
   options: {
     allowBaoStock?: boolean;
     requirements?: HistoryDepthRequirements;
-    quote?: MarketQuote;
+    quote?: HistoryQuoteContext;
   } = {},
 ): Promise<IntervalHistory> {
   const candidates: Array<{ history: IntervalHistory; dailyBars: number }> = [];
@@ -686,13 +687,47 @@ async function fetchIntervalHistory(
   );
 }
 
-function normalizeIntervalHistory(history: IntervalHistory, quote: MarketQuote, interval: BollInterval): TechnicalNormalizationResult {
+export interface HistoryQuoteContext extends HistoryDepthQuote {
+  code: string;
+  source: QuoteSource;
+}
+
+function normalizeIntervalHistory(history: IntervalHistory, quote: HistoryQuoteContext, interval: BollInterval): TechnicalNormalizationResult {
   return normalizeConfirmedTechnicalSeries({
     interval,
     bars: history.bars,
     source: history.source,
     quote: { tradingDate: quote.tradingDate, quotedAt: quote.quotedAt, quoteSource: quote.source },
   });
+}
+
+export type NoAdjustHistoryProvider = 'BaoStock' | '腾讯行情';
+
+/** Select provider order from the existing active filter's depth; no fixed monthly threshold. */
+export function noAdjustHistoryProviderOrder(
+  requirements?: HistoryDepthRequirements,
+): NoAdjustHistoryProvider[] {
+  return shouldPreferDeepHistoryProvider(requirements)
+    ? ['BaoStock', '腾讯行情']
+    : ['腾讯行情', 'BaoStock'];
+}
+
+/** Fetch exactly one no-adjust provider. Used by provider-keyed cache and manual scan. */
+export async function fetchNoAdjustTechnicalHistoryFromProvider(
+  request: MarketQuoteRequest,
+  quote: HistoryQuoteContext,
+  provider: NoAdjustHistoryProvider,
+  signal?: AbortSignal,
+  startDate = '2000-01-01',
+): Promise<TechnicalNormalizationResult> {
+  if (signal?.aborted) throw new Error('行情请求已取消');
+  if (quote.code !== request.code.trim()) throw new Error('现价代码与历史 K 线请求代码不一致');
+  const bars = provider === 'BaoStock'
+    ? await fetchBaoStockCloses(request.code.trim(), request.market, 'daily', signal, startDate)
+    : await fetchTencentCloses(request.code.trim(), request.market, 'daily', signal);
+  if (signal?.aborted) throw new Error('行情请求已取消');
+  if (!bars.length) throw new Error(provider + '未返回有效不复权日线');
+  return normalizeIntervalHistory({ bars, source: provider }, quote, 'daily');
 }
 
 async function fetchIntervalIndicators(code: string, market: MarketQuoteRequest['market'], quote: MarketQuote, interval: BollInterval, signal?: AbortSignal): Promise<IntervalIndicators> {
