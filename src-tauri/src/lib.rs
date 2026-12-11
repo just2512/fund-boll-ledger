@@ -1,9 +1,16 @@
+mod baostock;
+
 #[cfg_attr(mobile, tauri::mobile_entry_point)]
 pub fn run() {
     tauri::Builder::default()
         .plugin(tauri_plugin_dialog::init())
         .plugin(tauri_plugin_fs::init())
         .plugin(tauri_plugin_http::init())
+        .manage(baostock::BaoStockRequestRegistry::default())
+        .invoke_handler(tauri::generate_handler![
+            baostock::fetch_baostock_etf_daily_history,
+            baostock::cancel_baostock_request,
+        ])
         .run(tauri::generate_context!())
         .expect("基金阶梯账本启动失败");
 }
