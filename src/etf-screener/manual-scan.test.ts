@@ -367,8 +367,9 @@ describe('manual ETF scan orchestration', () => {
         source: provider,
       },
     });
+    let tencentSignal: AbortSignal | undefined;
     vi.mocked(fetchNoAdjustTechnicalHistoryFromProvider).mockImplementation(
-      async (_request, _quote, provider) => {
+      async (_request, _quote, provider, signal) => {
         started.add(provider);
         if (started.size === 2) notifyBothStarted();
         if (provider === 'BaoStock') {
@@ -376,7 +377,11 @@ describe('manual ETF scan orchestration', () => {
             releaseBaoStock = () => resolve(normalized('BaoStock', deepBaoStock) as never);
           });
         }
-        return normalized('腾讯行情', shallowEastmoney) as never;
+        return new Promise((_resolve, reject) => {
+          tencentSignal = signal;
+          if (signal?.aborted) reject(new Error('Tencent fallback was cancelled'));
+          else signal?.addEventListener('abort', () => reject(new Error('Tencent fallback was cancelled')), { once: true });
+        }) as never;
       },
     );
 
@@ -401,6 +406,7 @@ describe('manual ETF scan orchestration', () => {
     expect(snapshot.rows[0].historySource).toBe('BaoStock');
     expect(snapshot.rows[0].periods.monthly.status).toBe('ready');
     expect(fetchNoAdjustTechnicalHistoryFromProvider).toHaveBeenCalledTimes(2);
+    expect(tencentSignal?.aborted).toBe(true);
   });
 
   it('reuses BaoStock history under its own cache identity after shallow P1 Eastmoney history', async () => {
