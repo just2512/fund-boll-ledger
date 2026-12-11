@@ -2,7 +2,7 @@ import { invoke } from '@tauri-apps/api/core';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 
 vi.mock('@tauri-apps/api/core', () => ({ invoke: vi.fn() }));
-import { calculateBollBands, fetchConfirmedTechnicalHistory, fetchLatestMarketData, fetchLatestQuote } from './market-data';
+import { calculateBollBands, fetchConfirmedTechnicalHistory, fetchLatestMarketData, fetchLatestQuote, noAdjustHistoryProviderOrder } from './market-data';
 
 afterEach(() => {
   vi.unstubAllGlobals();
@@ -286,6 +286,15 @@ describe('manual ETF market quote refresh', () => {
     expect(String(error?.message)).toContain('百度风控');
     expect(String(error?.message)).toContain('百度 CDN 代理失败');
     expect(fetchMock).toHaveBeenCalledTimes(4);
+  });
+});
+
+describe('no-adjust provider selection', () => {
+  it('chooses BaoStock before Tencent only when the active depth exceeds Tencent capacity', () => {
+    expect(noAdjustHistoryProviderOrder({ minimumMonthlyBars: 100 })).toEqual(['BaoStock', '腾讯行情']);
+    expect(noAdjustHistoryProviderOrder({ minimumMonthlyBars: 60 })).toEqual(['腾讯行情', 'BaoStock']);
+    expect(noAdjustHistoryProviderOrder({ minimumDailyBars: 160, minimumWeeklyBars: 160 })).toEqual(['腾讯行情', 'BaoStock']);
+    expect(noAdjustHistoryProviderOrder({})).toEqual(['腾讯行情', 'BaoStock']);
   });
 });
 
