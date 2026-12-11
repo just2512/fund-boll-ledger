@@ -3,7 +3,7 @@
 > 权威实施依据：[ETF 多周期指标扫描执行手册](ETF_SCANNER_EXECUTION_HANDBOOK.md)  
 > 历史源码核验基线 SHA：14ea2a0059cb542839665d8c66cf9e4af7c39bb8  
 > v1.1 文档分支起点 main SHA：607e603b080e0e52243b6bec76c5601769fde580  
-> 当前状态：v1.2 按依赖阶段持续推进；2026-12-11 PR #208 已将官方 SSE/SZSE ETF 池、原生行情访问、FilterConfig 深度选择、BaoStock 和三源同轮历史竞速接入整合为 main 基线候选；PR #209 与 PR #211 的独立代码已分别快进集成至 PR #208 分支并关闭冗余 PR。当前未合并 main 的功能保持 IN_PROGRESS，完整全池覆盖未 PASS。  
+> 当前状态：v1.2 按依赖阶段持续推进；2026-12-11 PR #208 已将官方 SSE/SZSE ETF 池、原生行情访问、FilterConfig 深度选择、BaoStock 和三源同轮历史竞速接入整合为 main 基线候选；PR #209、PR #211 的独立代码以及 PR #212 的测试修复均已快进集成至 PR #208 分支并关闭冗余 PR。当前未合并 main 的功能保持 IN_PROGRESS，完整全池覆盖未 PASS。  
 > v1.2 基线 main SHA：c48cbac4434230d3f444cc4d13d73d76f337d2c9  
 > 更新时间：2026-12-11 UTC+8（追加 BaoStock exact-head 实连与多源扫描性能修正记录；历史记录保留）
 
@@ -4278,3 +4278,13 @@ NOT_STARTED / IN_PROGRESS / PASS / FAIL / BLOCKED / MISSING / UNKNOWN。
 - 本批未改变 quote source、MACD、FilterConfig、用户 minBars、schema、UI、定时任务、股票池或回测。百度前复权历史仍不进入 ETF 不复权技术序列。
 - 新 HEAD `a98c628...` 的 exact-head Frontend / Browser E2E / Windows / Android CI 尚待运行结果；不得引用前一 SHA `3d536e4...` 的绿色 CI 为新 HEAD 背书。
 - PR #208 继续 OPEN / DRAFT，full official ETF pool 的真实覆盖状态仍 MISSING。
+
+
+### PR #208 当前 exact-head 验收 — 2026-12-11
+
+- 当前集成 HEAD：`eb7426f81048e436c2ecdb8fd44c469d2eab4fd3`，base main `bd11deace1a2afc5d0e5541e4c1811eaf8aabbcd`。
+- PR #211 的三源同轮历史竞速先在 exact head `a98c628ca0ddea1a49f7f98e216e6e50966f339e` 触发 CI；Frontend unit run `150129686247` 曾 FAIL（3 tests）。失败来源是并发后旧测试仍固定期待单源 cacheMiss=1、累计 mock 固定 2 次、以及 BaoStock 必须先胜出。生产代码的三源同轮竞速测试本身启动了三条数据链。
+- PR #212 独立测试分支以 `a98c628...` 为 base，only changed `src/etf-screener/manual-scan.test.ts`；将断言改为三源独立缓存统计、隔离 mock 调用、在 BaoStock cache 专项测试中显式延迟 Tencent 到收到取消。Compare ahead 1 / behind 0 后 fast-forward 集成至 PR #208；PR #212 已自动关闭，未合并 main。
+- 最新 HEAD `eb7426f...` 的 Frontend run `48828022907`：Unit / production build SUCCESS（61 test files passed / 9 skipped；578 tests passed / 10 skipped），Browser E2E SUCCESS。
+- 最新 HEAD Native run `48828022898`：记录时 Windows `Verify Rust formatting and unit tests` 仍 IN_PROGRESS；Android ARM64 smoke 的 Build ARM64 APK 仍 IN_PROGRESS；upgrade-compatible signed release SKIPPED。Native 总状态不得提前记为 PASS。
+- 本批未改生产行为；仅修正竞速后失效的三条测试预期。完整官方 ETF pool 真实数据覆盖仍 MISSING。
