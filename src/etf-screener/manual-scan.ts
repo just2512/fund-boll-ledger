@@ -1,7 +1,6 @@
 import { fetchEastmoneyEtfUniverse, type EtfUniverseItem } from './eastmoney-universe';
 import {
   fetchEastmoneyEtfDailyHistory,
-  fetchEastmoneyEtfScanInput,
   fetchEastmoneyEtfScanQuote,
   type EastmoneyEtfScanQuote,
   type EastmoneyEtfDailyHistoryCheckpoint,
@@ -23,6 +22,7 @@ import {
   type HistoryCacheRepository,
 } from './history-cache-storage';
 import type { EtfScanSnapshot } from './types';
+import { fetchConfirmedTechnicalHistory, fetchLatestQuote } from '../market-data';
 
 const CACHE_IDENTITY_SCHEMA_VERSION = 1;
 const EASTMONEY_CACHE_PARSER_VERSION = 'eastmoney-kline-v1';
@@ -55,9 +55,39 @@ function getDefaultHistoryCacheRepository(): HistoryCacheRepository {
   return indexedDbHistoryCacheRepository;
 }
 
+
+/**
+ * Use one complete no-adjust history series: Eastmoney → Tencent → BaoStock.
+ * Baidu is quote-only here because its ETF daily history was measured as forward-adjusted.
+ */
+async function fetchMultiSourceScanInput(item: EtfUniverseItem, signal: AbortSignal): Promise<ScanInputRow> {
+  if (signal.aborted) throw new Error('ETF 扫描已取消');
+  const request = { code: item.code, market: item.exchange === 'SH' ? '沪市' as const : '深市' as const };
+  const quote = await fetchLatestQuote(request, signal);
+  const history = await fetchConfirmedTechnicalHistory(request, 'daily', quote, signal, { allowBaoStock: true });
+  if (signal.aborted) throw new Error('ETF 扫描已取消');
+  if (history.validity !== 'VALID') throw new Error(history.reason);
+  if (!history.series.source) throw new Error('历史 K 线缺少实际 Provider 来源');
+  if (history.series.bars.length === 0) throw new Error('现有行情源未返回可用的已确认日线');
+  return {
+    code: item.code,
+    name: quote.name ?? item.name,
+    exchange: item.exchange,
+    assetClass: item.assetClass,
+    marketScope: item.marketScope,
+    instrumentStatus: item.instrumentStatus,
+    ...(item.listingDate === 'unknown' ? {} : { listingDate: item.listingDate }),
+    daily: history.series.bars.map((bar) => ({ date: bar.date, close: bar.close })),
+    historySource: history.series.source,
+    quoteSource: quote.source,
+    ...(quote.quotedAt ? { quoteTime: quote.quotedAt } : {}),
+    ...(quote.tradingDate ? { tradingDate: quote.tradingDate } : {}),
+  };
+}
+
 const defaultDependencies: ManualEtfScanDependencies = {
   loadUniverse: (signal) => fetchEastmoneyEtfUniverse(signal),
-  loadInput: (item, signal) => fetchEastmoneyEtfScanInput(item.code, item.exchange, item.name, signal),
+  loadInput: (item, signal) => fetchMultiSourceScanInput(item, signal),
   loadQuote: (item, signal) => fetchEastmoneyEtfScanQuote(item.code, item.exchange, signal),
   loadDailyHistory: (item, signal, request) => fetchEastmoneyEtfDailyHistory(item.code, item.exchange, signal, request),
   getHistoryCacheRepository: getDefaultHistoryCacheRepository,
@@ -242,14 +272,25 @@ export async function runManualEtfScan(
       const itemSignal = workerSignal ?? signal;
       try {
         if (repository && dependencies.loadQuote && dependencies.loadDailyHistory) {
-          return await loadWithHistoryCache(item, itemSignal, dependencies, repository, {
-            get cacheHits() { return cacheHits; },
-            set cacheHits(value: number) { cacheHits = value; },
-            get cacheMisses() { return cacheMisses; },
-            set cacheMisses(value: number) { cacheMisses = value; },
-            get cacheErrors() { return cacheErrors; },
-            set cacheErrors(value: number) { cacheErrors = value; },
-          });
+          try {
+            return await loadWithHistoryCache(item, itemSignal, dependencies, repository, {
+              get cacheHits() { return cacheHits; },
+              set cacheHits(value: number) { cacheHits = value; },
+              get cacheMisses() { return cacheMisses; },
+              set cacheMisses(value: number) { cacheMisses = value; },
+              get cacheErrors() { return cacheErrors; },
+              set cacheErrors(value: number) { cacheErrors = value; },
+            });
+          } catch (primaryError) {
+            if (itemSignal.aborted) throw new Error('ETF 扫描已取消');
+            try {
+              // Keep the Eastmoney cache isolated; retry this ETF as a whole via existing providers.
+              return await dependencies.loadInput(item, itemSignal);
+            } catch (fallbackError) {
+              if (itemSignal.aborted) throw new Error('ETF 扫描已取消');
+              throw new Error(`东方财富缓存扫描失败：${errorMessage(primaryError)}；现有多源回退失败：${errorMessage(fallbackError)}`);
+            }
+          }
         }
         return await dependencies.loadInput(item, itemSignal);
       } catch (error) {
