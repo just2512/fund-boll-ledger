@@ -79,7 +79,7 @@ describe('manual ETF scan orchestration', () => {
     const fallback = vi.fn(async () => ({
       ...input(item),
       historySource: '腾讯行情',
-      quoteSource: '东方财富',
+      quoteSource: '腾讯行情',
     }));
     const deps: ManualEtfScanDependencies = {
       loadUniverse: vi.fn(async () => ({ rows: [item] })),
@@ -91,7 +91,7 @@ describe('manual ETF scan orchestration', () => {
     const snapshot = await runManualEtfScan(new AbortController().signal, () => undefined, deps);
     expect(fallback).toHaveBeenCalledTimes(1);
     expect(snapshot.rows[0].historySource).toBe('腾讯行情');
-    expect(snapshot.rows[0].quoteSource).toBe('东方财富');
+    expect(snapshot.rows[0].quoteSource).toBe('腾讯行情');
     expect(snapshot.rows[0].periods.daily.status).toBe('ready');
   });
 
