@@ -16,6 +16,7 @@ import {
   type HistoryCacheValidation,
 } from './history';
 import { updateHistoryCacheRecord } from './history-cache-update';
+import { DEFAULT_MIN_BARS } from './presets';
 import {
   createHistoryCacheRepository,
   createIndexedDbHistoryCacheDriver,
@@ -64,7 +65,10 @@ async function fetchMultiSourceScanInput(item: EtfUniverseItem, signal: AbortSig
   if (signal.aborted) throw new Error('ETF 扫描已取消');
   const request = { code: item.code, market: item.exchange === 'SH' ? '沪市' as const : '深市' as const };
   const quote = await fetchLatestQuote(request, signal);
-  const history = await fetchConfirmedTechnicalHistory(request, 'daily', quote, signal, { allowBaoStock: true });
+  const history = await fetchConfirmedTechnicalHistory(request, 'daily', quote, signal, {
+    allowBaoStock: true,
+    minimumMonthlyHistory: DEFAULT_MIN_BARS.monthly,
+  });
   if (signal.aborted) throw new Error('ETF 扫描已取消');
   if (history.validity !== 'VALID') throw new Error(history.reason);
   if (!history.series.source) throw new Error('历史 K 线缺少实际 Provider 来源');
