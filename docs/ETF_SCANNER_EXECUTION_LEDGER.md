@@ -3972,3 +3972,10 @@ NOT_STARTED / IN_PROGRESS / PASS / FAIL / BLOCKED / MISSING / UNKNOWN。
 
 - 新 HEAD `09871e98f574223f57975af01854fbc076094ae4` 的 Frontend run `48735958400` terminal SUCCESS：Unit tests / production build SUCCESS；Browser end-to-end regression SUCCESS。
 - Native run `48735958398` 截至本记录仍为 IN_PROGRESS（Windows installer 与 Android ARM64 smoke），不得提前记为 PASS。
+
+
+### 2026-12-11 PR #190 listener-cleanup patch Native CI 终态
+
+- 新 HEAD `09871e98f574223f57975af01854fbc076094ae4` 的 Native run `48735958398` terminal SUCCESS：Windows desktop installer SUCCESS；Android ARM64 ephemeral-signed smoke APK SUCCESS；Android upgrade-compatible signed release 按 workflow 条件 SKIPPED，不计 PASS。
+- 同一 SHA 的 Frontend run `48735958400` 已 SUCCESS（Unit/build 与 Browser E2E）。
+- 因此该 HEAD 的适用 Frontend / Windows / Android smoke 自动验收全部终态 PASS。该结论仅覆盖代码构建与自动化测试；1,719 只行情运行成功 618 / 失败 1,101，P1 真实行情覆盖仍 IN_PROGRESS / BLOCKED，PR 不合并，P2 不提前集成。
