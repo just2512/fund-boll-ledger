@@ -4112,3 +4112,39 @@ NOT_STARTED / IN_PROGRESS / PASS / FAIL / BLOCKED / MISSING / UNKNOWN。
 - P2 仍保持 `HOLD`；#204/#205 的代码与自动 CI 预验收不构成 P2 阶段 PASS，也不授权提前合并。
 - 本地设备连接在本轮不可用，已向本机 Claude Code 提供 PR #204 精确 SHA 的 Rust 单测及三 ETF 实连命令；结果未回传前，原生 BaoStock 实连状态保持 `MISSING`。
 
+---
+
+## 2026-12-11 BaoStock Rust live admission result and P1/P2 integration reconciliation
+
+### PR #204 — Rust live admission
+
+- User's local exact-SHA test on ancestor `71346bf133c7dc5febc14c57a052e1b2c0bc1a6d`: Rust library tests 6 passed / 0 failed / 1 ignored; explicit ignored live test 1 passed.
+- Live bars:
+  - `sh.510300`: 2,658 bars, 2016-01-04 → 2026-12-11.
+  - `sz.159915`: 2,658 bars, 2016-01-04 → 2026-12-11.
+  - `sh.512000`: 2,485 bars, 2016-09-14 → 2026-12-11.
+- All three were `adjustflag=3`, duplicateDates=0, volume=shares, amount=CNY; user reports exact agreement with the Python BaoStock reference on bar counts and date ranges.
+- Current PR head is `d49ddbbf80d8c1e743ba7f6dd258634abc34839e`, a descendant that changes compressed response parsing to use the declared protocol body length and adds an embedded-separator regression test.
+- Current-head Frontend run `48801555431` and Native run `48801555365` are terminal SUCCESS. Windows desktop installer and Android ARM64 smoke are SUCCESS; Android upgrade-compatible signed release is SKIPPED by workflow.
+- **Status correction:** ancestor live admission = PASS for the three samples; current-head CI = PASS; current-head `d49ddbb...` live rerun = MISSING pending one targeted local run. Do not claim the current head itself has passed live admission until that run succeeds.
+
+### PR #205 — active FilterConfig depth and provider selection
+
+- Current head `6f74447a2d04d986e39cc1e7269b4771e774cba4`; base `bd11deace1a2afc5d0e5541e4c1811eaf8aabbcd`.
+- Exact-head Frontend run `48802915116`: Unit/build SUCCESS and Browser E2E SUCCESS.
+- Exact-head Native run `48802914794`: Windows installer SUCCESS and Android ARM64 smoke SUCCESS; upgrade-compatible signed release SKIPPED by workflow.
+- Code now consumes the active `FilterConfig`: only enabled periods contribute their configured `minBars`; disabled periods add no history-depth requirement. Deep requirements prefer BaoStock before Tencent; requirements within Tencent's measured depth prefer Tencent. Actual confirmed daily/weekly/monthly counts decide sufficiency.
+- A shallow Eastmoney cache is not accepted merely because the request succeeded; the ETF is retried as one complete series from a no-adjust provider. No cross-provider bar splicing is allowed.
+- **Integration limitation:** PR #205 currently uses the older Eastmoney ETF universe in its default dependency. P1 PR #190 uses the official SSE/SZSE scan universe and its native IPv4 Eastmoney request adapter. PR #205 must be ported onto the P1 production path; merging it as-is would regress the official-universe integration.
+- **Cache limitation:** the existing persistent cache path is Eastmoney-specific. BaoStock/Tencent fallback results are not yet stored and reused under provider-specific cache identities, so repeated fallback scans may refetch the full history. Provider-aware fallback caching remains MISSING for P2 completion.
+
+### P1 dependency and file ownership
+
+- PR #190 remains OPEN, current head `5a674567786ae568d17a41da580e1826af6915f7`, base SHA `9d4b93f65141b361a8dbb1d7e4a97e0072da163f` (one commit behind current main `bd11deace1a2afc5d0e5541e4c1811eaf8aabbcd`).
+- PR #190 exact-head Frontend run `48738969574` and Native run `48738969566` are terminal SUCCESS (Windows / Android smoke); Android upgrade-compatible signed release is SKIPPED.
+- P1 live full-pool evidence remains 618 / 1,719 successful and 1,101 failed; P1 remains BLOCKED / IN_PROGRESS and is not promoted to PASS by CI.
+- File overlap is confirmed:
+  - PR #204 and PR #190 both change `src-tauri/src/lib.rs`, `src-tauri/Cargo.toml`, and `src-tauri/Cargo.lock`.
+  - PR #205 and PR #190 both change `src/etf-screener/manual-scan.ts` and `src/etf-screener/manual-scan.test.ts`; P1 also owns the manual-refresh E2E file.
+- Therefore PR #204 / #205 remain DRAFT / HOLD and must not be merged independently into main. Integration must preserve P1's official universe and IPv4 request adapter while adding the BaoStock commands and active-FilterConfig history selection. After integration, run new exact-head Frontend + Windows + Android CI.
+- Immediate local-only verification: run the existing Rust library suite and the ignored three-ETF live test once at current PR #204 head `d49ddbb...`; do not repeat the already passed ancestor test at `71346bf...`.
