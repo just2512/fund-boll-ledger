@@ -4286,5 +4286,5 @@ NOT_STARTED / IN_PROGRESS / PASS / FAIL / BLOCKED / MISSING / UNKNOWN。
 - PR #211 的三源同轮历史竞速先在 exact head `a98c628ca0ddea1a49f7f98e216e6e50966f339e` 触发 CI；Frontend unit run `150129686247` 曾 FAIL（3 tests）。失败来源是并发后旧测试仍固定期待单源 cacheMiss=1、累计 mock 固定 2 次、以及 BaoStock 必须先胜出。生产代码的三源同轮竞速测试本身启动了三条数据链。
 - PR #212 独立测试分支以 `a98c628...` 为 base，only changed `src/etf-screener/manual-scan.test.ts`；将断言改为三源独立缓存统计、隔离 mock 调用、在 BaoStock cache 专项测试中显式延迟 Tencent 到收到取消。Compare ahead 1 / behind 0 后 fast-forward 集成至 PR #208；PR #212 已自动关闭，未合并 main。
 - 最新 HEAD `eb7426f...` 的 Frontend run `48828022907`：Unit / production build SUCCESS（61 test files passed / 9 skipped；578 tests passed / 10 skipped），Browser E2E SUCCESS。
-- 最新 HEAD Native run `48828022898`：记录时 Windows `Verify Rust formatting and unit tests` 仍 IN_PROGRESS；Android ARM64 smoke 的 Build ARM64 APK 仍 IN_PROGRESS；upgrade-compatible signed release SKIPPED。Native 总状态不得提前记为 PASS。
+- 最新 HEAD Native run `48828022898`：Android ARM64 debug-only smoke terminal SUCCESS（artifact 已上传，7,797,754 bytes，SHA256 `a92246cdb74f9e8c16b70c55e3cc7e4a424d57d640b5cfb0f222b22cb8f3623c`）；Windows `cargo fmt --check` 与 Rust library tests step SUCCESS；Windows `Test and build` 仍 IN_PROGRESS，桌面安装包 artifact 待上传。Upgrade-compatible signed release SKIPPED。Native 总状态在 Windows 安装包 job terminal 前不标 PASS。
 - 本批未改生产行为；仅修正竞速后失效的三条测试预期。完整官方 ETF pool 真实数据覆盖仍 MISSING。
