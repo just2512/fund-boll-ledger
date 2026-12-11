@@ -248,9 +248,13 @@ describe('manual ETF scan orchestration', () => {
     };
     const repository = createHistoryCacheRepository(driver);
     const item = universeRows[0];
-    const firstPage = deepHistoryWithCurrentMonth();
+    const firstPage = [
+      { date: '2026-12-02', close: 4.1 },
+      { date: '2026-12-03', close: 4.15 },
+      { date: '2026-12-04', close: 4.2 },
+    ];
     const completeBars = [
-      ...firstPage,
+      ...deepHistoryWithCurrentMonth(),
       { date: '2026-12-07', close: 4.3 },
     ];
     const quote = vi.fn(async () => ({
