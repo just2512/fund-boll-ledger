@@ -4042,3 +4042,9 @@ NOT_STARTED / IN_PROGRESS / PASS / FAIL / BLOCKED / MISSING / UNKNOWN。
 - HEAD `fde4783054ebed0b916738308308ccc5ff112626` 的 Native run `48738558174` terminal SUCCESS：Windows desktop installer SUCCESS；Android ARM64 ephemeral-signed smoke APK SUCCESS；Android upgrade-compatible signed release 按既有条件 SKIPPED，不计 PASS。
 - 同 SHA Frontend run `48738558171` 已 terminal SUCCESS（Unit/build 与 Browser E2E）。
 - 因此 #196 精确 SHA 的适用 Frontend / Windows / Android smoke 自动验收全部 PASS。该 PR 只增加 2,500 根上限完成状态的 fixture 单测，不代表真实行情 100 月覆盖；P1 尚未阶段 PASS，PR 继续 OPEN / HOLD。
+
+
+### 2026-12-11 P1 新增 Rust 子门禁终态
+
+- P1 HEAD `5a674567786ae568d17a41da580e1826af6915f7` 的 Native run `48738969566` 中，新增的 `Verify Rust formatting and unit tests` step 已 terminal SUCCESS，即 `cargo fmt --manifest-path src-tauri/Cargo.toml -- --check` 与 `cargo test --manifest-path src-tauri/Cargo.toml --lib` 均通过。
+- 同一 Native run 的 Windows `Test and build` 与 Android `Build ARM64 APK` 尚在执行，整个 Native workflow 仍 IN_PROGRESS；不能提前判 Native PASS。
