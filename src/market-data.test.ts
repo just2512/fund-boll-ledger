@@ -2,7 +2,7 @@ import { invoke } from '@tauri-apps/api/core';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 
 vi.mock('@tauri-apps/api/core', () => ({ invoke: vi.fn() }));
-import { calculateBollBands, fetchConfirmedTechnicalHistory, fetchLatestMarketData, fetchLatestQuote, noAdjustHistoryProviderOrder } from './market-data';
+import { calculateBollBands, fetchConfirmedTechnicalHistory, fetchLatestFallbackQuote, fetchLatestMarketData, fetchLatestQuote, noAdjustHistoryProviderOrder } from './market-data';
 
 afterEach(() => {
   vi.unstubAllGlobals();
@@ -286,6 +286,20 @@ describe('manual ETF market quote refresh', () => {
     expect(String(error?.message)).toContain('百度风控');
     expect(String(error?.message)).toContain('百度 CDN 代理失败');
     expect(fetchMock).toHaveBeenCalledTimes(4);
+  });
+});
+
+describe('direct fallback quote path', () => {
+  it('does not retry the failed Eastmoney quote endpoint before Tencent', async () => {
+    const fetchMock = vi.fn<typeof fetch>().mockResolvedValueOnce(tencentResponse());
+    vi.stubGlobal('fetch', fetchMock);
+
+    const quote = await fetchLatestFallbackQuote({ code: '510300', market: '沪市' });
+
+    expect(quote.source).toBe('腾讯行情');
+    expect(fetchMock).toHaveBeenCalledTimes(1);
+    expect(String(fetchMock.mock.calls[0][0])).toContain('qt.gtimg.cn/q=sh510300');
+    expect(String(fetchMock.mock.calls[0][0])).not.toContain('push2.eastmoney.com');
   });
 });
 
