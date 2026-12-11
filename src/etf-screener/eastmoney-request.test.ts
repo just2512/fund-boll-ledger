@@ -1,20 +1,32 @@
 import { afterEach, describe, expect, it, vi } from 'vitest';
-import { isTauri } from '@tauri-apps/api/core';
+import { invoke, isTauri, type InvokeArgs } from '@tauri-apps/api/core';
 import { fetch as tauriHttpFetch } from '@tauri-apps/plugin-http';
 import { fetchWithTransientRetry } from './eastmoney-request';
 
-vi.mock('@tauri-apps/api/core', () => ({ isTauri: vi.fn(() => false) }));
+vi.mock('@tauri-apps/api/core', () => ({ isTauri: vi.fn(() => false), invoke: vi.fn() }));
 vi.mock('@tauri-apps/plugin-http', () => ({ fetch: vi.fn() }));
 
 afterEach(() => {
   vi.mocked(isTauri).mockReturnValue(false);
   vi.mocked(tauriHttpFetch).mockReset();
+  vi.mocked(invoke).mockReset();
   vi.unstubAllGlobals();
 });
 
+/** Native response body as produced by the `eastmoney_ipv4_fetch` Rust command. */
+function nativeResponse(body: string, status = 200, headers: Record<string, string> = {}): string {
+  return JSON.stringify({
+    status,
+    headers: Object.entries(headers).map(([name, value]) => `${name}: ${value}`),
+    body,
+    requestId: '1',
+    resolvedIpv4: ['117.184.38.143:443'],
+  });
+}
+
 describe('Eastmoney transient request retry', () => {
   it('uses the Rust-backed Tauri HTTP client in the native application', async () => {
-    const url = 'https://push2.eastmoney.com/api/qt/clist/get?pn=1';
+    const url = 'https://example.test/data';
     const controller = new AbortController();
     const browserFetch = vi.fn();
     vi.stubGlobal('fetch', browserFetch);
@@ -98,5 +110,138 @@ describe('Eastmoney transient request retry', () => {
       signal: controller.signal,
     }, '东方财富行情')).rejects.toThrow();
     expect(fetchMock).not.toHaveBeenCalled();
+  });
+});
+
+describe('Eastmoney native IPv4 request path', () => {
+  it('sends the two Eastmoney hosts through the IPv4 Rust command and keeps the response body', async () => {
+    vi.mocked(isTauri).mockReturnValue(true);
+    for (const url of [
+      'https://push2.eastmoney.com/api/qt/stock/get?secid=1.510300',
+      'https://push2his.eastmoney.com/api/qt/stock/kline/get?secid=1.510300',
+    ]) {
+      vi.mocked(invoke).mockReset();
+      vi.mocked(invoke).mockResolvedValue(JSON.parse(nativeResponse('{"ok":true}')));
+      const browserFetch = vi.fn();
+      vi.stubGlobal('fetch', browserFetch);
+
+      const response = await fetchWithTransientRetry(url, {}, '东方财富行情');
+
+      expect(response.status).toBe(200);
+      expect(await response.json()).toEqual({ ok: true });
+      expect(invoke).toHaveBeenCalledWith('eastmoney_ipv4_fetch', expect.objectContaining({
+        request: expect.objectContaining({ url, headers: expect.any(Array) }),
+      }));
+      expect(browserFetch).not.toHaveBeenCalled();
+    }
+  });
+
+  it('keeps non-Eastmoney URLs on the existing plugin fetch in the native app', async () => {
+    vi.mocked(isTauri).mockReturnValue(true);
+    vi.mocked(tauriHttpFetch).mockResolvedValue(new Response('ok', { status: 200 }));
+    vi.mocked(invoke).mockResolvedValue(JSON.parse(nativeResponse('ok')));
+
+    await fetchWithTransientRetry('https://example.test/data', {}, '其它来源');
+
+    expect(tauriHttpFetch).toHaveBeenCalledTimes(1);
+    expect(invoke).not.toHaveBeenCalled();
+  });
+
+  it('keeps the browser fetch path unchanged when not running in Tauri', async () => {
+    const fetchMock = vi.fn().mockResolvedValue(new Response('ok', { status: 200 }));
+    vi.stubGlobal('fetch', fetchMock);
+
+    await fetchWithTransientRetry('https://push2his.eastmoney.com/api/qt/stock/kline/get', {}, '东方财富行情');
+
+    expect(fetchMock).toHaveBeenCalledTimes(1);
+    expect(invoke).not.toHaveBeenCalled();
+    expect(tauriHttpFetch).not.toHaveBeenCalled();
+  });
+
+  it('preserves the Retry-After header so existing retry rules still apply', async () => {
+    vi.mocked(isTauri).mockReturnValue(true);
+    vi.mocked(invoke)
+      .mockResolvedValueOnce(JSON.parse(nativeResponse('slow down', 429, { 'Retry-After': '0' })))
+      .mockResolvedValueOnce(JSON.parse(nativeResponse('{"ok":true}')));
+
+    const response = await fetchWithTransientRetry(
+      'https://push2his.eastmoney.com/api/qt/stock/kline/get',
+      {},
+      '东方财富行情',
+    );
+
+    expect(response.status).toBe(200);
+    expect(vi.mocked(invoke)).toHaveBeenCalledTimes(2);
+  });
+
+  it('retries retryable native statuses at most twice and surfaces the final status', async () => {
+    vi.mocked(isTauri).mockReturnValue(true);
+    vi.mocked(invoke).mockResolvedValue(JSON.parse(nativeResponse('busy', 503, { 'Retry-After': '0' })));
+
+    await expect(fetchWithTransientRetry(
+      'https://push2his.eastmoney.com/api/qt/stock/kline/get',
+      {},
+      '东方财富行情',
+    )).rejects.toThrow('东方财富行情 HTTP 503');
+    expect(vi.mocked(invoke)).toHaveBeenCalledTimes(3);
+  });
+
+  it('does not retry a non-retryable native status', async () => {
+    vi.mocked(isTauri).mockReturnValue(true);
+    vi.mocked(invoke).mockResolvedValue(JSON.parse(nativeResponse('bad', 404)));
+
+    await expect(fetchWithTransientRetry(
+      'https://push2.eastmoney.com/api/qt/stock/get',
+      {},
+      '东方财富行情',
+    )).rejects.toThrow('东方财富行情 HTTP 404');
+    expect(vi.mocked(invoke)).toHaveBeenCalledTimes(1);
+  });
+
+  it('cancels the in-flight native request when the AbortSignal fires', async () => {
+    vi.mocked(isTauri).mockReturnValue(true);
+    const inFlightRequestIds: string[] = [];
+    vi.mocked(invoke).mockImplementation((command: string, args?: InvokeArgs) => {
+      if (command === 'eastmoney_ipv4_fetch') {
+        // Remember the handle the caller handed us so cancellation can target it.
+        const request = (args as { request?: { requestId?: string } } | undefined)?.request;
+        const id = request?.requestId ?? '';
+        inFlightRequestIds.push(id);
+        // Never settles on its own: only the abort listener settles this test.
+        return new Promise(() => undefined);
+      }
+      return Promise.resolve(undefined);
+    });
+    const controller = new AbortController();
+    const pending = fetchWithTransientRetry(
+      'https://push2his.eastmoney.com/api/qt/stock/kline/get',
+      { signal: controller.signal },
+      '东方财富行情',
+    );
+    // Let the native request register its abort listener before cancelling.
+    await Promise.resolve();
+    await Promise.resolve();
+    controller.abort();
+    // Give the abort listener a microtask turn to run.
+    await Promise.resolve();
+
+    expect(inFlightRequestIds).toHaveLength(1);
+    expect(inFlightRequestIds[0]).not.toBe('');
+    expect(vi.mocked(invoke)).toHaveBeenCalledWith(
+      'eastmoney_ipv4_cancel',
+      { requestId: inFlightRequestIds[0] },
+    );
+    await pending.catch(() => undefined);
+  });
+
+  it('treats the allowed hosts as Eastmoney and others as not', async () => {
+    vi.mocked(isTauri).mockReturnValue(true);
+    vi.mocked(tauriHttpFetch).mockResolvedValue(new Response('ok', { status: 200 }));
+    vi.mocked(invoke).mockResolvedValue(JSON.parse(nativeResponse('ok')));
+
+    await fetchWithTransientRetry('https://query.sse.com.cn/commonSoaQuery.do', {}, 'SSE');
+
+    expect(invoke).not.toHaveBeenCalled();
+    expect(tauriHttpFetch).toHaveBeenCalledTimes(1);
   });
 });
