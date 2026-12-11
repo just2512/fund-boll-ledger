@@ -52,7 +52,7 @@ test('连续两次手动刷新通过生产调用链复用 IndexedDB ETF 历史�
     if (beg === '0') {
       const endDate = end === '20500101'
         ? '9999-12-31'
-        : end && /^\\d{8}$/.test(end)
+        : end && /^\d{8}$/.test(end)
           ? `${end.slice(0, 4)}-${end.slice(4, 6)}-${end.slice(6, 8)}`
           : '';
       klines = fullHistory.filter((line) => line.slice(0, 10) <= endDate).slice(-lmt);
