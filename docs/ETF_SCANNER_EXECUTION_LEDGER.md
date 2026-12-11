@@ -4286,5 +4286,18 @@ NOT_STARTED / IN_PROGRESS / PASS / FAIL / BLOCKED / MISSING / UNKNOWN。
 - PR #211 的三源同轮历史竞速先在 exact head `a98c628ca0ddea1a49f7f98e216e6e50966f339e` 触发 CI；Frontend unit run `150129686247` 曾 FAIL（3 tests）。失败来源是并发后旧测试仍固定期待单源 cacheMiss=1、累计 mock 固定 2 次、以及 BaoStock 必须先胜出。生产代码的三源同轮竞速测试本身启动了三条数据链。
 - PR #212 独立测试分支以 `a98c628...` 为 base，only changed `src/etf-screener/manual-scan.test.ts`；将断言改为三源独立缓存统计、隔离 mock 调用、在 BaoStock cache 专项测试中显式延迟 Tencent 到收到取消。Compare ahead 1 / behind 0 后 fast-forward 集成至 PR #208；PR #212 已自动关闭，未合并 main。
 - 最新 HEAD `eb7426f...` 的 Frontend run `48828022907`：Unit / production build SUCCESS（61 test files passed / 9 skipped；578 tests passed / 10 skipped），Browser E2E SUCCESS。
-- 最新 HEAD Native run `48828022898`：Android ARM64 debug-only smoke terminal SUCCESS（artifact 已上传，7,797,754 bytes，SHA256 `a92246cdb74f9e8c16b70c55e3cc7e4a424d57d640b5cfb0f222b22cb8f3623c`）；Windows `cargo fmt --check` 与 Rust library tests step SUCCESS；Windows `Test and build` 仍 IN_PROGRESS，桌面安装包 artifact 待上传。Upgrade-compatible signed release SKIPPED。Native 总状态在 Windows 安装包 job terminal 前不标 PASS。
+- 最新 HEAD Native run `48828022898`：workflow terminal SUCCESS；Windows `cargo fmt --check` PASS；Rust library tests 13 passed / 0 failed / 1 ignored；Windows NSIS 安装包 PASS（9,812,460 bytes）；Android ARM64 debug-only smoke PASS（7,797,754 bytes）；upgrade-compatible signed release SKIPPED。Artifacts 均已上传。
 - 本批未改生产行为；仅修正竞速后失效的三条测试预期。完整官方 ETF pool 真实数据覆盖仍 MISSING。
+
+
+### PR #208 最新集成候选终态 — 2026-12-11
+
+- Exact HEAD：`eb7426f81048e436c2ecdb8fd44c469d2eab4fd3`；base main `bd11deace1a2afc5d0e5541e4c1811eaf8aabbcd`。
+- Frontend run `48828022907`：terminal SUCCESS；61 test files passed / 9 skipped；578 tests passed / 10 skipped；production build PASS。
+- Browser E2E job `150134489781`：64 passed。
+- Native run `48828022898`：terminal SUCCESS；Windows `cargo fmt --check` PASS；Rust library tests 13 passed / 0 failed / 1 ignored；Windows NSIS installer `基金阶梯账本_0.3.0_x64-setup.exe` build PASS；Android ARM64 debug-only smoke APK PASS；upgrade-compatible Android signed release SKIPPED（workflow 已有条件）。
+- Build artifacts：
+  - Windows `fund-boll-ledger-windows-x64`，9,812,460 bytes，SHA256 `33e497074059a674256c630cffd03bb2238c55fc83b8b8813617c15c40b8d381`，artifact URL `https://github.com/just2512/fund-boll-ledger/actions/runs/48828022898/artifacts/16547327777`。
+  - Android `fund-boll-ledger-android-arm64-debug-only`，7,797,754 bytes，SHA256 `a92246cdb74f9e8c16b70c55e3cc7e4a424d57d640b5cfb0f222b22cb8f3623c`。
+- Exact-head 前端与 Native 两条必需 workflow 均 SUCCESS。PR #208 仍 OPEN / DRAFT / mergeable，未合并 main。
+- 全沪深官方 ETF 池真实网络覆盖仍 MISSING；CI fixture、构建成功或三只 BaoStock 样本不得替代本机真实全池扫描。下一项本地验收只运行现有 ETF 扫描入口并记录真实每源成功/失败，不新增产品功能。
