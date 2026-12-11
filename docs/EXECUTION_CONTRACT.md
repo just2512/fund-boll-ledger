@@ -208,7 +208,7 @@
 - 产品只在用户手动刷新时请求行情；不实现定时扫描、后台调度、消息队列、飞书推送、常驻轮询或 GitHub Actions 市场扫描任务。
 - 现有 Tauri 应用是正式运行宿主。任何 Agent 必须先审计 Tauri Windows / Android 的 HTTP 与 native command 能力，再接入 Provider；不得未经批准新增常驻 Node 服务、Python sidecar 或云端服务。Node 脚本仅可作为开发期工具，不能自动成为产品运行时依赖。
 - 股票复权与 ETF 不复权口径分开。ETF 沿用当前已核验的 fqt=0；股票必须比较不复权、前复权、后复权真实样本，未冻结口径前不得发布正常股票指标结果。
-- BaoStock 是待验证候选源，不得声称已覆盖北交所、ETF 或完整字段。Python sidecar 未获明确接受前不得引入。
+- BaoStock 已接入 Tauri/Rust 原生不复权 ETF 历史路径，三只 ETF 样本实连 PASS；不得据此声称全沪深 ETF 全池、股票、北交所或指数覆盖 PASS。当前实现不依赖 Python sidecar。
 - 缓存键必须包含 assetType、exchange、symbol、provider、adjustment、timeframe 和 schemaVersion；两池共用全局限流与缓存适配器，不允许逐根混合来源。
 - Sequoia-X 的策略清单和代码行为不得从聊天记录推断。只有实际审阅源码、确认数学定义和参数后，才可用 TypeScript 独立重写并逐根测试；不移植其行情同步、数据库和通知流程。个人本地使用不把许可证审查列为当前阻塞项。
 
