@@ -531,24 +531,90 @@ interface IntervalHistory {
   source: QuoteSource;
 }
 
-/** One source request per interval returns both the bars and their actual provider provenance. */
-function confirmedMonthlyCoverage(
-  bars: readonly DailyClose[],
-  quote: MarketQuote | undefined,
-): number {
-  const quoteMonth = quote?.tradingDate?.slice(0, 7);
-  if (!quoteMonth || !/^\d{4}-\d{2}$/.test(quoteMonth)) return 0;
-  const months = new Set<string>();
-  for (const bar of bars) {
-    if (/^\d{4}-\d{2}-\d{2}$/.test(bar.date) && bar.date.slice(0, 7) < quoteMonth) {
-      months.add(bar.date.slice(0, 7));
-    }
-  }
-  // The quote's current month is excluded: MACD confirmation always excludes an in-progress
-  // weekly/monthly candle, even when the daily quote is after 15:00.
-  return months.size;
+/** History-depth gates mirror the enabled MACD filter periods; they are not backtest requirements. */
+export interface HistoryDepthRequirements {
+  minimumDailyBars?: number;
+  minimumWeeklyBars?: number;
+  minimumMonthlyBars?: number;
 }
 
+export interface HistoryDepthQuote {
+  tradingDate?: string;
+  quotedAt?: string;
+}
+
+interface HistoryDepthCoverage {
+  dailyBars: number;
+  weeklyBars: number;
+  monthlyBars: number;
+}
+
+function mondayOfTradingWeek(date: string): string {
+  const value = new Date(date + 'T00:00:00.000Z');
+  const day = value.getUTCDay();
+  value.setUTCDate(value.getUTCDate() - ((day + 6) % 7));
+  return value.toISOString().slice(0, 10);
+}
+
+function confirmedHistoryCoverage(
+  bars: readonly DailyClose[],
+  quote: HistoryDepthQuote | undefined,
+): HistoryDepthCoverage {
+  const tradingDate = quote?.tradingDate;
+  if (!tradingDate || !/^\d{4}-\d{2}-\d{2}$/.test(tradingDate)) {
+    return { dailyBars: 0, weeklyBars: 0, monthlyBars: 0 };
+  }
+  const quoteMonth = tradingDate.slice(0, 7);
+  const quoteWeek = mondayOfTradingWeek(tradingDate);
+  const quotedDate = quote.quotedAt?.match(/^(\d{4}-\d{2}-\d{2})/)?.[1];
+  const timeMatch = quote.quotedAt?.match(/(?:^|\s)(\d{2}):(\d{2})(?::(\d{2}))?/);
+  const currentDailyBarConfirmed = quotedDate === tradingDate
+    && !!timeMatch
+    && Number(timeMatch[1]) * 60 + Number(timeMatch[2]) >= 15 * 60;
+
+  const dailyDates = new Set<string>();
+  const weeklyPeriods = new Set<string>();
+  const monthlyPeriods = new Set<string>();
+  for (const bar of bars) {
+    if (!/^\d{4}-\d{2}-\d{2}$/.test(bar.date) || bar.date > tradingDate) continue;
+    if (bar.date < tradingDate || currentDailyBarConfirmed) dailyDates.add(bar.date);
+    const week = mondayOfTradingWeek(bar.date);
+    if (week < quoteWeek) weeklyPeriods.add(week);
+    const month = bar.date.slice(0, 7);
+    if (month < quoteMonth) monthlyPeriods.add(month);
+  }
+  return {
+    dailyBars: dailyDates.size,
+    weeklyBars: weeklyPeriods.size,
+    monthlyBars: monthlyPeriods.size,
+  };
+}
+
+export function hasSufficientTechnicalHistory(
+  bars: readonly DailyClose[],
+  quote: HistoryDepthQuote | undefined,
+  requirements?: HistoryDepthRequirements,
+): boolean {
+  if (!requirements) return true;
+  const coverage = confirmedHistoryCoverage(bars, quote);
+  return (requirements.minimumDailyBars === undefined || coverage.dailyBars >= requirements.minimumDailyBars)
+    && (requirements.minimumWeeklyBars === undefined || coverage.weeklyBars >= requirements.minimumWeeklyBars)
+    && (requirements.minimumMonthlyBars === undefined || coverage.monthlyBars >= requirements.minimumMonthlyBars);
+}
+
+function shouldPreferDeepHistoryProvider(requirements?: HistoryDepthRequirements): boolean {
+  if (!requirements) return false;
+  // Tencent is capped at 2,000 daily bars. Choose BaoStock first only when the active
+  // MACD requirements need more history; exact period counts still decide admission.
+  const equivalentDailyBars = Math.max(
+    requirements.minimumDailyBars ?? 0,
+    (requirements.minimumWeeklyBars ?? 0) * 5,
+    (requirements.minimumMonthlyBars ?? 0) * 21,
+  );
+  return equivalentDailyBars > 2_000;
+}
+
+/** One source request per interval returns both the bars and their actual provider provenance. */
 async function fetchIntervalHistory(
   code: string,
   market: MarketQuoteRequest['market'],
@@ -556,13 +622,13 @@ async function fetchIntervalHistory(
   signal?: AbortSignal,
   options: {
     allowBaoStock?: boolean;
-    minimumMonthlyHistory?: number;
+    requirements?: HistoryDepthRequirements;
     quote?: MarketQuote;
   } = {},
 ): Promise<IntervalHistory> {
-  const candidates: Array<{ history: IntervalHistory; monthlyCoverage: number }> = [];
+  const candidates: Array<{ history: IntervalHistory; dailyBars: number }> = [];
   const failures: string[] = [];
-  const monthlyGate = interval === 'daily' ? options.minimumMonthlyHistory : undefined;
+  const requirements = interval === 'daily' ? options.requirements : undefined;
 
   const trySource = async (
     source: QuoteSource,
@@ -573,11 +639,13 @@ async function fetchIntervalHistory(
       if (signal?.aborted) throw new Error('行情请求已取消');
       if (bars.length === 0) throw new Error('返回空历史序列');
       const history: IntervalHistory = { bars, source };
-      if (!monthlyGate) return history;
-      const monthlyCoverage = confirmedMonthlyCoverage(bars, options.quote);
-      if (monthlyCoverage >= monthlyGate) return history;
-      candidates.push({ history, monthlyCoverage });
-      failures.push(source + '仅覆盖' + monthlyCoverage + '根已确认月线，低于当前门槛' + monthlyGate);
+      if (hasSufficientTechnicalHistory(bars, options.quote, requirements)) return history;
+      const coverage = confirmedHistoryCoverage(bars, options.quote);
+      candidates.push({ history, dailyBars: coverage.dailyBars });
+      failures.push(
+        source + '历史深度不足（日' + coverage.dailyBars
+        + '/周' + coverage.weeklyBars + '/月' + coverage.monthlyBars + '）',
+      );
       return undefined;
     } catch (error) {
       if (signal?.aborted) throw new Error('行情请求已取消');
@@ -592,24 +660,24 @@ async function fetchIntervalHistory(
   );
   if (eastmoney) return eastmoney;
 
+  const useBaoStockFirst = shouldPreferDeepHistoryProvider(requirements);
+  const fallbackSources: Array<{ source: QuoteSource; load: () => Promise<DailyClose[]> }> = [];
   if (options.allowBaoStock) {
-    const baoStock = await trySource(
-      'BaoStock',
-      () => fetchBaoStockCloses(code, market, interval, signal),
-    );
-    if (baoStock) return baoStock;
+    const baoStock = { source: 'BaoStock' as const, load: () => fetchBaoStockCloses(code, market, interval, signal) };
+    const tencent = { source: '腾讯行情' as const, load: () => fetchTencentCloses(code, market, interval, signal) };
+    fallbackSources.push(...(useBaoStockFirst ? [baoStock, tencent] : [tencent, baoStock]));
+  } else {
+    fallbackSources.push({ source: '腾讯行情', load: () => fetchTencentCloses(code, market, interval, signal) });
+  }
+  for (const candidate of fallbackSources) {
+    const selected = await trySource(candidate.source, candidate.load);
+    if (selected) return selected;
   }
 
-  const tencent = await trySource(
-    '腾讯行情',
-    () => fetchTencentCloses(code, market, interval, signal),
-  );
-  if (tencent) return tencent;
-
   if (candidates.length > 0) {
-    // Every source was shallow; return the single provider with the widest confirmed
-    // monthly coverage. The existing scanner minBars gate will mark it insufficient.
-    candidates.sort((left, right) => right.monthlyCoverage - left.monthlyCoverage);
+    // If all providers are shallow, keep the widest single-provider series. The configured
+    // evaluator will mark periods below the user's minBars as unjudgeable.
+    candidates.sort((left, right) => right.dailyBars - left.dailyBars);
     return candidates[0].history;
   }
 
@@ -677,7 +745,7 @@ export async function fetchConfirmedTechnicalHistory(
   interval: BollInterval,
   quote?: MarketQuote,
   signal?: AbortSignal,
-  options: { allowBaoStock?: boolean; minimumMonthlyHistory?: number } = {},
+  options: { allowBaoStock?: boolean; requirements?: HistoryDepthRequirements } = {},
 ): Promise<TechnicalNormalizationResult> {
   const currentQuote = quote ?? await fetchLatestQuote(request, signal);
   if (currentQuote.code !== request.code.trim()) throw new Error('现价代码与历史 K 线请求代码不一致');
