@@ -153,6 +153,9 @@ pub async fn request_over_ipv4(
 ) -> Result<EastmoneyIpv4Response, EastmoneyIpv4Error> {
     let url = reqwest::Url::parse(&request.url)
         .map_err(|_| EastmoneyIpv4Error::InvalidUrl(request.url.clone()))?;
+    if url.scheme() != "https" || url.port_or_known_default() != Some(443) {
+        return Err(EastmoneyIpv4Error::InvalidUrl(request.url.clone()));
+    }
     let host = assert_allowed_host(&url)?;
     let resolved = resolve_ipv4(&host)?;
     let headers = parse_headers(&request.headers)?;
@@ -186,10 +189,14 @@ pub async fn request_over_ipv4(
             .map_err(|_| EastmoneyIpv4Error::RequestFailed("响应头包含非可见字符".to_string()))?;
         header_lines.push(format!("{name}: {text}"));
     }
-    let body = response
-        .text()
-        .await
-        .map_err(|error| EastmoneyIpv4Error::RequestFailed(format!("读取响应体失败：{error}")))?;
+    let body = tokio::select! {
+        _ = token.cancelled() => return Err(EastmoneyIpv4Error::Cancelled),
+        result = response.text() => result
+            .map_err(|error| EastmoneyIpv4Error::RequestFailed(format!("读取响应体失败：{error}")))?,
+    };
+    if token.is_cancelled() {
+        return Err(EastmoneyIpv4Error::Cancelled);
+    }
 
     Ok(EastmoneyIpv4Response {
         status,
@@ -218,12 +225,12 @@ pub async fn eastmoney_ipv4_fetch(
     let token = CancellationToken::new();
     registry.insert(id.clone(), token.clone());
 
-    let mut response = request_over_ipv4(request, token.clone())
-        .await
-        .map_err(|error| error.to_string())?;
-    response.request_id = id.clone();
-    // The token is only needed while the request is in flight.
+    // Always release the cancellation handle, including DNS, connect, HTTP-body,
+    // and cancellation failures. Otherwise repeated failed scans leak registry entries.
+    let result = request_over_ipv4(request, token.clone()).await;
     registry.remove(&id);
+    let mut response = result.map_err(|error| error.to_string())?;
+    response.request_id = id;
     Ok(response)
 }
 
@@ -244,6 +251,20 @@ mod tests {
 
     fn url(input: &str) -> reqwest::Url {
         reqwest::Url::parse(input).expect("valid url")
+    }
+
+    #[test]
+    fn rejects_non_https_and_nonstandard_ports() {
+        for bad in [
+            "http://push2.eastmoney.com/api/qt/stock/get",
+            "https://push2.eastmoney.com:8443/api/qt/stock/get",
+        ] {
+            let parsed = url(bad);
+            assert!(
+                parsed.scheme() == "https" && parsed.port_or_known_default() == Some(443),
+                "unsupported transport must be rejected: {bad}"
+            );
+        }
     }
 
     #[test]
