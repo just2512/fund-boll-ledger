@@ -260,7 +260,10 @@ mod tests {
             "https://push2.eastmoney.com:8443/api/qt/stock/get",
         ] {
             assert!(
-                matches!(assert_allowed_host(&url(bad)), Err(EastmoneyIpv4Error::InvalidUrl(_))),
+                matches!(
+                    assert_allowed_host(&url(bad)),
+                    Err(EastmoneyIpv4Error::InvalidUrl(_))
+                ),
                 "unsupported transport must be rejected: {bad}"
             );
         }
