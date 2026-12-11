@@ -5,6 +5,13 @@ import { createHistoryCacheRepository, type HistoryCacheDriver } from './history
 import type { HistoryCacheRecord } from './history';
 import type { ScanUniverseItem } from './official-scan-universe';
 import type { ScanInputRow } from './scan-engine';
+import { emptyFilterConfig } from './presets';
+import { fetchNoAdjustTechnicalHistoryFromProvider } from '../market-data';
+
+vi.mock('../market-data', async (importOriginal) => {
+  const actual = await importOriginal<typeof import('../market-data')>();
+  return { ...actual, fetchNoAdjustTechnicalHistoryFromProvider: vi.fn() };
+});
 
 const universeRows: ScanUniverseItem[] = [
   { code: '510300', name: '沪深300ETF', exchange: 'SH', assetClass: 'unknown', marketScope: 'unknown', listingDate: 'unknown', instrumentStatus: 'unknown' },
@@ -299,6 +306,96 @@ describe('manual ETF scan orchestration', () => {
     });
     expect(resumed.rows[0].periods.daily.close).toBe(4.3);
     expect(([...values.values()][0] as HistoryCacheRecord).historyComplete).toBe(true);
+  });
+
+
+  it('passes only enabled period minBars into the current manual scan', async () => {
+    const loadInput = vi.fn(async (item: ScanUniverseItem) => input(item));
+    const deps = dependencies(loadInput);
+    const config = emptyFilterConfig();
+    config.monthly.enabled = true;
+    config.monthly.minBars = 100;
+    config.weekly.enabled = false;
+    config.daily.enabled = false;
+
+    await runManualEtfScan(new AbortController().signal, () => undefined, deps, config);
+
+    expect(loadInput).toHaveBeenCalledWith(
+      universeRows[0],
+      expect.any(AbortSignal),
+      { minimumMonthlyBars: 100 },
+    );
+  });
+
+  it('reuses BaoStock history under its own cache identity after shallow P1 Eastmoney history', async () => {
+    const values = new Map<string, unknown>();
+    const driver: HistoryCacheDriver = {
+      get: vi.fn(async (key: string) => values.get(key)),
+      put: vi.fn(async (key: string, value: HistoryCacheRecord) => { values.set(key, value); }),
+    };
+    const repository = createHistoryCacheRepository(driver);
+    const item = universeRows[0];
+    const tradingDate = '2026-12-11';
+    const quote = vi.fn(async () => ({
+      code: item.code,
+      name: item.name,
+      tradingDate,
+      quoteTime: '2026-12-11 15:00:00（北京时间）',
+    }));
+    const monthBars = (startYear: number, count: number, finalDate: string) => {
+      const bars = Array.from({ length: count }, (_, index) => {
+        const date = new Date(Date.UTC(startYear, index, 15));
+        return { date: date.toISOString().slice(0, 10), close: 4 + index * 0.001 };
+      });
+      bars.push({ date: finalDate, close: 4.5 });
+      return bars;
+    };
+    const shallowEastmoney = monthBars(2020, 80, tradingDate);
+    const deepBaoStock = monthBars(2016, 120, tradingDate);
+    const loadInput = vi.fn(async () => input(item));
+    const loadDailyHistory = vi.fn(async () => shallowEastmoney);
+    const deps: ManualEtfScanDependencies = {
+      loadUniverse: vi.fn(async () => ({ rows: [item] })),
+      loadInput,
+      loadQuote: quote,
+      loadDailyHistory,
+      getHistoryCacheRepository: () => repository,
+      now: () => '2026-12-11T08:00:00.000Z',
+    };
+    vi.mocked(fetchNoAdjustTechnicalHistoryFromProvider).mockImplementation(
+      async (_request, _quote, provider, _signal, startDate) => ({
+        validity: 'VALID',
+        series: {
+          interval: 'daily',
+          asOfDate: deepBaoStock[deepBaoStock.length - 1].date,
+          bars: deepBaoStock.map((bar) => ({ date: bar.date, close: bar.close })),
+          excludedInProgressBar: false,
+          source: provider,
+        },
+      }) as never,
+    );
+
+    const config = emptyFilterConfig();
+    config.monthly.enabled = true;
+    config.monthly.minBars = 100;
+    const first = await runManualEtfScan(new AbortController().signal, () => undefined, deps, config);
+    expect(first.rows[0].historySource).toBe('BaoStock');
+    expect(first.rows[0].quoteSource).toBe('东方财富');
+    expect(first.rows[0].periods.monthly.status).toBe('ready');
+    expect(vi.mocked(fetchNoAdjustTechnicalHistoryFromProvider).mock.calls[0]?.[2]).toBe('BaoStock');
+
+    const providerCache = [...values.values()].find(
+      (value) => (value as HistoryCacheRecord).provider === 'BaoStock',
+    ) as HistoryCacheRecord | undefined;
+    expect(providerCache).toBeDefined();
+    expect(providerCache?.parserVersion).toBe('baostock-rust-v1');
+
+    const second = await runManualEtfScan(new AbortController().signal, () => undefined, deps, config);
+    expect(second.rows[0].historySource).toBe('BaoStock');
+    expect(vi.mocked(fetchNoAdjustTechnicalHistoryFromProvider)).toHaveBeenCalledTimes(2);
+    expect(vi.mocked(fetchNoAdjustTechnicalHistoryFromProvider).mock.calls[1]?.[2]).toBe('BaoStock');
+    expect(vi.mocked(fetchNoAdjustTechnicalHistoryFromProvider).mock.calls[1]?.[4]).toBe(providerCache?.lastBarDate);
+    expect(loadInput).not.toHaveBeenCalled();
   });
 
 });
