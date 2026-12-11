@@ -33,8 +33,8 @@ NOT_STARTED / IN_PROGRESS / PASS / FAIL / BLOCKED / MISSING / UNKNOWN。
 | 阶段 | 当前状态 | v1.2 主要交付 | 完成门槛 |
 |---|---|---|---|
 | P0 数据契约与条件模型 | PASS（ETF 公式 / 规范化 / 简单条件 / 快照 / 迁移；v1.2 assetType、结果状态及股票复权启用门禁均有契约与测试；真实行情数值敏感性完成；`1e-4 / tolerance-v1` 保留为当前候选） | 保留 MACD v2 条件模型；预留 assetType；冻结 ETF 不复权口径与股票后续启用边界 | 以 main `8be447f79628a54dfc22fa5e33b5b33e991752a2`、P0 专项测试、真实行情敏感性记录和合并后 CI 为证据；股票真实复权研究属于 ETF P0-P4 后的股票扩展前置，不阻塞 ETF P0 |
-| P1 证券池 | IN_PROGRESS（2026-12-08 同时点三源差异报告已由原始历史 JSON 恢复；316 官方独有项属于 Eastmoney clist 覆盖范围外，非分类/过滤缺陷；官方名单生产扫描池接入见 PR #190，exact-head CI 与 Tauri 官方独有品种行情兼容验收未完成） | 先完成沪深 ETF 池；ETF P0-P4 验收后再扩展 A 股股票池及过滤配置 | ETF 官方列表与元数据证据；股票证券池、ST/北交所/退市整理期/新股配置单独验收 |
-| P2 历史数据与缓存 | HOLD（P0 已 PASS；P1 官方 SSE/SZSE 名单生产池接入与官方独有品种数据链验收尚未完成，按阶段依赖不提前集成 P2 专项验收 PR） | 日线历史、缓存、全局限流、进度、取消、断点续跑；后续接入股票和 Provider 适配 | 缓存键完整；同源同复权；股票复权研究；BaoStock 实测准入 |
+| P1 证券池 | IN_PROGRESS（PR #208 将 SSE/SZSE 官方 ETF 池与原生行情链整合到 main 基线候选；BaoStock 三 ETF 样本已实连通过，但官方全池行情覆盖与失败代码仍未验收，不得记为全池 PASS） | 先完成沪深 ETF 池；ETF P0-P4 验收后再扩展 A 股股票池及过滤配置 | 官方 ETF 名单、分类/状态语义、全池行情成功率与单只失败隔离均有可追溯证据；股票池单独验收 |
+| P2 历史数据与缓存 | IN_PROGRESS（PR #208 候选已接入按当前 FilterConfig 深度选择腾讯/BaoStock、单源历史缓存和来源隔离；BaoStock exact-head 三 ETF 实连 PASS；PR #209 正在修复备用历史源串行等待，CI 尚待集成触发） | 当前 ETF 手动扫描所需日线、缓存、限流、取消/恢复、失败隔离；仅用启用周期的 minBars 判断当前快照是否够用 | 当前候选完整单源历史能快速满足启用周期；缓存增量校验、来源/复权隔离、取消和失败状态正确；完整全池扫描仍单独验收 |
 | P3 周月聚合与指标 | HOLD（不得越过 P2；既有局部实现证据保留） | 先完成 ETF 同源日线聚合、MACD、historyTail；股票启用需先冻结复权 | 真实数据逐根对照、周期确认、历史深度与数据质量测试 |
 | P4 条件与策略配置 | HOLD（不得越过 P0–P3 依赖） | 保留 ETF MACD 条件 UI；后续增加策略注册表、资产适用性及股票/ETF 独立参数 | 条件本地重算；策略算法版本、所需字段/指标/历史长度和逐根测试 |
 | P5 统一入口、结果视图与 ETF 同指数分组 | HOLD（依赖阶段未完成） | 单页股票/ETF 多选、单次刷新、双池独立进度与统一 SecurityScanRow；同指数分组仍仅 ETF | 空选择阻止；资产池与策略隔离；双池共用限流器；ETF 分组不排名 |
@@ -149,7 +149,7 @@ NOT_STARTED / IN_PROGRESS / PASS / FAIL / BLOCKED / MISSING / UNKNOWN。
 - 同指数分组和产品质量比较仅适用于 ETF。
 - 不做定时扫描、后台调度、市场扫描 Actions schedule、消息队列或飞书推送。
 - 现有 ETF MACD / BOLL 数据口径保持不复权；股票复权须独立评估 none/qfq/hfq 后才允许启用股票指标。
-- BaoStock 为未启用候选源。ETF、北交所、成交量单位、复权字段和 Python sidecar 均未实测前不得宣称支持。
+- BaoStock 已有 Tauri/Rust 原生 TCP ETF 历史适配；三只 ETF 样本 `adjustflag=3` 实连通过（2,658 / 2,658 / 2,485 根，重复日期 0，量=股、额=元）。该样本只支持 ETF 样本级准入，不代表全沪深 ETF、股票、北交所或指数覆盖通过；不引入 Python sidecar。
 - Sequoia-X 的具体策略与代码行为不作为已核实事实；仅在实际检查源码并提取数学定义后，允许用 TypeScript 独立实现和测试。个人本地使用不把许可证审查作为当前阻塞项。
 
 ### 新增事实核验与阻断项
@@ -158,9 +158,9 @@ NOT_STARTED / IN_PROGRESS / PASS / FAIL / BLOCKED / MISSING / UNKNOWN。
 |---|---|---|
 | A 股股票池覆盖（含北交所） | UNKNOWN | 逐数据源实测；不得硬编码证券总数或假定 BaoStock 覆盖 |
 | 股票复权口径 | UNKNOWN | 比较不复权/前复权/后复权真实样本；冻结前不启用股票指标 MATCH |
-| BaoStock 股票 / ETF 覆盖 | UNKNOWN / NOT_ENABLED | 完成覆盖、字段、单位、复权和历史连续性对照后再准入 |
-| Python sidecar 运行时 | NOT_APPROVED | 未经用户明确接受不引入产品运行时 Python 依赖 |
-| Tauri Windows / Android 行情网络能力 | MISSING | 先审计现有 HTTP / native command 能力，不得擅自引入常驻 Node 服务 |
+| BaoStock 三只 ETF 样本 | PASS（样本级） | PR #204 head `d49ddbbf80d8c1e743ba7f6dd258634abc34839e` 的 Rust live test：510300/159915 各 2,658 根，512000 2,485 根；均 adjustflag=3、重复日期 0、量=股、额=元；不可外推到全池 |
+| BaoStock 全量官方 ETF 覆盖 | MISSING | 三只 ETF 样本不能代表全池；逐代码记录覆盖率与失败源，未完成前不标全池 PASS |
+| Python sidecar 运行时 | NOT_REQUIRED（当前实现） | BaoStock 通过现有 Tauri/Rust 原生 TCP command 调用，不增加 Python 运行时依赖 |
 | RPS 基准池与最低覆盖率 | UNKNOWN | 完整基准池、有效样本、覆盖率阈值冻结前不启用 RPS |
 | 股票策略参数 | NOT_STARTED | 与 ETF 分开配置；每项数学定义、单位、历史长度和逐根测试齐备后接入 |
 
@@ -4193,3 +4193,46 @@ NOT_STARTED / IN_PROGRESS / PASS / FAIL / BLOCKED / MISSING / UNKNOWN。
 - Therefore exact-head required cloud gates Frontend + Browser E2E + Windows installer + Android ARM64 smoke are all terminal SUCCESS.
 - Remaining release gate is still the local targeted BaoStock live rerun on current native adapter head `d49ddbbf80d8c1e743ba7f6dd258634abc34839e`; previous 3-ETF live PASS is on its ancestor `71346bf...`. No claim of current-head live PASS until that exact SHA is tested.
 - PR #208 stays DRAFT / HOLD pending this local live rerun and final diff review; do not merge automatically from CI success alone.
+
+
+---
+
+## 2026-12-11 BaoStock exact-head 实连终态与多源扫描性能修正
+
+### PR #204 / BaoStock 原生 adapter — 实连 PASS
+
+- 被测精确 SHA：`d49ddbbf80d8c1e743ba7f6dd258634abc34839e`。
+- 本机 Rust library tests：7 passed / 0 failed / 1 ignored；ignored 项为显式 live test。
+- `cargo fmt --manifest-path src-tauri/Cargo.toml -- --check` 在用户本机 rustfmt 1.10.0 返回 FAIL，差异仅为三处 formatter 输出。
+- 同一 BaoStock 源文件在 PR #208 集成候选中的 blob 与该被测分支一致（`a59853a8420edc77401f73f374eb8c946edeca37`）。PR #208 exact-head Windows CI 使用 Rust 1.100.1，新增的 `Verify Rust formatting and unit tests` step 已 PASS；同一步 Rust library tests 为 13 passed / 0 failed / 1 ignored。故记录为**本机旧 formatter 检查 FAIL、PR #208 CI 当前 toolchain 检查 PASS**，不得混写成同一工具链结论。
+- 精确 SHA live test exit 0：
+  - `sh.510300`：2,658 bars，2016-01-04 至 2026-12-11；
+  - `sz.159915`：2,658 bars，2016-01-04 至 2026-12-11；
+  - `sh.512000`：2,485 bars，2016-09-14 至 2026-12-11。
+- 全部 `adjustflag=3`、duplicateDates=0、volume=shares、amount=CNY；与此前 Python 参考及 ancestor 实测一致。
+- 裁定：BaoStock 原生 ETF 历史适配器的三只 ETF 样本级真实准入 PASS；全沪深官方 ETF 全池、股票、北交所和指数覆盖仍 MISSING / UNKNOWN。
+
+### PR #208 — 官方 ETF 池与多源扫描集成候选
+
+- PR #208：`https://github.com/just2512/fund-boll-ledger/pull/208`
+- Branch：`integration/p1-official-pool-baostock-main-20261211`
+- HEAD：`1e94e67cca50f8f89622b8903c11999e337388e4`，base main `bd11deace1a2afc5d0e5541e4c1811eaf8aabbcd`。
+- Exact-head Frontend run `48811139504`：61 test files passed、9 skipped；576 tests passed、10 skipped；Browser E2E 64 passed。
+- Exact-head Native run `48811139622`：Windows installer PASS；Android ARM64 smoke PASS；Android upgrade-compatible release 按 workflow 条件 SKIPPED。Windows Rust formatting / library tests step PASS。
+- PR 仍 OPEN / DRAFT / 未合并。三 ETF 实连不代表全池扫描通过；此前官方 ETF 全池实测 618 / 1,719 成功、1,101 失败，不得覆盖该失败记录。
+
+### PR #209 — 当前 MACD 手动扫描的并发数据源获取
+
+- PR：`https://github.com/just2512/fund-boll-ledger/pull/209`
+- Branch：`perf/scanner-parallel-history-fallback-20261211`
+- Base：PR #208 integration HEAD `1e94e67cca50f8f89622b8903c11999e337388e4`。
+- 当前代码将腾讯与 BaoStock 不复权历史备用请求改为同一轮并发；首个满足当前启用周期深度的完整单源序列胜出并取消另一请求。若两源都不满足，保留完整历史覆盖最多的单源供原筛选器显示历史不足。
+- 保留 provider 独立缓存、重叠更新验证、报价/历史来源独立和禁止 K 线跨源拼接。没有修改 MACD 公式、条件、用户 minBars、界面、schema、定时扫描或回测。
+- 同一变更修正缓存路径重复访问东方财富报价的问题：首个东方财富报价失败后直接访问腾讯/百度备用报价，不再在 fallback helper 中重复请求已失败的东方财富端点；百度报价仍须有可信交易日期和时间才能确认快照。
+- 新增测试：两个历史 Provider 同轮启动并选择第一个满足深度的序列；direct fallback quote 不重复访问东方财富。PR #209 的目标 base 是 integration 分支，现有 GitHub Actions 仅对 main 目标分支触发，故当前该 PR exact-head CI 为 MISSING；集成到 PR #208 分支后由其 main-target PR 自动跑完整 CI。
+- PR #209 当前仍 OPEN / DRAFT；CI 未完成前不得标记 PASS。
+
+### 工具链复核说明
+
+- 用户本机 rustfmt 1.10.0 对 `baostock.rs` 有三处格式差异；PR #208 exact-head CI 的 Rust 1.100.1 已通过同一格式检查。
+- 本轮不以旧本机 formatter 的输出为由大范围格式化 Rust 文件，也不修改 CI 测试门槛。需要本机复现云端格式检查时，应使用 Rust 1.100.1 的 rustfmt 运行同一命令。
