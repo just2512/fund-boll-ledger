@@ -4048,3 +4048,27 @@ NOT_STARTED / IN_PROGRESS / PASS / FAIL / BLOCKED / MISSING / UNKNOWN。
 
 - P1 HEAD `5a674567786ae568d17a41da580e1826af6915f7` 的 Native run `48738969566` 中，新增的 `Verify Rust formatting and unit tests` step 已 terminal SUCCESS，即 `cargo fmt --manifest-path src-tauri/Cargo.toml -- --check` 与 `cargo test --manifest-path src-tauri/Cargo.toml --lib` 均通过。
 - 同一 Native run 的 Windows `Test and build` 与 Android `Build ARM64 APK` 尚在执行，整个 Native workflow 仍 IN_PROGRESS；不能提前判 Native PASS。
+
+
+---
+
+## 2026-12-11 P1 连接池优化运行时复核与并行 P2 预验收
+
+### P1 PR #190 — exact-head CI 终态与真实运行裁定
+
+- main 基线：`9d4b93f65141b361a8dbb1d7e4a97e0072da163f`；PR HEAD：`5a674567786ae568d17a41da580e1826af6915f7`。
+- Frontend run `48738969574`：SUCCESS（Unit/build、Browser E2E）。
+- Native run `48738969566`：SUCCESS。Windows installer SUCCESS；Android ARM64 ephemeral-signed smoke APK SUCCESS；Android upgrade-compatible signed release SKIPPED（按既有条件，不计 PASS）。
+- Native exact-head 新增步骤 `Verify Rust formatting and unit tests` SUCCESS；`cargo fmt --check` 与 `cargo test --lib` 已执行通过。
+- Windows CI Artifact：`fund-boll-ledger-windows-x64`，artifact id `16498103219`，SHA-256 `3aad9c8bd2e069c5d7b58551ff13b73d394ef975322dbee387dfd7ffc6cecf75`；运行时用户实际使用的 CI 构建 EXE SHA-256 为 `967f27f27df9546548bb290d45f83853fb17578e73a69059d699ba1705865bd3`，文件大小 16,891,392 bytes，未本地重建。
+- 用户在该准确 SHA 产物上运行完整官方池：1,719/1,719 行情失败（0 成功）；UI 聚合显示全部 quote 请求失败。定向样本与 510900 对照同样失败，逐行结果未渲染；instrumentStatus 仍 UNKNOWN。
+- 同一时段独立网络对照：push2 quote curl 5/5 HTTP 000；push2his kline curl 3/3 HTTP 000；baidu HTTP 200。reqwest 错误阶段为发送请求，`peer closed connection without sending TLS close_notify (unexpected-eof)`；`is_connect=false`、`is_body=false`、`is_decode=false`。这与 Eastmoney 端点 / 中间链路时段性不可达一致，不能归因于连接池改动，也不能证明连接池改善。
+- 工作区 clean；没有发现可由本轮证据确认的生产代码缺陷。
+- 裁定：PR #190 代码与 exact-head CI PASS；连接池运行时改善 INCONCLUSIVE；P1 真实行情验收仍 BLOCKED / IN_PROGRESS。不得因同时间窗 curl 全失败而重试或扩大实现；待既有 Eastmoney endpoint 可达的有效时间窗再使用相同 CI 产物、相同 1,719 池与原样本执行一次对照。期间不改 provider、fallback、重试、并发、调度或扫描语义。PR #190 不合并，P2 阶段门禁不放行。
+
+### P2 并行预验收 — 既有 PR exact-head CI 终态
+
+- PR #127 HEAD `891594d30aef3f4dd61d5a413045bbe5422c2d45`：Frontend run `48738058265` SUCCESS（Unit/build、Browser E2E）。2,400 根数据为 fixture，只证明分页 / reload cache 路径，不替代真实 100 月历史深度。
+- PR #196 HEAD `fde4783054ebed0b916738308308ccc5ff112626`：Frontend run `48738558171` 与 Native run `48738558174` 均 SUCCESS；Windows installer 与 Android ARM64 smoke SUCCESS，Android 长期签名 release SKIPPED。2,500 根为 fixture，只证明分页上限 / checkpoint 完成行为。
+- 两 PR 均保持 OPEN / HOLD；P1 阶段门禁未满足，不提前合并或标记 P2 PASS。
+- 当前 main 仍为 `9d4b93f65141b361a8dbb1d7e4a97e0072da163f`。本轮并行新增 P2 缓存来源隔离回归测试分支，独占 `src/etf-screener/history-cache-update.test.ts`，验证 provider / adjustment / timeframe 任一身份维度不一致时必须 full refresh，不能把缓存混入增量序列。该测试不改生产行为；待其 exact-head CI 终态后再记录。
