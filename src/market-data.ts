@@ -677,7 +677,7 @@ export async function fetchConfirmedTechnicalHistory(
   interval: BollInterval,
   quote?: MarketQuote,
   signal?: AbortSignal,
-  options: { allowBaoStock?: boolean } = {},
+  options: { allowBaoStock?: boolean; minimumMonthlyHistory?: number } = {},
 ): Promise<TechnicalNormalizationResult> {
   const currentQuote = quote ?? await fetchLatestQuote(request, signal);
   if (currentQuote.code !== request.code.trim()) throw new Error('现价代码与历史 K 线请求代码不一致');
