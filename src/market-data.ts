@@ -572,6 +572,11 @@ async function fetchIntervalHistory(code: string, market: MarketQuoteRequest['ma
     try { return { bars: await fetchTencentCloses(code, market, interval, signal), source: '腾讯行情' }; }
     catch (tencentError) {
       if (signal?.aborted) throw new Error('行情请求已取消');
+      if (!allowBaidu) {
+        throw new Error(
+          `东方财富失败：${eastmoneyError instanceof Error ? eastmoneyError.message : '未知错误'}；腾讯失败：${tencentError instanceof Error ? tencentError.message : '未知错误'}；百度历史为前复权，不符合 ETF 不复权扫描口径，已拒绝使用。`,
+        );
+      }
       try { return { bars: await fetchBaiduCloses(code, interval, signal), source: '百度行情' }; }
       catch (baiduError) {
         throw new Error(
