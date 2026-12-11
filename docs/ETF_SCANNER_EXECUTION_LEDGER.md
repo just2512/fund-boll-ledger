@@ -4010,3 +4010,14 @@ NOT_STARTED / IN_PROGRESS / PASS / FAIL / BLOCKED / MISSING / UNKNOWN。
 - P2 PR #127 owns its standalone Playwright E2E file.
 - P2 PR #196 owns the Eastmoney source test file.
 - These three independent branches do not edit the same file. Their exact-head CI runs are concurrent; no P2 branch is merged ahead of the P1 dependency.
+
+
+### 2026-12-11 原生 HTTP 连接池复用代码与 CI 检查
+
+- P1 当前 HEAD：`5a674567786ae568d17a41da580e1826af6915f7`。
+- 原生 `request_over_ipv4` 之前每次请求都会新建 `reqwest::Client`，无法跨 quote/history 请求复用该 client 的 keep-alive 连接池。
+- 已新增 `EastmoneyIpv4ClientPool`：按允许的 host 与每次实时 DNS 返回的 IPv4 地址集合复用 client；地址集合变化时替换对应 host 的 client；每个请求仍独立设置 headers。没有改变 URL、host allowlist、TLS/SNI/证书校验、connect timeout、重试、并发、数据源或扫描规则。
+- 增加 Rust 单测验证相同 host/IP 集合复用同一 Arc client，DNS IP 集合变化时创建新 client，变化后再次请求重新复用。
+- Native workflow 增加 `cargo fmt --manifest-path src-tauri/Cargo.toml -- --check` 与 `cargo test --manifest-path src-tauri/Cargo.toml --lib`，保证 Rust 单测进入 Native exact-head CI。
+- 准确 SHA Frontend run `48738969574`：Unit/build SUCCESS；Browser E2E IN_PROGRESS。Native run `48738969566`：Windows job 正在执行 Rustfmt/Rust 单测，Android ARM64 smoke 正在构建。未终态前不判 PASS。
+- 连接池复用旨在减少每次请求都重新建连/TLS 的开销，是可验证的传输优化假设；不能据此宣称 Eastmoney TLS peer-close 已解决。仍需新的原生真实运行数据验证。
