@@ -4172,3 +4172,12 @@ NOT_STARTED / IN_PROGRESS / PASS / FAIL / BLOCKED / MISSING / UNKNOWN。
 - Corrected HEAD: `23d72ada5ce62bc8c7bf2b225b530f2b5878a59e`; removed the unused import and made PR #203's fallback-path test independent of PR #202. Cross-provider provenance remains separately tested in #202.
 - New exact-head Frontend run `48785649838`: QUEUED; Native run `48785649837`: QUEUED. Initial failed runs remain recorded.
 - PR #203 remains DRAFT / HOLD pending new exact-head CI and live source-contract validation.
+
+
+### PR #203 corrected exact-head CI polling
+
+- Corrected branch HEAD: `23d72ada5ce62bc8c7bf2b225b530f2b5878a59e`.
+- Exact-head Frontend run `48785649838`: IN_PROGRESS.
+- Exact-head Native run `48785649837`: IN_PROGRESS.
+- PR #202's exact-head Frontend `48784242888` and Native `48784242190` both terminal SUCCESS.
+- PR #203's initial failures are not discarded; the correction addresses the unused import and removes an unmerged-PR dependency from its isolated fallback test.
