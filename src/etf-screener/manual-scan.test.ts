@@ -291,4 +291,62 @@ describe('manual ETF scan orchestration', () => {
     expect(([...values.values()][0] as HistoryCacheRecord).historyComplete).toBe(true);
   });
 
+
+  it('bypasses a successful but shallow Eastmoney cache and uses the no-adjust provider path', async () => {
+    const values = new Map<string, unknown>();
+    const driver: HistoryCacheDriver = {
+      get: vi.fn(async (key: string) => values.get(key)),
+      put: vi.fn(async (key: string, value: HistoryCacheRecord) => { values.set(key, value); }),
+    };
+    const repository = createHistoryCacheRepository(driver);
+    const item = universeRows[0];
+    const tradingDate = '2026-12-11';
+    const quote = vi.fn(async () => ({
+      code: item.code,
+      name: item.name,
+      tradingDate,
+      quoteTime: '2026-12-11 15:00:00（北京时间）',
+    }));
+    const shallowEastmoney = Array.from({ length: 80 }, (_, index) => {
+      const date = new Date(Date.UTC(2020, index, 28));
+      return { date: date.toISOString().slice(0, 10), close: 4 + index * 0.001 };
+    });
+    const deepBaoStock = Array.from({ length: 120 }, (_, index) => {
+      const date = new Date(Date.UTC(2016, index, 28));
+      return { date: date.toISOString().slice(0, 10), close: 4 + index * 0.001 };
+    });
+    const loadInput = vi.fn(async () => ({
+      code: item.code,
+      name: item.name,
+      exchange: item.exchange,
+      assetClass: 'unknown' as const,
+      marketScope: 'unknown' as const,
+      instrumentStatus: 'unknown' as const,
+      daily: deepBaoStock,
+      historySource: 'BaoStock',
+      quoteSource: '东方财富',
+      quoteTime: '2026-12-11 15:00:00（北京时间）',
+      tradingDate,
+    }));
+    const deps: ManualEtfScanDependencies = {
+      loadUniverse: vi.fn(async () => ({ rows: [item] })),
+      loadInput,
+      loadQuote: quote,
+      loadDailyHistory: vi.fn(async () => shallowEastmoney),
+      getHistoryCacheRepository: () => repository,
+      now: () => '2026-12-11T08:00:00.000Z',
+    };
+
+    const progress = vi.fn();
+    const snapshot = await runManualEtfScan(new AbortController().signal, progress, deps);
+
+    expect(loadInput).toHaveBeenCalledTimes(1);
+    expect(snapshot.rows[0].historySource).toBe('BaoStock');
+    expect(snapshot.rows[0].periods.monthly.status).toBe('ready');
+    expect(snapshot.rows[0].periods.monthly.barCount).toBe(120);
+    expect(progress).toHaveBeenLastCalledWith({
+      completed: 1, total: 1, failed: 0, cacheHits: 0, cacheMisses: 1, cacheErrors: 0,
+    });
+  });
+
 });
