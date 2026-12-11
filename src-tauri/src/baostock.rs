@@ -316,14 +316,15 @@ fn response_body(packet: &[u8]) -> Result<Vec<u8>, String> {
     let body = &packet[HEADER_LENGTH..];
 
     if message_type == "96" {
-        let marker_start = find_bytes(body, RESPONSE_END)
-            .ok_or_else(|| "BaoStock 压缩响应缺少结束标记".to_string())?;
-        let compressed_envelope = &body[..marker_start];
-        let crc_separator = compressed_envelope
-            .iter()
-            .rposition(|byte| *byte == MESSAGE_SEPARATOR)
-            .ok_or_else(|| "BaoStock 压缩响应缺少 CRC 分隔符".to_string())?;
-        let compressed = &compressed_envelope[..crc_separator];
+        let compressed_length = header_fields[2]
+            .parse::<usize>()
+            .map_err(|_| "BaoStock 压缩响应长度字段无效".to_string())?;
+        if compressed_length == 0 || compressed_length > MAX_RESPONSE_BYTES || body.len() < compressed_length {
+            return Err("BaoStock 压缩响应长度超出范围或数据不完整".to_string());
+        }
+        // The protocol header length is authoritative. Never search for 0x01 inside
+        // compressed bytes because arbitrary compressed content may contain that byte.
+        let compressed = &body[..compressed_length];
         let decoder = ZlibDecoder::new(compressed);
         let mut decoded = Vec::new();
         decoder
@@ -582,4 +583,26 @@ mod tests {
             );
         }
     }
+
+    #[test]
+    fn compressed_response_uses_header_length_not_embedded_separator_bytes() {
+        // The protocol length field, not an arbitrary 0x01 in compressed bytes,
+        // determines the exact zlib payload boundary.
+        let body = valid_history_body("sh.510300", "3");
+        let mut encoder = ZlibEncoder::new(Vec::new(), Compression::default());
+        encoder.write_all(&body).unwrap();
+        let compressed = encoder.finish().unwrap();
+        let mut packet = format!(
+            "{version}\x01{message_type}\x01{length:010}",
+            version = CLIENT_VERSION,
+            message_type = "96",
+            length = compressed.len(),
+        ).into_bytes();
+        packet.extend_from_slice(&compressed);
+        packet.extend_from_slice(b"\x0112345<![CDATA[]]>\n");
+
+        assert_eq!(response_body(&packet).unwrap(), body);
+    }
+
+
 }
