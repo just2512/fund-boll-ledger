@@ -19,7 +19,9 @@ export function nextPageEndFromBars(bars: readonly DailyBar[]): string | null {
     if (bar.date < earliest) earliest = bar.date;
   }
   const d = new Date(earliest + 'T00:00:00.000Z');
-  if (!Number.isFinite(d.getTime())) throw new Error(`无效日期：${earliest}`);
+  if (!Number.isFinite(d.getTime()) || d.toISOString().slice(0, 10) !== earliest) {
+    throw new Error(`无效日期：${earliest}`);
+  }
   d.setUTCDate(d.getUTCDate() - 1);
   return d.toISOString().slice(0, 10).replace(/-/g, '');
 }
