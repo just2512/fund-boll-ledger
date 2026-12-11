@@ -16,14 +16,14 @@ import {
   type HistoryCacheValidation,
 } from './history';
 import { updateHistoryCacheRecord } from './history-cache-update';
-import { DEFAULT_MIN_BARS } from './presets';
+import type { FilterConfig, EtfScanSnapshot } from './types';
 import {
   createHistoryCacheRepository,
   createIndexedDbHistoryCacheDriver,
   type HistoryCacheRepository,
 } from './history-cache-storage';
-import type { EtfScanSnapshot } from './types';
-import { fetchConfirmedTechnicalHistory, fetchLatestQuote } from '../market-data';
+
+import { fetchConfirmedTechnicalHistory, fetchLatestQuote, hasSufficientTechnicalHistory, type HistoryDepthRequirements } from '../market-data';
 
 const CACHE_IDENTITY_SCHEMA_VERSION = 1;
 const EASTMONEY_CACHE_PARSER_VERSION = 'eastmoney-kline-v1';
@@ -41,7 +41,7 @@ export interface ManualEtfScanProgress {
 
 export interface ManualEtfScanDependencies {
   loadUniverse: (signal: AbortSignal) => Promise<{ rows: EtfUniverseItem[] }>;
-  loadInput: (item: EtfUniverseItem, signal: AbortSignal) => Promise<ScanInputRow>;
+  loadInput: (item: EtfUniverseItem, signal: AbortSignal, requirements?: HistoryDepthRequirements) => Promise<ScanInputRow>;
   loadQuote?: (item: EtfUniverseItem, signal: AbortSignal) => Promise<EastmoneyEtfScanQuote>;
   loadDailyHistory?: (item: EtfUniverseItem, signal: AbortSignal, request?: EastmoneyEtfDailyHistoryRequest) => Promise<DailyBar[]>;
   getHistoryCacheRepository?: () => HistoryCacheRepository;
@@ -61,13 +61,13 @@ function getDefaultHistoryCacheRepository(): HistoryCacheRepository {
  * Use one complete no-adjust history series: Eastmoney → BaoStock → Tencent.
  * Baidu is quote-only here because its ETF daily history was measured as forward-adjusted.
  */
-async function fetchMultiSourceScanInput(item: EtfUniverseItem, signal: AbortSignal): Promise<ScanInputRow> {
+async function fetchMultiSourceScanInput(item: EtfUniverseItem, signal: AbortSignal, requirements?: HistoryDepthRequirements): Promise<ScanInputRow> {
   if (signal.aborted) throw new Error('ETF 扫描已取消');
   const request = { code: item.code, market: item.exchange === 'SH' ? '沪市' as const : '深市' as const };
   const quote = await fetchLatestQuote(request, signal);
   const history = await fetchConfirmedTechnicalHistory(request, 'daily', quote, signal, {
     allowBaoStock: true,
-    minimumMonthlyHistory: DEFAULT_MIN_BARS.monthly,
+    requirements,
   });
   if (signal.aborted) throw new Error('ETF 扫描已取消');
   if (history.validity !== 'VALID') throw new Error(history.reason);
@@ -91,23 +91,12 @@ async function fetchMultiSourceScanInput(item: EtfUniverseItem, signal: AbortSig
 
 const defaultDependencies: ManualEtfScanDependencies = {
   loadUniverse: (signal) => fetchEastmoneyEtfUniverse(signal),
-  loadInput: (item, signal) => fetchMultiSourceScanInput(item, signal),
+  loadInput: (item, signal, requirements) => fetchMultiSourceScanInput(item, signal, requirements),
   loadQuote: (item, signal) => fetchEastmoneyEtfScanQuote(item.code, item.exchange, signal),
   loadDailyHistory: (item, signal, request) => fetchEastmoneyEtfDailyHistory(item.code, item.exchange, signal, request),
   getHistoryCacheRepository: getDefaultHistoryCacheRepository,
 };
 
-function confirmedMonthlyHistoryCount(daily: readonly DailyBar[], tradingDate?: string): number {
-  if (!tradingDate || !/^\d{4}-\d{2}-\d{2}$/.test(tradingDate)) return 0;
-  const quoteMonth = tradingDate.slice(0, 7);
-  const months = new Set<string>();
-  for (const bar of daily) {
-    if (/^\d{4}-\d{2}-\d{2}$/.test(bar.date) && bar.date.slice(0, 7) < quoteMonth) {
-      months.add(bar.date.slice(0, 7));
-    }
-  }
-  return months.size;
-}
 
 function errorMessage(error: unknown): string {
   return error instanceof Error ? error.message : String(error);
@@ -252,12 +241,23 @@ async function loadWithHistoryCache(
 }
 
 /** User-triggered ETF scan. History is cached separately from ledger data; no timer or ledger writes. */
+function requirementsFromFilterConfig(config?: FilterConfig): HistoryDepthRequirements | undefined {
+  if (!config) return undefined;
+  return {
+    ...(config.daily.enabled ? { minimumDailyBars: config.daily.minBars } : {}),
+    ...(config.weekly.enabled ? { minimumWeeklyBars: config.weekly.minBars } : {}),
+    ...(config.monthly.enabled ? { minimumMonthlyBars: config.monthly.minBars } : {}),
+  };
+}
+
 export async function runManualEtfScan(
   signal: AbortSignal,
   onProgress: (progress: ManualEtfScanProgress) => void,
   dependencies: ManualEtfScanDependencies = defaultDependencies,
+  filterConfig?: FilterConfig,
 ): Promise<EtfScanSnapshot> {
   if (signal.aborted) throw new Error('ETF 扫描已取消');
+  const historyRequirements = requirementsFromFilterConfig(filterConfig);
 
   const universe = await dependencies.loadUniverse(signal);
   const total = universe.rows.length;
@@ -302,14 +302,14 @@ export async function runManualEtfScan(
             if (itemSignal.aborted) throw new Error('ETF 扫描已取消');
             try {
               // Keep the Eastmoney cache isolated; retry this ETF as a whole via existing providers.
-              return await dependencies.loadInput(item, itemSignal);
+              return await dependencies.loadInput(item, itemSignal, historyRequirements);
             } catch (fallbackError) {
               if (itemSignal.aborted) throw new Error('ETF 扫描已取消');
               throw new Error('东方财富缓存扫描失败：' + errorMessage(primaryError) + '；现有多源回退失败：' + errorMessage(fallbackError));
             }
           }
           if (itemSignal.aborted) throw new Error('ETF 扫描已取消');
-          if (confirmedMonthlyHistoryCount(cachedInput.daily, cachedInput.tradingDate) < DEFAULT_MIN_BARS.monthly) {
+          if (!hasSufficientTechnicalHistory(cachedInput.daily, { tradingDate: cachedInput.tradingDate, quotedAt: cachedInput.quoteTime }, historyRequirements)) {
             // A successful but shallow Eastmoney cache is not a usable scan source.
             // Re-fetch this ETF as a whole through the no-adjust provider selector.
             return await dependencies.loadInput(item, itemSignal);
