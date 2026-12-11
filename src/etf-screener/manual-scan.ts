@@ -23,7 +23,7 @@ import {
 } from './history-cache-storage';
 import type { EtfScanSnapshot, FilterConfig } from './types';
 import {
-  fetchLatestQuote,
+  fetchLatestFallbackQuote,
   fetchNoAdjustTechnicalHistoryFromProvider,
   hasSufficientTechnicalHistory,
   noAdjustHistoryProviderOrder,
@@ -112,7 +112,7 @@ function eastmoneyQuoteContext(quote: EastmoneyEtfScanQuote): ScanQuote {
   };
 }
 
-function marketQuoteContext(quote: Awaited<ReturnType<typeof fetchLatestQuote>>): ScanQuote {
+function marketQuoteContext(quote: Awaited<ReturnType<typeof fetchLatestFallbackQuote>>): ScanQuote {
   return {
     code: quote.code,
     name: quote.name,
@@ -122,22 +122,38 @@ function marketQuoteContext(quote: Awaited<ReturnType<typeof fetchLatestQuote>>)
   };
 }
 
+async function loadFallbackScanQuote(
+  item: ScanUniverseItem,
+  signal: AbortSignal,
+  primaryError: unknown,
+): Promise<ScanQuote> {
+  let quote: Awaited<ReturnType<typeof fetchLatestFallbackQuote>>;
+  try {
+    quote = await fetchLatestFallbackQuote(marketRequest(item), signal);
+  } catch (fallbackError) {
+    if (signal.aborted) throw new Error('ETF 扫描已取消');
+    throw new Error(
+      '东方财富报价失败：' + errorMessage(primaryError)
+      + '；备用报价源失败：' + errorMessage(fallbackError),
+    );
+  }
+  if (!quote.tradingDate || !quote.quotedAt) {
+    throw new Error(
+      '东方财富报价失败：' + errorMessage(primaryError)
+      + '；备用报价源未提供可信交易日期与时间，拒绝发布 MACD 快照',
+    );
+  }
+  return marketQuoteContext(quote);
+}
+
 async function loadTrustedScanQuote(item: ScanUniverseItem, signal: AbortSignal): Promise<ScanQuote> {
   try {
     return eastmoneyQuoteContext(await fetchEastmoneyEtfScanQuote(item.code, item.exchange, signal));
   } catch (primaryError) {
     if (signal.aborted) throw new Error('ETF 扫描已取消');
-    const quote = await fetchLatestQuote(marketRequest(item), signal);
-    if (!quote.tradingDate || !quote.quotedAt) {
-      throw new Error(
-        '东方财富报价失败：' + errorMessage(primaryError)
-        + '；备用报价源未提供可信交易日期与时间，拒绝发布 MACD 快照',
-      );
-    }
-    return marketQuoteContext(quote);
+    return loadFallbackScanQuote(item, signal, primaryError);
   }
 }
-
 function buildScanInput(
   item: ScanUniverseItem,
   quote: ScanQuote,
@@ -348,9 +364,9 @@ async function loadWithHistoryCache(
   let quote: ScanQuote;
   try {
     quote = eastmoneyQuoteContext(await dependencies.loadQuote!(item, signal));
-  } catch {
+  } catch (primaryError) {
     if (signal.aborted) throw new Error('ETF 扫描已取消');
-    quote = await loadTrustedScanQuote(item, signal);
+    quote = await loadFallbackScanQuote(item, signal, primaryError);
   }
 
   const persistCheckpoint = async (checkpoint: EastmoneyEtfDailyHistoryCheckpoint) => {
