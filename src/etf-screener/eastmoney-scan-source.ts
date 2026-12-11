@@ -169,8 +169,22 @@ export async function fetchEastmoneyEtfDailyHistory(
   if (fromDate && !isIsoCalendarDate(fromDate)) throw new Error('增量历史起始日期无效');
   if (resume) {
     const cursorDate = `${resume.nextPageEnd.slice(0, 4)}-${resume.nextPageEnd.slice(4, 6)}-${resume.nextPageEnd.slice(6, 8)}`;
-    if (!/^\d{8}$/.test(resume.nextPageEnd) || !isIsoCalendarDate(cursorDate) || resume.bars.length === 0) {
+    if (!/^\\d{8}$/.test(resume.nextPageEnd) || !isIsoCalendarDate(cursorDate)
+      || !Array.isArray(resume.bars) || resume.bars.length === 0 || resume.bars.length > MAX_BARS) {
       throw new Error('历史续跑缓存或分页游标无效');
+    }
+    let previousDate: string | undefined;
+    for (const [index, bar] of resume.bars.entries()) {
+      if (!bar || !isIsoCalendarDate(bar.date) || !Number.isFinite(bar.close) || bar.close <= 0) {
+        throw new Error(`历史续跑缓存第 ${index + 1} 根日线无效`);
+      }
+      if (previousDate !== undefined && bar.date <= previousDate) {
+        throw new Error('历史续跑缓存日线必须按日期严格升序且不得重复');
+      }
+      previousDate = bar.date;
+    }
+    if (resume.nextPageEnd >= resume.bars[0].date.replace(/-/g, '')) {
+      throw new Error('历史续跑分页游标必须早于缓存中最早一根日线');
     }
   }
   if (signal?.aborted) throw new Error('ETF 扫描已取消');
