@@ -16,12 +16,13 @@ export function nextPageEndFromBars(bars: readonly DailyBar[]): string | null {
   let earliest = bars[0].date;
   for (const bar of bars) {
     if (!/^\d{4}-\d{2}-\d{2}$/.test(bar.date)) throw new Error(`无效日期：${bar.date}`);
+    const parsed = new Date(bar.date + 'T00:00:00.000Z');
+    if (!Number.isFinite(parsed.getTime()) || parsed.toISOString().slice(0, 10) !== bar.date) {
+      throw new Error(`无效日期：${bar.date}`);
+    }
     if (bar.date < earliest) earliest = bar.date;
   }
   const d = new Date(earliest + 'T00:00:00.000Z');
-  if (!Number.isFinite(d.getTime()) || d.toISOString().slice(0, 10) !== earliest) {
-    throw new Error(`无效日期：${earliest}`);
-  }
   d.setUTCDate(d.getUTCDate() - 1);
   return d.toISOString().slice(0, 10).replace(/-/g, '');
 }

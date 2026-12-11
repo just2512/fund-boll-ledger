@@ -29,6 +29,7 @@ describe('分页 end 计算（§5.2 / §5.3）', () => {
   it('拒绝格式正确但日历上不存在的日期', () => {
     expect(() => nextPageEndFromBars(bars([['2026-02-30', 1.0]]))).toThrow('无效日期：2026-02-30');
     expect(() => nextPageEndFromBars(bars([['2026-13-01', 1.0]]))).toThrow('无效日期：2026-13-01');
+    expect(() => nextPageEndFromBars(bars([['2026-02-27', 1.0], ['2026-02-30', 1.1]]))).toThrow('无效日期：2026-02-30');
   });
 
 
