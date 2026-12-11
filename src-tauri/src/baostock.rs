@@ -151,6 +151,14 @@ fn is_calendar_date(value: &str) -> bool {
     (1..=days).contains(&day)
 }
 
+fn sort_and_validate_unique_dates(bars: &mut Vec<BaoStockBar>) -> Result<(), String> {
+    bars.sort_by(|left, right| left.date.cmp(&right.date));
+    if bars.windows(2).any(|pair| pair[0].date == pair[1].date) {
+        return Err("BaoStock 返回重复交易日期，拒绝发布历史序列".to_string());
+    }
+    Ok(())
+}
+
 fn fetch_etf_daily_history(
     code: &str,
     market: &str,
@@ -201,10 +209,7 @@ fn fetch_etf_daily_history(
     }
 
     check_cancelled(&cancel)?;
-    output.sort_by(|left, right| left.date.cmp(&right.date));
-    if output.windows(2).any(|pair| pair[0].date == pair[1].date) {
-        return Err("BaoStock 返回重复交易日期，拒绝发布历史序列".to_string());
-    }
+    sort_and_validate_unique_dates(&mut output)?;
     if output.is_empty() {
         return Err("BaoStock 未返回该 ETF 的日线历史".to_string());
     }
@@ -496,31 +501,27 @@ mod tests {
     fn rejects_mismatched_security_and_duplicate_dates() {
         assert!(parse_history_page(&valid_history_body("sz.159915", "3"), "sh.510300")
             .unwrap_err().contains("不匹配"));
-        let body = valid_history_body("sh.510300", "3");
-        let fields = split_protocol_fields(&body);
-        let mut duplicate_body = body.clone();
-        let json = fields[6].replace(
-            "]]}",
-            "],[\"2026-12-10\",\"sh.510300\",\"4.0000\",\"4.1000\",\"3.9000\",\"4.0500\",\"120000\",\"480000\",\"3\"]]}",
-        );
-        let duplicate_body = format!(
-            "{}{}{}",
-            fields[..6].join(&String::from(MESSAGE_SEPARATOR as char)),
-            MESSAGE_SEPARATOR as char,
-            [
-                json,
-                fields[7].to_string(),
-                fields[8].to_string(),
-                fields[9].to_string(),
-                fields[10].to_string(),
-                fields[11].to_string(),
-                fields[12].to_string(),
-            ].join(&String::from(MESSAGE_SEPARATOR as char))
-        ).into_bytes();
-        let (mut bars, _) = parse_history_page(&duplicate_body, "sh.510300").unwrap();
-        bars.sort_by(|left, right| left.date.cmp(&right.date));
-        assert_eq!(bars.len(), 2);
-        assert_eq!(bars[0].date, bars[1].date);
+        let mut bars = vec![
+            BaoStockBar {
+                date: "2026-12-10".to_string(),
+                open: "4.0".to_string(),
+                high: "4.1".to_string(),
+                low: "3.9".to_string(),
+                close: "4.05".to_string(),
+                volume: "120000".to_string(),
+                amount: "480000".to_string(),
+            },
+            BaoStockBar {
+                date: "2026-12-10".to_string(),
+                open: "4.0".to_string(),
+                high: "4.1".to_string(),
+                low: "3.9".to_string(),
+                close: "4.05".to_string(),
+                volume: "120000".to_string(),
+                amount: "480000".to_string(),
+            },
+        ];
+        assert!(sort_and_validate_unique_dates(&mut bars).unwrap_err().contains("重复交易日期"));
     }
 
     #[test]
@@ -573,6 +574,12 @@ mod tests {
             assert!(bars.iter().all(|bar| {
                 bar.close.parse::<f64>().map(|close| close.is_finite() && close > 0.0).unwrap_or(false)
             }));
+            let first = bars.first().expect("history is non-empty");
+            let last = bars.last().expect("history is non-empty");
+            println!(
+                "provider=BaoStock code={market}.{code} adjustment=3 barCount={} firstDate={} lastDate={} duplicateDates=0 volumeUnit=shares amountUnit=CNY",
+                bars.len(), first.date, last.date
+            );
         }
     }
 }
