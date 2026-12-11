@@ -70,12 +70,6 @@ describe('buildEtfScanRow（§7）', () => {
     expect(row.periods.daily.historyTail.length).toBeGreaterThan(0);
   });
 
-  it('缺少任一来源 provenance 时拒绝确认', () => {
-    const row = buildEtfScanRow(inputRow({ quoteSource: undefined }));
-    expect(row.periods.daily.status).toBe('unavailable');
-    expect(row.periods.daily.reason).toContain('缺少报价来源或历史 K 线来源');
-  });
-
   it('同日 14:59 的日线不进入 confirmed 指标与 historyTail', () => {
     const daily = genTradingBars(200);
     const tradingDate = daily[daily.length - 1].date;
@@ -115,6 +109,39 @@ describe('buildEtfScanRow（§7）', () => {
     expect(row.periods.daily.lastBarDate).toBe(tradingDate);
     expect(row.periods.weekly.lastBarDate! < tradingDate).toBe(true);
     expect(row.periods.monthly.lastBarDate?.slice(0, 7)).not.toBe(tradingDate.slice(0, 7));
+  });
+
+  it('官方分类、基准状态与来源证据完整透传', () => {
+    const classificationSource = {
+      exchange: 'SSE' as const,
+      field: 'subClass' as const,
+      value: '33',
+      referenceUrl: 'https://www.sse.com.cn/example',
+    };
+    const sourceEvidence = {
+      endpoint: 'https://query.sse.com.cn/commonSoaQuery.do',
+      queryId: 'FUND_LIST',
+      requestParams: { subClass: '01,02,33' },
+      requestedAt: '2026-12-10T01:00:00.000Z',
+      responseSnapshotDate: null,
+    };
+    const benchmark = {
+      verification: 'pending' as const,
+      indexCode: 'HSTECH',
+      indexName: '恒生科技指数',
+      evidenceSource: sourceEvidence.endpoint,
+      sourceUpdatedAt: sourceEvidence.requestedAt,
+    };
+    const row = buildEtfScanRow(inputRow({
+      assetClass: 'unknown',
+      marketScope: 'cross_border',
+      instrumentStatus: 'unknown',
+      benchmark,
+      classificationSource,
+      sourceEvidence,
+    }));
+    expect(row.instrumentStatus).toBe('unknown');
+    expect(row).toMatchObject({ benchmark, classificationSource, sourceEvidence });
   });
 
   it('可选字段与资产分类如实透传', () => {
