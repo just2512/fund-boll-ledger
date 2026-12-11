@@ -748,32 +748,51 @@ async function fetchIntervalIndicators(code: string, market: MarketQuoteRequest[
   return { boll, bollError, macd: technicalState.macd, technicalState };
 }
 
+/** Fetch a trusted fallback quote without retrying the already-failed Eastmoney endpoint. */
+export async function fetchLatestFallbackQuote(
+  request: MarketQuoteRequest,
+  signal?: AbortSignal,
+): Promise<MarketQuote> {
+  const code = request.code.trim();
+  if (!/^\\d{6}$/.test(code)) throw new Error('请先在基金档案中填写有效的 6 位场内基金代码。');
+
+  let tencentError: Error;
+  try {
+    return await fetchTencentQuote(code, request.market, signal);
+  } catch (error) {
+    if (signal?.aborted) throw new Error('行情请求已取消');
+    tencentError = error instanceof Error ? error : new Error('腾讯行情请求失败');
+  }
+
+  try {
+    return await fetchBaiduQuote(code, signal);
+  } catch (error) {
+    if (signal?.aborted) throw new Error('行情请求已取消');
+    const baiduError = error instanceof Error ? error : new Error('百度行情请求失败');
+    throw new Error(`腾讯失败：${tencentError.message}；百度失败：${baiduError.message}`);
+  }
+}
+
 export async function fetchLatestQuote(request: MarketQuoteRequest, signal?: AbortSignal): Promise<MarketQuote> {
   const code = request.code.trim();
-  if (!/^\d{6}$/.test(code)) throw new Error('请先在基金档案中填写有效的 6 位场内基金代码。');
-  let eastmoneyError: Error | undefined;
+  if (!/^\\d{6}$/.test(code)) throw new Error('请先在基金档案中填写有效的 6 位场内基金代码。');
+
+  let eastmoneyError: Error;
   try {
     return await fetchEastmoneyQuote(code, request.market, signal);
   } catch (error) {
     if (signal?.aborted) throw new Error('行情请求已取消');
     eastmoneyError = error instanceof Error ? error : new Error('东方财富请求失败');
   }
+
   try {
-    return await fetchTencentQuote(code, request.market, signal);
+    return await fetchLatestFallbackQuote(request, signal);
   } catch (error) {
     if (signal?.aborted) throw new Error('行情请求已取消');
-    const tencentError = error instanceof Error ? error : new Error('腾讯行情请求失败');
-    try {
-      return await fetchBaiduQuote(code, signal);
-    } catch (baiduErrorRaw) {
-      if (signal?.aborted) throw new Error('行情请求已取消');
-      const baiduError = baiduErrorRaw instanceof Error ? baiduErrorRaw : new Error('百度行情请求失败');
-      // Surface every source failure so "wrong code" and "network down" are distinguishable.
-      throw new Error(`东方财富失败：${eastmoneyError.message}；腾讯失败：${tencentError.message}；百度失败：${baiduError.message}。请检查基金代码或网络连接。`);
-    }
+    const fallbackError = error instanceof Error ? error : new Error('备用行情请求失败');
+    throw new Error(`东方财富失败：${eastmoneyError.message}；${fallbackError.message}。请检查基金代码或网络连接。`);
   }
 }
-
 /** Fetch and normalize one interval with the same quote-confirmation rules as the production market-data path. */
 export async function fetchConfirmedTechnicalHistory(
   request: MarketQuoteRequest,
