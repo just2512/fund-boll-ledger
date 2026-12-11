@@ -4087,3 +4087,10 @@ NOT_STARTED / IN_PROGRESS / PASS / FAIL / BLOCKED / MISSING / UNKNOWN。
 
 - PR #197 HEAD `0336ceabec6b1b7e27c6fb870e336b62c27bdb50`：Frontend run `48748339438` SUCCESS；Native run `48748339572` terminal SUCCESS（Windows installer、Android ARM64 ephemeral smoke PASS；signed upgrade-compatible release SKIPPED）。仅覆盖缓存增量身份隔离测试；P2 仍 HOLD。
 - PR #199 HEAD `dd95345c9ffce633df5958a7e922ad0f4e61cc1c`：独立修复 `nextPageEndFromBars` 对 impossible calendar date 的验证缺口；仅改 `history.ts` 和对应 `history.test.ts`。Frontend run `48753412899`、Native run `48753413057` 已启动，记录时仍 IN_PROGRESS。该修复不改变分页参数、provider、重试、并发或缓存 schema。
+
+
+### PR #199 精确 SHA 修正记录
+
+- 初始提交 `dd95345c` 的验证只覆盖所选最早日期；复核后发现无效日期若不是最早 bar 仍可能漏检，因此在同一分支追加修正。
+- 当前 PR #199 HEAD 为 `d5b9e7ad5297c08075a3c9c4fcda9ea79ec6aed1`：在遍历分页返回的每一根 bar 时，逐根验证日期格式和 UTC 日历日期往返一致；新增“无效日期不是最早 bar”回归用例。
+- 旧 HEAD `dd95345c` 的 CI 不作为当前 head 验收。当前 exact-head Frontend run `48753884096` QUEUED；Native run `48753884092` IN_PROGRESS；当前仍无 CI PASS 声明。
