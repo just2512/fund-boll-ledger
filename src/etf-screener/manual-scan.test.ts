@@ -5,6 +5,7 @@ import { createHistoryCacheRepository, type HistoryCacheDriver } from './history
 import type { HistoryCacheRecord } from './history';
 import type { EtfUniverseItem } from './eastmoney-universe';
 import type { ScanInputRow } from './scan-engine';
+import { defaultFilterConfig } from './presets';
 
 const universeRows: EtfUniverseItem[] = [
   { code: '510300', name: '沪深300ETF', exchange: 'SH', assetClass: 'unknown', marketScope: 'unknown', listingDate: 'unknown', instrumentStatus: 'unknown', classificationSource: 'eastmoney-clist' },
@@ -351,7 +352,7 @@ describe('manual ETF scan orchestration', () => {
     };
 
     const progress = vi.fn();
-    const snapshot = await runManualEtfScan(new AbortController().signal, progress, deps);
+    const snapshot = await runManualEtfScan(new AbortController().signal, progress, deps, defaultFilterConfig());
 
     expect(loadInput).toHaveBeenCalledTimes(1);
     expect(snapshot.rows[0].historySource).toBe('BaoStock');
