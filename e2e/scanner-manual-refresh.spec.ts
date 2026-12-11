@@ -66,12 +66,16 @@ test('手动刷新真实调用 ETF 池和同源日线，并隔离单只失败', 
     });
   });
 
+  await page.route('https://qt.gtimg.cn/**', (route) => route.fulfill({ status: 503, body: 'tencent quote unavailable' }));
+  await page.route('https://finance.pae.baidu.com/**', (route) => route.fulfill({ status: 503, body: 'baidu quote unavailable' }));
+  await page.route('https://sp0.baidu.com/**', (route) => route.fulfill({ status: 503, body: 'baidu quote fallback unavailable' }));
+
   await page.route('**/api/qt/stock/kline/get**', async (route) => {
     const end = new URL(route.request().url()).searchParams.get('end');
     // The first page has 120 historical bars. Subsequent earlier-page requests
     // return an empty page to model the actual end of available history.
     await route.fulfill({
-      json: { data: { code: '510300', klines: end === '20500101' ? dailyKlines(120, tradingDate) : [] } },
+      json: { data: { code: '510300', klines: end === '20500101' ? dailyKlines(2660, tradingDate) : [] } },
     });
   });
 
@@ -83,7 +87,7 @@ test('手动刷新真实调用 ETF 池和同源日线，并隔离单只失败', 
   await expect(page.getByText('扫描完成：2 只 ETF')).toBeVisible({ timeout: 15000 });
   await expect(page.getByTestId('results').getByText('沪深300ETF')).toBeVisible();
   await expect(page.getByTestId('results').getByText('创业板ETF')).toBeVisible();
-  await expect(page.getByRole('region', { name: '扫描失败和数据异常标的' })).toContainText('东方财富行情 HTTP 503');
+  await expect(page.getByRole('region', { name: '扫描失败和数据异常标的' })).toContainText('东方财富失败：行情服务返回 HTTP 503');
   await expect(page.getByTestId('results')).toContainText('510300');
   await expect(page.getByTestId('results')).toContainText('159915');
 });
