@@ -174,11 +174,13 @@ describe('Eastmoney ETF scan response parsing', () => {
 
     try {
       const bars = await fetchEastmoneyEtfDailyHistory('510300', 'SH', undefined, {
-        onCheckpoint: (checkpoint) => checkpoints.push({
-          historyComplete: checkpoint.historyComplete,
-          nextPageEnd: checkpoint.nextPageEnd,
-          bars: checkpoint.bars.length,
-        }),
+        onCheckpoint: (checkpoint) => {
+          checkpoints.push({
+            historyComplete: checkpoint.historyComplete,
+            nextPageEnd: checkpoint.nextPageEnd,
+            bars: checkpoint.bars.length,
+          });
+        },
       });
 
       expect(bars).toHaveLength(2500);
