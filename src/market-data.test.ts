@@ -386,17 +386,27 @@ describe('BOLL(20,2)', () => {
     expect(fetchMock.mock.calls.some(([input]) => String(input).includes('finance.pae.baidu.com/selfselect/getstockquotation'))).toBe(false);
   });
 
-  it('uses BaoStock only after Eastmoney and Tencent fail on the scanner no-adjust path', async () => {
-    const daily = intervalCloses('daily').map((line) => {
-      const [date, close] = line.split(',');
+  it('switches from shallow Eastmoney history to BaoStock when monthly minBars is not met', async () => {
+    const today = new Date();
+    const monthlyDates = Array.from({ length: 120 }, (_, index) => {
+      const date = new Date(today.getFullYear(), today.getMonth() - (119 - index), 1);
+      return index === 119 ? dateIso(today) : dateIso(date);
+    });
+    const baostockBars = monthlyDates.map((date, index) => {
+      const close = (4 + index * 0.001).toFixed(3);
       return { date, open: close, high: close, low: close, close, volume: '1000', amount: '4000' };
     });
-    vi.mocked(invoke).mockResolvedValueOnce(daily as never);
+    vi.mocked(invoke).mockResolvedValueOnce(baostockBars as never);
+    const shallowEastmoney = Array.from({ length: 80 }, (_, index) => {
+      const date = new Date(today.getFullYear(), today.getMonth() - (79 - index), 1);
+      const close = (4 + index * 0.001).toFixed(3);
+      return [dateIso(date), close, close, close, close, '1000', '4000', '0'].join(',');
+    });
     const fetchMock = vi.fn<typeof fetch>()
       .mockResolvedValueOnce(eastmoneyResponse({
         f57: '510300', f58: '沪深300ETF', f43: '4.125', f60: '4.000', f86: marketTime(),
       }))
-      .mockResolvedValueOnce(eastmoneyResponse(null));
+      .mockResolvedValueOnce(eastmoneyResponse({ code: '510300', klines: shallowEastmoney }));
     vi.stubGlobal('fetch', fetchMock);
 
     const result = await fetchConfirmedTechnicalHistory(
@@ -404,13 +414,14 @@ describe('BOLL(20,2)', () => {
       'daily',
       undefined,
       undefined,
-      { allowBaoStock: true },
+      { allowBaoStock: true, minimumMonthlyHistory: 100 },
     );
     expect(result.validity).toBe('VALID');
     if (result.validity === 'VALID') {
       expect(result.series.source).toBe('BaoStock');
       expect(result.series.bars.length).toBeGreaterThanOrEqual(35);
     }
+    expect(fetchMock).toHaveBeenCalledTimes(2);
     expect(vi.mocked(invoke)).toHaveBeenCalledWith('fetch_baostock_etf_daily_history', expect.objectContaining({
       code: '510300',
       market: 'sh',
