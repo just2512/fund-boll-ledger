@@ -1,7 +1,6 @@
 import { fetchOfficialEtfScanUniverse, type ScanUniverseItem } from './official-scan-universe';
 import {
   fetchEastmoneyEtfDailyHistory,
-  fetchEastmoneyEtfScanInput,
   fetchEastmoneyEtfScanQuote,
   type EastmoneyEtfScanQuote,
   type EastmoneyEtfDailyHistoryCheckpoint,
@@ -22,7 +21,16 @@ import {
   createIndexedDbHistoryCacheDriver,
   type HistoryCacheRepository,
 } from './history-cache-storage';
-import type { EtfScanSnapshot } from './types';
+import type { EtfScanSnapshot, FilterConfig } from './types';
+import {
+  fetchLatestQuote,
+  fetchNoAdjustTechnicalHistoryFromProvider,
+  hasSufficientTechnicalHistory,
+  noAdjustHistoryProviderOrder,
+  type HistoryDepthRequirements,
+  type HistoryQuoteContext,
+  type NoAdjustHistoryProvider,
+} from '../market-data';
 
 const CACHE_IDENTITY_SCHEMA_VERSION = 1;
 const EASTMONEY_CACHE_PARSER_VERSION = 'eastmoney-kline-v1';
@@ -40,7 +48,7 @@ export interface ManualEtfScanProgress {
 
 export interface ManualEtfScanDependencies {
   loadUniverse: (signal: AbortSignal) => Promise<{ rows: ScanUniverseItem[] }>;
-  loadInput: (item: ScanUniverseItem, signal: AbortSignal) => Promise<ScanInputRow>;
+  loadInput: (item: ScanUniverseItem, signal: AbortSignal, requirements?: HistoryDepthRequirements) => Promise<ScanInputRow>;
   loadQuote?: (item: ScanUniverseItem, signal: AbortSignal) => Promise<EastmoneyEtfScanQuote>;
   loadDailyHistory?: (item: ScanUniverseItem, signal: AbortSignal, request?: EastmoneyEtfDailyHistoryRequest) => Promise<DailyBar[]>;
   getHistoryCacheRepository?: () => HistoryCacheRepository;
@@ -57,7 +65,7 @@ function getDefaultHistoryCacheRepository(): HistoryCacheRepository {
 
 const defaultDependencies: ManualEtfScanDependencies = {
   loadUniverse: (signal) => fetchOfficialEtfScanUniverse(signal),
-  loadInput: (item, signal) => fetchEastmoneyEtfScanInput(item.code, item.exchange, item.name, signal),
+  loadInput: (item, signal, requirements) => fetchPrimaryOrFallbackScanInput(item, signal, requirements),
   loadQuote: (item, signal) => fetchEastmoneyEtfScanQuote(item.code, item.exchange, signal),
   loadDailyHistory: (item, signal, request) => fetchEastmoneyEtfDailyHistory(item.code, item.exchange, signal, request),
   getHistoryCacheRepository: getDefaultHistoryCacheRepository,
@@ -67,23 +75,74 @@ function errorMessage(error: unknown): string {
   return error instanceof Error ? error.message : String(error);
 }
 
-function cacheIdentity(item: ScanUniverseItem): HistoryCacheIdentity {
+function cacheIdentity(item: ScanUniverseItem, provider = EASTMONEY_CACHE_PROVIDER, parserVersion = EASTMONEY_CACHE_PARSER_VERSION): HistoryCacheIdentity {
   return {
     assetType: 'etf',
     code: item.code,
     exchange: item.exchange,
-    provider: EASTMONEY_CACHE_PROVIDER,
+    provider,
     adjustment: 'none',
     timeframe: '1d',
     schemaVersion: CACHE_IDENTITY_SCHEMA_VERSION,
-    parserVersion: EASTMONEY_CACHE_PARSER_VERSION,
+    parserVersion,
   };
+}
+
+interface ScanQuote extends HistoryQuoteContext {
+  name?: string;
+  quotedAt?: string;
+}
+
+const FALLBACK_PARSER_VERSION: Record<NoAdjustHistoryProvider, string> = {
+  BaoStock: 'baostock-rust-v1',
+  腾讯行情: 'tencent-kline-v1',
+};
+
+function marketRequest(item: ScanUniverseItem) {
+  return { code: item.code, market: item.exchange === 'SH' ? '沪市' as const : '深市' as const };
+}
+
+function eastmoneyQuoteContext(quote: EastmoneyEtfScanQuote): ScanQuote {
+  return {
+    code: quote.code,
+    name: quote.name,
+    tradingDate: quote.tradingDate,
+    quotedAt: quote.quoteTime,
+    source: '东方财富',
+  };
+}
+
+function marketQuoteContext(quote: Awaited<ReturnType<typeof fetchLatestQuote>>): ScanQuote {
+  return {
+    code: quote.code,
+    name: quote.name,
+    tradingDate: quote.tradingDate,
+    quotedAt: quote.quotedAt,
+    source: quote.source,
+  };
+}
+
+async function loadTrustedScanQuote(item: ScanUniverseItem, signal: AbortSignal): Promise<ScanQuote> {
+  try {
+    return eastmoneyQuoteContext(await fetchEastmoneyEtfScanQuote(item.code, item.exchange, signal));
+  } catch (primaryError) {
+    if (signal.aborted) throw new Error('ETF 扫描已取消');
+    const quote = await fetchLatestQuote(marketRequest(item), signal);
+    if (!quote.tradingDate || !quote.quotedAt) {
+      throw new Error(
+        '东方财富报价失败：' + errorMessage(primaryError)
+        + '；备用报价源未提供可信交易日期与时间，拒绝发布 MACD 快照',
+      );
+    }
+    return marketQuoteContext(quote);
+  }
 }
 
 function buildScanInput(
   item: ScanUniverseItem,
-  quote: EastmoneyEtfScanQuote,
+  quote: ScanQuote,
   daily: readonly DailyBar[],
+  historySource: string,
 ): ScanInputRow {
   return {
     code: item.code,
@@ -97,11 +156,123 @@ function buildScanInput(
     ...(item.classificationSource && typeof item.classificationSource !== 'string' ? { classificationSource: item.classificationSource } : {}),
     ...(item.sourceEvidence ? { sourceEvidence: item.sourceEvidence } : {}),
     daily,
-    historySource: '东方财富',
-    quoteSource: '东方财富',
-    quoteTime: quote.quoteTime,
-    tradingDate: quote.tradingDate,
+    historySource,
+    quoteSource: quote.source,
+    ...(quote.quotedAt ? { quoteTime: quote.quotedAt } : {}),
+    ...(quote.tradingDate ? { tradingDate: quote.tradingDate } : {}),
   };
+}
+
+async function fetchProviderDaily(
+  item: ScanUniverseItem,
+  quote: ScanQuote,
+  provider: NoAdjustHistoryProvider,
+  signal: AbortSignal,
+  startDate = '2000-01-01',
+): Promise<DailyBar[]> {
+  const result = await fetchNoAdjustTechnicalHistoryFromProvider(
+    marketRequest(item), quote, provider, signal, startDate,
+  );
+  if (result.validity !== 'VALID') throw new Error(provider + '历史无效：' + result.reason);
+  if (result.series.bars.length === 0) throw new Error(provider + '未返回已确认日线');
+  return result.series.bars.map((bar) => ({ date: bar.date, close: bar.close }));
+}
+
+async function loadFallbackHistory(
+  item: ScanUniverseItem,
+  quote: ScanQuote,
+  requirements: HistoryDepthRequirements | undefined,
+  signal: AbortSignal,
+  repository?: HistoryCacheRepository,
+  counters?: { cacheHits: number; cacheMisses: number; cacheErrors: number },
+  primaryCandidate?: { source: string; bars: readonly DailyBar[] },
+  now: () => string = () => new Date().toISOString(),
+): Promise<ScanInputRow> {
+  const candidates: Array<{ source: string; bars: DailyBar[] }> = [];
+  const failures: string[] = [];
+  if (primaryCandidate?.bars.length) candidates.push({ source: primaryCandidate.source, bars: [...primaryCandidate.bars] });
+
+  for (const provider of noAdjustHistoryProviderOrder(requirements)) {
+    if (signal.aborted) throw new Error('ETF 扫描已取消');
+    const identity = cacheIdentity(item, provider, FALLBACK_PARSER_VERSION[provider]);
+    let cached: HistoryCacheValidation = { valid: false, reason: 'cache_unavailable' };
+    if (repository) {
+      try { cached = await repository.load(identity); }
+      catch (error) {
+        if (counters) counters.cacheErrors += 1;
+        failures.push(provider + '缓存读取失败：' + errorMessage(error));
+      }
+    }
+
+    try {
+      let daily: DailyBar[];
+      if (cached.valid && cached.record.historyComplete) {
+        if (counters) counters.cacheHits += 1;
+        const incoming = await fetchProviderDaily(item, quote, provider, signal, cached.record.lastBarDate);
+        const update = updateHistoryCacheRecord({
+          existing: cached.record,
+          identity,
+          fetchedAt: now(),
+          incoming,
+        });
+        daily = update.status === 'updated'
+          ? update.record.bars.slice(-MAX_CACHED_DAILY_BARS)
+          : (await fetchProviderDaily(item, quote, provider, signal)).slice(-MAX_CACHED_DAILY_BARS);
+      } else {
+        if (counters) counters.cacheMisses += 1;
+        daily = (await fetchProviderDaily(item, quote, provider, signal)).slice(-MAX_CACHED_DAILY_BARS);
+      }
+
+      if (repository && daily.length) {
+        try {
+          await repository.save(createHistoryCacheRecord({
+            identity,
+            fetchedAt: now(),
+            bars: daily,
+          }));
+        } catch (error) {
+          if (counters) counters.cacheErrors += 1;
+          failures.push(provider + '缓存写入失败：' + errorMessage(error));
+        }
+      }
+
+      candidates.push({ source: provider, bars: daily });
+      if (hasSufficientTechnicalHistory(daily, quote, requirements)) {
+        return buildScanInput(item, quote, daily, provider);
+      }
+    } catch (error) {
+      if (signal.aborted) throw new Error('ETF 扫描已取消');
+      failures.push(provider + '失败：' + errorMessage(error));
+    }
+  }
+
+  if (candidates.length) {
+    candidates.sort((left, right) => right.bars.length - left.bars.length);
+    const best = candidates[0];
+    return buildScanInput(item, quote, best.bars, best.source);
+  }
+  throw new Error('不复权历史源均不可用：' + failures.join('；'));
+}
+
+async function fetchPrimaryOrFallbackScanInput(
+  item: ScanUniverseItem,
+  signal: AbortSignal,
+  requirements?: HistoryDepthRequirements,
+): Promise<ScanInputRow> {
+  const quote = await loadTrustedScanQuote(item, signal);
+  let eastmoneyBars: DailyBar[] | undefined;
+  try {
+    eastmoneyBars = await fetchEastmoneyEtfDailyHistory(item.code, item.exchange, signal);
+    if (hasSufficientTechnicalHistory(eastmoneyBars, quote, requirements)) {
+      return buildScanInput(item, quote, eastmoneyBars, '东方财富');
+    }
+  } catch {
+    if (signal.aborted) throw new Error('ETF 扫描已取消');
+  }
+  return loadFallbackHistory(
+    item, quote, requirements, signal, undefined, undefined,
+    eastmoneyBars?.length ? { source: '东方财富', bars: eastmoneyBars } : undefined,
+  );
 }
 
 async function loadWithHistoryCache(
@@ -110,6 +281,7 @@ async function loadWithHistoryCache(
   dependencies: ManualEtfScanDependencies,
   repository: HistoryCacheRepository,
   counters: { cacheHits: number; cacheMisses: number; cacheErrors: number },
+  requirements?: HistoryDepthRequirements,
 ): Promise<ScanInputRow> {
   const identity = cacheIdentity(item);
   let cached: HistoryCacheValidation;
@@ -117,19 +289,21 @@ async function loadWithHistoryCache(
     cached = await repository.load(identity);
   } catch {
     counters.cacheErrors += 1;
-    // Cancellation wins over the cache fallback: do not start new live requests.
     if (signal.aborted) throw new Error('ETF 扫描已取消');
-    // Cache I/O is an optimization; a storage fault must not discard a usable live scan.
-    return dependencies.loadInput(item, signal);
+    return dependencies.loadInput(item, signal, requirements);
   }
   if (signal.aborted) throw new Error('ETF 扫描已取消');
 
-  const quote = await dependencies.loadQuote!(item, signal);
-  let daily: DailyBar[];
-  let record: HistoryCacheRecord;
+  let quote: ScanQuote;
+  try {
+    quote = eastmoneyQuoteContext(await dependencies.loadQuote!(item, signal));
+  } catch {
+    if (signal.aborted) throw new Error('ETF 扫描已取消');
+    quote = await loadTrustedScanQuote(item, signal);
+  }
 
   const persistCheckpoint = async (checkpoint: EastmoneyEtfDailyHistoryCheckpoint) => {
-    if (checkpoint.bars.length === 0) return;
+    if (!checkpoint.bars.length) return;
     try {
       await repository.save(createHistoryCacheRecord({
         identity,
@@ -139,7 +313,6 @@ async function loadWithHistoryCache(
         ...(checkpoint.nextPageEnd ? { nextPageEnd: checkpoint.nextPageEnd } : {}),
       }));
     } catch {
-      // Cache writes are an optimization; keep the in-memory scan usable.
       counters.cacheErrors += 1;
     }
   };
@@ -149,37 +322,45 @@ async function loadWithHistoryCache(
       onCheckpoint: persistCheckpoint,
     });
 
-  if (cached.valid && !cached.record.historyComplete) {
-    // Resume the same provider/adjustment history at the last verified older-page cursor.
-    counters.cacheHits += 1;
-    daily = await loadFullHistory({
-      bars: cached.record.bars,
-      nextPageEnd: cached.record.nextPageEnd!,
-    });
-    record = createHistoryCacheRecord({
-      identity,
-      fetchedAt: (dependencies.now ?? (() => new Date().toISOString()))(),
-      bars: daily.slice(-MAX_CACHED_DAILY_BARS),
-    });
-  } else if (cached.valid) {
-    const incoming = await dependencies.loadDailyHistory!(item, signal, cached.record.lastBarDate);
-    if (signal.aborted) throw new Error('ETF 扫描已取消');
-    const update = updateHistoryCacheRecord({
-      existing: cached.record,
-      identity,
-      fetchedAt: (dependencies.now ?? (() => new Date().toISOString()))(),
-      incoming,
-    });
-    if (update.status === 'updated') {
-      daily = update.record.bars.slice(-MAX_CACHED_DAILY_BARS);
+  try {
+    let daily: DailyBar[];
+    let record: HistoryCacheRecord;
+
+    if (cached.valid && !cached.record.historyComplete) {
+      counters.cacheHits += 1;
+      daily = await loadFullHistory({ bars: cached.record.bars, nextPageEnd: cached.record.nextPageEnd! });
       record = createHistoryCacheRecord({
         identity,
         fetchedAt: (dependencies.now ?? (() => new Date().toISOString()))(),
-        bars: daily,
+        bars: daily.slice(-MAX_CACHED_DAILY_BARS),
       });
-      counters.cacheHits += 1;
+    } else if (cached.valid) {
+      const incoming = await dependencies.loadDailyHistory!(item, signal, cached.record.lastBarDate);
+      if (signal.aborted) throw new Error('ETF 扫描已取消');
+      const update = updateHistoryCacheRecord({
+        existing: cached.record,
+        identity,
+        fetchedAt: (dependencies.now ?? (() => new Date().toISOString()))(),
+        incoming,
+      });
+      if (update.status === 'updated') {
+        daily = update.record.bars.slice(-MAX_CACHED_DAILY_BARS);
+        record = createHistoryCacheRecord({
+          identity,
+          fetchedAt: (dependencies.now ?? (() => new Date().toISOString()))(),
+          bars: daily,
+        });
+        counters.cacheHits += 1;
+      } else {
+        counters.cacheMisses += 1;
+        daily = await loadFullHistory();
+        record = createHistoryCacheRecord({
+          identity,
+          fetchedAt: (dependencies.now ?? (() => new Date().toISOString()))(),
+          bars: daily.slice(-MAX_CACHED_DAILY_BARS),
+        });
+      }
     } else {
-      // Overlap changed or disappeared: do not splice. Re-download this ETF in full.
       counters.cacheMisses += 1;
       daily = await loadFullHistory();
       record = createHistoryCacheRecord({
@@ -188,24 +369,35 @@ async function loadWithHistoryCache(
         bars: daily.slice(-MAX_CACHED_DAILY_BARS),
       });
     }
-  } else {
-    counters.cacheMisses += 1;
-    daily = await loadFullHistory();
-    record = createHistoryCacheRecord({
-      identity,
-      fetchedAt: (dependencies.now ?? (() => new Date().toISOString()))(),
-      bars: daily.slice(-MAX_CACHED_DAILY_BARS),
-    });
-  }
 
-  if (signal.aborted) throw new Error('ETF 扫描已取消');
-  try {
-    await repository.save(record);
-  } catch {
-    counters.cacheErrors += 1;
-    // The current run still uses the validated in-memory history; the next run will refetch.
+    if (signal.aborted) throw new Error('ETF 扫描已取消');
+    try { await repository.save(record); } catch { counters.cacheErrors += 1; }
+
+    if (hasSufficientTechnicalHistory(daily, quote, requirements)) {
+      return buildScanInput(item, quote, daily, '东方财富');
+    }
+    return loadFallbackHistory(
+      item, quote, requirements, signal, repository, counters,
+      daily.length ? { source: '东方财富', bars: daily } : undefined,
+      dependencies.now ?? (() => new Date().toISOString()),
+    );
+  } catch (primaryError) {
+    if (signal.aborted) throw new Error('ETF 扫描已取消');
+    return loadFallbackHistory(
+      item, quote, requirements, signal, repository, counters, undefined,
+      dependencies.now ?? (() => new Date().toISOString()),
+    );
   }
-  return buildScanInput(item, quote, daily);
+}
+
+/** Only enabled MACD periods constrain current history depth. */
+function requirementsFromFilterConfig(config?: FilterConfig): HistoryDepthRequirements | undefined {
+  if (!config) return undefined;
+  return {
+    ...(config.daily.enabled ? { minimumDailyBars: config.daily.minBars } : {}),
+    ...(config.weekly.enabled ? { minimumWeeklyBars: config.weekly.minBars } : {}),
+    ...(config.monthly.enabled ? { minimumMonthlyBars: config.monthly.minBars } : {}),
+  };
 }
 
 /** User-triggered ETF scan. History is cached separately from ledger data; no timer or ledger writes. */
@@ -213,8 +405,10 @@ export async function runManualEtfScan(
   signal: AbortSignal,
   onProgress: (progress: ManualEtfScanProgress) => void,
   dependencies: ManualEtfScanDependencies = defaultDependencies,
+  filterConfig?: FilterConfig,
 ): Promise<EtfScanSnapshot> {
   if (signal.aborted) throw new Error('ETF 扫描已取消');
+  const requirements = requirementsFromFilterConfig(filterConfig);
 
   const universe = await dependencies.loadUniverse(signal);
   const total = universe.rows.length;
@@ -252,9 +446,9 @@ export async function runManualEtfScan(
             set cacheMisses(value: number) { cacheMisses = value; },
             get cacheErrors() { return cacheErrors; },
             set cacheErrors(value: number) { cacheErrors = value; },
-          });
+          }, requirements);
         }
-        return await dependencies.loadInput(item, itemSignal);
+        return await dependencies.loadInput(item, itemSignal, requirements);
       } catch (error) {
         if (!itemSignal.aborted) failed += 1;
         throw error;
