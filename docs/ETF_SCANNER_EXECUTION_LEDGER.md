@@ -4389,3 +4389,10 @@ NOT_STARTED / IN_PROGRESS / PASS / FAIL / BLOCKED / MISSING / UNKNOWN。
 - 未取得本地 HTTP 实测和精确重叠证据之前，禁止修改生产代码。若实测通过，最多修改 `src/market-data.ts` 和 `src/market-data.test.ts`；若失败则不提交代码，删除未使用分支。
 - P3 逐根对照与 P2 增量缓存代表样本验收已交给本机 Claude Code，要求只读读取既有历史 IndexedDB、同源同复权单序列比较、独立复算日/周/月 MACD 与 historyTail；不得创建/升级/清理缓存数据库，不得生成默认用户筛选规则。
 - 当前 P2 首次全池取数子项 PASS；P2 增量完整性、P3 真实参考对照仍 IN_PROGRESS。无有效保存 FilterConfig，P4 用户条件筛选 MATCH/NO_MATCH 不作伪验收。
+
+
+### 2026-12-12 后续轮询补记
+
+- main `35abfc09964c3f3d8283916897456a61ac7db7a3` 的 Frontend run `48929759643`：Unit/build 与 Browser E2E 均 terminal SUCCESS。
+- Native run `48929759567`：Android ARM64 ephemeral smoke job `150488860898` 已 terminal SUCCESS；Windows installer job `150488860698` 仍 IN_PROGRESS；signed upgrade-compatible Android release `150488862192` SKIPPED。Native 整体暂不判 PASS。
+- Live calibration run `48929759596` 的单标的 real technical acceptance SUCCESS；多 ETF calibration 在首次及一次失败 job 重跑后均因 Eastmoney/Tencent HTTP 503 失败，记录为外部数据源暂不可用；未修改数据契约。
