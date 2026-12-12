@@ -4565,3 +4565,18 @@ NOT_STARTED / IN_PROGRESS / PASS / FAIL / BLOCKED / MISSING / UNKNOWN。
 - 结论不是「完全没有元数据可用」，而是：**已有多项字段的权威来源和可自动化路径，但 P5 六字段分组键尚未达到全池可核验覆盖，生产接入也尚未实施。**
 - 因此 P5 仍为 MISSING。**不得把「来源已发现」写成「数据已导入」**，也不得据此放宽六字段分组门槛或把 `verification` 从 `pending` 提升为 `verified`。
 - 下一步是「生产接入代码级范围与验收条件」的只读审计（见本轮交付，不含代码改动）；实际导入需单独授权。
+
+### 2026-12-12 P5 元数据生产接入审计：补充勘误（生产 SZSE 端点不含 nhzs）
+
+本节纠正上一条 P5 记录中一处易被误读的表述，并记录生产接入的真实前提。追加，不覆盖历史。
+
+- 上一条记录写「SZSE `fund_etf.nhzs` 769/781」为来源可用率，**表述正确但不完整**：`nhzs` 来自 `CATALOGID=fund_etf` 报表，而**生产代码当前抓的是 `CATALOGID=1000_lf`**。
+- 实测（2026-12-12，两个 host 均验证）：
+  - `fund.szse.cn` / `investor.szse.cn` 的 `CATALOGID=1000_lf`（生产现用）：每页 20、共 55 页，字段 `dqgm,glrmc,jjjcurl,jjlb,ssrq,sys_key,tzlb,zxjjjz` — **不含 `nhzs`**。
+  - 同两 host 的 `CATALOGID=fund_etf`：每页 10、共 79 页，字段 `cxjqhq,dlqs,dqgm,glrmc,kzjcurl,nhzs,sys_key,zxjjjz` — 含 `nhzs`，但**不含 `jjlb` / `tzlb` / `ssrq` / `jjjcurl`**。
+  - 两个 host 的 `fund_etf` 首行 byte-identical、recordcount 均 781、subname 均 `2026-12-11`。
+  - 分页大小不可调：`pageSize` / `pagesize` 参数实测被忽略。
+- 影响：`fund_etf` **不能替代** `1000_lf`（后者提供 ETF 校验 `jjlb`、分类 `tzlb`、上市日期 `ssrq`、名称 `jjjcurl`）。接入 SZSE indexCode 的真实最小路径是**新增一次 `fund_etf` 抓取（79 个请求）并按 ETF 代码合并**，而不是仅改 normalize。每轮扫描将额外产生 79 个交易所请求，需在验收中显式计入。
+- 另纠正一处审计过程错误：本轮早前的只读审计曾引用 `manual-scan.ts:209`、`official-scan-universe.ts:31` 等行号，这些行号来自本机 `D:/fund-boll-ledger` 的旧检出 `044f5d6`（该检出不含 `official-scan-universe.ts`），**不是 origin/main `021a23a`**。origin/main 的实际行号为 `manual-scan.ts:551`、`official-universe.ts:255/282/283`；`official-scan-universe.test.ts` 在 origin/main **确实存在**（184 行 4 例，PR #208 引入）。以 v2 审计文档为准。
+- 生产接入的实际代码范围（仅 indexCode/indexName、verification 仍 pending）：`official-universe-fetch.ts`（新增 fund_etf 抓取与合并）+ `official-universe.ts`（normalize 接收映射、nhzs 首 token 解析）+ 两个测试文件。`types.ts` / 分组键 / 分组门 / 存储 schema 均不需改。
+- 本轮仍未授权、也未实施任何生产代码改动；`verification` 保持 `pending`，P5 仍为 MISSING。
