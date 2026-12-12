@@ -182,3 +182,40 @@ describe('official ETF scan-pool adapter', () => {
     expect(rows[0].instrumentStatus).toBe('unknown');
   });
 });
+
+describe('SZSE index-code supplement propagation', () => {
+  it('carries a supplemented index code into the scan pool while verification stays pending', () => {
+    const rows = mapOfficialEtfListingsToScanUniverse([
+      listing({
+        code: '159915',
+        exchange: 'SZSE',
+        benchmark: {
+          indexCode: '399006',
+          indexName: '创业板指数',
+          provider: null,
+          methodologyVersion: null,
+          returnType: null,
+          currency: null,
+          fxHedged: null,
+        },
+      }),
+    ]);
+    expect(rows[0].benchmark).toMatchObject({
+      verification: 'pending',
+      indexCode: '399006',
+      indexName: '创业板指数',
+    });
+  });
+
+  it('keeps rows without a supplemented index code in the pending state', () => {
+    const rows = mapOfficialEtfListingsToScanUniverse([listing({
+      code: '159920',
+      exchange: 'SZSE',
+      benchmark: {
+        indexCode: null, indexName: null, provider: null, methodologyVersion: null,
+        returnType: null, currency: null, fxHedged: null,
+      },
+    })]);
+    expect(rows[0].benchmark).toEqual({ verification: 'pending', evidenceSource: expect.any(String) });
+  });
+});
