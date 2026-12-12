@@ -143,7 +143,7 @@ export function evaluateEtfRowWithStrategyPipeline(
   ) as Record<PeriodKey, PeriodVerdict>;
   const insufficientPeriods = enabled.filter((period) =>
     row.periods[period].status === 'insufficient_history' ||
-    row.periods[period].barCount < config[period].minBars,
+    (row.periods[period].status === 'ready' && row.periods[period].barCount < config[period].minBars),
   );
   const allEnabledPeriodsInsufficient = enabled.length > 0 && insufficientPeriods.length === enabled.length;
   const reason = result.status === 'UNKNOWN' && evaluation?.overall === 'unjudgeable' && allEnabledPeriodsInsufficient
