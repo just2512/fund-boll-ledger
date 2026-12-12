@@ -209,9 +209,21 @@ export default function ScannerPage({ funds, onAddFunds, onRefreshScan, onRefres
   // 分组视图基于「仅搜索过滤」的全集，不按判定态过滤 —— P5 要求同组显示 match/no_match/unjudgeable 全部
   const groupedView = useMemo(() => groupByIndex(searched.map(({ row }) => row)), [searched]);
 
-  const renderRow = ({ row, ev }: {
+  const ATTRIBUTE_LABEL: Record<'passive' | 'enhanced' | 'leveraged' | 'inverse' | 'other' | 'unknown', string> = {
+    passive: '被动', enhanced: '增强', leveraged: '杠杆', inverse: '反向', other: '其它', unknown: '未核实',
+  };
+  const REPLICATION_LABEL: Record<'full' | 'sampling' | 'synthetic' | 'other' | 'unknown', string> = {
+    full: '完全复制', sampling: '抽样复制', synthetic: '合成复制', other: '其它', unknown: '未核实',
+  };
+  /** 缺失 / unknown 一律显示"未核实"，不得按名称或代码前缀推断。 */
+  const attributeText = (value: string | undefined, labels: Record<string, string>): string =>
+    value && value !== 'unknown' && labels[value] ? labels[value] : '未核实';
+
+  const renderRow = ({ row, ev, showProductAttributes }: {
     row: import('./types').EtfScanRow;
     ev: { overall: OverallVerdict; periods: Record<PeriodKey, PeriodVerdict> };
+    /** 仅分组视图展示逐只产品属性；平铺列表列结构保持不变。 */
+    showProductAttributes?: boolean;
   }) => {
     const already = existingKeys.has(dedupKey(row.exchange, row.code));
     const addDisabled = already || snapshotStale;
@@ -235,6 +247,12 @@ export default function ScannerPage({ funds, onAddFunds, onRefreshScan, onRefres
         <td>{num(row.periods.daily.dif)}/{num(row.periods.daily.dea)}</td>
         <td>{row.periods.daily.barCount}</td>
         <td>{row.historySource ?? '—'}</td>
+        {showProductAttributes && (
+          <>
+            <td data-testid="grouped-strategy-type">{attributeText(row.benchmark?.strategyType, ATTRIBUTE_LABEL)}</td>
+            <td data-testid="grouped-replication-method">{attributeText(row.benchmark?.replicationMethod, REPLICATION_LABEL)}</td>
+          </>
+        )}
         <td><button type="button" className="text-button" disabled={addDisabled} onClick={() => {
           onAddFunds([row]);
           setNotice(`${row.code} 加入请求已提交；写入时会按最新账本去重，需确认的资料不会自动创建。`);
@@ -245,6 +263,11 @@ export default function ScannerPage({ funds, onAddFunds, onRefreshScan, onRefres
 
   const tableHead = (
     <thead><tr><th>代码</th><th>名称</th><th>证券状态</th><th>问题原因</th><th>判断</th><th>月线</th><th>周线</th><th>日线</th><th>DIF/DEA</th><th>barCount</th><th>来源</th><th>操作</th></tr></thead>
+  );
+
+  /** 分组视图逐只展示产品属性；平铺列表列结构与行为保持不变。 */
+  const groupedTableHead = (
+    <thead><tr><th>代码</th><th>名称</th><th>证券状态</th><th>问题原因</th><th>判断</th><th>月线</th><th>周线</th><th>日线</th><th>DIF/DEA</th><th>barCount</th><th>来源</th><th>策略类型</th><th>复制方式</th><th>操作</th></tr></thead>
   );
 
   const setPeriod = (period: PeriodKey, patch: Partial<FilterConfig[PeriodKey]>) => updateConfig({ ...config, [period]: { ...config[period], ...patch, ...(patch.enabled === true && config[period].minBars < 35 ? { minBars: DEFAULT_MIN_BARS[period] } : {}) } });
@@ -466,11 +489,11 @@ export default function ScannerPage({ funds, onAddFunds, onRefreshScan, onRefres
               return (
                 <div className="table-scroll scanner-groups" data-testid="grouped">
                   {groupedView.groups.map((g) => (
-                    <section className="scanner-group" key={`${g.indexProvider}|${g.indexCode}|${g.returnType}|${g.currency}|${g.fxHedged}`}>
-                      <h3>{g.rows[0]?.benchmark?.indexName ?? g.indexCode} <small>{g.indexProvider} · {g.indexCode} · {g.returnType} · {g.currency}{g.fxHedged ? ' · 汇率对冲' : ''}</small></h3>
+                    <section className="scanner-group" key={`${g.indexProvider}|${g.indexCode}|${g.indexMethodologyVersion}|${g.returnType}|${g.currency}|${g.fxHedged}`}>
+                      <h3>{g.rows[0]?.benchmark?.indexName ?? g.indexCode} <small>{g.indexProvider} · {g.indexCode} · 方法版本 {g.indexMethodologyVersion} · {g.returnType} · {g.currency}{g.fxHedged ? ' · 汇率对冲' : ''}</small></h3>
                       <table className="scanner-table">
-                        {tableHead}
-                        <tbody>{g.rows.map((row) => rowEv.get(`${row.exchange}:${row.code}`)).filter(Boolean).map((f) => renderRow(f!))}</tbody>
+                        {groupedTableHead}
+                        <tbody>{g.rows.map((row) => rowEv.get(`${row.exchange}:${row.code}`)).filter(Boolean).map((f) => renderRow({ ...f!, showProductAttributes: true }))}</tbody>
                       </table>
                     </section>
                   ))}
@@ -478,8 +501,8 @@ export default function ScannerPage({ funds, onAddFunds, onRefreshScan, onRefres
                     <section className="scanner-group scanner-group-unresolved">
                       <h3>指数信息待核实 <small>缺失 / 冲突 / 待核验</small></h3>
                       <table className="scanner-table">
-                        {tableHead}
-                        <tbody>{groupedView.unresolved.map((row) => rowEv.get(`${row.exchange}:${row.code}`)).filter(Boolean).map((f) => renderRow(f!))}</tbody>
+                        {groupedTableHead}
+                        <tbody>{groupedView.unresolved.map((row) => rowEv.get(`${row.exchange}:${row.code}`)).filter(Boolean).map((f) => renderRow({ ...f!, showProductAttributes: true }))}</tbody>
                       </table>
                     </section>
                   )}
