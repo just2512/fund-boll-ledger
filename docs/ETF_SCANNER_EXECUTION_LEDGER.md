@@ -4465,3 +4465,13 @@ NOT_STARTED / IN_PROGRESS / PASS / FAIL / BLOCKED / MISSING / UNKNOWN。
 - 合并后 Native run `48942581333`：Windows installer `150530822887` 与 Android ARM64 smoke `150530823130` 在最近一次轮询仍 IN_PROGRESS；upgrade-compatible signed release `150530824106` SKIPPED。不得提前判 Native PASS。
 - 合并后 Live acceptance run `48942581343` 的唯一失败步骤为既有 `src/technical-state/real-data.calibration.live.test.ts` 多 ETF BOLL historical calibration。日志明确：Eastmoney HTTP 503、Tencent HTTP 503，Baidu 前复权历史按 no-adjust 契约拒绝；4 个常规 calibration tests PASS。该测试不是 ETF Scanner 的当前状态 MACD 过滤流程，也不是 PR #213 的增量窗口回归。失败原样保留，不改为宽松口径、不重复重跑相同外部 503。
 - PR #213 exact-head Frontend + Native 均 terminal SUCCESS，PR 已合并；合并后 Frontend SUCCESS。合并后 Native 尚待终态。
+
+
+### 2026-12-12 合并后 main Native CI 终态补记
+
+- main SHA：`de826ddddfd92edc59e73d9baab1ca510f5b2711`。
+- 合并后 Native workflow run `48942581333` 已终态：Windows desktop installer job `150530822887` SUCCESS；Android ARM64 ephemeral-signed smoke APK job `150530823130` SUCCESS；Android upgrade-compatible signed release job `150530824106` SKIPPED（既有签名 Secrets / workflow 条件）。Native workflow 适用检查终态 SUCCESS。
+- 合并后 Frontend workflow run `48942581365`：Unit/build job `150530823037` SUCCESS；Browser E2E job `150530823301` SUCCESS；workflow SUCCESS。
+- Live acceptance run `48942581343` 保留 FAILURE：唯一失败为既有 `src/technical-state/real-data.calibration.live.test.ts` 多 ETF BOLL historical calibration；Eastmoney/Tencent HTTP 503，Baidu ETF 前复权序列按不复权契约拒绝；4 个常规 calibration tests PASS。此失败不属于当前 ETF Scanner MACD 条件筛选流程，也不作为相同 503 的重复重跑理由。
+- PR #213 exact-head Frontend / Native 均 SUCCESS，PR 已 squash merge；main 当前 SHA 与合并提交一致。
+- 阶段结论不变：P1 PASS；P2 首轮全池取数 PASS、增量刷新 8 只样本 PASS；P3 日/周/月逐根对照 8 只样本 PASS（非全池）；P4 现有配置 UI / evaluator / 本地重算路径已存在，但本地实际用户 FilterConfig 缺失，真实用户条件 MATCH / NO_MATCH 仍 MISSING；P5+ 按依赖顺序 HOLD。
