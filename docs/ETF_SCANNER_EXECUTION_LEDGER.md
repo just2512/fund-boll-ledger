@@ -4319,3 +4319,57 @@ NOT_STARTED / IN_PROGRESS / PASS / FAIL / BLOCKED / MISSING / UNKNOWN。
 - Product scope unchanged: current manual ETF MACD scan only. No backtest, new provider, scheduled scan, additional pool, sidecar, or schema change was introduced by this batch.
 - P1 / P2 real-data gate remains MISSING: three BaoStock ETF samples (510300 / 159915 / 512000) do not establish full official-pool coverage. The existing `scan-batch.live.test.ts` is legacy Eastmoney clist + Eastmoney-only and is not the current production acceptance path.
 - Required next live acceptance: run the actual Tauri production `runManualEtfScan` path against the current official SSE/SZSE universe, preserving the existing persisted FilterConfig and current enabled-period minBars; collect per ETF quote/history source, adjustment, barCount, last confirmed bar date, issue, and match/no_match/unjudgeable outcome. Do not substitute mocked HTTP, the legacy batch script, or CI fixtures. The local Desktop Commander device was offline when this record was written, so no local real-data run is claimed.
+
+
+---
+
+## 2026-12-12 — PR #208 合入主线；全池实连结果替代旧 MISSING 记录
+
+> 本节覆盖本台账前文中“全池真实行情仍 MISSING”的旧状态。之前 618 / 1,719 失败以及三只样本验证均保留为历史事实；本节记录后续准确 SHA 的新一轮全池结果，不删除历史证据。
+
+### PR #208 集成结果
+
+- PR #208 `2f449e61be9c8e75e05372c8abb9acf8be71021d` 已 squash 合入 main。
+- 合并提交 / 当前 main：`35abfc09964c3f3d8283916897456a61ac7db7a3`；GitHub main ref 已精确核对指向此 SHA。
+- PR #208 变更 23 个相关文件（2,846 additions / 353 deletions），包含官方 SSE/SZSE ETF 池、Tauri Eastmoney IPv4 原生请求、BaoStock Rust TCP 传输、腾讯/BaoStock 并发不复权历史回退、来源隔离缓存和真实扫描调用链；不含历史回测、定时调度、Python sidecar、股票池或账本写入扩展。
+- 合并前准确候选 SHA `2f449e6...` 的必需 CI 全部终态成功：
+  - Frontend run `48909735004`：Unit / production build SUCCESS；Browser E2E SUCCESS。
+  - Native run `48909735035`：Windows installer SUCCESS（含 `cargo fmt --check` 和 Rust library tests）；Android ARM64 smoke SUCCESS；upgrade-compatible Android signed release 按已有条件 SKIPPED。
+- 合并后 main SHA `35abfc...` 自动触发三个工作流，run IDs：Frontend `48929759643`、Native `48929759567`、Live Technical Acceptance and Multi-ETF Calibration `48929759596`。台账更新时三个 run 均 IN_PROGRESS；必须按准确 main SHA 继续轮询，不能沿用合并前绿色状态代替合并后 CI。
+- 过期重复 PR #190、#204、#205、#207 已关闭并备注由 #208 取代；其代码已包含在当前 main。PR #208 已关闭且 merged，不能再把其旧集成分支当作当前工作基线。
+
+### 2026-12-12 全沪深官方 ETF 实际 Tauri 全池扫描
+
+- 本机 Claude Code 回传：在准确 SHA `2f449e61be9c8e75e05372c8abb9acf8be71021d` 的真实 Tauri WebView（CDP `:9222`）中，通过生产入口 `runManualEtfScan` 完成扫描。不是 Mock HTTP、fixture、普通浏览器或旧 `scan-batch.live.test.ts`。
+- 官方池：1,719 / 1,719 只（上证 + 深证官方 ETF 名单，默认排除货币型）；快照 `mode=confirmed`、`asOf=2026-12-11`；1,719 行 `tradingDate` 均等于 `asOf`。
+- 扫描行级 `issues=0`；进度 `failed=0`；`cacheErrors=0`。这里的 failed 指单只扫描失败；周期深度不足仍保留在各周期状态中，不得把所有 ETF 说成三个周期全部 ready。
+- 周期覆盖：日线 ready 1,682 / insufficient_history 34 / unavailable 3；周线 ready 1,444；月线 ready 843。
+- 报价来源：东方财富 3、腾讯 1,716。历史来源：东方财富 3、腾讯 1,315、BaoStock 401。各来源历史条数合计 1,719。
+- 关键裁定：本次全池首次真实获取由多源机制完成；东财报价和历史只覆盖 3 / 1,719，不能将东财端点记为本次运行 PASS。其余行情由腾讯与 BaoStock 回退承接。
+- `instrumentStatus` 全 1,719 行为 `unknown`。这是刻意保留 UNKNOWN，不将官方名单成员资格错误推断成当前在市状态。
+- FilterConfig：本地 app-meta 没有保存用户 FilterConfig（只有 `database-schema` 键）。本次使用 `defaultFilterConfig()`：月 100 / 周 160 / 日 160，规则数组为空。该次运行证明全池取数和三周期计算快照，不证明真实用户条件的 MATCH / NO_MATCH；无有效筛选规则时不报告筛选命中率，不得把该默认预设写成用户保存配置。
+- 首轮 SZSE 端点曾瞬时返回空回复，生产 reqwest 路径随后恢复 HTTP 200 并完成重扫。只记录观察事实，不宣称该网络瞬时故障已被代码永久消除。
+- 本机报告文件（由本机执行者报告已落盘，当前没有上传到仓库，远端 Agent 未直接读取文件字节）：
+  - `D:\fund-boll-ledger\docs\ETF_SCANNER_LIVE_EVIDENCE_20261212_2f449e6.md`（约 5.5 KB）。
+  - `D:\fund-boll-ledger\docs\ETF_SCANNER_LIVE_EVIDENCE_20261212_2f449e6.json`（约 823 KB，1,719 行）。
+  - `D:\fund-boll-ledger\docs\acceptance-etf-pool-2f449e6.raw.json`（约 9.6 MB，含三周期指标与 historyTail）。
+- 本机执行者另报告：已删除两条已合并本地分支 `feat/etf-screener-p0`、`feat/native-windows-android-app`，执行 worktree prune（清除 4 个 prunable 条目），删除本次临时脚本目录和日志并停止本次 Tauri/dev 进程，释放 CDP 9222。远端无法直接验证本机文件系统状态，后续仍须在本机每轮执行收尾核验。
+
+### 阶段裁定（仅按已提供证据）
+
+| 阶段 / 子项 | 当前状态 | 依据 / 尚缺证据 |
+|---|---|---|
+| P1：官方 ETF 池实际枚举 | PASS（本次 1,719 全池枚举） | 1,719/1,719 生产扫描行，所有 tradingDate 与 asOf 一致；instrumentStatus 保持 UNKNOWN，不推断在市状态。 |
+| P2：首次全池真实数据获取 | PASS（首次全量取数子项） | 1,719/1,719 行，来源分布已记录，行级 issues 0、扫描 failed 0、cacheErrors 0。 |
+| P2：增量缓存与恢复完整性 | IN_PROGRESS | 本次回报未提供第二次扫描的 cache hit、增量请求根数、重叠校验、断点恢复与实际耗时；不得据首次全量扫描把整项 P2 标为 PASS。 |
+| P3：周月聚合及 MACD 对照 | IN_PROGRESS | 真实全池已输出日/周/月状态、MACD 快照和 historyTail；仍缺手册要求的 5–10 只 ETF 逐根参考对照（close、barCount、DIF、DEA、原始 histogram、H/2、lastBarDate、historyTail）。 |
+| P4：用户条件筛选 | HOLD | 已有条件 UI 代码；本次空规则 defaultFilterConfig 不是用户有效筛选配置，也不代表实际条件求值验收。按手册 P3 证据门槛完成后再裁定。 |
+| P5 及后续 | HOLD | 不提前开始，不增加新功能。 |
+
+### 下一步唯一实施重点
+
+1. 继续轮询合并后 main SHA `35abfc...` 的 Frontend / Native / Live Technical Acceptance 三条 Actions，分别记录 job 终态。
+2. 以本机原始快照与现有 IndexedDB 历史缓存为输入，完成手册 §13 P3 的 5–10 只真实 ETF 逐根 MACD / 周月聚合对照；优先使用不同资产类别、不同上市年限及跨境样本。只做验证，不增加生产功能、不更改公式与数据契约。
+3. 在同一准确 main SHA 进行第二次手动扫描，记录每 Provider 的缓存命中、增量请求、重叠日期验证、实际新增 bar 数、耗时和失败原因，以补齐 P2 增量验收。不得为制造缓存命中而清理真实数据库或覆盖旧缓存。
+4. 当前没有已保存用户 FilterConfig；不创建默认买卖条件、不伪造用户配置。真实用户条件的 MATCH / NO_MATCH 只在已有合法用户配置时验收。
+5. 每轮本地执行结束都删除本轮临时脚本 / 日志、停止本轮启动进程、释放端口，并删除所有已合入 main 的本地分支；只保留未合入且仍在实施的工作分支。主工作区不得被 reset / clean 覆盖。
