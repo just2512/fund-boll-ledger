@@ -74,7 +74,7 @@ export function resolveStrategyReadiness(
     return { status: 'UNKNOWN', reason: 'SOURCE_MISMATCH' };
   }
 
-  if (evidence.instrumentStatus === undefined || evidence.instrumentStatus === 'unknown') {
+  if (evidence.instrumentStatus === undefined || (evidence.instrumentStatus === 'unknown' && assetType !== 'etf')) {
     return { status: 'UNKNOWN', reason: 'INSTRUMENT_STATUS_UNKNOWN' };
   }
   if (evidence.instrumentStatus === 'stale' || evidence.stale) {

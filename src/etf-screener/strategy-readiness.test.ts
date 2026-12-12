@@ -163,10 +163,9 @@ describe('strategy readiness gate', () => {
     })).toEqual({ status: 'UNKNOWN', reason: 'INSTRUMENT_STATUS_UNKNOWN' });
   });
 
-  it('requires an explicitly active instrument before strategy execution', () => {
+  it('blocks suspended, delisted, and stale ETFs before strategy execution', () => {
     const execute = vi.fn(() => match('etf'));
     for (const [instrumentStatus, reason] of [
-      ['unknown', 'INSTRUMENT_STATUS_UNKNOWN'],
       ['suspended', 'INSTRUMENT_SUSPENDED'],
       ['delisted', 'INSTRUMENT_DELISTED'],
       ['stale', 'STALE_DATA'],
@@ -184,6 +183,39 @@ describe('strategy readiness gate', () => {
       ...readyEvidence,
       instrumentStatus: 'active',
     })).toEqual({ status: 'READY' });
+  });
+
+  it('allows an official ETF with unverified status to undergo technical evaluation without treating it as active', () => {
+    const execute = vi.fn(() => match('etf'));
+    const result = executeReadyStrategy(
+      definition,
+      'etf',
+      { ...readyEvidence, instrumentStatus: 'unknown' },
+      execute,
+    );
+    expect(result).toMatchObject({ status: 'MATCH', assetType: 'etf' });
+    expect(execute).toHaveBeenCalledTimes(1);
+  });
+
+  it('continues to block stock strategy execution when instrument status is unknown', () => {
+    const stockEvidence: StrategyReadinessEvidence = {
+      ...readyEvidence,
+      adjustment: 'qfq',
+      adjustmentVerification: {
+        status: 'verified',
+        adjustment: 'qfq',
+        evidenceRefsByAdjustment: {
+          none: ['sample-none'],
+          qfq: ['sample-qfq'],
+          hfq: ['sample-hfq'],
+        },
+      },
+      instrumentStatus: 'unknown',
+    };
+    expect(resolveStrategyReadiness(definition, 'stock', stockEvidence)).toEqual({
+      status: 'UNKNOWN',
+      reason: 'INSTRUMENT_STATUS_UNKNOWN',
+    });
   });
 
   it('blocks ETF strategy execution when adjustment evidence is missing', () => {

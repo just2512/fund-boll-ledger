@@ -48,11 +48,23 @@ describe('ETF production strategy adapter', () => {
     expect(result.periods).toMatchObject({ monthly: 'true', weekly: 'true', daily: 'true' });
   });
 
-  it('does not return MATCH while the listing status is unknown', () => {
+  it('evaluates ETF MACD rules when official-universe status is unknown without rewriting the status', () => {
     const unverified: EtfScanRow = { ...row, instrumentStatus: 'unknown' };
     const result = evaluateEtfRowWithStrategyPipeline(unverified, readyConfig(), 'none');
+    expect(result.overall).toBe('match');
+    expect(result.periods).toMatchObject({ monthly: 'true', weekly: 'true', daily: 'true' });
+    expect(unverified.instrumentStatus).toBe('unknown');
+  });
+
+  it.each([
+    ['suspended', 'INSTRUMENT_SUSPENDED'],
+    ['delisted', 'INSTRUMENT_DELISTED'],
+    ['stale', 'STALE_DATA'],
+  ] as const)('continues to block ETF MACD evaluation for %s instruments', (instrumentStatus, reason) => {
+    const blocked: EtfScanRow = { ...row, instrumentStatus };
+    const result = evaluateEtfRowWithStrategyPipeline(blocked, readyConfig(), 'none');
     expect(result.overall).toBe('unjudgeable');
-    expect(result.reason).toBe('INSTRUMENT_STATUS_UNKNOWN');
+    expect(result.reason).toBe(reason);
     expect(result.periods).toMatchObject({ monthly: 'null', weekly: 'null', daily: 'null' });
   });
 
