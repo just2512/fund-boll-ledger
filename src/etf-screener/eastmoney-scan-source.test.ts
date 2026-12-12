@@ -144,6 +144,59 @@ describe('Eastmoney ETF scan response parsing', () => {
     }
   });
 
+  it('stops at the 2,500-bar production cap and marks the terminal checkpoint complete', async () => {
+    const fullHistory: string[] = [];
+    const cursor = new Date('2016-12-31T00:00:00.000Z');
+    while (fullHistory.length < 2500) {
+      const day = cursor.getUTCDay();
+      if (day !== 0 && day !== 6) {
+        const date = cursor.toISOString().slice(0, 10);
+        fullHistory.push(`${date},4.50,4.55,4.60,4.48,1000,4550000,0,0,0,0`);
+      }
+      cursor.setUTCDate(cursor.getUTCDate() + 1);
+    }
+
+    const requests: Array<{ end: string | null; lmt: number; returned: number }> = [];
+    const checkpoints: Array<{ historyComplete: boolean; nextPageEnd?: string; bars: number }> = [];
+    vi.stubGlobal('fetch', vi.fn(async (url: string | URL | Request) => {
+      const params = new URL(String(url)).searchParams;
+      const end = params.get('end');
+      const lmt = Number(params.get('lmt'));
+      const endDate = end === '20500101'
+        ? '9999-12-31'
+        : end && /^\d{8}$/.test(end)
+          ? `${end.slice(0, 4)}-${end.slice(4, 6)}-${end.slice(6, 8)}`
+          : '';
+      const klines = fullHistory.filter((line) => line.slice(0, 10) <= endDate).slice(-lmt);
+      requests.push({ end, lmt, returned: klines.length });
+      return new Response(JSON.stringify({ data: { code: '510300', klines } }), { status: 200 });
+    }));
+
+    try {
+      const bars = await fetchEastmoneyEtfDailyHistory('510300', 'SH', undefined, {
+        onCheckpoint: (checkpoint) => {
+          checkpoints.push({
+            historyComplete: checkpoint.historyComplete,
+            nextPageEnd: checkpoint.nextPageEnd,
+            bars: checkpoint.bars.length,
+          });
+        },
+      });
+
+      expect(bars).toHaveLength(2500);
+      expect(requests).toHaveLength(3);
+      expect(requests.map((request) => request.lmt)).toEqual([1000, 1000, 500]);
+      expect(requests.map((request) => request.returned)).toEqual([1000, 1000, 500]);
+      expect(checkpoints).toEqual([
+        { historyComplete: false, nextPageEnd: expect.any(String), bars: 1000 },
+        { historyComplete: false, nextPageEnd: expect.any(String), bars: 2000 },
+        { historyComplete: true, nextPageEnd: undefined, bars: 2500 },
+      ]);
+    } finally {
+      vi.unstubAllGlobals();
+    }
+  });
+
   it('applies the 12-second deadline to each page instead of the whole multi-page backfill', async () => {
     vi.useFakeTimers();
     const pages = [
