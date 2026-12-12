@@ -83,4 +83,30 @@ describe('incremental history cache update', () => {
       status: 'full_refresh_required', reason: 'existing_cache_invalid:identity_mismatch:assetType',
     });
   });
+
+  it.each([
+    ['provider', { ...identity, provider: 'other-provider' }],
+    ['adjustment', { ...identity, adjustment: 'qfq' as const }],
+    ['timeframe', { ...identity, timeframe: '1w' as const }],
+  ])('requires a full refresh when cached %s identity differs', (_dimension, requestedIdentity) => {
+    const cached = existing();
+    const result = updateHistoryCacheRecord({
+      existing: cached,
+      identity: requestedIdentity,
+      fetchedAt: '2026-12-07T10:00:00.000Z',
+      incoming: [
+        { date: '2026-12-04', close: 4.2 },
+        { date: '2026-12-07', close: 4.3 },
+      ],
+    });
+
+    expect(result).toEqual({
+      status: 'full_refresh_required',
+      reason: `existing_cache_invalid:identity_mismatch:${_dimension}`,
+    });
+    expect(cached.bars).toHaveLength(3);
+    expect(cached.provider).toBe('eastmoney');
+    expect(cached.adjustment).toBe('none');
+  });
+
 });
