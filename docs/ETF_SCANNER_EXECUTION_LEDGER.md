@@ -4440,3 +4440,19 @@ NOT_STARTED / IN_PROGRESS / PASS / FAIL / BLOCKED / MISSING / UNKNOWN。
   - Native run `48941692823`：Windows job `150527966790` 的 Rust fmt/unit-test step 正在执行；Android ARM64 smoke job `150527967021` 已进入 APK build，仍 IN_PROGRESS；upgrade-compatible signed release `150527968145` SKIPPED。
   - PR #213 保持 OPEN / 未合并；只在两条必需 workflow exact-head terminal SUCCESS 后复核并集成。
 - v1.2 台账分支本次追加提交：`848d80180ef85ac36fc3f9a49f745f34247410ae`；仅更新本执行台账，不改产品代码。
+
+
+### 2026-12-12 PR #213 已合并；合并后 main CI 轮询中
+
+- PR #213（腾讯日线增量请求窗口）exact head `c1b00da0a95a0970f962a56c4799d807a1832d96` 已通过全部适用 exact-head CI：
+  - Frontend run `48941692806` terminal SUCCESS：Unit/build `150527966775` SUCCESS；Browser E2E `150527966996` SUCCESS。
+  - Native run `48941692823` terminal SUCCESS：Windows installer `150527966790` SUCCESS；Android ARM64 smoke `150527967021` SUCCESS；signed upgrade-compatible Android release `150527968145` SKIPPED（workflow 既有条件）。
+- 已 squash merge PR #213，合并提交 / 当前 main SHA：`de826ddddfd92edc59e73d9baab1ca510f5b2711`。已核对 main 与该 SHA identical；PR #213 merged。
+- 合并后 main 自动触发：
+  - Frontend run `48942581365`：Unit/build job `150530823037` SUCCESS；Browser E2E job `150530823301` 当时 IN_PROGRESS。
+  - Native run `48942581333`：Windows installer `150530822887` 与 Android ARM64 smoke `150530823130` 当时 IN_PROGRESS；signed release `150530824106` SKIPPED。
+  - Live acceptance run `48942581343`：Real-data acceptance and multi-ETF calibration job `150530822863` FAILURE（仅 live multi-ETF calibration step 失败）；该外部实盘校准失败不能覆盖 P2 已完成的 Tauri 全池首次扫描和 P2 增量样本证据。保留失败事实，不反复重跑相同 503 job。
+- 源码复核当前 main 的数据源并行策略：`loadFallbackHistory` 在同一波并行启动所有已准入且符合 no-adjust 契约的 Provider（BaoStock / Tencent），缓存键按 provider 分离；Eastmoney 历史与备用 Provider 组并行竞速；第一个满足当前已启用周期及其 minBars 的完整单源序列胜出并取消兄弟请求。若所有来源都不满足深度，保留完整度最高的单源序列，短周期由既有 evaluator 标记无法判断；不跨源逐根拼接。Provider 优先顺序由当前 FilterConfig 的启用周期深度决定，不是写死只用一个来源。
+- P4 源码复核：现有页面从 app-meta 读取 `etf-screener-filter-config`，通过简单业务选项编辑 DIF 零轴关系、DIF/DEA 关系、金叉/死叉、柱体变化；周期条件固定 AND；`updateConfig` 保存到 app-meta；`evaluated` 直接在当前 snapshot 上重算，不重新请求行情。手册要求的核心用户路径已有代码，不需要另造筛选功能。
+- 本地本轮 IndexedDB 没有已保存的有效 FilterConfig，页面会从空配置开始；这是实际配置未建立的验收缺口，不是筛选器代码不存在。不得把空配置或人为默认规则冒充用户真实配置；可以用临时测试规则做 UI / evaluator 技术 smoke，但必须明确是测试数据，并在结束时恢复/删除测试键，不能覆盖用户配置。
+- 当前阶段校正：P1 PASS；P2 首次全池取数 PASS；P2 增量刷新样本 PASS，腾讯增量窗口代码已合并、等待合并后 main CI 终态；P3 8 只 ETF 日/周/月逐根参考对照 PASS（样本级）；P4 实现路径已存在，真实用户规则 MATCH/NO_MATCH 验收仍 MISSING；P5+ 继续 HOLD。
