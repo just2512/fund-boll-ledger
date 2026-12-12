@@ -4427,3 +4427,16 @@ NOT_STARTED / IN_PROGRESS / PASS / FAIL / BLOCKED / MISSING / UNKNOWN。
 - P3：8 只样本逐根参考对照 PASS；全池指标逐根对照未要求、未声称。
 - P4：HOLD。扫描器已有 FilterConfig 加载/保存和条件求值代码，但本轮本地 app-meta 没有用户保存配置，空配置不能产生用户真实 MATCH / NO_MATCH 验收。不得伪造默认条件或自动写入配置。
 - P5 及后续：按手册依赖顺序保持 HOLD，不提前扩展。
+
+
+### 2026-12-12 远端轮询补记（main CI 终态 / PR #213 进行中）
+
+- Main `35abfc09964c3f3d8283916897456a61ac7db7a3`：
+  - Frontend run `48929759643` terminal SUCCESS（Unit/build + Browser E2E）。
+  - Native run `48929759567` terminal SUCCESS；Windows installer job `150488860698` SUCCESS；Android ARM64 smoke job `150488860898` SUCCESS；Android upgrade-compatible signed release job `150488862192` SKIPPED（既有 workflow 条件）。
+  - Live acceptance run `48929759596` terminal FAILURE：510300 单标的真实技术验收 SUCCESS；多 ETF calibration job `150489438816` 因 Eastmoney / Tencent HTTP 503 FAILURE；百度前复权 ETF 历史按不复权契约拒绝。该 run 不覆盖 PR #213 代码，也不改变已完成的 Tauri 全池首轮实扫结论。
+- PR #213 exact head `c1b00da0a95a0970f962a56c4799d807a1832d96`：
+  - Frontend run `48941692806`：Unit/build job `150527966775` terminal SUCCESS；Browser E2E job `150527966996` 仍 IN_PROGRESS（最近轮询时）。
+  - Native run `48941692823`：Windows job `150527966790` 的 Rust fmt/unit-test step 正在执行；Android ARM64 smoke job `150527967021` 已进入 APK build，仍 IN_PROGRESS；upgrade-compatible signed release `150527968145` SKIPPED。
+  - PR #213 保持 OPEN / 未合并；只在两条必需 workflow exact-head terminal SUCCESS 后复核并集成。
+- v1.2 台账分支本次追加提交：`848d80180ef85ac36fc3f9a49f745f34247410ae`；仅更新本执行台账，不改产品代码。
