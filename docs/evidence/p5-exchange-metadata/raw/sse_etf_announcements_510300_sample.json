@@ -1,0 +1,1135 @@
+{
+ "actionErrors": [],
+ "actionMessages": [],
+ "fieldErrors": {},
+ "isPagination": "true",
+ "jsonCallBack": "jsonpCB",
+ "locale": "en_CN",
+ "pageHelp": {
+  "beginPage": 1,
+  "cacheSize": 1,
+  "data": [
+   {
+    "SSEDATE": "2026-11-26",
+    "NUM": "1",
+    "TITLE": "华泰柏瑞基金管理有限公司关于旗下基金投资关联方承销期内承销证券的公告",
+    "BULLETIN_YEAR": "2026",
+    "FUND_EXPANSION_ABBR": "沪深300ETF华泰柏瑞",
+    "SECURITY_CODE": "510300",
+    "BULLETIN_TYPE": "其它",
+    "URL": "/disclosure/fund/announcement/c/new/2026-11-26/510300_20261126_DXNY.pdf"
+   },
+   {
+    "SSEDATE": "2026-11-24",
+    "NUM": "2",
+    "TITLE": "华泰柏瑞沪深300交易型开放式指数证券投资基金基金产品资料概要更新",
+    "BULLETIN_YEAR": "2026",
+    "FUND_EXPANSION_ABBR": "沪深300ETF华泰柏瑞",
+    "SECURITY_CODE": "510300",
+    "BULLETIN_TYPE": "其它",
+    "URL": "/disclosure/fund/announcement/c/new/2026-11-24/510300_20261124_2XJH.pdf"
+   },
+   {
+    "SSEDATE": "2026-10-27",
+    "NUM": "3",
+    "TITLE": "华泰柏瑞沪深300交易型开放式指数证券投资基金2026年第3季度报告",
+    "BULLETIN_YEAR": "2026",
+    "FUND_EXPANSION_ABBR": "沪深300ETF华泰柏瑞",
+    "SECURITY_CODE": "510300",
+    "BULLETIN_TYPE": "季报",
+    "URL": "/disclosure/fund/announcement/c/new/2026-10-27/510300_20261027_82OP.pdf"
+   },
+   {
+    "SSEDATE": "2026-08-29",
+    "NUM": "4",
+    "TITLE": "华泰柏瑞沪深300交易型开放式指数证券投资基金2026年中期报告",
+    "BULLETIN_YEAR": "2026",
+    "FUND_EXPANSION_ABBR": "沪深300ETF华泰柏瑞",
+    "SECURITY_CODE": "510300",
+    "BULLETIN_TYPE": "半年报",
+    "URL": "/disclosure/fund/announcement/c/new/2026-08-29/510300_20260829_2Q86.pdf"
+   },
+   {
+    "SSEDATE": "2026-08-13",
+    "NUM": "5",
+    "TITLE": "华泰柏瑞沪深300交易型开放式指数证券投资基金更新的招募说明书2026年第1号",
+    "BULLETIN_YEAR": "2026",
+    "FUND_EXPANSION_ABBR": "沪深300ETF华泰柏瑞",
+    "SECURITY_CODE": "510300",
+    "BULLETIN_TYPE": "其它",
+    "URL": "/disclosure/fund/announcement/c/new/2026-08-13/510300_20260813_FPSL.pdf"
+   },
+   {
+    "SSEDATE": "2026-08-05",
+    "NUM": "6",
+    "TITLE": "华泰柏瑞基金管理有限公司关于旗下基金投资关联方承销期内承销证券的公告",
+    "BULLETIN_YEAR": "2026",
+    "FUND_EXPANSION_ABBR": "沪深300ETF华泰柏瑞",
+    "SECURITY_CODE": "510300",
+    "BULLETIN_TYPE": "其它",
+    "URL": "/disclosure/fund/announcement/c/new/2026-08-05/510300_20260805_ICGD.pdf"
+   },
+   {
+    "SSEDATE": "2026-08-05",
+    "NUM": "7",
+    "TITLE": "华泰柏瑞基金管理有限公司关于旗下基金投资关联方承销期内承销证券的公告",
+    "BULLETIN_YEAR": "2026",
+    "FUND_EXPANSION_ABBR": "沪深300ETF华泰柏瑞",
+    "SECURITY_CODE": "510300",
+    "BULLETIN_TYPE": "其它",
+    "URL": "/disclosure/fund/announcement/c/new/2026-08-05/510300_20260805_BB9P.pdf"
+   },
+   {
+    "SSEDATE": "2026-07-30",
+    "NUM": "8",
+    "TITLE": "华泰柏瑞基金管理有限公司关于旗下基金投资关联方承销期内承销证券的公告",
+    "BULLETIN_YEAR": "2026",
+    "FUND_EXPANSION_ABBR": "沪深300ETF华泰柏瑞",
+    "SECURITY_CODE": "510300",
+    "BULLETIN_TYPE": "其它",
+    "URL": "/disclosure/fund/announcement/c/new/2026-07-30/510300_20260730_KSHC.pdf"
+   },
+   {
+    "SSEDATE": "2026-07-23",
+    "NUM": "9",
+    "TITLE": "华泰柏瑞基金管理有限公司关于旗下基金投资关联方承销期内承销证券的公告",
+    "BULLETIN_YEAR": "2026",
+    "FUND_EXPANSION_ABBR": "沪深300ETF华泰柏瑞",
+    "SECURITY_CODE": "510300",
+    "BULLETIN_TYPE": "其它",
+    "URL": "/disclosure/fund/announcement/c/new/2026-07-23/510300_20260723_1O0X.pdf"
+   },
+   {
+    "SSEDATE": "2026-07-21",
+    "NUM": "10",
+    "TITLE": "华泰柏瑞沪深300交易型开放式指数证券投资基金2026年第2季度报告",
+    "BULLETIN_YEAR": "2026",
+    "FUND_EXPANSION_ABBR": "沪深300ETF华泰柏瑞",
+    "SECURITY_CODE": "510300",
+    "BULLETIN_TYPE": "季报",
+    "URL": "/disclosure/fund/announcement/c/new/2026-07-21/510300_20260721_IQ8D.pdf"
+   }
+  ],
+  "endDate": null,
+  "endPage": 1,
+  "objectResult": null,
+  "pageCount": 3,
+  "pageNo": 1,
+  "pageSize": 100,
+  "pageSizeWithOutLimit": 100,
+  "searchDate": null,
+  "sort": null,
+  "startDate": null,
+  "total": 261
+ },
+ "pageNo": null,
+ "pageSize": null,
+ "queryDate": "",
+ "result": [
+  {
+   "SSEDATE": "2026-11-26",
+   "NUM": "1",
+   "TITLE": "华泰柏瑞基金管理有限公司关于旗下基金投资关联方承销期内承销证券的公告",
+   "BULLETIN_YEAR": "2026",
+   "FUND_EXPANSION_ABBR": "沪深300ETF华泰柏瑞",
+   "SECURITY_CODE": "510300",
+   "BULLETIN_TYPE": "其它",
+   "URL": "/disclosure/fund/announcement/c/new/2026-11-26/510300_20261126_DXNY.pdf"
+  },
+  {
+   "SSEDATE": "2026-11-24",
+   "NUM": "2",
+   "TITLE": "华泰柏瑞沪深300交易型开放式指数证券投资基金基金产品资料概要更新",
+   "BULLETIN_YEAR": "2026",
+   "FUND_EXPANSION_ABBR": "沪深300ETF华泰柏瑞",
+   "SECURITY_CODE": "510300",
+   "BULLETIN_TYPE": "其它",
+   "URL": "/disclosure/fund/announcement/c/new/2026-11-24/510300_20261124_2XJH.pdf"
+  },
+  {
+   "SSEDATE": "2026-10-27",
+   "NUM": "3",
+   "TITLE": "华泰柏瑞沪深300交易型开放式指数证券投资基金2026年第3季度报告",
+   "BULLETIN_YEAR": "2026",
+   "FUND_EXPANSION_ABBR": "沪深300ETF华泰柏瑞",
+   "SECURITY_CODE": "510300",
+   "BULLETIN_TYPE": "季报",
+   "URL": "/disclosure/fund/announcement/c/new/2026-10-27/510300_20261027_82OP.pdf"
+  },
+  {
+   "SSEDATE": "2026-08-29",
+   "NUM": "4",
+   "TITLE": "华泰柏瑞沪深300交易型开放式指数证券投资基金2026年中期报告",
+   "BULLETIN_YEAR": "2026",
+   "FUND_EXPANSION_ABBR": "沪深300ETF华泰柏瑞",
+   "SECURITY_CODE": "510300",
+   "BULLETIN_TYPE": "半年报",
+   "URL": "/disclosure/fund/announcement/c/new/2026-08-29/510300_20260829_2Q86.pdf"
+  },
+  {
+   "SSEDATE": "2026-08-13",
+   "NUM": "5",
+   "TITLE": "华泰柏瑞沪深300交易型开放式指数证券投资基金更新的招募说明书2026年第1号",
+   "BULLETIN_YEAR": "2026",
+   "FUND_EXPANSION_ABBR": "沪深300ETF华泰柏瑞",
+   "SECURITY_CODE": "510300",
+   "BULLETIN_TYPE": "其它",
+   "URL": "/disclosure/fund/announcement/c/new/2026-08-13/510300_20260813_FPSL.pdf"
+  },
+  {
+   "SSEDATE": "2026-08-05",
+   "NUM": "6",
+   "TITLE": "华泰柏瑞基金管理有限公司关于旗下基金投资关联方承销期内承销证券的公告",
+   "BULLETIN_YEAR": "2026",
+   "FUND_EXPANSION_ABBR": "沪深300ETF华泰柏瑞",
+   "SECURITY_CODE": "510300",
+   "BULLETIN_TYPE": "其它",
+   "URL": "/disclosure/fund/announcement/c/new/2026-08-05/510300_20260805_ICGD.pdf"
+  },
+  {
+   "SSEDATE": "2026-08-05",
+   "NUM": "7",
+   "TITLE": "华泰柏瑞基金管理有限公司关于旗下基金投资关联方承销期内承销证券的公告",
+   "BULLETIN_YEAR": "2026",
+   "FUND_EXPANSION_ABBR": "沪深300ETF华泰柏瑞",
+   "SECURITY_CODE": "510300",
+   "BULLETIN_TYPE": "其它",
+   "URL": "/disclosure/fund/announcement/c/new/2026-08-05/510300_20260805_BB9P.pdf"
+  },
+  {
+   "SSEDATE": "2026-07-30",
+   "NUM": "8",
+   "TITLE": "华泰柏瑞基金管理有限公司关于旗下基金投资关联方承销期内承销证券的公告",
+   "BULLETIN_YEAR": "2026",
+   "FUND_EXPANSION_ABBR": "沪深300ETF华泰柏瑞",
+   "SECURITY_CODE": "510300",
+   "BULLETIN_TYPE": "其它",
+   "URL": "/disclosure/fund/announcement/c/new/2026-07-30/510300_20260730_KSHC.pdf"
+  },
+  {
+   "SSEDATE": "2026-07-23",
+   "NUM": "9",
+   "TITLE": "华泰柏瑞基金管理有限公司关于旗下基金投资关联方承销期内承销证券的公告",
+   "BULLETIN_YEAR": "2026",
+   "FUND_EXPANSION_ABBR": "沪深300ETF华泰柏瑞",
+   "SECURITY_CODE": "510300",
+   "BULLETIN_TYPE": "其它",
+   "URL": "/disclosure/fund/announcement/c/new/2026-07-23/510300_20260723_1O0X.pdf"
+  },
+  {
+   "SSEDATE": "2026-07-21",
+   "NUM": "10",
+   "TITLE": "华泰柏瑞沪深300交易型开放式指数证券投资基金2026年第2季度报告",
+   "BULLETIN_YEAR": "2026",
+   "FUND_EXPANSION_ABBR": "沪深300ETF华泰柏瑞",
+   "SECURITY_CODE": "510300",
+   "BULLETIN_TYPE": "季报",
+   "URL": "/disclosure/fund/announcement/c/new/2026-07-21/510300_20260721_IQ8D.pdf"
+  },
+  {
+   "SSEDATE": "2026-07-21",
+   "NUM": "11",
+   "TITLE": "华泰柏瑞基金管理有限公司关于旗下基金投资关联方承销期内承销证券的公告",
+   "BULLETIN_YEAR": "2026",
+   "FUND_EXPANSION_ABBR": "沪深300ETF华泰柏瑞",
+   "SECURITY_CODE": "510300",
+   "BULLETIN_TYPE": "其它",
+   "URL": "/disclosure/fund/announcement/c/new/2026-07-21/510300_20260721_GPXW.pdf"
+  },
+  {
+   "SSEDATE": "2026-07-15",
+   "NUM": "12",
+   "TITLE": "华泰柏瑞基金管理有限公司关于旗下基金投资关联方承销期内承销证券的公告",
+   "BULLETIN_YEAR": "2026",
+   "FUND_EXPANSION_ABBR": "沪深300ETF华泰柏瑞",
+   "SECURITY_CODE": "510300",
+   "BULLETIN_TYPE": "其它",
+   "URL": "/disclosure/fund/announcement/c/new/2026-07-15/510300_20260715_PK69.pdf"
+  },
+  {
+   "SSEDATE": "2026-06-25",
+   "NUM": "13",
+   "TITLE": "华泰柏瑞基金管理有限公司关于旗下基金获配拓荆科技（688072）非公开发行A股的公告",
+   "BULLETIN_YEAR": "2026",
+   "FUND_EXPANSION_ABBR": "沪深300ETF华泰柏瑞",
+   "SECURITY_CODE": "510300",
+   "BULLETIN_TYPE": "其它",
+   "URL": "/disclosure/fund/announcement/c/new/2026-06-25/510300_20260625_LQC7.pdf"
+  },
+  {
+   "SSEDATE": "2026-04-22",
+   "NUM": "14",
+   "TITLE": "华泰柏瑞沪深300交易型开放式指数证券投资基金2026年第1季度报告",
+   "BULLETIN_YEAR": "2026",
+   "FUND_EXPANSION_ABBR": "沪深300ETF华泰柏瑞",
+   "SECURITY_CODE": "510300",
+   "BULLETIN_TYPE": "季报",
+   "URL": "/disclosure/fund/announcement/c/new/2026-04-22/510300_20260422_XODY.pdf"
+  },
+  {
+   "SSEDATE": "2026-04-10",
+   "NUM": "15",
+   "TITLE": "华泰柏瑞基金管理有限公司关于旗下基金投资关联方承销期内承销证券的公告",
+   "BULLETIN_YEAR": "2026",
+   "FUND_EXPANSION_ABBR": "沪深300ETF华泰柏瑞",
+   "SECURITY_CODE": "510300",
+   "BULLETIN_TYPE": "其它",
+   "URL": "/disclosure/fund/announcement/c/new/2026-04-10/510300_20260410_7TFD.pdf"
+  },
+  {
+   "SSEDATE": "2026-03-31",
+   "NUM": "16",
+   "TITLE": "华泰柏瑞沪深300交易型开放式指数证券投资基金2025年年度报告",
+   "BULLETIN_YEAR": "2026",
+   "FUND_EXPANSION_ABBR": "沪深300ETF华泰柏瑞",
+   "SECURITY_CODE": "510300",
+   "BULLETIN_TYPE": "年报",
+   "URL": "/disclosure/fund/announcement/c/new/2026-03-31/510300_20260331_W6CZ.pdf"
+  },
+  {
+   "SSEDATE": "2026-01-22",
+   "NUM": "17",
+   "TITLE": "华泰柏瑞沪深300交易型开放式指数证券投资基金2025年第4季度报告",
+   "BULLETIN_YEAR": "2026",
+   "FUND_EXPANSION_ABBR": "沪深300ETF华泰柏瑞",
+   "SECURITY_CODE": "510300",
+   "BULLETIN_TYPE": "季报",
+   "URL": "/disclosure/fund/announcement/c/new/2026-01-22/510300_20260122_ZDUH.pdf"
+  },
+  {
+   "SSEDATE": "2026-01-12",
+   "NUM": "18",
+   "TITLE": "华泰柏瑞沪深300交易型开放式指数证券投资基金分红公告",
+   "BULLETIN_YEAR": "2026",
+   "FUND_EXPANSION_ABBR": "沪深300ETF华泰柏瑞",
+   "SECURITY_CODE": "510300",
+   "BULLETIN_TYPE": "其它",
+   "URL": "/disclosure/fund/announcement/c/new/2026-01-12/510300_20260112_VTCZ.pdf"
+  },
+  {
+   "SSEDATE": "2026-01-08",
+   "NUM": "19",
+   "TITLE": "华泰柏瑞基金管理有限公司关于华泰柏瑞沪深300交易型开放式指数证券投资基金变更扩位证券简称的公告",
+   "BULLETIN_YEAR": "2026",
+   "FUND_EXPANSION_ABBR": "沪深300ETF华泰柏瑞",
+   "SECURITY_CODE": "510300",
+   "BULLETIN_TYPE": "其它",
+   "URL": "/disclosure/fund/announcement/c/new/2026-01-08/510300_20260108_0DLV.pdf"
+  },
+  {
+   "SSEDATE": "2025-12-10",
+   "NUM": "20",
+   "TITLE": "华泰柏瑞基金管理有限公司关于旗下基金投资关联方承销期内承销证券的公告",
+   "BULLETIN_YEAR": "2025",
+   "FUND_EXPANSION_ABBR": "沪深300ETF华泰柏瑞",
+   "SECURITY_CODE": "510300",
+   "BULLETIN_TYPE": "其它",
+   "URL": "/disclosure/fund/announcement/c/new/2025-12-10/510300_20251210_Z7B2.pdf"
+  },
+  {
+   "SSEDATE": "2025-11-24",
+   "NUM": "21",
+   "TITLE": "华泰柏瑞沪深300交易型开放式指数证券投资基金更新的招募说明书2025年第3号（申购赎回清单版本更新）",
+   "BULLETIN_YEAR": "2025",
+   "FUND_EXPANSION_ABBR": "沪深300ETF华泰柏瑞",
+   "SECURITY_CODE": "510300",
+   "BULLETIN_TYPE": "其它",
+   "URL": "/disclosure/fund/announcement/c/new/2025-11-24/510300_20251124_ZZ6T.pdf"
+  },
+  {
+   "SSEDATE": "2025-11-24",
+   "NUM": "22",
+   "TITLE": "华泰柏瑞沪深300交易型开放式指数证券投资基金基金产品资料概要更新",
+   "BULLETIN_YEAR": "2025",
+   "FUND_EXPANSION_ABBR": "沪深300ETF华泰柏瑞",
+   "SECURITY_CODE": "510300",
+   "BULLETIN_TYPE": "其它",
+   "URL": "/disclosure/fund/announcement/c/new/2025-11-24/510300_20251124_9WR7.pdf"
+  },
+  {
+   "SSEDATE": "2025-11-22",
+   "NUM": "23",
+   "TITLE": "华泰柏瑞基金管理有限公司关于旗下部分上交所ETF申购赎回清单版本更新的公告",
+   "BULLETIN_YEAR": "2025",
+   "FUND_EXPANSION_ABBR": "沪深300ETF华泰柏瑞",
+   "SECURITY_CODE": "510300",
+   "BULLETIN_TYPE": "其它",
+   "URL": "/disclosure/fund/announcement/c/new/2025-11-22/510300_20251122_GI3V.pdf"
+  },
+  {
+   "SSEDATE": "2025-10-31",
+   "NUM": "24",
+   "TITLE": "华泰柏瑞基金管理有限公司关于旗下基金投资关联方承销期内承销证券的公告",
+   "BULLETIN_YEAR": "2025",
+   "FUND_EXPANSION_ABBR": "沪深300ETF华泰柏瑞",
+   "SECURITY_CODE": "510300",
+   "BULLETIN_TYPE": "其它",
+   "URL": "/disclosure/fund/announcement/c/new/2025-10-31/510300_20251031_A831.pdf"
+  },
+  {
+   "SSEDATE": "2025-10-28",
+   "NUM": "25",
+   "TITLE": "华泰柏瑞沪深300交易型开放式指数证券投资基金2025年第3季度报告",
+   "BULLETIN_YEAR": "2025",
+   "FUND_EXPANSION_ABBR": "沪深300ETF华泰柏瑞",
+   "SECURITY_CODE": "510300",
+   "BULLETIN_TYPE": "季报",
+   "URL": "/disclosure/fund/announcement/c/new/2025-10-28/510300_20251028_LQSR.pdf"
+  },
+  {
+   "SSEDATE": "2025-08-30",
+   "NUM": "26",
+   "TITLE": "华泰柏瑞沪深300交易型开放式指数证券投资基金2025年中期报告",
+   "BULLETIN_YEAR": "2025",
+   "FUND_EXPANSION_ABBR": "沪深300ETF华泰柏瑞",
+   "SECURITY_CODE": "510300",
+   "BULLETIN_TYPE": "半年报",
+   "URL": "/disclosure/fund/announcement/c/new/2025-08-30/510300_20250830_9SZQ.pdf"
+  },
+  {
+   "SSEDATE": "2025-08-28",
+   "NUM": "27",
+   "TITLE": "华泰柏瑞基金管理有限公司关于旗下基金投资关联方承销期内承销证券的公告",
+   "BULLETIN_YEAR": "2025",
+   "FUND_EXPANSION_ABBR": "沪深300ETF华泰柏瑞",
+   "SECURITY_CODE": "510300",
+   "BULLETIN_TYPE": "其它",
+   "URL": "/disclosure/fund/announcement/c/new/2025-08-28/510300_20250828_P9CY.pdf"
+  },
+  {
+   "SSEDATE": "2025-08-13",
+   "NUM": "28",
+   "TITLE": "华泰柏瑞沪深300交易型开放式指数证券投资基金更新的招募说明书2025年第2号",
+   "BULLETIN_YEAR": "2025",
+   "FUND_EXPANSION_ABBR": "沪深300ETF华泰柏瑞",
+   "SECURITY_CODE": "510300",
+   "BULLETIN_TYPE": "其它",
+   "URL": "/disclosure/fund/announcement/c/new/2025-08-13/510300_20250813_CVXN.pdf"
+  },
+  {
+   "SSEDATE": "2025-07-21",
+   "NUM": "29",
+   "TITLE": "华泰柏瑞沪深300交易型开放式指数证券投资基金2025年第2季度报告",
+   "BULLETIN_YEAR": "2025",
+   "FUND_EXPANSION_ABBR": "沪深300ETF华泰柏瑞",
+   "SECURITY_CODE": "510300",
+   "BULLETIN_TYPE": "季报",
+   "URL": "/disclosure/fund/announcement/c/new/2025-07-21/510300_20250721_P6RU.pdf"
+  },
+  {
+   "SSEDATE": "2025-07-11",
+   "NUM": "30",
+   "TITLE": "华泰柏瑞基金管理有限公司关于旗下基金投资关联方承销可转换公司债券的关联交易公告",
+   "BULLETIN_YEAR": "2025",
+   "FUND_EXPANSION_ABBR": "沪深300ETF华泰柏瑞",
+   "SECURITY_CODE": "510300",
+   "BULLETIN_TYPE": "其它",
+   "URL": "/disclosure/fund/announcement/c/new/2025-07-11/510300_20250711_7QLX.pdf"
+  },
+  {
+   "SSEDATE": "2025-06-11",
+   "NUM": "31",
+   "TITLE": "华泰柏瑞沪深300交易型开放式指数证券投资基金分红公告",
+   "BULLETIN_YEAR": "2025",
+   "FUND_EXPANSION_ABBR": "沪深300ETF华泰柏瑞",
+   "SECURITY_CODE": "510300",
+   "BULLETIN_TYPE": "其它",
+   "URL": "/disclosure/fund/announcement/c/new/2025-06-11/510300_20250611_ZAU4.pdf"
+  },
+  {
+   "SSEDATE": "2025-05-14",
+   "NUM": "32",
+   "TITLE": "华泰柏瑞基金管理有限公司关于旗下基金投资关联方承销期内承销证券的公告",
+   "BULLETIN_YEAR": "2025",
+   "FUND_EXPANSION_ABBR": "沪深300ETF华泰柏瑞",
+   "SECURITY_CODE": "510300",
+   "BULLETIN_TYPE": "其它",
+   "URL": "/disclosure/fund/announcement/c/new/2025-05-14/510300_20250514_7MAR.pdf"
+  },
+  {
+   "SSEDATE": "2025-04-22",
+   "NUM": "33",
+   "TITLE": "华泰柏瑞沪深300交易型开放式指数证券投资基金2025年第1季度报告",
+   "BULLETIN_YEAR": "2025",
+   "FUND_EXPANSION_ABBR": "沪深300ETF华泰柏瑞",
+   "SECURITY_CODE": "510300",
+   "BULLETIN_TYPE": "季报",
+   "URL": "/disclosure/fund/announcement/c/new/2025-04-22/510300_20250422_Y2W8.pdf"
+  },
+  {
+   "SSEDATE": "2025-03-31",
+   "NUM": "34",
+   "TITLE": "华泰柏瑞沪深300交易型开放式指数证券投资基金2024年年度报告",
+   "BULLETIN_YEAR": "2025",
+   "FUND_EXPANSION_ABBR": "沪深300ETF华泰柏瑞",
+   "SECURITY_CODE": "510300",
+   "BULLETIN_TYPE": "年报",
+   "URL": "/disclosure/fund/announcement/c/new/2025-03-31/510300_20250331_07Z1.pdf"
+  },
+  {
+   "SSEDATE": "2025-03-25",
+   "NUM": "35",
+   "TITLE": "华泰柏瑞沪深300交易型开放式指数证券投资基金基金产品资料概要更新",
+   "BULLETIN_YEAR": "2025",
+   "FUND_EXPANSION_ABBR": "沪深300ETF华泰柏瑞",
+   "SECURITY_CODE": "510300",
+   "BULLETIN_TYPE": "其它",
+   "URL": "/disclosure/fund/announcement/c/new/2025-03-25/510300_20250325_W5NO.pdf"
+  },
+  {
+   "SSEDATE": "2025-03-22",
+   "NUM": "36",
+   "TITLE": "华泰柏瑞沪深300交易型开放式指数证券投资基金更新的招募说明书2025年第1号（基金合同和托管协议变更）",
+   "BULLETIN_YEAR": "2025",
+   "FUND_EXPANSION_ABBR": "沪深300ETF华泰柏瑞",
+   "SECURITY_CODE": "510300",
+   "BULLETIN_TYPE": "其它",
+   "URL": "/disclosure/fund/announcement/c/new/2025-03-22/510300_20250322_BA5J.pdf"
+  },
+  {
+   "SSEDATE": "2025-03-20",
+   "NUM": "37",
+   "TITLE": "华泰柏瑞沪深300交易型开放式指数证券投资基金基金合同",
+   "BULLETIN_YEAR": "2025",
+   "FUND_EXPANSION_ABBR": "沪深300ETF华泰柏瑞",
+   "SECURITY_CODE": "510300",
+   "BULLETIN_TYPE": "其它",
+   "URL": "/disclosure/fund/announcement/c/new/2025-03-20/510300_20250320_YV4V.pdf"
+  },
+  {
+   "SSEDATE": "2025-03-20",
+   "NUM": "38",
+   "TITLE": "华泰柏瑞沪深300交易型开放式指数证券投资基金托管协议",
+   "BULLETIN_YEAR": "2025",
+   "FUND_EXPANSION_ABBR": "沪深300ETF华泰柏瑞",
+   "SECURITY_CODE": "510300",
+   "BULLETIN_TYPE": "其它",
+   "URL": "/disclosure/fund/announcement/c/new/2025-03-20/510300_20250320_WVT3.pdf"
+  },
+  {
+   "SSEDATE": "2025-03-20",
+   "NUM": "39",
+   "TITLE": "关于华泰柏瑞基金管理有限公司旗下部分指数基金指数使用费调整为基金管理人承担并修订基金合同的公告",
+   "BULLETIN_YEAR": "2025",
+   "FUND_EXPANSION_ABBR": "沪深300ETF华泰柏瑞",
+   "SECURITY_CODE": "510300",
+   "BULLETIN_TYPE": "其它",
+   "URL": "/disclosure/fund/announcement/c/new/2025-03-20/510300_20250320_3OBB.pdf"
+  },
+  {
+   "SSEDATE": "2025-03-19",
+   "NUM": "40",
+   "TITLE": "华泰柏瑞基金管理有限公司关于旗下基金投资关联方承销期内承销证券的公告",
+   "BULLETIN_YEAR": "2025",
+   "FUND_EXPANSION_ABBR": "沪深300ETF华泰柏瑞",
+   "SECURITY_CODE": "510300",
+   "BULLETIN_TYPE": "其它",
+   "URL": "/disclosure/fund/announcement/c/new/2025-03-19/510300_20250319_2V2Z.pdf"
+  },
+  {
+   "SSEDATE": "2025-01-22",
+   "NUM": "41",
+   "TITLE": "华泰柏瑞沪深300交易型开放式指数证券投资基金2024年第4季度报告",
+   "BULLETIN_YEAR": "2025",
+   "FUND_EXPANSION_ABBR": "沪深300ETF华泰柏瑞",
+   "SECURITY_CODE": "510300",
+   "BULLETIN_TYPE": "季报",
+   "URL": "/disclosure/fund/announcement/c/new/2025-01-22/510300_20250122_TVL5.pdf"
+  },
+  {
+   "SSEDATE": "2025-01-03",
+   "NUM": "42",
+   "TITLE": "华泰柏瑞基金管理有限公司关于旗下基金投资关联方承销期内承销证券的公告",
+   "BULLETIN_YEAR": "2025",
+   "FUND_EXPANSION_ABBR": "沪深300ETF华泰柏瑞",
+   "SECURITY_CODE": "510300",
+   "BULLETIN_TYPE": "其它",
+   "URL": "/disclosure/fund/announcement/c/new/2025-01-03/510300_20250103_ZETV.pdf"
+  },
+  {
+   "SSEDATE": "2024-12-05",
+   "NUM": "43",
+   "TITLE": "华泰柏瑞基金管理有限公司关于旗下基金投资关联方承销期内承销证券的公告",
+   "BULLETIN_YEAR": "2024",
+   "FUND_EXPANSION_ABBR": "沪深300ETF华泰柏瑞",
+   "SECURITY_CODE": "510300",
+   "BULLETIN_TYPE": "其它",
+   "URL": "/disclosure/fund/announcement/c/new/2024-12-05/510300_20241205_FCER.pdf"
+  },
+  {
+   "SSEDATE": "2024-11-27",
+   "NUM": "44",
+   "TITLE": "华泰柏瑞基金管理有限公司关于旗下基金投资关联方承销期内承销证券的公告",
+   "BULLETIN_YEAR": "2024",
+   "FUND_EXPANSION_ABBR": "沪深300ETF华泰柏瑞",
+   "SECURITY_CODE": "510300",
+   "BULLETIN_TYPE": "其它",
+   "URL": "/disclosure/fund/announcement/c/new/2024-11-27/510300_20241127_38BD.pdf"
+  },
+  {
+   "SSEDATE": "2024-11-22",
+   "NUM": "45",
+   "TITLE": "华泰柏瑞沪深300交易型开放式指数证券投资基金更新的招募说明书2024年第2号（基金合同和托管协议变更）",
+   "BULLETIN_YEAR": "2024",
+   "FUND_EXPANSION_ABBR": "沪深300ETF华泰柏瑞",
+   "SECURITY_CODE": "510300",
+   "BULLETIN_TYPE": "其它",
+   "URL": "/disclosure/fund/announcement/c/new/2024-11-22/510300_20241122_IZDY.pdf"
+  },
+  {
+   "SSEDATE": "2024-11-22",
+   "NUM": "46",
+   "TITLE": "华泰柏瑞沪深300交易型开放式指数证券投资基金基金产品资料概要更新",
+   "BULLETIN_YEAR": "2024",
+   "FUND_EXPANSION_ABBR": "沪深300ETF华泰柏瑞",
+   "SECURITY_CODE": "510300",
+   "BULLETIN_TYPE": "其它",
+   "URL": "/disclosure/fund/announcement/c/new/2024-11-22/510300_20241122_7N07.pdf"
+  },
+  {
+   "SSEDATE": "2024-11-20",
+   "NUM": "47",
+   "TITLE": "华泰柏瑞沪深300交易型开放式指数证券投资基金托管协议",
+   "BULLETIN_YEAR": "2024",
+   "FUND_EXPANSION_ABBR": "沪深300ETF华泰柏瑞",
+   "SECURITY_CODE": "510300",
+   "BULLETIN_TYPE": "其它",
+   "URL": "/disclosure/fund/announcement/c/new/2024-11-20/510300_20241120_NNQG.pdf"
+  },
+  {
+   "SSEDATE": "2024-11-20",
+   "NUM": "48",
+   "TITLE": "华泰柏瑞基金管理有限公司关于华泰柏瑞沪深300交易型开放式指数证券投资基金调低管理费率和托管费率并修改基金合同和托管协议的公告",
+   "BULLETIN_YEAR": "2024",
+   "FUND_EXPANSION_ABBR": "沪深300ETF华泰柏瑞",
+   "SECURITY_CODE": "510300",
+   "BULLETIN_TYPE": "其它",
+   "URL": "/disclosure/fund/announcement/c/new/2024-11-20/510300_20241120_FOBE.pdf"
+  },
+  {
+   "SSEDATE": "2024-11-20",
+   "NUM": "49",
+   "TITLE": "华泰柏瑞沪深300交易型开放式指数证券投资基金基金合同",
+   "BULLETIN_YEAR": "2024",
+   "FUND_EXPANSION_ABBR": "沪深300ETF华泰柏瑞",
+   "SECURITY_CODE": "510300",
+   "BULLETIN_TYPE": "其它",
+   "URL": "/disclosure/fund/announcement/c/new/2024-11-20/510300_20241120_1GIX.pdf"
+  },
+  {
+   "SSEDATE": "2024-11-02",
+   "NUM": "50",
+   "TITLE": "华泰柏瑞基金管理有限公司旗下部分基金改聘会计师事务所公告",
+   "BULLETIN_YEAR": "2024",
+   "FUND_EXPANSION_ABBR": "沪深300ETF华泰柏瑞",
+   "SECURITY_CODE": "510300",
+   "BULLETIN_TYPE": "其它",
+   "URL": "/disclosure/fund/announcement/c/new/2024-11-02/510300_20241102_ONCW.pdf"
+  },
+  {
+   "SSEDATE": "2024-10-25",
+   "NUM": "51",
+   "TITLE": "华泰柏瑞沪深300交易型开放式指数证券投资基金2024年第3季度报告",
+   "BULLETIN_YEAR": "2024",
+   "FUND_EXPANSION_ABBR": "沪深300ETF华泰柏瑞",
+   "SECURITY_CODE": "510300",
+   "BULLETIN_TYPE": "季报",
+   "URL": "/disclosure/fund/announcement/c/new/2024-10-25/510300_20241025_VBWZ.pdf"
+  },
+  {
+   "SSEDATE": "2024-10-24",
+   "NUM": "52",
+   "TITLE": "华泰柏瑞基金管理有限公司关于旗下基金投资关联方承销期内承销证券的公告",
+   "BULLETIN_YEAR": "2024",
+   "FUND_EXPANSION_ABBR": "沪深300ETF华泰柏瑞",
+   "SECURITY_CODE": "510300",
+   "BULLETIN_TYPE": "其它",
+   "URL": "/disclosure/fund/announcement/c/new/2024-10-24/510300_20241024_IETY.pdf"
+  },
+  {
+   "SSEDATE": "2024-08-31",
+   "NUM": "53",
+   "TITLE": "华泰柏瑞沪深300交易型开放式指数证券投资基金2024年中期报告",
+   "BULLETIN_YEAR": "2024",
+   "FUND_EXPANSION_ABBR": "沪深300ETF华泰柏瑞",
+   "SECURITY_CODE": "510300",
+   "BULLETIN_TYPE": "半年报",
+   "URL": "/disclosure/fund/announcement/c/new/2024-08-31/510300_20240831_CHUN.pdf"
+  },
+  {
+   "SSEDATE": "2024-07-19",
+   "NUM": "54",
+   "TITLE": "华泰柏瑞沪深300交易型开放式指数证券投资基金2024年第2季度报告",
+   "BULLETIN_YEAR": "2024",
+   "FUND_EXPANSION_ABBR": "沪深300ETF华泰柏瑞",
+   "SECURITY_CODE": "510300",
+   "BULLETIN_TYPE": "季报",
+   "URL": "/disclosure/fund/announcement/c/new/2024-07-19/510300_20240719_8IJ3.pdf"
+  },
+  {
+   "SSEDATE": "2024-07-18",
+   "NUM": "55",
+   "TITLE": "华泰柏瑞基金管理有限公司关于旗下基金投资关联方承销期内承销证券的公告",
+   "BULLETIN_YEAR": "2024",
+   "FUND_EXPANSION_ABBR": "沪深300ETF华泰柏瑞",
+   "SECURITY_CODE": "510300",
+   "BULLETIN_TYPE": "其它",
+   "URL": "/disclosure/fund/announcement/c/new/2024-07-18/510300_20240718_LZGE.pdf"
+  },
+  {
+   "SSEDATE": "2024-06-20",
+   "NUM": "56",
+   "TITLE": "华泰柏瑞沪深300交易型开放式指数证券投资基金基金产品资料概要更新",
+   "BULLETIN_YEAR": "2024",
+   "FUND_EXPANSION_ABBR": "沪深300ETF华泰柏瑞",
+   "SECURITY_CODE": "510300",
+   "BULLETIN_TYPE": "其它",
+   "URL": "/disclosure/fund/announcement/c/new/2024-06-20/510300_20240620_7SNV.pdf"
+  },
+  {
+   "SSEDATE": "2024-06-01",
+   "NUM": "57",
+   "TITLE": "华泰柏瑞沪深300交易型开放式指数证券投资基金更新的招募说明书2024年第1号",
+   "BULLETIN_YEAR": "2024",
+   "FUND_EXPANSION_ABBR": "沪深300ETF华泰柏瑞",
+   "SECURITY_CODE": "510300",
+   "BULLETIN_TYPE": "其它",
+   "URL": "/disclosure/fund/announcement/c/new/2024-06-01/510300_20240601_DIUU.pdf"
+  },
+  {
+   "SSEDATE": "2024-05-29",
+   "NUM": "58",
+   "TITLE": "华泰柏瑞基金管理有限公司关于旗下基金投资关联方承销期内分销证券的公告",
+   "BULLETIN_YEAR": "2024",
+   "FUND_EXPANSION_ABBR": "沪深300ETF华泰柏瑞",
+   "SECURITY_CODE": "510300",
+   "BULLETIN_TYPE": "其它",
+   "URL": "/disclosure/fund/announcement/c/new/2024-05-29/510300_20240529_D4C1.pdf"
+  },
+  {
+   "SSEDATE": "2024-04-22",
+   "NUM": "59",
+   "TITLE": "华泰柏瑞沪深300交易型开放式指数证券投资基金2024年第1季度报告",
+   "BULLETIN_YEAR": "2024",
+   "FUND_EXPANSION_ABBR": "沪深300ETF华泰柏瑞",
+   "SECURITY_CODE": "510300",
+   "BULLETIN_TYPE": "季报",
+   "URL": "/disclosure/fund/announcement/c/new/2024-04-22/510300_20240422_FKAE.pdf"
+  },
+  {
+   "SSEDATE": "2024-03-30",
+   "NUM": "60",
+   "TITLE": "华泰柏瑞沪深300交易型开放式指数证券投资基金2023年年度报告",
+   "BULLETIN_YEAR": "2024",
+   "FUND_EXPANSION_ABBR": "沪深300ETF华泰柏瑞",
+   "SECURITY_CODE": "510300",
+   "BULLETIN_TYPE": "年报",
+   "URL": "/disclosure/fund/announcement/c/new/2024-03-30/510300_20240330_437H.pdf"
+  },
+  {
+   "SSEDATE": "2024-03-29",
+   "NUM": "61",
+   "TITLE": "华泰柏瑞沪深300交易型开放式指数证券投资基金基金产品资料概要更新",
+   "BULLETIN_YEAR": "2024",
+   "FUND_EXPANSION_ABBR": "沪深300ETF华泰柏瑞",
+   "SECURITY_CODE": "510300",
+   "BULLETIN_TYPE": "其它",
+   "URL": "/disclosure/fund/announcement/c/new/2024-03-29/510300_20240329_7DBJ.pdf"
+  },
+  {
+   "SSEDATE": "2024-03-28",
+   "NUM": "62",
+   "TITLE": "华泰柏瑞基金管理有限公司关于旗下基金投资关联方承销期内承销证券的公告",
+   "BULLETIN_YEAR": "2024",
+   "FUND_EXPANSION_ABBR": "沪深300ETF华泰柏瑞",
+   "SECURITY_CODE": "510300",
+   "BULLETIN_TYPE": "其它",
+   "URL": "/disclosure/fund/announcement/c/new/2024-03-28/510300_20240328_VP59.pdf"
+  },
+  {
+   "SSEDATE": "2024-02-24",
+   "NUM": "63",
+   "TITLE": "华泰柏瑞基金管理有限公司关于旗下基金投资关联方承销期内承销证券的公告",
+   "BULLETIN_YEAR": "2024",
+   "FUND_EXPANSION_ABBR": "沪深300ETF华泰柏瑞",
+   "SECURITY_CODE": "510300",
+   "BULLETIN_TYPE": "其它",
+   "URL": "/disclosure/fund/announcement/c/new/2024-02-24/510300_20240224_AWUR.pdf"
+  },
+  {
+   "SSEDATE": "2024-02-01",
+   "NUM": "64",
+   "TITLE": "华泰柏瑞基金管理有限公司关于旗下基金投资关联方承销期内承销证券的公告",
+   "BULLETIN_YEAR": "2024",
+   "FUND_EXPANSION_ABBR": "沪深300ETF华泰柏瑞",
+   "SECURITY_CODE": "510300",
+   "BULLETIN_TYPE": "其它",
+   "URL": "/disclosure/fund/announcement/c/new/2024-02-01/510300_20240201_CUIM.pdf"
+  },
+  {
+   "SSEDATE": "2024-01-22",
+   "NUM": "65",
+   "TITLE": "华泰柏瑞沪深300交易型开放式指数证券投资基金2023年第4季度报告",
+   "BULLETIN_YEAR": "2024",
+   "FUND_EXPANSION_ABBR": "沪深300ETF华泰柏瑞",
+   "SECURITY_CODE": "510300",
+   "BULLETIN_TYPE": "季报",
+   "URL": "/disclosure/fund/announcement/c/new/2024-01-22/510300_20240122_7UTB.pdf"
+  },
+  {
+   "SSEDATE": "2024-01-11",
+   "NUM": "66",
+   "TITLE": "华泰柏瑞沪深300交易型开放式指数证券投资基金分红公告",
+   "BULLETIN_YEAR": "2024",
+   "FUND_EXPANSION_ABBR": "沪深300ETF华泰柏瑞",
+   "SECURITY_CODE": "510300",
+   "BULLETIN_TYPE": "其它",
+   "URL": "/disclosure/fund/announcement/c/new/2024-01-11/510300_20240111_QQFV.pdf"
+  },
+  {
+   "SSEDATE": "2024-01-05",
+   "NUM": "67",
+   "TITLE": "华泰柏瑞基金管理有限公司关于旗下基金投资关联方承销期内承销证券的公告",
+   "BULLETIN_YEAR": "2024",
+   "FUND_EXPANSION_ABBR": "沪深300ETF华泰柏瑞",
+   "SECURITY_CODE": "510300",
+   "BULLETIN_TYPE": "其它",
+   "URL": "/disclosure/fund/announcement/c/new/2024-01-05/510300_20240105_83JG.pdf"
+  },
+  {
+   "SSEDATE": "2023-12-23",
+   "NUM": "68",
+   "TITLE": "华泰柏瑞基金管理有限公司关于旗下基金投资关联方承销期内承销证券的公告",
+   "BULLETIN_YEAR": "2023",
+   "FUND_EXPANSION_ABBR": "沪深300ETF华泰柏瑞",
+   "SECURITY_CODE": "510300",
+   "BULLETIN_TYPE": "其它",
+   "URL": "/disclosure/fund/announcement/c/new/2023-12-23/510300_20231223_BKOQ.pdf"
+  },
+  {
+   "SSEDATE": "2023-12-13",
+   "NUM": "69",
+   "TITLE": "华泰柏瑞基金管理有限公司关于旗下基金投资关联方承销期内承销证券的公告",
+   "BULLETIN_YEAR": "2023",
+   "FUND_EXPANSION_ABBR": "沪深300ETF华泰柏瑞",
+   "SECURITY_CODE": "510300",
+   "BULLETIN_TYPE": "其它",
+   "URL": "/disclosure/fund/announcement/c/new/2023-12-13/510300_20231213_P2TK.pdf"
+  },
+  {
+   "SSEDATE": "2023-10-25",
+   "NUM": "70",
+   "TITLE": "华泰柏瑞沪深300交易型开放式指数证券投资基金2023年第3季度报告",
+   "BULLETIN_YEAR": "2023",
+   "FUND_EXPANSION_ABBR": "沪深300ETF华泰柏瑞",
+   "SECURITY_CODE": "510300",
+   "BULLETIN_TYPE": "季报",
+   "URL": "/disclosure/fund/announcement/c/new/2023-10-25/510300_20231025_C5N5.pdf"
+  },
+  {
+   "SSEDATE": "2023-08-31",
+   "NUM": "71",
+   "TITLE": "华泰柏瑞沪深300交易型开放式指数证券投资基金2023年中期报告",
+   "BULLETIN_YEAR": "2023",
+   "FUND_EXPANSION_ABBR": "沪深300ETF华泰柏瑞",
+   "SECURITY_CODE": "510300",
+   "BULLETIN_TYPE": "半年报",
+   "URL": "/disclosure/fund/announcement/c/new/2023-08-31/510300_20230831_LBRB.pdf"
+  },
+  {
+   "SSEDATE": "2023-08-17",
+   "NUM": "72",
+   "TITLE": "华泰柏瑞基金管理有限公司关于旗下基金投资关联方承销期内承销证券的公告",
+   "BULLETIN_YEAR": "2023",
+   "FUND_EXPANSION_ABBR": "沪深300ETF华泰柏瑞",
+   "SECURITY_CODE": "510300",
+   "BULLETIN_TYPE": "其它",
+   "URL": "/disclosure/fund/announcement/c/new/2023-08-17/510300_20230817_8NVK.pdf"
+  },
+  {
+   "SSEDATE": "2023-08-11",
+   "NUM": "73",
+   "TITLE": "华泰柏瑞基金管理有限公司关于旗下基金投资关联方承销期内承销证券的公告",
+   "BULLETIN_YEAR": "2023",
+   "FUND_EXPANSION_ABBR": "沪深300ETF华泰柏瑞",
+   "SECURITY_CODE": "510300",
+   "BULLETIN_TYPE": "其它",
+   "URL": "/disclosure/fund/announcement/c/new/2023-08-11/510300_20230811_249G.pdf"
+  },
+  {
+   "SSEDATE": "2023-07-21",
+   "NUM": "74",
+   "TITLE": "华泰柏瑞沪深300交易型开放式指数证券投资基金2023年第2季度报告",
+   "BULLETIN_YEAR": "2023",
+   "FUND_EXPANSION_ABBR": "沪深300ETF华泰柏瑞",
+   "SECURITY_CODE": "510300",
+   "BULLETIN_TYPE": "季报",
+   "URL": "/disclosure/fund/announcement/c/new/2023-07-21/510300_20230721_0R3C.pdf"
+  },
+  {
+   "SSEDATE": "2023-06-21",
+   "NUM": "75",
+   "TITLE": "华泰柏瑞基金管理有限公司关于旗下基金投资关联方承销期内承销证券的公告",
+   "BULLETIN_YEAR": "2023",
+   "FUND_EXPANSION_ABBR": "沪深300ETF华泰柏瑞",
+   "SECURITY_CODE": "510300",
+   "BULLETIN_TYPE": "其它",
+   "URL": "/disclosure/fund/announcement/c/new/2023-06-21/510300_20230621_MVQ6.pdf"
+  },
+  {
+   "SSEDATE": "2023-06-16",
+   "NUM": "76",
+   "TITLE": "华泰柏瑞基金管理有限公司关于旗下基金投资关联方承销期内承销证券的公告",
+   "BULLETIN_YEAR": "2023",
+   "FUND_EXPANSION_ABBR": "沪深300ETF华泰柏瑞",
+   "SECURITY_CODE": "510300",
+   "BULLETIN_TYPE": "其它",
+   "URL": "/disclosure/fund/announcement/c/new/2023-06-16/510300_20230616_ZE5I.pdf"
+  },
+  {
+   "SSEDATE": "2023-06-03",
+   "NUM": "77",
+   "TITLE": "华泰柏瑞基金管理有限公司关于旗下基金投资关联方承销期内承销证券的公告",
+   "BULLETIN_YEAR": "2023",
+   "FUND_EXPANSION_ABBR": "沪深300ETF华泰柏瑞",
+   "SECURITY_CODE": "510300",
+   "BULLETIN_TYPE": "其它",
+   "URL": "/disclosure/fund/announcement/c/new/2023-06-03/510300_20230603_N53D.pdf"
+  },
+  {
+   "SSEDATE": "2023-06-02",
+   "NUM": "78",
+   "TITLE": "华泰柏瑞沪深300交易型开放式指数证券投资基金更新的招募说明书2023年第1号",
+   "BULLETIN_YEAR": "2023",
+   "FUND_EXPANSION_ABBR": "沪深300ETF华泰柏瑞",
+   "SECURITY_CODE": "510300",
+   "BULLETIN_TYPE": "其它",
+   "URL": "/disclosure/fund/announcement/c/new/2023-06-02/510300_20230602_I47A.pdf"
+  },
+  {
+   "SSEDATE": "2023-05-09",
+   "NUM": "79",
+   "TITLE": "华泰柏瑞基金管理有限公司关于旗下基金投资关联方承销期内承销证券的公告",
+   "BULLETIN_YEAR": "2023",
+   "FUND_EXPANSION_ABBR": "沪深300ETF华泰柏瑞",
+   "SECURITY_CODE": "510300",
+   "BULLETIN_TYPE": "其它",
+   "URL": "/disclosure/fund/announcement/c/new/2023-05-09/510300_20230509_SFDI.pdf"
+  },
+  {
+   "SSEDATE": "2023-04-29",
+   "NUM": "80",
+   "TITLE": "华泰柏瑞基金管理有限公司关于旗下基金投资关联方承销期内承销证券的公告",
+   "BULLETIN_YEAR": "2023",
+   "FUND_EXPANSION_ABBR": "沪深300ETF华泰柏瑞",
+   "SECURITY_CODE": "510300",
+   "BULLETIN_TYPE": "其它",
+   "URL": "/disclosure/fund/announcement/c/new/2023-04-29/510300_20230429_3243.pdf"
+  },
+  {
+   "SSEDATE": "2023-04-22",
+   "NUM": "81",
+   "TITLE": "华泰柏瑞沪深300交易型开放式指数证券投资基金2023年第1季度报告",
+   "BULLETIN_YEAR": "2023",
+   "FUND_EXPANSION_ABBR": "沪深300ETF华泰柏瑞",
+   "SECURITY_CODE": "510300",
+   "BULLETIN_TYPE": "季报",
+   "URL": "/disclosure/fund/announcement/c/new/2023-04-22/510300_20230422_48W8.pdf"
+  },
+  {
+   "SSEDATE": "2023-04-11",
+   "NUM": "82",
+   "TITLE": "华泰柏瑞基金管理有限公司关于旗下基金投资关联方承销期内承销证券的公告",
+   "BULLETIN_YEAR": "2023",
+   "FUND_EXPANSION_ABBR": "沪深300ETF华泰柏瑞",
+   "SECURITY_CODE": "510300",
+   "BULLETIN_TYPE": "其它",
+   "URL": "/disclosure/fund/announcement/c/new/2023-04-11/510300_20230411_MSY9.pdf"
+  },
+  {
+   "SSEDATE": "2023-03-31",
+   "NUM": "83",
+   "TITLE": "华泰柏瑞沪深300交易型开放式指数证券投资基金2022年年度报告",
+   "BULLETIN_YEAR": "2023",
+   "FUND_EXPANSION_ABBR": "沪深300ETF华泰柏瑞",
+   "SECURITY_CODE": "510300",
+   "BULLETIN_TYPE": "年报",
+   "URL": "/disclosure/fund/announcement/c/new/2023-03-31/510300_20230331_TLSG.pdf"
+  },
+  {
+   "SSEDATE": "2023-03-31",
+   "NUM": "84",
+   "TITLE": "华泰柏瑞沪深300交易型开放式指数证券投资基金基金产品资料概要（更新）",
+   "BULLETIN_YEAR": "2023",
+   "FUND_EXPANSION_ABBR": "沪深300ETF华泰柏瑞",
+   "SECURITY_CODE": "510300",
+   "BULLETIN_TYPE": "其它",
+   "URL": "/disclosure/fund/announcement/c/new/2023-03-31/510300_20230331_G1XG.pdf"
+  },
+  {
+   "SSEDATE": "2023-03-22",
+   "NUM": "85",
+   "TITLE": "华泰柏瑞基金管理有限公司关于旗下基金投资关联方承销期内承销证券的公告",
+   "BULLETIN_YEAR": "2023",
+   "FUND_EXPANSION_ABBR": "沪深300ETF华泰柏瑞",
+   "SECURITY_CODE": "510300",
+   "BULLETIN_TYPE": "其它",
+   "URL": "/disclosure/fund/announcement/c/new/2023-03-22/510300_20230322_NS8E.pdf"
+  },
+  {
+   "SSEDATE": "2023-03-21",
+   "NUM": "86",
+   "TITLE": "华泰柏瑞基金管理有限公司关于旗下基金投资关联方承销期内承销证券的公告",
+   "BULLETIN_YEAR": "2023",
+   "FUND_EXPANSION_ABBR": "沪深300ETF华泰柏瑞",
+   "SECURITY_CODE": "510300",
+   "BULLETIN_TYPE": "其它",
+   "URL": "/disclosure/fund/announcement/c/new/2023-03-21/510300_20230321_C27F.pdf"
+  },
+  {
+   "SSEDATE": "2023-02-23",
+   "NUM": "87",
+   "TITLE": "华泰柏瑞基金管理有限公司关于旗下基金投资关联方承销期内承销证券的公告",
+   "BULLETIN_YEAR": "2023",
+   "FUND_EXPANSION_ABBR": "沪深300ETF华泰柏瑞",
+   "SECURITY_CODE": "510300",
+   "BULLETIN_TYPE": "其它",
+   "URL": "/disclosure/fund/announcement/c/new/2023-02-23/510300_20230223_ZETR.pdf"
+  },
+  {
+   "SSEDATE": "2023-01-20",
+   "NUM": "88",
+   "TITLE": "华泰柏瑞沪深300交易型开放式指数证券投资基金2022年第4季度报告",
+   "BULLETIN_YEAR": "2023",
+   "FUND_EXPANSION_ABBR": "沪深300ETF华泰柏瑞",
+   "SECURITY_CODE": "510300",
+   "BULLETIN_TYPE": "季报",
+   "URL": "/disclosure/fund/announcement/c/new/2023-01-20/510300_20230120_X7ZY.pdf"
+  },
+  {
+   "SSEDATE": "2023-01-09",
+   "NUM": "89",
+   "TITLE": "华泰柏瑞沪深300交易型开放式指数证券投资基金分红公告",
+   "BULLETIN_YEAR": "2023",
+   "FUND_EXPANSION_ABBR": "沪深300ETF华泰柏瑞",
+   "SECURITY_CODE": "510300",
+   "BULLETIN_TYPE": "其它",
+   "URL": "/disclosure/fund/announcement/c/new/2023-01-09/510300_20230109_0ED5.pdf"
+  },
+  {
+   "SSEDATE": "2022-12-02",
+   "NUM": "90",
+   "TITLE": "华泰柏瑞基金管理有限公司关于旗下基金投资关联方承销期内承销证券的公告",
+   "BULLETIN_YEAR": "2022",
+   "FUND_EXPANSION_ABBR": "沪深300ETF华泰柏瑞",
+   "SECURITY_CODE": "510300",
+   "BULLETIN_TYPE": "其它",
+   "URL": "/disclosure/fund/announcement/c/new/2022-12-02/510300_20221202_EOMN.pdf"
+  },
+  {
+   "SSEDATE": "2022-11-24",
+   "NUM": "91",
+   "TITLE": "华泰柏瑞基金管理有限公司关于旗下基金投资关联方承销期内承销证券的公告",
+   "BULLETIN_YEAR": "2022",
+   "FUND_EXPANSION_ABBR": "沪深300ETF华泰柏瑞",
+   "SECURITY_CODE": "510300",
+   "BULLETIN_TYPE": "其它",
+   "URL": "/disclosure/fund/announcement/c/new/2022-11-24/510300_20221124_FTYX.pdf"
+  },
+  {
+   "SSEDATE": "2022-11-10",
+   "NUM": "92",
+   "TITLE": "华泰柏瑞基金管理有限公司关于旗下基金投资关联方承销期内承销证券的公告",
+   "BULLETIN_YEAR": "2022",
+   "FUND_EXPANSION_ABBR": "沪深300ETF华泰柏瑞",
+   "SECURITY_CODE": "510300",
+   "BULLETIN_TYPE": "其它",
+   "URL": "/disclosure/fund/announcement/c/new/2022-11-10/510300_20221110_H97K.pdf"
+  },
+  {
+   "SSEDATE": "2022-10-26",
+   "NUM": "93",
+   "TITLE": "华泰柏瑞沪深300交易型开放式指数证券投资基金2022年第3季度报告",
+   "BULLETIN_YEAR": "2022",
+   "FUND_EXPANSION_ABBR": "沪深300ETF华泰柏瑞",
+   "SECURITY_CODE": "510300",
+   "BULLETIN_TYPE": "季报",
+   "URL": "/disclosure/fund/announcement/c/new/2022-10-26/510300_20221026_1_IfSE0mrU.pdf"
+  },
+  {
+   "SSEDATE": "2022-09-30",
+   "NUM": "94",
+   "TITLE": "华泰柏瑞基金管理有限公司关于旗下基金投资关联方承销期内承销证券的公告",
+   "BULLETIN_YEAR": "2022",
+   "FUND_EXPANSION_ABBR": "沪深300ETF华泰柏瑞",
+   "SECURITY_CODE": "510300",
+   "BULLETIN_TYPE": "其它",
+   "URL": "/disclosure/fund/announcement/c/new/2022-09-30/510300_20220930_1_nu0igyso.pdf"
+  },
+  {
+   "SSEDATE": "2022-09-03",
+   "NUM": "95",
+   "TITLE": "华泰柏瑞基金管理有限公司关于旗下基金投资关联方承销期内承销证券的公告",
+   "BULLETIN_YEAR": "2022",
+   "FUND_EXPANSION_ABBR": "沪深300ETF华泰柏瑞",
+   "SECURITY_CODE": "510300",
+   "BULLETIN_TYPE": "其它",
+   "URL": "/disclosure/fund/announcement/c/new/2022-09-03/510300_20220903_1_ADdPNe4L.pdf"
+  },
+  {
+   "SSEDATE": "2022-08-30",
+   "NUM": "96",
+   "TITLE": "华泰柏瑞沪深300交易型开放式指数证券投资基金2022年中期报告",
+   "BULLETIN_YEAR": "2022",
+   "FUND_EXPANSION_ABBR": "沪深300ETF华泰柏瑞",
+   "SECURITY_CODE": "510300",
+   "BULLETIN_TYPE": "半年报",
+   "URL": "/disclosure/fund/announcement/c/new/2022-08-30/510300_20220830_1_cZbpqKYD.pdf"
+  },
+  {
+   "SSEDATE": "2022-08-26",
+   "NUM": "97",
+   "TITLE": "华泰柏瑞基金管理有限公司关于旗下基金参与兴业证券股份有限公司配股的公告",
+   "BULLETIN_YEAR": "2022",
+   "FUND_EXPANSION_ABBR": "沪深300ETF华泰柏瑞",
+   "SECURITY_CODE": "510300",
+   "BULLETIN_TYPE": "其它",
+   "URL": "/disclosure/fund/announcement/c/new/2022-08-26/510300_20220826_1_EsFNLI8l.pdf"
+  },
+  {
+   "SSEDATE": "2022-08-24",
+   "NUM": "98",
+   "TITLE": "华泰柏瑞基金管理有限公司关于旗下基金投资关联方承销期内承销证券的公告",
+   "BULLETIN_YEAR": "2022",
+   "FUND_EXPANSION_ABBR": "沪深300ETF华泰柏瑞",
+   "SECURITY_CODE": "510300",
+   "BULLETIN_TYPE": "其它",
+   "URL": "/disclosure/fund/announcement/c/new/2022-08-24/510300_20220824_1_gpblfe2c.pdf"
+  },
+  {
+   "SSEDATE": "2022-08-13",
+   "NUM": "99",
+   "TITLE": "华泰柏瑞基金管理有限公司关于旗下基金投资关联方承销期内承销证券的公告",
+   "BULLETIN_YEAR": "2022",
+   "FUND_EXPANSION_ABBR": "沪深300ETF华泰柏瑞",
+   "SECURITY_CODE": "510300",
+   "BULLETIN_TYPE": "其它",
+   "URL": "/disclosure/fund/announcement/c/new/2022-08-13/510300_20220813_1_hwypn5wo.pdf"
+  },
+  {
+   "SSEDATE": "2022-07-22",
+   "NUM": "100",
+   "TITLE": "华泰柏瑞基金管理有限公司关于旗下基金投资关联方承销期内承销证券的公告",
+   "BULLETIN_YEAR": "2022",
+   "FUND_EXPANSION_ABBR": "沪深300ETF华泰柏瑞",
+   "SECURITY_CODE": "510300",
+   "BULLETIN_TYPE": "其它",
+   "URL": "/disclosure/fund/announcement/c/new/2022-07-22/510300_20220722_1_BJc5H3nw.pdf"
+  }
+ ],
+ "securityCode": "",
+ "sqlId": "COMMON_SSE_PL_JJXX_ETFGG_L",
+ "texts": null,
+ "type": "",
+ "validateCode": ""
+}

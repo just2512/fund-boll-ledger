@@ -1,0 +1,3489 @@
+{
+ "000001": {
+  "csi": true,
+  "cni": false,
+  "provider": [
+   "CSI"
+  ]
+ },
+ "000009": {
+  "csi": true,
+  "cni": false,
+  "provider": [
+   "CSI"
+  ]
+ },
+ "000010": {
+  "csi": true,
+  "cni": false,
+  "provider": [
+   "CSI"
+  ]
+ },
+ "000015": {
+  "csi": true,
+  "cni": false,
+  "provider": [
+   "CSI"
+  ]
+ },
+ "000016": {
+  "csi": true,
+  "cni": false,
+  "provider": [
+   "CSI"
+  ]
+ },
+ "000018": {
+  "csi": true,
+  "cni": false,
+  "provider": [
+   "CSI"
+  ]
+ },
+ "000021": {
+  "csi": true,
+  "cni": false,
+  "provider": [
+   "CSI"
+  ]
+ },
+ "000029": {
+  "csi": true,
+  "cni": false,
+  "provider": [
+   "CSI"
+  ]
+ },
+ "000036": {
+  "csi": true,
+  "cni": false,
+  "provider": [
+   "CSI"
+  ]
+ },
+ "000037": {
+  "csi": true,
+  "cni": false,
+  "provider": [
+   "CSI"
+  ]
+ },
+ "000038": {
+  "csi": true,
+  "cni": false,
+  "provider": [
+   "CSI"
+  ]
+ },
+ "000042": {
+  "csi": true,
+  "cni": false,
+  "provider": [
+   "CSI"
+  ]
+ },
+ "000043": {
+  "csi": true,
+  "cni": false,
+  "provider": [
+   "CSI"
+  ]
+ },
+ "000044": {
+  "csi": true,
+  "cni": false,
+  "provider": [
+   "CSI"
+  ]
+ },
+ "000048": {
+  "csi": true,
+  "cni": false,
+  "provider": [
+   "CSI"
+  ]
+ },
+ "000056": {
+  "csi": true,
+  "cni": false,
+  "provider": [
+   "CSI"
+  ]
+ },
+ "000065": {
+  "csi": true,
+  "cni": false,
+  "provider": [
+   "CSI"
+  ]
+ },
+ "000066": {
+  "csi": true,
+  "cni": false,
+  "provider": [
+   "CSI"
+  ]
+ },
+ "000068": {
+  "csi": true,
+  "cni": false,
+  "provider": [
+   "CSI"
+  ]
+ },
+ "000069": {
+  "csi": true,
+  "cni": false,
+  "provider": [
+   "CSI"
+  ]
+ },
+ "000151": {
+  "csi": true,
+  "cni": false,
+  "provider": [
+   "CSI"
+  ]
+ },
+ "000171": {
+  "csi": true,
+  "cni": false,
+  "provider": [
+   "CSI"
+  ]
+ },
+ "000201": {
+  "csi": false,
+  "cni": false,
+  "provider": [
+   "UNRESOLVED"
+  ]
+ },
+ "000300": {
+  "csi": true,
+  "cni": false,
+  "provider": [
+   "CSI"
+  ]
+ },
+ "000510": {
+  "csi": true,
+  "cni": false,
+  "provider": [
+   "CSI"
+  ]
+ },
+ "000680": {
+  "csi": true,
+  "cni": false,
+  "provider": [
+   "CSI"
+  ]
+ },
+ "000681": {
+  "csi": true,
+  "cni": false,
+  "provider": [
+   "CSI"
+  ]
+ },
+ "000682": {
+  "csi": true,
+  "cni": false,
+  "provider": [
+   "CSI"
+  ]
+ },
+ "000683": {
+  "csi": true,
+  "cni": false,
+  "provider": [
+   "CSI"
+  ]
+ },
+ "000685": {
+  "csi": true,
+  "cni": false,
+  "provider": [
+   "CSI"
+  ]
+ },
+ "000688": {
+  "csi": true,
+  "cni": false,
+  "provider": [
+   "CSI"
+  ]
+ },
+ "000689": {
+  "csi": true,
+  "cni": false,
+  "provider": [
+   "CSI"
+  ]
+ },
+ "000690": {
+  "csi": true,
+  "cni": false,
+  "provider": [
+   "CSI"
+  ]
+ },
+ "000692": {
+  "csi": true,
+  "cni": false,
+  "provider": [
+   "CSI"
+  ]
+ },
+ "000693": {
+  "csi": true,
+  "cni": false,
+  "provider": [
+   "CSI"
+  ]
+ },
+ "000698": {
+  "csi": true,
+  "cni": false,
+  "provider": [
+   "CSI"
+  ]
+ },
+ "000699": {
+  "csi": true,
+  "cni": false,
+  "provider": [
+   "CSI"
+  ]
+ },
+ "000806": {
+  "csi": true,
+  "cni": false,
+  "provider": [
+   "CSI"
+  ]
+ },
+ "000807": {
+  "csi": true,
+  "cni": false,
+  "provider": [
+   "CSI"
+  ]
+ },
+ "000811": {
+  "csi": true,
+  "cni": false,
+  "provider": [
+   "CSI"
+  ]
+ },
+ "000812": {
+  "csi": true,
+  "cni": false,
+  "provider": [
+   "CSI"
+  ]
+ },
+ "000813": {
+  "csi": true,
+  "cni": false,
+  "provider": [
+   "CSI"
+  ]
+ },
+ "000814": {
+  "csi": true,
+  "cni": false,
+  "provider": [
+   "CSI"
+  ]
+ },
+ "000815": {
+  "csi": true,
+  "cni": false,
+  "provider": [
+   "CSI"
+  ]
+ },
+ "000819": {
+  "csi": true,
+  "cni": false,
+  "provider": [
+   "CSI"
+  ]
+ },
+ "000821": {
+  "csi": true,
+  "cni": false,
+  "provider": [
+   "CSI"
+  ]
+ },
+ "000824": {
+  "csi": true,
+  "cni": false,
+  "provider": [
+   "CSI"
+  ]
+ },
+ "000825": {
+  "csi": true,
+  "cni": false,
+  "provider": [
+   "CSI"
+  ]
+ },
+ "000827": {
+  "csi": true,
+  "cni": false,
+  "provider": [
+   "CSI"
+  ]
+ },
+ "000852": {
+  "csi": true,
+  "cni": false,
+  "provider": [
+   "CSI"
+  ]
+ },
+ "000859": {
+  "csi": true,
+  "cni": false,
+  "provider": [
+   "CSI"
+  ]
+ },
+ "000860": {
+  "csi": true,
+  "cni": false,
+  "provider": [
+   "CSI"
+  ]
+ },
+ "000861": {
+  "csi": true,
+  "cni": false,
+  "provider": [
+   "CSI"
+  ]
+ },
+ "000901": {
+  "csi": true,
+  "cni": false,
+  "provider": [
+   "CSI"
+  ]
+ },
+ "000903": {
+  "csi": true,
+  "cni": false,
+  "provider": [
+   "CSI"
+  ]
+ },
+ "000903/399903": {
+  "csi": false,
+  "cni": false,
+  "provider": [
+   "UNRESOLVED"
+  ]
+ },
+ "000905": {
+  "csi": true,
+  "cni": false,
+  "provider": [
+   "CSI"
+  ]
+ },
+ "000906": {
+  "csi": true,
+  "cni": false,
+  "provider": [
+   "CSI"
+  ]
+ },
+ "000913": {
+  "csi": true,
+  "cni": false,
+  "provider": [
+   "CSI"
+  ]
+ },
+ "000914": {
+  "csi": true,
+  "cni": false,
+  "provider": [
+   "CSI"
+  ]
+ },
+ "000918": {
+  "csi": true,
+  "cni": false,
+  "provider": [
+   "CSI"
+  ]
+ },
+ "000919": {
+  "csi": true,
+  "cni": false,
+  "provider": [
+   "CSI"
+  ]
+ },
+ "000922": {
+  "csi": true,
+  "cni": false,
+  "provider": [
+   "CSI"
+  ]
+ },
+ "000925": {
+  "csi": true,
+  "cni": false,
+  "provider": [
+   "CSI"
+  ]
+ },
+ "000928": {
+  "csi": true,
+  "cni": false,
+  "provider": [
+   "CSI"
+  ]
+ },
+ "000932": {
+  "csi": true,
+  "cni": false,
+  "provider": [
+   "CSI"
+  ]
+ },
+ "000933": {
+  "csi": true,
+  "cni": false,
+  "provider": [
+   "CSI"
+  ]
+ },
+ "000934": {
+  "csi": true,
+  "cni": false,
+  "provider": [
+   "CSI"
+  ]
+ },
+ "000936": {
+  "csi": true,
+  "cni": false,
+  "provider": [
+   "CSI"
+  ]
+ },
+ "000941": {
+  "csi": true,
+  "cni": false,
+  "provider": [
+   "CSI"
+  ]
+ },
+ "000945": {
+  "csi": true,
+  "cni": false,
+  "provider": [
+   "CSI"
+  ]
+ },
+ "000948": {
+  "csi": true,
+  "cni": false,
+  "provider": [
+   "CSI"
+  ]
+ },
+ "000949": {
+  "csi": true,
+  "cni": false,
+  "provider": [
+   "CSI"
+  ]
+ },
+ "000977": {
+  "csi": true,
+  "cni": false,
+  "provider": [
+   "CSI"
+  ]
+ },
+ "000982": {
+  "csi": true,
+  "cni": false,
+  "provider": [
+   "CSI"
+  ]
+ },
+ "000986": {
+  "csi": true,
+  "cni": false,
+  "provider": [
+   "CSI"
+  ]
+ },
+ "000987": {
+  "csi": true,
+  "cni": false,
+  "provider": [
+   "CSI"
+  ]
+ },
+ "000989": {
+  "csi": true,
+  "cni": false,
+  "provider": [
+   "CSI"
+  ]
+ },
+ "000991": {
+  "csi": true,
+  "cni": false,
+  "provider": [
+   "CSI"
+  ]
+ },
+ "000992": {
+  "csi": true,
+  "cni": false,
+  "provider": [
+   "CSI"
+  ]
+ },
+ "000993": {
+  "csi": true,
+  "cni": false,
+  "provider": [
+   "CSI"
+  ]
+ },
+ "000995": {
+  "csi": true,
+  "cni": false,
+  "provider": [
+   "CSI"
+  ]
+ },
+ "399001": {
+  "csi": false,
+  "cni": true,
+  "provider": [
+   "CNI"
+  ]
+ },
+ "399005": {
+  "csi": false,
+  "cni": true,
+  "provider": [
+   "CNI"
+  ]
+ },
+ "399006": {
+  "csi": false,
+  "cni": true,
+  "provider": [
+   "CNI"
+  ]
+ },
+ "399007": {
+  "csi": false,
+  "cni": true,
+  "provider": [
+   "CNI"
+  ]
+ },
+ "399012": {
+  "csi": false,
+  "cni": true,
+  "provider": [
+   "CNI"
+  ]
+ },
+ "399019": {
+  "csi": false,
+  "cni": true,
+  "provider": [
+   "CNI"
+  ]
+ },
+ "399102": {
+  "csi": false,
+  "cni": true,
+  "provider": [
+   "CNI"
+  ]
+ },
+ "399264": {
+  "csi": false,
+  "cni": true,
+  "provider": [
+   "CNI"
+  ]
+ },
+ "399266": {
+  "csi": false,
+  "cni": true,
+  "provider": [
+   "CNI"
+  ]
+ },
+ "399275": {
+  "csi": false,
+  "cni": true,
+  "provider": [
+   "CNI"
+  ]
+ },
+ "399276": {
+  "csi": false,
+  "cni": true,
+  "provider": [
+   "CNI"
+  ]
+ },
+ "399285": {
+  "csi": false,
+  "cni": true,
+  "provider": [
+   "CNI"
+  ]
+ },
+ "399291": {
+  "csi": false,
+  "cni": true,
+  "provider": [
+   "CNI"
+  ]
+ },
+ "399293": {
+  "csi": false,
+  "cni": true,
+  "provider": [
+   "CNI"
+  ]
+ },
+ "399295": {
+  "csi": false,
+  "cni": true,
+  "provider": [
+   "CNI"
+  ]
+ },
+ "399296": {
+  "csi": false,
+  "cni": true,
+  "provider": [
+   "CNI"
+  ]
+ },
+ "399300": {
+  "csi": false,
+  "cni": false,
+  "provider": [
+   "UNRESOLVED"
+  ]
+ },
+ "399303": {
+  "csi": false,
+  "cni": true,
+  "provider": [
+   "CNI"
+  ]
+ },
+ "399324": {
+  "csi": false,
+  "cni": true,
+  "provider": [
+   "CNI"
+  ]
+ },
+ "399326": {
+  "csi": false,
+  "cni": true,
+  "provider": [
+   "CNI"
+  ]
+ },
+ "399330": {
+  "csi": false,
+  "cni": true,
+  "provider": [
+   "CNI"
+  ]
+ },
+ "399348": {
+  "csi": false,
+  "cni": true,
+  "provider": [
+   "CNI"
+  ]
+ },
+ "399361": {
+  "csi": false,
+  "cni": true,
+  "provider": [
+   "CNI"
+  ]
+ },
+ "399362": {
+  "csi": false,
+  "cni": true,
+  "provider": [
+   "CNI"
+  ]
+ },
+ "399365": {
+  "csi": false,
+  "cni": true,
+  "provider": [
+   "CNI"
+  ]
+ },
+ "399372": {
+  "csi": false,
+  "cni": true,
+  "provider": [
+   "CNI"
+  ]
+ },
+ "399373": {
+  "csi": false,
+  "cni": true,
+  "provider": [
+   "CNI"
+  ]
+ },
+ "399378": {
+  "csi": false,
+  "cni": true,
+  "provider": [
+   "CNI"
+  ]
+ },
+ "399389": {
+  "csi": false,
+  "cni": true,
+  "provider": [
+   "CNI"
+  ]
+ },
+ "399395": {
+  "csi": false,
+  "cni": true,
+  "provider": [
+   "CNI"
+  ]
+ },
+ "399396": {
+  "csi": false,
+  "cni": true,
+  "provider": [
+   "CNI"
+  ]
+ },
+ "399433": {
+  "csi": false,
+  "cni": true,
+  "provider": [
+   "CNI"
+  ]
+ },
+ "399437": {
+  "csi": false,
+  "cni": true,
+  "provider": [
+   "CNI"
+  ]
+ },
+ "399438": {
+  "csi": false,
+  "cni": true,
+  "provider": [
+   "CNI"
+  ]
+ },
+ "399439": {
+  "csi": false,
+  "cni": true,
+  "provider": [
+   "CNI"
+  ]
+ },
+ "399441": {
+  "csi": false,
+  "cni": true,
+  "provider": [
+   "CNI"
+  ]
+ },
+ "399550": {
+  "csi": false,
+  "cni": true,
+  "provider": [
+   "CNI"
+  ]
+ },
+ "399610": {
+  "csi": false,
+  "cni": true,
+  "provider": [
+   "CNI"
+  ]
+ },
+ "399624": {
+  "csi": false,
+  "cni": true,
+  "provider": [
+   "CNI"
+  ]
+ },
+ "399667": {
+  "csi": false,
+  "cni": true,
+  "provider": [
+   "CNI"
+  ]
+ },
+ "399673": {
+  "csi": false,
+  "cni": true,
+  "provider": [
+   "CNI"
+  ]
+ },
+ "399701": {
+  "csi": true,
+  "cni": false,
+  "provider": [
+   "CSI"
+  ]
+ },
+ "399702": {
+  "csi": true,
+  "cni": false,
+  "provider": [
+   "CSI"
+  ]
+ },
+ "399750": {
+  "csi": false,
+  "cni": true,
+  "provider": [
+   "CNI"
+  ]
+ },
+ "399808": {
+  "csi": true,
+  "cni": false,
+  "provider": [
+   "CSI"
+  ]
+ },
+ "399812": {
+  "csi": true,
+  "cni": false,
+  "provider": [
+   "CSI"
+  ]
+ },
+ "399814": {
+  "csi": true,
+  "cni": false,
+  "provider": [
+   "CSI"
+  ]
+ },
+ "399850": {
+  "csi": false,
+  "cni": true,
+  "provider": [
+   "CNI"
+  ]
+ },
+ "399903": {
+  "csi": false,
+  "cni": false,
+  "provider": [
+   "UNRESOLVED"
+  ]
+ },
+ "399905": {
+  "csi": false,
+  "cni": false,
+  "provider": [
+   "UNRESOLVED"
+  ]
+ },
+ "399965": {
+  "csi": true,
+  "cni": false,
+  "provider": [
+   "CSI"
+  ]
+ },
+ "399966": {
+  "csi": true,
+  "cni": false,
+  "provider": [
+   "CSI"
+  ]
+ },
+ "399967": {
+  "csi": true,
+  "cni": false,
+  "provider": [
+   "CSI"
+  ]
+ },
+ "399971": {
+  "csi": true,
+  "cni": false,
+  "provider": [
+   "CSI"
+  ]
+ },
+ "399973": {
+  "csi": true,
+  "cni": false,
+  "provider": [
+   "CSI"
+  ]
+ },
+ "399975": {
+  "csi": true,
+  "cni": false,
+  "provider": [
+   "CSI"
+  ]
+ },
+ "399976": {
+  "csi": true,
+  "cni": false,
+  "provider": [
+   "CSI"
+  ]
+ },
+ "399986": {
+  "csi": true,
+  "cni": false,
+  "provider": [
+   "CSI"
+  ]
+ },
+ "399987": {
+  "csi": true,
+  "cni": false,
+  "provider": [
+   "CSI"
+  ]
+ },
+ "399989": {
+  "csi": true,
+  "cni": false,
+  "provider": [
+   "CSI"
+  ]
+ },
+ "399994": {
+  "csi": true,
+  "cni": false,
+  "provider": [
+   "CSI"
+  ]
+ },
+ "399995": {
+  "csi": true,
+  "cni": false,
+  "provider": [
+   "CSI"
+  ]
+ },
+ "399998": {
+  "csi": true,
+  "cni": false,
+  "provider": [
+   "CSI"
+  ]
+ },
+ "704843.MI": {
+  "csi": false,
+  "cni": false,
+  "provider": [
+   "UNRESOLVED"
+  ]
+ },
+ "707717.MI": {
+  "csi": false,
+  "cni": false,
+  "provider": [
+   "UNRESOLVED"
+  ]
+ },
+ "716567.MI": {
+  "csi": false,
+  "cni": false,
+  "provider": [
+   "UNRESOLVED"
+  ]
+ },
+ "718711.MI": {
+  "csi": false,
+  "cni": false,
+  "provider": [
+   "UNRESOLVED"
+  ]
+ },
+ "721638": {
+  "csi": false,
+  "cni": false,
+  "provider": [
+   "UNRESOLVED"
+  ]
+ },
+ "746059": {
+  "csi": false,
+  "cni": false,
+  "provider": [
+   "UNRESOLVED"
+  ]
+ },
+ "746059.MI": {
+  "csi": false,
+  "cni": false,
+  "provider": [
+   "UNRESOLVED"
+  ]
+ },
+ "750108": {
+  "csi": false,
+  "cni": false,
+  "provider": [
+   "UNRESOLVED"
+  ]
+ },
+ "750108.MI": {
+  "csi": false,
+  "cni": false,
+  "provider": [
+   "UNRESOLVED"
+  ]
+ },
+ "830009": {
+  "csi": false,
+  "cni": false,
+  "provider": [
+   "UNRESOLVED"
+  ]
+ },
+ "921128": {
+  "csi": false,
+  "cni": true,
+  "provider": [
+   "CNI"
+  ]
+ },
+ "921130": {
+  "csi": false,
+  "cni": true,
+  "provider": [
+   "CNI"
+  ]
+ },
+ "930050": {
+  "csi": true,
+  "cni": false,
+  "provider": [
+   "CSI"
+  ]
+ },
+ "930598": {
+  "csi": true,
+  "cni": false,
+  "provider": [
+   "CSI"
+  ]
+ },
+ "930601": {
+  "csi": true,
+  "cni": false,
+  "provider": [
+   "CSI"
+  ]
+ },
+ "930604": {
+  "csi": true,
+  "cni": false,
+  "provider": [
+   "CSI"
+  ]
+ },
+ "930606": {
+  "csi": true,
+  "cni": false,
+  "provider": [
+   "CSI"
+  ]
+ },
+ "930608": {
+  "csi": true,
+  "cni": false,
+  "provider": [
+   "CSI"
+  ]
+ },
+ "930614": {
+  "csi": true,
+  "cni": false,
+  "provider": [
+   "CSI"
+  ]
+ },
+ "930625": {
+  "csi": true,
+  "cni": false,
+  "provider": [
+   "CSI"
+  ]
+ },
+ "930632": {
+  "csi": true,
+  "cni": false,
+  "provider": [
+   "CSI"
+  ]
+ },
+ "930633": {
+  "csi": true,
+  "cni": false,
+  "provider": [
+   "CSI"
+  ]
+ },
+ "930641": {
+  "csi": true,
+  "cni": false,
+  "provider": [
+   "CSI"
+  ]
+ },
+ "930648": {
+  "csi": true,
+  "cni": false,
+  "provider": [
+   "CSI"
+  ]
+ },
+ "930651": {
+  "csi": true,
+  "cni": false,
+  "provider": [
+   "CSI"
+  ]
+ },
+ "930652": {
+  "csi": true,
+  "cni": false,
+  "provider": [
+   "CSI"
+  ]
+ },
+ "930653": {
+  "csi": true,
+  "cni": false,
+  "provider": [
+   "CSI"
+  ]
+ },
+ "930662": {
+  "csi": true,
+  "cni": false,
+  "provider": [
+   "CSI"
+  ]
+ },
+ "930697": {
+  "csi": true,
+  "cni": false,
+  "provider": [
+   "CSI"
+  ]
+ },
+ "930707": {
+  "csi": true,
+  "cni": false,
+  "provider": [
+   "CSI"
+  ]
+ },
+ "930708": {
+  "csi": true,
+  "cni": false,
+  "provider": [
+   "CSI"
+  ]
+ },
+ "930709": {
+  "csi": true,
+  "cni": false,
+  "provider": [
+   "CSI"
+  ]
+ },
+ "930712": {
+  "csi": true,
+  "cni": false,
+  "provider": [
+   "CSI"
+  ]
+ },
+ "930713": {
+  "csi": true,
+  "cni": false,
+  "provider": [
+   "CSI"
+  ]
+ },
+ "930716": {
+  "csi": true,
+  "cni": false,
+  "provider": [
+   "CSI"
+  ]
+ },
+ "930721": {
+  "csi": true,
+  "cni": false,
+  "provider": [
+   "CSI"
+  ]
+ },
+ "930725": {
+  "csi": true,
+  "cni": false,
+  "provider": [
+   "CSI"
+  ]
+ },
+ "930726": {
+  "csi": true,
+  "cni": false,
+  "provider": [
+   "CSI"
+  ]
+ },
+ "930740": {
+  "csi": true,
+  "cni": false,
+  "provider": [
+   "CSI"
+  ]
+ },
+ "930743": {
+  "csi": true,
+  "cni": false,
+  "provider": [
+   "CSI"
+  ]
+ },
+ "930758": {
+  "csi": true,
+  "cni": false,
+  "provider": [
+   "CSI"
+  ]
+ },
+ "930781": {
+  "csi": true,
+  "cni": false,
+  "provider": [
+   "CSI"
+  ]
+ },
+ "930782": {
+  "csi": true,
+  "cni": false,
+  "provider": [
+   "CSI"
+  ]
+ },
+ "930796": {
+  "csi": true,
+  "cni": false,
+  "provider": [
+   "CSI"
+  ]
+ },
+ "930821": {
+  "csi": true,
+  "cni": false,
+  "provider": [
+   "CSI"
+  ]
+ },
+ "930839": {
+  "csi": true,
+  "cni": false,
+  "provider": [
+   "CSI"
+  ]
+ },
+ "930850": {
+  "csi": true,
+  "cni": false,
+  "provider": [
+   "CSI"
+  ]
+ },
+ "930851": {
+  "csi": true,
+  "cni": false,
+  "provider": [
+   "CSI"
+  ]
+ },
+ "930865": {
+  "csi": false,
+  "cni": false,
+  "provider": [
+   "UNRESOLVED"
+  ]
+ },
+ "930901": {
+  "csi": true,
+  "cni": false,
+  "provider": [
+   "CSI"
+  ]
+ },
+ "930902": {
+  "csi": true,
+  "cni": false,
+  "provider": [
+   "CSI"
+  ]
+ },
+ "930903": {
+  "csi": true,
+  "cni": false,
+  "provider": [
+   "CSI"
+  ]
+ },
+ "930910": {
+  "csi": true,
+  "cni": false,
+  "provider": [
+   "CSI"
+  ]
+ },
+ "930914": {
+  "csi": true,
+  "cni": false,
+  "provider": [
+   "CSI"
+  ]
+ },
+ "930915": {
+  "csi": true,
+  "cni": false,
+  "provider": [
+   "CSI"
+  ]
+ },
+ "930931": {
+  "csi": true,
+  "cni": false,
+  "provider": [
+   "CSI"
+  ]
+ },
+ "930939": {
+  "csi": true,
+  "cni": false,
+  "provider": [
+   "CSI"
+  ]
+ },
+ "930955": {
+  "csi": true,
+  "cni": false,
+  "provider": [
+   "CSI"
+  ]
+ },
+ "930957": {
+  "csi": true,
+  "cni": false,
+  "provider": [
+   "CSI"
+  ]
+ },
+ "930965": {
+  "csi": true,
+  "cni": false,
+  "provider": [
+   "CSI"
+  ]
+ },
+ "930967": {
+  "csi": true,
+  "cni": false,
+  "provider": [
+   "CSI"
+  ]
+ },
+ "930975": {
+  "csi": true,
+  "cni": false,
+  "provider": [
+   "CSI"
+  ]
+ },
+ "930986": {
+  "csi": true,
+  "cni": false,
+  "provider": [
+   "CSI"
+  ]
+ },
+ "930997": {
+  "csi": true,
+  "cni": false,
+  "provider": [
+   "CSI"
+  ]
+ },
+ "931000": {
+  "csi": true,
+  "cni": false,
+  "provider": [
+   "CSI"
+  ]
+ },
+ "931008": {
+  "csi": true,
+  "cni": false,
+  "provider": [
+   "CSI"
+  ]
+ },
+ "931009": {
+  "csi": true,
+  "cni": false,
+  "provider": [
+   "CSI"
+  ]
+ },
+ "931018": {
+  "csi": false,
+  "cni": false,
+  "provider": [
+   "UNRESOLVED"
+  ]
+ },
+ "931021": {
+  "csi": true,
+  "cni": false,
+  "provider": [
+   "CSI"
+  ]
+ },
+ "931024（港元）/931028（人民币）": {
+  "csi": false,
+  "cni": false,
+  "provider": [
+   "UNRESOLVED"
+  ]
+ },
+ "931033": {
+  "csi": true,
+  "cni": false,
+  "provider": [
+   "CSI"
+  ]
+ },
+ "931039": {
+  "csi": true,
+  "cni": false,
+  "provider": [
+   "CSI"
+  ]
+ },
+ "931052": {
+  "csi": true,
+  "cni": false,
+  "provider": [
+   "CSI"
+  ]
+ },
+ "931066": {
+  "csi": true,
+  "cni": false,
+  "provider": [
+   "CSI"
+  ]
+ },
+ "931068": {
+  "csi": true,
+  "cni": false,
+  "provider": [
+   "CSI"
+  ]
+ },
+ "931071": {
+  "csi": true,
+  "cni": false,
+  "provider": [
+   "CSI"
+  ]
+ },
+ "931078": {
+  "csi": false,
+  "cni": false,
+  "provider": [
+   "UNRESOLVED"
+  ]
+ },
+ "931079": {
+  "csi": true,
+  "cni": false,
+  "provider": [
+   "CSI"
+  ]
+ },
+ "931087": {
+  "csi": true,
+  "cni": false,
+  "provider": [
+   "CSI"
+  ]
+ },
+ "931088": {
+  "csi": true,
+  "cni": false,
+  "provider": [
+   "CSI"
+  ]
+ },
+ "931132": {
+  "csi": true,
+  "cni": false,
+  "provider": [
+   "CSI"
+  ]
+ },
+ "931139": {
+  "csi": true,
+  "cni": false,
+  "provider": [
+   "CSI"
+  ]
+ },
+ "931140": {
+  "csi": true,
+  "cni": false,
+  "provider": [
+   "CSI"
+  ]
+ },
+ "931141": {
+  "csi": true,
+  "cni": false,
+  "provider": [
+   "CSI"
+  ]
+ },
+ "931151": {
+  "csi": true,
+  "cni": false,
+  "provider": [
+   "CSI"
+  ]
+ },
+ "931152": {
+  "csi": true,
+  "cni": false,
+  "provider": [
+   "CSI"
+  ]
+ },
+ "931159": {
+  "csi": true,
+  "cni": false,
+  "provider": [
+   "CSI"
+  ]
+ },
+ "931160": {
+  "csi": true,
+  "cni": false,
+  "provider": [
+   "CSI"
+  ]
+ },
+ "931161": {
+  "csi": false,
+  "cni": false,
+  "provider": [
+   "UNRESOLVED"
+  ]
+ },
+ "931165": {
+  "csi": true,
+  "cni": false,
+  "provider": [
+   "CSI"
+  ]
+ },
+ "931166": {
+  "csi": true,
+  "cni": false,
+  "provider": [
+   "CSI"
+  ]
+ },
+ "931186": {
+  "csi": true,
+  "cni": false,
+  "provider": [
+   "CSI"
+  ]
+ },
+ "931187": {
+  "csi": true,
+  "cni": false,
+  "provider": [
+   "CSI"
+  ]
+ },
+ "931230": {
+  "csi": true,
+  "cni": false,
+  "provider": [
+   "CSI"
+  ]
+ },
+ "931233": {
+  "csi": true,
+  "cni": false,
+  "provider": [
+   "CSI"
+  ]
+ },
+ "931235": {
+  "csi": true,
+  "cni": false,
+  "provider": [
+   "CSI"
+  ]
+ },
+ "931238": {
+  "csi": true,
+  "cni": false,
+  "provider": [
+   "CSI"
+  ]
+ },
+ "931239": {
+  "csi": true,
+  "cni": false,
+  "provider": [
+   "CSI"
+  ]
+ },
+ "931241": {
+  "csi": true,
+  "cni": false,
+  "provider": [
+   "CSI"
+  ]
+ },
+ "931243": {
+  "csi": true,
+  "cni": false,
+  "provider": [
+   "CSI"
+  ]
+ },
+ "931247": {
+  "csi": true,
+  "cni": false,
+  "provider": [
+   "CSI"
+  ]
+ },
+ "931248": {
+  "csi": true,
+  "cni": false,
+  "provider": [
+   "CSI"
+  ]
+ },
+ "931250": {
+  "csi": true,
+  "cni": false,
+  "provider": [
+   "CSI"
+  ]
+ },
+ "931265": {
+  "csi": true,
+  "cni": false,
+  "provider": [
+   "CSI"
+  ]
+ },
+ "931268": {
+  "csi": true,
+  "cni": false,
+  "provider": [
+   "CSI"
+  ]
+ },
+ "931271": {
+  "csi": true,
+  "cni": false,
+  "provider": [
+   "CSI"
+  ]
+ },
+ "931372": {
+  "csi": true,
+  "cni": false,
+  "provider": [
+   "CSI"
+  ]
+ },
+ "931380": {
+  "csi": true,
+  "cni": false,
+  "provider": [
+   "CSI"
+  ]
+ },
+ "931393": {
+  "csi": true,
+  "cni": false,
+  "provider": [
+   "CSI"
+  ]
+ },
+ "931395": {
+  "csi": true,
+  "cni": false,
+  "provider": [
+   "CSI"
+  ]
+ },
+ "931402": {
+  "csi": true,
+  "cni": false,
+  "provider": [
+   "CSI"
+  ]
+ },
+ "931403": {
+  "csi": true,
+  "cni": false,
+  "provider": [
+   "CSI"
+  ]
+ },
+ "931404": {
+  "csi": true,
+  "cni": false,
+  "provider": [
+   "CSI"
+  ]
+ },
+ "931406": {
+  "csi": true,
+  "cni": false,
+  "provider": [
+   "CSI"
+  ]
+ },
+ "931409": {
+  "csi": true,
+  "cni": false,
+  "provider": [
+   "CSI"
+  ]
+ },
+ "931412": {
+  "csi": true,
+  "cni": false,
+  "provider": [
+   "CSI"
+  ]
+ },
+ "931442": {
+  "csi": true,
+  "cni": false,
+  "provider": [
+   "CSI"
+  ]
+ },
+ "931447": {
+  "csi": true,
+  "cni": false,
+  "provider": [
+   "CSI"
+  ]
+ },
+ "931454": {
+  "csi": true,
+  "cni": false,
+  "provider": [
+   "CSI"
+  ]
+ },
+ "931455": {
+  "csi": true,
+  "cni": false,
+  "provider": [
+   "CSI"
+  ]
+ },
+ "931456": {
+  "csi": true,
+  "cni": false,
+  "provider": [
+   "CSI"
+  ]
+ },
+ "931461": {
+  "csi": true,
+  "cni": false,
+  "provider": [
+   "CSI"
+  ]
+ },
+ "931463": {
+  "csi": true,
+  "cni": false,
+  "provider": [
+   "CSI"
+  ]
+ },
+ "931468": {
+  "csi": true,
+  "cni": false,
+  "provider": [
+   "CSI"
+  ]
+ },
+ "931469": {
+  "csi": true,
+  "cni": false,
+  "provider": [
+   "CSI"
+  ]
+ },
+ "931470": {
+  "csi": true,
+  "cni": false,
+  "provider": [
+   "CSI"
+  ]
+ },
+ "931476": {
+  "csi": true,
+  "cni": false,
+  "provider": [
+   "CSI"
+  ]
+ },
+ "931480": {
+  "csi": true,
+  "cni": false,
+  "provider": [
+   "CSI"
+  ]
+ },
+ "931481": {
+  "csi": true,
+  "cni": false,
+  "provider": [
+   "CSI"
+  ]
+ },
+ "931484": {
+  "csi": true,
+  "cni": false,
+  "provider": [
+   "CSI"
+  ]
+ },
+ "931487": {
+  "csi": true,
+  "cni": false,
+  "provider": [
+   "CSI"
+  ]
+ },
+ "931494": {
+  "csi": true,
+  "cni": false,
+  "provider": [
+   "CSI"
+  ]
+ },
+ "931495": {
+  "csi": true,
+  "cni": false,
+  "provider": [
+   "CSI"
+  ]
+ },
+ "931521": {
+  "csi": true,
+  "cni": false,
+  "provider": [
+   "CSI"
+  ]
+ },
+ "931524": {
+  "csi": true,
+  "cni": false,
+  "provider": [
+   "CSI"
+  ]
+ },
+ "931526": {
+  "csi": true,
+  "cni": false,
+  "provider": [
+   "CSI"
+  ]
+ },
+ "931529": {
+  "csi": true,
+  "cni": false,
+  "provider": [
+   "CSI"
+  ]
+ },
+ "931552": {
+  "csi": false,
+  "cni": false,
+  "provider": [
+   "UNRESOLVED"
+  ]
+ },
+ "931554": {
+  "csi": true,
+  "cni": false,
+  "provider": [
+   "CSI"
+  ]
+ },
+ "931573": {
+  "csi": true,
+  "cni": false,
+  "provider": [
+   "CSI"
+  ]
+ },
+ "931574": {
+  "csi": true,
+  "cni": false,
+  "provider": [
+   "CSI"
+  ]
+ },
+ "931575": {
+  "csi": true,
+  "cni": false,
+  "provider": [
+   "CSI"
+  ]
+ },
+ "931580": {
+  "csi": true,
+  "cni": false,
+  "provider": [
+   "CSI"
+  ]
+ },
+ "931582": {
+  "csi": true,
+  "cni": false,
+  "provider": [
+   "CSI"
+  ]
+ },
+ "931586": {
+  "csi": true,
+  "cni": false,
+  "provider": [
+   "CSI"
+  ]
+ },
+ "931587": {
+  "csi": true,
+  "cni": false,
+  "provider": [
+   "CSI"
+  ]
+ },
+ "931588": {
+  "csi": true,
+  "cni": false,
+  "provider": [
+   "CSI"
+  ]
+ },
+ "931589": {
+  "csi": true,
+  "cni": false,
+  "provider": [
+   "CSI"
+  ]
+ },
+ "931590": {
+  "csi": true,
+  "cni": false,
+  "provider": [
+   "CSI"
+  ]
+ },
+ "931591": {
+  "csi": true,
+  "cni": false,
+  "provider": [
+   "CSI"
+  ]
+ },
+ "931594": {
+  "csi": true,
+  "cni": false,
+  "provider": [
+   "CSI"
+  ]
+ },
+ "931596": {
+  "csi": true,
+  "cni": false,
+  "provider": [
+   "CSI"
+  ]
+ },
+ "931637": {
+  "csi": true,
+  "cni": false,
+  "provider": [
+   "CSI"
+  ]
+ },
+ "931643": {
+  "csi": true,
+  "cni": false,
+  "provider": [
+   "CSI"
+  ]
+ },
+ "931663": {
+  "csi": true,
+  "cni": false,
+  "provider": [
+   "CSI"
+  ]
+ },
+ "931695": {
+  "csi": true,
+  "cni": false,
+  "provider": [
+   "CSI"
+  ]
+ },
+ "931696": {
+  "csi": true,
+  "cni": false,
+  "provider": [
+   "CSI"
+  ]
+ },
+ "931719": {
+  "csi": true,
+  "cni": false,
+  "provider": [
+   "CSI"
+  ]
+ },
+ "931722": {
+  "csi": true,
+  "cni": false,
+  "provider": [
+   "CSI"
+  ]
+ },
+ "931733": {
+  "csi": true,
+  "cni": false,
+  "provider": [
+   "CSI"
+  ]
+ },
+ "931743": {
+  "csi": true,
+  "cni": false,
+  "provider": [
+   "CSI"
+  ]
+ },
+ "931752": {
+  "csi": true,
+  "cni": false,
+  "provider": [
+   "CSI"
+  ]
+ },
+ "931755": {
+  "csi": true,
+  "cni": false,
+  "provider": [
+   "CSI"
+  ]
+ },
+ "931775": {
+  "csi": true,
+  "cni": false,
+  "provider": [
+   "CSI"
+  ]
+ },
+ "931778": {
+  "csi": true,
+  "cni": false,
+  "provider": [
+   "CSI"
+  ]
+ },
+ "931785": {
+  "csi": true,
+  "cni": false,
+  "provider": [
+   "CSI"
+  ]
+ },
+ "931787": {
+  "csi": true,
+  "cni": false,
+  "provider": [
+   "CSI"
+  ]
+ },
+ "931790": {
+  "csi": false,
+  "cni": false,
+  "provider": [
+   "UNRESOLVED"
+  ]
+ },
+ "931798": {
+  "csi": true,
+  "cni": false,
+  "provider": [
+   "CSI"
+  ]
+ },
+ "931823": {
+  "csi": true,
+  "cni": false,
+  "provider": [
+   "CSI"
+  ]
+ },
+ "931848": {
+  "csi": true,
+  "cni": false,
+  "provider": [
+   "CSI"
+  ]
+ },
+ "931855": {
+  "csi": true,
+  "cni": false,
+  "provider": [
+   "CSI"
+  ]
+ },
+ "931865": {
+  "csi": true,
+  "cni": false,
+  "provider": [
+   "CSI"
+  ]
+ },
+ "931866": {
+  "csi": true,
+  "cni": false,
+  "provider": [
+   "CSI"
+  ]
+ },
+ "931892": {
+  "csi": true,
+  "cni": false,
+  "provider": [
+   "CSI"
+  ]
+ },
+ "931897": {
+  "csi": true,
+  "cni": false,
+  "provider": [
+   "CSI"
+  ]
+ },
+ "931946": {
+  "csi": true,
+  "cni": false,
+  "provider": [
+   "CSI"
+  ]
+ },
+ "931992": {
+  "csi": true,
+  "cni": false,
+  "provider": [
+   "CSI"
+  ]
+ },
+ "931994": {
+  "csi": true,
+  "cni": false,
+  "provider": [
+   "CSI"
+  ]
+ },
+ "932000": {
+  "csi": true,
+  "cni": false,
+  "provider": [
+   "CSI"
+  ]
+ },
+ "932037": {
+  "csi": true,
+  "cni": false,
+  "provider": [
+   "CSI"
+  ]
+ },
+ "932038": {
+  "csi": true,
+  "cni": false,
+  "provider": [
+   "CSI"
+  ]
+ },
+ "932039": {
+  "csi": true,
+  "cni": false,
+  "provider": [
+   "CSI"
+  ]
+ },
+ "932052": {
+  "csi": true,
+  "cni": false,
+  "provider": [
+   "CSI"
+  ]
+ },
+ "932066": {
+  "csi": true,
+  "cni": false,
+  "provider": [
+   "CSI"
+  ]
+ },
+ "932069": {
+  "csi": true,
+  "cni": false,
+  "provider": [
+   "CSI"
+  ]
+ },
+ "932087": {
+  "csi": true,
+  "cni": false,
+  "provider": [
+   "CSI"
+  ]
+ },
+ "932088": {
+  "csi": true,
+  "cni": false,
+  "provider": [
+   "CSI"
+  ]
+ },
+ "932094": {
+  "csi": true,
+  "cni": false,
+  "provider": [
+   "CSI"
+  ]
+ },
+ "932160": {
+  "csi": false,
+  "cni": false,
+  "provider": [
+   "UNRESOLVED"
+  ]
+ },
+ "932200": {
+  "csi": false,
+  "cni": false,
+  "provider": [
+   "UNRESOLVED"
+  ]
+ },
+ "932217": {
+  "csi": true,
+  "cni": false,
+  "provider": [
+   "CSI"
+  ]
+ },
+ "932305": {
+  "csi": true,
+  "cni": false,
+  "provider": [
+   "CSI"
+  ]
+ },
+ "932315": {
+  "csi": true,
+  "cni": false,
+  "provider": [
+   "CSI"
+  ]
+ },
+ "932365": {
+  "csi": true,
+  "cni": false,
+  "provider": [
+   "CSI"
+  ]
+ },
+ "932366": {
+  "csi": true,
+  "cni": false,
+  "provider": [
+   "CSI"
+  ]
+ },
+ "932367": {
+  "csi": true,
+  "cni": false,
+  "provider": [
+   "CSI"
+  ]
+ },
+ "932368": {
+  "csi": true,
+  "cni": false,
+  "provider": [
+   "CSI"
+  ]
+ },
+ "932420": {
+  "csi": true,
+  "cni": false,
+  "provider": [
+   "CSI"
+  ]
+ },
+ "932422": {
+  "csi": true,
+  "cni": false,
+  "provider": [
+   "CSI"
+  ]
+ },
+ "932431": {
+  "csi": true,
+  "cni": false,
+  "provider": [
+   "CSI"
+  ]
+ },
+ "932456": {
+  "csi": true,
+  "cni": false,
+  "provider": [
+   "CSI"
+  ]
+ },
+ "950041": {
+  "csi": false,
+  "cni": false,
+  "provider": [
+   "UNRESOLVED"
+  ]
+ },
+ "950045": {
+  "csi": false,
+  "cni": false,
+  "provider": [
+   "UNRESOLVED"
+  ]
+ },
+ "950049": {
+  "csi": true,
+  "cni": false,
+  "provider": [
+   "CSI"
+  ]
+ },
+ "950096": {
+  "csi": true,
+  "cni": false,
+  "provider": [
+   "CSI"
+  ]
+ },
+ "950105": {
+  "csi": true,
+  "cni": false,
+  "provider": [
+   "CSI"
+  ]
+ },
+ "950109": {
+  "csi": false,
+  "cni": false,
+  "provider": [
+   "UNRESOLVED"
+  ]
+ },
+ "950125": {
+  "csi": true,
+  "cni": false,
+  "provider": [
+   "CSI"
+  ]
+ },
+ "950161": {
+  "csi": true,
+  "cni": false,
+  "provider": [
+   "CSI"
+  ]
+ },
+ "950162": {
+  "csi": true,
+  "cni": false,
+  "provider": [
+   "CSI"
+  ]
+ },
+ "950167": {
+  "csi": false,
+  "cni": false,
+  "provider": [
+   "UNRESOLVED"
+  ]
+ },
+ "950175": {
+  "csi": false,
+  "cni": false,
+  "provider": [
+   "UNRESOLVED"
+  ]
+ },
+ "950180": {
+  "csi": true,
+  "cni": false,
+  "provider": [
+   "CSI"
+  ]
+ },
+ "950228": {
+  "csi": true,
+  "cni": false,
+  "provider": [
+   "CSI"
+  ]
+ },
+ "950243": {
+  "csi": false,
+  "cni": false,
+  "provider": [
+   "UNRESOLVED"
+  ]
+ },
+ "950245": {
+  "csi": false,
+  "cni": false,
+  "provider": [
+   "UNRESOLVED"
+  ]
+ },
+ "950333": {
+  "csi": true,
+  "cni": false,
+  "provider": [
+   "CSI"
+  ]
+ },
+ "950580": {
+  "csi": true,
+  "cni": false,
+  "provider": [
+   "CSI"
+  ]
+ },
+ "970070": {
+  "csi": false,
+  "cni": true,
+  "provider": [
+   "CNI"
+  ]
+ },
+ "970081": {
+  "csi": false,
+  "cni": true,
+  "provider": [
+   "CNI"
+  ]
+ },
+ "970083": {
+  "csi": false,
+  "cni": true,
+  "provider": [
+   "CNI"
+  ]
+ },
+ "970085": {
+  "csi": false,
+  "cni": true,
+  "provider": [
+   "CNI"
+  ]
+ },
+ "980001": {
+  "csi": true,
+  "cni": true,
+  "provider": [
+   "CSI",
+   "CNI"
+  ]
+ },
+ "980015": {
+  "csi": false,
+  "cni": true,
+  "provider": [
+   "CNI"
+  ]
+ },
+ "980016": {
+  "csi": false,
+  "cni": true,
+  "provider": [
+   "CNI"
+  ]
+ },
+ "980017": {
+  "csi": false,
+  "cni": true,
+  "provider": [
+   "CNI"
+  ]
+ },
+ "980018": {
+  "csi": false,
+  "cni": true,
+  "provider": [
+   "CNI"
+  ]
+ },
+ "980022": {
+  "csi": false,
+  "cni": true,
+  "provider": [
+   "CNI"
+  ]
+ },
+ "980027": {
+  "csi": false,
+  "cni": true,
+  "provider": [
+   "CNI"
+  ]
+ },
+ "980028": {
+  "csi": false,
+  "cni": true,
+  "provider": [
+   "CNI"
+  ]
+ },
+ "980030": {
+  "csi": false,
+  "cni": true,
+  "provider": [
+   "CNI"
+  ]
+ },
+ "980032": {
+  "csi": false,
+  "cni": true,
+  "provider": [
+   "CNI"
+  ]
+ },
+ "980034": {
+  "csi": false,
+  "cni": true,
+  "provider": [
+   "CNI"
+  ]
+ },
+ "980076": {
+  "csi": false,
+  "cni": true,
+  "provider": [
+   "CNI"
+  ]
+ },
+ "980080": {
+  "csi": false,
+  "cni": true,
+  "provider": [
+   "CNI"
+  ]
+ },
+ "980081": {
+  "csi": false,
+  "cni": true,
+  "provider": [
+   "CNI"
+  ]
+ },
+ "980092": {
+  "csi": false,
+  "cni": true,
+  "provider": [
+   "CNI"
+  ]
+ },
+ "987008": {
+  "csi": false,
+  "cni": true,
+  "provider": [
+   "CNI"
+  ]
+ },
+ "987016": {
+  "csi": false,
+  "cni": true,
+  "provider": [
+   "CNI"
+  ]
+ },
+ "987018": {
+  "csi": false,
+  "cni": true,
+  "provider": [
+   "CNI"
+  ]
+ },
+ "987022": {
+  "csi": false,
+  "cni": true,
+  "provider": [
+   "CNI"
+  ]
+ },
+ "987024": {
+  "csi": false,
+  "cni": true,
+  "provider": [
+   "CNI"
+  ]
+ },
+ "990001": {
+  "csi": true,
+  "cni": false,
+  "provider": [
+   "CSI"
+  ]
+ },
+ "ASIATECN": {
+  "csi": false,
+  "cni": false,
+  "provider": [
+   "UNRESOLVED"
+  ]
+ },
+ "AU9999": {
+  "csi": false,
+  "cni": false,
+  "provider": [
+   "UNRESOLVED"
+  ]
+ },
+ "CBA08201": {
+  "csi": false,
+  "cni": false,
+  "provider": [
+   "UNRESOLVED"
+  ]
+ },
+ "CBA08303": {
+  "csi": false,
+  "cni": false,
+  "provider": [
+   "UNRESOLVED"
+  ]
+ },
+ "CBA11901": {
+  "csi": false,
+  "cni": false,
+  "provider": [
+   "UNRESOLVED"
+  ]
+ },
+ "CBA21801": {
+  "csi": false,
+  "cni": false,
+  "provider": [
+   "UNRESOLVED"
+  ]
+ },
+ "CBC00702": {
+  "csi": false,
+  "cni": false,
+  "provider": [
+   "UNRESOLVED"
+  ]
+ },
+ "CES100": {
+  "csi": true,
+  "cni": false,
+  "provider": [
+   "CSI"
+  ]
+ },
+ "CN5075": {
+  "csi": false,
+  "cni": true,
+  "provider": [
+   "CNI"
+  ]
+ },
+ "CN5082": {
+  "csi": false,
+  "cni": true,
+  "provider": [
+   "CNI"
+  ]
+ },
+ "CSPSADRP": {
+  "csi": false,
+  "cni": false,
+  "provider": [
+   "UNRESOLVED"
+  ]
+ },
+ "DAX": {
+  "csi": false,
+  "cni": false,
+  "provider": [
+   "UNRESOLVED"
+  ]
+ },
+ "DCESMFI": {
+  "csi": false,
+  "cni": false,
+  "provider": [
+   "UNRESOLVED"
+  ]
+ },
+ "DJIA": {
+  "csi": false,
+  "cni": false,
+  "provider": [
+   "UNRESOLVED"
+  ]
+ },
+ "EMASIAUP": {
+  "csi": false,
+  "cni": false,
+  "provider": [
+   "UNRESOLVED"
+  ]
+ },
+ "FCFQCD": {
+  "csi": false,
+  "cni": false,
+  "provider": [
+   "UNRESOLVED"
+  ]
+ },
+ "FCHI": {
+  "csi": false,
+  "cni": false,
+  "provider": [
+   "UNRESOLVED"
+  ]
+ },
+ "FSSAULM": {
+  "csi": false,
+  "cni": false,
+  "provider": [
+   "UNRESOLVED"
+  ]
+ },
+ "GDAXI": {
+  "csi": false,
+  "cni": false,
+  "provider": [
+   "UNRESOLVED"
+  ]
+ },
+ "GPCCH003": {
+  "csi": false,
+  "cni": false,
+  "provider": [
+   "UNRESOLVED"
+  ]
+ },
+ "GPCSP006": {
+  "csi": false,
+  "cni": false,
+  "provider": [
+   "UNRESOLVED"
+  ]
+ },
+ "H00140": {
+  "csi": false,
+  "cni": false,
+  "provider": [
+   "UNRESOLVED"
+  ]
+ },
+ "H11014": {
+  "csi": false,
+  "cni": false,
+  "provider": [
+   "UNRESOLVED"
+  ]
+ },
+ "H11052": {
+  "csi": true,
+  "cni": false,
+  "provider": [
+   "CSI"
+  ]
+ },
+ "H11054": {
+  "csi": true,
+  "cni": false,
+  "provider": [
+   "CSI"
+  ]
+ },
+ "H11057": {
+  "csi": true,
+  "cni": false,
+  "provider": [
+   "CSI"
+  ]
+ },
+ "H11059": {
+  "csi": true,
+  "cni": false,
+  "provider": [
+   "CSI"
+  ]
+ },
+ "H11077": {
+  "csi": false,
+  "cni": false,
+  "provider": [
+   "UNRESOLVED"
+  ]
+ },
+ "H11098": {
+  "csi": false,
+  "cni": false,
+  "provider": [
+   "UNRESOLVED"
+  ]
+ },
+ "H11146": {
+  "csi": true,
+  "cni": false,
+  "provider": [
+   "CSI"
+  ]
+ },
+ "H11153": {
+  "csi": true,
+  "cni": false,
+  "provider": [
+   "CSI"
+  ]
+ },
+ "H30007": {
+  "csi": true,
+  "cni": false,
+  "provider": [
+   "CSI"
+  ]
+ },
+ "H30015": {
+  "csi": true,
+  "cni": false,
+  "provider": [
+   "CSI"
+  ]
+ },
+ "H30022": {
+  "csi": true,
+  "cni": false,
+  "provider": [
+   "CSI"
+  ]
+ },
+ "H30035": {
+  "csi": true,
+  "cni": false,
+  "provider": [
+   "CSI"
+  ]
+ },
+ "H30106": {
+  "csi": true,
+  "cni": false,
+  "provider": [
+   "CSI"
+  ]
+ },
+ "H30171": {
+  "csi": true,
+  "cni": false,
+  "provider": [
+   "CSI"
+  ]
+ },
+ "H30178": {
+  "csi": true,
+  "cni": false,
+  "provider": [
+   "CSI"
+  ]
+ },
+ "H30182": {
+  "csi": true,
+  "cni": false,
+  "provider": [
+   "CSI"
+  ]
+ },
+ "H30184": {
+  "csi": true,
+  "cni": false,
+  "provider": [
+   "CSI"
+  ]
+ },
+ "H30192": {
+  "csi": true,
+  "cni": false,
+  "provider": [
+   "CSI"
+  ]
+ },
+ "H30198": {
+  "csi": true,
+  "cni": false,
+  "provider": [
+   "CSI"
+  ]
+ },
+ "H30199": {
+  "csi": true,
+  "cni": false,
+  "provider": [
+   "CSI"
+  ]
+ },
+ "H30202": {
+  "csi": true,
+  "cni": false,
+  "provider": [
+   "CSI"
+  ]
+ },
+ "H30217": {
+  "csi": true,
+  "cni": false,
+  "provider": [
+   "CSI"
+  ]
+ },
+ "H30257": {
+  "csi": true,
+  "cni": false,
+  "provider": [
+   "CSI"
+  ]
+ },
+ "H30269": {
+  "csi": true,
+  "cni": false,
+  "provider": [
+   "CSI"
+  ]
+ },
+ "H30270": {
+  "csi": true,
+  "cni": false,
+  "provider": [
+   "CSI"
+  ]
+ },
+ "H30318": {
+  "csi": true,
+  "cni": false,
+  "provider": [
+   "CSI"
+  ]
+ },
+ "H30352": {
+  "csi": true,
+  "cni": false,
+  "provider": [
+   "CSI"
+  ]
+ },
+ "H30356": {
+  "csi": true,
+  "cni": false,
+  "provider": [
+   "CSI"
+  ]
+ },
+ "H30365": {
+  "csi": true,
+  "cni": false,
+  "provider": [
+   "CSI"
+  ]
+ },
+ "H30366": {
+  "csi": true,
+  "cni": false,
+  "provider": [
+   "CSI"
+  ]
+ },
+ "H30455": {
+  "csi": true,
+  "cni": false,
+  "provider": [
+   "CSI"
+  ]
+ },
+ "H30463": {
+  "csi": true,
+  "cni": false,
+  "provider": [
+   "CSI"
+  ]
+ },
+ "H30533": {
+  "csi": true,
+  "cni": false,
+  "provider": [
+   "CSI"
+  ]
+ },
+ "H30590": {
+  "csi": true,
+  "cni": false,
+  "provider": [
+   "CSI"
+  ]
+ },
+ "H30597": {
+  "csi": true,
+  "cni": false,
+  "provider": [
+   "CSI"
+  ]
+ },
+ "H50069": {
+  "csi": true,
+  "cni": false,
+  "provider": [
+   "CSI"
+  ]
+ },
+ "HSBIO": {
+  "csi": false,
+  "cni": false,
+  "provider": [
+   "UNRESOLVED"
+  ]
+ },
+ "HSCAUPG": {
+  "csi": false,
+  "cni": false,
+  "provider": [
+   "UNRESOLVED"
+  ]
+ },
+ "HSCEI": {
+  "csi": false,
+  "cni": false,
+  "provider": [
+   "UNRESOLVED"
+  ]
+ },
+ "HSCGSI": {
+  "csi": false,
+  "cni": false,
+  "provider": [
+   "UNRESOLVED"
+  ]
+ },
+ "HSCSOE": {
+  "csi": false,
+  "cni": false,
+  "provider": [
+   "UNRESOLVED"
+  ]
+ },
+ "HSCSSE": {
+  "csi": false,
+  "cni": false,
+  "provider": [
+   "UNRESOLVED"
+  ]
+ },
+ "HSFML25": {
+  "csi": false,
+  "cni": false,
+  "provider": [
+   "UNRESOLVED"
+  ]
+ },
+ "HSHCI": {
+  "csi": false,
+  "cni": false,
+  "provider": [
+   "UNRESOLVED"
+  ]
+ },
+ "HSHKBIO": {
+  "csi": false,
+  "cni": false,
+  "provider": [
+   "UNRESOLVED"
+  ]
+ },
+ "HSHYLV": {
+  "csi": false,
+  "cni": false,
+  "provider": [
+   "UNRESOLVED"
+  ]
+ },
+ "HSI": {
+  "csi": false,
+  "cni": false,
+  "provider": [
+   "UNRESOLVED"
+  ]
+ },
+ "HSIDI": {
+  "csi": false,
+  "cni": false,
+  "provider": [
+   "UNRESOLVED"
+  ]
+ },
+ "HSIII": {
+  "csi": false,
+  "cni": false,
+  "provider": [
+   "UNRESOLVED"
+  ]
+ },
+ "HSISC": {
+  "csi": false,
+  "cni": false,
+  "provider": [
+   "UNRESOLVED"
+  ]
+ },
+ "HSISC.HK": {
+  "csi": false,
+  "cni": false,
+  "provider": [
+   "UNRESOLVED"
+  ]
+ },
+ "HSMCHYI": {
+  "csi": false,
+  "cni": false,
+  "provider": [
+   "UNRESOLVED"
+  ]
+ },
+ "HSSC50": {
+  "csi": false,
+  "cni": false,
+  "provider": [
+   "UNRESOLVED"
+  ]
+ },
+ "HSSCAM": {
+  "csi": false,
+  "cni": false,
+  "provider": [
+   "UNRESOLVED"
+  ]
+ },
+ "HSSCAM.HI": {
+  "csi": false,
+  "cni": false,
+  "provider": [
+   "UNRESOLVED"
+  ]
+ },
+ "HSSCHI": {
+  "csi": false,
+  "cni": false,
+  "provider": [
+   "UNRESOLVED"
+  ]
+ },
+ "HSSCHKY": {
+  "csi": false,
+  "cni": false,
+  "provider": [
+   "UNRESOLVED"
+  ]
+ },
+ "HSSCID": {
+  "csi": false,
+  "cni": false,
+  "provider": [
+   "UNRESOLVED"
+  ]
+ },
+ "HSSCITI": {
+  "csi": false,
+  "cni": false,
+  "provider": [
+   "UNRESOLVED"
+  ]
+ },
+ "HSSCNE": {
+  "csi": false,
+  "cni": false,
+  "provider": [
+   "UNRESOLVED"
+  ]
+ },
+ "HSSCPB": {
+  "csi": false,
+  "cni": false,
+  "provider": [
+   "UNRESOLVED"
+  ]
+ },
+ "HSSCSOY": {
+  "csi": false,
+  "cni": false,
+  "provider": [
+   "UNRESOLVED"
+  ]
+ },
+ "HSSCT": {
+  "csi": false,
+  "cni": false,
+  "provider": [
+   "UNRESOLVED"
+  ]
+ },
+ "HSSSHID": {
+  "csi": false,
+  "cni": false,
+  "provider": [
+   "UNRESOLVED"
+  ]
+ },
+ "HSTECH": {
+  "csi": false,
+  "cni": false,
+  "provider": [
+   "UNRESOLVED"
+  ]
+ },
+ "IBOVESPA": {
+  "csi": false,
+  "cni": false,
+  "provider": [
+   "UNRESOLVED"
+  ]
+ },
+ "IMCI": {
+  "csi": false,
+  "cni": false,
+  "provider": [
+   "UNRESOLVED"
+  ]
+ },
+ "N225": {
+  "csi": false,
+  "cni": false,
+  "provider": [
+   "UNRESOLVED"
+  ]
+ },
+ "NBI": {
+  "csi": false,
+  "cni": false,
+  "provider": [
+   "UNRESOLVED"
+  ]
+ },
+ "NDX": {
+  "csi": false,
+  "cni": false,
+  "provider": [
+   "UNRESOLVED"
+  ]
+ },
+ "NDXTMC": {
+  "csi": false,
+  "cni": false,
+  "provider": [
+   "UNRESOLVED"
+  ]
+ },
+ "SHAU": {
+  "csi": false,
+  "cni": false,
+  "provider": [
+   "UNRESOLVED"
+  ]
+ },
+ "SP5CSSUP": {
+  "csi": false,
+  "cni": false,
+  "provider": [
+   "UNRESOLVED"
+  ]
+ },
+ "SPAHLVCP": {
+  "csi": false,
+  "cni": false,
+  "provider": [
+   "UNRESOLVED"
+  ]
+ },
+ "SPAHLVHP": {
+  "csi": false,
+  "cni": false,
+  "provider": [
+   "UNRESOLVED"
+  ]
+ },
+ "SPCADMCP": {
+  "csi": false,
+  "cni": false,
+  "provider": [
+   "UNRESOLVED"
+  ]
+ },
+ "SPCLLHCP": {
+  "csi": false,
+  "cni": false,
+  "provider": [
+   "UNRESOLVED"
+  ]
+ },
+ "SPNCSCHN": {
+  "csi": false,
+  "cni": false,
+  "provider": [
+   "UNRESOLVED"
+  ]
+ },
+ "SPSIBI": {
+  "csi": false,
+  "cni": false,
+  "provider": [
+   "UNRESOLVED"
+  ]
+ },
+ "SPSIOP": {
+  "csi": false,
+  "cni": false,
+  "provider": [
+   "UNRESOLVED"
+  ]
+ },
+ "SPX": {
+  "csi": false,
+  "cni": false,
+  "provider": [
+   "UNRESOLVED"
+  ]
+ },
+ "SPXNTR": {
+  "csi": false,
+  "cni": false,
+  "provider": [
+   "UNRESOLVED"
+  ]
+ },
+ "TPX": {
+  "csi": false,
+  "cni": false,
+  "provider": [
+   "UNRESOLVED"
+  ]
+ },
+ "WISAUNT": {
+  "csi": false,
+  "cni": false,
+  "provider": [
+   "UNRESOLVED"
+  ]
+ },
+ "Y00198": {
+  "csi": false,
+  "cni": false,
+  "provider": [
+   "UNRESOLVED"
+  ]
+ },
+ "h30590": {
+  "csi": true,
+  "cni": false,
+  "provider": [
+   "CSI"
+  ]
+ }
+}

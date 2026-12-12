@@ -1,0 +1,302 @@
+{
+  "probed_at": "2026-12-12",
+  "sources": {
+    "SSE_FUND_LIST": {
+      "url": "https://query.sse.com.cn/commonSoaQuery.do?sqlId=FUND_LIST&fundType=00&subClass=01,02,03,04,06,08,09,31,32,33,34,35,36,37,38",
+      "http": 200,
+      "rows": 941,
+      "fields": [
+        "CONTACT_MOBILE",
+        "INDEX_CODE",
+        "INDEX_NAME",
+        "LAW_FIRM",
+        "TRUSTEE_NAME",
+        "companyName",
+        "etfApType",
+        "fundAbbr",
+        "fundCode",
+        "fundManager",
+        "fundType",
+        "listingDate",
+        "secNameFull",
+        "subClass"
+      ],
+      "pagination": "one call with pageHelp.pageSize=100 returns all 941 rows (pageCount=1; pageNo ignored)"
+    },
+    "SSE_ETFGM": {
+      "url": "https://query.sse.com.cn/commonQuery.do?sqlId=COMMON_SSE_ZQPZ_ETFZL_XXPL_ETFGM_SEARCH_L",
+      "http": 200,
+      "rows": 941,
+      "fields": [
+        "ETF_TYPE",
+        "NUM",
+        "SEC_CODE",
+        "SEC_NAME",
+        "STAT_DATE",
+        "TOT_VOL"
+      ],
+      "etf_type_dist": {
+        "单市": 213,
+        "跨市": 567,
+        "跨境": 129,
+        "其他": 32
+      }
+    },
+    "SSE_ZSLB": {
+      "url": "https://query.sse.com.cn/commonSoaQuery.do?sqlId=DB_SZZSLB_ZSLB",
+      "http": 200,
+      "indexes": 560,
+      "methodology_name": 560,
+      "total_return_variant_codes": 269,
+      "net_return_variant_codes": 113,
+      "note": "covers SSE-published (上证系) indexes only; CSI/CNI indexes are absent"
+    },
+    "SZSE_fund_etf": {
+      "url": "https://fund.szse.cn/api/report/ShowReport/data?SHOWTYPE=JSON&CATALOGID=fund_etf&TABKEY=tab1&PAGENO=N",
+      "http": 200,
+      "rows": 781,
+      "pages": 79,
+      "page_size": 10,
+      "cols": [
+        "sys_key",
+        "kzjcurl",
+        "nhzs",
+        "dqgm",
+        "glrmc",
+        "cxjqhq",
+        "zxjjjz",
+        "dlqs"
+      ],
+      "note": "this is the catalog the rendered ETF list uses; 1000_lf has no 拟合指数"
+    },
+    "SZSE_xlsx": {
+      "url": "https://fund.szse.cn/api/report/ShowReport?SHOWTYPE=xlsx&CATALOGID=fund_etf&TABKEY=tab1",
+      "http": 200,
+      "rows": 782,
+      "cols": [
+        "证券代码",
+        "证券简称",
+        "拟合指数",
+        "当前规模(份)",
+        "基金管理人"
+      ]
+    }
+  },
+  "pools": {
+    "SSE": {
+      "etfs": 941,
+      "indexCode": "924/941",
+      "indexCode_pct": 98.2,
+      "indexName": "924/941",
+      "indexProvider": {
+        "CSI": 793,
+        "UNRESOLVED": 131,
+        "NO_INDEX_CODE": 17
+      },
+      "returnType_structured": {
+        "covered": 226,
+        "of": 941,
+        "source": "SSE ZSLB isPriceIndex/isTotalReturnIndex/isNetLncomeIndex + tIndexCode/nIndexCode"
+      },
+      "strategyType_active_flag": {
+        "etfApType=1(主动)": 9,
+        "etfApType=0(被动)": 932,
+        "note": "active/passive only, not strategy (红利/低波/成长等)"
+      },
+      "blank_index_code": [
+        "518600",
+        "518660",
+        "518680",
+        "518800",
+        "518850",
+        "518860",
+        "518880",
+        "518890",
+        "581000",
+        "581010",
+        "581020",
+        "581030",
+        "581050",
+        "581060",
+        "581070",
+        "581080",
+        "581090"
+      ]
+    },
+    "SZSE": {
+      "etfs": 781,
+      "indexCode": "769/781",
+      "indexCode_pct": 98.5,
+      "indexName": "769/781 (nhzs includes name)",
+      "indexProvider": {
+        "CNI": 271,
+        "CSI": 396,
+        "UNRESOLVED": 101,
+        "CSI+CNI": 1,
+        "NO_INDEX_CODE": 12
+      },
+      "returnType_structured": {
+        "covered": 0,
+        "of": 781,
+        "source": "SZSE exposes no return-type field"
+      },
+      "blank_index_code": [
+        "158900",
+        "158901",
+        "158902",
+        "158903",
+        "158905",
+        "158906",
+        "158907",
+        "158908",
+        "158909",
+        "159001",
+        "159003",
+        "159005"
+      ],
+      "malformed_index_code": []
+    }
+  },
+  "index_codes": {
+    "distinct_union": 498,
+    "provider_resolution": {
+      "CSI": 326,
+      "UNRESOLVED": 102,
+      "CNI": 69,
+      "CSI+CNI": 1
+    },
+    "unresolved_sample": [
+      "000201",
+      "000903/399903",
+      "399300",
+      "399903",
+      "399905",
+      "704843.MI",
+      "707717.MI",
+      "716567.MI",
+      "718711.MI",
+      "721638",
+      "746059",
+      "746059.MI",
+      "750108",
+      "750108.MI",
+      "830009",
+      "930865",
+      "931018",
+      "931024（港元）/931028（人民币）",
+      "931078",
+      "931161",
+      "931552",
+      "931790",
+      "932160",
+      "932200",
+      "950041",
+      "950045",
+      "950109",
+      "950167",
+      "950175",
+      "950243",
+      "950245",
+      "ASIATECN",
+      "AU9999",
+      "CBA08201",
+      "CBA08303",
+      "CBA11901",
+      "CBA21801",
+      "CBC00702",
+      "CSPSADRP",
+      "DAX"
+    ],
+    "method": "positive hit on publisher-owned methodology PDF (CSI: oss-ch.csindex.com.cn; CNI: cnindex.com.cn/docs), plus CNI search API for CNI names"
+  },
+  "p5_fields": {
+    "indexProvider": {
+      "status": "PARTIAL",
+      "exchange_sources": "MISSING as a field; attribution only via publisher-site evidence",
+      "coverage_sse": {
+        "CSI": 793,
+        "UNRESOLVED": 131,
+        "NO_INDEX_CODE": 17
+      },
+      "coverage_szse": {
+        "CNI": 271,
+        "CSI": 396,
+        "UNRESOLVED": 101,
+        "CSI+CNI": 1,
+        "NO_INDEX_CODE": 12
+      },
+      "caveats": "unresolved covers HSI/overseas/MSCI/S&P codes (e.g. HSTECH, HSCEI, N225, SPX, FSSAULM) and a few bond/custom codes"
+    },
+    "indexCode": {
+      "status": "AVAILABLE",
+      "SSE": "924/941",
+      "SZSE": "769/781"
+    },
+    "indexMethodologyVersion": {
+      "status": "MISSING",
+      "reason": "no exchange API exposes a methodology version; SSE methodologyName/CSI/CNI links are unversioned PDF paths; version only exists inside the PDF text"
+    },
+    "returnType": {
+      "status": "PARTIAL",
+      "sse": "ZSLB flags+variant codes cover 226/941 SSE ETFs",
+      "szse": "MISSING"
+    },
+    "currency": {
+      "status": "MISSING",
+      "reason": "no currency field in any exchange list/detail API; CSIndex detail HTML shows 指数币种 per page but is not a batch field; ETF trading currency must not be used as index currency"
+    },
+    "fxHedged": {
+      "status": "MISSING",
+      "reason": "not exposed by SSE or SZSE in any probed endpoint"
+    },
+    "strategyType": {
+      "status": "MISSING",
+      "partial": "SSE etfApType distinguishes active(9)/passive(932) only; no 红利/低波/成长 strategy field; SZSE none"
+    },
+    "replicationMethod": {
+      "status": "MISSING",
+      "reason": "not exposed by SSE or SZSE in any probed endpoint"
+    }
+  },
+  "failed_probes": [
+    {
+      "endpoint": "query.sse.com.cn/commonSoaQuery.do (ETFZL sqlIds)",
+      "result": "{\"success\":\"false\",\"errorMsg\":\"SOA service is null！\"}",
+      "note": "these sqlIds are served by commonQuery.do, not commonSoaQuery.do"
+    },
+    {
+      "endpoint": "query.sse.com.cn/commonQuery.do?sqlId=FUND_LIST",
+      "result": "total=0",
+      "note": "FUND_LIST is served by commonSoaQuery.do"
+    },
+    {
+      "endpoint": "query.sse.com.cn/commonSoaQuery.do without Referer",
+      "result": "{\"success\":\"false\",\"errorMsg\":\"null\"}",
+      "note": "Referer required"
+    },
+    {
+      "endpoint": "www.szse.cn/api/disc/announcement/searchQuery",
+      "result": "HTTP 500",
+      "note": "POST body shape not reproducible from minified JS; per-stock bulletin search unresolved"
+    },
+    {
+      "endpoint": "fund.szse.cn 1000_lf (ETF filter)",
+      "result": "8 fields, no index fields",
+      "note": "use CATALOGID=fund_etf instead"
+    },
+    {
+      "endpoint": "www.csindex.com.cn index-list/query-index-item & index-fuzzy-search",
+      "result": "HTTP 200 body code=500",
+      "note": "batch list API rejects probe payload; per-code index-feature works"
+    }
+  ],
+  "documents": {
+    "SSE_ETFGG": "https://query.sse.com.cn/commonQuery.do?sqlId=COMMON_SSE_PL_JJXX_ETFGG_L&SECURITY_CODE=<code>&BEGIN_DATE=2000-01-01&END_DATE=2026-12-12",
+    "SSE_prospectus_pdf_sample": "https://www.sse.com.cn/disclosure/fund/announcement/c/new/2026-08-13/510300_20260813_FPSL.pdf (HTTP 200)",
+    "SSE_index_methodology_sample": "https://www.sse.com.cn/market/sseindex/indexlist/indexdetails/indexmethods/c1/000001_000001hbook_CN.pdf (HTTP 200)",
+    "CSI_index_methodology_pattern": "https://oss-ch.csindex.com.cn/static/html/csindex/public/uploads/indices/detail/files/zh_CN/<code>_Index_Methodology_cn.pdf",
+    "CNI_index_methodology_pattern": "https://www.cnindex.com.cn/docs/gz_<code>.pdf",
+    "SZSE_announcement_pdf": "https://disc.szse.cn + attachPath (e.g. /disc/disk03/finalpage/2026-12-12/<uuid>.PDF, HTTP 200)",
+    "SZSE_per_stock_bulletin": "UNRESOLVED (tannInfo ignores filters; searchQuery 500)"
+  }
+}
