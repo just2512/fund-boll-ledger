@@ -2,7 +2,7 @@ import { invoke } from '@tauri-apps/api/core';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 
 vi.mock('@tauri-apps/api/core', () => ({ invoke: vi.fn() }));
-import { calculateBollBands, fetchConfirmedTechnicalHistory, fetchLatestFallbackQuote, fetchLatestMarketData, fetchLatestQuote, noAdjustHistoryProviderOrder } from './market-data';
+import { calculateBollBands, fetchConfirmedTechnicalHistory, fetchLatestFallbackQuote, fetchLatestMarketData, fetchLatestQuote, fetchNoAdjustTechnicalHistoryFromProvider, noAdjustHistoryProviderOrder } from './market-data';
 
 afterEach(() => {
   vi.unstubAllGlobals();
@@ -647,5 +647,114 @@ describe('extended confirmed market history', () => {
       quoteForHistory(),
     )).rejects.toThrow('百度历史实测为前复权');
     expect(fetchMock).toHaveBeenCalledTimes(2);
+  });
+});
+
+describe('Tencent incremental daily-history request window', () => {
+  const quote = (tradingDate?: string) => ({
+    code: '510300',
+    source: '东方财富' as const,
+    ...(tradingDate ? { tradingDate, quotedAt: '2026-12-11 16:14:56' } : {}),
+  });
+
+  const tencentPayload = (dates: string[]) => ({
+    code: 0,
+    data: { sh510300: { day: dates.map((date) => [date, '4.000', '4.000', '4.000', '4.000', '1000']) } },
+  });
+
+  const datesEndingAt = (endDate: string, count: number): string[] => {
+    const end = new Date(endDate + 'T00:00:00Z');
+    return Array.from({ length: count }, (_, index) => {
+      const date = new Date(end);
+      date.setUTCDate(end.getUTCDate() - (count - 1 - index));
+      return date.toISOString().slice(0, 10);
+    });
+  };
+
+  const requestedParam = (fetchMock: { mock: { calls: unknown[][] } }): string => {
+    const call = fetchMock.mock.calls[0];
+    if (!call) throw new Error('no fetch call');
+    return String(new URL(String(call[0])).searchParams.get('param'));
+  };
+
+  const stubTencent = (dates: string[]) => {
+    const fetchMock = vi.fn<typeof fetch>().mockResolvedValueOnce(
+      new Response(JSON.stringify(tencentPayload(dates)), { status: 200 }),
+    );
+    vi.stubGlobal('fetch', fetchMock);
+    return fetchMock;
+  };
+
+  it('still requests the full 2000-bar window on the first fetch', async () => {
+    const fetchMock = stubTencent(datesEndingAt('2026-12-11', 60));
+    await fetchNoAdjustTechnicalHistoryFromProvider(
+      { code: '510300', market: '沪市' }, quote('2026-12-11'), '腾讯行情', undefined, '2000-01-01',
+    );
+    expect(requestedParam(fetchMock)).toBe('sh510300,day,,,2000');
+  });
+
+  it('shrinks the incremental window from the cached last bar date to the quote trading date', async () => {
+    // 2026-12-01..2026-12-11 = 11 calendar days -> ceil(11 * 1.8) + 20 = 40.
+    const fetchMock = stubTencent(datesEndingAt('2026-12-11', 40));
+    await fetchNoAdjustTechnicalHistoryFromProvider(
+      { code: '510300', market: '沪市' }, quote('2026-12-11'), '腾讯行情', undefined, '2026-12-01',
+    );
+    const param = requestedParam(fetchMock);
+    expect(param).toBe('sh510300,day,,,40');
+    // The window must cover the whole calendar span so the cached last bar stays in the overlap.
+    expect(Number(param.split(',')[4])).toBeGreaterThanOrEqual(11);
+  });
+
+  it('keeps a minimum 30-bar window so the cached last bar stays inside the overlap', async () => {
+    // 2 calendar days -> ceil(3.6) + 20 = 24 -> clamped to the 30-bar floor.
+    const fetchMock = stubTencent(datesEndingAt('2026-12-11', 30));
+    await fetchNoAdjustTechnicalHistoryFromProvider(
+      { code: '510300', market: '沪市' }, quote('2026-12-11'), '腾讯行情', undefined, '2026-12-10',
+    );
+    expect(requestedParam(fetchMock)).toBe('sh510300,day,,,30');
+  });
+
+  it('never exceeds the verified 2000-bar Tencent ceiling', async () => {
+    const fetchMock = stubTencent(datesEndingAt('2026-12-11', 60));
+    await fetchNoAdjustTechnicalHistoryFromProvider(
+      { code: '510300', market: '沪市' }, quote('2026-12-11'), '腾讯行情', undefined, '2000-01-01',
+    );
+    expect(requestedParam(fetchMock)).toBe('sh510300,day,,,2000');
+  });
+
+  it('falls back to the full window when the cached or quote date is invalid or missing', async () => {
+    const cases: Array<[string, string | undefined]> = [
+      ['not-a-date', '2026-12-11'],
+      ['2026-12-01', undefined],
+    ];
+    for (const [startDate, tradingDate] of cases) {
+      const fetchMock = stubTencent(datesEndingAt('2026-12-11', 60));
+      await fetchNoAdjustTechnicalHistoryFromProvider(
+        { code: '510300', market: '沪市' }, quote(tradingDate), '腾讯行情', undefined, startDate,
+      );
+      expect(requestedParam(fetchMock)).toBe('sh510300,day,,,2000');
+    }
+  });
+
+  it('parses the incremental response exactly like the full response', async () => {
+    const dates = datesEndingAt('2026-12-11', 400);
+    const payload = tencentPayload(dates);
+    payload.data.sh510300.day = dates.map((date, index) => [
+      date, '4.000', (4 + index * 0.001).toFixed(3), '4.100', '3.900', '1000',
+    ]);
+    const fetchMock = vi.fn<typeof fetch>().mockResolvedValueOnce(
+      new Response(JSON.stringify(payload), { status: 200 }),
+    );
+    vi.stubGlobal('fetch', fetchMock);
+    const result = await fetchNoAdjustTechnicalHistoryFromProvider(
+      { code: '510300', market: '沪市' }, quote('2026-12-11'), '腾讯行情', undefined, '2026-01-01',
+    );
+    expect(result.validity).toBe('VALID');
+    if (result.validity === 'VALID') {
+      expect(result.series.source).toBe('腾讯行情');
+      expect(result.series.bars).toHaveLength(400);
+      expect(result.series.bars[0]).toEqual({ date: dates[0], close: 4 });
+      expect(result.series.bars.at(-1)).toEqual({ date: dates.at(-1), close: Number((4 + 399 * 0.001).toFixed(3)) });
+    }
   });
 });
