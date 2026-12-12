@@ -130,6 +130,7 @@ export function saveAppData(data: AppData): Promise<void> {
 }
 
 const SCANNER_FILTER_CONFIG_KEY = 'etf-screener-filter-config';
+const SZSE_INDEX_SUPPLEMENT_KEY = 'etf-screener-szse-index-supplement';
 
 /** 读取 ETF 扫描器的筛选配置（存 app-meta 独立键，不进入 AppData / 账本 JSON）。 */
 export async function loadScannerFilterConfig(): Promise<unknown> {
@@ -155,6 +156,39 @@ export async function saveScannerFilterConfig(config: unknown): Promise<void> {
       tx.oncomplete = () => resolve();
       tx.onerror = () => reject(tx.error ?? new Error('保存扫描筛选配置失败'));
       tx.onabort = () => reject(tx.error ?? new Error('保存扫描筛选配置已中断'));
+    });
+  } finally {
+    db.close();
+  }
+}
+
+/**
+ * 读取 SZSE 指数代码补充缓存（app-meta 独立键，不进入 AppData / 账本 JSON）。
+ * 校验由调用方完成；这里只返回原始记录。
+ */
+export async function loadSzseIndexSupplementCache(): Promise<unknown> {
+  const db = await openDatabase();
+  try {
+    return await new Promise((resolve, reject) => {
+      const request = db.transaction(META_STORE_NAME, 'readonly').objectStore(META_STORE_NAME).get(SZSE_INDEX_SUPPLEMENT_KEY);
+      request.onsuccess = () => resolve(request.result);
+      request.onerror = () => reject(request.error ?? new Error('读取 SZSE 指数补充缓存失败'));
+    });
+  } finally {
+    db.close();
+  }
+}
+
+/** 保存 SZSE 指数代码补充缓存到 app-meta 独立键。 */
+export async function saveSzseIndexSupplementCache(value: unknown): Promise<void> {
+  const db = await openDatabase();
+  try {
+    await new Promise<void>((resolve, reject) => {
+      const tx = db.transaction(META_STORE_NAME, 'readwrite');
+      tx.objectStore(META_STORE_NAME).put(value, SZSE_INDEX_SUPPLEMENT_KEY);
+      tx.oncomplete = () => resolve();
+      tx.onerror = () => reject(tx.error ?? new Error('保存 SZSE 指数补充缓存失败'));
+      tx.onabort = () => reject(tx.error ?? new Error('保存 SZSE 指数补充缓存已中断'));
     });
   } finally {
     db.close();
