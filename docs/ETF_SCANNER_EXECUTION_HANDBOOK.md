@@ -490,8 +490,10 @@ export interface EtfBenchmarkMetadata {
 - 退市标的退出 active 股票池，但可保留历史元数据；
 - 最新有效日线落后于交易日历下最后应有的完成交易日才标 stale；
 - 周末和假期不能简单标 stale；
-- stale / unknown / suspended 不得成为正常 match；
-- instrumentStatus 与周期指标状态分开保存。
+- `stale`、`suspended`、`delisted` 不得成为正常 match；这些状态仍阻止 ETF MACD 条件执行。
+- `unknown` 表示交易状态证据缺失，不得推断为 `active`，但也不等同于停牌、退市或行情不可用。官方 ETF 池当前会将未取得可靠状态的成员保留为 `unknown`；对 ETF MACD 条件筛选，`unknown` 本身不得一票否决技术指标执行。只有报价日期、历史来源 / 复权口径、数据新鲜度及各启用周期历史门槛满足要求时，才按 MACD 条件产生 `match` / `no_match`；数据不足仍为 `unjudgeable`。页面继续显示原始证券状态 `unknown`，不得改写成 `active`。
+- 股票的 `unknown` 状态仍按股票策略 readiness 契约返回 `UNKNOWN`，不随 ETF 规则放宽。
+- `instrumentStatus` 与周期指标状态分开保存。
 
 ---
 
