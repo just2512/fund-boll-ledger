@@ -4512,3 +4512,56 @@ NOT_STARTED / IN_PROGRESS / PASS / FAIL / BLOCKED / MISSING / UNKNOWN。
 - PR #215 前一 head `8f5ae304318f0afc332041e4246a6c1af765df4c` 的 Frontend Unit/build 已 SUCCESS：63 test files passed / 9 skipped，598 tests passed / 10 skipped；生产 build SUCCESS。但此 head 已被 `9ebf7d94` 替代，不能代替最新 head 验收。
 - PR #215 最新 exact-head runs：Frontend `48949309800`（Unit/build `150552466987` QUEUED；Browser E2E `150552467318` IN_PROGRESS）；Native `48949309792`（Windows `150552466888` QUEUED；Android ARM64 smoke `150552467101` IN_PROGRESS；signed release `150552467961` SKIPPED）。
 - 两 PR 尚未合并；需等待各自最新 head 的 Frontend + Native 适用 job 终态成功，再小批量按非重叠文件集成；合并后仍须核对 main SHA 并验证 main 自动 CI。P4 全池真实 Tauri 验收尚待本地组合 worktree 回报。
+
+
+### 2026-12-12 P4 结项与 P5 分组 / 元数据取证集成（main `021a23a`）
+
+本节为追加记录，不覆盖上文历史记录与失败证据。
+
+#### 已合并批次（四个 PR，exact-head CI 后小批量集成）
+
+| PR | 内容 | 合并提交 | 文件范围 |
+|---|---|---|---|
+| #214 | ETF `unknown` 状态不再阻断技术计算 | `3a3e9c436c1b2c325f2e5c21bc32cd06c9b64238` | `strategy-readiness.ts` + 两个测试 |
+| #215 | 各周期独立执行 `minBars` 历史门槛 | `32bf83081eb44a8a556224ef264d516cebfd234c` | `etf-strategy-adapter.ts` + 独立测试 |
+| #216 | P5 分组显示与 React key 修复 | `4aabae68205ea986cb945a0b1bdfdf4d9440e925` | 仅 `ScannerPage.tsx`、`e2e/scanner.spec.ts` |
+| #217 | 交易所元数据取证 | `56b8a24239d0fe61e6784f66875d65cf49ad3b5d` | `docs/evidence/p5-exchange-metadata/` |
+| #218 | 基金正式文件取证 | `fe853134cdd27d88340761fe4f02502bc8cc2c63` | `docs/evidence/p5-fund-documents/` |
+| #219 | 指数发布机构取证 | `021a23a09e831d1ab89e6a6d9db46da69583e460` | `docs/evidence/p5-index-provider/` |
+
+- PR #216 的 Frontend、Windows、Android ARM64 smoke exact-head 必需 job 均 SUCCESS；Android 签名升级 release 按既有条件 SKIPPED。
+- PR #217 / #218 / #219 均为 `docs/evidence` 纯文档，无生产代码改动；各自 Frontend CI 均 PASS。
+- main 合并后 Frontend run `48970823301`：Unit/build 与 Browser E2E 均 SUCCESS。
+- 未导入任何 indexCode，未修改任何生产元数据，未改变 verification。
+
+#### P4：PASS（结项）
+
+- 本地真实 Tauri WebView 全池验收：**1719 行**，MATCH **397** / NO_MATCH **1052** / UNJUDGEABLE **270**，逐行独立复算差异 **0/1719**；计数和 397+1052+270=1719 等于实际行数。
+- 改条件零行情请求、账本实体零写入、原始快照字节未改、临时配置恢复为原状态（原状态为不存在）。
+- main Frontend PASS；main Native Windows 与 Android ARM64 smoke PASS；Android 签名升级版 SKIPPED（既有条件）。
+- P4 不再标记 HOLD 或 MISSING。
+
+#### P5 UI 子项：PASS
+
+- PR #216 仅两个文件；分组 React key 现含完整六字段（`indexProvider/indexCode/indexMethodologyVersion/returnType/currency/fxHedged`），与 `group-by-index.ts` 权威键一致；组标题显示方法版本。
+- 分组视图逐只展示 `strategyType` / `replicationMethod`；缺失或 unknown 显示「未核实」，不按名称或代码前缀推断；平铺列表列结构不变。
+- E2E `e2e/scanner.spec.ts` 12 passed；全量测试 603 passed / 0 failed / 10 skipped；生产 build PASS。
+- **UI 子项 PASS 不等于 P5 整体 PASS。**
+
+#### 修正：元数据字段结论（上级轮汇总有误，按已合并证据纠正）
+
+上一轮汇总曾把 `currency` 记为「0 / 完全没有批量来源」，**该结论错误，现予纠正**。经对已合并的 `docs/evidence/p5-index-provider/` 样本复核，并由协调方以独立请求重新验证中证接口：
+
+- `indexCode` / `indexName`：交易所官方字段可取得 **1693/1719（98.5%）**（SSE `INDEX_CODE` 924/941；SZSE `fund_etf.nhzs` 769/781）。这只是**来源可用率**，不代表生产字段已 verified。
+- `indexProvider`：CSI / CNI 主档可归属约 406/498 个去重指数代码；**102 个仍未归属**（第三方或未解析）。
+- `currency`：**并非 0%**。CSI 全量目录 3046 行含 `currency` / `currencyEn`（实测 page1 10/10 有值，如 `人民币` / `CNY`），`index-basic-info` 另有 `currencyCn` / `currencyEn`。这是**指数币种**证据，不得与 ETF 交易币种混同。CNI 与第三方覆盖仍不完整。
+- `returnType`：**有权威取得路径**。CSI `get-derivative-index` 返回同基准的官方变体代码（`000300` 实测返回 29 个，含 `H00300` / `N00300`），且 `index-basic-info` 的指数全称逐字区分口径（实测：`沪深300指数` = 价格、`沪深300全收益指数` = 全收益、`沪深300净收益指数` = 净收益）。**不得仅凭 H/N/R 前缀自行推断，必须使用官方变体映射与全称文本作为依据。** 该判别属文本判别而非结构化字段，须逐码留存证据。
+- `indexMethodologyVersion`：**部分可得**。CSI 编制方案 PDF 有明确版本号或年月；CNI PDF 普遍无版本标记。无版本证据的指数保持缺失，**不得用抓取日期补齐**。
+- `fxHedged`：**无独立批量布尔字段**。指数名称中的 `(CNH)` / `LN` / `NY` 标记未经官方语义定义，不得直接转换成 true/false。
+- `strategyType` / `replicationMethod`：13 只样本均有基金正式文件证据，批量下载渠道存在；但**全池字段提取、覆盖率与错误率尚未验收**。不得声称全池 PASS。
+
+#### P5 阶段状态：MISSING
+
+- 结论不是「完全没有元数据可用」，而是：**已有多项字段的权威来源和可自动化路径，但 P5 六字段分组键尚未达到全池可核验覆盖，生产接入也尚未实施。**
+- 因此 P5 仍为 MISSING。**不得把「来源已发现」写成「数据已导入」**，也不得据此放宽六字段分组门槛或把 `verification` 从 `pending` 提升为 `verified`。
+- 下一步是「生产接入代码级范围与验收条件」的只读审计（见本轮交付，不含代码改动）；实际导入需单独授权。
