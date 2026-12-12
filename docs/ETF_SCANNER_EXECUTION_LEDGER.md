@@ -4456,3 +4456,12 @@ NOT_STARTED / IN_PROGRESS / PASS / FAIL / BLOCKED / MISSING / UNKNOWN。
 - P4 源码复核：现有页面从 app-meta 读取 `etf-screener-filter-config`，通过简单业务选项编辑 DIF 零轴关系、DIF/DEA 关系、金叉/死叉、柱体变化；周期条件固定 AND；`updateConfig` 保存到 app-meta；`evaluated` 直接在当前 snapshot 上重算，不重新请求行情。手册要求的核心用户路径已有代码，不需要另造筛选功能。
 - 本地本轮 IndexedDB 没有已保存的有效 FilterConfig，页面会从空配置开始；这是实际配置未建立的验收缺口，不是筛选器代码不存在。不得把空配置或人为默认规则冒充用户真实配置；可以用临时测试规则做 UI / evaluator 技术 smoke，但必须明确是测试数据，并在结束时恢复/删除测试键，不能覆盖用户配置。
 - 当前阶段校正：P1 PASS；P2 首次全池取数 PASS；P2 增量刷新样本 PASS，腾讯增量窗口代码已合并、等待合并后 main CI 终态；P3 8 只 ETF 日/周/月逐根参考对照 PASS（样本级）；P4 实现路径已存在，真实用户规则 MATCH/NO_MATCH 验收仍 MISSING；P5+ 继续 HOLD。
+
+
+### 2026-12-12 PR #213 合并后 CI 轮询纠正
+
+- main SHA `de826ddddfd92edc59e73d9baab1ca510f5b2711` 与 `origin/main` 核对一致。
+- 合并后 Frontend run `48942581365`：Unit/build job `150530823037` terminal SUCCESS；Browser E2E job `150530823301` terminal SUCCESS；Frontend workflow SUCCESS。
+- 合并后 Native run `48942581333`：Windows installer `150530822887` 与 Android ARM64 smoke `150530823130` 在最近一次轮询仍 IN_PROGRESS；upgrade-compatible signed release `150530824106` SKIPPED。不得提前判 Native PASS。
+- 合并后 Live acceptance run `48942581343` 的唯一失败步骤为既有 `src/technical-state/real-data.calibration.live.test.ts` 多 ETF BOLL historical calibration。日志明确：Eastmoney HTTP 503、Tencent HTTP 503，Baidu 前复权历史按 no-adjust 契约拒绝；4 个常规 calibration tests PASS。该测试不是 ETF Scanner 的当前状态 MACD 过滤流程，也不是 PR #213 的增量窗口回归。失败原样保留，不改为宽松口径、不重复重跑相同外部 503。
+- PR #213 exact-head Frontend + Native 均 terminal SUCCESS，PR 已合并；合并后 Frontend SUCCESS。合并后 Native 尚待终态。
