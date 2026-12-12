@@ -44,6 +44,12 @@ export function updateHistoryCacheRecord(input: {
     };
   }
 
+  // A slower, older refresh must not replace a cache record written by a newer refresh.
+  // Both timestamps are canonical ISO strings because record creation/validation enforces that contract.
+  if (Date.parse(incomingRecord.fetchedAt) < Date.parse(current.record.fetchedAt)) {
+    return { status: 'full_refresh_required', reason: 'incoming_fetch_is_stale' };
+  }
+
   const changes = detectOverlapChanges(current.record.bars, incomingRecord.bars);
   if (changes.length) {
     return { status: 'full_refresh_required', reason: `overlap_changed:${changes.map((item) => item.date).join(',')}` };
