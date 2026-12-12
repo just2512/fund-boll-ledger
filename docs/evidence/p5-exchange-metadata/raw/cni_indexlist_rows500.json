@@ -1,0 +1,896 @@
+{
+ "399001": {
+  "indexname": "深证成指",
+  "indexfullcname": "深证成份指数",
+  "indextype": "100",
+  "indexsource": "1"
+ },
+ "399002": {
+  "indexname": "深成指R",
+  "indexfullcname": "深证成份全收益指数",
+  "indextype": "100",
+  "indexsource": "1"
+ },
+ "399003": {
+  "indexname": "成份Ｂ指",
+  "indexfullcname": "深证成份Ｂ股指数",
+  "indextype": "100",
+  "indexsource": "1"
+ },
+ "399004": {
+  "indexname": "深证100R",
+  "indexfullcname": "深证100全收益指数",
+  "indextype": "100",
+  "indexsource": "1"
+ },
+ "399005": {
+  "indexname": "中小100",
+  "indexfullcname": "中小企业100指数",
+  "indextype": "100",
+  "indexsource": "1"
+ },
+ "399006": {
+  "indexname": "创业板指",
+  "indexfullcname": "创业板指数",
+  "indextype": "100",
+  "indexsource": "1"
+ },
+ "399007": {
+  "indexname": "深证300",
+  "indexfullcname": "深证300指数",
+  "indextype": "100",
+  "indexsource": "1"
+ },
+ "399008": {
+  "indexname": "中小300",
+  "indexfullcname": "中小企业300指数",
+  "indextype": "100",
+  "indexsource": "1"
+ },
+ "399009": {
+  "indexname": "深证200",
+  "indexfullcname": "深证200指数",
+  "indextype": "100",
+  "indexsource": "1"
+ },
+ "399010": {
+  "indexname": "深证700",
+  "indexfullcname": "深证700指数",
+  "indextype": "100",
+  "indexsource": "1"
+ },
+ "399011": {
+  "indexname": "深证1000",
+  "indexfullcname": "深证1000指数",
+  "indextype": "100",
+  "indexsource": "1"
+ },
+ "399012": {
+  "indexname": "创业300",
+  "indexfullcname": "创业板300指数",
+  "indextype": "100",
+  "indexsource": "1"
+ },
+ "399015": {
+  "indexname": "中小创新",
+  "indexfullcname": "深证中小创新指数",
+  "indextype": "100",
+  "indexsource": "1"
+ },
+ "399019": {
+  "indexname": "创业200",
+  "indexfullcname": "创业板200指数",
+  "indextype": "100",
+  "indexsource": "1"
+ },
+ "399020": {
+  "indexname": "创业500",
+  "indexfullcname": "创业板500指数",
+  "indextype": "100",
+  "indexsource": "1"
+ },
+ "399088": {
+  "indexname": "深创100",
+  "indexfullcname": "深证创新100指数",
+  "indextype": "100",
+  "indexsource": "1"
+ },
+ "399293": {
+  "indexname": "创业大盘",
+  "indexfullcname": "创业板大盘指数",
+  "indextype": "100",
+  "indexsource": "1"
+ },
+ "399330": {
+  "indexname": "深证100",
+  "indexfullcname": "深证100指数",
+  "indextype": "100",
+  "indexsource": "1"
+ },
+ "399333": {
+  "indexname": "中小100R",
+  "indexfullcname": "中小企业100全收益指数",
+  "indextype": "100",
+  "indexsource": "1"
+ },
+ "399344": {
+  "indexname": "深证300R",
+  "indexfullcname": "深证300全收益指数",
+  "indextype": "100",
+  "indexsource": "1"
+ },
+ "399606": {
+  "indexname": "创业板R",
+  "indexfullcname": "创业板全收益指数",
+  "indextype": "100",
+  "indexsource": "1"
+ },
+ "399611": {
+  "indexname": "中创100R",
+  "indexfullcname": "中小创业企业100全收益指数",
+  "indextype": "100",
+  "indexsource": "1"
+ },
+ "399612": {
+  "indexname": "中创100",
+  "indexfullcname": "中小创业企业100指数",
+  "indextype": "100",
+  "indexsource": "1"
+ },
+ "399623": {
+  "indexname": "中小基础",
+  "indexfullcname": "中小企业基础市场指数",
+  "indextype": "100",
+  "indexsource": "1"
+ },
+ "399624": {
+  "indexname": "中创400",
+  "indexfullcname": "中小创业企业400指数",
+  "indextype": "100",
+  "indexsource": "1"
+ },
+ "399625": {
+  "indexname": "中创500",
+  "indexfullcname": "中小创业企业500指数",
+  "indextype": "100",
+  "indexsource": "1"
+ },
+ "399640": {
+  "indexname": "创业基础",
+  "indexfullcname": "创业板基础市场指数",
+  "indextype": "100",
+  "indexsource": "1"
+ },
+ "399673": {
+  "indexname": "创业板50",
+  "indexfullcname": "创业板50指数",
+  "indextype": "100",
+  "indexsource": "1"
+ },
+ "399679": {
+  "indexname": "深证200R",
+  "indexfullcname": "深证200全收益指数",
+  "indextype": "100",
+  "indexsource": "1"
+ },
+ "399750": {
+  "indexname": "深主板50",
+  "indexfullcname": "深证主板50指数",
+  "indextype": "100",
+  "indexsource": "1"
+ },
+ "399850": {
+  "indexname": "深证50",
+  "indexfullcname": "深证50指数",
+  "indextype": "100",
+  "indexsource": "1"
+ },
+ "970006": {
+  "indexname": "创业板指(港币)(CNH)",
+  "indexfullcname": "创业板指数(港币)(CNH)",
+  "indextype": "100",
+  "indexsource": "0"
+ },
+ "970007": {
+  "indexname": "创业板指（美元）（CNH）",
+  "indexfullcname": "创业板指数（美元）（CNH）",
+  "indextype": "100",
+  "indexsource": "0"
+ },
+ "470006": {
+  "indexname": "创业板R(港币)(CNH)",
+  "indexfullcname": "创业板全收益指数(港币)(CNH)",
+  "indextype": "100",
+  "indexsource": "0"
+ },
+ "470007": {
+  "indexname": "创业板R（美元）（CNH）",
+  "indexfullcname": "创业板全收益指数（美元）（CNH）",
+  "indextype": "100",
+  "indexsource": "0"
+ },
+ "CN2008": {
+  "indexname": "中小300R",
+  "indexfullcname": "中小企业300全收益指数",
+  "indextype": "100",
+  "indexsource": "0"
+ },
+ "CN2010": {
+  "indexname": "深证700R",
+  "indexfullcname": "深证700全收益指数",
+  "indextype": "100",
+  "indexsource": "0"
+ },
+ "CN2011": {
+  "indexname": "深证1000R",
+  "indexfullcname": "深证1000全收益指数",
+  "indextype": "100",
+  "indexsource": "0"
+ },
+ "CN2012": {
+  "indexname": "创业300R",
+  "indexfullcname": "创业板300全收益指数",
+  "indextype": "100",
+  "indexsource": "0"
+ },
+ "CN2015": {
+  "indexname": "中小创新R",
+  "indexfullcname": "深证中小创新全收益指数",
+  "indextype": "100",
+  "indexsource": "0"
+ },
+ "CN2019": {
+  "indexname": "创业200R",
+  "indexfullcname": "创业板200全收益指数",
+  "indextype": "100",
+  "indexsource": "0"
+ },
+ "CN2020": {
+  "indexname": "创业500R",
+  "indexfullcname": "创业板500全收益指数",
+  "indextype": "100",
+  "indexsource": "0"
+ },
+ "CN2088": {
+  "indexname": "深创100R",
+  "indexfullcname": "深证创新100全收益指数",
+  "indextype": "100",
+  "indexsource": "0"
+ },
+ "CN2293": {
+  "indexname": "创业大盘R",
+  "indexfullcname": "创业板大盘全收益指数",
+  "indextype": "100",
+  "indexsource": "0"
+ },
+ "CN2623": {
+  "indexname": "中小基础R",
+  "indexfullcname": "中小企业基础市场全收益指数",
+  "indextype": "100",
+  "indexsource": "0"
+ },
+ "CN2624": {
+  "indexname": "中创400R",
+  "indexfullcname": "中小创业企业400全收益指数",
+  "indextype": "100",
+  "indexsource": "0"
+ },
+ "CN2625": {
+  "indexname": "中创500R",
+  "indexfullcname": "中小创业企业500全收益指数",
+  "indextype": "100",
+  "indexsource": "0"
+ },
+ "CN2640": {
+  "indexname": "创业基础R",
+  "indexfullcname": "创业板基础市场全收益指数",
+  "indextype": "100",
+  "indexsource": "0"
+ },
+ "CN2673": {
+  "indexname": "创业板50R",
+  "indexfullcname": "创业板50全收益指数",
+  "indextype": "100",
+  "indexsource": "0"
+ },
+ "CN2750": {
+  "indexname": "深主板50R",
+  "indexfullcname": "深证主板50全收益指数",
+  "indextype": "100",
+  "indexsource": "0"
+ },
+ "CN2850": {
+  "indexname": "深证50R",
+  "indexfullcname": "深证50全收益指数",
+  "indextype": "100",
+  "indexsource": "0"
+ },
+ "399303": {
+  "indexname": "国证2000",
+  "indexfullcname": "国证2000指数",
+  "indextype": "200",
+  "indexsource": "1"
+ },
+ "399310": {
+  "indexname": "国证A50",
+  "indexfullcname": "国证A50指数",
+  "indextype": "200",
+  "indexsource": "1"
+ },
+ "399311": {
+  "indexname": "国证1000",
+  "indexfullcname": "国证1000指数",
+  "indextype": "200",
+  "indexsource": "1"
+ },
+ "399312": {
+  "indexname": "国证300",
+  "indexfullcname": "国证300指数",
+  "indextype": "200",
+  "indexsource": "1"
+ },
+ "399313": {
+  "indexname": "巨潮100",
+  "indexfullcname": "巨潮100指数",
+  "indextype": "200",
+  "indexsource": "1"
+ },
+ "399314": {
+  "indexname": "巨潮大盘",
+  "indexfullcname": "巨潮大盘指数",
+  "indextype": "200",
+  "indexsource": "1"
+ },
+ "399315": {
+  "indexname": "巨潮中盘",
+  "indexfullcname": "巨潮中盘指数",
+  "indextype": "200",
+  "indexsource": "1"
+ },
+ "399316": {
+  "indexname": "巨潮小盘",
+  "indexfullcname": "巨潮小盘指数",
+  "indextype": "200",
+  "indexsource": "1"
+ },
+ "399400": {
+  "indexname": "大中盘",
+  "indexfullcname": "巨潮大中盘指数",
+  "indextype": "200",
+  "indexsource": "1"
+ },
+ "399401": {
+  "indexname": "中小盘",
+  "indexfullcname": "巨潮中小盘指数",
+  "indextype": "200",
+  "indexsource": "1"
+ },
+ "980001": {
+  "indexname": "湾创100",
+  "indexfullcname": "粤港澳大湾区创新100指数",
+  "indextype": "200",
+  "indexsource": "0"
+ },
+ "980002": {
+  "indexname": "湾创100（港币）",
+  "indexfullcname": "粤港澳大湾区创新100指数（港币）",
+  "indextype": "200",
+  "indexsource": "0"
+ },
+ "980202": {
+  "indexname": "国证小盘",
+  "indexfullcname": "国证小盘指数",
+  "indextype": "200",
+  "indexsource": "0"
+ },
+ "983001": {
+  "indexname": "内地100",
+  "indexfullcname": "国证内地企业100指数",
+  "indextype": "200",
+  "indexsource": "0"
+ },
+ "983002": {
+  "indexname": "内地100(港币)",
+  "indexfullcname": "国证内地企业100指数(港币)",
+  "indextype": "200",
+  "indexsource": "0"
+ },
+ "983007": {
+  "indexname": "深港通100",
+  "indexfullcname": "国证深港通100指数",
+  "indextype": "200",
+  "indexsource": "0"
+ },
+ "983008": {
+  "indexname": "深港通100(港币)",
+  "indexfullcname": "国证深港通100指数(港币)",
+  "indextype": "200",
+  "indexsource": "0"
+ },
+ "983091": {
+  "indexname": "深港通50",
+  "indexfullcname": "国证深港通50指数",
+  "indextype": "200",
+  "indexsource": "0"
+ },
+ "983092": {
+  "indexname": "深港通50（港币）",
+  "indexfullcname": "国证深港通50指数（港币）",
+  "indextype": "200",
+  "indexsource": "0"
+ },
+ "987001": {
+  "indexname": "港股通300",
+  "indexfullcname": "国证港股通300指数",
+  "indextype": "200",
+  "indexsource": "0"
+ },
+ "987002": {
+  "indexname": "港股通300（人民币）",
+  "indexfullcname": "国证港股通300指数（人民币）",
+  "indextype": "200",
+  "indexsource": "0"
+ },
+ "987003": {
+  "indexname": "港股通50",
+  "indexfullcname": "国证港股通50指数",
+  "indextype": "200",
+  "indexsource": "0"
+ },
+ "987004": {
+  "indexname": "港股通50（人民币）",
+  "indexfullcname": "国证港股通50指数（人民币）",
+  "indextype": "200",
+  "indexsource": "0"
+ },
+ "987010": {
+  "indexname": "港股通大中盘",
+  "indexfullcname": "国证港股通大中盘指数",
+  "indextype": "200",
+  "indexsource": "0"
+ },
+ "987011": {
+  "indexname": "港股通大中盘（人民币）",
+  "indexfullcname": "国证港股通大中盘指数（人民币）",
+  "indextype": "200",
+  "indexsource": "0"
+ },
+ "987012": {
+  "indexname": "港股通100",
+  "indexfullcname": "国证港股通100指数",
+  "indextype": "200",
+  "indexsource": "0"
+ },
+ "987013": {
+  "indexname": "港股通100（人民币）",
+  "indexfullcname": "国证港股通100指数（人民币）",
+  "indextype": "200",
+  "indexsource": "0"
+ },
+ "987014": {
+  "indexname": "港股通200",
+  "indexfullcname": "国证港股通200指数",
+  "indextype": "200",
+  "indexsource": "0"
+ },
+ "987015": {
+  "indexname": "港股通200（人民币）",
+  "indexfullcname": "国证港股通200指数（人民币）",
+  "indextype": "200",
+  "indexsource": "0"
+ },
+ "CN2310": {
+  "indexname": "国证50",
+  "indexfullcname": "国证50指数",
+  "indextype": "200",
+  "indexsource": "0"
+ },
+ "480001": {
+  "indexname": "湾创100R",
+  "indexfullcname": "粤港澳大湾区创新100全收益指数",
+  "indextype": "200",
+  "indexsource": "0"
+ },
+ "480002": {
+  "indexname": "湾创100R（港币）",
+  "indexfullcname": "粤港澳大湾区创新100全收益指数（港币）",
+  "indextype": "200",
+  "indexsource": "0"
+ },
+ "483001": {
+  "indexname": "内地100R",
+  "indexfullcname": "国证内地企业100全收益指数",
+  "indextype": "200",
+  "indexsource": "0"
+ },
+ "483002": {
+  "indexname": "内地100R(港币)",
+  "indexfullcname": "国证内地企业100全收益指数(港币)",
+  "indextype": "200",
+  "indexsource": "0"
+ },
+ "483007": {
+  "indexname": "深港通100R",
+  "indexfullcname": "国证深港通100全收益指数",
+  "indextype": "200",
+  "indexsource": "0"
+ },
+ "483008": {
+  "indexname": "深港通100R(港币)",
+  "indexfullcname": "国证深港通100全收益指数(港币)",
+  "indextype": "200",
+  "indexsource": "0"
+ },
+ "483091": {
+  "indexname": "深港通50R",
+  "indexfullcname": "国证深港通50全收益指数",
+  "indextype": "200",
+  "indexsource": "0"
+ },
+ "483092": {
+  "indexname": "深港通50R（港币）",
+  "indexfullcname": "国证深港通50全收益指数（港币）",
+  "indextype": "200",
+  "indexsource": "0"
+ },
+ "487001": {
+  "indexname": "港股通300R",
+  "indexfullcname": "国证港股通300全收益指数",
+  "indextype": "200",
+  "indexsource": "0"
+ },
+ "487002": {
+  "indexname": "港股通300R（人民币）",
+  "indexfullcname": "国证港股通300全收益指数（人民币）",
+  "indextype": "200",
+  "indexsource": "0"
+ },
+ "487003": {
+  "indexname": "港股通50R",
+  "indexfullcname": "国证港股通50全收益指数",
+  "indextype": "200",
+  "indexsource": "0"
+ },
+ "487004": {
+  "indexname": "港股通50R（人民币）",
+  "indexfullcname": "国证港股通50全收益指数（人民币）",
+  "indextype": "200",
+  "indexsource": "0"
+ },
+ "487010": {
+  "indexname": "港股通大中盘R",
+  "indexfullcname": "国证港股通大中盘全收益指数",
+  "indextype": "200",
+  "indexsource": "0"
+ },
+ "487011": {
+  "indexname": "港股通大中盘R（人民币）",
+  "indexfullcname": "国证港股通大中盘全收益指数（人民币）",
+  "indextype": "200",
+  "indexsource": "0"
+ },
+ "487012": {
+  "indexname": "港股通100R",
+  "indexfullcname": "国证港股通100全收益指数",
+  "indextype": "200",
+  "indexsource": "0"
+ },
+ "487013": {
+  "indexname": "港股通100R（人民币）",
+  "indexfullcname": "国证港股通100全收益指数（人民币）",
+  "indextype": "200",
+  "indexsource": "0"
+ },
+ "487014": {
+  "indexname": "港股通200R",
+  "indexfullcname": "国证港股通200全收益指数",
+  "indextype": "200",
+  "indexsource": "0"
+ },
+ "487015": {
+  "indexname": "港股通200R（人民币）",
+  "indexfullcname": "国证港股通200全收益指数（人民币）",
+  "indextype": "200",
+  "indexsource": "0"
+ },
+ "98020201": {
+  "indexname": "国证小盘R",
+  "indexfullcname": "国证小盘全收益指数",
+  "indextype": "200",
+  "indexsource": "0"
+ },
+ "CN2303": {
+  "indexname": "国证2000R",
+  "indexfullcname": "国证2000全收益指数",
+  "indextype": "200",
+  "indexsource": "0"
+ },
+ "CN2311": {
+  "indexname": "国证1000R",
+  "indexfullcname": "国证1000全收益指数",
+  "indextype": "200",
+  "indexsource": "0"
+ },
+ "CN2312": {
+  "indexname": "国证300R",
+  "indexfullcname": "国证300全收益指数",
+  "indextype": "200",
+  "indexsource": "0"
+ },
+ "CN2313": {
+  "indexname": "巨潮100R",
+  "indexfullcname": "巨潮100全收益指数",
+  "indextype": "200",
+  "indexsource": "0"
+ },
+ "CN2314": {
+  "indexname": "巨潮大盘R",
+  "indexfullcname": "巨潮大盘全收益指数",
+  "indextype": "200",
+  "indexsource": "0"
+ },
+ "CN2315": {
+  "indexname": "巨潮中盘R",
+  "indexfullcname": "巨潮中盘全收益指数",
+  "indextype": "200",
+  "indexsource": "0"
+ },
+ "CN2316": {
+  "indexname": "巨潮小盘R",
+  "indexfullcname": "巨潮小盘全收益指数",
+  "indextype": "200",
+  "indexsource": "0"
+ },
+ "CN2400": {
+  "indexname": "大中盘R",
+  "indexfullcname": "巨潮大中盘全收益指数",
+  "indextype": "200",
+  "indexsource": "0"
+ },
+ "CN2401": {
+  "indexname": "中小盘R",
+  "indexfullcname": "巨潮中小盘全收益指数",
+  "indextype": "200",
+  "indexsource": "0"
+ },
+ "399550": {
+  "indexname": "央视50",
+  "indexfullcname": "央视财经50指数",
+  "indextype": "300",
+  "indexsource": "1"
+ },
+ "399551": {
+  "indexname": "央视创新",
+  "indexfullcname": "央视财经50创新领先指数",
+  "indextype": "300",
+  "indexsource": "1"
+ },
+ "399552": {
+  "indexname": "央视成长",
+  "indexfullcname": "央视财经50成长领先指数",
+  "indextype": "300",
+  "indexsource": "1"
+ },
+ "399553": {
+  "indexname": "央视回报",
+  "indexfullcname": "央视财经50回报领先指数",
+  "indextype": "300",
+  "indexsource": "1"
+ },
+ "399554": {
+  "indexname": "央视治理",
+  "indexfullcname": "央视财经50治理领先指数",
+  "indextype": "300",
+  "indexsource": "1"
+ },
+ "399555": {
+  "indexname": "央视责任",
+  "indexfullcname": "央视财经50责任领先指数",
+  "indextype": "300",
+  "indexsource": "1"
+ },
+ "399556": {
+  "indexname": "央视生态",
+  "indexfullcname": "央视生态产业指数",
+  "indextype": "300",
+  "indexsource": "1"
+ },
+ "399557": {
+  "indexname": "央视文化",
+  "indexfullcname": "央视文化产业指数",
+  "indextype": "300",
+  "indexsource": "1"
+ },
+ "CN2550": {
+  "indexname": "央视50R",
+  "indexfullcname": "央视财经50全收益指数",
+  "indextype": "300",
+  "indexsource": "0"
+ },
+ "CN2551": {
+  "indexname": "央视创新R",
+  "indexfullcname": "央视财经50创新领先全收益指数",
+  "indextype": "300",
+  "indexsource": "0"
+ },
+ "CN2552": {
+  "indexname": "央视成长R",
+  "indexfullcname": "央视财经50成长领先全收益指数",
+  "indextype": "300",
+  "indexsource": "0"
+ },
+ "CN2553": {
+  "indexname": "央视回报R",
+  "indexfullcname": "央视财经50回报领先全收益指数",
+  "indextype": "300",
+  "indexsource": "0"
+ },
+ "CN2554": {
+  "indexname": "央视治理R",
+  "indexfullcname": "央视财经50治理领先全收益指数",
+  "indextype": "300",
+  "indexsource": "0"
+ },
+ "CN2555": {
+  "indexname": "央视责任R",
+  "indexfullcname": "央视财经50责任领先全收益指数",
+  "indextype": "300",
+  "indexsource": "0"
+ },
+ "CN2556": {
+  "indexname": "央视生态R",
+  "indexfullcname": "央视生态产业全收益指数",
+  "indextype": "300",
+  "indexsource": "0"
+ },
+ "CN2557": {
+  "indexname": "央视文化R",
+  "indexfullcname": "央视文化产业全收益指数",
+  "indextype": "300",
+  "indexsource": "0"
+ },
+ "CESAIT": {
+  "indexname": "中华陆股通行业龙头",
+  "indexfullcname": "中华交易服务陆股通行业龙头指数",
+  "indextype": "500",
+  "indexsource": "0"
+ },
+ "CESBNR": {
+  "indexname": "中华一带一路",
+  "indexfullcname": "中华交易服务一带一路指数",
+  "indextype": "500",
+  "indexsource": "0"
+ },
+ "CESFAC": {
+  "indexname": "中华A股外资优先配置",
+  "indexfullcname": "中华交易服务A股外资优先配置指数",
+  "indextype": "500",
+  "indexsource": "0"
+ },
+ "CESGBA": {
+  "indexname": "中华大湾区优势产业",
+  "indexfullcname": "中华交易服务粤港澳大湾区优势产业指数",
+  "indextype": "500",
+  "indexsource": "0"
+ },
+ "CESGTH": {
+  "indexname": "中华港股通成长",
+  "indexfullcname": "中华交易服务港股通成长指数",
+  "indextype": "500",
+  "indexsource": "0"
+ },
+ "CESIBT": {
+  "indexname": "中华创新医药",
+  "indexfullcname": "中华交易服务创新医药指数",
+  "indextype": "500",
+  "indexsource": "0"
+ },
+ "CESMOT": {
+  "indexname": "中华港股通护城河",
+  "indexfullcname": "中华交易服务港股通护城河指数",
+  "indextype": "500",
+  "indexsource": "0"
+ },
+ "CESPEL": {
+  "indexname": "中华港股通泛休闲娱乐",
+  "indexfullcname": "中华交易服务港股通泛休闲娱乐指数",
+  "indextype": "500",
+  "indexsource": "0"
+ },
+ "CESPSM": {
+  "indexname": "中华国证港股物业",
+  "indexfullcname": "中华交易服务国证港股物业服务及管理指数",
+  "indextype": "500",
+  "indexsource": "0"
+ },
+ "CESVAL": {
+  "indexname": "中华港股通价值",
+  "indexfullcname": "中华交易服务港股通价值指数",
+  "indextype": "500",
+  "indexsource": "0"
+ },
+ "CESYLV": {
+  "indexname": "中华港股通高息低波",
+  "indexfullcname": "中华交易服务港股通高股息低波动指数",
+  "indextype": "500",
+  "indexsource": "0"
+ },
+ "AITCNYG": {
+  "indexname": "中华陆股通行业龙头R",
+  "indexfullcname": "中华交易服务陆股通行业龙头全收益指数",
+  "indextype": "500",
+  "indexsource": "0"
+ },
+ "BNRCNYG": {
+  "indexname": "中华一带一路R",
+  "indexfullcname": "中华交易服务一带一路全收益指数",
+  "indextype": "500",
+  "indexsource": "0"
+ },
+ "FACCNYG": {
+  "indexname": "中华A股外资优先配置R",
+  "indexfullcname": "中华交易服务A股外资优先配置全收益指数",
+  "indextype": "500",
+  "indexsource": "0"
+ },
+ "GBACNYG": {
+  "indexname": "中华大湾区优势产业R",
+  "indexfullcname": "中华交易服务粤港澳大湾区优势产业全收益指数",
+  "indextype": "500",
+  "indexsource": "0"
+ },
+ "GTHHKDG": {
+  "indexname": "中华港股通成长R",
+  "indexfullcname": "中华交易服务港股通成长全收益指数",
+  "indextype": "500",
+  "indexsource": "0"
+ },
+ "IBTCNYG": {
+  "indexname": "中华创新医药R",
+  "indexfullcname": "中华交易服务创新医药全收益指数",
+  "indextype": "500",
+  "indexsource": "0"
+ },
+ "MOTHKDG": {
+  "indexname": "中华港股通护城河R",
+  "indexfullcname": "中华交易服务港股通护城河全收益指数",
+  "indextype": "500",
+  "indexsource": "0"
+ },
+ "PELHKDG": {
+  "indexname": "中华港股通泛休闲娱乐R",
+  "indexfullcname": "中华交易服务港股通泛休闲娱乐全收益指数",
+  "indextype": "500",
+  "indexsource": "0"
+ },
+ "PSMHKDG": {
+  "indexname": "中华国证港股物业R",
+  "indexfullcname": "中华交易服务国证港股物业服务及管理全收益指数",
+  "indextype": "500",
+  "indexsource": "0"
+ },
+ "VALHKDG": {
+  "indexname": "中华港股通价值R",
+  "indexfullcname": "中华交易服务港股通价值全收益指数",
+  "indextype": "500",
+  "indexsource": "0"
+ },
+ "YLVHKDG": {
+  "indexname": "中华港股通高息低波R",
+  "indexfullcname": "中华交易服务港股通高股息低波动全收益指数",
+  "indextype": "500",
+  "indexsource": "0"
+ },
+ "CESRET": {
+  "indexname": "中华房地产信托基金",
+  "indexfullcname": "中华交易服务房地产投资信托基金指数",
+  "indextype": "500",
+  "indexsource": "0"
+ },
+ "RETHKDG": {
+  "indexname": "中华房地产信托基金R",
+  "indexfullcname": "中华交易服务房地产投资信托基金全收益指数",
+  "indextype": "500",
+  "indexsource": "0"
+ }
+}

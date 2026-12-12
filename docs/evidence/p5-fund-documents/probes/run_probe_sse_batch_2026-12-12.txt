@@ -1,0 +1,18 @@
+============================================================
+[512000] total=132 prospectus-like=43
+  2026-09-24 华宝中证全指证券公司交易型开放式指数证券投资基金招募说明书（更新） | /disclosure/fund/announcement/c/new/2026-09-24/512000_20260924_HFI3.pdf
+  PDF: https://www.sse.com.cn/disclosure/fund/announcement/c/new/2026-09-24/512000_20260924_HFI3.pdf
+============================================================
+[588000] total=246 prospectus-like=39
+  2026-05-29 华夏上证科创板50成份交易型开放式指数证券投资基金招募说明书更新 | /disclosure/fund/announcement/c/new/2026-05-29/588000_20260529_5D0K.pdf
+  PDF: https://www.sse.com.cn/disclosure/fund/announcement/c/new/2026-05-29/588000_20260529_5D0K.pdf
+============================================================
+[511010] total=230 prospectus-like=40
+  2026-09-21 上证5年期国债交易型开放式指数证券投资基金更新招募说明书（2026年第一号） | /disclosure/fund/announcement/c/new/2026-09-21/511010_20260921_4HQ6.pdf
+  PDF: https://www.sse.com.cn/disclosure/fund/announcement/c/new/2026-09-21/511010_20260921_4HQ6.pdf
+============================================================
+[513100] total=999 prospectus-like=2
+  2026-09-15 纳斯达克100交易型开放式指数证券投资基金产品资料概要更新 | /disclosure/fund/announcement/c/new/2026-09-15/513100_20260915_8QGZ.pdf
+  PDF: https://www.sse.com.cn/disclosure/fund/announcement/c/new/2026-09-15/513100_20260915_8QGZ.pdf
+============================================================
+[159915] total=0 prospectus-like=0

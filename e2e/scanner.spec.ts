@@ -301,3 +301,144 @@ test('按指数分组：同指数不同名称归同组，缺失基准进待核�
   // 无基准的创业板 ETF 进入「指数信息待核实」
   await expect(page.locator('.scanner-group-unresolved')).toContainText('159915');
 });
+/** P5 分组视图完整性 E2E：分组键含方法版本、逐只产品属性、同组混显判定态、unresolved。 */
+
+const GROUP_METHODOLOGY_SNAPSHOT = {
+  ...SNAPSHOT,
+  rows: [
+    {
+      code: '510300', name: '沪深300ETF', exchange: 'SH', assetClass: 'stock', marketScope: 'domestic', instrumentStatus: 'active',
+      benchmark: { verification: 'verified', indexProvider: '中证指数', indexCode: '000300', indexName: '沪深300', indexMethodologyVersion: '2020-06', returnType: 'price_return', currency: 'CNY', fxHedged: false, strategyType: 'passive', replicationMethod: 'full' },
+      periods: {
+        monthly: { ...period(0.02, 0.01, 4.0, 120), period: 'monthly' },
+        weekly: { ...period(0.015, 0.008, 4.0, 160), period: 'weekly' },
+        daily: { ...period(0.01, 0.005, 4.0, 200), period: 'daily' },
+      }, fetchedAt: '2026-12-06T00:00:00Z', issues: [],
+    },
+    {
+      code: '510310', name: '沪深300ETF易方达', exchange: 'SH', assetClass: 'stock', marketScope: 'domestic', instrumentStatus: 'active',
+      benchmark: { verification: 'verified', indexProvider: '中证指数', indexCode: '000300', indexName: '沪深300', indexMethodologyVersion: '2021-09', returnType: 'price_return', currency: 'CNY', fxHedged: false, strategyType: 'enhanced', replicationMethod: 'sampling' },
+      periods: {
+        monthly: { ...period(-0.01, -0.005, 4.0, 120), period: 'monthly' },
+        weekly: { ...period(-0.008, -0.004, 4.0, 160), period: 'weekly' },
+        daily: { ...period(-0.005, -0.0025, 4.0, 200), period: 'daily' },
+      }, fetchedAt: '2026-12-06T00:00:00Z', issues: [],
+    },
+    {
+      code: '510330', name: '沪深300ETF华夏', exchange: 'SH', assetClass: 'stock', marketScope: 'domestic', instrumentStatus: 'active',
+      benchmark: { verification: 'verified', indexProvider: '中证指数', indexCode: '000300', indexName: '沪深300', indexMethodologyVersion: '2020-06', returnType: 'price_return', currency: 'CNY', fxHedged: false },
+      periods: {
+        monthly: { ...period(-0.005, -0.002, 4.0, 120), period: 'monthly' },
+        weekly: { ...period(-0.004, -0.002, 4.0, 160), period: 'weekly' },
+        daily: { ...period(-0.003, -0.001, 4.0, 200), period: 'daily' },
+      }, fetchedAt: '2026-12-06T00:00:00Z', issues: [],
+    },
+    {
+      code: '159915', name: '创业板ETF', exchange: 'SZ', assetClass: 'stock', marketScope: 'domestic', instrumentStatus: 'active',
+      periods: {
+        monthly: { ...period(-0.02, -0.01, 2.0, 120), period: 'monthly' },
+        weekly: { ...period(-0.015, -0.008, 2.0, 160), period: 'weekly' },
+        daily: { ...period(-0.01, -0.005, 2.0, 200), period: 'daily' },
+      }, fetchedAt: '2026-12-06T00:00:00Z', issues: [],
+    },
+  ],
+};
+
+test('分组视图：方法版本不同必须拆成两个组', async ({ page }) => {
+  await openScanner(page);
+  await page.locator('.scanner-actions input[type=file]').setInputFiles({
+    name: 'group-methodology.json', mimeType: 'application/json', buffer: Buffer.from(JSON.stringify(GROUP_METHODOLOGY_SNAPSHOT)),
+  });
+  await expect(page.getByText(/已加载快照：4 只 ETF/)).toBeVisible();
+  await configureMonthlyDifPositive(page);
+  await page.getByRole('button', { name: '按指数分组' }).click();
+  await expect(page.getByTestId('grouped')).toBeVisible();
+  const groups = page.getByTestId('grouped').locator('section.scanner-group').filter({ has: page.locator('h3 small', { hasText: '方法版本' }) });
+  await expect(groups).toHaveCount(2);
+  // 同方法版本的 510300 与 510330 同组；不同版本的 510310 单独成组（React key 不得冲突）
+  const groupA = page.getByTestId('grouped').locator('section.scanner-group').filter({ has: page.locator('h3 small', { hasText: '方法版本 2020-06' }) });
+  const groupB = page.getByTestId('grouped').locator('section.scanner-group').filter({ has: page.locator('h3 small', { hasText: '方法版本 2021-09' }) });
+  await expect(groupA).toContainText('510300');
+  await expect(groupA).toContainText('510330');
+  await expect(groupB).toContainText('510310');
+  await expect(groupA).not.toContainText('510310');
+});
+
+test('分组视图：逐只展示策略类型与复制方式，缺失显示未核实', async ({ page }) => {
+  await openScanner(page);
+  await page.locator('.scanner-actions input[type=file]').setInputFiles({
+    name: 'group-attributes.json', mimeType: 'application/json', buffer: Buffer.from(JSON.stringify(GROUP_METHODOLOGY_SNAPSHOT)),
+  });
+  await expect(page.getByText(/已加载快照：4 只 ETF/)).toBeVisible();
+  await configureMonthlyDifPositive(page);
+  await page.getByRole('button', { name: '按指数分组' }).click();
+  await expect(page.getByTestId('grouped')).toBeVisible();
+  // 产品属性逐只展示，不由组标题代替
+  const groupA = page.getByTestId('grouped').locator('section.scanner-group').filter({ has: page.locator('h3 small', { hasText: '方法版本 2020-06' }) });
+  const row300 = groupA.locator('tr', { hasText: '510300' });
+  await expect(row300.getByTestId('grouped-strategy-type')).toHaveText('被动');
+  await expect(row300.getByTestId('grouped-replication-method')).toHaveText('完全复制');
+  // 缺失字段明确显示"未核实"，不推断为 passive / full
+  const row330 = groupA.locator('tr', { hasText: '510330' });
+  await expect(row330.getByTestId('grouped-strategy-type')).toHaveText('未核实');
+  await expect(row330.getByTestId('grouped-replication-method')).toHaveText('未核实');
+  // 策略 / 复制方式不同不拆组
+  const groupB = page.getByTestId('grouped').locator('section.scanner-group').filter({ has: page.locator('h3 small', { hasText: '方法版本 2021-09' }) });
+  await expect(groupB.locator('tr', { hasText: '510310' }).getByTestId('grouped-strategy-type')).toHaveText('增强');
+  await expect(groupB.locator('tr', { hasText: '510310' }).getByTestId('grouped-replication-method')).toHaveText('抽样复制');
+  // 平铺列表不新增产品属性列
+  await page.getByRole('button', { name: '平铺列表' }).click();
+  await expect(page.getByTestId('results')).toBeVisible();
+  await expect(page.getByTestId('grouped-strategy-type')).toHaveCount(0);
+});
+
+test('分组视图：同组保留 match 与 no_match，且不受 overallFilter 影响', async ({ page }) => {
+  await openScanner(page);
+  await page.locator('.scanner-actions input[type=file]').setInputFiles({
+    name: 'group-mixed.json', mimeType: 'application/json', buffer: Buffer.from(JSON.stringify(GROUP_METHODOLOGY_SNAPSHOT)),
+  });
+  await expect(page.getByText(/已加载快照：4 只 ETF/)).toBeVisible();
+  await configureMonthlyDifPositive(page);
+  await page.getByRole('button', { name: '按指数分组' }).click();
+  await expect(page.getByTestId('grouped')).toBeVisible();
+  // 用组标题唯一锚定该 section，避免父容器文本重复匹配
+  const groupA = page.getByTestId('grouped').locator('section.scanner-group').filter({
+    has: page.locator('h3 small', { hasText: '方法版本 2020-06' }),
+  });
+  // 510300 月线 DIF>0 判 match，510330 月线 DIF<0 判 no_match，同组内同时存在
+  await expect(groupA.locator('.scanner-verdict-match')).toHaveCount(1);
+  await expect(groupA.locator('.scanner-verdict-no_match')).toHaveCount(1);
+  await expect(groupA.locator('.scanner-verdict-unjudgeable')).toHaveCount(0);
+  // 切换 overallFilter 不减少分组内容
+  await page.getByRole('button', { name: '匹配', exact: true }).click();
+  await expect(page.getByTestId('grouped')).toBeVisible();
+  await expect(groupA.locator('.scanner-verdict-no_match')).toHaveCount(1);
+});
+
+test('分组视图：未核验 benchmark 进入待核实区域', async ({ page }) => {
+  await openScanner(page);
+  const pending = {
+    ...SNAPSHOT,
+    rows: [
+      {
+        code: '510300', name: '沪深300ETF', exchange: 'SH', assetClass: 'stock', marketScope: 'domestic', instrumentStatus: 'active',
+        benchmark: { verification: 'pending', indexProvider: '中证指数', indexCode: '000300', indexName: '沪深300' },
+        periods: {
+          monthly: { ...period(0.02, 0.01, 4.0, 120), period: 'monthly' },
+          weekly: { ...period(0.015, 0.008, 4.0, 160), period: 'weekly' },
+          daily: { ...period(0.01, 0.005, 4.0, 200), period: 'daily' },
+        }, fetchedAt: '2026-12-06T00:00:00Z', issues: [],
+      },
+    ],
+  };
+  await page.locator('.scanner-actions input[type=file]').setInputFiles({
+    name: 'group-pending.json', mimeType: 'application/json', buffer: Buffer.from(JSON.stringify(pending)),
+  });
+  await expect(page.getByText(/已加载快照：1 只 ETF/)).toBeVisible();
+  await configureMonthlyDifPositive(page);
+  await page.getByRole('button', { name: '按指数分组' }).click();
+  await expect(page.getByTestId('grouped')).toBeVisible();
+  await expect(page.locator('.scanner-group-unresolved')).toContainText('510300');
+  await expect(page.locator('.scanner-group-unresolved').getByTestId('grouped-strategy-type')).toHaveText('未核实');
+  await expect(page.getByTestId('grouped').locator('section.scanner-group').filter({ has: page.locator('h3 small', { hasText: '方法版本' }) })).toHaveCount(0);
+});

@@ -1,0 +1,142 @@
+{
+  "task": "P5 工作流B：基金管理人正式产品文件取证",
+  "date": "2026-12-12",
+  "branch": "audit/p5-fund-documents-20261212",
+  "head": "32bf83081eb44a8a556224ef264d516cebfd234c",
+  "target_fields": ["indexProvider", "indexCode", "indexMethodologyVersion", "returnType", "currency", "fxHedged", "strategyType", "replicationMethod"],
+  "batch_entries": [
+    {
+      "name": "巨潮资讯网 cninfo",
+      "covers": "深市基金(159/15开头)全部，沪市基金为 0",
+      "list_api": "POST https://www.cninfo.com.cn/new/hisAnnouncement/query (column=fund, stock=<code>,<orgId>, searchkey=招募说明书/产品资料概要)",
+      "org_lookup": "POST https://www.cninfo.com.cn/new/information/topSearch/query (keyWord=<code>)",
+      "pdf_host": "http://static.cninfo.com.cn/finalpage/<date>/<id>.PDF",
+      "auth": "无登录无验证码",
+      "verified_http": {"list_api": 200, "pdf": 200},
+      "quirks": ["静态PDF对 python-urllib 返回204空体，须用 curl 或带浏览器头", "JSON 为 GBK 编码需按 GBK 解"],
+      "note": "巨潮为中国证监会指定信息披露网站，属法定披露渠道"
+    },
+    {
+      "name": "上交所官网 SSE",
+      "covers": "沪市基金(51/56/58/511/513/518开头)全部",
+      "list_api": "GET https://query.sse.com.cn/commonQuery.do?isPagination=true&type=inParams&sqlId=COMMON_PL_JJXX_JJGG_NEW_L&SECURITY_CODE=<code>&DATE_DESC=1",
+      "param_source": "页面JS /xhtml/home/2021public/querySearch/search_fundInformation_2021.js",
+      "pdf_host": "https://www.sse.com.cn/disclosure/fund/announcement/c/new/<date>/<code>_<date>_<hash>.pdf",
+      "auth": "列表接口无验证码；PDF 直链受 acw_sc__v2 JS 挑战(可解，见 probe_sse.py)，static.sse.com.cn 同样",
+      "verified_http": {"list_api": 200, "pdf": 200},
+      "failures_recorded": [
+        "queryCompanyBulletinNew.do 对基金与股票均 total=0（非基金公告正确入口）",
+        "static.sse.com.cn/disclosure/listedinfo/... 路径对基金公告 404（基金公告不走该目录）",
+        "fund.sse.com.cn 连接失败(HTTP=000)"
+      ]
+    },
+    {
+      "name": "深交所官网 SZSE",
+      "covers": "深市基金公告页按代码渲染(www.szse.cn/disclosure/fund/etf/index.html?stock=<code>)",
+      "pdf_host": "http://disc.static.szse.cn/disc/disk03/finalpage/<date>/<uuid>.PDF (无验证码直链，HTTP 200 实测)",
+      "auth": "公告表格为页面动态加载(annList 接口路径未在静态JS中暴露)，PDF 直链可用",
+      "verified_http": {"pdf": 200},
+      "note": "同一文件与巨潮 PDF 内容一致(页数/首页文本一致)，任选其一即可"
+    },
+    {
+      "name": "基金管理人官网",
+      "status": "未逐一实测；产品资料概要末页均附管理人官网地址(如 www.huatai-pb.com)。交易所渠道已可批量覆盖，无需逐管理人对接"
+    }
+  ],
+  "sampled_etfs": [
+    {"code": "510300", "name": "华泰柏瑞沪深300ETF", "exchange": "SSE", "doc": "招募说明书2026-08-13 + 产品资料概要2026-11-24", "official_url_sse": "https://www.sse.com.cn/disclosure/fund/announcement/c/new/2026-08-13/510300_20260813_FPSL.pdf"},
+    {"code": "159915", "name": "易方达创业板ETF", "exchange": "SZSE", "doc": "招募说明书2026-12-10", "official_url_szse": "http://disc.static.szse.cn/disc/disk03/finalpage/2026-12-10/e7442e4d-7624-45b3-95e9-0f9a70078185.PDF", "official_url_cninfo": "http://static.cninfo.com.cn/finalpage/2026-12-10/1225717449.PDF"},
+    {"code": "159919", "name": "嘉实沪深300ETF", "exchange": "SZSE", "doc": "招募说明书2026-05-18", "official_url_cninfo": "http://static.cninfo.com.cn/finalpage/2026-05-18/1225310598.PDF"},
+    {"code": "159920", "name": "华夏恒生ETF", "exchange": "SZSE", "doc": "招募说明书2026-07-20 + 概要2026-05-29", "official_url_cninfo": "http://static.cninfo.com.cn/finalpage/2026-07-20/1225429219.PDF"},
+    {"code": "159922", "name": "嘉实中证500ETF", "exchange": "SZSE", "doc": "招募说明书2026-08-29", "official_url_cninfo": "http://static.cninfo.com.cn/finalpage/2026-08-29/1225528108.PDF"},
+    {"code": "159941", "name": "广发纳斯达克100ETF", "exchange": "SZSE", "doc": "招募说明书2026-07-06", "official_url_cninfo": "http://static.cninfo.com.cn/finalpage/2026-07-06/1225408080.PDF"},
+    {"code": "159949", "name": "华安创业板50ETF", "exchange": "SZSE", "doc": "招募说明书2026-09-18", "official_url_cninfo": "http://static.cninfo.com.cn/finalpage/2026-09-18/1225569743.PDF"},
+    {"code": "513100", "name": "国泰纳斯达克100ETF", "exchange": "SSE", "doc": "招募说明书2026-09-15(第一号) + 概要2026-09-15", "source_note": "PDF 经 eastmoney 镜像取得(非官方域名，内容为基金公司报送公告)；SSE 官方直链同日可用: /disclosure/fund/announcement/c/new/2026-09-15/513100_20260915_CWD7.pdf"},
+    {"code": "518880", "name": "华安黄金ETF", "exchange": "SSE", "doc": "招募说明书2026-03-17", "official_url_sse": "https://www.sse.com.cn/disclosure/fund/announcement/c/new/2026-03-17/518880_20260317_A773.pdf"},
+    {"code": "511010", "name": "国泰上证5年期国债ETF", "exchange": "SSE", "doc": "招募说明书2026-09-21", "official_url_sse": "https://www.sse.com.cn/disclosure/fund/announcement/c/new/2026-09-21/511010_20260921_4HQ6.pdf"},
+    {"code": "512000", "name": "华宝券商ETF", "exchange": "SSE", "doc": "招募说明书2026-09-24", "official_url_sse": "https://www.sse.com.cn/disclosure/fund/announcement/c/new/2026-09-24/512000_20260924_HFI3.pdf"},
+    {"code": "588000", "name": "华夏科创50ETF", "exchange": "SSE", "doc": "招募说明书2026-05-29 + 官方概要2026-05-29", "official_url_sse": "https://www.sse.com.cn/disclosure/fund/announcement/c/new/2026-05-29/588000_20260529_W3KQ.pdf"},
+    {"code": "561550", "name": "华泰柏瑞中证500增强策略ETF", "exchange": "SSE", "doc": "招募说明书2026-11-18", "source_note": "PDF 经 eastmoney 镜像；SSE 官方接口有同日公告记录"}
+  ],
+  "field_results": {
+    "indexProvider": {
+      "verified": 13,
+      "method": "招募说明书 释义段「标的指数：指XX公司编制并发布的…」+「详见 www.csindex.com.cn / www.cnindex.com.cn」",
+      "examples": {
+        "510300": "中证指数有限公司 (招募书p9)",
+        "159915": "深圳证券信息有限公司 (www.cnindex.com.cn)",
+        "159920": "恒生指数有限公司 (招募书p16)",
+        "513100": "NASDAQ OMX 集团 (招募书p11)",
+        "518880": "非指数基金，标的=上海黄金交易所Au99.99现货合约"
+      }
+    },
+    "indexCode": {
+      "verified": 1,
+      "method": "仅个别文件在申购赎回清单中出现指数代码(如159941清单「目标指数代码 NDX」)。招募书正文通常只给指数名称，不给官方指数代码",
+      "gap": "大规模取得需用中证指数官网/恒指官网按名称映射，属于另一数据源工作"
+    },
+    "indexMethodologyVersion": {
+      "verified": 0,
+      "method": "基金文件只引用「指数编制方案详见发布机构网站」，不含指数方案版本号",
+      "gap": "该字段在基金正式文件中不存在，属指数发布机构(中证指数/国证指数)文件字段"
+    },
+    "returnType": {
+      "verified": 4,
+      "method": "业绩比较基准描述中的口径词",
+      "examples": {
+        "510300": "沪深300价格指数(招募书p51「价格指数」)",
+        "511010": "净价指数收益率(招募书p34)",
+        "513100": "总收益指数收益率+经汇率调整(招募书p21)",
+        "159920": "经人民币汇率调整的恒生指数收益率(概要p2)"
+      },
+      "gap": "多数A股权益ETF只写「标的指数收益率」，价格/全收益需借助指数机构文件确认；部分文件(159919/159922)写「派许加权综合价格指数」可判价格指数"
+    },
+    "currency": {
+      "verified": 3,
+      "method": "「恒生指数以港币计价」「以人民币募集和计价…投资于…以美元计价的金融工具」等原文；A股ETF指数币种=人民币由标的指数属性推知且文件有人民币计价表述",
+      "examples": {
+        "159920": "港币(恒生指数计价币种，招募书p16)",
+        "159941": "美元(纳斯达克100，文件表述美元计价工具)",
+        "518880": "人民币(黄金现货Au99.99以人民币计价)"
+      }
+    },
+    "fxHedged": {
+      "verified": 3,
+      "method": "QDII ETF 均为「业绩比较基准=经汇率调整后的标的指数收益率」+汇率风险章节无对冲操作表述；境内A股ETF不适用(非跨境)",
+      "examples": {
+        "159920": "基准=人民币/港币汇率×恒生指数；未见对冲工具操作",
+        "513100": "基准=经汇率调整后的总收益指数收益率；汇率风险为纯风险描述，未见对冲策略",
+        "159941": "基准=经汇率调整后的标的指数收益率；同上"
+      }
+    },
+    "strategyType": {
+      "verified": 13,
+      "method": "投资目标/投资策略章节原文",
+      "examples": {
+        "510300/159915/159919/159922/159949/513100/159941/512000/588000/511010": "被动指数(跟踪偏离度/跟踪误差控制目标表述)",
+        "561550": "增强策略(「通过定量投资模型…力争实现超越业绩比较基准的投资回报」，招募书p41)",
+        "518880": "商品ETF(非指数股票基金，跟踪国内黄金现货价格)"
+      }
+    },
+    "replicationMethod": {
+      "verified": 13,
+      "method": "投资策略章节 + 释义「完全复制法/优化抽样复制法」定义",
+      "examples": {
+        "510300/159915/159919/159922/159949/513100/159941/512000/588000": "完全复制",
+        "511010": "优化抽样复制(招募书p4/p8/p32)",
+        "561550": "不适用(增强策略，非复制)",
+        "518880": "不适用(商品ETF，持有黄金现货合约)"
+      }
+    }
+  },
+  "batchability": {
+    "verdict": "可批量：约1722只 ETF 可自动取得正式文件",
+    "coverage_split": {"SZSE": "巨潮 column=fund 接口或深交所渲染页，覆盖全部深市基金", "SSE": "commonQuery COMMON_PL_JJXX_JJGG_NEW_L 接口，覆盖全部沪市基金", "-orgId lookup": "巨潮 topSearch 支持按代码批量查 orgId"},
+    "rate_limits": "未遇到验证码/封禁；建议串行+1s间隔礼貌抓取",
+    "risks": [
+      "SSE PDF 直链的 acw_sc__v2 挑战算法若更换需重新逆向(算法内嵌在挑战页JS，可自动重取)",
+      "cninfo 静态PDF对 urllib 返回204，必须 curl 或完整浏览器头",
+      "indexCode/indexMethodologyVersion 两字段在基金文件中天然缺失，需指数机构源(另行取证)"
+    ]
+  }
+}

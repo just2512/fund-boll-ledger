@@ -1,0 +1,5 @@
+wrote coverage.json
+SSE indexCode 924/941 | provider {'CSI': 793, 'UNRESOLVED': 131, 'NO_INDEX_CODE': 17}
+SZSE indexCode 769/781 | provider {'CNI': 271, 'CSI': 396, 'UNRESOLVED': 101, 'CSI+CNI': 1, 'NO_INDEX_CODE': 12}
+union codes 498 | provider {'CSI': 326, 'UNRESOLVED': 102, 'CNI': 69, 'CSI+CNI': 1}
+SSE ETFs mapped into ZSLB (returnType structured): 226
