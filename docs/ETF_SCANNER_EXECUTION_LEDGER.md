@@ -4486,3 +4486,11 @@ NOT_STARTED / IN_PROGRESS / PASS / FAIL / BLOCKED / MISSING / UNKNOWN。
 - 并行工作流 B：分支 `fix/p4-period-specific-readiness-floor-20261212`，同一基线；修改 `etf-strategy-adapter.ts`，新增独立回归文件 `etf-strategy-period-readiness.test.ts`。通用 readiness 仅检查存在可用指标证据（requiredBars=1）；各周期 minBars 继续由既有 `evaluateRow` 分别执行并按既有三值逻辑合并。没有改变用户配置、历史门槛、MACD 算法或 Provider。
 - 两分支文件所有权不重叠，可分别运行 exact-head CI；完成后小批量集成并验证合并后 main SHA。
 - 当前状态：两个分支已创建并提交代码；CI / 运行验收待 exact-head 终态，暂不标 PASS。没有增加产品功能或额外运行时依赖。
+
+
+### 2026-12-12 P4 修复批次 CI 轮询与兼容性修正
+
+- PR #214 / 分支 `fix/p4-etf-unknown-status-readiness-20261212`，exact head `f36e64bf573c2fa39cd8ffae030836e9fa872c58`：Frontend Unit/build job `150551363687` terminal SUCCESS；Browser E2E job `150551363982` 当时 IN_PROGRESS；Native Windows `150551363897` 与 Android ARM64 smoke `150551364072` 当时 IN_PROGRESS；signed release `150551365742` SKIPPED。不得提前将完整 CI 标 PASS。
+- PR #215 初始 head `6b90fb62d77db8bf3ee24f63afd422cfe3528da4`：Frontend Unit job `150551370142` FAILURE，62 个测试文件中 61 passed / 1 failed；全量用例 597 passed / 1 failed / 10 skipped。唯一失败为既有 `etf-strategy-adapter.test.ts` 仍要求统一 readiness 的 `INSUFFICIENT_HISTORY` 原因。新逻辑已经进入逐周期 evaluator，返回 `FILTER_DATA_UNJUDGEABLE`，暴露了诊断兼容性要求，不是新回归断言应被删除。
+- PR #215 已在其独占文件 `etf-strategy-adapter.ts` 内补回逐周期诊断：对启用周期汇总 `INSUFFICIENT_HISTORY:period=available/required`，不恢复全局门槛；新增测试同步断言 `INSUFFICIENT_HISTORY:daily=159/160`。当前修正 head：`1817e239d0ade1d3af686b50bc8723857bf744de`；新 exact-head CI 尚待终态。
+- 两条工作流仍按独立文件所有权推进；PR #214 未包含 PR #215 文件，PR #215 未修改 PR #214 所属测试文件。没有删除或放宽已有断言。
