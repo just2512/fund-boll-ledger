@@ -1,0 +1,51 @@
+========================================================================
+A. 中证指数有限公司 (csindex.com.cn)
+========================================================================
+
+A1. POST /index-list/query-index-item  (指数浏览器列表, 总量+字段)
+    HTTP 200 code=200 total=3046
+    字段全集: ['assetsClassify', 'assetsClassifyEn', 'consNumber', 'currency', 'currencyEn', 'hotSpot', 'hotSpotEn', 'ifCustomized', 'ifCustomizedEn', 'ifProtect', 'ifTopDing', 'ifTracked', 'ifTrackedEn', 'ifWeightCapped', 'ifWeightCappedEn', 'indexClassify', 'indexClassifyEn', 'indexCode', 'indexCompliance', 'indexComplianceEn', 'indexName', 'indexNameEn', 'indexSeries', 'indexSeriesEn', 'indexType', 'key', 'latestClose', 'monthlyReturn', 'protectEndDate', 'protectStartDate', 'publishDate', 'region', 'regionEn']
+
+A2. GET /indexInfo/index-fuzzy-search?searchInput=...  (代码/名称模糊搜索)
+    HTTP 200 -> [{"indexCode": "000300", "indexName": "沪深300", "indexNameEn": "CSI 300"}]
+
+A3. GET /indexInfo/index-basic-info/<code>  (单指数权威元数据)
+    000300: HTTP 200 {"indexCode": "000300", "indexFullNameCn": "沪深300指数", "currencyEn": "CNY", "publishDate": "2005-04-08", "adjFreqCn": "每半年", "indexType": "stock"}
+    000905: HTTP 200 {"indexCode": "000905", "indexFullNameCn": "中证小盘500指数", "currencyEn": "CNY", "publishDate": "2007-01-15", "adjFreqCn": "每半年", "indexType": "stock"}
+    000688: HTTP 200 {"indexCode": "000688", "indexFullNameCn": "上证科创板50成份指数", "currencyEn": "CNY", "publishDate": "2020-07-23", "adjFreqCn": "每季度", "indexType": "stock"}
+
+A4. GET /indexInfo/index-details-data?fileLang=2&indexCode=...  (编制方案 PDF 链接)
+    000300: HTTP 200 [{"fileName": "000300_Index_Methodology_cn.pdf", "filePath": "https://oss-ch.csindex.com.cn/static/html/csindex/public/uploads/indices/detail/files/zh_CN/000300_Index_Methodology_cn.pdf", "fileType": "pdf"}]
+    000905: HTTP 200 [{"fileName": "000905_Index_Methodology_cn.pdf", "filePath": "https://oss-ch.csindex.com.cn/static/html/csindex/public/uploads/indices/detail/files/zh_CN/000905_Index_Methodology_cn.pdf", "fileType": "pdf"}]
+    000688: HTTP 200 [{"fileName": "000688_Index_Methodology_cn.pdf", "filePath": "https://oss-ch.csindex.com.cn/static/html/csindex/public/uploads/indices/detail/files/zh_CN/000688_Index_Methodology_cn.pdf", "fileType": "pdf"}]
+
+A5. GET /perf/get-derivative-index?indexCode=000300  (衍生指数=收益口径/币种变体清单)
+    HTTP 200 变体数量=29; 样例: [{"indexCode": "N20749", "indexNameCn": "沪深300(净)USD(CNH)", "indexNameEn": "CSI 300 NTRI(USD)(CNH)"}, {"indexCode": "N00300", "indexNameCn": "沪深300净收益", "indexNameEn": "CSI 300 NTR"}, {"indexCode": "N21359", "indexNameCn": "沪深300(净)AUD(CNH)", "indexNameEn": "CSI 300 NRI(AUD)(CNH)"}]
+
+A6. POST /exportExcel/indexAll/CH  (全指数目录批量下载 xlsx)
+    HTTP 200 content-type=application/vnd.ms-excel bytes=282201 zip=True
+
+========================================================================
+B. 深圳证券信息有限公司/国证指数 (cnindex.com.cn)
+========================================================================
+
+B1. GET /index/indexList?channelCode=-1&rows=3000&pageNum=1  (全量指数列表)
+    HTTP 200 total=1483 rows=1483
+    字段全集: ['amount', 'closeingPoint', 'dataSource', 'docchannel', 'freeMarketValue', 'id', 'indexcode', 'indexename', 'indexfullcname', 'indexfullename', 'indexname', 'indexsource', 'indextype', 'pb', 'peDynamic', 'peStatic', 'percent', 'prefixmonth', 'realtimemarket', 'remark', 'sampleshowdate', 'samplesize', 'showDetail', 'showcnindex', 'totalMarketValue', 'volume']
+
+B2. GET /index/selectIndexByCode?codeValue=...  (单指数元数据)
+    980017: HTTP 200 {"indexcode": "980017", "indexname": "国证芯片", "indexfullcname": "国证半导体芯片指数", "indexsource": "0", "indextype": "203"}
+    399001: HTTP 200 {"indexcode": "399001", "indexname": "深证成指", "indexfullcname": "深证成份指数", "indexsource": "1", "indextype": "100"}
+    399002: HTTP 200 {"indexcode": "399002", "indexname": "深成指R", "indexfullcname": "深证成份全收益指数", "indexsource": "1", "indextype": "100"}
+
+B3. GET /index-intro?indexcode=...  (指数编制要素: 选样/加权/基日基点/发布日期)
+    980017: HTTP 200 {"xygz": "在芯片产业上市公司中，剔除成交额后20%的证券，选取总市值排名前30名", "jsfs": "调整后自由流通市值", "jsjj": "为反映沪深北交易所芯片产业相关上市公司的市场表现，丰富指数化投资工具，编制国证半导体芯片指数", "qzsx": 0.1, "typl": 2, "jd": 1000.0, "jr": "2002-12-31", "fbrq": "2015-02-17", "xyfw": "A股和红筹企业发行的存托凭证"}
+    399002: HTTP 200 {"xygz": "剔除成交额后10%的股票，选取总市值排名前500名", "jsfs": "自由流通市值", "jsjj": "深证成指由深圳证券市场中市值大、流动性好的500只A股组成，定位于深交所标尺指数，反映深交所多层次市场的整体表现。", "qzsx": null, "typl": 2, "jd": 1000.0, "jr": "1994-07-20", "fbrq": "1995-01-23", "xyfw": "深市A股"}
+
+B4. GET /docs/gz_<code>.pdf  (编制方案 PDF 静态路径, 由前端 /module/pdf-detail.html?pdf= 反推)
+    gz_980017.pdf: HTTP 200 bytes=417965 pdf=True
+    gz_399002.pdf: HTTP 200 bytes=390608 pdf=True
+
+========================================================================
+提示: 完整覆盖率计算与原始响应样本见 ../README.md 与 ../raw/。
+========================================================================

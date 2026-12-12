@@ -1,0 +1,480 @@
+{
+  "task": "p5-index-provider-evidence",
+  "workflow": "C: 指数发布机构正式资料",
+  "branch": "audit/p5-index-provider-20261212",
+  "head": "32bf83081eb44a8a556224ef264d516cebfd234c",
+  "probed_at": "2026-12-12",
+  "providers": {
+    "csindex": {
+      "name": "中证指数有限公司",
+      "site": "https://www.csindex.com.cn",
+      "api_prefix": "/csindex-home",
+      "usable_endpoints": [
+        {
+          "id": "A1",
+          "path": "/csindex-home/index-list/query-index-item",
+          "method": "POST",
+          "content_type": "application/json",
+          "observed": {
+            "http": 200,
+            "total": 3046,
+            "fields": [
+              "indexCode",
+              "indexName",
+              "indexSeries",
+              "indexSeriesEn",
+              "currency",
+              "currencyEn",
+              "publishDate",
+              "indexClassify",
+              "ifTracked",
+              "indexCompliance",
+              "assetsClassify",
+              "consNumber",
+              "latestClose",
+              "monthlyReturn"
+            ]
+          },
+          "evidence_file": "raw/csindex_query-index-item_page1_size1.json",
+          "notes": "payload 结构 {sorter,pager,searchInput,indexFilter{indexSeries,indexClassify,region,hotSpot,currency,ifWeightCapped,ifCustomized,ifTracked,indexCompliance}}; 扁平 payload 被 400 拒绝"
+        },
+        {
+          "id": "A2",
+          "path": "/csindex-home/indexInfo/index-fuzzy-search",
+          "method": "GET",
+          "params": "searchInput,pageNum,pageSize",
+          "observed": {
+            "http": 200
+          },
+          "evidence_file": "raw/csindex_index-fuzzy-search_000300.json",
+          "notes": "keyWord 参数报 400；无参 400；POST 500"
+        },
+        {
+          "id": "A3",
+          "path": "/csindex-home/indexInfo/index-basic-info/<indexCode>",
+          "method": "GET",
+          "observed": {
+            "http": 200,
+            "fields": [
+              "indexCode",
+              "indexFullNameCn",
+              "indexShortNameCn",
+              "indexFullNameEn",
+              "ric",
+              "bloombergid",
+              "basicDate",
+              "basicIndex",
+              "publishDate",
+              "adjFreqCn",
+              "currencyCn",
+              "currencyEn",
+              "indexType",
+              "indexCnDesc",
+              "indexCompliance",
+              "ifProtect"
+            ],
+            "no_index_provider_field": true,
+            "no_fx_hedge_field": true
+          },
+          "evidence_file": "raw/csindex_index-basic-info_H00300.json (及 N00300/931359/000300USD14)",
+          "notes": "币种权威字段 currencyCn/currencyEn；无 indexProvider/无 fxHedged 独立字段"
+        },
+        {
+          "id": "A4",
+          "path": "/csindex-home/indexInfo/index-details-data",
+          "method": "GET",
+          "params": "indexCode,fileLang(1=EN,2=CN)",
+          "observed": {
+            "http": 200,
+            "returns": "编制方案 PDF 直链 + 指数单张 + 样本权重 + 样本列表等 7 类"
+          },
+          "evidence_file": "raw/csindex_index-details-data_000300_fileLang2.json",
+          "notes": "缺 fileLang 返回 500 空指针"
+        },
+        {
+          "id": "A5",
+          "path": "/csindex-home/perf/get-derivative-index",
+          "method": "GET",
+          "params": "indexCode",
+          "observed": {
+            "http": 200,
+            "variants_000300": 29
+          },
+          "evidence_file": "raw/csindex_get-derivative-index_000300.json",
+          "notes": "给出同基准全部价格/全收益/净收益 × 币种/对冲变体代码"
+        },
+        {
+          "id": "A6",
+          "path": "/csindex-home/exportExcel/indexAll/<CH|EN>",
+          "method": "POST",
+          "observed": {
+            "http": 200,
+            "content_type": "application/vnd.ms-excel",
+            "bytes": 282201,
+            "rows": 3046,
+            "cols": 17
+          },
+          "evidence_file": "raw/csindex_exportExcel_indexAll_CH.xlsx",
+          "notes": "language 仅 CH/EN；zh_CN 返回 1001"
+        }
+      ],
+      "methodology_pdf": {
+        "host": "oss-ch.csindex.com.cn/static/html/csindex/public/uploads/indices/detail/files/zh_CN/",
+        "observed": {
+          "http": 200,
+          "type": "application/pdf"
+        },
+        "version_line_present": true,
+        "samples": [
+          {
+            "index": "000300",
+            "file": "000300_Index_Methodology_cn.pdf",
+            "version_line": "2023 年9 月",
+            "pages": 16
+          },
+          {
+            "index": "000021",
+            "file": "20_000021_Index_Methodology_cn.pdf",
+            "version_line": "2020 年12 月更新 | 版本号V1.1",
+            "pages": 2
+          },
+          {
+            "index": "000905",
+            "file": "000905_Index_Methodology_cn.pdf",
+            "version_line": "2022 年5 月更新 | 版本号V1.2",
+            "pages": 3
+          },
+          {
+            "index": "000688",
+            "file": "000688_Index_Methodology_cn.pdf",
+            "version_line": "2020 年12 月更新 | 版本号V1.1",
+            "pages": 3
+          }
+        ]
+      },
+      "failure_samples": [
+        {
+          "case": "GET index-fuzzy-search?keyWord=000300",
+          "result": "code=400 参数错误"
+        },
+        {
+          "case": "POST index-fuzzy-search",
+          "result": "code=500 服务器异常"
+        },
+        {
+          "case": "POST query-index-item flat payload",
+          "result": "code=400 Parameter Errors"
+        },
+        {
+          "case": "GET index-details-data?indexCode=000300",
+          "result": "code=500 发生空指针异常"
+        },
+        {
+          "case": "POST exportExcel/indexAll/zh_CN",
+          "result": "code=1001 language参数只能是CH或者EN"
+        },
+        {
+          "case": "high-frequency requests",
+          "result": "HTTP 403 WAF page (raw/csindex_WAF_block_sample.html)"
+        }
+      ]
+    },
+    "cnindex": {
+      "name": "深圳证券信息有限公司/国证指数",
+      "site": "https://www.cnindex.com.cn",
+      "api_prefix": "",
+      "usable_endpoints": [
+        {
+          "id": "B1",
+          "path": "/index/indexList",
+          "method": "GET",
+          "params": "channelCode,rows,pageNum",
+          "observed": {
+            "http": 200,
+            "total": 1483,
+            "rows_returned": 1483,
+            "fields": [
+              "indexcode",
+              "indexname",
+              "indexfullcname",
+              "indexename",
+              "indexfullename",
+              "indexsource",
+              "indextype",
+              "samplesize",
+              "showDetail",
+              "realtimemarket"
+            ]
+          },
+          "evidence_file": "raw/cnindex_indexList_all_1483.json",
+          "notes": "无币种字段；indexsource 0=国证 1=深证"
+        },
+        {
+          "id": "B2",
+          "path": "/index/selectIndexByCode",
+          "method": "GET",
+          "params": "codeValue",
+          "observed": {
+            "http": 200,
+            "fields": [
+              "indexcode",
+              "indextype",
+              "indexsource",
+              "indexname",
+              "indexename",
+              "indexfullename",
+              "indexfullcname",
+              "jr",
+              "realtimemarket",
+              "showdetail"
+            ]
+          },
+          "evidence_file": "raw/cnindex_selectIndexByCode_980017.json",
+          "notes": "不存在指数返回 code=200 但 data 全 null"
+        },
+        {
+          "id": "B3",
+          "path": "/index-intro",
+          "method": "GET",
+          "params": "indexcode",
+          "observed": {
+            "http": 200,
+            "fields": [
+              "xygz(选样规则)",
+              "jsfs(加权方式)",
+              "jsjj(编制目的)",
+              "qzsx(权重上限)",
+              "typl",
+              "jd(基点)",
+              "jr(基日)",
+              "fbrq(发布日期)",
+              "xyfw(选样范围)"
+            ]
+          },
+          "evidence_file": "raw/cnindex_index-intro_980017.json",
+          "notes": "无币种/无收益口径/无版本字段"
+        },
+        {
+          "id": "B4",
+          "path": "/docs/gz_<code>.pdf",
+          "method": "GET",
+          "observed": {
+            "http": 200,
+            "type": "application/pdf"
+          },
+          "evidence_file": "raw/pdf/gz_980017.pdf, raw/pdf/gz_399002.pdf",
+          "notes": "静态路径，由详情页 pdf-detail.html 前端逻辑反推并实测"
+        },
+        {
+          "id": "B5",
+          "path": "homepage static download",
+          "method": "GET",
+          "observed": {
+            "xls_rows": 1468,
+            "xls_cols": 18,
+            "xlsx_rows": 3581
+          },
+          "evidence_file": "raw/cnindex_index_master_list_20261204.xls, raw/cnindex_tracking_products_20261204.xlsx",
+          "notes": "主档含'价格收益'列（价格指数607/收益指数651/债券136/多资产62…）与'发布渠道'列（逐指数发布主体）——provider 判定的权威依据"
+        }
+      ],
+      "methodology_pdf": {
+        "path_pattern": "/docs/gz_<indexcode>.pdf",
+        "version_line_present": false,
+        "samples": [
+          {
+            "index": "980017",
+            "file": "gz_980017.pdf",
+            "pages": 4,
+            "version_line": null
+          },
+          {
+            "index": "399002",
+            "file": "gz_399002.pdf",
+            "pages": 9,
+            "version_line": null
+          }
+        ]
+      },
+      "failure_samples": [
+        {
+          "case": "indexCode=999999",
+          "result": "HTTP 200 code=200 data 全 null"
+        },
+        {
+          "case": "no-www host cnindex.com.cn",
+          "result": "curl exit 6 DNS 解析失败（www 必须）"
+        }
+      ]
+    },
+    "szse_investor": {
+      "name": "深交所投资者服务（ETF→指数关联增量来源）",
+      "site": "https://investor.szse.cn",
+      "endpoint": {
+        "path": "/api/report/ShowReport/data",
+        "method": "GET",
+        "params": "SHOWTYPE=JSON,CATALOGID=fund_etf,TABKEY=tab1,PAGENO=1..79",
+        "observed": {
+          "http": 200,
+          "pages": "79/79",
+          "rows": 781,
+          "rows_with_nhzs": 769,
+          "unique_fit_indices": 288,
+          "snapshot": "2026-12-11"
+        },
+        "evidence_file": "raw/szse_investor_fund_etf_page1_20261212.json, raw/szse_etf_nhzs_pairs_20261212.json",
+        "notes": "nhzs=拟合指数，fund.szse.cn 的 1000_lf 报表无此字段；12 只主动/货币 ETF 无拟合指数"
+      }
+    }
+  },
+  "coverage": {
+    "sse_pool": {
+      "etf_rows": 941,
+      "unique_index_codes": 351,
+      "resolution": {
+        "csindex_catalog": 295,
+        "csindex_basic_info_only": 3,
+        "third_party_foreign": 42,
+        "unresolved_csi_cni": 11
+      },
+      "percent_csindex_catalog": 84,
+      "percent_resolved_within_csi_scope": 84.9,
+      "digit6_subset": {
+        "n": 261,
+        "csindex_catalog": 257,
+        "percent": 98.5
+      },
+      "etf_without_index_code": 0
+    },
+    "szse_pool": {
+      "etf_rows": 781,
+      "etf_with_fit_index": 769,
+      "unique_index_codes": 288,
+      "resolution": {
+        "csindex_catalog": 167,
+        "cnindex_master": 70,
+        "exchange_code_to_csi": 3,
+        "csindex_basic_info_only_cny": 3,
+        "third_party_foreign": 41,
+        "unresolved": 4
+      },
+      "percent_resolved": 84.4,
+      "etf_without_fit_index": 12,
+      "etf_without_fit_index_reason": "10 主动 ETF (158900-158909) + 2 货币 ETF (159001/159003)"
+    },
+    "methodology_version": {
+      "pdf_link_available_csi_equity_sample": "10/10",
+      "pdf_link_available_cnindex_sample": "2/2",
+      "explicit_version_line_in_pdf": {
+        "399002": false,
+        "980017": false,
+        "000021": true,
+        "000688": true,
+        "000905": true,
+        "000300": "year-month only"
+      },
+      "conclusion": "CSI 侧多数可得显式版本号/年月；CNI 侧 PDF 普遍无版本标记，需文件哈希/公告日期替代",
+      "variant_codes_without_pdf": [
+        "H00300",
+        "N00300",
+        "931359",
+        "930915",
+        "930975",
+        "931455"
+      ],
+      "note_variant_codes": "收益口径/币种变体与 basic-info-only 码在 index-details-data 实测编制方案=null，无独立 PDF；其编制规则随母指数方案"
+    },
+    "field_availability": {
+      "indexCode": {
+        "available": true,
+        "source": "SSE FUND_LIST.INDEX_CODE / SZSE fund_etf.nhzs"
+      },
+      "indexProvider": {
+        "available": true,
+        "source": "CSI 目录(中证) / CNI 主档发布渠道列(国证/深交所/联合) / 第三方指数需外部机构",
+        "no_dedicated_field": true
+      },
+      "indexMethodologyVersion": {
+        "available": "partial",
+        "source": "编制方案 PDF 首页版本行",
+        "fetch_date_used": false
+      },
+      "returnType": {
+        "available": true,
+        "source": "独立指数代码(000300/H00300/N00300; 399001/399002) + A5 变体清单 + PDF 内文",
+        "authoritative_basis": true
+      },
+      "currency": {
+        "available": true,
+        "source": "CSI basic-info.currencyEn / A6 指数币种列 / CNI 名称后缀",
+        "etf_currency_substitution": false
+      },
+      "fxHedged": {
+        "available": "partial",
+        "source": "衍生指数全称/简称中的 (CNH)/LN/NY 标记",
+        "dedicated_field": false,
+        "cnindex_hedged_indices": [
+          "CN5061",
+          "CN5062"
+        ],
+        "cnindex_hedged_semantics": "market-risk short hedge, NOT FX hedge"
+      }
+    }
+  },
+  "unmapped_etf_summary": {
+    "sse_third_party": {
+      "msci": 7,
+      "ftse": 1,
+      "hang_seng": 26,
+      "sp": 7,
+      "other_foreign": 9,
+      "china_bond": 3
+    },
+    "szse_no_index": 12,
+    "szse_third_party": 41,
+    "szse_unresolved": [
+      "746059",
+      "721638",
+      "750108",
+      "000201"
+    ]
+  },
+  "discipline": {
+    "guessed_endpoints": false,
+    "fetch_date_as_methodology_version": false,
+    "provider_guessed_from_name": false,
+    "etf_currency_as_index_currency": false,
+    "suffix_rule_assumed": false,
+    "failures_recorded": true
+  },
+  "independent_reverification": {
+    "by": "Claude Code (coordinator), independent of the sub-agent",
+    "at": "2026-12-12T10:28:36.954Z",
+    "method": "直接以独立 Python 脚本请求 investor.szse.cn，未使用代理的脚本或输出",
+    "endpoint": "https://investor.szse.cn/api/report/ShowReport/data?SHOWTYPE=JSON&CATALOGID=fund_etf&TABKEY=tab1&PAGENO=N",
+    "result": {
+      "http": 200,
+      "recordcount": 781,
+      "pagecount": 79,
+      "pagesize": 10,
+      "unique_etf_codes_parsed": 781,
+      "rows_with_nhzs": 769,
+      "rows_without_nhzs": 12,
+      "without_nhzs_sample": [
+        "158900",
+        "158901",
+        "158902",
+        "158903",
+        "158905",
+        "158906",
+        "158907",
+        "158908",
+        "158909",
+        "159005",
+        "159001",
+        "159003"
+      ]
+    },
+    "verdict": "CONFIRMED: nhzs（拟合指数）字段真实存在且覆盖 769/781；12 只无拟合指数的样本与业务预期（货币/主动型 ETF 无跟踪指数）一致"
+  }
+}
