@@ -4373,3 +4373,19 @@ NOT_STARTED / IN_PROGRESS / PASS / FAIL / BLOCKED / MISSING / UNKNOWN。
 3. 在同一准确 main SHA 进行第二次手动扫描，记录每 Provider 的缓存命中、增量请求、重叠日期验证、实际新增 bar 数、耗时和失败原因，以补齐 P2 增量验收。不得为制造缓存命中而清理真实数据库或覆盖旧缓存。
 4. 当前没有已保存用户 FilterConfig；不创建默认买卖条件、不伪造用户配置。真实用户条件的 MATCH / NO_MATCH 只在已有合法用户配置时验收。
 5. 每轮本地执行结束都删除本轮临时脚本 / 日志、停止本轮启动进程、释放端口，并删除所有已合入 main 的本地分支；只保留未合入且仍在实施的工作分支。主工作区不得被 reset / clean 覆盖。
+
+
+---
+
+## 2026-12-12 — 合并后 main CI 与 P2 腾讯增量优化复核
+
+- 当前 main 保持 `35abfc09964c3f3d8283916897456a61ac7db7a3`；没有发生新的 main 代码提交。
+- 合并后 Frontend run `48929759643`：Unit / production build SUCCESS；Browser E2E SUCCESS。
+- 合并后 Native run `48929759567`：Windows installer job `150488860698` 和 Android ARM64 smoke job `150488860898` 已完成 Rust fmt / Rust library tests / Android toolchain准备，构建步骤当时仍 IN_PROGRESS；Android signed upgrade-compatible release SKIPPED。不得提前标 Native overall PASS。
+- 合并后 Live Technical Acceptance run `48929759596`：单标的 510300 真实日/周/月技术验收 SUCCESS；多 ETF calibration step FAILURE。首次与只重跑失败 job 一次后均得到相同外部数据错误：Eastmoney HTTP 503、Tencent HTTP 503；Baidu ETF history is forward-adjusted and correctly rejected by the no-adjust contract。该失败属于现有多 ETF 技术状态校准网络取数失败，不是 manual ETF full-pool Tauri scan failure，也不能据此放宽 Baidu 复权规则或改变 ETF MACD 数据口径。Artifacts retained: `https://github.com/just2512/fund-boll-ledger/actions/runs/48929759596/artifacts/16596729607`.
+- 独立源码复核发现 P2 重复刷新性能缺口：`fetchNoAdjustTechnicalHistoryFromProvider(..., startDate)` 将 `startDate` 传给 BaoStock，但 Tencent 分支的 `fetchTencentCloses()` 未接收该参数，始终请求固定最近 2,000 根。Tencent 是本次全池 1,315/1,719 只历史来源；缓存命中后的重复扫描仍会重复下载大量已经缓存的日线。
+- 已建立单一、无代码提交的独立分支 `fix/p2-tencent-incremental-history-window-20261212`，base SHA 与当前 main 相同（`35abfc...`）。该分支仅用于验证并在通过后修复现有 Tencent no-adjust K 线的 count 增量；不引入新 Provider，不改变接口族、复权、缓存身份或历史合并校验。
+- 优先采用现有 `kline/kline` 的 count 参数，而不切换到未经验证的 `fqkline/get` 日期区间接口。候选根数：`min(2000, max(30, ceil(calendarDays * 1.8) + 20))`，其中 calendarDays 是缓存 `lastBarDate` 至报价 `tradingDate` 的自然日跨度；此算法仅是候选，必须先由真实接口返回长度及重叠 OHLCV 逐值比较证明足够覆盖。
+- 未取得本地 HTTP 实测和精确重叠证据之前，禁止修改生产代码。若实测通过，最多修改 `src/market-data.ts` 和 `src/market-data.test.ts`；若失败则不提交代码，删除未使用分支。
+- P3 逐根对照与 P2 增量缓存代表样本验收已交给本机 Claude Code，要求只读读取既有历史 IndexedDB、同源同复权单序列比较、独立复算日/周/月 MACD 与 historyTail；不得创建/升级/清理缓存数据库，不得生成默认用户筛选规则。
+- 当前 P2 首次全池取数子项 PASS；P2 增量完整性、P3 真实参考对照仍 IN_PROGRESS。无有效保存 FilterConfig，P4 用户条件筛选 MATCH/NO_MATCH 不作伪验收。
