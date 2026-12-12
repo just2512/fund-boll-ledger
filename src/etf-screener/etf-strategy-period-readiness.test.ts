@@ -69,7 +69,7 @@ describe('ETF per-period history qualification', () => {
     const result = evaluateEtfRowWithStrategyPipeline(row, config, 'none');
 
     expect(result.overall).toBe('unjudgeable');
-    expect(result.reason).toBe('FILTER_DATA_UNJUDGEABLE');
+    expect(result.reason).toBe('INSUFFICIENT_HISTORY:daily=159/160');
     expect(result.periods).toMatchObject({
       monthly: 'disabled',
       weekly: 'disabled',
