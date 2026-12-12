@@ -11,6 +11,9 @@ import { AGGREGATION_VERSION, COMPARISON_POLICY_VERSION, EMA_SEED_POLICY, SCAN_S
 import type { DailyBar } from './history';
 import type {
   EtfAssetClass,
+  EtfBenchmarkMetadata,
+  EtfClassificationSourceEvidence,
+  EtfListingSourceEvidence,
   EtfExchange,
   EtfInstrumentStatus,
   EtfMarketScope,
@@ -27,6 +30,9 @@ export interface ScanInputRow {
   marketScope: EtfMarketScope;
   listingDate?: string;
   instrumentStatus: EtfInstrumentStatus;
+  benchmark?: EtfBenchmarkMetadata;
+  classificationSource?: EtfClassificationSourceEvidence;
+  sourceEvidence?: EtfListingSourceEvidence;
   daily: readonly DailyBar[];
   historySource?: string;
   quoteSource?: string;
@@ -42,9 +48,8 @@ export interface ScanSnapshotOptions {
 }
 
 export function buildEtfScanRow(input: ScanInputRow, expectedTradingDate?: string): EtfScanRow {
-  // Quote provenance and K-line provenance are independent: the quote supplies
-  // the trusted trading date/time, while the entire history series must remain
-  // internally single-provider (enforced by the history adapter/cache identity).
+  // Quote provenance confirms the exchange trading date; one complete K-line provider
+  // supplies the history. The two providers are independent and must not be forced equal.
   const hasSourceProvenance = Boolean(input.historySource && input.quoteSource);
   const dateMatchesSnapshot = !expectedTradingDate || input.tradingDate === expectedTradingDate;
   const quoteClock = input.quoteTime?.match(/^(\d{4}-\d{2}-\d{2}) (\d{2}:\d{2}:\d{2})/);
@@ -74,6 +79,9 @@ export function buildEtfScanRow(input: ScanInputRow, expectedTradingDate?: strin
     marketScope: input.marketScope,
     ...(input.listingDate ? { listingDate: input.listingDate } : {}),
     instrumentStatus: input.instrumentStatus,
+    ...(input.benchmark ? { benchmark: input.benchmark } : {}),
+    ...(input.classificationSource ? { classificationSource: input.classificationSource } : {}),
+    ...(input.sourceEvidence ? { sourceEvidence: input.sourceEvidence } : {}),
     periods: {
       monthly: buildPeriodSnapshot('monthly', input.daily, quoteContext, unavailableReason),
       weekly: buildPeriodSnapshot('weekly', input.daily, quoteContext, unavailableReason),

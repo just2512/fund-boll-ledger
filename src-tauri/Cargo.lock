@@ -988,11 +988,19 @@ dependencies = [
 name = "fund-boll-ledger"
 version = "0.3.0"
 dependencies = [
+ "serde_json",
+ "flate2",
+ "crc32fast",
+ "reqwest 0.12.28",
+ "serde",
  "tauri",
  "tauri-build",
  "tauri-plugin-dialog",
  "tauri-plugin-fs",
  "tauri-plugin-http",
+ "thiserror 2.0.21",
+ "tokio",
+ "tokio-util",
 ]
 
 [[package]]
@@ -4029,6 +4037,7 @@ dependencies = [
  "bytes",
  "futures-core",
  "futures-sink",
+ "futures-util",
  "libc",
  "pin-project-lite",
  "tokio",

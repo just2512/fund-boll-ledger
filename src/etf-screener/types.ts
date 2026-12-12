@@ -156,6 +156,23 @@ export interface PeriodMetricSnapshot {
   reason?: string;
 }
 
+/** Official exchange classification fields retained with each scanner row. */
+export interface EtfClassificationSourceEvidence {
+  exchange: 'SSE' | 'SZSE';
+  field: 'subClass' | 'tzlb';
+  value: string;
+  referenceUrl: string;
+}
+
+/** Original source request metadata; missing source snapshot dates remain null. */
+export interface EtfListingSourceEvidence {
+  endpoint: string;
+  queryId: string;
+  requestParams: Readonly<Record<string, string>>;
+  requestedAt: string | null;
+  responseSnapshotDate: string | null;
+}
+
 export interface EtfScanRow {
   code: string;
   name: string;
@@ -165,6 +182,8 @@ export interface EtfScanRow {
   listingDate?: string;
   instrumentStatus: EtfInstrumentStatus;
   benchmark?: EtfBenchmarkMetadata;
+  classificationSource?: EtfClassificationSourceEvidence;
+  sourceEvidence?: EtfListingSourceEvidence;
   periods: Record<PeriodKey, PeriodMetricSnapshot>;
   historySource?: string;
   quoteSource?: string;
