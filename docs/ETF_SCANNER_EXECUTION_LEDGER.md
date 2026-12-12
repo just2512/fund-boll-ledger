@@ -4301,3 +4301,21 @@ NOT_STARTED / IN_PROGRESS / PASS / FAIL / BLOCKED / MISSING / UNKNOWN。
   - Android `fund-boll-ledger-android-arm64-debug-only`，7,797,754 bytes，SHA256 `a92246cdb74f9e8c16b70c55e3cc7e4a424d57d640b5cfb0f222b22cb8f3623c`。
 - Exact-head 前端与 Native 两条必需 workflow 均 SUCCESS。PR #208 仍 OPEN / DRAFT / mergeable，未合并 main。
 - 全沪深官方 ETF 池真实网络覆盖仍 MISSING；CI fixture、构建成功或三只 BaoStock 样本不得替代本机真实全池扫描。下一项本地验收只运行现有 ETF 扫描入口并记录真实每源成功/失败，不新增产品功能。
+
+
+### 2026-12-12 — P2 integrity batch integrated to main; P1 candidate synchronized
+
+- Main baseline after integration: `42378dede990d0bebd95d7228d228b4173002b3a`.
+- Five isolated P2 fixes were squash-merged to main after exact-head Frontend + Native CI success and a fresh PR-head/mergeability check:
+  - PR #201 `88e81276c3fbd082191a8521137076c6097a0678` → merge commit `1404cefcbfb2504c619e3e451c3a0c39794e1618`: reject stale incremental history results overwriting newer cache.
+  - PR #199 `d5b9e7ad5297c08075a3c9c4fcda9ea79ec6aed1` → merge commit `827b9acd1b92a55caf3713825593591975b79f65`: validate every returned history date against the calendar, including non-earliest bars.
+  - PR #197 `0336ceabec6b1b7e27c6fb870e336b62c27bdb50` → merge commit `5dcae86c2ac5a3547036ec011002a9f253921f06`: reject incremental cache identity mismatch across provider / adjustment / timeframe.
+  - PR #200 `65c312a97abd66b79aee149b3a0ff42c7d2e878a` → merge commit `cb54836c863fc4c9add89600e8488a6e1bb802a8`: reject malformed history resume checkpoints before issuing requests.
+  - PR #196 `fde4783054ebed0b916738308308ccc5ff112626` → merge commit `42378dede990d0bebd95d7228d228b4173002b3a`: correctly mark history complete at the 2,500-bar cache cap.
+- Shared test-file ownership was respected: #200 and #196 were integrated sequentially because both touched the history pagination test file. Main was checked after each merge; no force push was used.
+- Exact main SHA `42378dede990d0bebd95d7228d228b4173002b3a`: Frontend workflow run `48909177056` terminal SUCCESS (unit/build and Browser E2E). Native workflow run `48909176957`: Windows installer and Android ARM64 smoke still IN_PROGRESS at this record; signed upgrade-compatible Android release SKIPPED by workflow condition. Do not mark overall main CI complete until Native reaches terminal state.
+- PR #208 candidate was synchronized without force-push. New merge commit `2f449e61be9c8e75e05372c8abb9acf8be71021d`, with first parent old candidate `eb7426f81048e436c2ecdb8fd44c469d2eab4fd3` and second parent current main `42378dede990d0bebd95d7228d228b4173002b3a`. The seven non-overlapping P2 history/cache files were taken from current main; candidate-owned scanner/provider integration files were preserved.
+- PR #208 remains OPEN / DRAFT; candidate is now ahead 40 / behind 0 from current main and mergeable. Exact-head pull-request workflows: Frontend run `48909735004` (unit/build SUCCESS at this record, Browser E2E IN_PROGRESS); Native run `48909735035` (Windows installer and Android ARM64 smoke IN_PROGRESS; signed release SKIPPED).
+- Product scope unchanged: current manual ETF MACD scan only. No backtest, new provider, scheduled scan, additional pool, sidecar, or schema change was introduced by this batch.
+- P1 / P2 real-data gate remains MISSING: three BaoStock ETF samples (510300 / 159915 / 512000) do not establish full official-pool coverage. The existing `scan-batch.live.test.ts` is legacy Eastmoney clist + Eastmoney-only and is not the current production acceptance path.
+- Required next live acceptance: run the actual Tauri production `runManualEtfScan` path against the current official SSE/SZSE universe, preserving the existing persisted FilterConfig and current enabled-period minBars; collect per ETF quote/history source, adjustment, barCount, last confirmed bar date, issue, and match/no_match/unjudgeable outcome. Do not substitute mocked HTTP, the legacy batch script, or CI fixtures. The local Desktop Commander device was offline when this record was written, so no local real-data run is claimed.
