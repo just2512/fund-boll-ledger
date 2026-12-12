@@ -4396,3 +4396,34 @@ NOT_STARTED / IN_PROGRESS / PASS / FAIL / BLOCKED / MISSING / UNKNOWN。
 - main `35abfc09964c3f3d8283916897456a61ac7db7a3` 的 Frontend run `48929759643`：Unit/build 与 Browser E2E 均 terminal SUCCESS。
 - Native run `48929759567`：Android ARM64 ephemeral smoke job `150488860898` 已 terminal SUCCESS；Windows installer job `150488860698` 仍 IN_PROGRESS；signed upgrade-compatible Android release `150488862192` SKIPPED。Native 整体暂不判 PASS。
 - Live calibration run `48929759596` 的单标的 real technical acceptance SUCCESS；多 ETF calibration 在首次及一次失败 job 重跑后均因 Eastmoney/Tencent HTTP 503 失败，记录为外部数据源暂不可用；未修改数据契约。
+
+
+---
+
+## 2026-12-12 — P2 腾讯增量窗口与 P3 逐根对照补证
+
+### P2 腾讯增量窗口（代码待远端 CI 验收）
+
+- 基线 main：`35abfc09964c3f3d8283916897456a61ac7db7a3`。
+- 独立分支：`fix/p2-tencent-incremental-history-window-20261212`；提交：`c1b00da0a95a0970f962a56c4799d807a1832d96`；PR #213：`https://github.com/just2512/fund-boll-ledger/pull/213`。
+- Compare main：ahead 1 / behind 0；仅修改 `src/market-data.ts`、`src/market-data.test.ts`（+136 / -4）。
+- 本机实连证据（执行者回报，尚未由远端直接读取原始文件）：sh510300、sz159915、sh512000 三只 ETF 的 Tencent daily count=30/100/2000 均 HTTP 200、返回条数精确；重叠 OHLCV 逐字段 0 差异；1999/2000 可用，2001/2500/3000 返回 param error。
+- 生产刷新样本：8/8 完成、failed=0、cacheErrors=0、cacheHits=16、cacheMisses=8、耗时 13.9 秒；588000 实际请求 count=30、overlap=30/30，缓存历史根数不变；无跨 Provider 拼接。
+- 实现：仅对 Tencent 日线增量请求按缓存末根日期至可信报价 tradingDate 计算 count，范围 30..2000；首次仍 2000，周/月仍 320；缺失或非法日期回退 2000。缓存重叠校验与 full-refresh fallback 保持不变。
+- 本机回报测试：定向 33/33、全量 Vitest 597 passed / 10 skipped、生产 build PASS、Rust lib 13 passed。未修改的 `baostock.rs` 存在 cargo fmt 基线格式差异，不能把本机 cargo fmt --check 记作 PASS。
+- PR #213 exact-head CI：Frontend run `48941692806`（Unit/build job `150527966775` SUCCESS；Browser E2E job `150527966996` 当时 IN_PROGRESS）；Native run `48941692823`（Windows job `150527966790`、Android ARM64 smoke job `150527967021` 当时 IN_PROGRESS；签名升级兼容 release SKIPPED）。未完成终态前不合并。
+
+### P3 日/周/月逐根对照与 P2 第二次刷新
+
+- 本机回报：8 只 ETF（510300、510500、159915、588000、513100、518880、511010，以及覆盖短上市年限的 588000 样本）日/周/月逐根独立复算，0 差异，数值序列化容差 1e-10；属于 8 只样本级 PASS，不外推全池。
+- IndexedDB 只读读取既有 `fund-boll-ledger-etf-history` v1 / `history-records`，共 3,419 条（BaoStock 1,697 / Tencent 1,719 / Eastmoney 3）；未清空、升级或覆盖。
+- P2 第二次生产刷新：8/8 完成、cacheHits=16、cacheMisses=8、cacheErrors=0、13.9 秒；真实 Tauri WebView 生产入口；未使用 Mock/fixture；本次读取不证明全池第二轮刷新。
+- P3 状态：8 只样本逐根参考对照 PASS；全池逐根参考对照仍未执行，不得标全池 PASS。
+
+### 阶段状态校正
+
+- P2 首次全池取数：保留 PASS（1,719/1,719 的既有证据）。
+- P2 增量缓存：8 只代表样本第二次刷新已 PASS；腾讯增量窗口代码仍等待 PR #213 exact-head Frontend + Native CI 终态及合并后 main CI。
+- P3：8 只样本逐根参考对照 PASS；全池指标逐根对照未要求、未声称。
+- P4：HOLD。扫描器已有 FilterConfig 加载/保存和条件求值代码，但本轮本地 app-meta 没有用户保存配置，空配置不能产生用户真实 MATCH / NO_MATCH 验收。不得伪造默认条件或自动写入配置。
+- P5 及后续：按手册依赖顺序保持 HOLD，不提前扩展。
