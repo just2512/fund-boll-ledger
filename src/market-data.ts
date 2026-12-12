@@ -408,12 +408,35 @@ async function fetchEastmoneyCloses(code: string, market: MarketQuoteRequest['ma
   });
 }
 
+/**
+ * Tencent returns the most recent `count` bars ending at the latest available trading day.
+ * Verified live on 2026-12-12: 30/100/2000 return exactly that many bars with value-identical
+ * overlap, and 2001+ is rejected with `param error`, so 2000 remains the hard ceiling.
+ */
+function tencentDailyRequestCount(startDate?: string, endDate?: string): number {
+  if (!startDate || !endDate) return 2000;
+  const start = Date.parse(startDate + 'T00:00:00Z');
+  const end = Date.parse(endDate + 'T00:00:00Z');
+  if (!Number.isFinite(start) || !Number.isFinite(end) || end < start) return 2000;
+  const calendarDays = Math.floor((end - start) / 86_400_000) + 1;
+  const estimatedCount = Math.ceil(calendarDays * 1.8) + 20;
+  return Math.min(2000, Math.max(30, estimatedCount));
+}
+
 /** Tencent kline fallback: ifzq.gtimg.cn serves day/week/month bars with the same [date, open, close, high, low, ...] shape Eastmoney uses. */
-async function fetchTencentCloses(code: string, market: MarketQuoteRequest['market'], interval: BollInterval, signal?: AbortSignal): Promise<DailyClose[]> {
+async function fetchTencentCloses(
+  code: string,
+  market: MarketQuoteRequest['market'],
+  interval: BollInterval,
+  signal?: AbortSignal,
+  startDate?: string,
+  endDate?: string,
+): Promise<DailyClose[]> {
   const intervalLabel = interval === 'daily' ? '日线' : interval === 'weekly' ? '周线' : '月线';
   const period = interval === 'daily' ? 'day' : interval === 'weekly' ? 'week' : 'month';
   const symbol = marketPrefix(code, market) + code;
-  const url = 'https://ifzq.gtimg.cn/appstock/app/kline/kline?param=' + encodeURIComponent(`${symbol},${period},,,${interval === 'daily' ? 2000 : 320}`) + '&_=' + Date.now();
+  const count = interval === 'daily' ? tencentDailyRequestCount(startDate, endDate) : 320;
+  const url = 'https://ifzq.gtimg.cn/appstock/app/kline/kline?param=' + encodeURIComponent(`${symbol},${period},,,${count}`) + '&_=' + Date.now();
   const raw = await requestText(url, undefined, signal);
   let payload: unknown;
   try { payload = JSON.parse(raw); } catch { throw new Error(`腾讯${intervalLabel}返回内容不是有效 JSON`); }
@@ -724,7 +747,7 @@ export async function fetchNoAdjustTechnicalHistoryFromProvider(
   if (quote.code !== request.code.trim()) throw new Error('现价代码与历史 K 线请求代码不一致');
   const bars = provider === 'BaoStock'
     ? await fetchBaoStockCloses(request.code.trim(), request.market, 'daily', signal, startDate)
-    : await fetchTencentCloses(request.code.trim(), request.market, 'daily', signal);
+    : await fetchTencentCloses(request.code.trim(), request.market, 'daily', signal, startDate, quote.tradingDate);
   if (signal?.aborted) throw new Error('行情请求已取消');
   if (!bars.length) throw new Error(provider + '未返回有效不复权日线');
   return normalizeIntervalHistory({ bars, source: provider }, quote, 'daily');
