@@ -45,8 +45,6 @@ function hasIndicator(period: PeriodMetricSnapshot, indicator: string, historyBa
 }
 
 function strategyDefinition(config: FilterConfig, required: string[]): StrategyDefinition {
-  const enabled = PERIOD_KEYS.filter((period) => config[period].enabled);
-  const requiredBars = Math.min(...enabled.map((period) => config[period].minBars));
   return {
     id: 'etf-user-filter',
     name: 'ETF 用户筛选条件',
@@ -54,9 +52,10 @@ function strategyDefinition(config: FilterConfig, required: string[]): StrategyD
     supportedAssets: ['etf'],
     requiredFields: ['close', 'historyTail'],
     requiredIndicators: required,
-    // Per-period minBars remains authoritative in evaluateRow; this is the minimum
-    // common readiness floor because monthly/weekly/daily histories have different lengths.
-    requiredBars,
+    // This generic gate only verifies that at least one enabled period has usable
+    // indicator evidence. The configured minBars checks belong to evaluateRow(),
+    // which evaluates each enabled period independently before three-valued AND/OR.
+    requiredBars: 1,
     parametersByAsset: { etf: { filterConfig: config } },
   };
 }
