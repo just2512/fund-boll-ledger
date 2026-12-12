@@ -4494,3 +4494,12 @@ NOT_STARTED / IN_PROGRESS / PASS / FAIL / BLOCKED / MISSING / UNKNOWN。
 - PR #215 初始 head `6b90fb62d77db8bf3ee24f63afd422cfe3528da4`：Frontend Unit job `150551370142` FAILURE，62 个测试文件中 61 passed / 1 failed；全量用例 597 passed / 1 failed / 10 skipped。唯一失败为既有 `etf-strategy-adapter.test.ts` 仍要求统一 readiness 的 `INSUFFICIENT_HISTORY` 原因。新逻辑已经进入逐周期 evaluator，返回 `FILTER_DATA_UNJUDGEABLE`，暴露了诊断兼容性要求，不是新回归断言应被删除。
 - PR #215 已在其独占文件 `etf-strategy-adapter.ts` 内补回逐周期诊断：对启用周期汇总 `INSUFFICIENT_HISTORY:period=available/required`，不恢复全局门槛；新增测试同步断言 `INSUFFICIENT_HISTORY:daily=159/160`。当前修正 head：`1817e239d0ade1d3af686b50bc8723857bf744de`；新 exact-head CI 尚待终态。
 - 两条工作流仍按独立文件所有权推进；PR #214 未包含 PR #215 文件，PR #215 未修改 PR #214 所属测试文件。没有删除或放宽已有断言。
+
+
+### 2026-12-12 P4 双分支 exact-head CI 最新轮询
+
+- PR #214 当前 head `f36e64bf573c2fa39cd8ffae030836e9fa872c58`：Frontend run `48948961302` Unit/build `150551363687` SUCCESS、Browser E2E `150551363982` SUCCESS；Native run `48948961326` Windows `150551363897`、Android ARM64 smoke `150551364072` 仍 IN_PROGRESS；签名升级 release SKIPPED。PR #214 尚未集成。
+- PR #215 当前 head `8f5ae304318f0afc332041e4246a6c1af765df4c`：上一 exact head `1817e239d0ade1d3af686b50bc8723857bf744de` 的单测发现一个历史诊断断言差异：混合周期存在一个不足周期时，现有契约仍要求 `FILTER_DATA_UNJUDGEABLE`，不应被改成整体历史不足。
+- PR #215 最新实现已限制诊断变化范围：仅当所有启用周期均因 barCount / period status 历史不足而无法判断时，返回逐周期 `INSUFFICIENT_HISTORY`；混合周期仍保留 `FILTER_DATA_UNJUDGEABLE`。对应修订在独占文件 `etf-strategy-adapter.ts`，不触碰 PR #214 的测试文件。
+- PR #215 最新 exact-head CI：Frontend run `48949162823` Unit/build job `150552000611` SUCCESS，Browser E2E `150552000450` IN_PROGRESS；Native run `48949162804` Windows `150552000481`、Android ARM64 smoke `150552000336` IN_PROGRESS；signed release `150552001696` SKIPPED。
+- 两个批次均尚未取得各自 Native + Frontend 全部必需 job 终态，不合并、不标 P4 PASS。PR #214 与 #215 的文件变更清单无重叠。
