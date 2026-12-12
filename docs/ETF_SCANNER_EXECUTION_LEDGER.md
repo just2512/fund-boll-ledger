@@ -4475,3 +4475,14 @@ NOT_STARTED / IN_PROGRESS / PASS / FAIL / BLOCKED / MISSING / UNKNOWN。
 - Live acceptance run `48942581343` 保留 FAILURE：唯一失败为既有 `src/technical-state/real-data.calibration.live.test.ts` 多 ETF BOLL historical calibration；Eastmoney/Tencent HTTP 503，Baidu ETF 前复权序列按不复权契约拒绝；4 个常规 calibration tests PASS。此失败不属于当前 ETF Scanner MACD 条件筛选流程，也不作为相同 503 的重复重跑理由。
 - PR #213 exact-head Frontend / Native 均 SUCCESS，PR 已 squash merge；main 当前 SHA 与合并提交一致。
 - 阶段结论不变：P1 PASS；P2 首轮全池取数 PASS、增量刷新 8 只样本 PASS；P3 日/周/月逐根对照 8 只样本 PASS（非全池）；P4 现有配置 UI / evaluator / 本地重算路径已存在，但本地实际用户 FilterConfig 缺失，真实用户条件 MATCH / NO_MATCH 仍 MISSING；P5+ 按依赖顺序 HOLD。
+
+
+### 2026-12-12 P4 真实验收缺陷修复并行批次启动
+
+- 验收依据：本地真实 Tauri WebView2 对官方 ETF 池快照 `asOf=2026-12-11`、`1719` 行执行临时日线 `DIF>0` 条件；原 FilterConfig 不存在，测试后已删除临时键并确认 IndexedDB 键集恢复。行情域请求 0 次，Fund / Trade / PriceSnapshot 写入 0 次，快照未修改。
+- P4 原结果：MATCH=0、NO_MATCH=0、UNJUDGEABLE=1719；独立逐行复算为 MATCH=458、NO_MATCH=1224、UNJUDGEABLE=37。反证仅在内存把状态替为 active 后，生产 adapter 得 MATCH=397、NO_MATCH=1052、UNJUDGEABLE=270。结论：readiness 的资产状态门与正式 ETF 池状态模型冲突；adapter 的统一 requiredBars 门也遮蔽逐周期 evaluator 的历史不足分类。
+- 按 §4.5 澄清：ETF `instrumentStatus=unknown` 仅表示状态未获可靠来源证实，不得推断为 active；但它不能单独阻止独立有效的 ETF MACD 技术计算。stale / suspended / delisted 仍阻止执行；股票 unknown 仍阻止股票 readiness。UI 保留 unknown 标签，不改写证券状态。
+- 并行工作流 A：分支 `fix/p4-etf-unknown-status-readiness-20261212`，基线 `de826ddddfd92edc59e73d9baab1ca510f5b2711`；修改 `strategy-readiness.ts`、`strategy-readiness.test.ts`、`etf-strategy-adapter.test.ts`。只调整 ETF unknown 状态门及相应测试，保留股票、stale、suspended、delisted 门。
+- 并行工作流 B：分支 `fix/p4-period-specific-readiness-floor-20261212`，同一基线；修改 `etf-strategy-adapter.ts`，新增独立回归文件 `etf-strategy-period-readiness.test.ts`。通用 readiness 仅检查存在可用指标证据（requiredBars=1）；各周期 minBars 继续由既有 `evaluateRow` 分别执行并按既有三值逻辑合并。没有改变用户配置、历史门槛、MACD 算法或 Provider。
+- 两分支文件所有权不重叠，可分别运行 exact-head CI；完成后小批量集成并验证合并后 main SHA。
+- 当前状态：两个分支已创建并提交代码；CI / 运行验收待 exact-head 终态，暂不标 PASS。没有增加产品功能或额外运行时依赖。
