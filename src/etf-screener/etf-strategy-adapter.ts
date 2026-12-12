@@ -141,6 +141,13 @@ export function evaluateEtfRowWithStrategyPipeline(
   const periodVerdicts = evaluation?.periods ?? Object.fromEntries(
     PERIOD_KEYS.map((period) => [period, config[period].enabled ? 'null' : 'disabled']),
   ) as Record<PeriodKey, PeriodVerdict>;
+  const insufficientPeriods = enabled.filter((period) =>
+    row.periods[period].status === 'insufficient_history' ||
+    row.periods[period].barCount < config[period].minBars,
+  );
+  const reason = result.status === 'UNKNOWN' && evaluation?.overall === 'unjudgeable' && insufficientPeriods.length > 0
+    ? `INSUFFICIENT_HISTORY:${insufficientPeriods.map((period) => `${period}=${row.periods[period].barCount}/${config[period].minBars}`).join(',')}`
+    : result.reason;
 
-  return { overall, periods: periodVerdicts, ...(result.reason ? { reason: result.reason } : {}) };
+  return { overall, periods: periodVerdicts, ...(reason ? { reason } : {}) };
 }
