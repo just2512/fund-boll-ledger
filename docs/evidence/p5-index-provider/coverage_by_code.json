@@ -1,0 +1,4836 @@
+{
+ "task": "p5-index-provider-per-code-coverage",
+ "workflow": "C",
+ "probed_at": "2026-12-12",
+ "sources": {
+  "csi_catalog": "https://www.csindex.com.cn/csindex-home/index-list/query-index-item",
+  "sse_index_list": "https://query.sse.com.cn/commonSoaQuery.do?sqlId=DB_SZZSLB_ZSLB",
+  "cni_list": "raw/cnindex_indexList_all_1483.json (official CNI response)",
+  "union_codes": "docs/evidence/p5-exchange-metadata/raw/index_codes_union.json"
+ },
+ "coverage": {
+  "denominator_unique_index_codes": 498,
+  "provider": {
+   "csi": 342,
+   "cni": 70,
+   "dual": 0,
+   "unresolved": 86,
+   "resolved": 412
+  },
+  "currency_with_official_value": 342,
+  "returnType_with_official_flags": 54,
+  "methodologyVersion_with_version": 0,
+  "unresolved_codes": [
+   "000201",
+   "000903/399903",
+   "399300",
+   "399903",
+   "399905",
+   "704843.MI",
+   "707717.MI",
+   "716567.MI",
+   "718711.MI",
+   "721638",
+   "746059",
+   "746059.MI",
+   "750108",
+   "750108.MI",
+   "830009",
+   "930915",
+   "930975",
+   "931024（港元）/931028（人民币）",
+   "931455",
+   "ASIATECN",
+   "AU9999",
+   "CBA08201",
+   "CBA08303",
+   "CBA11901",
+   "CBA21801",
+   "CBC00702",
+   "CSPSADRP",
+   "DAX",
+   "DCESMFI",
+   "DJIA",
+   "EMASIAUP",
+   "FCFQCD",
+   "FCHI",
+   "FSSAULM",
+   "GDAXI",
+   "GPCCH003",
+   "GPCSP006",
+   "HSBIO",
+   "HSCAUPG",
+   "HSCEI",
+   "HSCGSI",
+   "HSCSOE",
+   "HSCSSE",
+   "HSFML25",
+   "HSHCI",
+   "HSHKBIO",
+   "HSHYLV",
+   "HSI",
+   "HSIDI",
+   "HSIII",
+   "HSISC",
+   "HSISC.HK",
+   "HSMCHYI",
+   "HSSC50",
+   "HSSCAM",
+   "HSSCAM.HI",
+   "HSSCHI",
+   "HSSCHKY",
+   "HSSCID",
+   "HSSCITI",
+   "HSSCNE",
+   "HSSCPB",
+   "HSSCSOY",
+   "HSSCT",
+   "HSSSHID",
+   "HSTECH",
+   "IBOVESPA",
+   "IMCI",
+   "N225",
+   "NBI",
+   "NDX",
+   "NDXTMC",
+   "SHAU",
+   "SP5CSSUP",
+   "SPAHLVCP",
+   "SPAHLVHP",
+   "SPCADMCP",
+   "SPCLLHCP",
+   "SPNCSCHN",
+   "SPSIBI",
+   "SPSIOP",
+   "SPX",
+   "SPXNTR",
+   "TPX",
+   "WISAUNT",
+   "Y00198"
+  ]
+ },
+ "codes": {
+  "000001": {
+   "indexCode": "000001",
+   "indexProvider": "CSI",
+   "currency": "人民币",
+   "currencyEn": "CNY",
+   "currencyEvidence": "csindex query-index-item",
+   "returnType": "price_return",
+   "returnTypeEvidence": "SSE DB_SZZSLB_ZSLB isPriceIndex/isTotalReturnIndex/isNetLncomeIndex",
+   "methodologyVersion": null,
+   "methodologyVersionEvidence": "pending: official methodology PDF not parsed per code in this batch"
+  },
+  "000009": {
+   "indexCode": "000009",
+   "indexProvider": "CSI",
+   "currency": "人民币",
+   "currencyEn": "CNY",
+   "currencyEvidence": "csindex query-index-item",
+   "returnType": "net_total_return",
+   "returnTypeEvidence": "SSE DB_SZZSLB_ZSLB isPriceIndex/isTotalReturnIndex/isNetLncomeIndex",
+   "methodologyVersion": null,
+   "methodologyVersionEvidence": "pending: official methodology PDF not parsed per code in this batch"
+  },
+  "000010": {
+   "indexCode": "000010",
+   "indexProvider": "CSI",
+   "currency": "人民币",
+   "currencyEn": "CNY",
+   "currencyEvidence": "csindex query-index-item",
+   "returnType": "net_total_return",
+   "returnTypeEvidence": "SSE DB_SZZSLB_ZSLB isPriceIndex/isTotalReturnIndex/isNetLncomeIndex",
+   "methodologyVersion": null,
+   "methodologyVersionEvidence": "pending: official methodology PDF not parsed per code in this batch"
+  },
+  "000015": {
+   "indexCode": "000015",
+   "indexProvider": "CSI",
+   "currency": "人民币",
+   "currencyEn": "CNY",
+   "currencyEvidence": "csindex query-index-item",
+   "returnType": "price_return",
+   "returnTypeEvidence": "SSE DB_SZZSLB_ZSLB isPriceIndex/isTotalReturnIndex/isNetLncomeIndex",
+   "methodologyVersion": null,
+   "methodologyVersionEvidence": "pending: official methodology PDF not parsed per code in this batch"
+  },
+  "000016": {
+   "indexCode": "000016",
+   "indexProvider": "CSI",
+   "currency": "人民币",
+   "currencyEn": "CNY",
+   "currencyEvidence": "csindex query-index-item",
+   "returnType": "net_total_return",
+   "returnTypeEvidence": "SSE DB_SZZSLB_ZSLB isPriceIndex/isTotalReturnIndex/isNetLncomeIndex",
+   "methodologyVersion": null,
+   "methodologyVersionEvidence": "pending: official methodology PDF not parsed per code in this batch"
+  },
+  "000018": {
+   "indexCode": "000018",
+   "indexProvider": "CSI",
+   "currency": "人民币",
+   "currencyEn": "CNY",
+   "currencyEvidence": "csindex query-index-item",
+   "returnType": "price_return",
+   "returnTypeEvidence": "SSE DB_SZZSLB_ZSLB isPriceIndex/isTotalReturnIndex/isNetLncomeIndex",
+   "methodologyVersion": null,
+   "methodologyVersionEvidence": "pending: official methodology PDF not parsed per code in this batch"
+  },
+  "000021": {
+   "indexCode": "000021",
+   "indexProvider": "CSI",
+   "currency": "人民币",
+   "currencyEn": "CNY",
+   "currencyEvidence": "csindex query-index-item",
+   "returnType": "price_return",
+   "returnTypeEvidence": "SSE DB_SZZSLB_ZSLB isPriceIndex/isTotalReturnIndex/isNetLncomeIndex",
+   "methodologyVersion": null,
+   "methodologyVersionEvidence": "pending: official methodology PDF not parsed per code in this batch"
+  },
+  "000029": {
+   "indexCode": "000029",
+   "indexProvider": "CSI",
+   "currency": "人民币",
+   "currencyEn": "CNY",
+   "currencyEvidence": "csindex query-index-item",
+   "returnType": "price_return",
+   "returnTypeEvidence": "SSE DB_SZZSLB_ZSLB isPriceIndex/isTotalReturnIndex/isNetLncomeIndex",
+   "methodologyVersion": null,
+   "methodologyVersionEvidence": "pending: official methodology PDF not parsed per code in this batch"
+  },
+  "000036": {
+   "indexCode": "000036",
+   "indexProvider": "CSI",
+   "currency": "人民币",
+   "currencyEn": "CNY",
+   "currencyEvidence": "csindex query-index-item",
+   "returnType": "price_return",
+   "returnTypeEvidence": "SSE DB_SZZSLB_ZSLB isPriceIndex/isTotalReturnIndex/isNetLncomeIndex",
+   "methodologyVersion": null,
+   "methodologyVersionEvidence": "pending: official methodology PDF not parsed per code in this batch"
+  },
+  "000037": {
+   "indexCode": "000037",
+   "indexProvider": "CSI",
+   "currency": "人民币",
+   "currencyEn": "CNY",
+   "currencyEvidence": "csindex query-index-item",
+   "returnType": "price_return",
+   "returnTypeEvidence": "SSE DB_SZZSLB_ZSLB isPriceIndex/isTotalReturnIndex/isNetLncomeIndex",
+   "methodologyVersion": null,
+   "methodologyVersionEvidence": "pending: official methodology PDF not parsed per code in this batch"
+  },
+  "000038": {
+   "indexCode": "000038",
+   "indexProvider": "CSI",
+   "currency": "人民币",
+   "currencyEn": "CNY",
+   "currencyEvidence": "csindex query-index-item",
+   "returnType": "price_return",
+   "returnTypeEvidence": "SSE DB_SZZSLB_ZSLB isPriceIndex/isTotalReturnIndex/isNetLncomeIndex",
+   "methodologyVersion": null,
+   "methodologyVersionEvidence": "pending: official methodology PDF not parsed per code in this batch"
+  },
+  "000042": {
+   "indexCode": "000042",
+   "indexProvider": "CSI",
+   "currency": "人民币",
+   "currencyEn": "CNY",
+   "currencyEvidence": "csindex query-index-item",
+   "returnType": "price_return",
+   "returnTypeEvidence": "SSE DB_SZZSLB_ZSLB isPriceIndex/isTotalReturnIndex/isNetLncomeIndex",
+   "methodologyVersion": null,
+   "methodologyVersionEvidence": "pending: official methodology PDF not parsed per code in this batch"
+  },
+  "000043": {
+   "indexCode": "000043",
+   "indexProvider": "CSI",
+   "currency": "人民币",
+   "currencyEn": "CNY",
+   "currencyEvidence": "csindex query-index-item",
+   "returnType": "net_total_return",
+   "returnTypeEvidence": "SSE DB_SZZSLB_ZSLB isPriceIndex/isTotalReturnIndex/isNetLncomeIndex",
+   "methodologyVersion": null,
+   "methodologyVersionEvidence": "pending: official methodology PDF not parsed per code in this batch"
+  },
+  "000044": {
+   "indexCode": "000044",
+   "indexProvider": "CSI",
+   "currency": "人民币",
+   "currencyEn": "CNY",
+   "currencyEvidence": "csindex query-index-item",
+   "returnType": "net_total_return",
+   "returnTypeEvidence": "SSE DB_SZZSLB_ZSLB isPriceIndex/isTotalReturnIndex/isNetLncomeIndex",
+   "methodologyVersion": null,
+   "methodologyVersionEvidence": "pending: official methodology PDF not parsed per code in this batch"
+  },
+  "000048": {
+   "indexCode": "000048",
+   "indexProvider": "CSI",
+   "currency": "人民币",
+   "currencyEn": "CNY",
+   "currencyEvidence": "csindex query-index-item",
+   "returnType": "price_return",
+   "returnTypeEvidence": "SSE DB_SZZSLB_ZSLB isPriceIndex/isTotalReturnIndex/isNetLncomeIndex",
+   "methodologyVersion": null,
+   "methodologyVersionEvidence": "pending: official methodology PDF not parsed per code in this batch"
+  },
+  "000056": {
+   "indexCode": "000056",
+   "indexProvider": "CSI",
+   "currency": "人民币",
+   "currencyEn": "CNY",
+   "currencyEvidence": "csindex query-index-item",
+   "returnType": "price_return",
+   "returnTypeEvidence": "SSE DB_SZZSLB_ZSLB isPriceIndex/isTotalReturnIndex/isNetLncomeIndex",
+   "methodologyVersion": null,
+   "methodologyVersionEvidence": "pending: official methodology PDF not parsed per code in this batch"
+  },
+  "000065": {
+   "indexCode": "000065",
+   "indexProvider": "CSI",
+   "currency": "人民币",
+   "currencyEn": "CNY",
+   "currencyEvidence": "csindex query-index-item",
+   "returnType": "price_return",
+   "returnTypeEvidence": "SSE DB_SZZSLB_ZSLB isPriceIndex/isTotalReturnIndex/isNetLncomeIndex",
+   "methodologyVersion": null,
+   "methodologyVersionEvidence": "pending: official methodology PDF not parsed per code in this batch"
+  },
+  "000066": {
+   "indexCode": "000066",
+   "indexProvider": "CSI",
+   "currency": "人民币",
+   "currencyEn": "CNY",
+   "currencyEvidence": "csindex query-index-item",
+   "returnType": "price_return",
+   "returnTypeEvidence": "SSE DB_SZZSLB_ZSLB isPriceIndex/isTotalReturnIndex/isNetLncomeIndex",
+   "methodologyVersion": null,
+   "methodologyVersionEvidence": "pending: official methodology PDF not parsed per code in this batch"
+  },
+  "000068": {
+   "indexCode": "000068",
+   "indexProvider": "CSI",
+   "currency": "人民币",
+   "currencyEn": "CNY",
+   "currencyEvidence": "csindex query-index-item",
+   "returnType": "price_return",
+   "returnTypeEvidence": "SSE DB_SZZSLB_ZSLB isPriceIndex/isTotalReturnIndex/isNetLncomeIndex",
+   "methodologyVersion": null,
+   "methodologyVersionEvidence": "pending: official methodology PDF not parsed per code in this batch"
+  },
+  "000069": {
+   "indexCode": "000069",
+   "indexProvider": "CSI",
+   "currency": "人民币",
+   "currencyEn": "CNY",
+   "currencyEvidence": "csindex query-index-item",
+   "returnType": "price_return",
+   "returnTypeEvidence": "SSE DB_SZZSLB_ZSLB isPriceIndex/isTotalReturnIndex/isNetLncomeIndex",
+   "methodologyVersion": null,
+   "methodologyVersionEvidence": "pending: official methodology PDF not parsed per code in this batch"
+  },
+  "000151": {
+   "indexCode": "000151",
+   "indexProvider": "CSI",
+   "currency": "人民币",
+   "currencyEn": "CNY",
+   "currencyEvidence": "csindex query-index-item",
+   "returnType": "price_return",
+   "returnTypeEvidence": "SSE DB_SZZSLB_ZSLB isPriceIndex/isTotalReturnIndex/isNetLncomeIndex",
+   "methodologyVersion": null,
+   "methodologyVersionEvidence": "pending: official methodology PDF not parsed per code in this batch"
+  },
+  "000171": {
+   "indexCode": "000171",
+   "indexProvider": "CSI",
+   "currency": "人民币",
+   "currencyEn": "CNY",
+   "currencyEvidence": "csindex query-index-item",
+   "returnType": "price_return",
+   "returnTypeEvidence": "SSE DB_SZZSLB_ZSLB isPriceIndex/isTotalReturnIndex/isNetLncomeIndex",
+   "methodologyVersion": null,
+   "methodologyVersionEvidence": "pending: official methodology PDF not parsed per code in this batch"
+  },
+  "000201": {
+   "indexCode": "000201",
+   "indexProvider": null,
+   "currency": null,
+   "returnType": null,
+   "methodologyVersion": null,
+   "methodologyVersionEvidence": "pending: official methodology PDF not parsed per code in this batch"
+  },
+  "000300": {
+   "indexCode": "000300",
+   "indexProvider": "CSI",
+   "currency": "人民币",
+   "currencyEn": "CNY",
+   "currencyEvidence": "csindex query-index-item",
+   "returnType": null,
+   "methodologyVersion": null,
+   "methodologyVersionEvidence": "pending: official methodology PDF not parsed per code in this batch"
+  },
+  "000510": {
+   "indexCode": "000510",
+   "indexProvider": "CSI",
+   "currency": "人民币",
+   "currencyEn": "CNY",
+   "currencyEvidence": "csindex query-index-item",
+   "returnType": null,
+   "methodologyVersion": null,
+   "methodologyVersionEvidence": "pending: official methodology PDF not parsed per code in this batch"
+  },
+  "000680": {
+   "indexCode": "000680",
+   "indexProvider": "CSI",
+   "currency": "人民币",
+   "currencyEn": "CNY",
+   "currencyEvidence": "csindex query-index-item",
+   "returnType": "net_total_return",
+   "returnTypeEvidence": "SSE DB_SZZSLB_ZSLB isPriceIndex/isTotalReturnIndex/isNetLncomeIndex",
+   "methodologyVersion": null,
+   "methodologyVersionEvidence": "pending: official methodology PDF not parsed per code in this batch"
+  },
+  "000681": {
+   "indexCode": "000681",
+   "indexProvider": "CSI",
+   "currency": "人民币",
+   "currencyEn": "CNY",
+   "currencyEvidence": "csindex query-index-item",
+   "returnType": "price_return",
+   "returnTypeEvidence": "SSE DB_SZZSLB_ZSLB isPriceIndex/isTotalReturnIndex/isNetLncomeIndex",
+   "methodologyVersion": null,
+   "methodologyVersionEvidence": "pending: official methodology PDF not parsed per code in this batch"
+  },
+  "000682": {
+   "indexCode": "000682",
+   "indexProvider": "CSI",
+   "currency": "人民币",
+   "currencyEn": "CNY",
+   "currencyEvidence": "csindex query-index-item",
+   "returnType": "price_return",
+   "returnTypeEvidence": "SSE DB_SZZSLB_ZSLB isPriceIndex/isTotalReturnIndex/isNetLncomeIndex",
+   "methodologyVersion": null,
+   "methodologyVersionEvidence": "pending: official methodology PDF not parsed per code in this batch"
+  },
+  "000683": {
+   "indexCode": "000683",
+   "indexProvider": "CSI",
+   "currency": "人民币",
+   "currencyEn": "CNY",
+   "currencyEvidence": "csindex query-index-item",
+   "returnType": "net_total_return",
+   "returnTypeEvidence": "SSE DB_SZZSLB_ZSLB isPriceIndex/isTotalReturnIndex/isNetLncomeIndex",
+   "methodologyVersion": null,
+   "methodologyVersionEvidence": "pending: official methodology PDF not parsed per code in this batch"
+  },
+  "000685": {
+   "indexCode": "000685",
+   "indexProvider": "CSI",
+   "currency": "人民币",
+   "currencyEn": "CNY",
+   "currencyEvidence": "csindex query-index-item",
+   "returnType": "net_total_return",
+   "returnTypeEvidence": "SSE DB_SZZSLB_ZSLB isPriceIndex/isTotalReturnIndex/isNetLncomeIndex",
+   "methodologyVersion": null,
+   "methodologyVersionEvidence": "pending: official methodology PDF not parsed per code in this batch"
+  },
+  "000688": {
+   "indexCode": "000688",
+   "indexProvider": "CSI",
+   "currency": "人民币",
+   "currencyEn": "CNY",
+   "currencyEvidence": "csindex query-index-item",
+   "returnType": "net_total_return",
+   "returnTypeEvidence": "SSE DB_SZZSLB_ZSLB isPriceIndex/isTotalReturnIndex/isNetLncomeIndex",
+   "methodologyVersion": null,
+   "methodologyVersionEvidence": "pending: official methodology PDF not parsed per code in this batch"
+  },
+  "000689": {
+   "indexCode": "000689",
+   "indexProvider": "CSI",
+   "currency": "人民币",
+   "currencyEn": "CNY",
+   "currencyEvidence": "csindex query-index-item",
+   "returnType": "net_total_return",
+   "returnTypeEvidence": "SSE DB_SZZSLB_ZSLB isPriceIndex/isTotalReturnIndex/isNetLncomeIndex",
+   "methodologyVersion": null,
+   "methodologyVersionEvidence": "pending: official methodology PDF not parsed per code in this batch"
+  },
+  "000690": {
+   "indexCode": "000690",
+   "indexProvider": "CSI",
+   "currency": "人民币",
+   "currencyEn": "CNY",
+   "currencyEvidence": "csindex query-index-item",
+   "returnType": "net_total_return",
+   "returnTypeEvidence": "SSE DB_SZZSLB_ZSLB isPriceIndex/isTotalReturnIndex/isNetLncomeIndex",
+   "methodologyVersion": null,
+   "methodologyVersionEvidence": "pending: official methodology PDF not parsed per code in this batch"
+  },
+  "000692": {
+   "indexCode": "000692",
+   "indexProvider": "CSI",
+   "currency": "人民币",
+   "currencyEn": "CNY",
+   "currencyEvidence": "csindex query-index-item",
+   "returnType": "net_total_return",
+   "returnTypeEvidence": "SSE DB_SZZSLB_ZSLB isPriceIndex/isTotalReturnIndex/isNetLncomeIndex",
+   "methodologyVersion": null,
+   "methodologyVersionEvidence": "pending: official methodology PDF not parsed per code in this batch"
+  },
+  "000693": {
+   "indexCode": "000693",
+   "indexProvider": "CSI",
+   "currency": "人民币",
+   "currencyEn": "CNY",
+   "currencyEvidence": "csindex query-index-item",
+   "returnType": "net_total_return",
+   "returnTypeEvidence": "SSE DB_SZZSLB_ZSLB isPriceIndex/isTotalReturnIndex/isNetLncomeIndex",
+   "methodologyVersion": null,
+   "methodologyVersionEvidence": "pending: official methodology PDF not parsed per code in this batch"
+  },
+  "000698": {
+   "indexCode": "000698",
+   "indexProvider": "CSI",
+   "currency": "人民币",
+   "currencyEn": "CNY",
+   "currencyEvidence": "csindex query-index-item",
+   "returnType": "net_total_return",
+   "returnTypeEvidence": "SSE DB_SZZSLB_ZSLB isPriceIndex/isTotalReturnIndex/isNetLncomeIndex",
+   "methodologyVersion": null,
+   "methodologyVersionEvidence": "pending: official methodology PDF not parsed per code in this batch"
+  },
+  "000699": {
+   "indexCode": "000699",
+   "indexProvider": "CSI",
+   "currency": "人民币",
+   "currencyEn": "CNY",
+   "currencyEvidence": "csindex query-index-item",
+   "returnType": "net_total_return",
+   "returnTypeEvidence": "SSE DB_SZZSLB_ZSLB isPriceIndex/isTotalReturnIndex/isNetLncomeIndex",
+   "methodologyVersion": null,
+   "methodologyVersionEvidence": "pending: official methodology PDF not parsed per code in this batch"
+  },
+  "000806": {
+   "indexCode": "000806",
+   "indexProvider": "CSI",
+   "currency": "人民币",
+   "currencyEn": "CNY",
+   "currencyEvidence": "csindex query-index-item",
+   "returnType": null,
+   "methodologyVersion": null,
+   "methodologyVersionEvidence": "pending: official methodology PDF not parsed per code in this batch"
+  },
+  "000807": {
+   "indexCode": "000807",
+   "indexProvider": "CSI",
+   "currency": "人民币",
+   "currencyEn": "CNY",
+   "currencyEvidence": "csindex query-index-item",
+   "returnType": null,
+   "methodologyVersion": null,
+   "methodologyVersionEvidence": "pending: official methodology PDF not parsed per code in this batch"
+  },
+  "000811": {
+   "indexCode": "000811",
+   "indexProvider": "CSI",
+   "currency": "人民币",
+   "currencyEn": "CNY",
+   "currencyEvidence": "csindex query-index-item",
+   "returnType": null,
+   "methodologyVersion": null,
+   "methodologyVersionEvidence": "pending: official methodology PDF not parsed per code in this batch"
+  },
+  "000812": {
+   "indexCode": "000812",
+   "indexProvider": "CSI",
+   "currency": "人民币",
+   "currencyEn": "CNY",
+   "currencyEvidence": "csindex query-index-item",
+   "returnType": null,
+   "methodologyVersion": null,
+   "methodologyVersionEvidence": "pending: official methodology PDF not parsed per code in this batch"
+  },
+  "000813": {
+   "indexCode": "000813",
+   "indexProvider": "CSI",
+   "currency": "人民币",
+   "currencyEn": "CNY",
+   "currencyEvidence": "csindex query-index-item",
+   "returnType": null,
+   "methodologyVersion": null,
+   "methodologyVersionEvidence": "pending: official methodology PDF not parsed per code in this batch"
+  },
+  "000814": {
+   "indexCode": "000814",
+   "indexProvider": "CSI",
+   "currency": "人民币",
+   "currencyEn": "CNY",
+   "currencyEvidence": "csindex query-index-item",
+   "returnType": null,
+   "methodologyVersion": null,
+   "methodologyVersionEvidence": "pending: official methodology PDF not parsed per code in this batch"
+  },
+  "000815": {
+   "indexCode": "000815",
+   "indexProvider": "CSI",
+   "currency": "人民币",
+   "currencyEn": "CNY",
+   "currencyEvidence": "csindex query-index-item",
+   "returnType": null,
+   "methodologyVersion": null,
+   "methodologyVersionEvidence": "pending: official methodology PDF not parsed per code in this batch"
+  },
+  "000819": {
+   "indexCode": "000819",
+   "indexProvider": "CSI",
+   "currency": "人民币",
+   "currencyEn": "CNY",
+   "currencyEvidence": "csindex query-index-item",
+   "returnType": null,
+   "methodologyVersion": null,
+   "methodologyVersionEvidence": "pending: official methodology PDF not parsed per code in this batch"
+  },
+  "000821": {
+   "indexCode": "000821",
+   "indexProvider": "CSI",
+   "currency": "人民币",
+   "currencyEn": "CNY",
+   "currencyEvidence": "csindex query-index-item",
+   "returnType": null,
+   "methodologyVersion": null,
+   "methodologyVersionEvidence": "pending: official methodology PDF not parsed per code in this batch"
+  },
+  "000824": {
+   "indexCode": "000824",
+   "indexProvider": "CSI",
+   "currency": "人民币",
+   "currencyEn": "CNY",
+   "currencyEvidence": "csindex query-index-item",
+   "returnType": null,
+   "methodologyVersion": null,
+   "methodologyVersionEvidence": "pending: official methodology PDF not parsed per code in this batch"
+  },
+  "000825": {
+   "indexCode": "000825",
+   "indexProvider": "CSI",
+   "currency": "人民币",
+   "currencyEn": "CNY",
+   "currencyEvidence": "csindex query-index-item",
+   "returnType": null,
+   "methodologyVersion": null,
+   "methodologyVersionEvidence": "pending: official methodology PDF not parsed per code in this batch"
+  },
+  "000827": {
+   "indexCode": "000827",
+   "indexProvider": "CSI",
+   "currency": "人民币",
+   "currencyEn": "CNY",
+   "currencyEvidence": "csindex query-index-item",
+   "returnType": null,
+   "methodologyVersion": null,
+   "methodologyVersionEvidence": "pending: official methodology PDF not parsed per code in this batch"
+  },
+  "000852": {
+   "indexCode": "000852",
+   "indexProvider": "CSI",
+   "currency": "人民币",
+   "currencyEn": "CNY",
+   "currencyEvidence": "csindex query-index-item",
+   "returnType": null,
+   "methodologyVersion": null,
+   "methodologyVersionEvidence": "pending: official methodology PDF not parsed per code in this batch"
+  },
+  "000859": {
+   "indexCode": "000859",
+   "indexProvider": "CSI",
+   "currency": "人民币",
+   "currencyEn": "CNY",
+   "currencyEvidence": "csindex query-index-item",
+   "returnType": null,
+   "methodologyVersion": null,
+   "methodologyVersionEvidence": "pending: official methodology PDF not parsed per code in this batch"
+  },
+  "000860": {
+   "indexCode": "000860",
+   "indexProvider": "CSI",
+   "currency": "人民币",
+   "currencyEn": "CNY",
+   "currencyEvidence": "csindex query-index-item",
+   "returnType": null,
+   "methodologyVersion": null,
+   "methodologyVersionEvidence": "pending: official methodology PDF not parsed per code in this batch"
+  },
+  "000861": {
+   "indexCode": "000861",
+   "indexProvider": "CSI",
+   "currency": "人民币",
+   "currencyEn": "CNY",
+   "currencyEvidence": "csindex query-index-item",
+   "returnType": null,
+   "methodologyVersion": null,
+   "methodologyVersionEvidence": "pending: official methodology PDF not parsed per code in this batch"
+  },
+  "000901": {
+   "indexCode": "000901",
+   "indexProvider": "CSI",
+   "currency": "人民币",
+   "currencyEn": "CNY",
+   "currencyEvidence": "csindex query-index-item",
+   "returnType": null,
+   "methodologyVersion": null,
+   "methodologyVersionEvidence": "pending: official methodology PDF not parsed per code in this batch"
+  },
+  "000903": {
+   "indexCode": "000903",
+   "indexProvider": "CSI",
+   "currency": "人民币",
+   "currencyEn": "CNY",
+   "currencyEvidence": "csindex query-index-item",
+   "returnType": null,
+   "methodologyVersion": null,
+   "methodologyVersionEvidence": "pending: official methodology PDF not parsed per code in this batch"
+  },
+  "000903/399903": {
+   "indexCode": "000903/399903",
+   "indexProvider": null,
+   "currency": null,
+   "returnType": null,
+   "methodologyVersion": null,
+   "methodologyVersionEvidence": "pending: official methodology PDF not parsed per code in this batch"
+  },
+  "000905": {
+   "indexCode": "000905",
+   "indexProvider": "CSI",
+   "currency": "人民币",
+   "currencyEn": "CNY",
+   "currencyEvidence": "csindex query-index-item",
+   "returnType": null,
+   "methodologyVersion": null,
+   "methodologyVersionEvidence": "pending: official methodology PDF not parsed per code in this batch"
+  },
+  "000906": {
+   "indexCode": "000906",
+   "indexProvider": "CSI",
+   "currency": "人民币",
+   "currencyEn": "CNY",
+   "currencyEvidence": "csindex query-index-item",
+   "returnType": null,
+   "methodologyVersion": null,
+   "methodologyVersionEvidence": "pending: official methodology PDF not parsed per code in this batch"
+  },
+  "000913": {
+   "indexCode": "000913",
+   "indexProvider": "CSI",
+   "currency": "人民币",
+   "currencyEn": "CNY",
+   "currencyEvidence": "csindex query-index-item",
+   "returnType": null,
+   "methodologyVersion": null,
+   "methodologyVersionEvidence": "pending: official methodology PDF not parsed per code in this batch"
+  },
+  "000914": {
+   "indexCode": "000914",
+   "indexProvider": "CSI",
+   "currency": "人民币",
+   "currencyEn": "CNY",
+   "currencyEvidence": "csindex query-index-item",
+   "returnType": null,
+   "methodologyVersion": null,
+   "methodologyVersionEvidence": "pending: official methodology PDF not parsed per code in this batch"
+  },
+  "000918": {
+   "indexCode": "000918",
+   "indexProvider": "CSI",
+   "currency": "人民币",
+   "currencyEn": "CNY",
+   "currencyEvidence": "csindex query-index-item",
+   "returnType": null,
+   "methodologyVersion": null,
+   "methodologyVersionEvidence": "pending: official methodology PDF not parsed per code in this batch"
+  },
+  "000919": {
+   "indexCode": "000919",
+   "indexProvider": "CSI",
+   "currency": "人民币",
+   "currencyEn": "CNY",
+   "currencyEvidence": "csindex query-index-item",
+   "returnType": null,
+   "methodologyVersion": null,
+   "methodologyVersionEvidence": "pending: official methodology PDF not parsed per code in this batch"
+  },
+  "000922": {
+   "indexCode": "000922",
+   "indexProvider": "CSI",
+   "currency": "人民币",
+   "currencyEn": "CNY",
+   "currencyEvidence": "csindex query-index-item",
+   "returnType": null,
+   "methodologyVersion": null,
+   "methodologyVersionEvidence": "pending: official methodology PDF not parsed per code in this batch"
+  },
+  "000925": {
+   "indexCode": "000925",
+   "indexProvider": "CSI",
+   "currency": "人民币",
+   "currencyEn": "CNY",
+   "currencyEvidence": "csindex query-index-item",
+   "returnType": null,
+   "methodologyVersion": null,
+   "methodologyVersionEvidence": "pending: official methodology PDF not parsed per code in this batch"
+  },
+  "000928": {
+   "indexCode": "000928",
+   "indexProvider": "CSI",
+   "currency": "人民币",
+   "currencyEn": "CNY",
+   "currencyEvidence": "csindex query-index-item",
+   "returnType": null,
+   "methodologyVersion": null,
+   "methodologyVersionEvidence": "pending: official methodology PDF not parsed per code in this batch"
+  },
+  "000932": {
+   "indexCode": "000932",
+   "indexProvider": "CSI",
+   "currency": "人民币",
+   "currencyEn": "CNY",
+   "currencyEvidence": "csindex query-index-item",
+   "returnType": null,
+   "methodologyVersion": null,
+   "methodologyVersionEvidence": "pending: official methodology PDF not parsed per code in this batch"
+  },
+  "000933": {
+   "indexCode": "000933",
+   "indexProvider": "CSI",
+   "currency": "人民币",
+   "currencyEn": "CNY",
+   "currencyEvidence": "csindex query-index-item",
+   "returnType": null,
+   "methodologyVersion": null,
+   "methodologyVersionEvidence": "pending: official methodology PDF not parsed per code in this batch"
+  },
+  "000934": {
+   "indexCode": "000934",
+   "indexProvider": "CSI",
+   "currency": "人民币",
+   "currencyEn": "CNY",
+   "currencyEvidence": "csindex query-index-item",
+   "returnType": null,
+   "methodologyVersion": null,
+   "methodologyVersionEvidence": "pending: official methodology PDF not parsed per code in this batch"
+  },
+  "000936": {
+   "indexCode": "000936",
+   "indexProvider": "CSI",
+   "currency": "人民币",
+   "currencyEn": "CNY",
+   "currencyEvidence": "csindex query-index-item",
+   "returnType": null,
+   "methodologyVersion": null,
+   "methodologyVersionEvidence": "pending: official methodology PDF not parsed per code in this batch"
+  },
+  "000941": {
+   "indexCode": "000941",
+   "indexProvider": "CSI",
+   "currency": "人民币",
+   "currencyEn": "CNY",
+   "currencyEvidence": "csindex query-index-item",
+   "returnType": null,
+   "methodologyVersion": null,
+   "methodologyVersionEvidence": "pending: official methodology PDF not parsed per code in this batch"
+  },
+  "000945": {
+   "indexCode": "000945",
+   "indexProvider": "CSI",
+   "currency": "人民币",
+   "currencyEn": "CNY",
+   "currencyEvidence": "csindex query-index-item",
+   "returnType": null,
+   "methodologyVersion": null,
+   "methodologyVersionEvidence": "pending: official methodology PDF not parsed per code in this batch"
+  },
+  "000948": {
+   "indexCode": "000948",
+   "indexProvider": "CSI",
+   "currency": "人民币",
+   "currencyEn": "CNY",
+   "currencyEvidence": "csindex query-index-item",
+   "returnType": null,
+   "methodologyVersion": null,
+   "methodologyVersionEvidence": "pending: official methodology PDF not parsed per code in this batch"
+  },
+  "000949": {
+   "indexCode": "000949",
+   "indexProvider": "CSI",
+   "currency": "人民币",
+   "currencyEn": "CNY",
+   "currencyEvidence": "csindex query-index-item",
+   "returnType": null,
+   "methodologyVersion": null,
+   "methodologyVersionEvidence": "pending: official methodology PDF not parsed per code in this batch"
+  },
+  "000977": {
+   "indexCode": "000977",
+   "indexProvider": "CSI",
+   "currency": "人民币",
+   "currencyEn": "CNY",
+   "currencyEvidence": "csindex query-index-item",
+   "returnType": null,
+   "methodologyVersion": null,
+   "methodologyVersionEvidence": "pending: official methodology PDF not parsed per code in this batch"
+  },
+  "000982": {
+   "indexCode": "000982",
+   "indexProvider": "CSI",
+   "currency": "人民币",
+   "currencyEn": "CNY",
+   "currencyEvidence": "csindex query-index-item",
+   "returnType": null,
+   "methodologyVersion": null,
+   "methodologyVersionEvidence": "pending: official methodology PDF not parsed per code in this batch"
+  },
+  "000986": {
+   "indexCode": "000986",
+   "indexProvider": "CSI",
+   "currency": "人民币",
+   "currencyEn": "CNY",
+   "currencyEvidence": "csindex query-index-item",
+   "returnType": null,
+   "methodologyVersion": null,
+   "methodologyVersionEvidence": "pending: official methodology PDF not parsed per code in this batch"
+  },
+  "000987": {
+   "indexCode": "000987",
+   "indexProvider": "CSI",
+   "currency": "人民币",
+   "currencyEn": "CNY",
+   "currencyEvidence": "csindex query-index-item",
+   "returnType": null,
+   "methodologyVersion": null,
+   "methodologyVersionEvidence": "pending: official methodology PDF not parsed per code in this batch"
+  },
+  "000989": {
+   "indexCode": "000989",
+   "indexProvider": "CSI",
+   "currency": "人民币",
+   "currencyEn": "CNY",
+   "currencyEvidence": "csindex query-index-item",
+   "returnType": null,
+   "methodologyVersion": null,
+   "methodologyVersionEvidence": "pending: official methodology PDF not parsed per code in this batch"
+  },
+  "000991": {
+   "indexCode": "000991",
+   "indexProvider": "CSI",
+   "currency": "人民币",
+   "currencyEn": "CNY",
+   "currencyEvidence": "csindex query-index-item",
+   "returnType": null,
+   "methodologyVersion": null,
+   "methodologyVersionEvidence": "pending: official methodology PDF not parsed per code in this batch"
+  },
+  "000992": {
+   "indexCode": "000992",
+   "indexProvider": "CSI",
+   "currency": "人民币",
+   "currencyEn": "CNY",
+   "currencyEvidence": "csindex query-index-item",
+   "returnType": null,
+   "methodologyVersion": null,
+   "methodologyVersionEvidence": "pending: official methodology PDF not parsed per code in this batch"
+  },
+  "000993": {
+   "indexCode": "000993",
+   "indexProvider": "CSI",
+   "currency": "人民币",
+   "currencyEn": "CNY",
+   "currencyEvidence": "csindex query-index-item",
+   "returnType": null,
+   "methodologyVersion": null,
+   "methodologyVersionEvidence": "pending: official methodology PDF not parsed per code in this batch"
+  },
+  "000995": {
+   "indexCode": "000995",
+   "indexProvider": "CSI",
+   "currency": "人民币",
+   "currencyEn": "CNY",
+   "currencyEvidence": "csindex query-index-item",
+   "returnType": null,
+   "methodologyVersion": null,
+   "methodologyVersionEvidence": "pending: official methodology PDF not parsed per code in this batch"
+  },
+  "399001": {
+   "indexCode": "399001",
+   "indexProvider": "CNI",
+   "currency": null,
+   "returnType": null,
+   "methodologyVersion": null,
+   "methodologyVersionEvidence": "pending: official methodology PDF not parsed per code in this batch"
+  },
+  "399005": {
+   "indexCode": "399005",
+   "indexProvider": "CNI",
+   "currency": null,
+   "returnType": null,
+   "methodologyVersion": null,
+   "methodologyVersionEvidence": "pending: official methodology PDF not parsed per code in this batch"
+  },
+  "399006": {
+   "indexCode": "399006",
+   "indexProvider": "CNI",
+   "currency": null,
+   "returnType": null,
+   "methodologyVersion": null,
+   "methodologyVersionEvidence": "pending: official methodology PDF not parsed per code in this batch"
+  },
+  "399007": {
+   "indexCode": "399007",
+   "indexProvider": "CNI",
+   "currency": null,
+   "returnType": null,
+   "methodologyVersion": null,
+   "methodologyVersionEvidence": "pending: official methodology PDF not parsed per code in this batch"
+  },
+  "399012": {
+   "indexCode": "399012",
+   "indexProvider": "CNI",
+   "currency": null,
+   "returnType": null,
+   "methodologyVersion": null,
+   "methodologyVersionEvidence": "pending: official methodology PDF not parsed per code in this batch"
+  },
+  "399019": {
+   "indexCode": "399019",
+   "indexProvider": "CNI",
+   "currency": null,
+   "returnType": null,
+   "methodologyVersion": null,
+   "methodologyVersionEvidence": "pending: official methodology PDF not parsed per code in this batch"
+  },
+  "399102": {
+   "indexCode": "399102",
+   "indexProvider": "CNI",
+   "currency": null,
+   "returnType": null,
+   "methodologyVersion": null,
+   "methodologyVersionEvidence": "pending: official methodology PDF not parsed per code in this batch"
+  },
+  "399264": {
+   "indexCode": "399264",
+   "indexProvider": "CNI",
+   "currency": null,
+   "returnType": null,
+   "methodologyVersion": null,
+   "methodologyVersionEvidence": "pending: official methodology PDF not parsed per code in this batch"
+  },
+  "399266": {
+   "indexCode": "399266",
+   "indexProvider": "CNI",
+   "currency": null,
+   "returnType": null,
+   "methodologyVersion": null,
+   "methodologyVersionEvidence": "pending: official methodology PDF not parsed per code in this batch"
+  },
+  "399275": {
+   "indexCode": "399275",
+   "indexProvider": "CNI",
+   "currency": null,
+   "returnType": null,
+   "methodologyVersion": null,
+   "methodologyVersionEvidence": "pending: official methodology PDF not parsed per code in this batch"
+  },
+  "399276": {
+   "indexCode": "399276",
+   "indexProvider": "CNI",
+   "currency": null,
+   "returnType": null,
+   "methodologyVersion": null,
+   "methodologyVersionEvidence": "pending: official methodology PDF not parsed per code in this batch"
+  },
+  "399285": {
+   "indexCode": "399285",
+   "indexProvider": "CNI",
+   "currency": null,
+   "returnType": null,
+   "methodologyVersion": null,
+   "methodologyVersionEvidence": "pending: official methodology PDF not parsed per code in this batch"
+  },
+  "399291": {
+   "indexCode": "399291",
+   "indexProvider": "CNI",
+   "currency": null,
+   "returnType": null,
+   "methodologyVersion": null,
+   "methodologyVersionEvidence": "pending: official methodology PDF not parsed per code in this batch"
+  },
+  "399293": {
+   "indexCode": "399293",
+   "indexProvider": "CNI",
+   "currency": null,
+   "returnType": null,
+   "methodologyVersion": null,
+   "methodologyVersionEvidence": "pending: official methodology PDF not parsed per code in this batch"
+  },
+  "399295": {
+   "indexCode": "399295",
+   "indexProvider": "CNI",
+   "currency": null,
+   "returnType": null,
+   "methodologyVersion": null,
+   "methodologyVersionEvidence": "pending: official methodology PDF not parsed per code in this batch"
+  },
+  "399296": {
+   "indexCode": "399296",
+   "indexProvider": "CNI",
+   "currency": null,
+   "returnType": null,
+   "methodologyVersion": null,
+   "methodologyVersionEvidence": "pending: official methodology PDF not parsed per code in this batch"
+  },
+  "399300": {
+   "indexCode": "399300",
+   "indexProvider": null,
+   "currency": null,
+   "returnType": null,
+   "methodologyVersion": null,
+   "methodologyVersionEvidence": "pending: official methodology PDF not parsed per code in this batch"
+  },
+  "399303": {
+   "indexCode": "399303",
+   "indexProvider": "CNI",
+   "currency": null,
+   "returnType": null,
+   "methodologyVersion": null,
+   "methodologyVersionEvidence": "pending: official methodology PDF not parsed per code in this batch"
+  },
+  "399324": {
+   "indexCode": "399324",
+   "indexProvider": "CNI",
+   "currency": null,
+   "returnType": null,
+   "methodologyVersion": null,
+   "methodologyVersionEvidence": "pending: official methodology PDF not parsed per code in this batch"
+  },
+  "399326": {
+   "indexCode": "399326",
+   "indexProvider": "CNI",
+   "currency": null,
+   "returnType": null,
+   "methodologyVersion": null,
+   "methodologyVersionEvidence": "pending: official methodology PDF not parsed per code in this batch"
+  },
+  "399330": {
+   "indexCode": "399330",
+   "indexProvider": "CNI",
+   "currency": null,
+   "returnType": null,
+   "methodologyVersion": null,
+   "methodologyVersionEvidence": "pending: official methodology PDF not parsed per code in this batch"
+  },
+  "399348": {
+   "indexCode": "399348",
+   "indexProvider": "CNI",
+   "currency": null,
+   "returnType": null,
+   "methodologyVersion": null,
+   "methodologyVersionEvidence": "pending: official methodology PDF not parsed per code in this batch"
+  },
+  "399361": {
+   "indexCode": "399361",
+   "indexProvider": "CNI",
+   "currency": null,
+   "returnType": null,
+   "methodologyVersion": null,
+   "methodologyVersionEvidence": "pending: official methodology PDF not parsed per code in this batch"
+  },
+  "399362": {
+   "indexCode": "399362",
+   "indexProvider": "CNI",
+   "currency": null,
+   "returnType": null,
+   "methodologyVersion": null,
+   "methodologyVersionEvidence": "pending: official methodology PDF not parsed per code in this batch"
+  },
+  "399365": {
+   "indexCode": "399365",
+   "indexProvider": "CNI",
+   "currency": null,
+   "returnType": null,
+   "methodologyVersion": null,
+   "methodologyVersionEvidence": "pending: official methodology PDF not parsed per code in this batch"
+  },
+  "399372": {
+   "indexCode": "399372",
+   "indexProvider": "CNI",
+   "currency": null,
+   "returnType": null,
+   "methodologyVersion": null,
+   "methodologyVersionEvidence": "pending: official methodology PDF not parsed per code in this batch"
+  },
+  "399373": {
+   "indexCode": "399373",
+   "indexProvider": "CNI",
+   "currency": null,
+   "returnType": null,
+   "methodologyVersion": null,
+   "methodologyVersionEvidence": "pending: official methodology PDF not parsed per code in this batch"
+  },
+  "399378": {
+   "indexCode": "399378",
+   "indexProvider": "CNI",
+   "currency": null,
+   "returnType": null,
+   "methodologyVersion": null,
+   "methodologyVersionEvidence": "pending: official methodology PDF not parsed per code in this batch"
+  },
+  "399389": {
+   "indexCode": "399389",
+   "indexProvider": "CNI",
+   "currency": null,
+   "returnType": null,
+   "methodologyVersion": null,
+   "methodologyVersionEvidence": "pending: official methodology PDF not parsed per code in this batch"
+  },
+  "399395": {
+   "indexCode": "399395",
+   "indexProvider": "CNI",
+   "currency": null,
+   "returnType": null,
+   "methodologyVersion": null,
+   "methodologyVersionEvidence": "pending: official methodology PDF not parsed per code in this batch"
+  },
+  "399396": {
+   "indexCode": "399396",
+   "indexProvider": "CNI",
+   "currency": null,
+   "returnType": null,
+   "methodologyVersion": null,
+   "methodologyVersionEvidence": "pending: official methodology PDF not parsed per code in this batch"
+  },
+  "399433": {
+   "indexCode": "399433",
+   "indexProvider": "CNI",
+   "currency": null,
+   "returnType": null,
+   "methodologyVersion": null,
+   "methodologyVersionEvidence": "pending: official methodology PDF not parsed per code in this batch"
+  },
+  "399437": {
+   "indexCode": "399437",
+   "indexProvider": "CNI",
+   "currency": null,
+   "returnType": null,
+   "methodologyVersion": null,
+   "methodologyVersionEvidence": "pending: official methodology PDF not parsed per code in this batch"
+  },
+  "399438": {
+   "indexCode": "399438",
+   "indexProvider": "CNI",
+   "currency": null,
+   "returnType": null,
+   "methodologyVersion": null,
+   "methodologyVersionEvidence": "pending: official methodology PDF not parsed per code in this batch"
+  },
+  "399439": {
+   "indexCode": "399439",
+   "indexProvider": "CNI",
+   "currency": null,
+   "returnType": null,
+   "methodologyVersion": null,
+   "methodologyVersionEvidence": "pending: official methodology PDF not parsed per code in this batch"
+  },
+  "399441": {
+   "indexCode": "399441",
+   "indexProvider": "CNI",
+   "currency": null,
+   "returnType": null,
+   "methodologyVersion": null,
+   "methodologyVersionEvidence": "pending: official methodology PDF not parsed per code in this batch"
+  },
+  "399550": {
+   "indexCode": "399550",
+   "indexProvider": "CNI",
+   "currency": null,
+   "returnType": null,
+   "methodologyVersion": null,
+   "methodologyVersionEvidence": "pending: official methodology PDF not parsed per code in this batch"
+  },
+  "399610": {
+   "indexCode": "399610",
+   "indexProvider": "CNI",
+   "currency": null,
+   "returnType": null,
+   "methodologyVersion": null,
+   "methodologyVersionEvidence": "pending: official methodology PDF not parsed per code in this batch"
+  },
+  "399624": {
+   "indexCode": "399624",
+   "indexProvider": "CNI",
+   "currency": null,
+   "returnType": null,
+   "methodologyVersion": null,
+   "methodologyVersionEvidence": "pending: official methodology PDF not parsed per code in this batch"
+  },
+  "399667": {
+   "indexCode": "399667",
+   "indexProvider": "CNI",
+   "currency": null,
+   "returnType": null,
+   "methodologyVersion": null,
+   "methodologyVersionEvidence": "pending: official methodology PDF not parsed per code in this batch"
+  },
+  "399673": {
+   "indexCode": "399673",
+   "indexProvider": "CNI",
+   "currency": null,
+   "returnType": null,
+   "methodologyVersion": null,
+   "methodologyVersionEvidence": "pending: official methodology PDF not parsed per code in this batch"
+  },
+  "399701": {
+   "indexCode": "399701",
+   "indexProvider": "CSI",
+   "currency": "人民币",
+   "currencyEn": "CNY",
+   "currencyEvidence": "csindex query-index-item",
+   "returnType": null,
+   "methodologyVersion": null,
+   "methodologyVersionEvidence": "pending: official methodology PDF not parsed per code in this batch"
+  },
+  "399702": {
+   "indexCode": "399702",
+   "indexProvider": "CSI",
+   "currency": "人民币",
+   "currencyEn": "CNY",
+   "currencyEvidence": "csindex query-index-item",
+   "returnType": null,
+   "methodologyVersion": null,
+   "methodologyVersionEvidence": "pending: official methodology PDF not parsed per code in this batch"
+  },
+  "399750": {
+   "indexCode": "399750",
+   "indexProvider": "CNI",
+   "currency": null,
+   "returnType": null,
+   "methodologyVersion": null,
+   "methodologyVersionEvidence": "pending: official methodology PDF not parsed per code in this batch"
+  },
+  "399808": {
+   "indexCode": "399808",
+   "indexProvider": "CSI",
+   "currency": "人民币",
+   "currencyEn": "CNY",
+   "currencyEvidence": "csindex query-index-item",
+   "returnType": null,
+   "methodologyVersion": null,
+   "methodologyVersionEvidence": "pending: official methodology PDF not parsed per code in this batch"
+  },
+  "399812": {
+   "indexCode": "399812",
+   "indexProvider": "CSI",
+   "currency": "人民币",
+   "currencyEn": "CNY",
+   "currencyEvidence": "csindex query-index-item",
+   "returnType": null,
+   "methodologyVersion": null,
+   "methodologyVersionEvidence": "pending: official methodology PDF not parsed per code in this batch"
+  },
+  "399814": {
+   "indexCode": "399814",
+   "indexProvider": "CSI",
+   "currency": "人民币",
+   "currencyEn": "CNY",
+   "currencyEvidence": "csindex query-index-item",
+   "returnType": null,
+   "methodologyVersion": null,
+   "methodologyVersionEvidence": "pending: official methodology PDF not parsed per code in this batch"
+  },
+  "399850": {
+   "indexCode": "399850",
+   "indexProvider": "CNI",
+   "currency": null,
+   "returnType": null,
+   "methodologyVersion": null,
+   "methodologyVersionEvidence": "pending: official methodology PDF not parsed per code in this batch"
+  },
+  "399903": {
+   "indexCode": "399903",
+   "indexProvider": null,
+   "currency": null,
+   "returnType": null,
+   "methodologyVersion": null,
+   "methodologyVersionEvidence": "pending: official methodology PDF not parsed per code in this batch"
+  },
+  "399905": {
+   "indexCode": "399905",
+   "indexProvider": null,
+   "currency": null,
+   "returnType": null,
+   "methodologyVersion": null,
+   "methodologyVersionEvidence": "pending: official methodology PDF not parsed per code in this batch"
+  },
+  "399965": {
+   "indexCode": "399965",
+   "indexProvider": "CSI",
+   "currency": "人民币",
+   "currencyEn": "CNY",
+   "currencyEvidence": "csindex query-index-item",
+   "returnType": null,
+   "methodologyVersion": null,
+   "methodologyVersionEvidence": "pending: official methodology PDF not parsed per code in this batch"
+  },
+  "399966": {
+   "indexCode": "399966",
+   "indexProvider": "CSI",
+   "currency": "人民币",
+   "currencyEn": "CNY",
+   "currencyEvidence": "csindex query-index-item",
+   "returnType": null,
+   "methodologyVersion": null,
+   "methodologyVersionEvidence": "pending: official methodology PDF not parsed per code in this batch"
+  },
+  "399967": {
+   "indexCode": "399967",
+   "indexProvider": "CSI",
+   "currency": "人民币",
+   "currencyEn": "CNY",
+   "currencyEvidence": "csindex query-index-item",
+   "returnType": null,
+   "methodologyVersion": null,
+   "methodologyVersionEvidence": "pending: official methodology PDF not parsed per code in this batch"
+  },
+  "399971": {
+   "indexCode": "399971",
+   "indexProvider": "CSI",
+   "currency": "人民币",
+   "currencyEn": "CNY",
+   "currencyEvidence": "csindex query-index-item",
+   "returnType": null,
+   "methodologyVersion": null,
+   "methodologyVersionEvidence": "pending: official methodology PDF not parsed per code in this batch"
+  },
+  "399973": {
+   "indexCode": "399973",
+   "indexProvider": "CSI",
+   "currency": "人民币",
+   "currencyEn": "CNY",
+   "currencyEvidence": "csindex query-index-item",
+   "returnType": null,
+   "methodologyVersion": null,
+   "methodologyVersionEvidence": "pending: official methodology PDF not parsed per code in this batch"
+  },
+  "399975": {
+   "indexCode": "399975",
+   "indexProvider": "CSI",
+   "currency": "人民币",
+   "currencyEn": "CNY",
+   "currencyEvidence": "csindex query-index-item",
+   "returnType": null,
+   "methodologyVersion": null,
+   "methodologyVersionEvidence": "pending: official methodology PDF not parsed per code in this batch"
+  },
+  "399976": {
+   "indexCode": "399976",
+   "indexProvider": "CSI",
+   "currency": "人民币",
+   "currencyEn": "CNY",
+   "currencyEvidence": "csindex query-index-item",
+   "returnType": null,
+   "methodologyVersion": null,
+   "methodologyVersionEvidence": "pending: official methodology PDF not parsed per code in this batch"
+  },
+  "399986": {
+   "indexCode": "399986",
+   "indexProvider": "CSI",
+   "currency": "人民币",
+   "currencyEn": "CNY",
+   "currencyEvidence": "csindex query-index-item",
+   "returnType": null,
+   "methodologyVersion": null,
+   "methodologyVersionEvidence": "pending: official methodology PDF not parsed per code in this batch"
+  },
+  "399987": {
+   "indexCode": "399987",
+   "indexProvider": "CSI",
+   "currency": "人民币",
+   "currencyEn": "CNY",
+   "currencyEvidence": "csindex query-index-item",
+   "returnType": null,
+   "methodologyVersion": null,
+   "methodologyVersionEvidence": "pending: official methodology PDF not parsed per code in this batch"
+  },
+  "399989": {
+   "indexCode": "399989",
+   "indexProvider": "CSI",
+   "currency": "人民币",
+   "currencyEn": "CNY",
+   "currencyEvidence": "csindex query-index-item",
+   "returnType": null,
+   "methodologyVersion": null,
+   "methodologyVersionEvidence": "pending: official methodology PDF not parsed per code in this batch"
+  },
+  "399994": {
+   "indexCode": "399994",
+   "indexProvider": "CSI",
+   "currency": "人民币",
+   "currencyEn": "CNY",
+   "currencyEvidence": "csindex query-index-item",
+   "returnType": null,
+   "methodologyVersion": null,
+   "methodologyVersionEvidence": "pending: official methodology PDF not parsed per code in this batch"
+  },
+  "399995": {
+   "indexCode": "399995",
+   "indexProvider": "CSI",
+   "currency": "人民币",
+   "currencyEn": "CNY",
+   "currencyEvidence": "csindex query-index-item",
+   "returnType": null,
+   "methodologyVersion": null,
+   "methodologyVersionEvidence": "pending: official methodology PDF not parsed per code in this batch"
+  },
+  "399998": {
+   "indexCode": "399998",
+   "indexProvider": "CSI",
+   "currency": "人民币",
+   "currencyEn": "CNY",
+   "currencyEvidence": "csindex query-index-item",
+   "returnType": null,
+   "methodologyVersion": null,
+   "methodologyVersionEvidence": "pending: official methodology PDF not parsed per code in this batch"
+  },
+  "704843.MI": {
+   "indexCode": "704843.MI",
+   "indexProvider": null,
+   "currency": null,
+   "returnType": null,
+   "methodologyVersion": null,
+   "methodologyVersionEvidence": "pending: official methodology PDF not parsed per code in this batch"
+  },
+  "707717.MI": {
+   "indexCode": "707717.MI",
+   "indexProvider": null,
+   "currency": null,
+   "returnType": null,
+   "methodologyVersion": null,
+   "methodologyVersionEvidence": "pending: official methodology PDF not parsed per code in this batch"
+  },
+  "716567.MI": {
+   "indexCode": "716567.MI",
+   "indexProvider": null,
+   "currency": null,
+   "returnType": null,
+   "methodologyVersion": null,
+   "methodologyVersionEvidence": "pending: official methodology PDF not parsed per code in this batch"
+  },
+  "718711.MI": {
+   "indexCode": "718711.MI",
+   "indexProvider": null,
+   "currency": null,
+   "returnType": null,
+   "methodologyVersion": null,
+   "methodologyVersionEvidence": "pending: official methodology PDF not parsed per code in this batch"
+  },
+  "721638": {
+   "indexCode": "721638",
+   "indexProvider": null,
+   "currency": null,
+   "returnType": null,
+   "methodologyVersion": null,
+   "methodologyVersionEvidence": "pending: official methodology PDF not parsed per code in this batch"
+  },
+  "746059": {
+   "indexCode": "746059",
+   "indexProvider": null,
+   "currency": null,
+   "returnType": null,
+   "methodologyVersion": null,
+   "methodologyVersionEvidence": "pending: official methodology PDF not parsed per code in this batch"
+  },
+  "746059.MI": {
+   "indexCode": "746059.MI",
+   "indexProvider": null,
+   "currency": null,
+   "returnType": null,
+   "methodologyVersion": null,
+   "methodologyVersionEvidence": "pending: official methodology PDF not parsed per code in this batch"
+  },
+  "750108": {
+   "indexCode": "750108",
+   "indexProvider": null,
+   "currency": null,
+   "returnType": null,
+   "methodologyVersion": null,
+   "methodologyVersionEvidence": "pending: official methodology PDF not parsed per code in this batch"
+  },
+  "750108.MI": {
+   "indexCode": "750108.MI",
+   "indexProvider": null,
+   "currency": null,
+   "returnType": null,
+   "methodologyVersion": null,
+   "methodologyVersionEvidence": "pending: official methodology PDF not parsed per code in this batch"
+  },
+  "830009": {
+   "indexCode": "830009",
+   "indexProvider": null,
+   "currency": null,
+   "returnType": null,
+   "methodologyVersion": null,
+   "methodologyVersionEvidence": "pending: official methodology PDF not parsed per code in this batch"
+  },
+  "921128": {
+   "indexCode": "921128",
+   "indexProvider": "CNI",
+   "currency": null,
+   "returnType": null,
+   "methodologyVersion": null,
+   "methodologyVersionEvidence": "pending: official methodology PDF not parsed per code in this batch"
+  },
+  "921130": {
+   "indexCode": "921130",
+   "indexProvider": "CNI",
+   "currency": null,
+   "returnType": null,
+   "methodologyVersion": null,
+   "methodologyVersionEvidence": "pending: official methodology PDF not parsed per code in this batch"
+  },
+  "930050": {
+   "indexCode": "930050",
+   "indexProvider": "CSI",
+   "currency": "人民币",
+   "currencyEn": "CNY",
+   "currencyEvidence": "csindex query-index-item",
+   "returnType": null,
+   "methodologyVersion": null,
+   "methodologyVersionEvidence": "pending: official methodology PDF not parsed per code in this batch"
+  },
+  "930598": {
+   "indexCode": "930598",
+   "indexProvider": "CSI",
+   "currency": "人民币",
+   "currencyEn": "CNY",
+   "currencyEvidence": "csindex query-index-item",
+   "returnType": null,
+   "methodologyVersion": null,
+   "methodologyVersionEvidence": "pending: official methodology PDF not parsed per code in this batch"
+  },
+  "930601": {
+   "indexCode": "930601",
+   "indexProvider": "CSI",
+   "currency": "人民币",
+   "currencyEn": "CNY",
+   "currencyEvidence": "csindex query-index-item",
+   "returnType": null,
+   "methodologyVersion": null,
+   "methodologyVersionEvidence": "pending: official methodology PDF not parsed per code in this batch"
+  },
+  "930604": {
+   "indexCode": "930604",
+   "indexProvider": "CSI",
+   "currency": "人民币",
+   "currencyEn": "CNY",
+   "currencyEvidence": "csindex query-index-item",
+   "returnType": null,
+   "methodologyVersion": null,
+   "methodologyVersionEvidence": "pending: official methodology PDF not parsed per code in this batch"
+  },
+  "930606": {
+   "indexCode": "930606",
+   "indexProvider": "CSI",
+   "currency": "人民币",
+   "currencyEn": "CNY",
+   "currencyEvidence": "csindex query-index-item",
+   "returnType": null,
+   "methodologyVersion": null,
+   "methodologyVersionEvidence": "pending: official methodology PDF not parsed per code in this batch"
+  },
+  "930608": {
+   "indexCode": "930608",
+   "indexProvider": "CSI",
+   "currency": "人民币",
+   "currencyEn": "CNY",
+   "currencyEvidence": "csindex query-index-item",
+   "returnType": null,
+   "methodologyVersion": null,
+   "methodologyVersionEvidence": "pending: official methodology PDF not parsed per code in this batch"
+  },
+  "930614": {
+   "indexCode": "930614",
+   "indexProvider": "CSI",
+   "currency": "人民币",
+   "currencyEn": "CNY",
+   "currencyEvidence": "csindex query-index-item",
+   "returnType": null,
+   "methodologyVersion": null,
+   "methodologyVersionEvidence": "pending: official methodology PDF not parsed per code in this batch"
+  },
+  "930625": {
+   "indexCode": "930625",
+   "indexProvider": "CSI",
+   "currency": "人民币",
+   "currencyEn": "CNY",
+   "currencyEvidence": "csindex query-index-item",
+   "returnType": null,
+   "methodologyVersion": null,
+   "methodologyVersionEvidence": "pending: official methodology PDF not parsed per code in this batch"
+  },
+  "930632": {
+   "indexCode": "930632",
+   "indexProvider": "CSI",
+   "currency": "人民币",
+   "currencyEn": "CNY",
+   "currencyEvidence": "csindex query-index-item",
+   "returnType": null,
+   "methodologyVersion": null,
+   "methodologyVersionEvidence": "pending: official methodology PDF not parsed per code in this batch"
+  },
+  "930633": {
+   "indexCode": "930633",
+   "indexProvider": "CSI",
+   "currency": "人民币",
+   "currencyEn": "CNY",
+   "currencyEvidence": "csindex query-index-item",
+   "returnType": null,
+   "methodologyVersion": null,
+   "methodologyVersionEvidence": "pending: official methodology PDF not parsed per code in this batch"
+  },
+  "930641": {
+   "indexCode": "930641",
+   "indexProvider": "CSI",
+   "currency": "人民币",
+   "currencyEn": "CNY",
+   "currencyEvidence": "csindex query-index-item",
+   "returnType": null,
+   "methodologyVersion": null,
+   "methodologyVersionEvidence": "pending: official methodology PDF not parsed per code in this batch"
+  },
+  "930648": {
+   "indexCode": "930648",
+   "indexProvider": "CSI",
+   "currency": "人民币",
+   "currencyEn": "CNY",
+   "currencyEvidence": "csindex query-index-item",
+   "returnType": null,
+   "methodologyVersion": null,
+   "methodologyVersionEvidence": "pending: official methodology PDF not parsed per code in this batch"
+  },
+  "930651": {
+   "indexCode": "930651",
+   "indexProvider": "CSI",
+   "currency": "人民币",
+   "currencyEn": "CNY",
+   "currencyEvidence": "csindex query-index-item",
+   "returnType": null,
+   "methodologyVersion": null,
+   "methodologyVersionEvidence": "pending: official methodology PDF not parsed per code in this batch"
+  },
+  "930652": {
+   "indexCode": "930652",
+   "indexProvider": "CSI",
+   "currency": "人民币",
+   "currencyEn": "CNY",
+   "currencyEvidence": "csindex query-index-item",
+   "returnType": null,
+   "methodologyVersion": null,
+   "methodologyVersionEvidence": "pending: official methodology PDF not parsed per code in this batch"
+  },
+  "930653": {
+   "indexCode": "930653",
+   "indexProvider": "CSI",
+   "currency": "人民币",
+   "currencyEn": "CNY",
+   "currencyEvidence": "csindex query-index-item",
+   "returnType": null,
+   "methodologyVersion": null,
+   "methodologyVersionEvidence": "pending: official methodology PDF not parsed per code in this batch"
+  },
+  "930662": {
+   "indexCode": "930662",
+   "indexProvider": "CSI",
+   "currency": "人民币",
+   "currencyEn": "CNY",
+   "currencyEvidence": "csindex query-index-item",
+   "returnType": null,
+   "methodologyVersion": null,
+   "methodologyVersionEvidence": "pending: official methodology PDF not parsed per code in this batch"
+  },
+  "930697": {
+   "indexCode": "930697",
+   "indexProvider": "CSI",
+   "currency": "人民币",
+   "currencyEn": "CNY",
+   "currencyEvidence": "csindex query-index-item",
+   "returnType": null,
+   "methodologyVersion": null,
+   "methodologyVersionEvidence": "pending: official methodology PDF not parsed per code in this batch"
+  },
+  "930707": {
+   "indexCode": "930707",
+   "indexProvider": "CSI",
+   "currency": "人民币",
+   "currencyEn": "CNY",
+   "currencyEvidence": "csindex query-index-item",
+   "returnType": null,
+   "methodologyVersion": null,
+   "methodologyVersionEvidence": "pending: official methodology PDF not parsed per code in this batch"
+  },
+  "930708": {
+   "indexCode": "930708",
+   "indexProvider": "CSI",
+   "currency": "人民币",
+   "currencyEn": "CNY",
+   "currencyEvidence": "csindex query-index-item",
+   "returnType": null,
+   "methodologyVersion": null,
+   "methodologyVersionEvidence": "pending: official methodology PDF not parsed per code in this batch"
+  },
+  "930709": {
+   "indexCode": "930709",
+   "indexProvider": "CSI",
+   "currency": "港元",
+   "currencyEn": "HKD",
+   "currencyEvidence": "csindex query-index-item",
+   "returnType": null,
+   "methodologyVersion": null,
+   "methodologyVersionEvidence": "pending: official methodology PDF not parsed per code in this batch"
+  },
+  "930712": {
+   "indexCode": "930712",
+   "indexProvider": "CSI",
+   "currency": "人民币",
+   "currencyEn": "CNY",
+   "currencyEvidence": "csindex query-index-item",
+   "returnType": null,
+   "methodologyVersion": null,
+   "methodologyVersionEvidence": "pending: official methodology PDF not parsed per code in this batch"
+  },
+  "930713": {
+   "indexCode": "930713",
+   "indexProvider": "CSI",
+   "currency": "人民币",
+   "currencyEn": "CNY",
+   "currencyEvidence": "csindex query-index-item",
+   "returnType": null,
+   "methodologyVersion": null,
+   "methodologyVersionEvidence": "pending: official methodology PDF not parsed per code in this batch"
+  },
+  "930716": {
+   "indexCode": "930716",
+   "indexProvider": "CSI",
+   "currency": "人民币",
+   "currencyEn": "CNY",
+   "currencyEvidence": "csindex query-index-item",
+   "returnType": null,
+   "methodologyVersion": null,
+   "methodologyVersionEvidence": "pending: official methodology PDF not parsed per code in this batch"
+  },
+  "930721": {
+   "indexCode": "930721",
+   "indexProvider": "CSI",
+   "currency": "人民币",
+   "currencyEn": "CNY",
+   "currencyEvidence": "csindex query-index-item",
+   "returnType": null,
+   "methodologyVersion": null,
+   "methodologyVersionEvidence": "pending: official methodology PDF not parsed per code in this batch"
+  },
+  "930725": {
+   "indexCode": "930725",
+   "indexProvider": "CSI",
+   "currency": "人民币",
+   "currencyEn": "CNY",
+   "currencyEvidence": "csindex query-index-item",
+   "returnType": null,
+   "methodologyVersion": null,
+   "methodologyVersionEvidence": "pending: official methodology PDF not parsed per code in this batch"
+  },
+  "930726": {
+   "indexCode": "930726",
+   "indexProvider": "CSI",
+   "currency": "人民币",
+   "currencyEn": "CNY",
+   "currencyEvidence": "csindex query-index-item",
+   "returnType": null,
+   "methodologyVersion": null,
+   "methodologyVersionEvidence": "pending: official methodology PDF not parsed per code in this batch"
+  },
+  "930740": {
+   "indexCode": "930740",
+   "indexProvider": "CSI",
+   "currency": "人民币",
+   "currencyEn": "CNY",
+   "currencyEvidence": "csindex query-index-item",
+   "returnType": null,
+   "methodologyVersion": null,
+   "methodologyVersionEvidence": "pending: official methodology PDF not parsed per code in this batch"
+  },
+  "930743": {
+   "indexCode": "930743",
+   "indexProvider": "CSI",
+   "currency": "人民币",
+   "currencyEn": "CNY",
+   "currencyEvidence": "csindex query-index-item",
+   "returnType": null,
+   "methodologyVersion": null,
+   "methodologyVersionEvidence": "pending: official methodology PDF not parsed per code in this batch"
+  },
+  "930758": {
+   "indexCode": "930758",
+   "indexProvider": "CSI",
+   "currency": "人民币",
+   "currencyEn": "CNY",
+   "currencyEvidence": "csindex query-index-item",
+   "returnType": null,
+   "methodologyVersion": null,
+   "methodologyVersionEvidence": "pending: official methodology PDF not parsed per code in this batch"
+  },
+  "930781": {
+   "indexCode": "930781",
+   "indexProvider": "CSI",
+   "currency": "人民币",
+   "currencyEn": "CNY",
+   "currencyEvidence": "csindex query-index-item",
+   "returnType": null,
+   "methodologyVersion": null,
+   "methodologyVersionEvidence": "pending: official methodology PDF not parsed per code in this batch"
+  },
+  "930782": {
+   "indexCode": "930782",
+   "indexProvider": "CSI",
+   "currency": "人民币",
+   "currencyEn": "CNY",
+   "currencyEvidence": "csindex query-index-item",
+   "returnType": null,
+   "methodologyVersion": null,
+   "methodologyVersionEvidence": "pending: official methodology PDF not parsed per code in this batch"
+  },
+  "930796": {
+   "indexCode": "930796",
+   "indexProvider": "CSI",
+   "currency": "人民币",
+   "currencyEn": "CNY",
+   "currencyEvidence": "csindex query-index-item",
+   "returnType": null,
+   "methodologyVersion": null,
+   "methodologyVersionEvidence": "pending: official methodology PDF not parsed per code in this batch"
+  },
+  "930821": {
+   "indexCode": "930821",
+   "indexProvider": "CSI",
+   "currency": "人民币",
+   "currencyEn": "CNY",
+   "currencyEvidence": "csindex query-index-item",
+   "returnType": null,
+   "methodologyVersion": null,
+   "methodologyVersionEvidence": "pending: official methodology PDF not parsed per code in this batch"
+  },
+  "930839": {
+   "indexCode": "930839",
+   "indexProvider": "CSI",
+   "currency": "港元",
+   "currencyEn": "HKD",
+   "currencyEvidence": "csindex query-index-item",
+   "returnType": null,
+   "methodologyVersion": null,
+   "methodologyVersionEvidence": "pending: official methodology PDF not parsed per code in this batch"
+  },
+  "930850": {
+   "indexCode": "930850",
+   "indexProvider": "CSI",
+   "currency": "人民币",
+   "currencyEn": "CNY",
+   "currencyEvidence": "csindex query-index-item",
+   "returnType": null,
+   "methodologyVersion": null,
+   "methodologyVersionEvidence": "pending: official methodology PDF not parsed per code in this batch"
+  },
+  "930851": {
+   "indexCode": "930851",
+   "indexProvider": "CSI",
+   "currency": "人民币",
+   "currencyEn": "CNY",
+   "currencyEvidence": "csindex query-index-item",
+   "returnType": null,
+   "methodologyVersion": null,
+   "methodologyVersionEvidence": "pending: official methodology PDF not parsed per code in this batch"
+  },
+  "930865": {
+   "indexCode": "930865",
+   "indexProvider": "CSI",
+   "currency": "人民币",
+   "currencyEn": "CNY",
+   "currencyEvidence": "csindex query-index-item",
+   "returnType": null,
+   "methodologyVersion": null,
+   "methodologyVersionEvidence": "pending: official methodology PDF not parsed per code in this batch"
+  },
+  "930901": {
+   "indexCode": "930901",
+   "indexProvider": "CSI",
+   "currency": "人民币",
+   "currencyEn": "CNY",
+   "currencyEvidence": "csindex query-index-item",
+   "returnType": null,
+   "methodologyVersion": null,
+   "methodologyVersionEvidence": "pending: official methodology PDF not parsed per code in this batch"
+  },
+  "930902": {
+   "indexCode": "930902",
+   "indexProvider": "CSI",
+   "currency": "人民币",
+   "currencyEn": "CNY",
+   "currencyEvidence": "csindex query-index-item",
+   "returnType": null,
+   "methodologyVersion": null,
+   "methodologyVersionEvidence": "pending: official methodology PDF not parsed per code in this batch"
+  },
+  "930903": {
+   "indexCode": "930903",
+   "indexProvider": "CSI",
+   "currency": "人民币",
+   "currencyEn": "CNY",
+   "currencyEvidence": "csindex query-index-item",
+   "returnType": null,
+   "methodologyVersion": null,
+   "methodologyVersionEvidence": "pending: official methodology PDF not parsed per code in this batch"
+  },
+  "930910": {
+   "indexCode": "930910",
+   "indexProvider": "CSI",
+   "currency": "人民币",
+   "currencyEn": "CNY",
+   "currencyEvidence": "csindex query-index-item",
+   "returnType": null,
+   "methodologyVersion": null,
+   "methodologyVersionEvidence": "pending: official methodology PDF not parsed per code in this batch"
+  },
+  "930914": {
+   "indexCode": "930914",
+   "indexProvider": "CSI",
+   "currency": "港元",
+   "currencyEn": "HKD",
+   "currencyEvidence": "csindex query-index-item",
+   "returnType": null,
+   "methodologyVersion": null,
+   "methodologyVersionEvidence": "pending: official methodology PDF not parsed per code in this batch"
+  },
+  "930915": {
+   "indexCode": "930915",
+   "indexProvider": null,
+   "currency": null,
+   "returnType": null,
+   "methodologyVersion": null,
+   "methodologyVersionEvidence": "pending: official methodology PDF not parsed per code in this batch"
+  },
+  "930931": {
+   "indexCode": "930931",
+   "indexProvider": "CSI",
+   "currency": "港元",
+   "currencyEn": "HKD",
+   "currencyEvidence": "csindex query-index-item",
+   "returnType": null,
+   "methodologyVersion": null,
+   "methodologyVersionEvidence": "pending: official methodology PDF not parsed per code in this batch"
+  },
+  "930939": {
+   "indexCode": "930939",
+   "indexProvider": "CSI",
+   "currency": "人民币",
+   "currencyEn": "CNY",
+   "currencyEvidence": "csindex query-index-item",
+   "returnType": null,
+   "methodologyVersion": null,
+   "methodologyVersionEvidence": "pending: official methodology PDF not parsed per code in this batch"
+  },
+  "930955": {
+   "indexCode": "930955",
+   "indexProvider": "CSI",
+   "currency": "人民币",
+   "currencyEn": "CNY",
+   "currencyEvidence": "csindex query-index-item",
+   "returnType": null,
+   "methodologyVersion": null,
+   "methodologyVersionEvidence": "pending: official methodology PDF not parsed per code in this batch"
+  },
+  "930957": {
+   "indexCode": "930957",
+   "indexProvider": "CSI",
+   "currency": "港元",
+   "currencyEn": "HKD",
+   "currencyEvidence": "csindex query-index-item",
+   "returnType": null,
+   "methodologyVersion": null,
+   "methodologyVersionEvidence": "pending: official methodology PDF not parsed per code in this batch"
+  },
+  "930965": {
+   "indexCode": "930965",
+   "indexProvider": "CSI",
+   "currency": "港元",
+   "currencyEn": "HKD",
+   "currencyEvidence": "csindex query-index-item",
+   "returnType": null,
+   "methodologyVersion": null,
+   "methodologyVersionEvidence": "pending: official methodology PDF not parsed per code in this batch"
+  },
+  "930967": {
+   "indexCode": "930967",
+   "indexProvider": "CSI",
+   "currency": "港元",
+   "currencyEn": "HKD",
+   "currencyEvidence": "csindex query-index-item",
+   "returnType": null,
+   "methodologyVersion": null,
+   "methodologyVersionEvidence": "pending: official methodology PDF not parsed per code in this batch"
+  },
+  "930975": {
+   "indexCode": "930975",
+   "indexProvider": null,
+   "currency": null,
+   "returnType": null,
+   "methodologyVersion": null,
+   "methodologyVersionEvidence": "pending: official methodology PDF not parsed per code in this batch"
+  },
+  "930986": {
+   "indexCode": "930986",
+   "indexProvider": "CSI",
+   "currency": "人民币",
+   "currencyEn": "CNY",
+   "currencyEvidence": "csindex query-index-item",
+   "returnType": null,
+   "methodologyVersion": null,
+   "methodologyVersionEvidence": "pending: official methodology PDF not parsed per code in this batch"
+  },
+  "930997": {
+   "indexCode": "930997",
+   "indexProvider": "CSI",
+   "currency": "人民币",
+   "currencyEn": "CNY",
+   "currencyEvidence": "csindex query-index-item",
+   "returnType": null,
+   "methodologyVersion": null,
+   "methodologyVersionEvidence": "pending: official methodology PDF not parsed per code in this batch"
+  },
+  "931000": {
+   "indexCode": "931000",
+   "indexProvider": "CSI",
+   "currency": "人民币",
+   "currencyEn": "CNY",
+   "currencyEvidence": "csindex query-index-item",
+   "returnType": null,
+   "methodologyVersion": null,
+   "methodologyVersionEvidence": "pending: official methodology PDF not parsed per code in this batch"
+  },
+  "931008": {
+   "indexCode": "931008",
+   "indexProvider": "CSI",
+   "currency": "人民币",
+   "currencyEn": "CNY",
+   "currencyEvidence": "csindex query-index-item",
+   "returnType": null,
+   "methodologyVersion": null,
+   "methodologyVersionEvidence": "pending: official methodology PDF not parsed per code in this batch"
+  },
+  "931009": {
+   "indexCode": "931009",
+   "indexProvider": "CSI",
+   "currency": "人民币",
+   "currencyEn": "CNY",
+   "currencyEvidence": "csindex query-index-item",
+   "returnType": null,
+   "methodologyVersion": null,
+   "methodologyVersionEvidence": "pending: official methodology PDF not parsed per code in this batch"
+  },
+  "931018": {
+   "indexCode": "931018",
+   "indexProvider": "CSI",
+   "currency": "人民币",
+   "currencyEn": "CNY",
+   "currencyEvidence": "csindex query-index-item",
+   "returnType": null,
+   "methodologyVersion": null,
+   "methodologyVersionEvidence": "pending: official methodology PDF not parsed per code in this batch"
+  },
+  "931021": {
+   "indexCode": "931021",
+   "indexProvider": "CSI",
+   "currency": "人民币",
+   "currencyEn": "CNY",
+   "currencyEvidence": "csindex query-index-item",
+   "returnType": null,
+   "methodologyVersion": null,
+   "methodologyVersionEvidence": "pending: official methodology PDF not parsed per code in this batch"
+  },
+  "931024（港元）/931028（人民币）": {
+   "indexCode": "931024（港元）/931028（人民币）",
+   "indexProvider": null,
+   "currency": null,
+   "returnType": null,
+   "methodologyVersion": null,
+   "methodologyVersionEvidence": "pending: official methodology PDF not parsed per code in this batch"
+  },
+  "931033": {
+   "indexCode": "931033",
+   "indexProvider": "CSI",
+   "currency": "人民币",
+   "currencyEn": "CNY",
+   "currencyEvidence": "csindex query-index-item",
+   "returnType": null,
+   "methodologyVersion": null,
+   "methodologyVersionEvidence": "pending: official methodology PDF not parsed per code in this batch"
+  },
+  "931039": {
+   "indexCode": "931039",
+   "indexProvider": "CSI",
+   "currency": "人民币",
+   "currencyEn": "CNY",
+   "currencyEvidence": "csindex query-index-item",
+   "returnType": null,
+   "methodologyVersion": null,
+   "methodologyVersionEvidence": "pending: official methodology PDF not parsed per code in this batch"
+  },
+  "931052": {
+   "indexCode": "931052",
+   "indexProvider": "CSI",
+   "currency": "人民币",
+   "currencyEn": "CNY",
+   "currencyEvidence": "csindex query-index-item",
+   "returnType": null,
+   "methodologyVersion": null,
+   "methodologyVersionEvidence": "pending: official methodology PDF not parsed per code in this batch"
+  },
+  "931066": {
+   "indexCode": "931066",
+   "indexProvider": "CSI",
+   "currency": "人民币",
+   "currencyEn": "CNY",
+   "currencyEvidence": "csindex query-index-item",
+   "returnType": null,
+   "methodologyVersion": null,
+   "methodologyVersionEvidence": "pending: official methodology PDF not parsed per code in this batch"
+  },
+  "931068": {
+   "indexCode": "931068",
+   "indexProvider": "CSI",
+   "currency": "人民币",
+   "currencyEn": "CNY",
+   "currencyEvidence": "csindex query-index-item",
+   "returnType": null,
+   "methodologyVersion": null,
+   "methodologyVersionEvidence": "pending: official methodology PDF not parsed per code in this batch"
+  },
+  "931071": {
+   "indexCode": "931071",
+   "indexProvider": "CSI",
+   "currency": "人民币",
+   "currencyEn": "CNY",
+   "currencyEvidence": "csindex query-index-item",
+   "returnType": null,
+   "methodologyVersion": null,
+   "methodologyVersionEvidence": "pending: official methodology PDF not parsed per code in this batch"
+  },
+  "931078": {
+   "indexCode": "931078",
+   "indexProvider": "CSI",
+   "currency": "人民币",
+   "currencyEn": "CNY",
+   "currencyEvidence": "csindex query-index-item",
+   "returnType": null,
+   "methodologyVersion": null,
+   "methodologyVersionEvidence": "pending: official methodology PDF not parsed per code in this batch"
+  },
+  "931079": {
+   "indexCode": "931079",
+   "indexProvider": "CSI",
+   "currency": "人民币",
+   "currencyEn": "CNY",
+   "currencyEvidence": "csindex query-index-item",
+   "returnType": null,
+   "methodologyVersion": null,
+   "methodologyVersionEvidence": "pending: official methodology PDF not parsed per code in this batch"
+  },
+  "931087": {
+   "indexCode": "931087",
+   "indexProvider": "CSI",
+   "currency": "人民币",
+   "currencyEn": "CNY",
+   "currencyEvidence": "csindex query-index-item",
+   "returnType": null,
+   "methodologyVersion": null,
+   "methodologyVersionEvidence": "pending: official methodology PDF not parsed per code in this batch"
+  },
+  "931088": {
+   "indexCode": "931088",
+   "indexProvider": "CSI",
+   "currency": "人民币",
+   "currencyEn": "CNY",
+   "currencyEvidence": "csindex query-index-item",
+   "returnType": null,
+   "methodologyVersion": null,
+   "methodologyVersionEvidence": "pending: official methodology PDF not parsed per code in this batch"
+  },
+  "931132": {
+   "indexCode": "931132",
+   "indexProvider": "CSI",
+   "currency": "人民币",
+   "currencyEn": "CNY",
+   "currencyEvidence": "csindex query-index-item",
+   "returnType": null,
+   "methodologyVersion": null,
+   "methodologyVersionEvidence": "pending: official methodology PDF not parsed per code in this batch"
+  },
+  "931139": {
+   "indexCode": "931139",
+   "indexProvider": "CSI",
+   "currency": "人民币",
+   "currencyEn": "CNY",
+   "currencyEvidence": "csindex query-index-item",
+   "returnType": null,
+   "methodologyVersion": null,
+   "methodologyVersionEvidence": "pending: official methodology PDF not parsed per code in this batch"
+  },
+  "931140": {
+   "indexCode": "931140",
+   "indexProvider": "CSI",
+   "currency": "人民币",
+   "currencyEn": "CNY",
+   "currencyEvidence": "csindex query-index-item",
+   "returnType": null,
+   "methodologyVersion": null,
+   "methodologyVersionEvidence": "pending: official methodology PDF not parsed per code in this batch"
+  },
+  "931141": {
+   "indexCode": "931141",
+   "indexProvider": "CSI",
+   "currency": "人民币",
+   "currencyEn": "CNY",
+   "currencyEvidence": "csindex query-index-item",
+   "returnType": null,
+   "methodologyVersion": null,
+   "methodologyVersionEvidence": "pending: official methodology PDF not parsed per code in this batch"
+  },
+  "931151": {
+   "indexCode": "931151",
+   "indexProvider": "CSI",
+   "currency": "人民币",
+   "currencyEn": "CNY",
+   "currencyEvidence": "csindex query-index-item",
+   "returnType": null,
+   "methodologyVersion": null,
+   "methodologyVersionEvidence": "pending: official methodology PDF not parsed per code in this batch"
+  },
+  "931152": {
+   "indexCode": "931152",
+   "indexProvider": "CSI",
+   "currency": "人民币",
+   "currencyEn": "CNY",
+   "currencyEvidence": "csindex query-index-item",
+   "returnType": null,
+   "methodologyVersion": null,
+   "methodologyVersionEvidence": "pending: official methodology PDF not parsed per code in this batch"
+  },
+  "931159": {
+   "indexCode": "931159",
+   "indexProvider": "CSI",
+   "currency": "人民币",
+   "currencyEn": "CNY",
+   "currencyEvidence": "csindex query-index-item",
+   "returnType": null,
+   "methodologyVersion": null,
+   "methodologyVersionEvidence": "pending: official methodology PDF not parsed per code in this batch"
+  },
+  "931160": {
+   "indexCode": "931160",
+   "indexProvider": "CSI",
+   "currency": "人民币",
+   "currencyEn": "CNY",
+   "currencyEvidence": "csindex query-index-item",
+   "returnType": null,
+   "methodologyVersion": null,
+   "methodologyVersionEvidence": "pending: official methodology PDF not parsed per code in this batch"
+  },
+  "931161": {
+   "indexCode": "931161",
+   "indexProvider": "CSI",
+   "currency": "人民币",
+   "currencyEn": "CNY",
+   "currencyEvidence": "csindex query-index-item",
+   "returnType": null,
+   "methodologyVersion": null,
+   "methodologyVersionEvidence": "pending: official methodology PDF not parsed per code in this batch"
+  },
+  "931165": {
+   "indexCode": "931165",
+   "indexProvider": "CSI",
+   "currency": "人民币",
+   "currencyEn": "CNY",
+   "currencyEvidence": "csindex query-index-item",
+   "returnType": null,
+   "methodologyVersion": null,
+   "methodologyVersionEvidence": "pending: official methodology PDF not parsed per code in this batch"
+  },
+  "931166": {
+   "indexCode": "931166",
+   "indexProvider": "CSI",
+   "currency": "人民币",
+   "currencyEn": "CNY",
+   "currencyEvidence": "csindex query-index-item",
+   "returnType": null,
+   "methodologyVersion": null,
+   "methodologyVersionEvidence": "pending: official methodology PDF not parsed per code in this batch"
+  },
+  "931186": {
+   "indexCode": "931186",
+   "indexProvider": "CSI",
+   "currency": "人民币",
+   "currencyEn": "CNY",
+   "currencyEvidence": "csindex query-index-item",
+   "returnType": null,
+   "methodologyVersion": null,
+   "methodologyVersionEvidence": "pending: official methodology PDF not parsed per code in this batch"
+  },
+  "931187": {
+   "indexCode": "931187",
+   "indexProvider": "CSI",
+   "currency": "人民币",
+   "currencyEn": "CNY",
+   "currencyEvidence": "csindex query-index-item",
+   "returnType": null,
+   "methodologyVersion": null,
+   "methodologyVersionEvidence": "pending: official methodology PDF not parsed per code in this batch"
+  },
+  "931230": {
+   "indexCode": "931230",
+   "indexProvider": "CSI",
+   "currency": "人民币",
+   "currencyEn": "CNY",
+   "currencyEvidence": "csindex query-index-item",
+   "returnType": null,
+   "methodologyVersion": null,
+   "methodologyVersionEvidence": "pending: official methodology PDF not parsed per code in this batch"
+  },
+  "931233": {
+   "indexCode": "931233",
+   "indexProvider": "CSI",
+   "currency": "港元",
+   "currencyEn": "HKD",
+   "currencyEvidence": "csindex query-index-item",
+   "returnType": null,
+   "methodologyVersion": null,
+   "methodologyVersionEvidence": "pending: official methodology PDF not parsed per code in this batch"
+  },
+  "931235": {
+   "indexCode": "931235",
+   "indexProvider": "CSI",
+   "currency": "人民币",
+   "currencyEn": "CNY",
+   "currencyEvidence": "csindex query-index-item",
+   "returnType": null,
+   "methodologyVersion": null,
+   "methodologyVersionEvidence": "pending: official methodology PDF not parsed per code in this batch"
+  },
+  "931238": {
+   "indexCode": "931238",
+   "indexProvider": "CSI",
+   "currency": "人民币",
+   "currencyEn": "CNY",
+   "currencyEvidence": "csindex query-index-item",
+   "returnType": null,
+   "methodologyVersion": null,
+   "methodologyVersionEvidence": "pending: official methodology PDF not parsed per code in this batch"
+  },
+  "931239": {
+   "indexCode": "931239",
+   "indexProvider": "CSI",
+   "currency": "港元",
+   "currencyEn": "HKD",
+   "currencyEvidence": "csindex query-index-item",
+   "returnType": null,
+   "methodologyVersion": null,
+   "methodologyVersionEvidence": "pending: official methodology PDF not parsed per code in this batch"
+  },
+  "931241": {
+   "indexCode": "931241",
+   "indexProvider": "CSI",
+   "currency": "人民币",
+   "currencyEn": "CNY",
+   "currencyEvidence": "csindex query-index-item",
+   "returnType": null,
+   "methodologyVersion": null,
+   "methodologyVersionEvidence": "pending: official methodology PDF not parsed per code in this batch"
+  },
+  "931243": {
+   "indexCode": "931243",
+   "indexProvider": "CSI",
+   "currency": "人民币",
+   "currencyEn": "CNY",
+   "currencyEvidence": "csindex query-index-item",
+   "returnType": null,
+   "methodologyVersion": null,
+   "methodologyVersionEvidence": "pending: official methodology PDF not parsed per code in this batch"
+  },
+  "931247": {
+   "indexCode": "931247",
+   "indexProvider": "CSI",
+   "currency": "人民币",
+   "currencyEn": "CNY",
+   "currencyEvidence": "csindex query-index-item",
+   "returnType": null,
+   "methodologyVersion": null,
+   "methodologyVersionEvidence": "pending: official methodology PDF not parsed per code in this batch"
+  },
+  "931248": {
+   "indexCode": "931248",
+   "indexProvider": "CSI",
+   "currency": "人民币",
+   "currencyEn": "CNY",
+   "currencyEvidence": "csindex query-index-item",
+   "returnType": null,
+   "methodologyVersion": null,
+   "methodologyVersionEvidence": "pending: official methodology PDF not parsed per code in this batch"
+  },
+  "931250": {
+   "indexCode": "931250",
+   "indexProvider": "CSI",
+   "currency": "港元",
+   "currencyEn": "HKD",
+   "currencyEvidence": "csindex query-index-item",
+   "returnType": null,
+   "methodologyVersion": null,
+   "methodologyVersionEvidence": "pending: official methodology PDF not parsed per code in this batch"
+  },
+  "931265": {
+   "indexCode": "931265",
+   "indexProvider": "CSI",
+   "currency": "人民币",
+   "currencyEn": "CNY",
+   "currencyEvidence": "csindex query-index-item",
+   "returnType": null,
+   "methodologyVersion": null,
+   "methodologyVersionEvidence": "pending: official methodology PDF not parsed per code in this batch"
+  },
+  "931268": {
+   "indexCode": "931268",
+   "indexProvider": "CSI",
+   "currency": "人民币",
+   "currencyEn": "CNY",
+   "currencyEvidence": "csindex query-index-item",
+   "returnType": null,
+   "methodologyVersion": null,
+   "methodologyVersionEvidence": "pending: official methodology PDF not parsed per code in this batch"
+  },
+  "931271": {
+   "indexCode": "931271",
+   "indexProvider": "CSI",
+   "currency": "人民币",
+   "currencyEn": "CNY",
+   "currencyEvidence": "csindex query-index-item",
+   "returnType": null,
+   "methodologyVersion": null,
+   "methodologyVersionEvidence": "pending: official methodology PDF not parsed per code in this batch"
+  },
+  "931372": {
+   "indexCode": "931372",
+   "indexProvider": "CSI",
+   "currency": "人民币",
+   "currencyEn": "CNY",
+   "currencyEvidence": "csindex query-index-item",
+   "returnType": null,
+   "methodologyVersion": null,
+   "methodologyVersionEvidence": "pending: official methodology PDF not parsed per code in this batch"
+  },
+  "931380": {
+   "indexCode": "931380",
+   "indexProvider": "CSI",
+   "currency": "人民币",
+   "currencyEn": "CNY",
+   "currencyEvidence": "csindex query-index-item",
+   "returnType": null,
+   "methodologyVersion": null,
+   "methodologyVersionEvidence": "pending: official methodology PDF not parsed per code in this batch"
+  },
+  "931393": {
+   "indexCode": "931393",
+   "indexProvider": "CSI",
+   "currency": "人民币",
+   "currencyEn": "CNY",
+   "currencyEvidence": "csindex query-index-item",
+   "returnType": null,
+   "methodologyVersion": null,
+   "methodologyVersionEvidence": "pending: official methodology PDF not parsed per code in this batch"
+  },
+  "931395": {
+   "indexCode": "931395",
+   "indexProvider": "CSI",
+   "currency": "人民币",
+   "currencyEn": "CNY",
+   "currencyEvidence": "csindex query-index-item",
+   "returnType": null,
+   "methodologyVersion": null,
+   "methodologyVersionEvidence": "pending: official methodology PDF not parsed per code in this batch"
+  },
+  "931402": {
+   "indexCode": "931402",
+   "indexProvider": "CSI",
+   "currency": "人民币",
+   "currencyEn": "CNY",
+   "currencyEvidence": "csindex query-index-item",
+   "returnType": null,
+   "methodologyVersion": null,
+   "methodologyVersionEvidence": "pending: official methodology PDF not parsed per code in this batch"
+  },
+  "931403": {
+   "indexCode": "931403",
+   "indexProvider": "CSI",
+   "currency": "人民币",
+   "currencyEn": "CNY",
+   "currencyEvidence": "csindex query-index-item",
+   "returnType": null,
+   "methodologyVersion": null,
+   "methodologyVersionEvidence": "pending: official methodology PDF not parsed per code in this batch"
+  },
+  "931404": {
+   "indexCode": "931404",
+   "indexProvider": "CSI",
+   "currency": "人民币",
+   "currencyEn": "CNY",
+   "currencyEvidence": "csindex query-index-item",
+   "returnType": null,
+   "methodologyVersion": null,
+   "methodologyVersionEvidence": "pending: official methodology PDF not parsed per code in this batch"
+  },
+  "931406": {
+   "indexCode": "931406",
+   "indexProvider": "CSI",
+   "currency": "人民币",
+   "currencyEn": "CNY",
+   "currencyEvidence": "csindex query-index-item",
+   "returnType": null,
+   "methodologyVersion": null,
+   "methodologyVersionEvidence": "pending: official methodology PDF not parsed per code in this batch"
+  },
+  "931409": {
+   "indexCode": "931409",
+   "indexProvider": "CSI",
+   "currency": "人民币",
+   "currencyEn": "CNY",
+   "currencyEvidence": "csindex query-index-item",
+   "returnType": null,
+   "methodologyVersion": null,
+   "methodologyVersionEvidence": "pending: official methodology PDF not parsed per code in this batch"
+  },
+  "931412": {
+   "indexCode": "931412",
+   "indexProvider": "CSI",
+   "currency": "人民币",
+   "currencyEn": "CNY",
+   "currencyEvidence": "csindex query-index-item",
+   "returnType": null,
+   "methodologyVersion": null,
+   "methodologyVersionEvidence": "pending: official methodology PDF not parsed per code in this batch"
+  },
+  "931442": {
+   "indexCode": "931442",
+   "indexProvider": "CSI",
+   "currency": "人民币",
+   "currencyEn": "CNY",
+   "currencyEvidence": "csindex query-index-item",
+   "returnType": null,
+   "methodologyVersion": null,
+   "methodologyVersionEvidence": "pending: official methodology PDF not parsed per code in this batch"
+  },
+  "931447": {
+   "indexCode": "931447",
+   "indexProvider": "CSI",
+   "currency": "人民币",
+   "currencyEn": "CNY",
+   "currencyEvidence": "csindex query-index-item",
+   "returnType": null,
+   "methodologyVersion": null,
+   "methodologyVersionEvidence": "pending: official methodology PDF not parsed per code in this batch"
+  },
+  "931454": {
+   "indexCode": "931454",
+   "indexProvider": "CSI",
+   "currency": "港元",
+   "currencyEn": "HKD",
+   "currencyEvidence": "csindex query-index-item",
+   "returnType": null,
+   "methodologyVersion": null,
+   "methodologyVersionEvidence": "pending: official methodology PDF not parsed per code in this batch"
+  },
+  "931455": {
+   "indexCode": "931455",
+   "indexProvider": null,
+   "currency": null,
+   "returnType": null,
+   "methodologyVersion": null,
+   "methodologyVersionEvidence": "pending: official methodology PDF not parsed per code in this batch"
+  },
+  "931456": {
+   "indexCode": "931456",
+   "indexProvider": "CSI",
+   "currency": "人民币",
+   "currencyEn": "CNY",
+   "currencyEvidence": "csindex query-index-item",
+   "returnType": null,
+   "methodologyVersion": null,
+   "methodologyVersionEvidence": "pending: official methodology PDF not parsed per code in this batch"
+  },
+  "931461": {
+   "indexCode": "931461",
+   "indexProvider": "CSI",
+   "currency": "人民币",
+   "currencyEn": "CNY",
+   "currencyEvidence": "csindex query-index-item",
+   "returnType": null,
+   "methodologyVersion": null,
+   "methodologyVersionEvidence": "pending: official methodology PDF not parsed per code in this batch"
+  },
+  "931463": {
+   "indexCode": "931463",
+   "indexProvider": "CSI",
+   "currency": "人民币",
+   "currencyEn": "CNY",
+   "currencyEvidence": "csindex query-index-item",
+   "returnType": null,
+   "methodologyVersion": null,
+   "methodologyVersionEvidence": "pending: official methodology PDF not parsed per code in this batch"
+  },
+  "931468": {
+   "indexCode": "931468",
+   "indexProvider": "CSI",
+   "currency": "人民币",
+   "currencyEn": "CNY",
+   "currencyEvidence": "csindex query-index-item",
+   "returnType": null,
+   "methodologyVersion": null,
+   "methodologyVersionEvidence": "pending: official methodology PDF not parsed per code in this batch"
+  },
+  "931469": {
+   "indexCode": "931469",
+   "indexProvider": "CSI",
+   "currency": "人民币",
+   "currencyEn": "CNY",
+   "currencyEvidence": "csindex query-index-item",
+   "returnType": null,
+   "methodologyVersion": null,
+   "methodologyVersionEvidence": "pending: official methodology PDF not parsed per code in this batch"
+  },
+  "931470": {
+   "indexCode": "931470",
+   "indexProvider": "CSI",
+   "currency": "人民币",
+   "currencyEn": "CNY",
+   "currencyEvidence": "csindex query-index-item",
+   "returnType": null,
+   "methodologyVersion": null,
+   "methodologyVersionEvidence": "pending: official methodology PDF not parsed per code in this batch"
+  },
+  "931476": {
+   "indexCode": "931476",
+   "indexProvider": "CSI",
+   "currency": "人民币",
+   "currencyEn": "CNY",
+   "currencyEvidence": "csindex query-index-item",
+   "returnType": null,
+   "methodologyVersion": null,
+   "methodologyVersionEvidence": "pending: official methodology PDF not parsed per code in this batch"
+  },
+  "931480": {
+   "indexCode": "931480",
+   "indexProvider": "CSI",
+   "currency": "人民币",
+   "currencyEn": "CNY",
+   "currencyEvidence": "csindex query-index-item",
+   "returnType": null,
+   "methodologyVersion": null,
+   "methodologyVersionEvidence": "pending: official methodology PDF not parsed per code in this batch"
+  },
+  "931481": {
+   "indexCode": "931481",
+   "indexProvider": "CSI",
+   "currency": "人民币",
+   "currencyEn": "CNY",
+   "currencyEvidence": "csindex query-index-item",
+   "returnType": null,
+   "methodologyVersion": null,
+   "methodologyVersionEvidence": "pending: official methodology PDF not parsed per code in this batch"
+  },
+  "931484": {
+   "indexCode": "931484",
+   "indexProvider": "CSI",
+   "currency": "人民币",
+   "currencyEn": "CNY",
+   "currencyEvidence": "csindex query-index-item",
+   "returnType": null,
+   "methodologyVersion": null,
+   "methodologyVersionEvidence": "pending: official methodology PDF not parsed per code in this batch"
+  },
+  "931487": {
+   "indexCode": "931487",
+   "indexProvider": "CSI",
+   "currency": "人民币",
+   "currencyEn": "CNY",
+   "currencyEvidence": "csindex query-index-item",
+   "returnType": null,
+   "methodologyVersion": null,
+   "methodologyVersionEvidence": "pending: official methodology PDF not parsed per code in this batch"
+  },
+  "931494": {
+   "indexCode": "931494",
+   "indexProvider": "CSI",
+   "currency": "人民币",
+   "currencyEn": "CNY",
+   "currencyEvidence": "csindex query-index-item",
+   "returnType": null,
+   "methodologyVersion": null,
+   "methodologyVersionEvidence": "pending: official methodology PDF not parsed per code in this batch"
+  },
+  "931495": {
+   "indexCode": "931495",
+   "indexProvider": "CSI",
+   "currency": "人民币",
+   "currencyEn": "CNY",
+   "currencyEvidence": "csindex query-index-item",
+   "returnType": null,
+   "methodologyVersion": null,
+   "methodologyVersionEvidence": "pending: official methodology PDF not parsed per code in this batch"
+  },
+  "931521": {
+   "indexCode": "931521",
+   "indexProvider": "CSI",
+   "currency": "人民币",
+   "currencyEn": "CNY",
+   "currencyEvidence": "csindex query-index-item",
+   "returnType": null,
+   "methodologyVersion": null,
+   "methodologyVersionEvidence": "pending: official methodology PDF not parsed per code in this batch"
+  },
+  "931524": {
+   "indexCode": "931524",
+   "indexProvider": "CSI",
+   "currency": "人民币",
+   "currencyEn": "CNY",
+   "currencyEvidence": "csindex query-index-item",
+   "returnType": null,
+   "methodologyVersion": null,
+   "methodologyVersionEvidence": "pending: official methodology PDF not parsed per code in this batch"
+  },
+  "931526": {
+   "indexCode": "931526",
+   "indexProvider": "CSI",
+   "currency": "人民币",
+   "currencyEn": "CNY",
+   "currencyEvidence": "csindex query-index-item",
+   "returnType": null,
+   "methodologyVersion": null,
+   "methodologyVersionEvidence": "pending: official methodology PDF not parsed per code in this batch"
+  },
+  "931529": {
+   "indexCode": "931529",
+   "indexProvider": "CSI",
+   "currency": "人民币",
+   "currencyEn": "CNY",
+   "currencyEvidence": "csindex query-index-item",
+   "returnType": null,
+   "methodologyVersion": null,
+   "methodologyVersionEvidence": "pending: official methodology PDF not parsed per code in this batch"
+  },
+  "931552": {
+   "indexCode": "931552",
+   "indexProvider": "CSI",
+   "currency": "人民币",
+   "currencyEn": "CNY",
+   "currencyEvidence": "csindex query-index-item",
+   "returnType": null,
+   "methodologyVersion": null,
+   "methodologyVersionEvidence": "pending: official methodology PDF not parsed per code in this batch"
+  },
+  "931554": {
+   "indexCode": "931554",
+   "indexProvider": "CSI",
+   "currency": "人民币",
+   "currencyEn": "CNY",
+   "currencyEvidence": "csindex query-index-item",
+   "returnType": null,
+   "methodologyVersion": null,
+   "methodologyVersionEvidence": "pending: official methodology PDF not parsed per code in this batch"
+  },
+  "931573": {
+   "indexCode": "931573",
+   "indexProvider": "CSI",
+   "currency": "港元",
+   "currencyEn": "HKD",
+   "currencyEvidence": "csindex query-index-item",
+   "returnType": null,
+   "methodologyVersion": null,
+   "methodologyVersionEvidence": "pending: official methodology PDF not parsed per code in this batch"
+  },
+  "931574": {
+   "indexCode": "931574",
+   "indexProvider": "CSI",
+   "currency": "港元",
+   "currencyEn": "HKD",
+   "currencyEvidence": "csindex query-index-item",
+   "returnType": null,
+   "methodologyVersion": null,
+   "methodologyVersionEvidence": "pending: official methodology PDF not parsed per code in this batch"
+  },
+  "931575": {
+   "indexCode": "931575",
+   "indexProvider": "CSI",
+   "currency": "人民币",
+   "currencyEn": "CNY",
+   "currencyEvidence": "csindex query-index-item",
+   "returnType": null,
+   "methodologyVersion": null,
+   "methodologyVersionEvidence": "pending: official methodology PDF not parsed per code in this batch"
+  },
+  "931580": {
+   "indexCode": "931580",
+   "indexProvider": "CSI",
+   "currency": "人民币",
+   "currencyEn": "CNY",
+   "currencyEvidence": "csindex query-index-item",
+   "returnType": null,
+   "methodologyVersion": null,
+   "methodologyVersionEvidence": "pending: official methodology PDF not parsed per code in this batch"
+  },
+  "931582": {
+   "indexCode": "931582",
+   "indexProvider": "CSI",
+   "currency": "人民币",
+   "currencyEn": "CNY",
+   "currencyEvidence": "csindex query-index-item",
+   "returnType": null,
+   "methodologyVersion": null,
+   "methodologyVersionEvidence": "pending: official methodology PDF not parsed per code in this batch"
+  },
+  "931586": {
+   "indexCode": "931586",
+   "indexProvider": "CSI",
+   "currency": "人民币",
+   "currencyEn": "CNY",
+   "currencyEvidence": "csindex query-index-item",
+   "returnType": null,
+   "methodologyVersion": null,
+   "methodologyVersionEvidence": "pending: official methodology PDF not parsed per code in this batch"
+  },
+  "931587": {
+   "indexCode": "931587",
+   "indexProvider": "CSI",
+   "currency": "人民币",
+   "currencyEn": "CNY",
+   "currencyEvidence": "csindex query-index-item",
+   "returnType": null,
+   "methodologyVersion": null,
+   "methodologyVersionEvidence": "pending: official methodology PDF not parsed per code in this batch"
+  },
+  "931588": {
+   "indexCode": "931588",
+   "indexProvider": "CSI",
+   "currency": "人民币",
+   "currencyEn": "CNY",
+   "currencyEvidence": "csindex query-index-item",
+   "returnType": null,
+   "methodologyVersion": null,
+   "methodologyVersionEvidence": "pending: official methodology PDF not parsed per code in this batch"
+  },
+  "931589": {
+   "indexCode": "931589",
+   "indexProvider": "CSI",
+   "currency": "人民币",
+   "currencyEn": "CNY",
+   "currencyEvidence": "csindex query-index-item",
+   "returnType": null,
+   "methodologyVersion": null,
+   "methodologyVersionEvidence": "pending: official methodology PDF not parsed per code in this batch"
+  },
+  "931590": {
+   "indexCode": "931590",
+   "indexProvider": "CSI",
+   "currency": "人民币",
+   "currencyEn": "CNY",
+   "currencyEvidence": "csindex query-index-item",
+   "returnType": null,
+   "methodologyVersion": null,
+   "methodologyVersionEvidence": "pending: official methodology PDF not parsed per code in this batch"
+  },
+  "931591": {
+   "indexCode": "931591",
+   "indexProvider": "CSI",
+   "currency": "人民币",
+   "currencyEn": "CNY",
+   "currencyEvidence": "csindex query-index-item",
+   "returnType": null,
+   "methodologyVersion": null,
+   "methodologyVersionEvidence": "pending: official methodology PDF not parsed per code in this batch"
+  },
+  "931594": {
+   "indexCode": "931594",
+   "indexProvider": "CSI",
+   "currency": "人民币",
+   "currencyEn": "CNY",
+   "currencyEvidence": "csindex query-index-item",
+   "returnType": null,
+   "methodologyVersion": null,
+   "methodologyVersionEvidence": "pending: official methodology PDF not parsed per code in this batch"
+  },
+  "931596": {
+   "indexCode": "931596",
+   "indexProvider": "CSI",
+   "currency": "人民币",
+   "currencyEn": "CNY",
+   "currencyEvidence": "csindex query-index-item",
+   "returnType": null,
+   "methodologyVersion": null,
+   "methodologyVersionEvidence": "pending: official methodology PDF not parsed per code in this batch"
+  },
+  "931637": {
+   "indexCode": "931637",
+   "indexProvider": "CSI",
+   "currency": "港元",
+   "currencyEn": "HKD",
+   "currencyEvidence": "csindex query-index-item",
+   "returnType": null,
+   "methodologyVersion": null,
+   "methodologyVersionEvidence": "pending: official methodology PDF not parsed per code in this batch"
+  },
+  "931643": {
+   "indexCode": "931643",
+   "indexProvider": "CSI",
+   "currency": "人民币",
+   "currencyEn": "CNY",
+   "currencyEvidence": "csindex query-index-item",
+   "returnType": null,
+   "methodologyVersion": null,
+   "methodologyVersionEvidence": "pending: official methodology PDF not parsed per code in this batch"
+  },
+  "931663": {
+   "indexCode": "931663",
+   "indexProvider": "CSI",
+   "currency": "人民币",
+   "currencyEn": "CNY",
+   "currencyEvidence": "csindex query-index-item",
+   "returnType": null,
+   "methodologyVersion": null,
+   "methodologyVersionEvidence": "pending: official methodology PDF not parsed per code in this batch"
+  },
+  "931695": {
+   "indexCode": "931695",
+   "indexProvider": "CSI",
+   "currency": "人民币",
+   "currencyEn": "CNY",
+   "currencyEvidence": "csindex query-index-item",
+   "returnType": null,
+   "methodologyVersion": null,
+   "methodologyVersionEvidence": "pending: official methodology PDF not parsed per code in this batch"
+  },
+  "931696": {
+   "indexCode": "931696",
+   "indexProvider": "CSI",
+   "currency": "人民币",
+   "currencyEn": "CNY",
+   "currencyEvidence": "csindex query-index-item",
+   "returnType": null,
+   "methodologyVersion": null,
+   "methodologyVersionEvidence": "pending: official methodology PDF not parsed per code in this batch"
+  },
+  "931719": {
+   "indexCode": "931719",
+   "indexProvider": "CSI",
+   "currency": "人民币",
+   "currencyEn": "CNY",
+   "currencyEvidence": "csindex query-index-item",
+   "returnType": null,
+   "methodologyVersion": null,
+   "methodologyVersionEvidence": "pending: official methodology PDF not parsed per code in this batch"
+  },
+  "931722": {
+   "indexCode": "931722",
+   "indexProvider": "CSI",
+   "currency": "港元",
+   "currencyEn": "HKD",
+   "currencyEvidence": "csindex query-index-item",
+   "returnType": null,
+   "methodologyVersion": null,
+   "methodologyVersionEvidence": "pending: official methodology PDF not parsed per code in this batch"
+  },
+  "931733": {
+   "indexCode": "931733",
+   "indexProvider": "CSI",
+   "currency": "人民币",
+   "currencyEn": "CNY",
+   "currencyEvidence": "csindex query-index-item",
+   "returnType": null,
+   "methodologyVersion": null,
+   "methodologyVersionEvidence": "pending: official methodology PDF not parsed per code in this batch"
+  },
+  "931743": {
+   "indexCode": "931743",
+   "indexProvider": "CSI",
+   "currency": "人民币",
+   "currencyEn": "CNY",
+   "currencyEvidence": "csindex query-index-item",
+   "returnType": null,
+   "methodologyVersion": null,
+   "methodologyVersionEvidence": "pending: official methodology PDF not parsed per code in this batch"
+  },
+  "931752": {
+   "indexCode": "931752",
+   "indexProvider": "CSI",
+   "currency": "人民币",
+   "currencyEn": "CNY",
+   "currencyEvidence": "csindex query-index-item",
+   "returnType": null,
+   "methodologyVersion": null,
+   "methodologyVersionEvidence": "pending: official methodology PDF not parsed per code in this batch"
+  },
+  "931755": {
+   "indexCode": "931755",
+   "indexProvider": "CSI",
+   "currency": "人民币",
+   "currencyEn": "CNY",
+   "currencyEvidence": "csindex query-index-item",
+   "returnType": null,
+   "methodologyVersion": null,
+   "methodologyVersionEvidence": "pending: official methodology PDF not parsed per code in this batch"
+  },
+  "931775": {
+   "indexCode": "931775",
+   "indexProvider": "CSI",
+   "currency": "人民币",
+   "currencyEn": "CNY",
+   "currencyEvidence": "csindex query-index-item",
+   "returnType": null,
+   "methodologyVersion": null,
+   "methodologyVersionEvidence": "pending: official methodology PDF not parsed per code in this batch"
+  },
+  "931778": {
+   "indexCode": "931778",
+   "indexProvider": "CSI",
+   "currency": "人民币",
+   "currencyEn": "CNY",
+   "currencyEvidence": "csindex query-index-item",
+   "returnType": null,
+   "methodologyVersion": null,
+   "methodologyVersionEvidence": "pending: official methodology PDF not parsed per code in this batch"
+  },
+  "931785": {
+   "indexCode": "931785",
+   "indexProvider": "CSI",
+   "currency": "人民币",
+   "currencyEn": "CNY",
+   "currencyEvidence": "csindex query-index-item",
+   "returnType": null,
+   "methodologyVersion": null,
+   "methodologyVersionEvidence": "pending: official methodology PDF not parsed per code in this batch"
+  },
+  "931787": {
+   "indexCode": "931787",
+   "indexProvider": "CSI",
+   "currency": "港元",
+   "currencyEn": "HKD",
+   "currencyEvidence": "csindex query-index-item",
+   "returnType": null,
+   "methodologyVersion": null,
+   "methodologyVersionEvidence": "pending: official methodology PDF not parsed per code in this batch"
+  },
+  "931790": {
+   "indexCode": "931790",
+   "indexProvider": "CSI",
+   "currency": "人民币",
+   "currencyEn": "CNY",
+   "currencyEvidence": "csindex query-index-item",
+   "returnType": null,
+   "methodologyVersion": null,
+   "methodologyVersionEvidence": "pending: official methodology PDF not parsed per code in this batch"
+  },
+  "931798": {
+   "indexCode": "931798",
+   "indexProvider": "CSI",
+   "currency": "人民币",
+   "currencyEn": "CNY",
+   "currencyEvidence": "csindex query-index-item",
+   "returnType": null,
+   "methodologyVersion": null,
+   "methodologyVersionEvidence": "pending: official methodology PDF not parsed per code in this batch"
+  },
+  "931823": {
+   "indexCode": "931823",
+   "indexProvider": "CSI",
+   "currency": "人民币",
+   "currencyEn": "CNY",
+   "currencyEvidence": "csindex query-index-item",
+   "returnType": null,
+   "methodologyVersion": null,
+   "methodologyVersionEvidence": "pending: official methodology PDF not parsed per code in this batch"
+  },
+  "931848": {
+   "indexCode": "931848",
+   "indexProvider": "CSI",
+   "currency": "人民币",
+   "currencyEn": "CNY",
+   "currencyEvidence": "csindex query-index-item",
+   "returnType": null,
+   "methodologyVersion": null,
+   "methodologyVersionEvidence": "pending: official methodology PDF not parsed per code in this batch"
+  },
+  "931855": {
+   "indexCode": "931855",
+   "indexProvider": "CSI",
+   "currency": "人民币",
+   "currencyEn": "CNY",
+   "currencyEvidence": "csindex query-index-item",
+   "returnType": null,
+   "methodologyVersion": null,
+   "methodologyVersionEvidence": "pending: official methodology PDF not parsed per code in this batch"
+  },
+  "931865": {
+   "indexCode": "931865",
+   "indexProvider": "CSI",
+   "currency": "人民币",
+   "currencyEn": "CNY",
+   "currencyEvidence": "csindex query-index-item",
+   "returnType": null,
+   "methodologyVersion": null,
+   "methodologyVersionEvidence": "pending: official methodology PDF not parsed per code in this batch"
+  },
+  "931866": {
+   "indexCode": "931866",
+   "indexProvider": "CSI",
+   "currency": "人民币",
+   "currencyEn": "CNY",
+   "currencyEvidence": "csindex query-index-item",
+   "returnType": null,
+   "methodologyVersion": null,
+   "methodologyVersionEvidence": "pending: official methodology PDF not parsed per code in this batch"
+  },
+  "931892": {
+   "indexCode": "931892",
+   "indexProvider": "CSI",
+   "currency": "人民币",
+   "currencyEn": "CNY",
+   "currencyEvidence": "csindex query-index-item",
+   "returnType": null,
+   "methodologyVersion": null,
+   "methodologyVersionEvidence": "pending: official methodology PDF not parsed per code in this batch"
+  },
+  "931897": {
+   "indexCode": "931897",
+   "indexProvider": "CSI",
+   "currency": "人民币",
+   "currencyEn": "CNY",
+   "currencyEvidence": "csindex query-index-item",
+   "returnType": null,
+   "methodologyVersion": null,
+   "methodologyVersionEvidence": "pending: official methodology PDF not parsed per code in this batch"
+  },
+  "931946": {
+   "indexCode": "931946",
+   "indexProvider": "CSI",
+   "currency": "人民币",
+   "currencyEn": "CNY",
+   "currencyEvidence": "csindex query-index-item",
+   "returnType": null,
+   "methodologyVersion": null,
+   "methodologyVersionEvidence": "pending: official methodology PDF not parsed per code in this batch"
+  },
+  "931992": {
+   "indexCode": "931992",
+   "indexProvider": "CSI",
+   "currency": "人民币",
+   "currencyEn": "CNY",
+   "currencyEvidence": "csindex query-index-item",
+   "returnType": null,
+   "methodologyVersion": null,
+   "methodologyVersionEvidence": "pending: official methodology PDF not parsed per code in this batch"
+  },
+  "931994": {
+   "indexCode": "931994",
+   "indexProvider": "CSI",
+   "currency": "人民币",
+   "currencyEn": "CNY",
+   "currencyEvidence": "csindex query-index-item",
+   "returnType": null,
+   "methodologyVersion": null,
+   "methodologyVersionEvidence": "pending: official methodology PDF not parsed per code in this batch"
+  },
+  "932000": {
+   "indexCode": "932000",
+   "indexProvider": "CSI",
+   "currency": "人民币",
+   "currencyEn": "CNY",
+   "currencyEvidence": "csindex query-index-item",
+   "returnType": null,
+   "methodologyVersion": null,
+   "methodologyVersionEvidence": "pending: official methodology PDF not parsed per code in this batch"
+  },
+  "932037": {
+   "indexCode": "932037",
+   "indexProvider": "CSI",
+   "currency": "人民币",
+   "currencyEn": "CNY",
+   "currencyEvidence": "csindex query-index-item",
+   "returnType": null,
+   "methodologyVersion": null,
+   "methodologyVersionEvidence": "pending: official methodology PDF not parsed per code in this batch"
+  },
+  "932038": {
+   "indexCode": "932038",
+   "indexProvider": "CSI",
+   "currency": "人民币",
+   "currencyEn": "CNY",
+   "currencyEvidence": "csindex query-index-item",
+   "returnType": null,
+   "methodologyVersion": null,
+   "methodologyVersionEvidence": "pending: official methodology PDF not parsed per code in this batch"
+  },
+  "932039": {
+   "indexCode": "932039",
+   "indexProvider": "CSI",
+   "currency": "人民币",
+   "currencyEn": "CNY",
+   "currencyEvidence": "csindex query-index-item",
+   "returnType": null,
+   "methodologyVersion": null,
+   "methodologyVersionEvidence": "pending: official methodology PDF not parsed per code in this batch"
+  },
+  "932052": {
+   "indexCode": "932052",
+   "indexProvider": "CSI",
+   "currency": "人民币",
+   "currencyEn": "CNY",
+   "currencyEvidence": "csindex query-index-item",
+   "returnType": null,
+   "methodologyVersion": null,
+   "methodologyVersionEvidence": "pending: official methodology PDF not parsed per code in this batch"
+  },
+  "932066": {
+   "indexCode": "932066",
+   "indexProvider": "CSI",
+   "currency": "人民币",
+   "currencyEn": "CNY",
+   "currencyEvidence": "csindex query-index-item",
+   "returnType": null,
+   "methodologyVersion": null,
+   "methodologyVersionEvidence": "pending: official methodology PDF not parsed per code in this batch"
+  },
+  "932069": {
+   "indexCode": "932069",
+   "indexProvider": "CSI",
+   "currency": "港元",
+   "currencyEn": "HKD",
+   "currencyEvidence": "csindex query-index-item",
+   "returnType": null,
+   "methodologyVersion": null,
+   "methodologyVersionEvidence": "pending: official methodology PDF not parsed per code in this batch"
+  },
+  "932087": {
+   "indexCode": "932087",
+   "indexProvider": "CSI",
+   "currency": "人民币",
+   "currencyEn": "CNY",
+   "currencyEvidence": "csindex query-index-item",
+   "returnType": null,
+   "methodologyVersion": null,
+   "methodologyVersionEvidence": "pending: official methodology PDF not parsed per code in this batch"
+  },
+  "932088": {
+   "indexCode": "932088",
+   "indexProvider": "CSI",
+   "currency": "人民币",
+   "currencyEn": "CNY",
+   "currencyEvidence": "csindex query-index-item",
+   "returnType": null,
+   "methodologyVersion": null,
+   "methodologyVersionEvidence": "pending: official methodology PDF not parsed per code in this batch"
+  },
+  "932094": {
+   "indexCode": "932094",
+   "indexProvider": "CSI",
+   "currency": "人民币",
+   "currencyEn": "CNY",
+   "currencyEvidence": "csindex query-index-item",
+   "returnType": null,
+   "methodologyVersion": null,
+   "methodologyVersionEvidence": "pending: official methodology PDF not parsed per code in this batch"
+  },
+  "932160": {
+   "indexCode": "932160",
+   "indexProvider": "CSI",
+   "currency": "人民币",
+   "currencyEn": "CNY",
+   "currencyEvidence": "csindex query-index-item",
+   "returnType": null,
+   "methodologyVersion": null,
+   "methodologyVersionEvidence": "pending: official methodology PDF not parsed per code in this batch"
+  },
+  "932200": {
+   "indexCode": "932200",
+   "indexProvider": "CSI",
+   "currency": "人民币",
+   "currencyEn": "CNY",
+   "currencyEvidence": "csindex query-index-item",
+   "returnType": null,
+   "methodologyVersion": null,
+   "methodologyVersionEvidence": "pending: official methodology PDF not parsed per code in this batch"
+  },
+  "932217": {
+   "indexCode": "932217",
+   "indexProvider": "CSI",
+   "currency": "人民币",
+   "currencyEn": "CNY",
+   "currencyEvidence": "csindex query-index-item",
+   "returnType": null,
+   "methodologyVersion": null,
+   "methodologyVersionEvidence": "pending: official methodology PDF not parsed per code in this batch"
+  },
+  "932305": {
+   "indexCode": "932305",
+   "indexProvider": "CSI",
+   "currency": "人民币",
+   "currencyEn": "CNY",
+   "currencyEvidence": "csindex query-index-item",
+   "returnType": null,
+   "methodologyVersion": null,
+   "methodologyVersionEvidence": "pending: official methodology PDF not parsed per code in this batch"
+  },
+  "932315": {
+   "indexCode": "932315",
+   "indexProvider": "CSI",
+   "currency": "人民币",
+   "currencyEn": "CNY",
+   "currencyEvidence": "csindex query-index-item",
+   "returnType": null,
+   "methodologyVersion": null,
+   "methodologyVersionEvidence": "pending: official methodology PDF not parsed per code in this batch"
+  },
+  "932365": {
+   "indexCode": "932365",
+   "indexProvider": "CSI",
+   "currency": "人民币",
+   "currencyEn": "CNY",
+   "currencyEvidence": "csindex query-index-item",
+   "returnType": null,
+   "methodologyVersion": null,
+   "methodologyVersionEvidence": "pending: official methodology PDF not parsed per code in this batch"
+  },
+  "932366": {
+   "indexCode": "932366",
+   "indexProvider": "CSI",
+   "currency": "人民币",
+   "currencyEn": "CNY",
+   "currencyEvidence": "csindex query-index-item",
+   "returnType": null,
+   "methodologyVersion": null,
+   "methodologyVersionEvidence": "pending: official methodology PDF not parsed per code in this batch"
+  },
+  "932367": {
+   "indexCode": "932367",
+   "indexProvider": "CSI",
+   "currency": "人民币",
+   "currencyEn": "CNY",
+   "currencyEvidence": "csindex query-index-item",
+   "returnType": null,
+   "methodologyVersion": null,
+   "methodologyVersionEvidence": "pending: official methodology PDF not parsed per code in this batch"
+  },
+  "932368": {
+   "indexCode": "932368",
+   "indexProvider": "CSI",
+   "currency": "人民币",
+   "currencyEn": "CNY",
+   "currencyEvidence": "csindex query-index-item",
+   "returnType": null,
+   "methodologyVersion": null,
+   "methodologyVersionEvidence": "pending: official methodology PDF not parsed per code in this batch"
+  },
+  "932420": {
+   "indexCode": "932420",
+   "indexProvider": "CSI",
+   "currency": "人民币",
+   "currencyEn": "CNY",
+   "currencyEvidence": "csindex query-index-item",
+   "returnType": null,
+   "methodologyVersion": null,
+   "methodologyVersionEvidence": "pending: official methodology PDF not parsed per code in this batch"
+  },
+  "932422": {
+   "indexCode": "932422",
+   "indexProvider": "CSI",
+   "currency": "人民币",
+   "currencyEn": "CNY",
+   "currencyEvidence": "csindex query-index-item",
+   "returnType": null,
+   "methodologyVersion": null,
+   "methodologyVersionEvidence": "pending: official methodology PDF not parsed per code in this batch"
+  },
+  "932431": {
+   "indexCode": "932431",
+   "indexProvider": "CSI",
+   "currency": "人民币",
+   "currencyEn": "CNY",
+   "currencyEvidence": "csindex query-index-item",
+   "returnType": null,
+   "methodologyVersion": null,
+   "methodologyVersionEvidence": "pending: official methodology PDF not parsed per code in this batch"
+  },
+  "932456": {
+   "indexCode": "932456",
+   "indexProvider": "CSI",
+   "currency": "人民币",
+   "currencyEn": "CNY",
+   "currencyEvidence": "csindex query-index-item",
+   "returnType": null,
+   "methodologyVersion": null,
+   "methodologyVersionEvidence": "pending: official methodology PDF not parsed per code in this batch"
+  },
+  "950041": {
+   "indexCode": "950041",
+   "indexProvider": "CSI",
+   "currency": "人民币",
+   "currencyEn": "CNY",
+   "currencyEvidence": "csindex query-index-item",
+   "returnType": "net_total_return",
+   "returnTypeEvidence": "SSE DB_SZZSLB_ZSLB isPriceIndex/isTotalReturnIndex/isNetLncomeIndex",
+   "methodologyVersion": null,
+   "methodologyVersionEvidence": "pending: official methodology PDF not parsed per code in this batch"
+  },
+  "950045": {
+   "indexCode": "950045",
+   "indexProvider": "CSI",
+   "currency": "人民币",
+   "currencyEn": "CNY",
+   "currencyEvidence": "csindex query-index-item",
+   "returnType": "net_total_return",
+   "returnTypeEvidence": "SSE DB_SZZSLB_ZSLB isPriceIndex/isTotalReturnIndex/isNetLncomeIndex",
+   "methodologyVersion": null,
+   "methodologyVersionEvidence": "pending: official methodology PDF not parsed per code in this batch"
+  },
+  "950049": {
+   "indexCode": "950049",
+   "indexProvider": "CSI",
+   "currency": "人民币",
+   "currencyEn": "CNY",
+   "currencyEvidence": "csindex query-index-item",
+   "returnType": "price_return",
+   "returnTypeEvidence": "SSE DB_SZZSLB_ZSLB isPriceIndex/isTotalReturnIndex/isNetLncomeIndex",
+   "methodologyVersion": null,
+   "methodologyVersionEvidence": "pending: official methodology PDF not parsed per code in this batch"
+  },
+  "950096": {
+   "indexCode": "950096",
+   "indexProvider": "CSI",
+   "currency": "人民币",
+   "currencyEn": "CNY",
+   "currencyEvidence": "csindex query-index-item",
+   "returnType": null,
+   "methodologyVersion": null,
+   "methodologyVersionEvidence": "pending: official methodology PDF not parsed per code in this batch"
+  },
+  "950105": {
+   "indexCode": "950105",
+   "indexProvider": "CSI",
+   "currency": "人民币",
+   "currencyEn": "CNY",
+   "currencyEvidence": "csindex query-index-item",
+   "returnType": "price_return",
+   "returnTypeEvidence": "SSE DB_SZZSLB_ZSLB isPriceIndex/isTotalReturnIndex/isNetLncomeIndex",
+   "methodologyVersion": null,
+   "methodologyVersionEvidence": "pending: official methodology PDF not parsed per code in this batch"
+  },
+  "950109": {
+   "indexCode": "950109",
+   "indexProvider": "CSI",
+   "currency": "人民币",
+   "currencyEn": "CNY",
+   "currencyEvidence": "csindex query-index-item",
+   "returnType": "net_total_return",
+   "returnTypeEvidence": "SSE DB_SZZSLB_ZSLB isPriceIndex/isTotalReturnIndex/isNetLncomeIndex",
+   "methodologyVersion": null,
+   "methodologyVersionEvidence": "pending: official methodology PDF not parsed per code in this batch"
+  },
+  "950125": {
+   "indexCode": "950125",
+   "indexProvider": "CSI",
+   "currency": "人民币",
+   "currencyEn": "CNY",
+   "currencyEvidence": "csindex query-index-item",
+   "returnType": "net_total_return",
+   "returnTypeEvidence": "SSE DB_SZZSLB_ZSLB isPriceIndex/isTotalReturnIndex/isNetLncomeIndex",
+   "methodologyVersion": null,
+   "methodologyVersionEvidence": "pending: official methodology PDF not parsed per code in this batch"
+  },
+  "950161": {
+   "indexCode": "950161",
+   "indexProvider": "CSI",
+   "currency": "人民币",
+   "currencyEn": "CNY",
+   "currencyEvidence": "csindex query-index-item",
+   "returnType": "net_total_return",
+   "returnTypeEvidence": "SSE DB_SZZSLB_ZSLB isPriceIndex/isTotalReturnIndex/isNetLncomeIndex",
+   "methodologyVersion": null,
+   "methodologyVersionEvidence": "pending: official methodology PDF not parsed per code in this batch"
+  },
+  "950162": {
+   "indexCode": "950162",
+   "indexProvider": "CSI",
+   "currency": "人民币",
+   "currencyEn": "CNY",
+   "currencyEvidence": "csindex query-index-item",
+   "returnType": "net_total_return",
+   "returnTypeEvidence": "SSE DB_SZZSLB_ZSLB isPriceIndex/isTotalReturnIndex/isNetLncomeIndex",
+   "methodologyVersion": null,
+   "methodologyVersionEvidence": "pending: official methodology PDF not parsed per code in this batch"
+  },
+  "950167": {
+   "indexCode": "950167",
+   "indexProvider": "CSI",
+   "currency": "人民币",
+   "currencyEn": "CNY",
+   "currencyEvidence": "csindex query-index-item",
+   "returnType": "price_return",
+   "returnTypeEvidence": "SSE DB_SZZSLB_ZSLB isPriceIndex/isTotalReturnIndex/isNetLncomeIndex",
+   "methodologyVersion": null,
+   "methodologyVersionEvidence": "pending: official methodology PDF not parsed per code in this batch"
+  },
+  "950175": {
+   "indexCode": "950175",
+   "indexProvider": "CSI",
+   "currency": "人民币",
+   "currencyEn": "CNY",
+   "currencyEvidence": "csindex query-index-item",
+   "returnType": "price_return",
+   "returnTypeEvidence": "SSE DB_SZZSLB_ZSLB isPriceIndex/isTotalReturnIndex/isNetLncomeIndex",
+   "methodologyVersion": null,
+   "methodologyVersionEvidence": "pending: official methodology PDF not parsed per code in this batch"
+  },
+  "950180": {
+   "indexCode": "950180",
+   "indexProvider": "CSI",
+   "currency": "人民币",
+   "currencyEn": "CNY",
+   "currencyEvidence": "csindex query-index-item",
+   "returnType": "net_total_return",
+   "returnTypeEvidence": "SSE DB_SZZSLB_ZSLB isPriceIndex/isTotalReturnIndex/isNetLncomeIndex",
+   "methodologyVersion": null,
+   "methodologyVersionEvidence": "pending: official methodology PDF not parsed per code in this batch"
+  },
+  "950228": {
+   "indexCode": "950228",
+   "indexProvider": "CSI",
+   "currency": "人民币",
+   "currencyEn": "CNY",
+   "currencyEvidence": "csindex query-index-item",
+   "returnType": "net_total_return",
+   "returnTypeEvidence": "SSE DB_SZZSLB_ZSLB isPriceIndex/isTotalReturnIndex/isNetLncomeIndex",
+   "methodologyVersion": null,
+   "methodologyVersionEvidence": "pending: official methodology PDF not parsed per code in this batch"
+  },
+  "950243": {
+   "indexCode": "950243",
+   "indexProvider": "CSI",
+   "currency": "人民币",
+   "currencyEn": "CNY",
+   "currencyEvidence": "csindex query-index-item",
+   "returnType": "price_return",
+   "returnTypeEvidence": "SSE DB_SZZSLB_ZSLB isPriceIndex/isTotalReturnIndex/isNetLncomeIndex",
+   "methodologyVersion": null,
+   "methodologyVersionEvidence": "pending: official methodology PDF not parsed per code in this batch"
+  },
+  "950245": {
+   "indexCode": "950245",
+   "indexProvider": "CSI",
+   "currency": "人民币",
+   "currencyEn": "CNY",
+   "currencyEvidence": "csindex query-index-item",
+   "returnType": "price_return",
+   "returnTypeEvidence": "SSE DB_SZZSLB_ZSLB isPriceIndex/isTotalReturnIndex/isNetLncomeIndex",
+   "methodologyVersion": null,
+   "methodologyVersionEvidence": "pending: official methodology PDF not parsed per code in this batch"
+  },
+  "950333": {
+   "indexCode": "950333",
+   "indexProvider": "CSI",
+   "currency": "人民币",
+   "currencyEn": "CNY",
+   "currencyEvidence": "csindex query-index-item",
+   "returnType": "price_return",
+   "returnTypeEvidence": "SSE DB_SZZSLB_ZSLB isPriceIndex/isTotalReturnIndex/isNetLncomeIndex",
+   "methodologyVersion": null,
+   "methodologyVersionEvidence": "pending: official methodology PDF not parsed per code in this batch"
+  },
+  "950580": {
+   "indexCode": "950580",
+   "indexProvider": "CSI",
+   "currency": "人民币",
+   "currencyEn": "CNY",
+   "currencyEvidence": "csindex query-index-item",
+   "returnType": "net_total_return",
+   "returnTypeEvidence": "SSE DB_SZZSLB_ZSLB isPriceIndex/isTotalReturnIndex/isNetLncomeIndex",
+   "methodologyVersion": null,
+   "methodologyVersionEvidence": "pending: official methodology PDF not parsed per code in this batch"
+  },
+  "970070": {
+   "indexCode": "970070",
+   "indexProvider": "CNI",
+   "currency": null,
+   "returnType": null,
+   "methodologyVersion": null,
+   "methodologyVersionEvidence": "pending: official methodology PDF not parsed per code in this batch"
+  },
+  "970081": {
+   "indexCode": "970081",
+   "indexProvider": "CNI",
+   "currency": null,
+   "returnType": null,
+   "methodologyVersion": null,
+   "methodologyVersionEvidence": "pending: official methodology PDF not parsed per code in this batch"
+  },
+  "970083": {
+   "indexCode": "970083",
+   "indexProvider": "CNI",
+   "currency": null,
+   "returnType": null,
+   "methodologyVersion": null,
+   "methodologyVersionEvidence": "pending: official methodology PDF not parsed per code in this batch"
+  },
+  "970085": {
+   "indexCode": "970085",
+   "indexProvider": "CNI",
+   "currency": null,
+   "returnType": null,
+   "methodologyVersion": null,
+   "methodologyVersionEvidence": "pending: official methodology PDF not parsed per code in this batch"
+  },
+  "980001": {
+   "indexCode": "980001",
+   "indexProvider": "CNI",
+   "currency": null,
+   "returnType": null,
+   "methodologyVersion": null,
+   "methodologyVersionEvidence": "pending: official methodology PDF not parsed per code in this batch"
+  },
+  "980015": {
+   "indexCode": "980015",
+   "indexProvider": "CNI",
+   "currency": null,
+   "returnType": null,
+   "methodologyVersion": null,
+   "methodologyVersionEvidence": "pending: official methodology PDF not parsed per code in this batch"
+  },
+  "980016": {
+   "indexCode": "980016",
+   "indexProvider": "CNI",
+   "currency": null,
+   "returnType": null,
+   "methodologyVersion": null,
+   "methodologyVersionEvidence": "pending: official methodology PDF not parsed per code in this batch"
+  },
+  "980017": {
+   "indexCode": "980017",
+   "indexProvider": "CNI",
+   "currency": null,
+   "returnType": null,
+   "methodologyVersion": null,
+   "methodologyVersionEvidence": "pending: official methodology PDF not parsed per code in this batch"
+  },
+  "980018": {
+   "indexCode": "980018",
+   "indexProvider": "CNI",
+   "currency": null,
+   "returnType": null,
+   "methodologyVersion": null,
+   "methodologyVersionEvidence": "pending: official methodology PDF not parsed per code in this batch"
+  },
+  "980022": {
+   "indexCode": "980022",
+   "indexProvider": "CNI",
+   "currency": null,
+   "returnType": null,
+   "methodologyVersion": null,
+   "methodologyVersionEvidence": "pending: official methodology PDF not parsed per code in this batch"
+  },
+  "980027": {
+   "indexCode": "980027",
+   "indexProvider": "CNI",
+   "currency": null,
+   "returnType": null,
+   "methodologyVersion": null,
+   "methodologyVersionEvidence": "pending: official methodology PDF not parsed per code in this batch"
+  },
+  "980028": {
+   "indexCode": "980028",
+   "indexProvider": "CNI",
+   "currency": null,
+   "returnType": null,
+   "methodologyVersion": null,
+   "methodologyVersionEvidence": "pending: official methodology PDF not parsed per code in this batch"
+  },
+  "980030": {
+   "indexCode": "980030",
+   "indexProvider": "CNI",
+   "currency": null,
+   "returnType": null,
+   "methodologyVersion": null,
+   "methodologyVersionEvidence": "pending: official methodology PDF not parsed per code in this batch"
+  },
+  "980032": {
+   "indexCode": "980032",
+   "indexProvider": "CNI",
+   "currency": null,
+   "returnType": null,
+   "methodologyVersion": null,
+   "methodologyVersionEvidence": "pending: official methodology PDF not parsed per code in this batch"
+  },
+  "980034": {
+   "indexCode": "980034",
+   "indexProvider": "CNI",
+   "currency": null,
+   "returnType": null,
+   "methodologyVersion": null,
+   "methodologyVersionEvidence": "pending: official methodology PDF not parsed per code in this batch"
+  },
+  "980076": {
+   "indexCode": "980076",
+   "indexProvider": "CNI",
+   "currency": null,
+   "returnType": null,
+   "methodologyVersion": null,
+   "methodologyVersionEvidence": "pending: official methodology PDF not parsed per code in this batch"
+  },
+  "980080": {
+   "indexCode": "980080",
+   "indexProvider": "CNI",
+   "currency": null,
+   "returnType": null,
+   "methodologyVersion": null,
+   "methodologyVersionEvidence": "pending: official methodology PDF not parsed per code in this batch"
+  },
+  "980081": {
+   "indexCode": "980081",
+   "indexProvider": "CNI",
+   "currency": null,
+   "returnType": null,
+   "methodologyVersion": null,
+   "methodologyVersionEvidence": "pending: official methodology PDF not parsed per code in this batch"
+  },
+  "980092": {
+   "indexCode": "980092",
+   "indexProvider": "CNI",
+   "currency": null,
+   "returnType": null,
+   "methodologyVersion": null,
+   "methodologyVersionEvidence": "pending: official methodology PDF not parsed per code in this batch"
+  },
+  "987008": {
+   "indexCode": "987008",
+   "indexProvider": "CNI",
+   "currency": null,
+   "returnType": null,
+   "methodologyVersion": null,
+   "methodologyVersionEvidence": "pending: official methodology PDF not parsed per code in this batch"
+  },
+  "987016": {
+   "indexCode": "987016",
+   "indexProvider": "CNI",
+   "currency": null,
+   "returnType": null,
+   "methodologyVersion": null,
+   "methodologyVersionEvidence": "pending: official methodology PDF not parsed per code in this batch"
+  },
+  "987018": {
+   "indexCode": "987018",
+   "indexProvider": "CNI",
+   "currency": null,
+   "returnType": null,
+   "methodologyVersion": null,
+   "methodologyVersionEvidence": "pending: official methodology PDF not parsed per code in this batch"
+  },
+  "987022": {
+   "indexCode": "987022",
+   "indexProvider": "CNI",
+   "currency": null,
+   "returnType": null,
+   "methodologyVersion": null,
+   "methodologyVersionEvidence": "pending: official methodology PDF not parsed per code in this batch"
+  },
+  "987024": {
+   "indexCode": "987024",
+   "indexProvider": "CNI",
+   "currency": null,
+   "returnType": null,
+   "methodologyVersion": null,
+   "methodologyVersionEvidence": "pending: official methodology PDF not parsed per code in this batch"
+  },
+  "990001": {
+   "indexCode": "990001",
+   "indexProvider": "CSI",
+   "currency": "人民币",
+   "currencyEn": "CNY",
+   "currencyEvidence": "csindex query-index-item",
+   "returnType": null,
+   "methodologyVersion": null,
+   "methodologyVersionEvidence": "pending: official methodology PDF not parsed per code in this batch"
+  },
+  "ASIATECN": {
+   "indexCode": "ASIATECN",
+   "indexProvider": null,
+   "currency": null,
+   "returnType": null,
+   "methodologyVersion": null,
+   "methodologyVersionEvidence": "pending: official methodology PDF not parsed per code in this batch"
+  },
+  "AU9999": {
+   "indexCode": "AU9999",
+   "indexProvider": null,
+   "currency": null,
+   "returnType": null,
+   "methodologyVersion": null,
+   "methodologyVersionEvidence": "pending: official methodology PDF not parsed per code in this batch"
+  },
+  "CBA08201": {
+   "indexCode": "CBA08201",
+   "indexProvider": null,
+   "currency": null,
+   "returnType": null,
+   "methodologyVersion": null,
+   "methodologyVersionEvidence": "pending: official methodology PDF not parsed per code in this batch"
+  },
+  "CBA08303": {
+   "indexCode": "CBA08303",
+   "indexProvider": null,
+   "currency": null,
+   "returnType": null,
+   "methodologyVersion": null,
+   "methodologyVersionEvidence": "pending: official methodology PDF not parsed per code in this batch"
+  },
+  "CBA11901": {
+   "indexCode": "CBA11901",
+   "indexProvider": null,
+   "currency": null,
+   "returnType": null,
+   "methodologyVersion": null,
+   "methodologyVersionEvidence": "pending: official methodology PDF not parsed per code in this batch"
+  },
+  "CBA21801": {
+   "indexCode": "CBA21801",
+   "indexProvider": null,
+   "currency": null,
+   "returnType": null,
+   "methodologyVersion": null,
+   "methodologyVersionEvidence": "pending: official methodology PDF not parsed per code in this batch"
+  },
+  "CBC00702": {
+   "indexCode": "CBC00702",
+   "indexProvider": null,
+   "currency": null,
+   "returnType": null,
+   "methodologyVersion": null,
+   "methodologyVersionEvidence": "pending: official methodology PDF not parsed per code in this batch"
+  },
+  "CES100": {
+   "indexCode": "CES100",
+   "indexProvider": "CSI",
+   "currency": "港元",
+   "currencyEn": "HKD",
+   "currencyEvidence": "csindex query-index-item",
+   "returnType": null,
+   "methodologyVersion": null,
+   "methodologyVersionEvidence": "pending: official methodology PDF not parsed per code in this batch"
+  },
+  "CN5075": {
+   "indexCode": "CN5075",
+   "indexProvider": "CNI",
+   "currency": null,
+   "returnType": null,
+   "methodologyVersion": null,
+   "methodologyVersionEvidence": "pending: official methodology PDF not parsed per code in this batch"
+  },
+  "CN5082": {
+   "indexCode": "CN5082",
+   "indexProvider": "CNI",
+   "currency": null,
+   "returnType": null,
+   "methodologyVersion": null,
+   "methodologyVersionEvidence": "pending: official methodology PDF not parsed per code in this batch"
+  },
+  "CSPSADRP": {
+   "indexCode": "CSPSADRP",
+   "indexProvider": null,
+   "currency": null,
+   "returnType": null,
+   "methodologyVersion": null,
+   "methodologyVersionEvidence": "pending: official methodology PDF not parsed per code in this batch"
+  },
+  "DAX": {
+   "indexCode": "DAX",
+   "indexProvider": null,
+   "currency": null,
+   "returnType": null,
+   "methodologyVersion": null,
+   "methodologyVersionEvidence": "pending: official methodology PDF not parsed per code in this batch"
+  },
+  "DCESMFI": {
+   "indexCode": "DCESMFI",
+   "indexProvider": null,
+   "currency": null,
+   "returnType": null,
+   "methodologyVersion": null,
+   "methodologyVersionEvidence": "pending: official methodology PDF not parsed per code in this batch"
+  },
+  "DJIA": {
+   "indexCode": "DJIA",
+   "indexProvider": null,
+   "currency": null,
+   "returnType": null,
+   "methodologyVersion": null,
+   "methodologyVersionEvidence": "pending: official methodology PDF not parsed per code in this batch"
+  },
+  "EMASIAUP": {
+   "indexCode": "EMASIAUP",
+   "indexProvider": null,
+   "currency": null,
+   "returnType": null,
+   "methodologyVersion": null,
+   "methodologyVersionEvidence": "pending: official methodology PDF not parsed per code in this batch"
+  },
+  "FCFQCD": {
+   "indexCode": "FCFQCD",
+   "indexProvider": null,
+   "currency": null,
+   "returnType": null,
+   "methodologyVersion": null,
+   "methodologyVersionEvidence": "pending: official methodology PDF not parsed per code in this batch"
+  },
+  "FCHI": {
+   "indexCode": "FCHI",
+   "indexProvider": null,
+   "currency": null,
+   "returnType": null,
+   "methodologyVersion": null,
+   "methodologyVersionEvidence": "pending: official methodology PDF not parsed per code in this batch"
+  },
+  "FSSAULM": {
+   "indexCode": "FSSAULM",
+   "indexProvider": null,
+   "currency": null,
+   "returnType": null,
+   "methodologyVersion": null,
+   "methodologyVersionEvidence": "pending: official methodology PDF not parsed per code in this batch"
+  },
+  "GDAXI": {
+   "indexCode": "GDAXI",
+   "indexProvider": null,
+   "currency": null,
+   "returnType": null,
+   "methodologyVersion": null,
+   "methodologyVersionEvidence": "pending: official methodology PDF not parsed per code in this batch"
+  },
+  "GPCCH003": {
+   "indexCode": "GPCCH003",
+   "indexProvider": null,
+   "currency": null,
+   "returnType": null,
+   "methodologyVersion": null,
+   "methodologyVersionEvidence": "pending: official methodology PDF not parsed per code in this batch"
+  },
+  "GPCSP006": {
+   "indexCode": "GPCSP006",
+   "indexProvider": null,
+   "currency": null,
+   "returnType": null,
+   "methodologyVersion": null,
+   "methodologyVersionEvidence": "pending: official methodology PDF not parsed per code in this batch"
+  },
+  "H00140": {
+   "indexCode": "H00140",
+   "indexProvider": "CSI",
+   "currency": "人民币",
+   "currencyEn": "CNY",
+   "currencyEvidence": "csindex query-index-item",
+   "returnType": "net_total_return",
+   "returnTypeEvidence": "SSE DB_SZZSLB_ZSLB isPriceIndex/isTotalReturnIndex/isNetLncomeIndex",
+   "methodologyVersion": null,
+   "methodologyVersionEvidence": "pending: official methodology PDF not parsed per code in this batch"
+  },
+  "H11014": {
+   "indexCode": "H11014",
+   "indexProvider": "CSI",
+   "currency": "人民币",
+   "currencyEn": "CNY",
+   "currencyEvidence": "csindex query-index-item",
+   "returnType": null,
+   "methodologyVersion": null,
+   "methodologyVersionEvidence": "pending: official methodology PDF not parsed per code in this batch"
+  },
+  "H11052": {
+   "indexCode": "H11052",
+   "indexProvider": "CSI",
+   "currency": "人民币",
+   "currencyEn": "CNY",
+   "currencyEvidence": "csindex query-index-item",
+   "returnType": null,
+   "methodologyVersion": null,
+   "methodologyVersionEvidence": "pending: official methodology PDF not parsed per code in this batch"
+  },
+  "H11054": {
+   "indexCode": "H11054",
+   "indexProvider": "CSI",
+   "currency": "人民币",
+   "currencyEn": "CNY",
+   "currencyEvidence": "csindex query-index-item",
+   "returnType": null,
+   "methodologyVersion": null,
+   "methodologyVersionEvidence": "pending: official methodology PDF not parsed per code in this batch"
+  },
+  "H11057": {
+   "indexCode": "H11057",
+   "indexProvider": "CSI",
+   "currency": "人民币",
+   "currencyEn": "CNY",
+   "currencyEvidence": "csindex query-index-item",
+   "returnType": null,
+   "methodologyVersion": null,
+   "methodologyVersionEvidence": "pending: official methodology PDF not parsed per code in this batch"
+  },
+  "H11059": {
+   "indexCode": "H11059",
+   "indexProvider": "CSI",
+   "currency": "人民币",
+   "currencyEn": "CNY",
+   "currencyEvidence": "csindex query-index-item",
+   "returnType": null,
+   "methodologyVersion": null,
+   "methodologyVersionEvidence": "pending: official methodology PDF not parsed per code in this batch"
+  },
+  "H11077": {
+   "indexCode": "H11077",
+   "indexProvider": "CSI",
+   "currency": "人民币",
+   "currencyEn": "CNY",
+   "currencyEvidence": "csindex query-index-item",
+   "returnType": "net_total_return",
+   "returnTypeEvidence": "SSE DB_SZZSLB_ZSLB isPriceIndex/isTotalReturnIndex/isNetLncomeIndex",
+   "methodologyVersion": null,
+   "methodologyVersionEvidence": "pending: official methodology PDF not parsed per code in this batch"
+  },
+  "H11098": {
+   "indexCode": "H11098",
+   "indexProvider": "CSI",
+   "currency": "人民币",
+   "currencyEn": "CNY",
+   "currencyEvidence": "csindex query-index-item",
+   "returnType": "net_total_return",
+   "returnTypeEvidence": "SSE DB_SZZSLB_ZSLB isPriceIndex/isTotalReturnIndex/isNetLncomeIndex",
+   "methodologyVersion": null,
+   "methodologyVersionEvidence": "pending: official methodology PDF not parsed per code in this batch"
+  },
+  "H11146": {
+   "indexCode": "H11146",
+   "indexProvider": "CSI",
+   "currency": "港元",
+   "currencyEn": "HKD",
+   "currencyEvidence": "csindex query-index-item",
+   "returnType": null,
+   "methodologyVersion": null,
+   "methodologyVersionEvidence": "pending: official methodology PDF not parsed per code in this batch"
+  },
+  "H11153": {
+   "indexCode": "H11153",
+   "indexProvider": "CSI",
+   "currency": "港元",
+   "currencyEn": "HKD",
+   "currencyEvidence": "csindex query-index-item",
+   "returnType": null,
+   "methodologyVersion": null,
+   "methodologyVersionEvidence": "pending: official methodology PDF not parsed per code in this batch"
+  },
+  "H30007": {
+   "indexCode": "H30007",
+   "indexProvider": "CSI",
+   "currency": "人民币",
+   "currencyEn": "CNY",
+   "currencyEvidence": "csindex query-index-item",
+   "returnType": null,
+   "methodologyVersion": null,
+   "methodologyVersionEvidence": "pending: official methodology PDF not parsed per code in this batch"
+  },
+  "H30015": {
+   "indexCode": "H30015",
+   "indexProvider": "CSI",
+   "currency": "人民币",
+   "currencyEn": "CNY",
+   "currencyEvidence": "csindex query-index-item",
+   "returnType": null,
+   "methodologyVersion": null,
+   "methodologyVersionEvidence": "pending: official methodology PDF not parsed per code in this batch"
+  },
+  "H30022": {
+   "indexCode": "H30022",
+   "indexProvider": "CSI",
+   "currency": "人民币",
+   "currencyEn": "CNY",
+   "currencyEvidence": "csindex query-index-item",
+   "returnType": null,
+   "methodologyVersion": null,
+   "methodologyVersionEvidence": "pending: official methodology PDF not parsed per code in this batch"
+  },
+  "H30035": {
+   "indexCode": "H30035",
+   "indexProvider": "CSI",
+   "currency": "人民币",
+   "currencyEn": "CNY",
+   "currencyEvidence": "csindex query-index-item",
+   "returnType": null,
+   "methodologyVersion": null,
+   "methodologyVersionEvidence": "pending: official methodology PDF not parsed per code in this batch"
+  },
+  "H30106": {
+   "indexCode": "H30106",
+   "indexProvider": "CSI",
+   "currency": "港元",
+   "currencyEn": "HKD",
+   "currencyEvidence": "csindex query-index-item",
+   "returnType": null,
+   "methodologyVersion": null,
+   "methodologyVersionEvidence": "pending: official methodology PDF not parsed per code in this batch"
+  },
+  "H30171": {
+   "indexCode": "H30171",
+   "indexProvider": "CSI",
+   "currency": "人民币",
+   "currencyEn": "CNY",
+   "currencyEvidence": "csindex query-index-item",
+   "returnType": null,
+   "methodologyVersion": null,
+   "methodologyVersionEvidence": "pending: official methodology PDF not parsed per code in this batch"
+  },
+  "H30178": {
+   "indexCode": "H30178",
+   "indexProvider": "CSI",
+   "currency": "人民币",
+   "currencyEn": "CNY",
+   "currencyEvidence": "csindex query-index-item",
+   "returnType": null,
+   "methodologyVersion": null,
+   "methodologyVersionEvidence": "pending: official methodology PDF not parsed per code in this batch"
+  },
+  "H30182": {
+   "indexCode": "H30182",
+   "indexProvider": "CSI",
+   "currency": "人民币",
+   "currencyEn": "CNY",
+   "currencyEvidence": "csindex query-index-item",
+   "returnType": null,
+   "methodologyVersion": null,
+   "methodologyVersionEvidence": "pending: official methodology PDF not parsed per code in this batch"
+  },
+  "H30184": {
+   "indexCode": "H30184",
+   "indexProvider": "CSI",
+   "currency": "人民币",
+   "currencyEn": "CNY",
+   "currencyEvidence": "csindex query-index-item",
+   "returnType": null,
+   "methodologyVersion": null,
+   "methodologyVersionEvidence": "pending: official methodology PDF not parsed per code in this batch"
+  },
+  "H30192": {
+   "indexCode": "H30192",
+   "indexProvider": "CSI",
+   "currency": "人民币",
+   "currencyEn": "CNY",
+   "currencyEvidence": "csindex query-index-item",
+   "returnType": null,
+   "methodologyVersion": null,
+   "methodologyVersionEvidence": "pending: official methodology PDF not parsed per code in this batch"
+  },
+  "H30198": {
+   "indexCode": "H30198",
+   "indexProvider": "CSI",
+   "currency": "人民币",
+   "currencyEn": "CNY",
+   "currencyEvidence": "csindex query-index-item",
+   "returnType": null,
+   "methodologyVersion": null,
+   "methodologyVersionEvidence": "pending: official methodology PDF not parsed per code in this batch"
+  },
+  "H30199": {
+   "indexCode": "H30199",
+   "indexProvider": "CSI",
+   "currency": "人民币",
+   "currencyEn": "CNY",
+   "currencyEvidence": "csindex query-index-item",
+   "returnType": null,
+   "methodologyVersion": null,
+   "methodologyVersionEvidence": "pending: official methodology PDF not parsed per code in this batch"
+  },
+  "H30202": {
+   "indexCode": "H30202",
+   "indexProvider": "CSI",
+   "currency": "人民币",
+   "currencyEn": "CNY",
+   "currencyEvidence": "csindex query-index-item",
+   "returnType": null,
+   "methodologyVersion": null,
+   "methodologyVersionEvidence": "pending: official methodology PDF not parsed per code in this batch"
+  },
+  "H30217": {
+   "indexCode": "H30217",
+   "indexProvider": "CSI",
+   "currency": "人民币",
+   "currencyEn": "CNY",
+   "currencyEvidence": "csindex query-index-item",
+   "returnType": null,
+   "methodologyVersion": null,
+   "methodologyVersionEvidence": "pending: official methodology PDF not parsed per code in this batch"
+  },
+  "H30257": {
+   "indexCode": "H30257",
+   "indexProvider": "CSI",
+   "currency": "人民币",
+   "currencyEn": "CNY",
+   "currencyEvidence": "csindex query-index-item",
+   "returnType": null,
+   "methodologyVersion": null,
+   "methodologyVersionEvidence": "pending: official methodology PDF not parsed per code in this batch"
+  },
+  "H30269": {
+   "indexCode": "H30269",
+   "indexProvider": "CSI",
+   "currency": "人民币",
+   "currencyEn": "CNY",
+   "currencyEvidence": "csindex query-index-item",
+   "returnType": null,
+   "methodologyVersion": null,
+   "methodologyVersionEvidence": "pending: official methodology PDF not parsed per code in this batch"
+  },
+  "H30270": {
+   "indexCode": "H30270",
+   "indexProvider": "CSI",
+   "currency": "人民币",
+   "currencyEn": "CNY",
+   "currencyEvidence": "csindex query-index-item",
+   "returnType": null,
+   "methodologyVersion": null,
+   "methodologyVersionEvidence": "pending: official methodology PDF not parsed per code in this batch"
+  },
+  "H30318": {
+   "indexCode": "H30318",
+   "indexProvider": "CSI",
+   "currency": "人民币",
+   "currencyEn": "CNY",
+   "currencyEvidence": "csindex query-index-item",
+   "returnType": null,
+   "methodologyVersion": null,
+   "methodologyVersionEvidence": "pending: official methodology PDF not parsed per code in this batch"
+  },
+  "H30352": {
+   "indexCode": "H30352",
+   "indexProvider": "CSI",
+   "currency": "人民币",
+   "currencyEn": "CNY",
+   "currencyEvidence": "csindex query-index-item",
+   "returnType": null,
+   "methodologyVersion": null,
+   "methodologyVersionEvidence": "pending: official methodology PDF not parsed per code in this batch"
+  },
+  "H30356": {
+   "indexCode": "H30356",
+   "indexProvider": "CSI",
+   "currency": "人民币",
+   "currencyEn": "CNY",
+   "currencyEvidence": "csindex query-index-item",
+   "returnType": null,
+   "methodologyVersion": null,
+   "methodologyVersionEvidence": "pending: official methodology PDF not parsed per code in this batch"
+  },
+  "H30365": {
+   "indexCode": "H30365",
+   "indexProvider": "CSI",
+   "currency": "人民币",
+   "currencyEn": "CNY",
+   "currencyEvidence": "csindex query-index-item",
+   "returnType": null,
+   "methodologyVersion": null,
+   "methodologyVersionEvidence": "pending: official methodology PDF not parsed per code in this batch"
+  },
+  "H30366": {
+   "indexCode": "H30366",
+   "indexProvider": "CSI",
+   "currency": "人民币",
+   "currencyEn": "CNY",
+   "currencyEvidence": "csindex query-index-item",
+   "returnType": null,
+   "methodologyVersion": null,
+   "methodologyVersionEvidence": "pending: official methodology PDF not parsed per code in this batch"
+  },
+  "H30455": {
+   "indexCode": "H30455",
+   "indexProvider": "CSI",
+   "currency": "人民币",
+   "currencyEn": "CNY",
+   "currencyEvidence": "csindex query-index-item",
+   "returnType": null,
+   "methodologyVersion": null,
+   "methodologyVersionEvidence": "pending: official methodology PDF not parsed per code in this batch"
+  },
+  "H30463": {
+   "indexCode": "H30463",
+   "indexProvider": "CSI",
+   "currency": "人民币",
+   "currencyEn": "CNY",
+   "currencyEvidence": "csindex query-index-item",
+   "returnType": null,
+   "methodologyVersion": null,
+   "methodologyVersionEvidence": "pending: official methodology PDF not parsed per code in this batch"
+  },
+  "H30533": {
+   "indexCode": "H30533",
+   "indexProvider": "CSI",
+   "currency": "人民币",
+   "currencyEn": "CNY",
+   "currencyEvidence": "csindex query-index-item",
+   "returnType": null,
+   "methodologyVersion": null,
+   "methodologyVersionEvidence": "pending: official methodology PDF not parsed per code in this batch"
+  },
+  "H30590": {
+   "indexCode": "H30590",
+   "indexProvider": "CSI",
+   "currency": "人民币",
+   "currencyEn": "CNY",
+   "currencyEvidence": "csindex query-index-item",
+   "returnType": null,
+   "methodologyVersion": null,
+   "methodologyVersionEvidence": "pending: official methodology PDF not parsed per code in this batch"
+  },
+  "H30597": {
+   "indexCode": "H30597",
+   "indexProvider": "CSI",
+   "currency": "人民币",
+   "currencyEn": "CNY",
+   "currencyEvidence": "csindex query-index-item",
+   "returnType": null,
+   "methodologyVersion": null,
+   "methodologyVersionEvidence": "pending: official methodology PDF not parsed per code in this batch"
+  },
+  "H50069": {
+   "indexCode": "H50069",
+   "indexProvider": "CSI",
+   "currency": "港元",
+   "currencyEn": "HKD",
+   "currencyEvidence": "csindex query-index-item",
+   "returnType": "price_return",
+   "returnTypeEvidence": "SSE DB_SZZSLB_ZSLB isPriceIndex/isTotalReturnIndex/isNetLncomeIndex",
+   "methodologyVersion": null,
+   "methodologyVersionEvidence": "pending: official methodology PDF not parsed per code in this batch"
+  },
+  "HSBIO": {
+   "indexCode": "HSBIO",
+   "indexProvider": null,
+   "currency": null,
+   "returnType": null,
+   "methodologyVersion": null,
+   "methodologyVersionEvidence": "pending: official methodology PDF not parsed per code in this batch"
+  },
+  "HSCAUPG": {
+   "indexCode": "HSCAUPG",
+   "indexProvider": null,
+   "currency": null,
+   "returnType": null,
+   "methodologyVersion": null,
+   "methodologyVersionEvidence": "pending: official methodology PDF not parsed per code in this batch"
+  },
+  "HSCEI": {
+   "indexCode": "HSCEI",
+   "indexProvider": null,
+   "currency": null,
+   "returnType": null,
+   "methodologyVersion": null,
+   "methodologyVersionEvidence": "pending: official methodology PDF not parsed per code in this batch"
+  },
+  "HSCGSI": {
+   "indexCode": "HSCGSI",
+   "indexProvider": null,
+   "currency": null,
+   "returnType": null,
+   "methodologyVersion": null,
+   "methodologyVersionEvidence": "pending: official methodology PDF not parsed per code in this batch"
+  },
+  "HSCSOE": {
+   "indexCode": "HSCSOE",
+   "indexProvider": null,
+   "currency": null,
+   "returnType": null,
+   "methodologyVersion": null,
+   "methodologyVersionEvidence": "pending: official methodology PDF not parsed per code in this batch"
+  },
+  "HSCSSE": {
+   "indexCode": "HSCSSE",
+   "indexProvider": null,
+   "currency": null,
+   "returnType": null,
+   "methodologyVersion": null,
+   "methodologyVersionEvidence": "pending: official methodology PDF not parsed per code in this batch"
+  },
+  "HSFML25": {
+   "indexCode": "HSFML25",
+   "indexProvider": null,
+   "currency": null,
+   "returnType": null,
+   "methodologyVersion": null,
+   "methodologyVersionEvidence": "pending: official methodology PDF not parsed per code in this batch"
+  },
+  "HSHCI": {
+   "indexCode": "HSHCI",
+   "indexProvider": null,
+   "currency": null,
+   "returnType": null,
+   "methodologyVersion": null,
+   "methodologyVersionEvidence": "pending: official methodology PDF not parsed per code in this batch"
+  },
+  "HSHKBIO": {
+   "indexCode": "HSHKBIO",
+   "indexProvider": null,
+   "currency": null,
+   "returnType": null,
+   "methodologyVersion": null,
+   "methodologyVersionEvidence": "pending: official methodology PDF not parsed per code in this batch"
+  },
+  "HSHYLV": {
+   "indexCode": "HSHYLV",
+   "indexProvider": null,
+   "currency": null,
+   "returnType": null,
+   "methodologyVersion": null,
+   "methodologyVersionEvidence": "pending: official methodology PDF not parsed per code in this batch"
+  },
+  "HSI": {
+   "indexCode": "HSI",
+   "indexProvider": null,
+   "currency": null,
+   "returnType": null,
+   "methodologyVersion": null,
+   "methodologyVersionEvidence": "pending: official methodology PDF not parsed per code in this batch"
+  },
+  "HSIDI": {
+   "indexCode": "HSIDI",
+   "indexProvider": null,
+   "currency": null,
+   "returnType": null,
+   "methodologyVersion": null,
+   "methodologyVersionEvidence": "pending: official methodology PDF not parsed per code in this batch"
+  },
+  "HSIII": {
+   "indexCode": "HSIII",
+   "indexProvider": null,
+   "currency": null,
+   "returnType": null,
+   "methodologyVersion": null,
+   "methodologyVersionEvidence": "pending: official methodology PDF not parsed per code in this batch"
+  },
+  "HSISC": {
+   "indexCode": "HSISC",
+   "indexProvider": null,
+   "currency": null,
+   "returnType": null,
+   "methodologyVersion": null,
+   "methodologyVersionEvidence": "pending: official methodology PDF not parsed per code in this batch"
+  },
+  "HSISC.HK": {
+   "indexCode": "HSISC.HK",
+   "indexProvider": null,
+   "currency": null,
+   "returnType": null,
+   "methodologyVersion": null,
+   "methodologyVersionEvidence": "pending: official methodology PDF not parsed per code in this batch"
+  },
+  "HSMCHYI": {
+   "indexCode": "HSMCHYI",
+   "indexProvider": null,
+   "currency": null,
+   "returnType": null,
+   "methodologyVersion": null,
+   "methodologyVersionEvidence": "pending: official methodology PDF not parsed per code in this batch"
+  },
+  "HSSC50": {
+   "indexCode": "HSSC50",
+   "indexProvider": null,
+   "currency": null,
+   "returnType": null,
+   "methodologyVersion": null,
+   "methodologyVersionEvidence": "pending: official methodology PDF not parsed per code in this batch"
+  },
+  "HSSCAM": {
+   "indexCode": "HSSCAM",
+   "indexProvider": null,
+   "currency": null,
+   "returnType": null,
+   "methodologyVersion": null,
+   "methodologyVersionEvidence": "pending: official methodology PDF not parsed per code in this batch"
+  },
+  "HSSCAM.HI": {
+   "indexCode": "HSSCAM.HI",
+   "indexProvider": null,
+   "currency": null,
+   "returnType": null,
+   "methodologyVersion": null,
+   "methodologyVersionEvidence": "pending: official methodology PDF not parsed per code in this batch"
+  },
+  "HSSCHI": {
+   "indexCode": "HSSCHI",
+   "indexProvider": null,
+   "currency": null,
+   "returnType": null,
+   "methodologyVersion": null,
+   "methodologyVersionEvidence": "pending: official methodology PDF not parsed per code in this batch"
+  },
+  "HSSCHKY": {
+   "indexCode": "HSSCHKY",
+   "indexProvider": null,
+   "currency": null,
+   "returnType": null,
+   "methodologyVersion": null,
+   "methodologyVersionEvidence": "pending: official methodology PDF not parsed per code in this batch"
+  },
+  "HSSCID": {
+   "indexCode": "HSSCID",
+   "indexProvider": null,
+   "currency": null,
+   "returnType": null,
+   "methodologyVersion": null,
+   "methodologyVersionEvidence": "pending: official methodology PDF not parsed per code in this batch"
+  },
+  "HSSCITI": {
+   "indexCode": "HSSCITI",
+   "indexProvider": null,
+   "currency": null,
+   "returnType": null,
+   "methodologyVersion": null,
+   "methodologyVersionEvidence": "pending: official methodology PDF not parsed per code in this batch"
+  },
+  "HSSCNE": {
+   "indexCode": "HSSCNE",
+   "indexProvider": null,
+   "currency": null,
+   "returnType": null,
+   "methodologyVersion": null,
+   "methodologyVersionEvidence": "pending: official methodology PDF not parsed per code in this batch"
+  },
+  "HSSCPB": {
+   "indexCode": "HSSCPB",
+   "indexProvider": null,
+   "currency": null,
+   "returnType": null,
+   "methodologyVersion": null,
+   "methodologyVersionEvidence": "pending: official methodology PDF not parsed per code in this batch"
+  },
+  "HSSCSOY": {
+   "indexCode": "HSSCSOY",
+   "indexProvider": null,
+   "currency": null,
+   "returnType": null,
+   "methodologyVersion": null,
+   "methodologyVersionEvidence": "pending: official methodology PDF not parsed per code in this batch"
+  },
+  "HSSCT": {
+   "indexCode": "HSSCT",
+   "indexProvider": null,
+   "currency": null,
+   "returnType": null,
+   "methodologyVersion": null,
+   "methodologyVersionEvidence": "pending: official methodology PDF not parsed per code in this batch"
+  },
+  "HSSSHID": {
+   "indexCode": "HSSSHID",
+   "indexProvider": null,
+   "currency": null,
+   "returnType": null,
+   "methodologyVersion": null,
+   "methodologyVersionEvidence": "pending: official methodology PDF not parsed per code in this batch"
+  },
+  "HSTECH": {
+   "indexCode": "HSTECH",
+   "indexProvider": null,
+   "currency": null,
+   "returnType": null,
+   "methodologyVersion": null,
+   "methodologyVersionEvidence": "pending: official methodology PDF not parsed per code in this batch"
+  },
+  "IBOVESPA": {
+   "indexCode": "IBOVESPA",
+   "indexProvider": null,
+   "currency": null,
+   "returnType": null,
+   "methodologyVersion": null,
+   "methodologyVersionEvidence": "pending: official methodology PDF not parsed per code in this batch"
+  },
+  "IMCI": {
+   "indexCode": "IMCI",
+   "indexProvider": null,
+   "currency": null,
+   "returnType": null,
+   "methodologyVersion": null,
+   "methodologyVersionEvidence": "pending: official methodology PDF not parsed per code in this batch"
+  },
+  "N225": {
+   "indexCode": "N225",
+   "indexProvider": null,
+   "currency": null,
+   "returnType": null,
+   "methodologyVersion": null,
+   "methodologyVersionEvidence": "pending: official methodology PDF not parsed per code in this batch"
+  },
+  "NBI": {
+   "indexCode": "NBI",
+   "indexProvider": null,
+   "currency": null,
+   "returnType": null,
+   "methodologyVersion": null,
+   "methodologyVersionEvidence": "pending: official methodology PDF not parsed per code in this batch"
+  },
+  "NDX": {
+   "indexCode": "NDX",
+   "indexProvider": null,
+   "currency": null,
+   "returnType": null,
+   "methodologyVersion": null,
+   "methodologyVersionEvidence": "pending: official methodology PDF not parsed per code in this batch"
+  },
+  "NDXTMC": {
+   "indexCode": "NDXTMC",
+   "indexProvider": null,
+   "currency": null,
+   "returnType": null,
+   "methodologyVersion": null,
+   "methodologyVersionEvidence": "pending: official methodology PDF not parsed per code in this batch"
+  },
+  "SHAU": {
+   "indexCode": "SHAU",
+   "indexProvider": null,
+   "currency": null,
+   "returnType": null,
+   "methodologyVersion": null,
+   "methodologyVersionEvidence": "pending: official methodology PDF not parsed per code in this batch"
+  },
+  "SP5CSSUP": {
+   "indexCode": "SP5CSSUP",
+   "indexProvider": null,
+   "currency": null,
+   "returnType": null,
+   "methodologyVersion": null,
+   "methodologyVersionEvidence": "pending: official methodology PDF not parsed per code in this batch"
+  },
+  "SPAHLVCP": {
+   "indexCode": "SPAHLVCP",
+   "indexProvider": null,
+   "currency": null,
+   "returnType": null,
+   "methodologyVersion": null,
+   "methodologyVersionEvidence": "pending: official methodology PDF not parsed per code in this batch"
+  },
+  "SPAHLVHP": {
+   "indexCode": "SPAHLVHP",
+   "indexProvider": null,
+   "currency": null,
+   "returnType": null,
+   "methodologyVersion": null,
+   "methodologyVersionEvidence": "pending: official methodology PDF not parsed per code in this batch"
+  },
+  "SPCADMCP": {
+   "indexCode": "SPCADMCP",
+   "indexProvider": null,
+   "currency": null,
+   "returnType": null,
+   "methodologyVersion": null,
+   "methodologyVersionEvidence": "pending: official methodology PDF not parsed per code in this batch"
+  },
+  "SPCLLHCP": {
+   "indexCode": "SPCLLHCP",
+   "indexProvider": null,
+   "currency": null,
+   "returnType": null,
+   "methodologyVersion": null,
+   "methodologyVersionEvidence": "pending: official methodology PDF not parsed per code in this batch"
+  },
+  "SPNCSCHN": {
+   "indexCode": "SPNCSCHN",
+   "indexProvider": null,
+   "currency": null,
+   "returnType": null,
+   "methodologyVersion": null,
+   "methodologyVersionEvidence": "pending: official methodology PDF not parsed per code in this batch"
+  },
+  "SPSIBI": {
+   "indexCode": "SPSIBI",
+   "indexProvider": null,
+   "currency": null,
+   "returnType": null,
+   "methodologyVersion": null,
+   "methodologyVersionEvidence": "pending: official methodology PDF not parsed per code in this batch"
+  },
+  "SPSIOP": {
+   "indexCode": "SPSIOP",
+   "indexProvider": null,
+   "currency": null,
+   "returnType": null,
+   "methodologyVersion": null,
+   "methodologyVersionEvidence": "pending: official methodology PDF not parsed per code in this batch"
+  },
+  "SPX": {
+   "indexCode": "SPX",
+   "indexProvider": null,
+   "currency": null,
+   "returnType": null,
+   "methodologyVersion": null,
+   "methodologyVersionEvidence": "pending: official methodology PDF not parsed per code in this batch"
+  },
+  "SPXNTR": {
+   "indexCode": "SPXNTR",
+   "indexProvider": null,
+   "currency": null,
+   "returnType": null,
+   "methodologyVersion": null,
+   "methodologyVersionEvidence": "pending: official methodology PDF not parsed per code in this batch"
+  },
+  "TPX": {
+   "indexCode": "TPX",
+   "indexProvider": null,
+   "currency": null,
+   "returnType": null,
+   "methodologyVersion": null,
+   "methodologyVersionEvidence": "pending: official methodology PDF not parsed per code in this batch"
+  },
+  "WISAUNT": {
+   "indexCode": "WISAUNT",
+   "indexProvider": null,
+   "currency": null,
+   "returnType": null,
+   "methodologyVersion": null,
+   "methodologyVersionEvidence": "pending: official methodology PDF not parsed per code in this batch"
+  },
+  "Y00198": {
+   "indexCode": "Y00198",
+   "indexProvider": null,
+   "currency": null,
+   "returnType": null,
+   "methodologyVersion": null,
+   "methodologyVersionEvidence": "pending: official methodology PDF not parsed per code in this batch"
+  },
+  "h30590": {
+   "indexCode": "h30590",
+   "indexProvider": "CSI",
+   "currency": "人民币",
+   "currencyEn": "CNY",
+   "currencyEvidence": "csindex query-index-item",
+   "returnType": null,
+   "methodologyVersion": null,
+   "methodologyVersionEvidence": "pending: official methodology PDF not parsed per code in this batch"
+  }
+ }
+}

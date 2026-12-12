@@ -178,3 +178,24 @@ docs/evidence/p5-index-provider/
         ├── gz_399002.pdf                           （深证成指+深成指R 合订编制方案，9 页，无版本号）
         └── 000021_Index_Methodology_cn_404_response.jpg  （错误 URL 的 404 响应样本：返回 JPEG 而非 PDF）
 ```
+
+
+## 逐码覆盖增量（2026-12-12，协调方批次）
+
+在既有目录/抽样证据之上，对 498 个去重指数代码做了一次**官方批量接口**逐码核验（脚本 `probes/probe_per_code_coverage.py`，输出 `coverage_by_code.json`）：
+
+| 指标 | 结果 | 来源 |
+|---|---|---|
+| 去重指数代码 | 498 | `docs/evidence/p5-exchange-metadata/raw/index_codes_union.json` |
+| indexProvider 可归属 | **412/498（82.7%）**：CSI 342、CNI 70 | 中证全量目录（3046 条）+ 国证全量列表（1483 条）成员资格 |
+| 仍未归属 | **86**（恒生/标普/MSCI/纳斯达克/日经等第三方与未解析码） | 见 `coverage_by_code.json → coverage.unresolved_codes` |
+| currency 有官方值 | **342/498（68.7%）** | 中证目录 `currency` / `currencyEn` 字段；国证列表无币种字段，保持 null |
+| returnType 有官方结构化标志 | **54/498（10.8%）**：price_return 27、net_total_return 27 | 上证指数列表 `DB_SZZSLB_ZSLB` 的 `isPriceIndex/isTotalReturnIndex/isNetLncomeIndex` |
+| indexMethodologyVersion | 0（本批次未逐 PDF 解析） | 保持缺失，不用抓取日期替代 |
+
+口径说明：
+
+- provider 是**目录成员资格**归属，与早前「发布机构自有 PDF 正命中」口径略不同（前者覆盖更完整：342 vs 326），两者都基于官方来源，不按代码前缀猜。
+- returnType 只信任官方三标志；不在上证指数列表中的代码一律 null，不按 H/N/R 后缀推断。上证列表只覆盖上证系指数，因此覆盖率仅 10.8%。
+- currency 只取中证官方字段；**未用 ETF 交易币种替代**。
+- 本批次没有修改任何生产数据；`verification` 仍为 `pending`。
