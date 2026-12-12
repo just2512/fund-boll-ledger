@@ -1,0 +1,37 @@
+{
+ "sse_commonSoaQuery_etfzl_sqlid": {
+  "url": "https://query.sse.com.cn/commonSoaQuery.do?sqlId=COMMON_SSE_ZQPZ_ETFZL_ETFJBXX_JJGM_MOREN_L",
+  "http": 200,
+  "body": "({\"jsonCallBack\":\"jsonpCallback\",\"success\":\"false\",\"errorMsg\":\"SOA service is null！\",\"errorType\":\"ExceptionInterceptor\"})",
+  "note": "ETFZL sqlIds live on commonQuery.do"
+ },
+ "sse_commonSoaQuery_no_referer": {
+  "url": "https://query.sse.com.cn/commonSoaQuery.do?sqlId=FUND_LIST&fundType=00&subClass=01",
+  "http": 200,
+  "body": "({\"jsonCallBack\":\"null\",\"success\":\"false\",\"errorMsg\":\"null\",\"errorType\":\"ExceptionInterceptor\"})",
+  "note": "Referer header required"
+ },
+ "sse_commonQuery_fund_list": {
+  "url": "https://query.sse.com.cn/commonQuery.do?sqlId=FUND_LIST&fundType=00&subClass=01&fundCode=510300",
+  "http": 200,
+  "body": "pageHelp.total=0",
+  "note": "FUND_LIST lives on commonSoaQuery.do"
+ },
+ "szse_searchQuery": {
+  "url": "https://www.szse.cn/api/disc/announcement/searchQuery",
+  "http": 500,
+  "body": "<html>50x</html>",
+  "note": "POST body shape not reproducible from minified JS"
+ },
+ "csindex_query_index_item": {
+  "url": "https://www.csindex.com.cn/csindex-home/index-list/query-index-item",
+  "http": 200,
+  "body": "{\"code\":\"500\",\"msg\":\"服务器异常,请联系管理员\",\"data\":null,\"success\":false}",
+  "note": "batch list payload rejected; per-code index-feature works"
+ },
+ "cnindex_gz_H30269": {
+  "url": "https://www.cnindex.com.cn/docs/gz_H30269.pdf",
+  "http": 404,
+  "note": "H-prefix codes are CSI-published; CNI has no PDF"
+ }
+}

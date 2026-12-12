@@ -1,0 +1,5602 @@
+[
+ {
+  "indexCode": "000001",
+  "indexName": "上证指数",
+  "methodologyName": "/market/sseindex/indexlist/indexdetails/indexmethods/c1/000001_000001hbook_CN.pdf",
+  "isPriceIndex": 1,
+  "isTotalReturnIndex": 1,
+  "isNetLncomeIndex": 0,
+  "tIndexCode": "000888",
+  "nIndexCode": ""
+ },
+ {
+  "indexCode": "000002",
+  "indexName": "Ａ股指数",
+  "methodologyName": "/market/sseindex/indexlist/indexdetails/indexmethods/c1/000002_000002hbook_CN.pdf",
+  "isPriceIndex": 1,
+  "isTotalReturnIndex": 0,
+  "isNetLncomeIndex": 0,
+  "tIndexCode": "",
+  "nIndexCode": ""
+ },
+ {
+  "indexCode": "000003",
+  "indexName": "Ｂ股指数",
+  "methodologyName": "/market/sseindex/indexlist/indexdetails/indexmethods/c1/000003_000003_CN.pdf",
+  "isPriceIndex": 1,
+  "isTotalReturnIndex": 0,
+  "isNetLncomeIndex": 0,
+  "tIndexCode": "",
+  "nIndexCode": ""
+ },
+ {
+  "indexCode": "000009",
+  "indexName": "上证380",
+  "methodologyName": "/market/sseindex/indexlist/indexdetails/indexmethods/c1/000009_000009hbook_CN.pdf",
+  "isPriceIndex": 1,
+  "isTotalReturnIndex": 1,
+  "isNetLncomeIndex": 1,
+  "tIndexCode": "H00009",
+  "nIndexCode": "N00009"
+ },
+ {
+  "indexCode": "000010",
+  "indexName": "上证180",
+  "methodologyName": "/market/sseindex/indexlist/indexdetails/indexmethods/c1/000010_000010hbook_CN.pdf",
+  "isPriceIndex": 1,
+  "isTotalReturnIndex": 1,
+  "isNetLncomeIndex": 1,
+  "tIndexCode": "H00010",
+  "nIndexCode": "N00010"
+ },
+ {
+  "indexCode": "000016",
+  "indexName": "上证50",
+  "methodologyName": "/market/sseindex/indexlist/indexdetails/indexmethods/c1/000016_000016hbook_CN.pdf",
+  "isPriceIndex": 1,
+  "isTotalReturnIndex": 1,
+  "isNetLncomeIndex": 1,
+  "tIndexCode": "H00016",
+  "nIndexCode": "N00016"
+ },
+ {
+  "indexCode": "000017",
+  "indexName": "新综指",
+  "methodologyName": "/market/sseindex/indexlist/indexdetails/indexmethods/c1/000017_000017hbook_CN.pdf",
+  "isPriceIndex": 1,
+  "isTotalReturnIndex": 0,
+  "isNetLncomeIndex": 0,
+  "tIndexCode": "",
+  "nIndexCode": ""
+ },
+ {
+  "indexCode": "000020",
+  "indexName": "中型综指",
+  "methodologyName": "/market/sseindex/indexlist/indexdetails/indexmethods/c1/000020_000020hbook_CN.pdf",
+  "isPriceIndex": 1,
+  "isTotalReturnIndex": 1,
+  "isNetLncomeIndex": 0,
+  "tIndexCode": "H00020",
+  "nIndexCode": ""
+ },
+ {
+  "indexCode": "000043",
+  "indexName": "超大盘",
+  "methodologyName": "/market/sseindex/indexlist/indexdetails/indexmethods/c1/000043_000043hbook_CN.pdf",
+  "isPriceIndex": 1,
+  "isTotalReturnIndex": 1,
+  "isNetLncomeIndex": 1,
+  "tIndexCode": "H00043",
+  "nIndexCode": "N00043"
+ },
+ {
+  "indexCode": "000044",
+  "indexName": "上证中盘",
+  "methodologyName": "/market/sseindex/indexlist/indexdetails/indexmethods/c1/000044_000044hbook_CN.pdf",
+  "isPriceIndex": 1,
+  "isTotalReturnIndex": 1,
+  "isNetLncomeIndex": 1,
+  "tIndexCode": "H00044",
+  "nIndexCode": "N00044"
+ },
+ {
+  "indexCode": "000045",
+  "indexName": "上证小盘",
+  "methodologyName": "/market/sseindex/indexlist/indexdetails/indexmethods/c1/000045_000044hbook_CN.pdf",
+  "isPriceIndex": 1,
+  "isTotalReturnIndex": 1,
+  "isNetLncomeIndex": 1,
+  "tIndexCode": "H00045",
+  "nIndexCode": "N00045"
+ },
+ {
+  "indexCode": "000046",
+  "indexName": "上证中小",
+  "methodologyName": "/market/sseindex/indexlist/indexdetails/indexmethods/c1/000046_000044hbook_CN.pdf",
+  "isPriceIndex": 1,
+  "isTotalReturnIndex": 1,
+  "isNetLncomeIndex": 1,
+  "tIndexCode": "H00046",
+  "nIndexCode": "N00046"
+ },
+ {
+  "indexCode": "000047",
+  "indexName": "上证全指",
+  "methodologyName": "/market/sseindex/indexlist/indexdetails/indexmethods/c1/000047_000044hbook_CN.pdf",
+  "isPriceIndex": 1,
+  "isTotalReturnIndex": 1,
+  "isNetLncomeIndex": 1,
+  "tIndexCode": "H00047",
+  "nIndexCode": "N00047"
+ },
+ {
+  "indexCode": "000090",
+  "indexName": "上证流通",
+  "methodologyName": "/market/sseindex/indexlist/indexdetails/indexmethods/c1/000090_000090hbook_CN.pdf",
+  "isPriceIndex": 1,
+  "isTotalReturnIndex": 1,
+  "isNetLncomeIndex": 0,
+  "tIndexCode": "H00090",
+  "nIndexCode": ""
+ },
+ {
+  "indexCode": "000132",
+  "indexName": "上证100",
+  "methodologyName": "/market/sseindex/indexlist/indexdetails/indexmethods/c1/000132_000132hbook_CN.pdf",
+  "isPriceIndex": 1,
+  "isTotalReturnIndex": 1,
+  "isNetLncomeIndex": 1,
+  "tIndexCode": "H00132",
+  "nIndexCode": "N00132"
+ },
+ {
+  "indexCode": "000133",
+  "indexName": "上证150",
+  "methodologyName": "/market/sseindex/indexlist/indexdetails/indexmethods/c1/000133_000133hbook_CN.pdf",
+  "isPriceIndex": 1,
+  "isTotalReturnIndex": 1,
+  "isNetLncomeIndex": 1,
+  "tIndexCode": "H00133",
+  "nIndexCode": "N00133"
+ },
+ {
+  "indexCode": "000155",
+  "indexName": "市值百强",
+  "methodologyName": "/market/sseindex/indexlist/indexdetails/indexmethods/c1/000155_000155hbook_CN.pdf",
+  "isPriceIndex": 1,
+  "isTotalReturnIndex": 1,
+  "isNetLncomeIndex": 1,
+  "tIndexCode": "H00155",
+  "nIndexCode": "N00155"
+ },
+ {
+  "indexCode": "000680",
+  "indexName": "科创综指",
+  "methodologyName": "/market/sseindex/indexlist/indexdetails/indexmethods/c1/000680_000680hbook_CN.pdf",
+  "isPriceIndex": 1,
+  "isTotalReturnIndex": 0,
+  "isNetLncomeIndex": 1,
+  "tIndexCode": "",
+  "nIndexCode": "000680CNY020"
+ },
+ {
+  "indexCode": "000681",
+  "indexName": "科创价格",
+  "methodologyName": "/market/sseindex/indexlist/indexdetails/indexmethods/c1/000681_000681hbook_CN.pdf",
+  "isPriceIndex": 1,
+  "isTotalReturnIndex": 0,
+  "isNetLncomeIndex": 0,
+  "tIndexCode": "",
+  "nIndexCode": ""
+ },
+ {
+  "indexCode": "000688",
+  "indexName": "科创50",
+  "methodologyName": "/market/sseindex/indexlist/indexdetails/indexmethods/c1/000688_000688hbook_CN.pdf",
+  "isPriceIndex": 1,
+  "isTotalReturnIndex": 1,
+  "isNetLncomeIndex": 1,
+  "tIndexCode": "000688CNY01",
+  "nIndexCode": "N00688"
+ },
+ {
+  "indexCode": "000698",
+  "indexName": "科创100",
+  "methodologyName": "/market/sseindex/indexlist/indexdetails/indexmethods/c1/000698_000698hbook_CN.pdf",
+  "isPriceIndex": 1,
+  "isTotalReturnIndex": 1,
+  "isNetLncomeIndex": 1,
+  "tIndexCode": "000698CNY010",
+  "nIndexCode": "000698CNY020"
+ },
+ {
+  "indexCode": "000699",
+  "indexName": "科创200",
+  "methodologyName": "/market/sseindex/indexlist/indexdetails/indexmethods/c1/000699_000699hbook_CN.pdf",
+  "isPriceIndex": 1,
+  "isTotalReturnIndex": 1,
+  "isNetLncomeIndex": 1,
+  "tIndexCode": "000699CNY010",
+  "nIndexCode": "000699CNY020"
+ },
+ {
+  "indexCode": "950580",
+  "indexName": "上证580",
+  "methodologyName": "/market/sseindex/indexlist/indexdetails/indexmethods/c1/950580_950580hbook_CN.pdf",
+  "isPriceIndex": 1,
+  "isTotalReturnIndex": 1,
+  "isNetLncomeIndex": 1,
+  "tIndexCode": "950580CNY010",
+  "nIndexCode": "950580CNY020"
+ },
+ {
+  "indexCode": "000004",
+  "indexName": "工业指数",
+  "methodologyName": "/market/sseindex/indexlist/indexdetails/indexmethods/c1/000004_000004-000008_CN.pdf",
+  "isPriceIndex": 1,
+  "isTotalReturnIndex": 0,
+  "isNetLncomeIndex": 0,
+  "tIndexCode": "",
+  "nIndexCode": ""
+ },
+ {
+  "indexCode": "000005",
+  "indexName": "商业指数",
+  "methodologyName": "/market/sseindex/indexlist/indexdetails/indexmethods/c1/000005_000004-000008_CN.pdf",
+  "isPriceIndex": 1,
+  "isTotalReturnIndex": 0,
+  "isNetLncomeIndex": 0,
+  "tIndexCode": "",
+  "nIndexCode": ""
+ },
+ {
+  "indexCode": "000006",
+  "indexName": "地产指数",
+  "methodologyName": "/market/sseindex/indexlist/indexdetails/indexmethods/c1/000006_000004-000008_CN.pdf",
+  "isPriceIndex": 1,
+  "isTotalReturnIndex": 0,
+  "isNetLncomeIndex": 0,
+  "tIndexCode": "",
+  "nIndexCode": ""
+ },
+ {
+  "indexCode": "000007",
+  "indexName": "公用指数",
+  "methodologyName": "/market/sseindex/indexlist/indexdetails/indexmethods/c1/000007_000004-000008_CN.pdf",
+  "isPriceIndex": 1,
+  "isTotalReturnIndex": 0,
+  "isNetLncomeIndex": 0,
+  "tIndexCode": "",
+  "nIndexCode": ""
+ },
+ {
+  "indexCode": "000008",
+  "indexName": "综合指数",
+  "methodologyName": "/market/sseindex/indexlist/indexdetails/indexmethods/c1/000008_000004-000008_CN.pdf",
+  "isPriceIndex": 1,
+  "isTotalReturnIndex": 0,
+  "isNetLncomeIndex": 0,
+  "tIndexCode": "",
+  "nIndexCode": ""
+ },
+ {
+  "indexCode": "000018",
+  "indexName": "180金融",
+  "methodologyName": "/market/sseindex/indexlist/indexdetails/indexmethods/c1/000018_000018hbook_CN.pdf",
+  "isPriceIndex": 1,
+  "isTotalReturnIndex": 1,
+  "isNetLncomeIndex": 0,
+  "tIndexCode": "H00018",
+  "nIndexCode": ""
+ },
+ {
+  "indexCode": "000032",
+  "indexName": "上证能源",
+  "methodologyName": "/market/sseindex/indexlist/indexdetails/indexmethods/c1/000032_000032-000041hbook_CN.pdf",
+  "isPriceIndex": 1,
+  "isTotalReturnIndex": 1,
+  "isNetLncomeIndex": 0,
+  "tIndexCode": "H00032",
+  "nIndexCode": ""
+ },
+ {
+  "indexCode": "000033",
+  "indexName": "上证材料",
+  "methodologyName": "/market/sseindex/indexlist/indexdetails/indexmethods/c1/000033_000032-000041hbook_CN.pdf",
+  "isPriceIndex": 1,
+  "isTotalReturnIndex": 1,
+  "isNetLncomeIndex": 0,
+  "tIndexCode": "H00033",
+  "nIndexCode": ""
+ },
+ {
+  "indexCode": "000034",
+  "indexName": "上证工业",
+  "methodologyName": "/market/sseindex/indexlist/indexdetails/indexmethods/c1/000034_000032-000041hbook_CN.pdf",
+  "isPriceIndex": 1,
+  "isTotalReturnIndex": 1,
+  "isNetLncomeIndex": 0,
+  "tIndexCode": "H00034",
+  "nIndexCode": ""
+ },
+ {
+  "indexCode": "000035",
+  "indexName": "上证可选",
+  "methodologyName": "/market/sseindex/indexlist/indexdetails/indexmethods/c1/000035_000032-000041hbook_CN.pdf",
+  "isPriceIndex": 1,
+  "isTotalReturnIndex": 1,
+  "isNetLncomeIndex": 0,
+  "tIndexCode": "H00035",
+  "nIndexCode": ""
+ },
+ {
+  "indexCode": "000036",
+  "indexName": "上证消费",
+  "methodologyName": "/market/sseindex/indexlist/indexdetails/indexmethods/c1/000036_000032-000041hbook_CN.pdf",
+  "isPriceIndex": 1,
+  "isTotalReturnIndex": 1,
+  "isNetLncomeIndex": 0,
+  "tIndexCode": "H00036",
+  "nIndexCode": ""
+ },
+ {
+  "indexCode": "000037",
+  "indexName": "上证医药",
+  "methodologyName": "/market/sseindex/indexlist/indexdetails/indexmethods/c1/000037_000032-000041hbook_CN.pdf",
+  "isPriceIndex": 1,
+  "isTotalReturnIndex": 1,
+  "isNetLncomeIndex": 0,
+  "tIndexCode": "H00037",
+  "nIndexCode": ""
+ },
+ {
+  "indexCode": "000039",
+  "indexName": "上证信息",
+  "methodologyName": "/market/sseindex/indexlist/indexdetails/indexmethods/c1/000039_000032-000041hbook_CN.pdf",
+  "isPriceIndex": 1,
+  "isTotalReturnIndex": 1,
+  "isNetLncomeIndex": 0,
+  "tIndexCode": "H00039",
+  "nIndexCode": ""
+ },
+ {
+  "indexCode": "000040",
+  "indexName": "上证通信",
+  "methodologyName": "/market/sseindex/indexlist/indexdetails/indexmethods/c1/000040_000032-000041hbook_CN.pdf",
+  "isPriceIndex": 1,
+  "isTotalReturnIndex": 1,
+  "isNetLncomeIndex": 0,
+  "tIndexCode": "H00040",
+  "nIndexCode": ""
+ },
+ {
+  "indexCode": "000041",
+  "indexName": "上证公用",
+  "methodologyName": "/market/sseindex/indexlist/indexdetails/indexmethods/c1/000041_000032-000041hbook_CN.pdf",
+  "isPriceIndex": 1,
+  "isTotalReturnIndex": 1,
+  "isNetLncomeIndex": 0,
+  "tIndexCode": "H00041",
+  "nIndexCode": ""
+ },
+ {
+  "indexCode": "000104",
+  "indexName": "380能源",
+  "methodologyName": "/market/sseindex/indexlist/indexdetails/indexmethods/c1/000104_000104-000113hbook_CN.pdf",
+  "isPriceIndex": 1,
+  "isTotalReturnIndex": 1,
+  "isNetLncomeIndex": 0,
+  "tIndexCode": "H00104",
+  "nIndexCode": ""
+ },
+ {
+  "indexCode": "000105",
+  "indexName": "380材料",
+  "methodologyName": "/market/sseindex/indexlist/indexdetails/indexmethods/c1/000105_000104-000113hbook_CN.pdf",
+  "isPriceIndex": 1,
+  "isTotalReturnIndex": 1,
+  "isNetLncomeIndex": 0,
+  "tIndexCode": "H00105",
+  "nIndexCode": ""
+ },
+ {
+  "indexCode": "000106",
+  "indexName": "380工业",
+  "methodologyName": "/market/sseindex/indexlist/indexdetails/indexmethods/c1/000106_000104-000113hbook_CN.pdf",
+  "isPriceIndex": 1,
+  "isTotalReturnIndex": 1,
+  "isNetLncomeIndex": 0,
+  "tIndexCode": "H00106",
+  "nIndexCode": ""
+ },
+ {
+  "indexCode": "000107",
+  "indexName": "380可选",
+  "methodologyName": "/market/sseindex/indexlist/indexdetails/indexmethods/c1/000107_000104-000113hbook_CN.pdf",
+  "isPriceIndex": 1,
+  "isTotalReturnIndex": 1,
+  "isNetLncomeIndex": 0,
+  "tIndexCode": "H00107",
+  "nIndexCode": ""
+ },
+ {
+  "indexCode": "000108",
+  "indexName": "380消费",
+  "methodologyName": "/market/sseindex/indexlist/indexdetails/indexmethods/c1/000108_000104-000113hbook_CN.pdf",
+  "isPriceIndex": 1,
+  "isTotalReturnIndex": 1,
+  "isNetLncomeIndex": 0,
+  "tIndexCode": "H00108",
+  "nIndexCode": ""
+ },
+ {
+  "indexCode": "000109",
+  "indexName": "380医药",
+  "methodologyName": "/market/sseindex/indexlist/indexdetails/indexmethods/c1/000109_000104-000113hbook_CN.pdf",
+  "isPriceIndex": 1,
+  "isTotalReturnIndex": 1,
+  "isNetLncomeIndex": 0,
+  "tIndexCode": "H00109",
+  "nIndexCode": ""
+ },
+ {
+  "indexCode": "000110",
+  "indexName": "380金融",
+  "methodologyName": "/market/sseindex/indexlist/indexdetails/indexmethods/c1/000110_000104-000113hbook_CN.pdf",
+  "isPriceIndex": 1,
+  "isTotalReturnIndex": 1,
+  "isNetLncomeIndex": 0,
+  "tIndexCode": "H00110",
+  "nIndexCode": ""
+ },
+ {
+  "indexCode": "000111",
+  "indexName": "380信息",
+  "methodologyName": "/market/sseindex/indexlist/indexdetails/indexmethods/c1/000111_000104-000113hbook_CN.pdf",
+  "isPriceIndex": 1,
+  "isTotalReturnIndex": 1,
+  "isNetLncomeIndex": 0,
+  "tIndexCode": "H00111",
+  "nIndexCode": ""
+ },
+ {
+  "indexCode": "000112",
+  "indexName": "380通信",
+  "methodologyName": "/market/sseindex/indexlist/indexdetails/indexmethods/c1/000112_000104-000113hbook_CN.pdf",
+  "isPriceIndex": 1,
+  "isTotalReturnIndex": 1,
+  "isNetLncomeIndex": 0,
+  "tIndexCode": "H00112",
+  "nIndexCode": ""
+ },
+ {
+  "indexCode": "000113",
+  "indexName": "380公用",
+  "methodologyName": "/market/sseindex/indexlist/indexdetails/indexmethods/c1/000113_000104-000113hbook_CN.pdf",
+  "isPriceIndex": 1,
+  "isTotalReturnIndex": 1,
+  "isNetLncomeIndex": 0,
+  "tIndexCode": "H00113",
+  "nIndexCode": ""
+ },
+ {
+  "indexCode": "950105",
+  "indexName": "上证证券",
+  "methodologyName": "/market/sseindex/indexlist/indexdetails/indexmethods/c1/950105_950105hbook_CN.pdf",
+  "isPriceIndex": 1,
+  "isTotalReturnIndex": 1,
+  "isNetLncomeIndex": 0,
+  "tIndexCode": "H40105",
+  "nIndexCode": ""
+ },
+ {
+  "indexCode": "950215",
+  "indexName": "180金融行业",
+  "methodologyName": "/market/sseindex/indexlist/indexdetails/indexmethods/c1/950215_H50001-H50010hbook_CN.pdf",
+  "isPriceIndex": 1,
+  "isTotalReturnIndex": 1,
+  "isNetLncomeIndex": 0,
+  "tIndexCode": "950215CNY01",
+  "nIndexCode": ""
+ },
+ {
+  "indexCode": "950216",
+  "indexName": "380地产",
+  "methodologyName": "/market/sseindex/indexlist/indexdetails/indexmethods/c1/950216_000104-000113hbook_CN.pdf",
+  "isPriceIndex": 1,
+  "isTotalReturnIndex": 1,
+  "isNetLncomeIndex": 0,
+  "tIndexCode": "950216CNY01",
+  "nIndexCode": ""
+ },
+ {
+  "indexCode": "950217",
+  "indexName": "上证地产",
+  "methodologyName": "/market/sseindex/indexlist/indexdetails/indexmethods/c1/950217_000032-000041hbook_CN.pdf",
+  "isPriceIndex": 1,
+  "isTotalReturnIndex": 1,
+  "isNetLncomeIndex": 0,
+  "tIndexCode": "950217CNY01",
+  "nIndexCode": ""
+ },
+ {
+  "indexCode": "950218",
+  "indexName": "房地产等权",
+  "methodologyName": "/market/sseindex/indexlist/indexdetails/indexmethods/c1/950218_000070-000079hbook_CN.pdf",
+  "isPriceIndex": 1,
+  "isTotalReturnIndex": 1,
+  "isNetLncomeIndex": 0,
+  "tIndexCode": "950218CNY01",
+  "nIndexCode": ""
+ },
+ {
+  "indexCode": "950219",
+  "indexName": "沪地产红",
+  "methodologyName": "/market/sseindex/indexlist/indexdetails/indexmethods/c1/950219_H50021-H50030hbook_CN.pdf",
+  "isPriceIndex": 1,
+  "isTotalReturnIndex": 1,
+  "isNetLncomeIndex": 0,
+  "tIndexCode": "950219CNY01",
+  "nIndexCode": ""
+ },
+ {
+  "indexCode": "H50001",
+  "indexName": "180能源",
+  "methodologyName": "/market/sseindex/indexlist/indexdetails/indexmethods/c1/H50001_H50001-H50010hbook_CN.pdf",
+  "isPriceIndex": 1,
+  "isTotalReturnIndex": 1,
+  "isNetLncomeIndex": 0,
+  "tIndexCode": "H40001",
+  "nIndexCode": ""
+ },
+ {
+  "indexCode": "H50002",
+  "indexName": "180材料",
+  "methodologyName": "/market/sseindex/indexlist/indexdetails/indexmethods/c1/H50002_H50001-H50010hbook_CN.pdf",
+  "isPriceIndex": 1,
+  "isTotalReturnIndex": 1,
+  "isNetLncomeIndex": 0,
+  "tIndexCode": "H40002",
+  "nIndexCode": ""
+ },
+ {
+  "indexCode": "H50003",
+  "indexName": "180工业",
+  "methodologyName": "/market/sseindex/indexlist/indexdetails/indexmethods/c1/H50003_H50001-H50010hbook_CN.pdf",
+  "isPriceIndex": 1,
+  "isTotalReturnIndex": 1,
+  "isNetLncomeIndex": 0,
+  "tIndexCode": "H40003",
+  "nIndexCode": ""
+ },
+ {
+  "indexCode": "H50004",
+  "indexName": "180可选",
+  "methodologyName": "/market/sseindex/indexlist/indexdetails/indexmethods/c1/H50004_H50001-H50010hbook_CN.pdf",
+  "isPriceIndex": 1,
+  "isTotalReturnIndex": 1,
+  "isNetLncomeIndex": 0,
+  "tIndexCode": "H40004",
+  "nIndexCode": ""
+ },
+ {
+  "indexCode": "H50005",
+  "indexName": "180消费",
+  "methodologyName": "/market/sseindex/indexlist/indexdetails/indexmethods/c1/H50005_H50001-H50010hbook_CN.pdf",
+  "isPriceIndex": 1,
+  "isTotalReturnIndex": 1,
+  "isNetLncomeIndex": 0,
+  "tIndexCode": "H40005",
+  "nIndexCode": ""
+ },
+ {
+  "indexCode": "H50006",
+  "indexName": "180医药",
+  "methodologyName": "/market/sseindex/indexlist/indexdetails/indexmethods/c1/H50006_H50001-H50010hbook_CN.pdf",
+  "isPriceIndex": 1,
+  "isTotalReturnIndex": 1,
+  "isNetLncomeIndex": 0,
+  "tIndexCode": "H40006",
+  "nIndexCode": ""
+ },
+ {
+  "indexCode": "H50008",
+  "indexName": "180信息",
+  "methodologyName": "/market/sseindex/indexlist/indexdetails/indexmethods/c1/H50008_H50001-H50010hbook_CN.pdf",
+  "isPriceIndex": 1,
+  "isTotalReturnIndex": 1,
+  "isNetLncomeIndex": 0,
+  "tIndexCode": "H40008",
+  "nIndexCode": ""
+ },
+ {
+  "indexCode": "H50009",
+  "indexName": "180通信",
+  "methodologyName": "/market/sseindex/indexlist/indexdetails/indexmethods/c1/H50009_H50001-H50010hbook_CN.pdf",
+  "isPriceIndex": 1,
+  "isTotalReturnIndex": 1,
+  "isNetLncomeIndex": 0,
+  "tIndexCode": "H40009",
+  "nIndexCode": ""
+ },
+ {
+  "indexCode": "H50010",
+  "indexName": "180公用",
+  "methodologyName": "/market/sseindex/indexlist/indexdetails/indexmethods/c1/H50010_H50001-H50010hbook_CN.pdf",
+  "isPriceIndex": 1,
+  "isTotalReturnIndex": 1,
+  "isNetLncomeIndex": 0,
+  "tIndexCode": "H40010",
+  "nIndexCode": ""
+ },
+ {
+  "indexCode": "000028",
+  "indexName": "180成长",
+  "methodologyName": "/market/sseindex/indexlist/indexdetails/indexmethods/c1/000028_000028hbook_CN.pdf",
+  "isPriceIndex": 1,
+  "isTotalReturnIndex": 1,
+  "isNetLncomeIndex": 0,
+  "tIndexCode": "H00028",
+  "nIndexCode": ""
+ },
+ {
+  "indexCode": "000029",
+  "indexName": "180价值",
+  "methodologyName": "/market/sseindex/indexlist/indexdetails/indexmethods/c1/000029_000028hbook_CN.pdf",
+  "isPriceIndex": 1,
+  "isTotalReturnIndex": 1,
+  "isNetLncomeIndex": 0,
+  "tIndexCode": "H00029",
+  "nIndexCode": ""
+ },
+ {
+  "indexCode": "000030",
+  "indexName": "180R成长",
+  "methodologyName": "/market/sseindex/indexlist/indexdetails/indexmethods/c1/000030_000028hbook_CN.pdf",
+  "isPriceIndex": 1,
+  "isTotalReturnIndex": 1,
+  "isNetLncomeIndex": 0,
+  "tIndexCode": "H00030",
+  "nIndexCode": ""
+ },
+ {
+  "indexCode": "000031",
+  "indexName": "180R价值",
+  "methodologyName": "/market/sseindex/indexlist/indexdetails/indexmethods/c1/000031_000028hbook_CN.pdf",
+  "isPriceIndex": 1,
+  "isTotalReturnIndex": 1,
+  "isNetLncomeIndex": 0,
+  "tIndexCode": "H00031",
+  "nIndexCode": ""
+ },
+ {
+  "indexCode": "000057",
+  "indexName": "全指成长",
+  "methodologyName": "/market/sseindex/indexlist/indexdetails/indexmethods/c1/000057_000057hbook_CN.pdf",
+  "isPriceIndex": 1,
+  "isTotalReturnIndex": 1,
+  "isNetLncomeIndex": 0,
+  "tIndexCode": "H00057",
+  "nIndexCode": ""
+ },
+ {
+  "indexCode": "000058",
+  "indexName": "全指价值",
+  "methodologyName": "/market/sseindex/indexlist/indexdetails/indexmethods/c1/000058_000055hbook_CN.pdf",
+  "isPriceIndex": 1,
+  "isTotalReturnIndex": 1,
+  "isNetLncomeIndex": 0,
+  "tIndexCode": "H00058",
+  "nIndexCode": ""
+ },
+ {
+  "indexCode": "000059",
+  "indexName": "全R成长",
+  "methodologyName": "/market/sseindex/indexlist/indexdetails/indexmethods/c1/000059_000055hbook_CN.pdf",
+  "isPriceIndex": 1,
+  "isTotalReturnIndex": 1,
+  "isNetLncomeIndex": 0,
+  "tIndexCode": "H00059",
+  "nIndexCode": ""
+ },
+ {
+  "indexCode": "000060",
+  "indexName": "全R价值",
+  "methodologyName": "/market/sseindex/indexlist/indexdetails/indexmethods/c1/000060_000055hbook_CN.pdf",
+  "isPriceIndex": 1,
+  "isTotalReturnIndex": 1,
+  "isNetLncomeIndex": 0,
+  "tIndexCode": "H00060",
+  "nIndexCode": ""
+ },
+ {
+  "indexCode": "000117",
+  "indexName": "380成长",
+  "methodologyName": "/market/sseindex/indexlist/indexdetails/indexmethods/c1/000117_000117hbook_CN.pdf",
+  "isPriceIndex": 1,
+  "isTotalReturnIndex": 1,
+  "isNetLncomeIndex": 0,
+  "tIndexCode": "H00117",
+  "nIndexCode": ""
+ },
+ {
+  "indexCode": "000118",
+  "indexName": "380价值",
+  "methodologyName": "/market/sseindex/indexlist/indexdetails/indexmethods/c1/000118_000117hbook_CN.pdf",
+  "isPriceIndex": 1,
+  "isTotalReturnIndex": 1,
+  "isNetLncomeIndex": 0,
+  "tIndexCode": "H00118",
+  "nIndexCode": ""
+ },
+ {
+  "indexCode": "000119",
+  "indexName": "380R成长",
+  "methodologyName": "/market/sseindex/indexlist/indexdetails/indexmethods/c1/000119_000117hbook_CN.pdf",
+  "isPriceIndex": 1,
+  "isTotalReturnIndex": 1,
+  "isNetLncomeIndex": 0,
+  "tIndexCode": "H00119",
+  "nIndexCode": ""
+ },
+ {
+  "indexCode": "000120",
+  "indexName": "380R价值",
+  "methodologyName": "/market/sseindex/indexlist/indexdetails/indexmethods/c1/000120_000117hbook_CN.pdf",
+  "isPriceIndex": 1,
+  "isTotalReturnIndex": 1,
+  "isNetLncomeIndex": 0,
+  "tIndexCode": "H00120",
+  "nIndexCode": ""
+ },
+ {
+  "indexCode": "000015",
+  "indexName": "红利指数",
+  "methodologyName": "/market/sseindex/indexlist/indexdetails/indexmethods/c1/000015_000015hbook_CN.pdf",
+  "isPriceIndex": 1,
+  "isTotalReturnIndex": 1,
+  "isNetLncomeIndex": 0,
+  "tIndexCode": "H00015",
+  "nIndexCode": ""
+ },
+ {
+  "indexCode": "000019",
+  "indexName": "治理指数",
+  "methodologyName": "/market/sseindex/indexlist/indexdetails/indexmethods/c1/000019_000019hbook_CN.pdf",
+  "isPriceIndex": 1,
+  "isTotalReturnIndex": 1,
+  "isNetLncomeIndex": 0,
+  "tIndexCode": "H00019",
+  "nIndexCode": ""
+ },
+ {
+  "indexCode": "000021",
+  "indexName": "180治理",
+  "methodologyName": "/market/sseindex/indexlist/indexdetails/indexmethods/c1/000021_000021hbook_CN.pdf",
+  "isPriceIndex": 1,
+  "isTotalReturnIndex": 1,
+  "isNetLncomeIndex": 0,
+  "tIndexCode": "H00021",
+  "nIndexCode": ""
+ },
+ {
+  "indexCode": "000025",
+  "indexName": "180基建",
+  "methodologyName": "/market/sseindex/indexlist/indexdetails/indexmethods/c1/000025_000025-000027hbook_CN.pdf",
+  "isPriceIndex": 1,
+  "isTotalReturnIndex": 1,
+  "isNetLncomeIndex": 0,
+  "tIndexCode": "H00025",
+  "nIndexCode": ""
+ },
+ {
+  "indexCode": "000026",
+  "indexName": "180资源",
+  "methodologyName": "/market/sseindex/indexlist/indexdetails/indexmethods/c1/000026_000025-000027hbook_CN.pdf",
+  "isPriceIndex": 1,
+  "isTotalReturnIndex": 1,
+  "isNetLncomeIndex": 0,
+  "tIndexCode": "H00026",
+  "nIndexCode": ""
+ },
+ {
+  "indexCode": "000027",
+  "indexName": "180运输",
+  "methodologyName": "/market/sseindex/indexlist/indexdetails/indexmethods/c1/000027_000025-000027hbook_CN.pdf",
+  "isPriceIndex": 1,
+  "isTotalReturnIndex": 1,
+  "isNetLncomeIndex": 0,
+  "tIndexCode": "H00027",
+  "nIndexCode": ""
+ },
+ {
+  "indexCode": "000038",
+  "indexName": "上证金融",
+  "methodologyName": "/market/sseindex/indexlist/indexdetails/indexmethods/c1/000038_000038hbook_CN.pdf",
+  "isPriceIndex": 1,
+  "isTotalReturnIndex": 1,
+  "isNetLncomeIndex": 0,
+  "tIndexCode": "H00038",
+  "nIndexCode": ""
+ },
+ {
+  "indexCode": "000042",
+  "indexName": "上证央企",
+  "methodologyName": "/market/sseindex/indexlist/indexdetails/indexmethods/c1/000042_000042hbook_CN.pdf",
+  "isPriceIndex": 1,
+  "isTotalReturnIndex": 1,
+  "isNetLncomeIndex": 0,
+  "tIndexCode": "H00042",
+  "nIndexCode": ""
+ },
+ {
+  "indexCode": "000048",
+  "indexName": "责任指数",
+  "methodologyName": "/market/sseindex/indexlist/indexdetails/indexmethods/c1/000048_000048hbook_CN.pdf",
+  "isPriceIndex": 1,
+  "isTotalReturnIndex": 1,
+  "isNetLncomeIndex": 0,
+  "tIndexCode": "H00048",
+  "nIndexCode": ""
+ },
+ {
+  "indexCode": "000049",
+  "indexName": "上证民企",
+  "methodologyName": "/market/sseindex/indexlist/indexdetails/indexmethods/c1/000049_000049hbook_CN.pdf",
+  "isPriceIndex": 1,
+  "isTotalReturnIndex": 1,
+  "isNetLncomeIndex": 0,
+  "tIndexCode": "H00049",
+  "nIndexCode": ""
+ },
+ {
+  "indexCode": "000054",
+  "indexName": "上证海外",
+  "methodologyName": "/market/sseindex/indexlist/indexdetails/indexmethods/c1/000054_000054hbook_CN.pdf",
+  "isPriceIndex": 1,
+  "isTotalReturnIndex": 1,
+  "isNetLncomeIndex": 0,
+  "tIndexCode": "H00054",
+  "nIndexCode": ""
+ },
+ {
+  "indexCode": "000055",
+  "indexName": "上证地企",
+  "methodologyName": "/market/sseindex/indexlist/indexdetails/indexmethods/c1/000055_000055hbook_CN.pdf",
+  "isPriceIndex": 1,
+  "isTotalReturnIndex": 1,
+  "isNetLncomeIndex": 0,
+  "tIndexCode": "H00055",
+  "nIndexCode": ""
+ },
+ {
+  "indexCode": "000056",
+  "indexName": "上证国企",
+  "methodologyName": "/market/sseindex/indexlist/indexdetails/indexmethods/c1/000056_000056hbook_CN.pdf",
+  "isPriceIndex": 1,
+  "isTotalReturnIndex": 1,
+  "isNetLncomeIndex": 0,
+  "tIndexCode": "H00056",
+  "nIndexCode": ""
+ },
+ {
+  "indexCode": "000062",
+  "indexName": "上证沪企",
+  "methodologyName": "/market/sseindex/indexlist/indexdetails/indexmethods/c1/000062_000062hbook_CN.pdf",
+  "isPriceIndex": 1,
+  "isTotalReturnIndex": 1,
+  "isNetLncomeIndex": 0,
+  "tIndexCode": "H00062",
+  "nIndexCode": ""
+ },
+ {
+  "indexCode": "000063",
+  "indexName": "上证周期",
+  "methodologyName": "/market/sseindex/indexlist/indexdetails/indexmethods/c1/000063_000063hbook_CN.pdf",
+  "isPriceIndex": 1,
+  "isTotalReturnIndex": 1,
+  "isNetLncomeIndex": 0,
+  "tIndexCode": "H00063",
+  "nIndexCode": ""
+ },
+ {
+  "indexCode": "000064",
+  "indexName": "非周期",
+  "methodologyName": "/market/sseindex/indexlist/indexdetails/indexmethods/c1/000064_000063hbook_CN.pdf",
+  "isPriceIndex": 1,
+  "isTotalReturnIndex": 1,
+  "isNetLncomeIndex": 0,
+  "tIndexCode": "H00064",
+  "nIndexCode": ""
+ },
+ {
+  "indexCode": "000065",
+  "indexName": "上证龙头",
+  "methodologyName": "/market/sseindex/indexlist/indexdetails/indexmethods/c1/000065_000065hbook_CN.pdf",
+  "isPriceIndex": 1,
+  "isTotalReturnIndex": 1,
+  "isNetLncomeIndex": 0,
+  "tIndexCode": "H00065",
+  "nIndexCode": ""
+ },
+ {
+  "indexCode": "000066",
+  "indexName": "上证商品",
+  "methodologyName": "/market/sseindex/indexlist/indexdetails/indexmethods/c1/000066_000066hbook_CN.pdf",
+  "isPriceIndex": 1,
+  "isTotalReturnIndex": 1,
+  "isNetLncomeIndex": 0,
+  "tIndexCode": "H00066",
+  "nIndexCode": ""
+ },
+ {
+  "indexCode": "000067",
+  "indexName": "上证新兴",
+  "methodologyName": "/market/sseindex/indexlist/indexdetails/indexmethods/c1/000067_000067hbook_CN.pdf",
+  "isPriceIndex": 1,
+  "isTotalReturnIndex": 1,
+  "isNetLncomeIndex": 0,
+  "tIndexCode": "H00067",
+  "nIndexCode": ""
+ },
+ {
+  "indexCode": "000068",
+  "indexName": "上证资源",
+  "methodologyName": "/market/sseindex/indexlist/indexdetails/indexmethods/c1/000068_000068hbook_CN.pdf",
+  "isPriceIndex": 1,
+  "isTotalReturnIndex": 1,
+  "isNetLncomeIndex": 0,
+  "tIndexCode": "H00068",
+  "nIndexCode": ""
+ },
+ {
+  "indexCode": "000069",
+  "indexName": "消费80",
+  "methodologyName": "/market/sseindex/indexlist/indexdetails/indexmethods/c1/000069_000069hbook_CN.pdf",
+  "isPriceIndex": 1,
+  "isTotalReturnIndex": 1,
+  "isNetLncomeIndex": 0,
+  "tIndexCode": "H00069",
+  "nIndexCode": ""
+ },
+ {
+  "indexCode": "000092",
+  "indexName": "资源50",
+  "methodologyName": "/market/sseindex/indexlist/indexdetails/indexmethods/c1/000092_000092hbook_CN.pdf",
+  "isPriceIndex": 1,
+  "isTotalReturnIndex": 1,
+  "isNetLncomeIndex": 0,
+  "tIndexCode": "H00092",
+  "nIndexCode": ""
+ },
+ {
+  "indexCode": "000094",
+  "indexName": "上证上游",
+  "methodologyName": "/market/sseindex/indexlist/indexdetails/indexmethods/c1/000094_000094hbook_CN.pdf",
+  "isPriceIndex": 1,
+  "isTotalReturnIndex": 1,
+  "isNetLncomeIndex": 0,
+  "tIndexCode": "H00094",
+  "nIndexCode": ""
+ },
+ {
+  "indexCode": "000095",
+  "indexName": "上证中游",
+  "methodologyName": "/market/sseindex/indexlist/indexdetails/indexmethods/c1/000095_000094hbook_CN.pdf",
+  "isPriceIndex": 1,
+  "isTotalReturnIndex": 1,
+  "isNetLncomeIndex": 0,
+  "tIndexCode": "H00095",
+  "nIndexCode": ""
+ },
+ {
+  "indexCode": "000096",
+  "indexName": "上证下游",
+  "methodologyName": "/market/sseindex/indexlist/indexdetails/indexmethods/c1/000096_000094hbook_CN.pdf",
+  "isPriceIndex": 1,
+  "isTotalReturnIndex": 1,
+  "isNetLncomeIndex": 0,
+  "tIndexCode": "H00096",
+  "nIndexCode": ""
+ },
+ {
+  "indexCode": "000097",
+  "indexName": "高端装备",
+  "methodologyName": "/market/sseindex/indexlist/indexdetails/indexmethods/c1/000097_000097hbook_CN.pdf",
+  "isPriceIndex": 1,
+  "isTotalReturnIndex": 1,
+  "isNetLncomeIndex": 0,
+  "tIndexCode": "H00097",
+  "nIndexCode": ""
+ },
+ {
+  "indexCode": "000102",
+  "indexName": "沪投资品",
+  "methodologyName": "/market/sseindex/indexlist/indexdetails/indexmethods/c1/000102_000102-000103hbook_CN.pdf",
+  "isPriceIndex": 1,
+  "isTotalReturnIndex": 1,
+  "isNetLncomeIndex": 0,
+  "tIndexCode": "H00102",
+  "nIndexCode": ""
+ },
+ {
+  "indexCode": "000103",
+  "indexName": "沪消费品",
+  "methodologyName": "/market/sseindex/indexlist/indexdetails/indexmethods/c1/000103_000102-000103hbook_CN.pdf",
+  "isPriceIndex": 1,
+  "isTotalReturnIndex": 1,
+  "isNetLncomeIndex": 0,
+  "tIndexCode": "H00103",
+  "nIndexCode": ""
+ },
+ {
+  "indexCode": "000114",
+  "indexName": "持续产业",
+  "methodologyName": "/market/sseindex/indexlist/indexdetails/indexmethods/c1/000114_000114hbook_CN.pdf",
+  "isPriceIndex": 1,
+  "isTotalReturnIndex": 1,
+  "isNetLncomeIndex": 0,
+  "tIndexCode": "H00114",
+  "nIndexCode": ""
+ },
+ {
+  "indexCode": "000121",
+  "indexName": "医药主题",
+  "methodologyName": "/market/sseindex/indexlist/indexdetails/indexmethods/c1/000121_000121hbook_CN.pdf",
+  "isPriceIndex": 1,
+  "isTotalReturnIndex": 1,
+  "isNetLncomeIndex": 0,
+  "tIndexCode": "H00121",
+  "nIndexCode": ""
+ },
+ {
+  "indexCode": "000122",
+  "indexName": "上证农业",
+  "methodologyName": "/market/sseindex/indexlist/indexdetails/indexmethods/c1/000122_000122hbook_CN.pdf",
+  "isPriceIndex": 1,
+  "isTotalReturnIndex": 1,
+  "isNetLncomeIndex": 0,
+  "tIndexCode": "H00122",
+  "nIndexCode": ""
+ },
+ {
+  "indexCode": "000126",
+  "indexName": "消费50",
+  "methodologyName": "/market/sseindex/indexlist/indexdetails/indexmethods/c1/000126_000126hbook_CN.pdf",
+  "isPriceIndex": 1,
+  "isTotalReturnIndex": 1,
+  "isNetLncomeIndex": 0,
+  "tIndexCode": "H00126",
+  "nIndexCode": ""
+ },
+ {
+  "indexCode": "000131",
+  "indexName": "上证高新",
+  "methodologyName": "/market/sseindex/indexlist/indexdetails/indexmethods/c1/000131_000131hbook_CN.pdf",
+  "isPriceIndex": 1,
+  "isTotalReturnIndex": 1,
+  "isNetLncomeIndex": 0,
+  "tIndexCode": "H00131",
+  "nIndexCode": ""
+ },
+ {
+  "indexCode": "000134",
+  "indexName": "上证银行",
+  "methodologyName": "/market/sseindex/indexlist/indexdetails/indexmethods/c1/000134_000134hbook_CN.pdf",
+  "isPriceIndex": 1,
+  "isTotalReturnIndex": 1,
+  "isNetLncomeIndex": 0,
+  "tIndexCode": "H00134",
+  "nIndexCode": ""
+ },
+ {
+  "indexCode": "000145",
+  "indexName": "优势资源",
+  "methodologyName": "/market/sseindex/indexlist/indexdetails/indexmethods/c1/000145_000145-000147hbook_CN.pdf",
+  "isPriceIndex": 1,
+  "isTotalReturnIndex": 1,
+  "isNetLncomeIndex": 0,
+  "tIndexCode": "H00145",
+  "nIndexCode": ""
+ },
+ {
+  "indexCode": "000146",
+  "indexName": "优势制造",
+  "methodologyName": "/market/sseindex/indexlist/indexdetails/indexmethods/c1/000146_000145-000147hbook_CN.pdf",
+  "isPriceIndex": 1,
+  "isTotalReturnIndex": 1,
+  "isNetLncomeIndex": 0,
+  "tIndexCode": "H00146",
+  "nIndexCode": ""
+ },
+ {
+  "indexCode": "000147",
+  "indexName": "优势消费",
+  "methodologyName": "/market/sseindex/indexlist/indexdetails/indexmethods/c1/000147_000145-000147hbook_CN.pdf",
+  "isPriceIndex": 1,
+  "isTotalReturnIndex": 1,
+  "isNetLncomeIndex": 0,
+  "tIndexCode": "H00147",
+  "nIndexCode": ""
+ },
+ {
+  "indexCode": "000148",
+  "indexName": "消费领先",
+  "methodologyName": "/market/sseindex/indexlist/indexdetails/indexmethods/c1/000148_000148hbook_CN.pdf",
+  "isPriceIndex": 1,
+  "isTotalReturnIndex": 1,
+  "isNetLncomeIndex": 0,
+  "tIndexCode": "H00148",
+  "nIndexCode": ""
+ },
+ {
+  "indexCode": "000149",
+  "indexName": "180红利",
+  "methodologyName": "/market/sseindex/indexlist/indexdetails/indexmethods/c1/000149_000149hbook_CN.pdf",
+  "isPriceIndex": 1,
+  "isTotalReturnIndex": 1,
+  "isNetLncomeIndex": 0,
+  "tIndexCode": "H00149",
+  "nIndexCode": ""
+ },
+ {
+  "indexCode": "000150",
+  "indexName": "380红利",
+  "methodologyName": "/market/sseindex/indexlist/indexdetails/indexmethods/c1/000150_000150hbook_CN.pdf",
+  "isPriceIndex": 1,
+  "isTotalReturnIndex": 1,
+  "isNetLncomeIndex": 0,
+  "tIndexCode": "H00150",
+  "nIndexCode": ""
+ },
+ {
+  "indexCode": "000151",
+  "indexName": "上国红利",
+  "methodologyName": "/market/sseindex/indexlist/indexdetails/indexmethods/c1/000151_000151hbook_CN.pdf",
+  "isPriceIndex": 1,
+  "isTotalReturnIndex": 1,
+  "isNetLncomeIndex": 0,
+  "tIndexCode": "H00151",
+  "nIndexCode": ""
+ },
+ {
+  "indexCode": "000152",
+  "indexName": "上央红利",
+  "methodologyName": "/market/sseindex/indexlist/indexdetails/indexmethods/c1/000152_000152hbook_CN.pdf",
+  "isPriceIndex": 1,
+  "isTotalReturnIndex": 1,
+  "isNetLncomeIndex": 0,
+  "tIndexCode": "H00152",
+  "nIndexCode": ""
+ },
+ {
+  "indexCode": "000153",
+  "indexName": "上民红利",
+  "methodologyName": "/market/sseindex/indexlist/indexdetails/indexmethods/c1/000153_000153hbook_CN.pdf",
+  "isPriceIndex": 1,
+  "isTotalReturnIndex": 1,
+  "isNetLncomeIndex": 0,
+  "tIndexCode": "H00153",
+  "nIndexCode": ""
+ },
+ {
+  "indexCode": "000158",
+  "indexName": "上证环保",
+  "methodologyName": "/market/sseindex/indexlist/indexdetails/indexmethods/c1/000158_000158hbook_CN.pdf",
+  "isPriceIndex": 1,
+  "isTotalReturnIndex": 1,
+  "isNetLncomeIndex": 0,
+  "tIndexCode": "H00158",
+  "nIndexCode": ""
+ },
+ {
+  "indexCode": "000159",
+  "indexName": "沪股通",
+  "methodologyName": "/market/sseindex/indexlist/indexdetails/indexmethods/c1/000159_000159hbook_CN.pdf",
+  "isPriceIndex": 1,
+  "isTotalReturnIndex": 1,
+  "isNetLncomeIndex": 0,
+  "tIndexCode": "H00159",
+  "nIndexCode": ""
+ },
+ {
+  "indexCode": "000160",
+  "indexName": "沪新丝路",
+  "methodologyName": "/market/sseindex/indexlist/indexdetails/indexmethods/c1/000160_000160hbook_CN.pdf",
+  "isPriceIndex": 1,
+  "isTotalReturnIndex": 1,
+  "isNetLncomeIndex": 0,
+  "tIndexCode": "H00160",
+  "nIndexCode": ""
+ },
+ {
+  "indexCode": "000161",
+  "indexName": "沪中国造",
+  "methodologyName": "/market/sseindex/indexlist/indexdetails/indexmethods/c1/000161_000161hbook_CN.pdf",
+  "isPriceIndex": 1,
+  "isTotalReturnIndex": 1,
+  "isNetLncomeIndex": 0,
+  "tIndexCode": "H00161",
+  "nIndexCode": ""
+ },
+ {
+  "indexCode": "000162",
+  "indexName": "沪互联+",
+  "methodologyName": "/market/sseindex/indexlist/indexdetails/indexmethods/c1/000162_000162hbook_CN.pdf",
+  "isPriceIndex": 1,
+  "isTotalReturnIndex": 1,
+  "isNetLncomeIndex": 0,
+  "tIndexCode": "H00162",
+  "nIndexCode": ""
+ },
+ {
+  "indexCode": "000171",
+  "indexName": "新兴成指",
+  "methodologyName": "/market/sseindex/indexlist/indexdetails/indexmethods/c1/000171_000171hbook_CN.pdf",
+  "isPriceIndex": 1,
+  "isTotalReturnIndex": 1,
+  "isNetLncomeIndex": 0,
+  "tIndexCode": "H00171",
+  "nIndexCode": ""
+ },
+ {
+  "indexCode": "000682",
+  "indexName": "科创信息",
+  "methodologyName": "/market/sseindex/indexlist/indexdetails/indexmethods/c1/000682_000682hbook_CN.pdf",
+  "isPriceIndex": 1,
+  "isTotalReturnIndex": 1,
+  "isNetLncomeIndex": 0,
+  "tIndexCode": "000682CNY01",
+  "nIndexCode": ""
+ },
+ {
+  "indexCode": "000683",
+  "indexName": "科创生物",
+  "methodologyName": "/market/sseindex/indexlist/indexdetails/indexmethods/c1/000683_000683hbook_CN.pdf",
+  "isPriceIndex": 1,
+  "isTotalReturnIndex": 1,
+  "isNetLncomeIndex": 1,
+  "tIndexCode": "000683CNY01",
+  "nIndexCode": "000683CNY02"
+ },
+ {
+  "indexCode": "000685",
+  "indexName": "科创芯片",
+  "methodologyName": "/market/sseindex/indexlist/indexdetails/indexmethods/c1/000685_000685hbook_CN.pdf",
+  "isPriceIndex": 1,
+  "isTotalReturnIndex": 1,
+  "isNetLncomeIndex": 1,
+  "tIndexCode": "000685CNY01",
+  "nIndexCode": "000685CNY02"
+ },
+ {
+  "indexCode": "000687",
+  "indexName": "科创高装",
+  "methodologyName": "/market/sseindex/indexlist/indexdetails/indexmethods/c1/000687_000687hbook_CN.pdf",
+  "isPriceIndex": 1,
+  "isTotalReturnIndex": 1,
+  "isNetLncomeIndex": 1,
+  "tIndexCode": "000687CNY01",
+  "nIndexCode": "000687CNY02"
+ },
+ {
+  "indexCode": "000689",
+  "indexName": "科创材料",
+  "methodologyName": "/market/sseindex/indexlist/indexdetails/indexmethods/c1/000689_000689hbook_CN.pdf",
+  "isPriceIndex": 1,
+  "isTotalReturnIndex": 1,
+  "isNetLncomeIndex": 1,
+  "tIndexCode": "000689CNY01",
+  "nIndexCode": "000689CNY02"
+ },
+ {
+  "indexCode": "000691",
+  "indexName": "科创ESG",
+  "methodologyName": "/market/sseindex/indexlist/indexdetails/indexmethods/c1/000691_000691hbook_CN.pdf",
+  "isPriceIndex": 1,
+  "isTotalReturnIndex": 1,
+  "isNetLncomeIndex": 0,
+  "tIndexCode": "000691CNY010",
+  "nIndexCode": ""
+ },
+ {
+  "indexCode": "000692",
+  "indexName": "科创新能",
+  "methodologyName": "/market/sseindex/indexlist/indexdetails/indexmethods/c1/000692_000692hbook_CN.pdf",
+  "isPriceIndex": 1,
+  "isTotalReturnIndex": 1,
+  "isNetLncomeIndex": 1,
+  "tIndexCode": "000692CNY01",
+  "nIndexCode": "000692CNY02"
+ },
+ {
+  "indexCode": "000693",
+  "indexName": "科创机械",
+  "methodologyName": "/market/sseindex/indexlist/indexdetails/indexmethods/c1/000693_000693hbook_CN.pdf",
+  "isPriceIndex": 1,
+  "isTotalReturnIndex": 1,
+  "isNetLncomeIndex": 1,
+  "tIndexCode": "000693CNY01",
+  "nIndexCode": "000693CNY02"
+ },
+ {
+  "indexCode": "000695",
+  "indexName": "科长三角",
+  "methodologyName": "/market/sseindex/indexlist/indexdetails/indexmethods/c1/000695_000695hbook_CN.pdf",
+  "isPriceIndex": 1,
+  "isTotalReturnIndex": 1,
+  "isNetLncomeIndex": 1,
+  "tIndexCode": "000695CNY01",
+  "nIndexCode": "000695CNY02"
+ },
+ {
+  "indexCode": "000697",
+  "indexName": "科大湾区",
+  "methodologyName": "/market/sseindex/indexlist/indexdetails/indexmethods/c1/000697_000697hbook_CN.pdf",
+  "isPriceIndex": 1,
+  "isTotalReturnIndex": 1,
+  "isNetLncomeIndex": 1,
+  "tIndexCode": "000697CNY01",
+  "nIndexCode": "000697CNY02"
+ },
+ {
+  "indexCode": "950070",
+  "indexName": "上证汽车",
+  "methodologyName": "/market/sseindex/indexlist/indexdetails/indexmethods/c1/950070_950070hbook_CN.pdf",
+  "isPriceIndex": 1,
+  "isTotalReturnIndex": 1,
+  "isNetLncomeIndex": 0,
+  "tIndexCode": "H40070",
+  "nIndexCode": ""
+ },
+ {
+  "indexCode": "950071",
+  "indexName": "上证基建",
+  "methodologyName": "/market/sseindex/indexlist/indexdetails/indexmethods/c1/950071_950071hbook_CN.pdf",
+  "isPriceIndex": 1,
+  "isTotalReturnIndex": 1,
+  "isNetLncomeIndex": 0,
+  "tIndexCode": "H40071",
+  "nIndexCode": ""
+ },
+ {
+  "indexCode": "950072",
+  "indexName": "沪信安全",
+  "methodologyName": "/market/sseindex/indexlist/indexdetails/indexmethods/c1/950072_950072hbook_CN.pdf",
+  "isPriceIndex": 1,
+  "isTotalReturnIndex": 1,
+  "isNetLncomeIndex": 0,
+  "tIndexCode": "H40072",
+  "nIndexCode": ""
+ },
+ {
+  "indexCode": "950073",
+  "indexName": "沪互联网",
+  "methodologyName": "/market/sseindex/indexlist/indexdetails/indexmethods/c1/950073_950073hbook_CN.pdf",
+  "isPriceIndex": 1,
+  "isTotalReturnIndex": 1,
+  "isNetLncomeIndex": 0,
+  "tIndexCode": "H40073",
+  "nIndexCode": ""
+ },
+ {
+  "indexCode": "950074",
+  "indexName": "沪互金融",
+  "methodologyName": "/market/sseindex/indexlist/indexdetails/indexmethods/c1/950074_950074hbook_CN.pdf",
+  "isPriceIndex": 1,
+  "isTotalReturnIndex": 1,
+  "isNetLncomeIndex": 0,
+  "tIndexCode": "H40074",
+  "nIndexCode": ""
+ },
+ {
+  "indexCode": "950075",
+  "indexName": "沪现代农",
+  "methodologyName": "/market/sseindex/indexlist/indexdetails/indexmethods/c1/950075_950075hbook_CN.pdf",
+  "isPriceIndex": 1,
+  "isTotalReturnIndex": 1,
+  "isNetLncomeIndex": 0,
+  "tIndexCode": "H40075",
+  "nIndexCode": ""
+ },
+ {
+  "indexCode": "950079",
+  "indexName": "上证混改",
+  "methodologyName": "/market/sseindex/indexlist/indexdetails/indexmethods/c1/950079_950079hbook_CN.pdf",
+  "isPriceIndex": 1,
+  "isTotalReturnIndex": 1,
+  "isNetLncomeIndex": 0,
+  "tIndexCode": "H40079",
+  "nIndexCode": ""
+ },
+ {
+  "indexCode": "950080",
+  "indexName": "中小企改",
+  "methodologyName": "/market/sseindex/indexlist/indexdetails/indexmethods/c1/950080_950080hbook_CN.pdf",
+  "isPriceIndex": 1,
+  "isTotalReturnIndex": 1,
+  "isNetLncomeIndex": 0,
+  "tIndexCode": "H40080",
+  "nIndexCode": ""
+ },
+ {
+  "indexCode": "950081",
+  "indexName": "180碳效",
+  "methodologyName": "/market/sseindex/indexlist/indexdetails/indexmethods/c1/950081_950081hbook_CN.pdf",
+  "isPriceIndex": 1,
+  "isTotalReturnIndex": 1,
+  "isNetLncomeIndex": 0,
+  "tIndexCode": "H40081",
+  "nIndexCode": ""
+ },
+ {
+  "indexCode": "950082",
+  "indexName": "上海改革",
+  "methodologyName": "/market/sseindex/indexlist/indexdetails/indexmethods/c1/950082_950082hbook_CN.pdf",
+  "isPriceIndex": 1,
+  "isTotalReturnIndex": 1,
+  "isNetLncomeIndex": 0,
+  "tIndexCode": "H40082",
+  "nIndexCode": ""
+ },
+ {
+  "indexCode": "950083",
+  "indexName": "上证长三角",
+  "methodologyName": "/market/sseindex/indexlist/indexdetails/indexmethods/c1/950083_950083hbook_CN.pdf",
+  "isPriceIndex": 1,
+  "isTotalReturnIndex": 1,
+  "isNetLncomeIndex": 0,
+  "tIndexCode": "940083",
+  "nIndexCode": ""
+ },
+ {
+  "indexCode": "950085",
+  "indexName": "沪物联网",
+  "methodologyName": "/market/sseindex/indexlist/indexdetails/indexmethods/c1/950085_950085hbook_CN.pdf",
+  "isPriceIndex": 1,
+  "isTotalReturnIndex": 1,
+  "isNetLncomeIndex": 0,
+  "tIndexCode": "H40085",
+  "nIndexCode": ""
+ },
+ {
+  "indexCode": "950086",
+  "indexName": "沪自贸区",
+  "methodologyName": "/market/sseindex/indexlist/indexdetails/indexmethods/c1/950086_950086hbook_CN.pdf",
+  "isPriceIndex": 1,
+  "isTotalReturnIndex": 1,
+  "isNetLncomeIndex": 0,
+  "tIndexCode": "H40086",
+  "nIndexCode": ""
+ },
+ {
+  "indexCode": "950087",
+  "indexName": "上证海洋",
+  "methodologyName": "/market/sseindex/indexlist/indexdetails/indexmethods/c1/950087_950087hbook_CN.pdf",
+  "isPriceIndex": 1,
+  "isTotalReturnIndex": 1,
+  "isNetLncomeIndex": 0,
+  "tIndexCode": "H40087",
+  "nIndexCode": ""
+ },
+ {
+  "indexCode": "950088",
+  "indexName": "沪轻资产",
+  "methodologyName": "/market/sseindex/indexlist/indexdetails/indexmethods/c1/950088_950088hbook_CN.pdf",
+  "isPriceIndex": 1,
+  "isTotalReturnIndex": 1,
+  "isNetLncomeIndex": 0,
+  "tIndexCode": "H40088",
+  "nIndexCode": ""
+ },
+ {
+  "indexCode": "950089",
+  "indexName": "上证电子",
+  "methodologyName": "/market/sseindex/indexlist/indexdetails/indexmethods/c1/950089_950089hbook_CN.pdf",
+  "isPriceIndex": 1,
+  "isTotalReturnIndex": 1,
+  "isNetLncomeIndex": 0,
+  "tIndexCode": "H40089",
+  "nIndexCode": ""
+ },
+ {
+  "indexCode": "950097",
+  "indexName": "沪供给侧",
+  "methodologyName": "/market/sseindex/indexlist/indexdetails/indexmethods/c1/950097_950097hbook_CN.pdf",
+  "isPriceIndex": 1,
+  "isTotalReturnIndex": 1,
+  "isNetLncomeIndex": 0,
+  "tIndexCode": "H40097",
+  "nIndexCode": ""
+ },
+ {
+  "indexCode": "950100",
+  "indexName": "上高股息",
+  "methodologyName": "/market/sseindex/indexlist/indexdetails/indexmethods/c1/950100_950100hbook_CN.pdf",
+  "isPriceIndex": 1,
+  "isTotalReturnIndex": 1,
+  "isNetLncomeIndex": 0,
+  "tIndexCode": "H40100",
+  "nIndexCode": ""
+ },
+ {
+  "indexCode": "950101",
+  "indexName": "沪智能造",
+  "methodologyName": "/market/sseindex/indexlist/indexdetails/indexmethods/c1/950101_950101_hbook_CN.pdf",
+  "isPriceIndex": 1,
+  "isTotalReturnIndex": 1,
+  "isNetLncomeIndex": 0,
+  "tIndexCode": "H40101",
+  "nIndexCode": ""
+ },
+ {
+  "indexCode": "950106",
+  "indexName": "上证创新",
+  "methodologyName": "/market/sseindex/indexlist/indexdetails/indexmethods/c1/950106_950106hbook_CN.pdf",
+  "isPriceIndex": 1,
+  "isTotalReturnIndex": 1,
+  "isNetLncomeIndex": 0,
+  "tIndexCode": "H40106",
+  "nIndexCode": ""
+ },
+ {
+  "indexCode": "950107",
+  "indexName": "380创新",
+  "methodologyName": "/market/sseindex/indexlist/indexdetails/indexmethods/c1/950107_950107hbook_CN.pdf",
+  "isPriceIndex": 1,
+  "isTotalReturnIndex": 1,
+  "isNetLncomeIndex": 0,
+  "tIndexCode": "H40107",
+  "nIndexCode": ""
+ },
+ {
+  "indexCode": "950125",
+  "indexName": "科创半导体材料设备",
+  "methodologyName": "/market/sseindex/indexlist/indexdetails/indexmethods/c1/950125_950125hbook_CN.pdf",
+  "isPriceIndex": 1,
+  "isTotalReturnIndex": 1,
+  "isNetLncomeIndex": 1,
+  "tIndexCode": "950125CNY010",
+  "nIndexCode": "950125CNY020"
+ },
+ {
+  "indexCode": "950161",
+  "indexName": "科创新药",
+  "methodologyName": "/market/sseindex/indexlist/indexdetails/indexmethods/c1/950161_950161hbook_CN.pdf",
+  "isPriceIndex": 1,
+  "isTotalReturnIndex": 1,
+  "isNetLncomeIndex": 1,
+  "tIndexCode": "950161CNY010",
+  "nIndexCode": "950161CNY020"
+ },
+ {
+  "indexCode": "950162",
+  "indexName": "科创芯片设计",
+  "methodologyName": "/market/sseindex/indexlist/indexdetails/indexmethods/c1/950162_950162hbook_CN.pdf",
+  "isPriceIndex": 1,
+  "isTotalReturnIndex": 1,
+  "isNetLncomeIndex": 1,
+  "tIndexCode": "950162CNY010",
+  "nIndexCode": "950162CNY020"
+ },
+ {
+  "indexCode": "950180",
+  "indexName": "科创AI",
+  "methodologyName": "/market/sseindex/indexlist/indexdetails/indexmethods/c1/950180_950180hbook_CN.pdf",
+  "isPriceIndex": 1,
+  "isTotalReturnIndex": 1,
+  "isNetLncomeIndex": 1,
+  "tIndexCode": "950180CNY010",
+  "nIndexCode": "950180CNY020"
+ },
+ {
+  "indexCode": "950189",
+  "indexName": "沪新基建",
+  "methodologyName": "/market/sseindex/indexlist/indexdetails/indexmethods/c1/950189_950189hbook_CN.pdf",
+  "isPriceIndex": 1,
+  "isTotalReturnIndex": 1,
+  "isNetLncomeIndex": 0,
+  "tIndexCode": "940189",
+  "nIndexCode": ""
+ },
+ {
+  "indexCode": "950194",
+  "indexName": "上证新能源车",
+  "methodologyName": "/market/sseindex/indexlist/indexdetails/indexmethods/c1/950194_950194hbook_CN.pdf",
+  "isPriceIndex": 1,
+  "isTotalReturnIndex": 1,
+  "isNetLncomeIndex": 0,
+  "tIndexCode": "950194CNY01",
+  "nIndexCode": ""
+ },
+ {
+  "indexCode": "950220",
+  "indexName": "上证新能源",
+  "methodologyName": "/market/sseindex/indexlist/indexdetails/indexmethods/c1/950220_950220hbook_CN.pdf",
+  "isPriceIndex": 1,
+  "isTotalReturnIndex": 1,
+  "isNetLncomeIndex": 0,
+  "tIndexCode": "950220CNY01",
+  "nIndexCode": ""
+ },
+ {
+  "indexCode": "950222",
+  "indexName": "沪专精特新",
+  "methodologyName": "/market/sseindex/indexlist/indexdetails/indexmethods/c1/950222_950222hbook_CN.pdf",
+  "isPriceIndex": 1,
+  "isTotalReturnIndex": 1,
+  "isNetLncomeIndex": 0,
+  "tIndexCode": "950222CNY010",
+  "nIndexCode": ""
+ },
+ {
+  "indexCode": "950223",
+  "indexName": "50 ESG",
+  "methodologyName": "/market/sseindex/indexlist/indexdetails/indexmethods/c1/950223_950223hbook_CN.pdf",
+  "isPriceIndex": 1,
+  "isTotalReturnIndex": 1,
+  "isNetLncomeIndex": 0,
+  "tIndexCode": "950223CNY01",
+  "nIndexCode": ""
+ },
+ {
+  "indexCode": "950224",
+  "indexName": "180 ESG基准",
+  "methodologyName": "/market/sseindex/indexlist/indexdetails/indexmethods/c1/950224_950224hbook_CN.pdf",
+  "isPriceIndex": 1,
+  "isTotalReturnIndex": 1,
+  "isNetLncomeIndex": 0,
+  "tIndexCode": "950224CNY01",
+  "nIndexCode": ""
+ },
+ {
+  "indexCode": "950225",
+  "indexName": "380 ESG",
+  "methodologyName": "/market/sseindex/indexlist/indexdetails/indexmethods/c1/950225_950225hbook_CN.pdf",
+  "isPriceIndex": 1,
+  "isTotalReturnIndex": 1,
+  "isNetLncomeIndex": 0,
+  "tIndexCode": "950225CNY01",
+  "nIndexCode": ""
+ },
+ {
+  "indexCode": "950226",
+  "indexName": "180 ESG领先",
+  "methodologyName": "/market/sseindex/indexlist/indexdetails/indexmethods/c1/950226_950226hbook_CN.pdf",
+  "isPriceIndex": 1,
+  "isTotalReturnIndex": 1,
+  "isNetLncomeIndex": 0,
+  "tIndexCode": "950226CNY01",
+  "nIndexCode": ""
+ },
+ {
+  "indexCode": "950227",
+  "indexName": "380 ESG领先",
+  "methodologyName": "/market/sseindex/indexlist/indexdetails/indexmethods/c1/950227_950227hbook_CN.pdf",
+  "isPriceIndex": 1,
+  "isTotalReturnIndex": 1,
+  "isNetLncomeIndex": 0,
+  "tIndexCode": "950227CNY01",
+  "nIndexCode": ""
+ },
+ {
+  "indexCode": "950238",
+  "indexName": "上证光伏",
+  "methodologyName": "/market/sseindex/indexlist/indexdetails/indexmethods/c1/950238_950238hbook_CN.pdf",
+  "isPriceIndex": 1,
+  "isTotalReturnIndex": 1,
+  "isNetLncomeIndex": 0,
+  "tIndexCode": "950238CNY01",
+  "nIndexCode": ""
+ },
+ {
+  "indexCode": "950239",
+  "indexName": "上证太阳能",
+  "methodologyName": "/market/sseindex/indexlist/indexdetails/indexmethods/c1/950239_950239hbook_CN.pdf",
+  "isPriceIndex": 1,
+  "isTotalReturnIndex": 1,
+  "isNetLncomeIndex": 0,
+  "tIndexCode": "950239CNY01",
+  "nIndexCode": ""
+ },
+ {
+  "indexCode": "950253",
+  "indexName": "国新科创国企",
+  "methodologyName": "/market/sseindex/indexlist/indexdetails/indexmethods/c1/950253_950253hbook_CN.pdf",
+  "isPriceIndex": 1,
+  "isTotalReturnIndex": 1,
+  "isNetLncomeIndex": 0,
+  "tIndexCode": "950253CNY010",
+  "nIndexCode": ""
+ },
+ {
+  "indexCode": "950255",
+  "indexName": "科创医疗",
+  "methodologyName": "/market/sseindex/indexlist/indexdetails/indexmethods/c1/950255_950255hbook_CN.pdf",
+  "isPriceIndex": 1,
+  "isTotalReturnIndex": 1,
+  "isNetLncomeIndex": 1,
+  "tIndexCode": "950255CNY010",
+  "nIndexCode": "950255CNY020"
+ },
+ {
+  "indexCode": "950332",
+  "indexName": "科创计算机",
+  "methodologyName": "/market/sseindex/indexlist/indexdetails/indexmethods/c1/950332_950332hbook_CN.pdf",
+  "isPriceIndex": 1,
+  "isTotalReturnIndex": 1,
+  "isNetLncomeIndex": 0,
+  "tIndexCode": "950332CNY010",
+  "nIndexCode": ""
+ },
+ {
+  "indexCode": "950357",
+  "indexName": "科创专精特新",
+  "methodologyName": "/market/sseindex/indexlist/indexdetails/indexmethods/c1/950357_950357hbook_CN.pdf",
+  "isPriceIndex": 1,
+  "isTotalReturnIndex": 1,
+  "isNetLncomeIndex": 0,
+  "tIndexCode": "950357CNY010",
+  "nIndexCode": ""
+ },
+ {
+  "indexCode": "950361",
+  "indexName": "科创电池",
+  "methodologyName": "/market/sseindex/indexlist/indexdetails/indexmethods/c1/950361_950361hbook_CN.pdf",
+  "isPriceIndex": 1,
+  "isTotalReturnIndex": 1,
+  "isNetLncomeIndex": 0,
+  "tIndexCode": "950361CNY010",
+  "nIndexCode": ""
+ },
+ {
+  "indexCode": "950363",
+  "indexName": "科创民企",
+  "methodologyName": "/market/sseindex/indexlist/indexdetails/indexmethods/c1/950363_950363hbook_CN.pdf",
+  "isPriceIndex": 1,
+  "isTotalReturnIndex": 1,
+  "isNetLncomeIndex": 0,
+  "tIndexCode": "950363CNY010",
+  "nIndexCode": ""
+ },
+ {
+  "indexCode": "950398",
+  "indexName": "科创板AI应用",
+  "methodologyName": "/market/sseindex/indexlist/indexdetails/indexmethods/c1/950398_950398hbook_CN.pdf",
+  "isPriceIndex": 1,
+  "isTotalReturnIndex": 1,
+  "isNetLncomeIndex": 0,
+  "tIndexCode": "950398CNY010",
+  "nIndexCode": ""
+ },
+ {
+  "indexCode": "950433",
+  "indexName": "科创软件",
+  "methodologyName": "/market/sseindex/indexlist/indexdetails/indexmethods/c1/950433_950433hbook_CN.pdf",
+  "isPriceIndex": 1,
+  "isTotalReturnIndex": 1,
+  "isNetLncomeIndex": 0,
+  "tIndexCode": "950433CNY010",
+  "nIndexCode": ""
+ },
+ {
+  "indexCode": "H50007",
+  "indexName": "180金融地产",
+  "methodologyName": "/market/sseindex/indexlist/indexdetails/indexmethods/c1/H50007_H50007hbook_CN.pdf",
+  "isPriceIndex": 1,
+  "isTotalReturnIndex": 1,
+  "isNetLncomeIndex": 0,
+  "tIndexCode": "H40007",
+  "nIndexCode": ""
+ },
+ {
+  "indexCode": "H50011",
+  "indexName": "沪环渤海",
+  "methodologyName": "/market/sseindex/indexlist/indexdetails/indexmethods/c1/H50011_H50011hbook_CN.pdf",
+  "isPriceIndex": 1,
+  "isTotalReturnIndex": 1,
+  "isNetLncomeIndex": 0,
+  "tIndexCode": "H40011",
+  "nIndexCode": ""
+ },
+ {
+  "indexCode": "H50012",
+  "indexName": "沪长三角",
+  "methodologyName": "/market/sseindex/indexlist/indexdetails/indexmethods/c1/H50012_H50011hbook_CN.pdf",
+  "isPriceIndex": 1,
+  "isTotalReturnIndex": 1,
+  "isNetLncomeIndex": 0,
+  "tIndexCode": "H40012",
+  "nIndexCode": ""
+ },
+ {
+  "indexCode": "H50013",
+  "indexName": "沪珠三角",
+  "methodologyName": "/market/sseindex/indexlist/indexdetails/indexmethods/c1/H50013_H50011hbook_CN.pdf",
+  "isPriceIndex": 1,
+  "isTotalReturnIndex": 1,
+  "isNetLncomeIndex": 0,
+  "tIndexCode": "H40013",
+  "nIndexCode": ""
+ },
+ {
+  "indexCode": "H50014",
+  "indexName": "沪中部",
+  "methodologyName": "/market/sseindex/indexlist/indexdetails/indexmethods/c1/H50014_H50011hbook_CN.pdf",
+  "isPriceIndex": 1,
+  "isTotalReturnIndex": 1,
+  "isNetLncomeIndex": 0,
+  "tIndexCode": "H40014",
+  "nIndexCode": ""
+ },
+ {
+  "indexCode": "H50015",
+  "indexName": "沪西部",
+  "methodologyName": "/market/sseindex/indexlist/indexdetails/indexmethods/c1/H50015_H50011hbook_CN.pdf",
+  "isPriceIndex": 1,
+  "isTotalReturnIndex": 1,
+  "isNetLncomeIndex": 0,
+  "tIndexCode": "H40015",
+  "nIndexCode": ""
+ },
+ {
+  "indexCode": "H50016",
+  "indexName": "沪东北",
+  "methodologyName": "/market/sseindex/indexlist/indexdetails/indexmethods/c1/H50016_H50011hbook_CN.pdf",
+  "isPriceIndex": 1,
+  "isTotalReturnIndex": 1,
+  "isNetLncomeIndex": 0,
+  "tIndexCode": "H40016",
+  "nIndexCode": ""
+ },
+ {
+  "indexCode": "H50017",
+  "indexName": "沪信息业",
+  "methodologyName": "/market/sseindex/indexlist/indexdetails/indexmethods/c1/H50017_H50017hbook_CN.pdf",
+  "isPriceIndex": 1,
+  "isTotalReturnIndex": 1,
+  "isNetLncomeIndex": 0,
+  "tIndexCode": "H40017",
+  "nIndexCode": ""
+ },
+ {
+  "indexCode": "H50018",
+  "indexName": "上证文化",
+  "methodologyName": "/market/sseindex/indexlist/indexdetails/indexmethods/c1/H50018_H50018hbook_CN.pdf",
+  "isPriceIndex": 1,
+  "isTotalReturnIndex": 1,
+  "isNetLncomeIndex": 0,
+  "tIndexCode": "H40018",
+  "nIndexCode": ""
+ },
+ {
+  "indexCode": "H50019",
+  "indexName": "上红回报",
+  "methodologyName": "/market/sseindex/indexlist/indexdetails/indexmethods/c1/H50019_H50019hbook_CN.pdf",
+  "isPriceIndex": 1,
+  "isTotalReturnIndex": 1,
+  "isNetLncomeIndex": 0,
+  "tIndexCode": "H40019",
+  "nIndexCode": ""
+ },
+ {
+  "indexCode": "H50020",
+  "indexName": "上红潜力",
+  "methodologyName": "/market/sseindex/indexlist/indexdetails/indexmethods/c1/H50020_H50020hbook_CN.pdf",
+  "isPriceIndex": 1,
+  "isTotalReturnIndex": 1,
+  "isNetLncomeIndex": 0,
+  "tIndexCode": "H40020",
+  "nIndexCode": ""
+ },
+ {
+  "indexCode": "H50021",
+  "indexName": "沪能源红",
+  "methodologyName": "/market/sseindex/indexlist/indexdetails/indexmethods/c1/H50021_H50021-H50030hbook_CN.pdf",
+  "isPriceIndex": 1,
+  "isTotalReturnIndex": 1,
+  "isNetLncomeIndex": 0,
+  "tIndexCode": "H40021",
+  "nIndexCode": ""
+ },
+ {
+  "indexCode": "H50022",
+  "indexName": "沪材料红",
+  "methodologyName": "/market/sseindex/indexlist/indexdetails/indexmethods/c1/H50022_H50021-H50030hbook_CN.pdf",
+  "isPriceIndex": 1,
+  "isTotalReturnIndex": 1,
+  "isNetLncomeIndex": 0,
+  "tIndexCode": "H40022",
+  "nIndexCode": ""
+ },
+ {
+  "indexCode": "H50023",
+  "indexName": "沪工业红",
+  "methodologyName": "/market/sseindex/indexlist/indexdetails/indexmethods/c1/H50023_H50021-H50030hbook_CN.pdf",
+  "isPriceIndex": 1,
+  "isTotalReturnIndex": 1,
+  "isNetLncomeIndex": 0,
+  "tIndexCode": "H40023",
+  "nIndexCode": ""
+ },
+ {
+  "indexCode": "H50024",
+  "indexName": "沪可选红",
+  "methodologyName": "/market/sseindex/indexlist/indexdetails/indexmethods/c1/H50024_H50021-H50030hbook_CN.pdf",
+  "isPriceIndex": 1,
+  "isTotalReturnIndex": 1,
+  "isNetLncomeIndex": 0,
+  "tIndexCode": "H40024",
+  "nIndexCode": ""
+ },
+ {
+  "indexCode": "H50025",
+  "indexName": "沪消费红",
+  "methodologyName": "/market/sseindex/indexlist/indexdetails/indexmethods/c1/H50025_H50021-H50030hbook_CN.pdf",
+  "isPriceIndex": 1,
+  "isTotalReturnIndex": 1,
+  "isNetLncomeIndex": 0,
+  "tIndexCode": "H40025",
+  "nIndexCode": ""
+ },
+ {
+  "indexCode": "H50026",
+  "indexName": "沪医药红",
+  "methodologyName": "/market/sseindex/indexlist/indexdetails/indexmethods/c1/H50026_H50021-H50030hbook_CN.pdf",
+  "isPriceIndex": 1,
+  "isTotalReturnIndex": 1,
+  "isNetLncomeIndex": 0,
+  "tIndexCode": "H40026",
+  "nIndexCode": ""
+ },
+ {
+  "indexCode": "H50027",
+  "indexName": "沪金融红",
+  "methodologyName": "/market/sseindex/indexlist/indexdetails/indexmethods/c1/H50027_H50021-H50030hbook_CN.pdf",
+  "isPriceIndex": 1,
+  "isTotalReturnIndex": 1,
+  "isNetLncomeIndex": 0,
+  "tIndexCode": "H40027",
+  "nIndexCode": ""
+ },
+ {
+  "indexCode": "H50028",
+  "indexName": "沪信息红",
+  "methodologyName": "/market/sseindex/indexlist/indexdetails/indexmethods/c1/H50028_H50021-H50030hbook_CN.pdf",
+  "isPriceIndex": 1,
+  "isTotalReturnIndex": 1,
+  "isNetLncomeIndex": 0,
+  "tIndexCode": "H40028",
+  "nIndexCode": ""
+ },
+ {
+  "indexCode": "H50029",
+  "indexName": "沪通信红",
+  "methodologyName": "/market/sseindex/indexlist/indexdetails/indexmethods/c1/H50029_H50021-H50030hbook_CN.pdf",
+  "isPriceIndex": 1,
+  "isTotalReturnIndex": 1,
+  "isNetLncomeIndex": 0,
+  "tIndexCode": "H40029",
+  "nIndexCode": ""
+ },
+ {
+  "indexCode": "H50030",
+  "indexName": "沪公用红",
+  "methodologyName": "/market/sseindex/indexlist/indexdetails/indexmethods/c1/H50030_H50021-H50030hbook_CN.pdf",
+  "isPriceIndex": 1,
+  "isTotalReturnIndex": 1,
+  "isNetLncomeIndex": 0,
+  "tIndexCode": "H40030",
+  "nIndexCode": ""
+ },
+ {
+  "indexCode": "H50031",
+  "indexName": "沪绿色城",
+  "methodologyName": "/market/sseindex/indexlist/indexdetails/indexmethods/c1/H50031_H50031hbook_CN.pdf",
+  "isPriceIndex": 1,
+  "isTotalReturnIndex": 1,
+  "isNetLncomeIndex": 0,
+  "tIndexCode": "H40031",
+  "nIndexCode": ""
+ },
+ {
+  "indexCode": "H50032",
+  "indexName": "沪城交通",
+  "methodologyName": "/market/sseindex/indexlist/indexdetails/indexmethods/c1/H50032_H50031hbook_CN.pdf",
+  "isPriceIndex": 1,
+  "isTotalReturnIndex": 1,
+  "isNetLncomeIndex": 0,
+  "tIndexCode": "H40032",
+  "nIndexCode": ""
+ },
+ {
+  "indexCode": "H50033",
+  "indexName": "沪城消费",
+  "methodologyName": "/market/sseindex/indexlist/indexdetails/indexmethods/c1/H50033_H50031hbook_CN.pdf",
+  "isPriceIndex": 1,
+  "isTotalReturnIndex": 1,
+  "isNetLncomeIndex": 0,
+  "tIndexCode": "H40033",
+  "nIndexCode": ""
+ },
+ {
+  "indexCode": "H50034",
+  "indexName": "沪城基建",
+  "methodologyName": "/market/sseindex/indexlist/indexdetails/indexmethods/c1/H50034_H50031hbook_CN.pdf",
+  "isPriceIndex": 1,
+  "isTotalReturnIndex": 1,
+  "isNetLncomeIndex": 0,
+  "tIndexCode": "H40034",
+  "nIndexCode": ""
+ },
+ {
+  "indexCode": "H50035",
+  "indexName": "沪智交通",
+  "methodologyName": "/market/sseindex/indexlist/indexdetails/indexmethods/c1/H50035_H50031hbook_CN.pdf",
+  "isPriceIndex": 1,
+  "isTotalReturnIndex": 1,
+  "isNetLncomeIndex": 0,
+  "tIndexCode": "H40035",
+  "nIndexCode": ""
+ },
+ {
+  "indexCode": "H50036",
+  "indexName": "上证军工",
+  "methodologyName": "/market/sseindex/indexlist/indexdetails/indexmethods/c1/H50036_H50036hbook_CN.pdf",
+  "isPriceIndex": 1,
+  "isTotalReturnIndex": 1,
+  "isNetLncomeIndex": 0,
+  "tIndexCode": "H40036",
+  "nIndexCode": ""
+ },
+ {
+  "indexCode": "H50037",
+  "indexName": "上证城镇",
+  "methodologyName": "/market/sseindex/indexlist/indexdetails/indexmethods/c1/H50037_H50031hbook_CN.pdf",
+  "isPriceIndex": 1,
+  "isTotalReturnIndex": 1,
+  "isNetLncomeIndex": 0,
+  "tIndexCode": "H40037",
+  "nIndexCode": ""
+ },
+ {
+  "indexCode": "H50038",
+  "indexName": "沪智慧城",
+  "methodologyName": "/market/sseindex/indexlist/indexdetails/indexmethods/c1/H50038_H50031hbook_CN.pdf",
+  "isPriceIndex": 1,
+  "isTotalReturnIndex": 1,
+  "isNetLncomeIndex": 0,
+  "tIndexCode": "H40038",
+  "nIndexCode": ""
+ },
+ {
+  "indexCode": "H50039",
+  "indexName": "上证TMT",
+  "methodologyName": "/market/sseindex/indexlist/indexdetails/indexmethods/c1/H50039_H50039hbook_CN.pdf",
+  "isPriceIndex": 1,
+  "isTotalReturnIndex": 1,
+  "isNetLncomeIndex": 0,
+  "tIndexCode": "H40039",
+  "nIndexCode": ""
+ },
+ {
+  "indexCode": "H50043",
+  "indexName": "上证养老",
+  "methodologyName": "/market/sseindex/indexlist/indexdetails/indexmethods/c1/H50043_H50043hbook_CN.pdf",
+  "isPriceIndex": 1,
+  "isTotalReturnIndex": 1,
+  "isNetLncomeIndex": 0,
+  "tIndexCode": "H40043",
+  "nIndexCode": ""
+ },
+ {
+  "indexCode": "H50044",
+  "indexName": "上证健康",
+  "methodologyName": "/market/sseindex/indexlist/indexdetails/indexmethods/c1/H50044_H50044hbook_CN.pdf",
+  "isPriceIndex": 1,
+  "isTotalReturnIndex": 1,
+  "isNetLncomeIndex": 0,
+  "tIndexCode": "H40044",
+  "nIndexCode": ""
+ },
+ {
+  "indexCode": "H50052",
+  "indexName": "上国改革",
+  "methodologyName": "/market/sseindex/indexlist/indexdetails/indexmethods/c1/H50052_h50052hbook_CN.pdf",
+  "isPriceIndex": 1,
+  "isTotalReturnIndex": 1,
+  "isNetLncomeIndex": 0,
+  "tIndexCode": "H40052",
+  "nIndexCode": ""
+ },
+ {
+  "indexCode": "H50053",
+  "indexName": "上证移动",
+  "methodologyName": "/market/sseindex/indexlist/indexdetails/indexmethods/c1/H50053_H50053hbook_CN.pdf",
+  "isPriceIndex": 1,
+  "isTotalReturnIndex": 1,
+  "isNetLncomeIndex": 0,
+  "tIndexCode": "H40053",
+  "nIndexCode": ""
+ },
+ {
+  "indexCode": "H50054",
+  "indexName": "上证休闲",
+  "methodologyName": "/market/sseindex/indexlist/indexdetails/indexmethods/c1/H50054_H50054hbook_CN.pdf",
+  "isPriceIndex": 1,
+  "isTotalReturnIndex": 1,
+  "isNetLncomeIndex": 0,
+  "tIndexCode": "H40054",
+  "nIndexCode": ""
+ },
+ {
+  "indexCode": "H50055",
+  "indexName": "沪大农业",
+  "methodologyName": "/market/sseindex/indexlist/indexdetails/indexmethods/c1/H50055_H50055hbook_CN.pdf",
+  "isPriceIndex": 1,
+  "isTotalReturnIndex": 1,
+  "isNetLncomeIndex": 0,
+  "tIndexCode": "H40055",
+  "nIndexCode": ""
+ },
+ {
+  "indexCode": "H50056",
+  "indexName": "沪智家居",
+  "methodologyName": "/market/sseindex/indexlist/indexdetails/indexmethods/c1/H50056_H50056hbook_CN.pdf",
+  "isPriceIndex": 1,
+  "isTotalReturnIndex": 1,
+  "isNetLncomeIndex": 0,
+  "tIndexCode": "H40056",
+  "nIndexCode": ""
+ },
+ {
+  "indexCode": "H50069",
+  "indexName": "港股通",
+  "methodologyName": "/market/sseindex/indexlist/indexdetails/indexmethods/c1/H50069_H50069hbook_CN.pdf",
+  "isPriceIndex": 1,
+  "isTotalReturnIndex": 1,
+  "isNetLncomeIndex": 0,
+  "tIndexCode": "H40069",
+  "nIndexCode": ""
+ },
+ {
+  "indexCode": "000050",
+  "indexName": "50等权",
+  "methodologyName": "/market/sseindex/indexlist/indexdetails/indexmethods/c1/000050_000050hbook_CN.pdf",
+  "isPriceIndex": 1,
+  "isTotalReturnIndex": 1,
+  "isNetLncomeIndex": 0,
+  "tIndexCode": "H00050",
+  "nIndexCode": ""
+ },
+ {
+  "indexCode": "000051",
+  "indexName": "180等权",
+  "methodologyName": "/market/sseindex/indexlist/indexdetails/indexmethods/c1/000051_000051-000093hbook_CN.pdf",
+  "isPriceIndex": 1,
+  "isTotalReturnIndex": 1,
+  "isNetLncomeIndex": 0,
+  "tIndexCode": "H00051",
+  "nIndexCode": ""
+ },
+ {
+  "indexCode": "000052",
+  "indexName": "50基本",
+  "methodologyName": "/market/sseindex/indexlist/indexdetails/indexmethods/c1/000052_000052hbook_CN.pdf",
+  "isPriceIndex": 1,
+  "isTotalReturnIndex": 1,
+  "isNetLncomeIndex": 0,
+  "tIndexCode": "H00052",
+  "nIndexCode": ""
+ },
+ {
+  "indexCode": "000053",
+  "indexName": "180基本",
+  "methodologyName": "/market/sseindex/indexlist/indexdetails/indexmethods/c1/000053_000052hbook_CN.pdf",
+  "isPriceIndex": 1,
+  "isTotalReturnIndex": 1,
+  "isNetLncomeIndex": 0,
+  "tIndexCode": "H00053",
+  "nIndexCode": ""
+ },
+ {
+  "indexCode": "000070",
+  "indexName": "能源等权",
+  "methodologyName": "/market/sseindex/indexlist/indexdetails/indexmethods/c1/000070_000070-000079hbook_CN.pdf",
+  "isPriceIndex": 1,
+  "isTotalReturnIndex": 1,
+  "isNetLncomeIndex": 0,
+  "tIndexCode": "H00070",
+  "nIndexCode": ""
+ },
+ {
+  "indexCode": "000071",
+  "indexName": "材料等权",
+  "methodologyName": "/market/sseindex/indexlist/indexdetails/indexmethods/c1/000071_000070-000079hbook_CN.pdf",
+  "isPriceIndex": 1,
+  "isTotalReturnIndex": 1,
+  "isNetLncomeIndex": 0,
+  "tIndexCode": "H00071",
+  "nIndexCode": ""
+ },
+ {
+  "indexCode": "000072",
+  "indexName": "工业等权",
+  "methodologyName": "/market/sseindex/indexlist/indexdetails/indexmethods/c1/000072_000070-000079hbook_CN.pdf",
+  "isPriceIndex": 1,
+  "isTotalReturnIndex": 1,
+  "isNetLncomeIndex": 0,
+  "tIndexCode": "H00072",
+  "nIndexCode": ""
+ },
+ {
+  "indexCode": "000073",
+  "indexName": "可选等权",
+  "methodologyName": "/market/sseindex/indexlist/indexdetails/indexmethods/c1/000073_000070-000079hbook_CN.pdf",
+  "isPriceIndex": 1,
+  "isTotalReturnIndex": 1,
+  "isNetLncomeIndex": 0,
+  "tIndexCode": "H00073",
+  "nIndexCode": ""
+ },
+ {
+  "indexCode": "000074",
+  "indexName": "消费等权",
+  "methodologyName": "/market/sseindex/indexlist/indexdetails/indexmethods/c1/000074_000070-000079hbook_CN.pdf",
+  "isPriceIndex": 1,
+  "isTotalReturnIndex": 1,
+  "isNetLncomeIndex": 0,
+  "tIndexCode": "H00074",
+  "nIndexCode": ""
+ },
+ {
+  "indexCode": "000075",
+  "indexName": "医药等权",
+  "methodologyName": "/market/sseindex/indexlist/indexdetails/indexmethods/c1/000075_000070-000079hbook_CN.pdf",
+  "isPriceIndex": 1,
+  "isTotalReturnIndex": 1,
+  "isNetLncomeIndex": 0,
+  "tIndexCode": "H00075",
+  "nIndexCode": ""
+ },
+ {
+  "indexCode": "000076",
+  "indexName": "金融等权",
+  "methodologyName": "/market/sseindex/indexlist/indexdetails/indexmethods/c1/000076_000070-000079hbook_CN.pdf",
+  "isPriceIndex": 1,
+  "isTotalReturnIndex": 1,
+  "isNetLncomeIndex": 0,
+  "tIndexCode": "H00076",
+  "nIndexCode": ""
+ },
+ {
+  "indexCode": "000077",
+  "indexName": "信息等权",
+  "methodologyName": "/market/sseindex/indexlist/indexdetails/indexmethods/c1/000077_000070-000079hbook_CN.pdf",
+  "isPriceIndex": 1,
+  "isTotalReturnIndex": 1,
+  "isNetLncomeIndex": 0,
+  "tIndexCode": "H00077",
+  "nIndexCode": ""
+ },
+ {
+  "indexCode": "000078",
+  "indexName": "通信等权",
+  "methodologyName": "/market/sseindex/indexlist/indexdetails/indexmethods/c1/000078_000070-000079hbook_CN.pdf",
+  "isPriceIndex": 1,
+  "isTotalReturnIndex": 1,
+  "isNetLncomeIndex": 0,
+  "tIndexCode": "H00078",
+  "nIndexCode": ""
+ },
+ {
+  "indexCode": "000079",
+  "indexName": "公用等权",
+  "methodologyName": "/market/sseindex/indexlist/indexdetails/indexmethods/c1/000079_000070-000079hbook_CN.pdf",
+  "isPriceIndex": 1,
+  "isTotalReturnIndex": 1,
+  "isNetLncomeIndex": 0,
+  "tIndexCode": "H00079",
+  "nIndexCode": ""
+ },
+ {
+  "indexCode": "000093",
+  "indexName": "180分层",
+  "methodologyName": "/market/sseindex/indexlist/indexdetails/indexmethods/c1/000093_000051-000093hbook_CN.pdf",
+  "isPriceIndex": 1,
+  "isTotalReturnIndex": 1,
+  "isNetLncomeIndex": 0,
+  "tIndexCode": "H00093",
+  "nIndexCode": ""
+ },
+ {
+  "indexCode": "000098",
+  "indexName": "上证F200",
+  "methodologyName": "/market/sseindex/indexlist/indexdetails/indexmethods/c1/000098_000098hbook_CN.pdf",
+  "isPriceIndex": 1,
+  "isTotalReturnIndex": 1,
+  "isNetLncomeIndex": 0,
+  "tIndexCode": "H00098",
+  "nIndexCode": ""
+ },
+ {
+  "indexCode": "000099",
+  "indexName": "上证F300",
+  "methodologyName": "/market/sseindex/indexlist/indexdetails/indexmethods/c1/000099_000098hbook_CN.pdf",
+  "isPriceIndex": 1,
+  "isTotalReturnIndex": 1,
+  "isNetLncomeIndex": 0,
+  "tIndexCode": "H00099",
+  "nIndexCode": ""
+ },
+ {
+  "indexCode": "000100",
+  "indexName": "上证F500",
+  "methodologyName": "/market/sseindex/indexlist/indexdetails/indexmethods/c1/000100_000098hbook_CN.pdf",
+  "isPriceIndex": 1,
+  "isTotalReturnIndex": 1,
+  "isNetLncomeIndex": 0,
+  "tIndexCode": "H00100",
+  "nIndexCode": ""
+ },
+ {
+  "indexCode": "000115",
+  "indexName": "380等权",
+  "methodologyName": "/market/sseindex/indexlist/indexdetails/indexmethods/c1/000115_000115hbook_CN.pdf",
+  "isPriceIndex": 1,
+  "isTotalReturnIndex": 1,
+  "isNetLncomeIndex": 0,
+  "tIndexCode": "H00115",
+  "nIndexCode": ""
+ },
+ {
+  "indexCode": "000123",
+  "indexName": "180动态",
+  "methodologyName": "/market/sseindex/indexlist/indexdetails/indexmethods/c1/000123_000123hbook_CN.pdf",
+  "isPriceIndex": 1,
+  "isTotalReturnIndex": 1,
+  "isNetLncomeIndex": 0,
+  "tIndexCode": "H00123",
+  "nIndexCode": ""
+ },
+ {
+  "indexCode": "000125",
+  "indexName": "180稳定",
+  "methodologyName": "/market/sseindex/indexlist/indexdetails/indexmethods/c1/000125_000123hbook_CN.pdf",
+  "isPriceIndex": 1,
+  "isTotalReturnIndex": 1,
+  "isNetLncomeIndex": 0,
+  "tIndexCode": "H00125",
+  "nIndexCode": ""
+ },
+ {
+  "indexCode": "000128",
+  "indexName": "380基本",
+  "methodologyName": "/market/sseindex/indexlist/indexdetails/indexmethods/c1/000128_000052hbook_CN.pdf",
+  "isPriceIndex": 1,
+  "isTotalReturnIndex": 1,
+  "isNetLncomeIndex": 0,
+  "tIndexCode": "H00128",
+  "nIndexCode": ""
+ },
+ {
+  "indexCode": "000129",
+  "indexName": "180波动",
+  "methodologyName": "/market/sseindex/indexlist/indexdetails/indexmethods/c1/000129_000129hbook_CN.pdf",
+  "isPriceIndex": 1,
+  "isTotalReturnIndex": 1,
+  "isNetLncomeIndex": 0,
+  "tIndexCode": "H00129",
+  "nIndexCode": ""
+ },
+ {
+  "indexCode": "000130",
+  "indexName": "380波动",
+  "methodologyName": "/market/sseindex/indexlist/indexdetails/indexmethods/c1/000130_000129hbook_CN.pdf",
+  "isPriceIndex": 1,
+  "isTotalReturnIndex": 1,
+  "isNetLncomeIndex": 0,
+  "tIndexCode": "H00130",
+  "nIndexCode": ""
+ },
+ {
+  "indexCode": "000135",
+  "indexName": "180高贝",
+  "methodologyName": "/market/sseindex/indexlist/indexdetails/indexmethods/c1/000135_000135hbook_CN.pdf",
+  "isPriceIndex": 1,
+  "isTotalReturnIndex": 1,
+  "isNetLncomeIndex": 0,
+  "tIndexCode": "H00135",
+  "nIndexCode": ""
+ },
+ {
+  "indexCode": "000136",
+  "indexName": "180低贝",
+  "methodologyName": "/market/sseindex/indexlist/indexdetails/indexmethods/c1/000136_000135hbook_CN.pdf",
+  "isPriceIndex": 1,
+  "isTotalReturnIndex": 1,
+  "isNetLncomeIndex": 0,
+  "tIndexCode": "H00136",
+  "nIndexCode": ""
+ },
+ {
+  "indexCode": "000137",
+  "indexName": "380高贝",
+  "methodologyName": "/market/sseindex/indexlist/indexdetails/indexmethods/c1/000137_000135hbook_CN.pdf",
+  "isPriceIndex": 1,
+  "isTotalReturnIndex": 1,
+  "isNetLncomeIndex": 0,
+  "tIndexCode": "H00137",
+  "nIndexCode": ""
+ },
+ {
+  "indexCode": "000138",
+  "indexName": "380低贝",
+  "methodologyName": "/market/sseindex/indexlist/indexdetails/indexmethods/c1/000138_000135hbook_CN.pdf",
+  "isPriceIndex": 1,
+  "isTotalReturnIndex": 1,
+  "isNetLncomeIndex": 0,
+  "tIndexCode": "H00138",
+  "nIndexCode": ""
+ },
+ {
+  "indexCode": "000141",
+  "indexName": "380动态",
+  "methodologyName": "/market/sseindex/indexlist/indexdetails/indexmethods/c1/000141_000123hbook_CN.pdf",
+  "isPriceIndex": 1,
+  "isTotalReturnIndex": 1,
+  "isNetLncomeIndex": 0,
+  "tIndexCode": "H00141",
+  "nIndexCode": ""
+ },
+ {
+  "indexCode": "000142",
+  "indexName": "380稳定",
+  "methodologyName": "/market/sseindex/indexlist/indexdetails/indexmethods/c1/000142_000123hbook_CN.pdf",
+  "isPriceIndex": 1,
+  "isTotalReturnIndex": 1,
+  "isNetLncomeIndex": 0,
+  "tIndexCode": "H00142",
+  "nIndexCode": ""
+ },
+ {
+  "indexCode": "000690",
+  "indexName": "科创成长",
+  "methodologyName": "/market/sseindex/indexlist/indexdetails/indexmethods/c1/000690_000690hbook_CN.pdf",
+  "isPriceIndex": 1,
+  "isTotalReturnIndex": 1,
+  "isNetLncomeIndex": 1,
+  "tIndexCode": "000690CNY01",
+  "nIndexCode": "000690CNY02"
+ },
+ {
+  "indexCode": "950050",
+  "indexName": "沪红利配置",
+  "methodologyName": "/market/sseindex/indexlist/indexdetails/indexmethods/c1/950050_950050hbook_CN.pdf",
+  "isPriceIndex": 1,
+  "isTotalReturnIndex": 1,
+  "isNetLncomeIndex": 0,
+  "tIndexCode": "H40050",
+  "nIndexCode": ""
+ },
+ {
+  "indexCode": "950076",
+  "indexName": "50两倍",
+  "methodologyName": "/market/sseindex/indexlist/indexdetails/indexmethods/c1/950076_950076hbook_CN.pdf",
+  "isPriceIndex": 1,
+  "isTotalReturnIndex": 0,
+  "isNetLncomeIndex": 0,
+  "tIndexCode": "",
+  "nIndexCode": ""
+ },
+ {
+  "indexCode": "950077",
+  "indexName": "50反向",
+  "methodologyName": "/market/sseindex/indexlist/indexdetails/indexmethods/c1/950077_950076hbook_CN.pdf",
+  "isPriceIndex": 1,
+  "isTotalReturnIndex": 0,
+  "isNetLncomeIndex": 0,
+  "tIndexCode": "",
+  "nIndexCode": ""
+ },
+ {
+  "indexCode": "950078",
+  "indexName": "50反两",
+  "methodologyName": "/market/sseindex/indexlist/indexdetails/indexmethods/c1/950078_950076hbook_CN.pdf",
+  "isPriceIndex": 1,
+  "isTotalReturnIndex": 0,
+  "isNetLncomeIndex": 0,
+  "tIndexCode": "",
+  "nIndexCode": ""
+ },
+ {
+  "indexCode": "950094",
+  "indexName": "上证增持",
+  "methodologyName": "/market/sseindex/indexlist/indexdetails/indexmethods/c1/950094_950094hbook_CN.pdf",
+  "isPriceIndex": 1,
+  "isTotalReturnIndex": 1,
+  "isNetLncomeIndex": 0,
+  "tIndexCode": "H40094",
+  "nIndexCode": ""
+ },
+ {
+  "indexCode": "950095",
+  "indexName": "上证定增",
+  "methodologyName": "/market/sseindex/indexlist/indexdetails/indexmethods/c1/950095_950095hbook_CN.pdf",
+  "isPriceIndex": 1,
+  "isTotalReturnIndex": 1,
+  "isNetLncomeIndex": 0,
+  "tIndexCode": "H40095",
+  "nIndexCode": ""
+ },
+ {
+  "indexCode": "950098",
+  "indexName": "180SNLV",
+  "methodologyName": "/market/sseindex/indexlist/indexdetails/indexmethods/c1/950098_950098hbook_CN.pdf",
+  "isPriceIndex": 1,
+  "isTotalReturnIndex": 1,
+  "isNetLncomeIndex": 0,
+  "tIndexCode": "H40098",
+  "nIndexCode": ""
+ },
+ {
+  "indexCode": "950099",
+  "indexName": "380SNLV",
+  "methodologyName": "/market/sseindex/indexlist/indexdetails/indexmethods/c1/950099_950099hbook_CN.pdf",
+  "isPriceIndex": 1,
+  "isTotalReturnIndex": 1,
+  "isNetLncomeIndex": 0,
+  "tIndexCode": "H40099",
+  "nIndexCode": ""
+ },
+ {
+  "indexCode": "950178",
+  "indexName": "科创民企策略",
+  "methodologyName": "/market/sseindex/indexlist/indexdetails/indexmethods/c1/950178_950178hbook_CN.pdf",
+  "isPriceIndex": 1,
+  "isTotalReturnIndex": 1,
+  "isNetLncomeIndex": 0,
+  "tIndexCode": "950178CNY010",
+  "nIndexCode": ""
+ },
+ {
+  "indexCode": "950179",
+  "indexName": "上证回购",
+  "methodologyName": "/market/sseindex/indexlist/indexdetails/indexmethods/c1/950179_950179hbook_CN.pdf",
+  "isPriceIndex": 1,
+  "isTotalReturnIndex": 1,
+  "isNetLncomeIndex": 1,
+  "tIndexCode": "950179CNY010",
+  "nIndexCode": "950179CNY020"
+ },
+ {
+  "indexCode": "950181",
+  "indexName": "上证红利增长",
+  "methodologyName": "/market/sseindex/indexlist/indexdetails/indexmethods/c1/950181_950181hbook_CN.pdf",
+  "isPriceIndex": 1,
+  "isTotalReturnIndex": 1,
+  "isNetLncomeIndex": 1,
+  "tIndexCode": "950181CNY010",
+  "nIndexCode": "950181CNY020"
+ },
+ {
+  "indexCode": "950182",
+  "indexName": "180红利增长",
+  "methodologyName": "/market/sseindex/indexlist/indexdetails/indexmethods/c1/950182_950182hbook_CN.pdf",
+  "isPriceIndex": 1,
+  "isTotalReturnIndex": 1,
+  "isNetLncomeIndex": 1,
+  "tIndexCode": "950182CNY010",
+  "nIndexCode": "950182CNY020"
+ },
+ {
+  "indexCode": "950258",
+  "indexName": "上证红利质量",
+  "methodologyName": "/market/sseindex/indexlist/indexdetails/indexmethods/c1/950258_950258hbook_CN.pdf",
+  "isPriceIndex": 1,
+  "isTotalReturnIndex": 1,
+  "isNetLncomeIndex": 1,
+  "tIndexCode": "950258CNY010",
+  "nIndexCode": "950258CNY020"
+ },
+ {
+  "indexCode": "950259",
+  "indexName": "上证180红利质量",
+  "methodologyName": "/market/sseindex/indexlist/indexdetails/indexmethods/c1/950259_950259hbook_CN.pdf",
+  "isPriceIndex": 1,
+  "isTotalReturnIndex": 1,
+  "isNetLncomeIndex": 1,
+  "tIndexCode": "950259CNY010",
+  "nIndexCode": "950259CNY020"
+ },
+ {
+  "indexCode": "950283",
+  "indexName": "科创盈利质量",
+  "methodologyName": "/market/sseindex/indexlist/indexdetails/indexmethods/c1/950283_950283hbook_CN.pdf",
+  "isPriceIndex": 1,
+  "isTotalReturnIndex": 1,
+  "isNetLncomeIndex": 1,
+  "tIndexCode": "950283CNY010",
+  "nIndexCode": "950283CNY020"
+ },
+ {
+  "indexCode": "950333",
+  "indexName": "智选创新价值",
+  "methodologyName": "/market/sseindex/indexlist/indexdetails/indexmethods/c1/950333_950333hbook_CN.pdf",
+  "isPriceIndex": 1,
+  "isTotalReturnIndex": 1,
+  "isNetLncomeIndex": 0,
+  "tIndexCode": "950333CNY010",
+  "nIndexCode": ""
+ },
+ {
+  "indexCode": "950393",
+  "indexName": "创新成长策略精选",
+  "methodologyName": "/market/sseindex/indexlist/indexdetails/indexmethods/c1/950393_950393hbook_CN.pdf",
+  "isPriceIndex": 1,
+  "isTotalReturnIndex": 1,
+  "isNetLncomeIndex": 0,
+  "tIndexCode": "950393CNY010",
+  "nIndexCode": ""
+ },
+ {
+  "indexCode": "950436",
+  "indexName": "光伏科创领先",
+  "methodologyName": "/market/sseindex/indexlist/indexdetails/indexmethods/c1/950436_950436hbook_CN.pdf",
+  "isPriceIndex": 1,
+  "isTotalReturnIndex": 1,
+  "isNetLncomeIndex": 0,
+  "tIndexCode": "950436CNY010",
+  "nIndexCode": ""
+ },
+ {
+  "indexCode": "950441",
+  "indexName": "创新药科创领先",
+  "methodologyName": "/market/sseindex/indexlist/indexdetails/indexmethods/c1/950441_950441hbook_CN.pdf",
+  "isPriceIndex": 1,
+  "isTotalReturnIndex": 1,
+  "isNetLncomeIndex": 0,
+  "tIndexCode": "950441CNY010",
+  "nIndexCode": ""
+ },
+ {
+  "indexCode": "H50040",
+  "indexName": "上红低波",
+  "methodologyName": "/market/sseindex/indexlist/indexdetails/indexmethods/c1/H50040_H50040hbook_CN.pdf",
+  "isPriceIndex": 1,
+  "isTotalReturnIndex": 1,
+  "isNetLncomeIndex": 0,
+  "tIndexCode": "H40040",
+  "nIndexCode": ""
+ },
+ {
+  "indexCode": "H50041",
+  "indexName": "上证RP",
+  "methodologyName": "/market/sseindex/indexlist/indexdetails/indexmethods/c1/H50041_h50041hbook_CN.pdf",
+  "isPriceIndex": 1,
+  "isTotalReturnIndex": 0,
+  "isNetLncomeIndex": 0,
+  "tIndexCode": "",
+  "nIndexCode": ""
+ },
+ {
+  "indexCode": "H50042",
+  "indexName": "上红价值",
+  "methodologyName": "/market/sseindex/indexlist/indexdetails/indexmethods/c1/H50042_H50042hbook_CN.pdf",
+  "isPriceIndex": 1,
+  "isTotalReturnIndex": 1,
+  "isNetLncomeIndex": 0,
+  "tIndexCode": "H40042",
+  "nIndexCode": ""
+ },
+ {
+  "indexCode": "H50045",
+  "indexName": "180两倍",
+  "methodologyName": "/market/sseindex/indexlist/indexdetails/indexmethods/c1/H50045_H50045hbook_CN.pdf",
+  "isPriceIndex": 1,
+  "isTotalReturnIndex": 0,
+  "isNetLncomeIndex": 0,
+  "tIndexCode": "",
+  "nIndexCode": ""
+ },
+ {
+  "indexCode": "H50046",
+  "indexName": "180反向",
+  "methodologyName": "/market/sseindex/indexlist/indexdetails/indexmethods/c1/H50046_H50045hbook_CN.pdf",
+  "isPriceIndex": 1,
+  "isTotalReturnIndex": 0,
+  "isNetLncomeIndex": 0,
+  "tIndexCode": "",
+  "nIndexCode": ""
+ },
+ {
+  "indexCode": "H50047",
+  "indexName": "180反两",
+  "methodologyName": "/market/sseindex/indexlist/indexdetails/indexmethods/c1/H50047_H50045hbook_CN.pdf",
+  "isPriceIndex": 1,
+  "isTotalReturnIndex": 0,
+  "isNetLncomeIndex": 0,
+  "tIndexCode": "",
+  "nIndexCode": ""
+ },
+ {
+  "indexCode": "H50048",
+  "indexName": "50波控1",
+  "methodologyName": "/market/sseindex/indexlist/indexdetails/indexmethods/c1/H50048_H50048hbook_CN.pdf",
+  "isPriceIndex": 1,
+  "isTotalReturnIndex": 0,
+  "isNetLncomeIndex": 0,
+  "tIndexCode": "",
+  "nIndexCode": ""
+ },
+ {
+  "indexCode": "H50049",
+  "indexName": "50波控2",
+  "methodologyName": "/market/sseindex/indexlist/indexdetails/indexmethods/c1/H50049_H50048hbook_CN.pdf",
+  "isPriceIndex": 1,
+  "isTotalReturnIndex": 0,
+  "isNetLncomeIndex": 0,
+  "tIndexCode": "",
+  "nIndexCode": ""
+ },
+ {
+  "indexCode": "H50050",
+  "indexName": "180波控1",
+  "methodologyName": "/market/sseindex/indexlist/indexdetails/indexmethods/c1/H50050_H50048hbook_CN.pdf",
+  "isPriceIndex": 1,
+  "isTotalReturnIndex": 0,
+  "isNetLncomeIndex": 0,
+  "tIndexCode": "",
+  "nIndexCode": ""
+ },
+ {
+  "indexCode": "H50051",
+  "indexName": "180波控2",
+  "methodologyName": "/market/sseindex/indexlist/indexdetails/indexmethods/c1/H50051_H50048hbook_CN.pdf",
+  "isPriceIndex": 1,
+  "isTotalReturnIndex": 0,
+  "isNetLncomeIndex": 0,
+  "tIndexCode": "",
+  "nIndexCode": ""
+ },
+ {
+  "indexCode": "H50057",
+  "indexName": "180动量",
+  "methodologyName": "/market/sseindex/indexlist/indexdetails/indexmethods/c1/H50057_H50057hbook_CN.pdf",
+  "isPriceIndex": 1,
+  "isTotalReturnIndex": 1,
+  "isNetLncomeIndex": 0,
+  "tIndexCode": "H40057",
+  "nIndexCode": ""
+ },
+ {
+  "indexCode": "H50058",
+  "indexName": "380动量",
+  "methodologyName": "/market/sseindex/indexlist/indexdetails/indexmethods/c1/H50058_H50057hbook_CN.pdf",
+  "isPriceIndex": 1,
+  "isTotalReturnIndex": 1,
+  "isNetLncomeIndex": 0,
+  "tIndexCode": "H40058",
+  "nIndexCode": ""
+ },
+ {
+  "indexCode": "H50061",
+  "indexName": "50美元对冲",
+  "methodologyName": "/market/sseindex/indexlist/indexdetails/indexmethods/c1/H50061_H50061hbook_CN.pdf",
+  "isPriceIndex": 1,
+  "isTotalReturnIndex": 0,
+  "isNetLncomeIndex": 0,
+  "tIndexCode": "",
+  "nIndexCode": ""
+ },
+ {
+  "indexCode": "H50062",
+  "indexName": "180美元对冲",
+  "methodologyName": "/market/sseindex/indexlist/indexdetails/indexmethods/c1/H50062_H50061hbook_CN.pdf",
+  "isPriceIndex": 1,
+  "isTotalReturnIndex": 0,
+  "isNetLncomeIndex": 0,
+  "tIndexCode": "",
+  "nIndexCode": ""
+ },
+ {
+  "indexCode": "H50063",
+  "indexName": "380美元对冲",
+  "methodologyName": "/market/sseindex/indexlist/indexdetails/indexmethods/c1/H50063_H50061hbook_CN.pdf",
+  "isPriceIndex": 1,
+  "isTotalReturnIndex": 0,
+  "isNetLncomeIndex": 0,
+  "tIndexCode": "",
+  "nIndexCode": ""
+ },
+ {
+  "indexCode": "H50064",
+  "indexName": "上红波控1",
+  "methodologyName": "/market/sseindex/indexlist/indexdetails/indexmethods/c1/H50064_H50048hbook_CN.pdf",
+  "isPriceIndex": 1,
+  "isTotalReturnIndex": 0,
+  "isNetLncomeIndex": 0,
+  "tIndexCode": "",
+  "nIndexCode": ""
+ },
+ {
+  "indexCode": "H50065",
+  "indexName": "上红波控2",
+  "methodologyName": "/market/sseindex/indexlist/indexdetails/indexmethods/c1/H50065_H50048hbook_CN.pdf",
+  "isPriceIndex": 1,
+  "isTotalReturnIndex": 0,
+  "isNetLncomeIndex": 0,
+  "tIndexCode": "",
+  "nIndexCode": ""
+ },
+ {
+  "indexCode": "H50066",
+  "indexName": "沪港AH溢价",
+  "methodologyName": "/market/sseindex/indexlist/indexdetails/indexmethods/c1/H50066_H50066hbook_CN.pdf",
+  "isPriceIndex": 1,
+  "isTotalReturnIndex": 0,
+  "isNetLncomeIndex": 0,
+  "tIndexCode": "",
+  "nIndexCode": ""
+ },
+ {
+  "indexCode": "H50067",
+  "indexName": "180ERC",
+  "methodologyName": "/market/sseindex/indexlist/indexdetails/indexmethods/c1/H50067_H50067hbook_CN.pdf",
+  "isPriceIndex": 1,
+  "isTotalReturnIndex": 1,
+  "isNetLncomeIndex": 0,
+  "tIndexCode": "H40067",
+  "nIndexCode": ""
+ },
+ {
+  "indexCode": "H50068",
+  "indexName": "380ERC",
+  "methodologyName": "/market/sseindex/indexlist/indexdetails/indexmethods/c1/H50068_H50067hbook_CN.pdf",
+  "isPriceIndex": 1,
+  "isTotalReturnIndex": 1,
+  "isNetLncomeIndex": 0,
+  "tIndexCode": "H40068",
+  "nIndexCode": ""
+ },
+ {
+  "indexCode": "000012",
+  "indexName": "国债指数",
+  "methodologyName": "/market/sseindex/indexlist/indexdetails/indexmethods/c1/000012_000012hbook_CN.pdf",
+  "isPriceIndex": 1,
+  "isTotalReturnIndex": 0,
+  "isNetLncomeIndex": 0,
+  "tIndexCode": "",
+  "nIndexCode": ""
+ },
+ {
+  "indexCode": "000013",
+  "indexName": "企债指数",
+  "methodologyName": "/market/sseindex/indexlist/indexdetails/indexmethods/c1/000013_000013hbook_CN.pdf",
+  "isPriceIndex": 1,
+  "isTotalReturnIndex": 0,
+  "isNetLncomeIndex": 1,
+  "tIndexCode": "",
+  "nIndexCode": "N00013"
+ },
+ {
+  "indexCode": "000022",
+  "indexName": "沪公司债",
+  "methodologyName": "/market/sseindex/indexlist/indexdetails/indexmethods/c1/000022_000022hbook_CN.pdf",
+  "isPriceIndex": 1,
+  "isTotalReturnIndex": 0,
+  "isNetLncomeIndex": 1,
+  "tIndexCode": "",
+  "nIndexCode": "N00022"
+ },
+ {
+  "indexCode": "000061",
+  "indexName": "沪企债30",
+  "methodologyName": "/market/sseindex/indexlist/indexdetails/indexmethods/c1/000061_000061meth_CN.pdf",
+  "isPriceIndex": 1,
+  "isTotalReturnIndex": 0,
+  "isNetLncomeIndex": 1,
+  "tIndexCode": "",
+  "nIndexCode": "N00061"
+ },
+ {
+  "indexCode": "000101",
+  "indexName": "5年信用",
+  "methodologyName": "/market/sseindex/indexlist/indexdetails/indexmethods/c1/000101_000101hbook_CN.pdf",
+  "isPriceIndex": 1,
+  "isTotalReturnIndex": 0,
+  "isNetLncomeIndex": 1,
+  "tIndexCode": "",
+  "nIndexCode": "N00101"
+ },
+ {
+  "indexCode": "000116",
+  "indexName": "信用100",
+  "methodologyName": "/market/sseindex/indexlist/indexdetails/indexmethods/c1/000116_000116meth_CN.pdf",
+  "isPriceIndex": 1,
+  "isTotalReturnIndex": 0,
+  "isNetLncomeIndex": 1,
+  "tIndexCode": "",
+  "nIndexCode": "N00116"
+ },
+ {
+  "indexCode": "000139",
+  "indexName": "上证转债",
+  "methodologyName": "/market/sseindex/indexlist/indexdetails/indexmethods/c1/000139_000139meth_CN.pdf",
+  "isPriceIndex": 1,
+  "isTotalReturnIndex": 0,
+  "isNetLncomeIndex": 0,
+  "tIndexCode": "",
+  "nIndexCode": ""
+ },
+ {
+  "indexCode": "950041",
+  "indexName": "上证投资级转债及可交换债",
+  "methodologyName": "/market/sseindex/indexlist/indexdetails/indexmethods/c1/950041_950041hbook_CN.pdf",
+  "isPriceIndex": 1,
+  "isTotalReturnIndex": 0,
+  "isNetLncomeIndex": 1,
+  "tIndexCode": "",
+  "nIndexCode": "N50041"
+ },
+ {
+  "indexCode": "950045",
+  "indexName": "上证5年期地债",
+  "methodologyName": "/market/sseindex/indexlist/indexdetails/indexmethods/c1/950045_950311-950188hbook_CN.pdf",
+  "isPriceIndex": 1,
+  "isTotalReturnIndex": 0,
+  "isNetLncomeIndex": 1,
+  "tIndexCode": "",
+  "nIndexCode": "N50045"
+ },
+ {
+  "indexCode": "950046",
+  "indexName": "上证3年期地债",
+  "methodologyName": "/market/sseindex/indexlist/indexdetails/indexmethods/c1/950046_950311-950188hbook_CN.pdf",
+  "isPriceIndex": 1,
+  "isTotalReturnIndex": 0,
+  "isNetLncomeIndex": 1,
+  "tIndexCode": "",
+  "nIndexCode": "N50046"
+ },
+ {
+  "indexCode": "950047",
+  "indexName": "上证1-5年地债",
+  "methodologyName": "/market/sseindex/indexlist/indexdetails/indexmethods/c1/950047_950311-950188hbook_CN.pdf",
+  "isPriceIndex": 1,
+  "isTotalReturnIndex": 0,
+  "isNetLncomeIndex": 1,
+  "tIndexCode": "",
+  "nIndexCode": "N50047"
+ },
+ {
+  "indexCode": "950051",
+  "indexName": "沪转债L",
+  "methodologyName": "/market/sseindex/indexlist/indexdetails/indexmethods/c1/950051_950051hbook_CN.pdf",
+  "isPriceIndex": 1,
+  "isTotalReturnIndex": 0,
+  "isNetLncomeIndex": 1,
+  "tIndexCode": "",
+  "nIndexCode": "N50051"
+ },
+ {
+  "indexCode": "950084",
+  "indexName": "2年国债",
+  "methodologyName": "/market/sseindex/indexlist/indexdetails/indexmethods/c1/950084_950084meth_CN.pdf",
+  "isPriceIndex": 1,
+  "isTotalReturnIndex": 0,
+  "isNetLncomeIndex": 1,
+  "tIndexCode": "",
+  "nIndexCode": "N50084"
+ },
+ {
+  "indexCode": "950108",
+  "indexName": "上证民企公司债",
+  "methodologyName": "/market/sseindex/indexlist/indexdetails/indexmethods/c1/950108_950108hbook_CN.pdf",
+  "isPriceIndex": 1,
+  "isTotalReturnIndex": 0,
+  "isNetLncomeIndex": 1,
+  "tIndexCode": "",
+  "nIndexCode": "N50108"
+ },
+ {
+  "indexCode": "950109",
+  "indexName": "上证10年地债",
+  "methodologyName": "/market/sseindex/indexlist/indexdetails/indexmethods/c1/950109_950311-950188hbook_CN.pdf",
+  "isPriceIndex": 1,
+  "isTotalReturnIndex": 0,
+  "isNetLncomeIndex": 1,
+  "tIndexCode": "",
+  "nIndexCode": "N50109"
+ },
+ {
+  "indexCode": "950110",
+  "indexName": "上证超长国债",
+  "methodologyName": "/market/sseindex/indexlist/indexdetails/indexmethods/c1/950110_Index Methodology_CN_950110_CN.pdf",
+  "isPriceIndex": 1,
+  "isTotalReturnIndex": 0,
+  "isNetLncomeIndex": 1,
+  "tIndexCode": "",
+  "nIndexCode": "N50110"
+ },
+ {
+  "indexCode": "950111",
+  "indexName": "沪短期AAA央企债",
+  "methodologyName": "/market/sseindex/indexlist/indexdetails/indexmethods/c1/950111_950111hbook_CN.pdf",
+  "isPriceIndex": 1,
+  "isTotalReturnIndex": 0,
+  "isNetLncomeIndex": 0,
+  "tIndexCode": "",
+  "nIndexCode": ""
+ },
+ {
+  "indexCode": "950112",
+  "indexName": "沪短期高等级信用债",
+  "methodologyName": "/market/sseindex/indexlist/indexdetails/indexmethods/c1/950112_950112hbook_CN.pdf",
+  "isPriceIndex": 1,
+  "isTotalReturnIndex": 0,
+  "isNetLncomeIndex": 0,
+  "tIndexCode": "",
+  "nIndexCode": ""
+ },
+ {
+  "indexCode": "950113",
+  "indexName": "沪质中高债3-5",
+  "methodologyName": "/market/sseindex/indexlist/indexdetails/indexmethods/c1/950113_Index Methodology_CN_950113_CN.pdf",
+  "isPriceIndex": 1,
+  "isTotalReturnIndex": 0,
+  "isNetLncomeIndex": 1,
+  "tIndexCode": "",
+  "nIndexCode": "N50113"
+ },
+ {
+  "indexCode": "950115",
+  "indexName": "上证ABS",
+  "methodologyName": "/market/sseindex/indexlist/indexdetails/indexmethods/c1/950115_950115-950116hbook_CN.pdf",
+  "isPriceIndex": 1,
+  "isTotalReturnIndex": 0,
+  "isNetLncomeIndex": 0,
+  "tIndexCode": "",
+  "nIndexCode": ""
+ },
+ {
+  "indexCode": "950116",
+  "indexName": "上证优先级ABS",
+  "methodologyName": "/market/sseindex/indexlist/indexdetails/indexmethods/c1/950116_950115-950116hbook_CN.pdf",
+  "isPriceIndex": 1,
+  "isTotalReturnIndex": 0,
+  "isNetLncomeIndex": 0,
+  "tIndexCode": "",
+  "nIndexCode": ""
+ },
+ {
+  "indexCode": "950117",
+  "indexName": "上证绿色债",
+  "methodologyName": "/market/sseindex/indexlist/indexdetails/indexmethods/c1/950117_950117hbook_CN.pdf",
+  "isPriceIndex": 1,
+  "isTotalReturnIndex": 0,
+  "isNetLncomeIndex": 1,
+  "tIndexCode": "",
+  "nIndexCode": "N50117"
+ },
+ {
+  "indexCode": "950118",
+  "indexName": "上证绿色公司债",
+  "methodologyName": "/market/sseindex/indexlist/indexdetails/indexmethods/c1/950118_950118hbook_CN.pdf",
+  "isPriceIndex": 1,
+  "isTotalReturnIndex": 0,
+  "isNetLncomeIndex": 1,
+  "tIndexCode": "",
+  "nIndexCode": "N50118"
+ },
+ {
+  "indexCode": "950119",
+  "indexName": "上证可交换债",
+  "methodologyName": "/market/sseindex/indexlist/indexdetails/indexmethods/c1/950119_1461_950119_Index_Methodology_cn_CN.pdf",
+  "isPriceIndex": 1,
+  "isTotalReturnIndex": 0,
+  "isNetLncomeIndex": 1,
+  "tIndexCode": "",
+  "nIndexCode": "N50119"
+ },
+ {
+  "indexCode": "950120",
+  "indexName": "上证转债及可交换债",
+  "methodologyName": "/market/sseindex/indexlist/indexdetails/indexmethods/c1/950120_1460_950120_Index_Methodology_cn_CN.pdf",
+  "isPriceIndex": 1,
+  "isTotalReturnIndex": 0,
+  "isNetLncomeIndex": 1,
+  "tIndexCode": "",
+  "nIndexCode": "N50120"
+ },
+ {
+  "indexCode": "950122",
+  "indexName": "沪长三角高等级绿债",
+  "methodologyName": "/market/sseindex/indexlist/indexdetails/indexmethods/c1/950122_950122hbook_CN.pdf",
+  "isPriceIndex": 1,
+  "isTotalReturnIndex": 0,
+  "isNetLncomeIndex": 0,
+  "tIndexCode": "",
+  "nIndexCode": ""
+ },
+ {
+  "indexCode": "950123",
+  "indexName": "上证国新央企债",
+  "methodologyName": "/market/sseindex/indexlist/indexdetails/indexmethods/c1/950123_950123hbook_CN.pdf",
+  "isPriceIndex": 1,
+  "isTotalReturnIndex": 0,
+  "isNetLncomeIndex": 0,
+  "tIndexCode": "",
+  "nIndexCode": ""
+ },
+ {
+  "indexCode": "950126",
+  "indexName": "沪信用债AAA",
+  "methodologyName": "/market/sseindex/indexlist/indexdetails/indexmethods/c1/950126_950126-950159hbook_CN.pdf",
+  "isPriceIndex": 1,
+  "isTotalReturnIndex": 0,
+  "isNetLncomeIndex": 1,
+  "tIndexCode": "",
+  "nIndexCode": "N50126"
+ },
+ {
+  "indexCode": "950127",
+  "indexName": "沪信用债AA+",
+  "methodologyName": "/market/sseindex/indexlist/indexdetails/indexmethods/c1/950127_950126-950159hbook_CN.pdf",
+  "isPriceIndex": 1,
+  "isTotalReturnIndex": 0,
+  "isNetLncomeIndex": 1,
+  "tIndexCode": "",
+  "nIndexCode": "N50127"
+ },
+ {
+  "indexCode": "950128",
+  "indexName": "沪信用债AA",
+  "methodologyName": "/market/sseindex/indexlist/indexdetails/indexmethods/c1/950128_950126-950159hbook_CN.pdf",
+  "isPriceIndex": 1,
+  "isTotalReturnIndex": 0,
+  "isNetLncomeIndex": 1,
+  "tIndexCode": "",
+  "nIndexCode": "N50128"
+ },
+ {
+  "indexCode": "950129",
+  "indexName": "沪信用债0-1",
+  "methodologyName": "/market/sseindex/indexlist/indexdetails/indexmethods/c1/950129_950126-950159hbook_CN.pdf",
+  "isPriceIndex": 1,
+  "isTotalReturnIndex": 0,
+  "isNetLncomeIndex": 1,
+  "tIndexCode": "",
+  "nIndexCode": "N50129"
+ },
+ {
+  "indexCode": "950130",
+  "indexName": "沪信用债1-3",
+  "methodologyName": "/market/sseindex/indexlist/indexdetails/indexmethods/c1/950130_950126-950159hbook_CN.pdf",
+  "isPriceIndex": 1,
+  "isTotalReturnIndex": 0,
+  "isNetLncomeIndex": 1,
+  "tIndexCode": "",
+  "nIndexCode": "N50130"
+ },
+ {
+  "indexCode": "950131",
+  "indexName": "沪信用债3-5",
+  "methodologyName": "/market/sseindex/indexlist/indexdetails/indexmethods/c1/950131_950126-950159hbook_CN.pdf",
+  "isPriceIndex": 1,
+  "isTotalReturnIndex": 0,
+  "isNetLncomeIndex": 1,
+  "tIndexCode": "",
+  "nIndexCode": "N50131"
+ },
+ {
+  "indexCode": "950132",
+  "indexName": "沪信用债5-7",
+  "methodologyName": "/market/sseindex/indexlist/indexdetails/indexmethods/c1/950132_950126-950159hbook_CN.pdf",
+  "isPriceIndex": 1,
+  "isTotalReturnIndex": 0,
+  "isNetLncomeIndex": 1,
+  "tIndexCode": "",
+  "nIndexCode": "N50132"
+ },
+ {
+  "indexCode": "950133",
+  "indexName": "沪信用债7-10",
+  "methodologyName": "/market/sseindex/indexlist/indexdetails/indexmethods/c1/950133_950126-950159hbook_CN.pdf",
+  "isPriceIndex": 1,
+  "isTotalReturnIndex": 0,
+  "isNetLncomeIndex": 1,
+  "tIndexCode": "",
+  "nIndexCode": "N50133"
+ },
+ {
+  "indexCode": "950134",
+  "indexName": "沪信用债1-5",
+  "methodologyName": "/market/sseindex/indexlist/indexdetails/indexmethods/c1/950134_950126-950159hbook_CN.pdf",
+  "isPriceIndex": 1,
+  "isTotalReturnIndex": 0,
+  "isNetLncomeIndex": 1,
+  "tIndexCode": "",
+  "nIndexCode": "N50134"
+ },
+ {
+  "indexCode": "950135",
+  "indexName": "沪信用债中高等级",
+  "methodologyName": "/market/sseindex/indexlist/indexdetails/indexmethods/c1/950135_950126-950159hbook_CN.pdf",
+  "isPriceIndex": 1,
+  "isTotalReturnIndex": 0,
+  "isNetLncomeIndex": 1,
+  "tIndexCode": "",
+  "nIndexCode": "N50135"
+ },
+ {
+  "indexCode": "950136",
+  "indexName": "沪信用债0-1中高等级",
+  "methodologyName": "/market/sseindex/indexlist/indexdetails/indexmethods/c1/950136_950126-950159hbook_CN.pdf",
+  "isPriceIndex": 1,
+  "isTotalReturnIndex": 0,
+  "isNetLncomeIndex": 1,
+  "tIndexCode": "",
+  "nIndexCode": "N50136"
+ },
+ {
+  "indexCode": "950137",
+  "indexName": "沪信用债1-3中高等级",
+  "methodologyName": "/market/sseindex/indexlist/indexdetails/indexmethods/c1/950137_950126-950159hbook_CN.pdf",
+  "isPriceIndex": 1,
+  "isTotalReturnIndex": 0,
+  "isNetLncomeIndex": 1,
+  "tIndexCode": "",
+  "nIndexCode": "N50137"
+ },
+ {
+  "indexCode": "950138",
+  "indexName": "沪信用债3-5中高等级",
+  "methodologyName": "/market/sseindex/indexlist/indexdetails/indexmethods/c1/950138_950126-950159hbook_CN.pdf",
+  "isPriceIndex": 1,
+  "isTotalReturnIndex": 0,
+  "isNetLncomeIndex": 1,
+  "tIndexCode": "",
+  "nIndexCode": "N50138"
+ },
+ {
+  "indexCode": "950139",
+  "indexName": "沪信用债5-7中高等级",
+  "methodologyName": "/market/sseindex/indexlist/indexdetails/indexmethods/c1/950139_950126-950159hbook_CN.pdf",
+  "isPriceIndex": 1,
+  "isTotalReturnIndex": 0,
+  "isNetLncomeIndex": 1,
+  "tIndexCode": "",
+  "nIndexCode": "N50139"
+ },
+ {
+  "indexCode": "950140",
+  "indexName": "沪信用债7-10中高等级",
+  "methodologyName": "/market/sseindex/indexlist/indexdetails/indexmethods/c1/950140_950126-950159hbook_CN.pdf",
+  "isPriceIndex": 1,
+  "isTotalReturnIndex": 0,
+  "isNetLncomeIndex": 1,
+  "tIndexCode": "",
+  "nIndexCode": "N50140"
+ },
+ {
+  "indexCode": "950141",
+  "indexName": "沪信用债1-5中高等级",
+  "methodologyName": "/market/sseindex/indexlist/indexdetails/indexmethods/c1/950141_950126-950159hbook_CN.pdf",
+  "isPriceIndex": 1,
+  "isTotalReturnIndex": 0,
+  "isNetLncomeIndex": 1,
+  "tIndexCode": "",
+  "nIndexCode": "N50141"
+ },
+ {
+  "indexCode": "950142",
+  "indexName": "沪AAA短期信用债",
+  "methodologyName": "/market/sseindex/indexlist/indexdetails/indexmethods/c1/950142_950142hbook_CN.pdf",
+  "isPriceIndex": 1,
+  "isTotalReturnIndex": 0,
+  "isNetLncomeIndex": 0,
+  "tIndexCode": "",
+  "nIndexCode": ""
+ },
+ {
+  "indexCode": "950143",
+  "indexName": "沪信用债1-3AAA",
+  "methodologyName": "/market/sseindex/indexlist/indexdetails/indexmethods/c1/950143_950126-950159hbook_CN.pdf",
+  "isPriceIndex": 1,
+  "isTotalReturnIndex": 0,
+  "isNetLncomeIndex": 1,
+  "tIndexCode": "",
+  "nIndexCode": "N50143"
+ },
+ {
+  "indexCode": "950144",
+  "indexName": "沪信用债3-5AAA",
+  "methodologyName": "/market/sseindex/indexlist/indexdetails/indexmethods/c1/950144_950126-950159hbook_CN.pdf",
+  "isPriceIndex": 1,
+  "isTotalReturnIndex": 0,
+  "isNetLncomeIndex": 1,
+  "tIndexCode": "",
+  "nIndexCode": "N50144"
+ },
+ {
+  "indexCode": "950145",
+  "indexName": "沪信用债5-7AAA",
+  "methodologyName": "/market/sseindex/indexlist/indexdetails/indexmethods/c1/950145_950126-950159hbook_CN.pdf",
+  "isPriceIndex": 1,
+  "isTotalReturnIndex": 0,
+  "isNetLncomeIndex": 1,
+  "tIndexCode": "",
+  "nIndexCode": "N50145"
+ },
+ {
+  "indexCode": "950146",
+  "indexName": "沪信用债7-10AAA",
+  "methodologyName": "/market/sseindex/indexlist/indexdetails/indexmethods/c1/950146_950126-950159hbook_CN.pdf",
+  "isPriceIndex": 1,
+  "isTotalReturnIndex": 0,
+  "isNetLncomeIndex": 1,
+  "tIndexCode": "",
+  "nIndexCode": "N50146"
+ },
+ {
+  "indexCode": "950147",
+  "indexName": "沪信用债1-5AAA",
+  "methodologyName": "/market/sseindex/indexlist/indexdetails/indexmethods/c1/950147_950126-950159hbook_CN.pdf",
+  "isPriceIndex": 1,
+  "isTotalReturnIndex": 0,
+  "isNetLncomeIndex": 1,
+  "tIndexCode": "",
+  "nIndexCode": "N50147"
+ },
+ {
+  "indexCode": "950148",
+  "indexName": "沪信用债0-1AA+",
+  "methodologyName": "/market/sseindex/indexlist/indexdetails/indexmethods/c1/950148_950126-950159hbook_CN.pdf",
+  "isPriceIndex": 1,
+  "isTotalReturnIndex": 0,
+  "isNetLncomeIndex": 1,
+  "tIndexCode": "",
+  "nIndexCode": "N50148"
+ },
+ {
+  "indexCode": "950149",
+  "indexName": "沪信用债1-3AA+",
+  "methodologyName": "/market/sseindex/indexlist/indexdetails/indexmethods/c1/950149_950126-950159hbook_CN.pdf",
+  "isPriceIndex": 1,
+  "isTotalReturnIndex": 0,
+  "isNetLncomeIndex": 1,
+  "tIndexCode": "",
+  "nIndexCode": "N50149"
+ },
+ {
+  "indexCode": "950150",
+  "indexName": "沪信用债3-5AA+",
+  "methodologyName": "/market/sseindex/indexlist/indexdetails/indexmethods/c1/950150_950126-950159hbook_CN.pdf",
+  "isPriceIndex": 1,
+  "isTotalReturnIndex": 0,
+  "isNetLncomeIndex": 1,
+  "tIndexCode": "",
+  "nIndexCode": "N50150"
+ },
+ {
+  "indexCode": "950151",
+  "indexName": "沪信用债5-7AA+",
+  "methodologyName": "/market/sseindex/indexlist/indexdetails/indexmethods/c1/950151_950126-950159hbook_CN.pdf",
+  "isPriceIndex": 1,
+  "isTotalReturnIndex": 0,
+  "isNetLncomeIndex": 1,
+  "tIndexCode": "",
+  "nIndexCode": "N50151"
+ },
+ {
+  "indexCode": "950152",
+  "indexName": "沪信用债7-10AA+",
+  "methodologyName": "/market/sseindex/indexlist/indexdetails/indexmethods/c1/950152_950126-950159hbook_CN.pdf",
+  "isPriceIndex": 1,
+  "isTotalReturnIndex": 0,
+  "isNetLncomeIndex": 1,
+  "tIndexCode": "",
+  "nIndexCode": "N50152"
+ },
+ {
+  "indexCode": "950153",
+  "indexName": "沪信用债1-5AA+",
+  "methodologyName": "/market/sseindex/indexlist/indexdetails/indexmethods/c1/950153_950126-950159hbook_CN.pdf",
+  "isPriceIndex": 1,
+  "isTotalReturnIndex": 0,
+  "isNetLncomeIndex": 1,
+  "tIndexCode": "",
+  "nIndexCode": "N50153"
+ },
+ {
+  "indexCode": "950154",
+  "indexName": "沪信用债0-1AA",
+  "methodologyName": "/market/sseindex/indexlist/indexdetails/indexmethods/c1/950154_950126-950159hbook_CN.pdf",
+  "isPriceIndex": 1,
+  "isTotalReturnIndex": 0,
+  "isNetLncomeIndex": 1,
+  "tIndexCode": "",
+  "nIndexCode": "N50154"
+ },
+ {
+  "indexCode": "950155",
+  "indexName": "沪信用债1-3AA",
+  "methodologyName": "/market/sseindex/indexlist/indexdetails/indexmethods/c1/950155_950126-950159hbook_CN.pdf",
+  "isPriceIndex": 1,
+  "isTotalReturnIndex": 0,
+  "isNetLncomeIndex": 1,
+  "tIndexCode": "",
+  "nIndexCode": "N50155"
+ },
+ {
+  "indexCode": "950156",
+  "indexName": "沪信用债3-5AA",
+  "methodologyName": "/market/sseindex/indexlist/indexdetails/indexmethods/c1/950156_950126-950159hbook_CN.pdf",
+  "isPriceIndex": 1,
+  "isTotalReturnIndex": 0,
+  "isNetLncomeIndex": 1,
+  "tIndexCode": "",
+  "nIndexCode": "N50156"
+ },
+ {
+  "indexCode": "950157",
+  "indexName": "沪信用债5-7AA",
+  "methodologyName": "/market/sseindex/indexlist/indexdetails/indexmethods/c1/950157_950126-950159hbook_CN.pdf",
+  "isPriceIndex": 1,
+  "isTotalReturnIndex": 0,
+  "isNetLncomeIndex": 1,
+  "tIndexCode": "",
+  "nIndexCode": "N50157"
+ },
+ {
+  "indexCode": "950158",
+  "indexName": "沪信用债7-10AA",
+  "methodologyName": "/market/sseindex/indexlist/indexdetails/indexmethods/c1/950158_950126-950159hbook_CN.pdf",
+  "isPriceIndex": 1,
+  "isTotalReturnIndex": 0,
+  "isNetLncomeIndex": 1,
+  "tIndexCode": "",
+  "nIndexCode": "N50158"
+ },
+ {
+  "indexCode": "950159",
+  "indexName": "沪信用债1-5AA",
+  "methodologyName": "/market/sseindex/indexlist/indexdetails/indexmethods/c1/950159_950126-950159hbook_CN.pdf",
+  "isPriceIndex": 1,
+  "isTotalReturnIndex": 0,
+  "isNetLncomeIndex": 1,
+  "tIndexCode": "",
+  "nIndexCode": "N50159"
+ },
+ {
+  "indexCode": "950165",
+  "indexName": "沪科创债",
+  "methodologyName": "/market/sseindex/indexlist/indexdetails/indexmethods/c1/950165_950165-950172hbook_CN.pdf",
+  "isPriceIndex": 1,
+  "isTotalReturnIndex": 0,
+  "isNetLncomeIndex": 0,
+  "tIndexCode": "",
+  "nIndexCode": ""
+ },
+ {
+  "indexCode": "950166",
+  "indexName": "沪高等级科创债",
+  "methodologyName": "/market/sseindex/indexlist/indexdetails/indexmethods/c1/950166_950165-950172hbook_CN.pdf",
+  "isPriceIndex": 1,
+  "isTotalReturnIndex": 0,
+  "isNetLncomeIndex": 0,
+  "tIndexCode": "",
+  "nIndexCode": ""
+ },
+ {
+  "indexCode": "950167",
+  "indexName": "沪AAA科创债",
+  "methodologyName": "/market/sseindex/indexlist/indexdetails/indexmethods/c1/950167_950165-950172hbook_CN.pdf",
+  "isPriceIndex": 1,
+  "isTotalReturnIndex": 0,
+  "isNetLncomeIndex": 0,
+  "tIndexCode": "",
+  "nIndexCode": ""
+ },
+ {
+  "indexCode": "950168",
+  "indexName": "沪0-3 AAA科创债",
+  "methodologyName": "/market/sseindex/indexlist/indexdetails/indexmethods/c1/950168_950165-950172hbook_CN.pdf",
+  "isPriceIndex": 1,
+  "isTotalReturnIndex": 0,
+  "isNetLncomeIndex": 0,
+  "tIndexCode": "",
+  "nIndexCode": ""
+ },
+ {
+  "indexCode": "950169",
+  "indexName": "沪0-5 AAA科创债",
+  "methodologyName": "/market/sseindex/indexlist/indexdetails/indexmethods/c1/950169_950165-950172hbook_CN.pdf",
+  "isPriceIndex": 1,
+  "isTotalReturnIndex": 0,
+  "isNetLncomeIndex": 0,
+  "tIndexCode": "",
+  "nIndexCode": ""
+ },
+ {
+  "indexCode": "950170",
+  "indexName": "沪AAA国企科创债",
+  "methodologyName": "/market/sseindex/indexlist/indexdetails/indexmethods/c1/950170_950165-950172hbook_CN.pdf",
+  "isPriceIndex": 1,
+  "isTotalReturnIndex": 0,
+  "isNetLncomeIndex": 0,
+  "tIndexCode": "",
+  "nIndexCode": ""
+ },
+ {
+  "indexCode": "950171",
+  "indexName": "沪0-3 AAA国企科创债",
+  "methodologyName": "/market/sseindex/indexlist/indexdetails/indexmethods/c1/950171_950165-950172hbook_CN.pdf",
+  "isPriceIndex": 1,
+  "isTotalReturnIndex": 0,
+  "isNetLncomeIndex": 0,
+  "tIndexCode": "",
+  "nIndexCode": ""
+ },
+ {
+  "indexCode": "950172",
+  "indexName": "沪0-5 AAA国企科创债",
+  "methodologyName": "/market/sseindex/indexlist/indexdetails/indexmethods/c1/950172_950165-950172hbook_CN.pdf",
+  "isPriceIndex": 1,
+  "isTotalReturnIndex": 0,
+  "isNetLncomeIndex": 0,
+  "tIndexCode": "",
+  "nIndexCode": ""
+ },
+ {
+  "indexCode": "950175",
+  "indexName": "沪30年国债",
+  "methodologyName": "/market/sseindex/indexlist/indexdetails/indexmethods/c1/950175_950175hbook_CN.pdf",
+  "isPriceIndex": 1,
+  "isTotalReturnIndex": 0,
+  "isNetLncomeIndex": 0,
+  "tIndexCode": "",
+  "nIndexCode": ""
+ },
+ {
+  "indexCode": "950176",
+  "indexName": "沪0-2国债及政金债",
+  "methodologyName": "/market/sseindex/indexlist/indexdetails/indexmethods/c1/950176_950229-950234hbook_CN.pdf",
+  "isPriceIndex": 1,
+  "isTotalReturnIndex": 0,
+  "isNetLncomeIndex": 0,
+  "tIndexCode": "",
+  "nIndexCode": ""
+ },
+ {
+  "indexCode": "950177",
+  "indexName": "沪1-5国债及政金债",
+  "methodologyName": "/market/sseindex/indexlist/indexdetails/indexmethods/c1/950177_950229-950234hbook_CN.pdf",
+  "isPriceIndex": 1,
+  "isTotalReturnIndex": 0,
+  "isNetLncomeIndex": 0,
+  "tIndexCode": "",
+  "nIndexCode": ""
+ },
+ {
+  "indexCode": "950183",
+  "indexName": "上证绿色债AAA",
+  "methodologyName": "/market/sseindex/indexlist/indexdetails/indexmethods/c1/950183_950183hbook_CN.pdf",
+  "isPriceIndex": 1,
+  "isTotalReturnIndex": 0,
+  "isNetLncomeIndex": 1,
+  "tIndexCode": "",
+  "nIndexCode": "N50183"
+ },
+ {
+  "indexCode": "950184",
+  "indexName": "上证高等级绿色债",
+  "methodologyName": "/market/sseindex/indexlist/indexdetails/indexmethods/c1/950184_950184hbook_CN.pdf",
+  "isPriceIndex": 1,
+  "isTotalReturnIndex": 0,
+  "isNetLncomeIndex": 1,
+  "tIndexCode": "",
+  "nIndexCode": "N50184"
+ },
+ {
+  "indexCode": "950185",
+  "indexName": "上证绿色企债",
+  "methodologyName": "/market/sseindex/indexlist/indexdetails/indexmethods/c1/950185_950185book_CN.pdf",
+  "isPriceIndex": 1,
+  "isTotalReturnIndex": 0,
+  "isNetLncomeIndex": 1,
+  "tIndexCode": "",
+  "nIndexCode": "N50185"
+ },
+ {
+  "indexCode": "950188",
+  "indexName": "上证3-7年地债",
+  "methodologyName": "/market/sseindex/indexlist/indexdetails/indexmethods/c1/950188_950311-950188hbook_CN.pdf",
+  "isPriceIndex": 1,
+  "isTotalReturnIndex": 0,
+  "isNetLncomeIndex": 1,
+  "tIndexCode": "",
+  "nIndexCode": "N50188"
+ },
+ {
+  "indexCode": "950190",
+  "indexName": "上证长三角信用债",
+  "methodologyName": "/market/sseindex/indexlist/indexdetails/indexmethods/c1/950190_950190hbook_CN.pdf",
+  "isPriceIndex": 1,
+  "isTotalReturnIndex": 0,
+  "isNetLncomeIndex": 1,
+  "tIndexCode": "",
+  "nIndexCode": "950190CNY05"
+ },
+ {
+  "indexCode": "950191",
+  "indexName": "上证长三角综合债",
+  "methodologyName": "/market/sseindex/indexlist/indexdetails/indexmethods/c1/950191_950191hbook_CN.pdf",
+  "isPriceIndex": 1,
+  "isTotalReturnIndex": 0,
+  "isNetLncomeIndex": 1,
+  "tIndexCode": "",
+  "nIndexCode": "950191CNY05"
+ },
+ {
+  "indexCode": "950192",
+  "indexName": "上证大湾区信用债",
+  "methodologyName": "/market/sseindex/indexlist/indexdetails/indexmethods/c1/950192_950192hbook_CN.pdf",
+  "isPriceIndex": 1,
+  "isTotalReturnIndex": 0,
+  "isNetLncomeIndex": 1,
+  "tIndexCode": "",
+  "nIndexCode": "950192CNY05"
+ },
+ {
+  "indexCode": "950193",
+  "indexName": "上证大湾区综合债",
+  "methodologyName": "/market/sseindex/indexlist/indexdetails/indexmethods/c1/950193_950193hbook_CN.pdf",
+  "isPriceIndex": 1,
+  "isTotalReturnIndex": 0,
+  "isNetLncomeIndex": 1,
+  "tIndexCode": "",
+  "nIndexCode": "950193CNY05"
+ },
+ {
+  "indexCode": "950197",
+  "indexName": "上证证券公司债",
+  "methodologyName": "/market/sseindex/indexlist/indexdetails/indexmethods/c1/950197_950197-950201hbook_CN.pdf",
+  "isPriceIndex": 1,
+  "isTotalReturnIndex": 0,
+  "isNetLncomeIndex": 0,
+  "tIndexCode": "",
+  "nIndexCode": ""
+ },
+ {
+  "indexCode": "950198",
+  "indexName": "上证证券公司债AAA",
+  "methodologyName": "/market/sseindex/indexlist/indexdetails/indexmethods/c1/950198_950197-950201hbook_CN.pdf",
+  "isPriceIndex": 1,
+  "isTotalReturnIndex": 0,
+  "isNetLncomeIndex": 0,
+  "tIndexCode": "",
+  "nIndexCode": ""
+ },
+ {
+  "indexCode": "950199",
+  "indexName": "上证证券公司债高等级",
+  "methodologyName": "/market/sseindex/indexlist/indexdetails/indexmethods/c1/950199_950197-950201hbook_CN.pdf",
+  "isPriceIndex": 1,
+  "isTotalReturnIndex": 0,
+  "isNetLncomeIndex": 0,
+  "tIndexCode": "",
+  "nIndexCode": ""
+ },
+ {
+  "indexCode": "950200",
+  "indexName": "上证证券公司债0-3AAA",
+  "methodologyName": "/market/sseindex/indexlist/indexdetails/indexmethods/c1/950200_950197-950201hbook_CN.pdf",
+  "isPriceIndex": 1,
+  "isTotalReturnIndex": 0,
+  "isNetLncomeIndex": 0,
+  "tIndexCode": "",
+  "nIndexCode": ""
+ },
+ {
+  "indexCode": "950201",
+  "indexName": "上证证券公司债0-3高等级",
+  "methodologyName": "/market/sseindex/indexlist/indexdetails/indexmethods/c1/950201_950197-950201hbook_CN.pdf",
+  "isPriceIndex": 1,
+  "isTotalReturnIndex": 0,
+  "isNetLncomeIndex": 0,
+  "tIndexCode": "",
+  "nIndexCode": ""
+ },
+ {
+  "indexCode": "950202",
+  "indexName": "沪政金债",
+  "methodologyName": "/market/sseindex/indexlist/indexdetails/indexmethods/c1/950202_950202-950204hbook_CN.pdf",
+  "isPriceIndex": 1,
+  "isTotalReturnIndex": 0,
+  "isNetLncomeIndex": 0,
+  "tIndexCode": "",
+  "nIndexCode": ""
+ },
+ {
+  "indexCode": "950203",
+  "indexName": "沪政金债0-3",
+  "methodologyName": "/market/sseindex/indexlist/indexdetails/indexmethods/c1/950203_950202-950204hbook_CN.pdf",
+  "isPriceIndex": 1,
+  "isTotalReturnIndex": 0,
+  "isNetLncomeIndex": 0,
+  "tIndexCode": "",
+  "nIndexCode": ""
+ },
+ {
+  "indexCode": "950204",
+  "indexName": "沪政金债0-5",
+  "methodologyName": "/market/sseindex/indexlist/indexdetails/indexmethods/c1/950204_950202-950204hbook_CN.pdf",
+  "isPriceIndex": 1,
+  "isTotalReturnIndex": 0,
+  "isNetLncomeIndex": 0,
+  "tIndexCode": "",
+  "nIndexCode": ""
+ },
+ {
+  "indexCode": "950205",
+  "indexName": "上证信用债隐含AA+以上",
+  "methodologyName": "/market/sseindex/indexlist/indexdetails/indexmethods/c1/950205_950205-950214hbook_CN.pdf",
+  "isPriceIndex": 1,
+  "isTotalReturnIndex": 0,
+  "isNetLncomeIndex": 0,
+  "tIndexCode": "",
+  "nIndexCode": ""
+ },
+ {
+  "indexCode": "950206",
+  "indexName": "上证信用债隐含AA以上",
+  "methodologyName": "/market/sseindex/indexlist/indexdetails/indexmethods/c1/950206_950206hbook_CN.pdf",
+  "isPriceIndex": 1,
+  "isTotalReturnIndex": 0,
+  "isNetLncomeIndex": 0,
+  "tIndexCode": "",
+  "nIndexCode": ""
+ },
+ {
+  "indexCode": "950207",
+  "indexName": "上证信用债0-1隐含AA+以上",
+  "methodologyName": "/market/sseindex/indexlist/indexdetails/indexmethods/c1/950207_950205-950214hbook_CN.pdf",
+  "isPriceIndex": 1,
+  "isTotalReturnIndex": 0,
+  "isNetLncomeIndex": 0,
+  "tIndexCode": "",
+  "nIndexCode": ""
+ },
+ {
+  "indexCode": "950208",
+  "indexName": "上证信用债1-3隐含AA+以上",
+  "methodologyName": "/market/sseindex/indexlist/indexdetails/indexmethods/c1/950208_950205-950214hbook_CN.pdf",
+  "isPriceIndex": 1,
+  "isTotalReturnIndex": 0,
+  "isNetLncomeIndex": 0,
+  "tIndexCode": "",
+  "nIndexCode": ""
+ },
+ {
+  "indexCode": "950209",
+  "indexName": "上证信用债1-5隐含AA+以上",
+  "methodologyName": "/market/sseindex/indexlist/indexdetails/indexmethods/c1/950209_950205-950214hbook_CN.pdf",
+  "isPriceIndex": 1,
+  "isTotalReturnIndex": 0,
+  "isNetLncomeIndex": 0,
+  "tIndexCode": "",
+  "nIndexCode": ""
+ },
+ {
+  "indexCode": "950210",
+  "indexName": "上证信用债3-5隐含AA+以上",
+  "methodologyName": "/market/sseindex/indexlist/indexdetails/indexmethods/c1/950210_950205-950214hbook_CN.pdf",
+  "isPriceIndex": 1,
+  "isTotalReturnIndex": 0,
+  "isNetLncomeIndex": 0,
+  "tIndexCode": "",
+  "nIndexCode": ""
+ },
+ {
+  "indexCode": "950211",
+  "indexName": "上证信用债0-1隐含AA以上",
+  "methodologyName": "/market/sseindex/indexlist/indexdetails/indexmethods/c1/950211_950205-950214hbook_CN.pdf",
+  "isPriceIndex": 1,
+  "isTotalReturnIndex": 0,
+  "isNetLncomeIndex": 0,
+  "tIndexCode": "",
+  "nIndexCode": ""
+ },
+ {
+  "indexCode": "950212",
+  "indexName": "上证信用债1-3隐含AA以上",
+  "methodologyName": "/market/sseindex/indexlist/indexdetails/indexmethods/c1/950212_950205-950214hbook_CN.pdf",
+  "isPriceIndex": 1,
+  "isTotalReturnIndex": 0,
+  "isNetLncomeIndex": 0,
+  "tIndexCode": "",
+  "nIndexCode": ""
+ },
+ {
+  "indexCode": "950213",
+  "indexName": "上证信用债1-5隐含AA以上",
+  "methodologyName": "/market/sseindex/indexlist/indexdetails/indexmethods/c1/950213_950205-950214hbook_CN.pdf",
+  "isPriceIndex": 1,
+  "isTotalReturnIndex": 0,
+  "isNetLncomeIndex": 0,
+  "tIndexCode": "",
+  "nIndexCode": ""
+ },
+ {
+  "indexCode": "950214",
+  "indexName": "上证信用债3-5隐含AA以上",
+  "methodologyName": "/market/sseindex/indexlist/indexdetails/indexmethods/c1/950214_950205-950214hbook_CN.pdf",
+  "isPriceIndex": 1,
+  "isTotalReturnIndex": 0,
+  "isNetLncomeIndex": 0,
+  "tIndexCode": "",
+  "nIndexCode": ""
+ },
+ {
+  "indexCode": "950229",
+  "indexName": "沪国债及政金债",
+  "methodologyName": "/market/sseindex/indexlist/indexdetails/indexmethods/c1/950229_950229-950234hbook_CN.pdf",
+  "isPriceIndex": 1,
+  "isTotalReturnIndex": 0,
+  "isNetLncomeIndex": 0,
+  "tIndexCode": "",
+  "nIndexCode": ""
+ },
+ {
+  "indexCode": "950230",
+  "indexName": "沪0-1国债及政金债",
+  "methodologyName": "/market/sseindex/indexlist/indexdetails/indexmethods/c1/950230_950229-950234hbook_CN.pdf",
+  "isPriceIndex": 1,
+  "isTotalReturnIndex": 0,
+  "isNetLncomeIndex": 0,
+  "tIndexCode": "",
+  "nIndexCode": ""
+ },
+ {
+  "indexCode": "950231",
+  "indexName": "沪0-3国债及政金债",
+  "methodologyName": "/market/sseindex/indexlist/indexdetails/indexmethods/c1/950231_950229-950234hbook_CN.pdf",
+  "isPriceIndex": 1,
+  "isTotalReturnIndex": 0,
+  "isNetLncomeIndex": 0,
+  "tIndexCode": "",
+  "nIndexCode": ""
+ },
+ {
+  "indexCode": "950232",
+  "indexName": "沪1-3国债及政金债",
+  "methodologyName": "/market/sseindex/indexlist/indexdetails/indexmethods/c1/950232_950229-950234hbook_CN.pdf",
+  "isPriceIndex": 1,
+  "isTotalReturnIndex": 0,
+  "isNetLncomeIndex": 0,
+  "tIndexCode": "",
+  "nIndexCode": ""
+ },
+ {
+  "indexCode": "950233",
+  "indexName": "沪0-5国债及政金债",
+  "methodologyName": "/market/sseindex/indexlist/indexdetails/indexmethods/c1/950233_950229-950234hbook_CN.pdf",
+  "isPriceIndex": 1,
+  "isTotalReturnIndex": 0,
+  "isNetLncomeIndex": 0,
+  "tIndexCode": "",
+  "nIndexCode": ""
+ },
+ {
+  "indexCode": "950234",
+  "indexName": "沪3-5国债及政金债",
+  "methodologyName": "/market/sseindex/indexlist/indexdetails/indexmethods/c1/950234_950229-950234hbook_CN.pdf",
+  "isPriceIndex": 1,
+  "isTotalReturnIndex": 0,
+  "isNetLncomeIndex": 0,
+  "tIndexCode": "",
+  "nIndexCode": ""
+ },
+ {
+  "indexCode": "950235",
+  "indexName": "上证长江信用债",
+  "methodologyName": "/market/sseindex/indexlist/indexdetails/indexmethods/c1/950235_950235-950237hbook_CN.pdf",
+  "isPriceIndex": 1,
+  "isTotalReturnIndex": 0,
+  "isNetLncomeIndex": 0,
+  "tIndexCode": "",
+  "nIndexCode": ""
+ },
+ {
+  "indexCode": "950236",
+  "indexName": "上证黄河信用债",
+  "methodologyName": "/market/sseindex/indexlist/indexdetails/indexmethods/c1/950236_950235-950237hbook_CN.pdf",
+  "isPriceIndex": 1,
+  "isTotalReturnIndex": 0,
+  "isNetLncomeIndex": 0,
+  "tIndexCode": "",
+  "nIndexCode": ""
+ },
+ {
+  "indexCode": "950237",
+  "indexName": "上证京津冀信用债",
+  "methodologyName": "/market/sseindex/indexlist/indexdetails/indexmethods/c1/950237_950235-950237hbook_CN.pdf",
+  "isPriceIndex": 1,
+  "isTotalReturnIndex": 0,
+  "isNetLncomeIndex": 0,
+  "tIndexCode": "",
+  "nIndexCode": ""
+ },
+ {
+  "indexCode": "950243",
+  "indexName": "沪做市国债",
+  "methodologyName": "/market/sseindex/indexlist/indexdetails/indexmethods/c1/950243_950243-950245hbook_CN.pdf",
+  "isPriceIndex": 1,
+  "isTotalReturnIndex": 0,
+  "isNetLncomeIndex": 0,
+  "tIndexCode": "",
+  "nIndexCode": ""
+ },
+ {
+  "indexCode": "950245",
+  "indexName": "沪做市公司债",
+  "methodologyName": "/market/sseindex/indexlist/indexdetails/indexmethods/c1/950245_950243-950383hbook_CN.pdf",
+  "isPriceIndex": 1,
+  "isTotalReturnIndex": 0,
+  "isNetLncomeIndex": 0,
+  "tIndexCode": "",
+  "nIndexCode": ""
+ },
+ {
+  "indexCode": "950246",
+  "indexName": "上证国企债",
+  "methodologyName": "/market/sseindex/indexlist/indexdetails/indexmethods/c1/950246_950246-950252hbook_CN.pdf",
+  "isPriceIndex": 1,
+  "isTotalReturnIndex": 0,
+  "isNetLncomeIndex": 0,
+  "tIndexCode": "",
+  "nIndexCode": ""
+ },
+ {
+  "indexCode": "950247",
+  "indexName": "上证0-3国企债",
+  "methodologyName": "/market/sseindex/indexlist/indexdetails/indexmethods/c1/950247_950246-950252hbook_CN.pdf",
+  "isPriceIndex": 1,
+  "isTotalReturnIndex": 0,
+  "isNetLncomeIndex": 0,
+  "tIndexCode": "",
+  "nIndexCode": ""
+ },
+ {
+  "indexCode": "950248",
+  "indexName": "上证0-5国企债",
+  "methodologyName": "/market/sseindex/indexlist/indexdetails/indexmethods/c1/950248_950246-950252hbook_CN.pdf",
+  "isPriceIndex": 1,
+  "isTotalReturnIndex": 0,
+  "isNetLncomeIndex": 0,
+  "tIndexCode": "",
+  "nIndexCode": ""
+ },
+ {
+  "indexCode": "950249",
+  "indexName": "上证AAA国企债",
+  "methodologyName": "/market/sseindex/indexlist/indexdetails/indexmethods/c1/950249_950246-950252hbook_CN.pdf",
+  "isPriceIndex": 1,
+  "isTotalReturnIndex": 0,
+  "isNetLncomeIndex": 0,
+  "tIndexCode": "",
+  "nIndexCode": ""
+ },
+ {
+  "indexCode": "950250",
+  "indexName": "上证短期AAA国企债",
+  "methodologyName": "/market/sseindex/indexlist/indexdetails/indexmethods/c1/950250_950246-950252hbook_CN.pdf",
+  "isPriceIndex": 1,
+  "isTotalReturnIndex": 0,
+  "isNetLncomeIndex": 0,
+  "tIndexCode": "",
+  "nIndexCode": ""
+ },
+ {
+  "indexCode": "950251",
+  "indexName": "上证0-3 AAA国企债",
+  "methodologyName": "/market/sseindex/indexlist/indexdetails/indexmethods/c1/950251_950246-950252hbook_CN.pdf",
+  "isPriceIndex": 1,
+  "isTotalReturnIndex": 0,
+  "isNetLncomeIndex": 0,
+  "tIndexCode": "",
+  "nIndexCode": ""
+ },
+ {
+  "indexCode": "950252",
+  "indexName": "上证0-5 AAA国企债",
+  "methodologyName": "/market/sseindex/indexlist/indexdetails/indexmethods/c1/950252_950246-950252hbook_CN.pdf",
+  "isPriceIndex": 1,
+  "isTotalReturnIndex": 0,
+  "isNetLncomeIndex": 0,
+  "tIndexCode": "",
+  "nIndexCode": ""
+ },
+ {
+  "indexCode": "950257",
+  "indexName": "上证信用",
+  "methodologyName": "/market/sseindex/indexlist/indexdetails/indexmethods/c1/950257_950257hbook_CN.pdf",
+  "isPriceIndex": 1,
+  "isTotalReturnIndex": 0,
+  "isNetLncomeIndex": 0,
+  "tIndexCode": "",
+  "nIndexCode": ""
+ },
+ {
+  "indexCode": "950265",
+  "indexName": "沪地企债",
+  "methodologyName": "/market/sseindex/indexlist/indexdetails/indexmethods/c1/950265_950265-950271hbook_CN.pdf",
+  "isPriceIndex": 1,
+  "isTotalReturnIndex": 0,
+  "isNetLncomeIndex": 0,
+  "tIndexCode": "",
+  "nIndexCode": ""
+ },
+ {
+  "indexCode": "950266",
+  "indexName": "沪0-3地企债",
+  "methodologyName": "/market/sseindex/indexlist/indexdetails/indexmethods/c1/950266_950265-950271hbook_CN.pdf",
+  "isPriceIndex": 1,
+  "isTotalReturnIndex": 0,
+  "isNetLncomeIndex": 0,
+  "tIndexCode": "",
+  "nIndexCode": ""
+ },
+ {
+  "indexCode": "950267",
+  "indexName": "沪0-5地企债",
+  "methodologyName": "/market/sseindex/indexlist/indexdetails/indexmethods/c1/950267_950265-950271hbook_CN.pdf",
+  "isPriceIndex": 1,
+  "isTotalReturnIndex": 0,
+  "isNetLncomeIndex": 0,
+  "tIndexCode": "",
+  "nIndexCode": ""
+ },
+ {
+  "indexCode": "950268",
+  "indexName": "沪AAA地企债",
+  "methodologyName": "/market/sseindex/indexlist/indexdetails/indexmethods/c1/950268_950265-950271hbook_CN.pdf",
+  "isPriceIndex": 1,
+  "isTotalReturnIndex": 0,
+  "isNetLncomeIndex": 0,
+  "tIndexCode": "",
+  "nIndexCode": ""
+ },
+ {
+  "indexCode": "950269",
+  "indexName": "沪短期AAA地企债",
+  "methodologyName": "/market/sseindex/indexlist/indexdetails/indexmethods/c1/950269_950265-950271hbook_CN.pdf",
+  "isPriceIndex": 1,
+  "isTotalReturnIndex": 0,
+  "isNetLncomeIndex": 0,
+  "tIndexCode": "",
+  "nIndexCode": ""
+ },
+ {
+  "indexCode": "950270",
+  "indexName": "沪0-3 AAA地企债",
+  "methodologyName": "/market/sseindex/indexlist/indexdetails/indexmethods/c1/950270_950265-950271hbook_CN.pdf",
+  "isPriceIndex": 1,
+  "isTotalReturnIndex": 0,
+  "isNetLncomeIndex": 0,
+  "tIndexCode": "",
+  "nIndexCode": ""
+ },
+ {
+  "indexCode": "950271",
+  "indexName": "沪0-5 AAA地企债",
+  "methodologyName": "/market/sseindex/indexlist/indexdetails/indexmethods/c1/950271_950265-950271hbook_CN.pdf",
+  "isPriceIndex": 1,
+  "isTotalReturnIndex": 0,
+  "isNetLncomeIndex": 0,
+  "tIndexCode": "",
+  "nIndexCode": ""
+ },
+ {
+  "indexCode": "950272",
+  "indexName": "沪能源信用债",
+  "methodologyName": "/market/sseindex/indexlist/indexdetails/indexmethods/c1/950272_950272-950282hbook_CN.pdf",
+  "isPriceIndex": 1,
+  "isTotalReturnIndex": 0,
+  "isNetLncomeIndex": 0,
+  "tIndexCode": "",
+  "nIndexCode": ""
+ },
+ {
+  "indexCode": "950273",
+  "indexName": "沪原材料信用债",
+  "methodologyName": "/market/sseindex/indexlist/indexdetails/indexmethods/c1/950273_950272-950282hbook_CN.pdf",
+  "isPriceIndex": 1,
+  "isTotalReturnIndex": 0,
+  "isNetLncomeIndex": 0,
+  "tIndexCode": "",
+  "nIndexCode": ""
+ },
+ {
+  "indexCode": "950275",
+  "indexName": "沪工业信用债",
+  "methodologyName": "/market/sseindex/indexlist/indexdetails/indexmethods/c1/950275_950272-950282hbook_CN.pdf",
+  "isPriceIndex": 1,
+  "isTotalReturnIndex": 0,
+  "isNetLncomeIndex": 0,
+  "tIndexCode": "",
+  "nIndexCode": ""
+ },
+ {
+  "indexCode": "950276",
+  "indexName": "沪可选消费信用债",
+  "methodologyName": "/market/sseindex/indexlist/indexdetails/indexmethods/c1/950276_950272-950282hbook_CN.pdf",
+  "isPriceIndex": 1,
+  "isTotalReturnIndex": 0,
+  "isNetLncomeIndex": 0,
+  "tIndexCode": "",
+  "nIndexCode": ""
+ },
+ {
+  "indexCode": "950277",
+  "indexName": "沪主要消费信用债",
+  "methodologyName": "/market/sseindex/indexlist/indexdetails/indexmethods/c1/950277_950272-950282hbook_CN.pdf",
+  "isPriceIndex": 1,
+  "isTotalReturnIndex": 0,
+  "isNetLncomeIndex": 0,
+  "tIndexCode": "",
+  "nIndexCode": ""
+ },
+ {
+  "indexCode": "950278",
+  "indexName": "沪医药卫生信用债",
+  "methodologyName": "/market/sseindex/indexlist/indexdetails/indexmethods/c1/950278_950272-950282hbook_CN.pdf",
+  "isPriceIndex": 1,
+  "isTotalReturnIndex": 0,
+  "isNetLncomeIndex": 0,
+  "tIndexCode": "",
+  "nIndexCode": ""
+ },
+ {
+  "indexCode": "950279",
+  "indexName": "沪信息技术信用债",
+  "methodologyName": "/market/sseindex/indexlist/indexdetails/indexmethods/c1/950279_950272-950282hbook_CN.pdf",
+  "isPriceIndex": 1,
+  "isTotalReturnIndex": 0,
+  "isNetLncomeIndex": 0,
+  "tIndexCode": "",
+  "nIndexCode": ""
+ },
+ {
+  "indexCode": "950280",
+  "indexName": "沪通信服务信用债",
+  "methodologyName": "/market/sseindex/indexlist/indexdetails/indexmethods/c1/950280_950272-950282hbook_CN.pdf",
+  "isPriceIndex": 1,
+  "isTotalReturnIndex": 0,
+  "isNetLncomeIndex": 0,
+  "tIndexCode": "",
+  "nIndexCode": ""
+ },
+ {
+  "indexCode": "950281",
+  "indexName": "沪公用事业信用债",
+  "methodologyName": "/market/sseindex/indexlist/indexdetails/indexmethods/c1/950281_950272-950282hbook_CN.pdf",
+  "isPriceIndex": 1,
+  "isTotalReturnIndex": 0,
+  "isNetLncomeIndex": 0,
+  "tIndexCode": "",
+  "nIndexCode": ""
+ },
+ {
+  "indexCode": "950282",
+  "indexName": "沪房地产信用债",
+  "methodologyName": "/market/sseindex/indexlist/indexdetails/indexmethods/c1/950282_950272-950282hbook_CN.pdf",
+  "isPriceIndex": 1,
+  "isTotalReturnIndex": 0,
+  "isNetLncomeIndex": 0,
+  "tIndexCode": "",
+  "nIndexCode": ""
+ },
+ {
+  "indexCode": "950285",
+  "indexName": "沪高等级担保机构增信产业债",
+  "methodologyName": "/market/sseindex/indexlist/indexdetails/indexmethods/c1/950285_950285-950291hbook_CN.pdf",
+  "isPriceIndex": 1,
+  "isTotalReturnIndex": 0,
+  "isNetLncomeIndex": 0,
+  "tIndexCode": "",
+  "nIndexCode": ""
+ },
+ {
+  "indexCode": "950286",
+  "indexName": "沪高等级增信产业债",
+  "methodologyName": "/market/sseindex/indexlist/indexdetails/indexmethods/c1/950286_950285-950291hbook_CN.pdf",
+  "isPriceIndex": 1,
+  "isTotalReturnIndex": 0,
+  "isNetLncomeIndex": 0,
+  "tIndexCode": "",
+  "nIndexCode": ""
+ },
+ {
+  "indexCode": "950287",
+  "indexName": "沪0-3高等级增信产业债",
+  "methodologyName": "/market/sseindex/indexlist/indexdetails/indexmethods/c1/950287_950285-950291hbook_CN.pdf",
+  "isPriceIndex": 1,
+  "isTotalReturnIndex": 0,
+  "isNetLncomeIndex": 0,
+  "tIndexCode": "",
+  "nIndexCode": ""
+ },
+ {
+  "indexCode": "950288",
+  "indexName": "沪0-5高等级增信产业债",
+  "methodologyName": "/market/sseindex/indexlist/indexdetails/indexmethods/c1/950288_950285-950291hbook_CN.pdf",
+  "isPriceIndex": 1,
+  "isTotalReturnIndex": 0,
+  "isNetLncomeIndex": 0,
+  "tIndexCode": "",
+  "nIndexCode": ""
+ },
+ {
+  "indexCode": "950289",
+  "indexName": "沪AAA增信产业债",
+  "methodologyName": "/market/sseindex/indexlist/indexdetails/indexmethods/c1/950289_950285-950291hbook_CN.pdf",
+  "isPriceIndex": 1,
+  "isTotalReturnIndex": 0,
+  "isNetLncomeIndex": 0,
+  "tIndexCode": "",
+  "nIndexCode": ""
+ },
+ {
+  "indexCode": "950290",
+  "indexName": "沪0-3 AAA增信产业债",
+  "methodologyName": "/market/sseindex/indexlist/indexdetails/indexmethods/c1/950290_950285-950291hbook_CN.pdf",
+  "isPriceIndex": 1,
+  "isTotalReturnIndex": 0,
+  "isNetLncomeIndex": 0,
+  "tIndexCode": "",
+  "nIndexCode": ""
+ },
+ {
+  "indexCode": "950291",
+  "indexName": "沪0-5 AAA增信产业债",
+  "methodologyName": "/market/sseindex/indexlist/indexdetails/indexmethods/c1/950291_950285-950291hbook_CN.pdf",
+  "isPriceIndex": 1,
+  "isTotalReturnIndex": 0,
+  "isNetLncomeIndex": 0,
+  "tIndexCode": "",
+  "nIndexCode": ""
+ },
+ {
+  "indexCode": "950292",
+  "indexName": "沪投资级公司信用债",
+  "methodologyName": "/market/sseindex/indexlist/indexdetails/indexmethods/c1/950292_950292-950302hbook_CN.pdf",
+  "isPriceIndex": 1,
+  "isTotalReturnIndex": 0,
+  "isNetLncomeIndex": 0,
+  "tIndexCode": "",
+  "nIndexCode": ""
+ },
+ {
+  "indexCode": "950293",
+  "indexName": "沪投资级公司AAA信用债",
+  "methodologyName": "/market/sseindex/indexlist/indexdetails/indexmethods/c1/950293_950292-950302hbook_CN.pdf",
+  "isPriceIndex": 1,
+  "isTotalReturnIndex": 0,
+  "isNetLncomeIndex": 0,
+  "tIndexCode": "",
+  "nIndexCode": ""
+ },
+ {
+  "indexCode": "950295",
+  "indexName": "沪短期投资级公司AAA信用债",
+  "methodologyName": "/market/sseindex/indexlist/indexdetails/indexmethods/c1/950295_950292-950302hbook_CN.pdf",
+  "isPriceIndex": 1,
+  "isTotalReturnIndex": 0,
+  "isNetLncomeIndex": 0,
+  "tIndexCode": "",
+  "nIndexCode": ""
+ },
+ {
+  "indexCode": "950296",
+  "indexName": "沪0-3投资级公司AAA信用债",
+  "methodologyName": "/market/sseindex/indexlist/indexdetails/indexmethods/c1/950296_950292-950302hbook_CN.pdf",
+  "isPriceIndex": 1,
+  "isTotalReturnIndex": 0,
+  "isNetLncomeIndex": 0,
+  "tIndexCode": "",
+  "nIndexCode": ""
+ },
+ {
+  "indexCode": "950297",
+  "indexName": "沪0-5投资级公司AAA信用债",
+  "methodologyName": "/market/sseindex/indexlist/indexdetails/indexmethods/c1/950297_950292-950302hbook_CN.pdf",
+  "isPriceIndex": 1,
+  "isTotalReturnIndex": 0,
+  "isNetLncomeIndex": 0,
+  "tIndexCode": "",
+  "nIndexCode": ""
+ },
+ {
+  "indexCode": "950298",
+  "indexName": "沪投资级公司产业债",
+  "methodologyName": "/market/sseindex/indexlist/indexdetails/indexmethods/c1/950298_950292-950302hbook_CN.pdf",
+  "isPriceIndex": 1,
+  "isTotalReturnIndex": 0,
+  "isNetLncomeIndex": 0,
+  "tIndexCode": "",
+  "nIndexCode": ""
+ },
+ {
+  "indexCode": "950299",
+  "indexName": "沪投资级公司AAA产业债",
+  "methodologyName": "/market/sseindex/indexlist/indexdetails/indexmethods/c1/950299_950292-950302hbook_CN.pdf",
+  "isPriceIndex": 1,
+  "isTotalReturnIndex": 0,
+  "isNetLncomeIndex": 0,
+  "tIndexCode": "",
+  "nIndexCode": ""
+ },
+ {
+  "indexCode": "950300",
+  "indexName": "沪短期投资级公司AAA产业债",
+  "methodologyName": "/market/sseindex/indexlist/indexdetails/indexmethods/c1/950300_950292-950302hbook_CN.pdf",
+  "isPriceIndex": 1,
+  "isTotalReturnIndex": 0,
+  "isNetLncomeIndex": 0,
+  "tIndexCode": "",
+  "nIndexCode": ""
+ },
+ {
+  "indexCode": "950301",
+  "indexName": "沪0-3投资级公司AAA产业债",
+  "methodologyName": "/market/sseindex/indexlist/indexdetails/indexmethods/c1/950301_950292-950302hbook_CN.pdf",
+  "isPriceIndex": 1,
+  "isTotalReturnIndex": 0,
+  "isNetLncomeIndex": 0,
+  "tIndexCode": "",
+  "nIndexCode": ""
+ },
+ {
+  "indexCode": "950302",
+  "indexName": "沪0-5投资级公司AAA产业债",
+  "methodologyName": "/market/sseindex/indexlist/indexdetails/indexmethods/c1/950302_950292-950302hbook_CN.pdf",
+  "isPriceIndex": 1,
+  "isTotalReturnIndex": 0,
+  "isNetLncomeIndex": 0,
+  "tIndexCode": "",
+  "nIndexCode": ""
+ },
+ {
+  "indexCode": "950305",
+  "indexName": "沪7-20年国债",
+  "methodologyName": "/market/sseindex/indexlist/indexdetails/indexmethods/c1/950305_950305-950310hbook_CN.pdf",
+  "isPriceIndex": 1,
+  "isTotalReturnIndex": 0,
+  "isNetLncomeIndex": 0,
+  "tIndexCode": "",
+  "nIndexCode": ""
+ },
+ {
+  "indexCode": "950306",
+  "indexName": "沪7-30年国债",
+  "methodologyName": "/market/sseindex/indexlist/indexdetails/indexmethods/c1/950306_950305-950310hbook_CN.pdf",
+  "isPriceIndex": 1,
+  "isTotalReturnIndex": 0,
+  "isNetLncomeIndex": 0,
+  "tIndexCode": "",
+  "nIndexCode": ""
+ },
+ {
+  "indexCode": "950307",
+  "indexName": "沪7-50年国债",
+  "methodologyName": "/market/sseindex/indexlist/indexdetails/indexmethods/c1/950307_950305-950310hbook_CN.pdf",
+  "isPriceIndex": 1,
+  "isTotalReturnIndex": 0,
+  "isNetLncomeIndex": 0,
+  "tIndexCode": "",
+  "nIndexCode": ""
+ },
+ {
+  "indexCode": "950308",
+  "indexName": "沪17-30年国债",
+  "methodologyName": "/market/sseindex/indexlist/indexdetails/indexmethods/c1/950308_950305-950310hbook_CN.pdf",
+  "isPriceIndex": 1,
+  "isTotalReturnIndex": 0,
+  "isNetLncomeIndex": 0,
+  "tIndexCode": "",
+  "nIndexCode": ""
+ },
+ {
+  "indexCode": "950309",
+  "indexName": "沪17-50年国债",
+  "methodologyName": "/market/sseindex/indexlist/indexdetails/indexmethods/c1/950309_950305-950310hbook_CN.pdf",
+  "isPriceIndex": 1,
+  "isTotalReturnIndex": 0,
+  "isNetLncomeIndex": 0,
+  "tIndexCode": "",
+  "nIndexCode": ""
+ },
+ {
+  "indexCode": "950310",
+  "indexName": "沪27-50年国债",
+  "methodologyName": "/market/sseindex/indexlist/indexdetails/indexmethods/c1/950310_950305-950310hbook_CN.pdf",
+  "isPriceIndex": 1,
+  "isTotalReturnIndex": 0,
+  "isNetLncomeIndex": 0,
+  "tIndexCode": "",
+  "nIndexCode": ""
+ },
+ {
+  "indexCode": "950311",
+  "indexName": "上证地债",
+  "methodologyName": "/market/sseindex/indexlist/indexdetails/indexmethods/c1/950311_950311-950188hbook_CN.pdf",
+  "isPriceIndex": 1,
+  "isTotalReturnIndex": 0,
+  "isNetLncomeIndex": 0,
+  "tIndexCode": "",
+  "nIndexCode": ""
+ },
+ {
+  "indexCode": "950312",
+  "indexName": "上证一般地债",
+  "methodologyName": "/market/sseindex/indexlist/indexdetails/indexmethods/c1/950312_950311-950188hbook_CN.pdf",
+  "isPriceIndex": 1,
+  "isTotalReturnIndex": 0,
+  "isNetLncomeIndex": 0,
+  "tIndexCode": "",
+  "nIndexCode": ""
+ },
+ {
+  "indexCode": "950313",
+  "indexName": "上证专项地债",
+  "methodologyName": "/market/sseindex/indexlist/indexdetails/indexmethods/c1/950313_950311-950188hbook_CN.pdf",
+  "isPriceIndex": 1,
+  "isTotalReturnIndex": 0,
+  "isNetLncomeIndex": 0,
+  "tIndexCode": "",
+  "nIndexCode": ""
+ },
+ {
+  "indexCode": "950315",
+  "indexName": "沪0-3高等级信用票息策略",
+  "methodologyName": "/market/sseindex/indexlist/indexdetails/indexmethods/c1/950315_950315-950318hbook_CN.pdf",
+  "isPriceIndex": 1,
+  "isTotalReturnIndex": 0,
+  "isNetLncomeIndex": 0,
+  "tIndexCode": "",
+  "nIndexCode": ""
+ },
+ {
+  "indexCode": "950316",
+  "indexName": "沪0-3中高信用票息策略",
+  "methodologyName": "/market/sseindex/indexlist/indexdetails/indexmethods/c1/950316_950315-950318hbook_CN.pdf",
+  "isPriceIndex": 1,
+  "isTotalReturnIndex": 0,
+  "isNetLncomeIndex": 0,
+  "tIndexCode": "",
+  "nIndexCode": ""
+ },
+ {
+  "indexCode": "950317",
+  "indexName": "沪0-5高等级信用票息策略",
+  "methodologyName": "/market/sseindex/indexlist/indexdetails/indexmethods/c1/950317_950315-950318hbook_CN.pdf",
+  "isPriceIndex": 1,
+  "isTotalReturnIndex": 0,
+  "isNetLncomeIndex": 0,
+  "tIndexCode": "",
+  "nIndexCode": ""
+ },
+ {
+  "indexCode": "950318",
+  "indexName": "沪0-5中高信用票息策略",
+  "methodologyName": "/market/sseindex/indexlist/indexdetails/indexmethods/c1/950318_950315-950318hbook_CN.pdf",
+  "isPriceIndex": 1,
+  "isTotalReturnIndex": 0,
+  "isNetLncomeIndex": 0,
+  "tIndexCode": "",
+  "nIndexCode": ""
+ },
+ {
+  "indexCode": "950319",
+  "indexName": "沪2027信用债",
+  "methodologyName": "/market/sseindex/indexlist/indexdetails/indexmethods/c1/950319_950319-950331hbook_CN.pdf",
+  "isPriceIndex": 1,
+  "isTotalReturnIndex": 0,
+  "isNetLncomeIndex": 0,
+  "tIndexCode": "",
+  "nIndexCode": ""
+ },
+ {
+  "indexCode": "950320",
+  "indexName": "沪2028信用债",
+  "methodologyName": "/market/sseindex/indexlist/indexdetails/indexmethods/c1/950320_950319-950331hbook_CN.pdf",
+  "isPriceIndex": 1,
+  "isTotalReturnIndex": 0,
+  "isNetLncomeIndex": 0,
+  "tIndexCode": "",
+  "nIndexCode": ""
+ },
+ {
+  "indexCode": "950321",
+  "indexName": "沪2029信用债",
+  "methodologyName": "/market/sseindex/indexlist/indexdetails/indexmethods/c1/950321_950319-950331hbook_CN.pdf",
+  "isPriceIndex": 1,
+  "isTotalReturnIndex": 0,
+  "isNetLncomeIndex": 0,
+  "tIndexCode": "",
+  "nIndexCode": ""
+ },
+ {
+  "indexCode": "950322",
+  "indexName": "沪2030信用债",
+  "methodologyName": "/market/sseindex/indexlist/indexdetails/indexmethods/c1/950322_950319-950331hbook_CN.pdf",
+  "isPriceIndex": 1,
+  "isTotalReturnIndex": 0,
+  "isNetLncomeIndex": 0,
+  "tIndexCode": "",
+  "nIndexCode": ""
+ },
+ {
+  "indexCode": "950323",
+  "indexName": "沪2031信用债",
+  "methodologyName": "/market/sseindex/indexlist/indexdetails/indexmethods/c1/950323_950319-950331hbook_CN.pdf",
+  "isPriceIndex": 1,
+  "isTotalReturnIndex": 0,
+  "isNetLncomeIndex": 0,
+  "tIndexCode": "",
+  "nIndexCode": ""
+ },
+ {
+  "indexCode": "950325",
+  "indexName": "沪2032信用债",
+  "methodologyName": "/market/sseindex/indexlist/indexdetails/indexmethods/c1/950325_950319-950331hbook_CN.pdf",
+  "isPriceIndex": 1,
+  "isTotalReturnIndex": 0,
+  "isNetLncomeIndex": 0,
+  "tIndexCode": "",
+  "nIndexCode": ""
+ },
+ {
+  "indexCode": "950326",
+  "indexName": "沪2027国债及政金债",
+  "methodologyName": "/market/sseindex/indexlist/indexdetails/indexmethods/c1/950326_950319-950331hbook_CN.pdf",
+  "isPriceIndex": 1,
+  "isTotalReturnIndex": 0,
+  "isNetLncomeIndex": 0,
+  "tIndexCode": "",
+  "nIndexCode": ""
+ },
+ {
+  "indexCode": "950327",
+  "indexName": "沪2028国债及政金债",
+  "methodologyName": "/market/sseindex/indexlist/indexdetails/indexmethods/c1/950327_950319-950331hbook_CN.pdf",
+  "isPriceIndex": 1,
+  "isTotalReturnIndex": 0,
+  "isNetLncomeIndex": 0,
+  "tIndexCode": "",
+  "nIndexCode": ""
+ },
+ {
+  "indexCode": "950328",
+  "indexName": "沪2029国债及政金债",
+  "methodologyName": "/market/sseindex/indexlist/indexdetails/indexmethods/c1/950328_950319-950331hbook_CN.pdf",
+  "isPriceIndex": 1,
+  "isTotalReturnIndex": 0,
+  "isNetLncomeIndex": 0,
+  "tIndexCode": "",
+  "nIndexCode": ""
+ },
+ {
+  "indexCode": "950329",
+  "indexName": "沪2030国债及政金债",
+  "methodologyName": "/market/sseindex/indexlist/indexdetails/indexmethods/c1/950329_950319-950331hbook_CN.pdf",
+  "isPriceIndex": 1,
+  "isTotalReturnIndex": 0,
+  "isNetLncomeIndex": 0,
+  "tIndexCode": "",
+  "nIndexCode": ""
+ },
+ {
+  "indexCode": "950330",
+  "indexName": "沪2031国债及政金债",
+  "methodologyName": "/market/sseindex/indexlist/indexdetails/indexmethods/c1/950330_950319-950331hbook_CN.pdf",
+  "isPriceIndex": 1,
+  "isTotalReturnIndex": 0,
+  "isNetLncomeIndex": 0,
+  "tIndexCode": "",
+  "nIndexCode": ""
+ },
+ {
+  "indexCode": "950331",
+  "indexName": "沪2032国债及政金债",
+  "methodologyName": "/market/sseindex/indexlist/indexdetails/indexmethods/c1/950331_950319-950331hbook_CN.pdf",
+  "isPriceIndex": 1,
+  "isTotalReturnIndex": 0,
+  "isNetLncomeIndex": 0,
+  "tIndexCode": "",
+  "nIndexCode": ""
+ },
+ {
+  "indexCode": "950335",
+  "indexName": "上证融资租赁ABS",
+  "methodologyName": "/market/sseindex/indexlist/indexdetails/indexmethods/c1/950335_950335-950339hbook_CN.pdf",
+  "isPriceIndex": 1,
+  "isTotalReturnIndex": 0,
+  "isNetLncomeIndex": 0,
+  "tIndexCode": "",
+  "nIndexCode": ""
+ },
+ {
+  "indexCode": "950336",
+  "indexName": "上证应收账款ABS",
+  "methodologyName": "/market/sseindex/indexlist/indexdetails/indexmethods/c1/950336_950335-950339hbook_CN.pdf",
+  "isPriceIndex": 1,
+  "isTotalReturnIndex": 0,
+  "isNetLncomeIndex": 0,
+  "tIndexCode": "",
+  "nIndexCode": ""
+ },
+ {
+  "indexCode": "950337",
+  "indexName": "上证消费金融ABS",
+  "methodologyName": "/market/sseindex/indexlist/indexdetails/indexmethods/c1/950337_950335-950339hbook_CN.pdf",
+  "isPriceIndex": 1,
+  "isTotalReturnIndex": 0,
+  "isNetLncomeIndex": 0,
+  "tIndexCode": "",
+  "nIndexCode": ""
+ },
+ {
+  "indexCode": "950338",
+  "indexName": "上证小微贷款ABS",
+  "methodologyName": "/market/sseindex/indexlist/indexdetails/indexmethods/c1/950338_950335-950339hbook_CN.pdf",
+  "isPriceIndex": 1,
+  "isTotalReturnIndex": 0,
+  "isNetLncomeIndex": 0,
+  "tIndexCode": "",
+  "nIndexCode": ""
+ },
+ {
+  "indexCode": "950339",
+  "indexName": "上证供应链金融ABS",
+  "methodologyName": "/market/sseindex/indexlist/indexdetails/indexmethods/c1/950339_950335-950339hbook_CN.pdf",
+  "isPriceIndex": 1,
+  "isTotalReturnIndex": 0,
+  "isNetLncomeIndex": 0,
+  "tIndexCode": "",
+  "nIndexCode": ""
+ },
+ {
+  "indexCode": "950340",
+  "indexName": "上证180债券",
+  "methodologyName": "/market/sseindex/indexlist/indexdetails/indexmethods/c1/950340_950340-950343hbook_CN.pdf",
+  "isPriceIndex": 1,
+  "isTotalReturnIndex": 0,
+  "isNetLncomeIndex": 0,
+  "tIndexCode": "",
+  "nIndexCode": ""
+ },
+ {
+  "indexCode": "950341",
+  "indexName": "上证180AAA债券",
+  "methodologyName": "/market/sseindex/indexlist/indexdetails/indexmethods/c1/950341_950340-950343hbook_CN.pdf",
+  "isPriceIndex": 1,
+  "isTotalReturnIndex": 0,
+  "isNetLncomeIndex": 0,
+  "tIndexCode": "",
+  "nIndexCode": ""
+ },
+ {
+  "indexCode": "950342",
+  "indexName": "上证180AAA0-3债券",
+  "methodologyName": "/market/sseindex/indexlist/indexdetails/indexmethods/c1/950342_950340-950343hbook_CN.pdf",
+  "isPriceIndex": 1,
+  "isTotalReturnIndex": 0,
+  "isNetLncomeIndex": 0,
+  "tIndexCode": "",
+  "nIndexCode": ""
+ },
+ {
+  "indexCode": "950343",
+  "indexName": "上证180AAA0-5债券",
+  "methodologyName": "/market/sseindex/indexlist/indexdetails/indexmethods/c1/950343_950340-950343hbook_CN.pdf",
+  "isPriceIndex": 1,
+  "isTotalReturnIndex": 0,
+  "isNetLncomeIndex": 0,
+  "tIndexCode": "",
+  "nIndexCode": ""
+ },
+ {
+  "indexCode": "950358",
+  "indexName": "上证工业转债及可交换债",
+  "methodologyName": "/market/sseindex/indexlist/indexdetails/indexmethods/c1/950358_950358-950360hbook_CN.pdf",
+  "isPriceIndex": 1,
+  "isTotalReturnIndex": 0,
+  "isNetLncomeIndex": 0,
+  "tIndexCode": "",
+  "nIndexCode": ""
+ },
+ {
+  "indexCode": "950359",
+  "indexName": "上证原材料转债及可交换债",
+  "methodologyName": "/market/sseindex/indexlist/indexdetails/indexmethods/c1/950359_950358-950360hbook_CN.pdf",
+  "isPriceIndex": 1,
+  "isTotalReturnIndex": 0,
+  "isNetLncomeIndex": 0,
+  "tIndexCode": "",
+  "nIndexCode": ""
+ },
+ {
+  "indexCode": "950360",
+  "indexName": "上证可选消费转债及可交换债",
+  "methodologyName": "/market/sseindex/indexlist/indexdetails/indexmethods/c1/950360_950358-950360hbook_CN.pdf",
+  "isPriceIndex": 1,
+  "isTotalReturnIndex": 0,
+  "isNetLncomeIndex": 0,
+  "tIndexCode": "",
+  "nIndexCode": ""
+ },
+ {
+  "indexCode": "950365",
+  "indexName": "沪AAA转债及可交换债",
+  "methodologyName": "/market/sseindex/indexlist/indexdetails/indexmethods/c1/950365_950365-950366hbook_CN.pdf",
+  "isPriceIndex": 1,
+  "isTotalReturnIndex": 0,
+  "isNetLncomeIndex": 0,
+  "tIndexCode": "",
+  "nIndexCode": ""
+ },
+ {
+  "indexCode": "950366",
+  "indexName": "沪中高等级转债及可交换债",
+  "methodologyName": "/market/sseindex/indexlist/indexdetails/indexmethods/c1/950366_950365-950366hbook_CN.pdf",
+  "isPriceIndex": 1,
+  "isTotalReturnIndex": 0,
+  "isNetLncomeIndex": 0,
+  "tIndexCode": "",
+  "nIndexCode": ""
+ },
+ {
+  "indexCode": "950367",
+  "indexName": "沪高等级转债及可交换债",
+  "methodologyName": "/market/sseindex/indexlist/indexdetails/indexmethods/c1/950367_950365-950366hbook_CN.pdf",
+  "isPriceIndex": 1,
+  "isTotalReturnIndex": 0,
+  "isNetLncomeIndex": 0,
+  "tIndexCode": "",
+  "nIndexCode": ""
+ },
+ {
+  "indexCode": "950368",
+  "indexName": "上证国企绿债",
+  "methodologyName": "/market/sseindex/indexlist/indexdetails/indexmethods/c1/950368_950368-950370hbook_CN.pdf",
+  "isPriceIndex": 1,
+  "isTotalReturnIndex": 0,
+  "isNetLncomeIndex": 0,
+  "tIndexCode": "",
+  "nIndexCode": ""
+ },
+ {
+  "indexCode": "950369",
+  "indexName": "上证AAA国企绿债",
+  "methodologyName": "/market/sseindex/indexlist/indexdetails/indexmethods/c1/950369_950368-950370hbook_CN.pdf",
+  "isPriceIndex": 1,
+  "isTotalReturnIndex": 0,
+  "isNetLncomeIndex": 0,
+  "tIndexCode": "",
+  "nIndexCode": ""
+ },
+ {
+  "indexCode": "950370",
+  "indexName": "上证高等级国企绿债",
+  "methodologyName": "/market/sseindex/indexlist/indexdetails/indexmethods/c1/950370_950368-950370hbook_CN.pdf",
+  "isPriceIndex": 1,
+  "isTotalReturnIndex": 0,
+  "isNetLncomeIndex": 0,
+  "tIndexCode": "",
+  "nIndexCode": ""
+ },
+ {
+  "indexCode": "950371",
+  "indexName": "沪高成长产业债",
+  "methodologyName": "/market/sseindex/indexlist/indexdetails/indexmethods/c1/950371_950371-950373hbook_CN.pdf",
+  "isPriceIndex": 1,
+  "isTotalReturnIndex": 0,
+  "isNetLncomeIndex": 0,
+  "tIndexCode": "",
+  "nIndexCode": ""
+ },
+ {
+  "indexCode": "950372",
+  "indexName": "沪中高等级高成长产业债",
+  "methodologyName": "/market/sseindex/indexlist/indexdetails/indexmethods/c1/950372_950371-950373hbook_CN.pdf",
+  "isPriceIndex": 1,
+  "isTotalReturnIndex": 0,
+  "isNetLncomeIndex": 0,
+  "tIndexCode": "",
+  "nIndexCode": ""
+ },
+ {
+  "indexCode": "950373",
+  "indexName": "沪AAA高成长产业债",
+  "methodologyName": "/market/sseindex/indexlist/indexdetails/indexmethods/c1/950373_950371-950373hbook_CN.pdf",
+  "isPriceIndex": 1,
+  "isTotalReturnIndex": 0,
+  "isNetLncomeIndex": 0,
+  "tIndexCode": "",
+  "nIndexCode": ""
+ },
+ {
+  "indexCode": "950375",
+  "indexName": "沪做市地方债",
+  "methodologyName": "/market/sseindex/indexlist/indexdetails/indexmethods/c1/950375_950243-950383hbook_CN.pdf",
+  "isPriceIndex": 1,
+  "isTotalReturnIndex": 0,
+  "isNetLncomeIndex": 0,
+  "tIndexCode": "",
+  "nIndexCode": ""
+ },
+ {
+  "indexCode": "950376",
+  "indexName": "沪做市利率债",
+  "methodologyName": "/market/sseindex/indexlist/indexdetails/indexmethods/c1/950376_950243-950383hbook_CN.pdf",
+  "isPriceIndex": 1,
+  "isTotalReturnIndex": 0,
+  "isNetLncomeIndex": 0,
+  "tIndexCode": "",
+  "nIndexCode": ""
+ },
+ {
+  "indexCode": "950377",
+  "indexName": "沪0-5做市利率债",
+  "methodologyName": "/market/sseindex/indexlist/indexdetails/indexmethods/c1/950377_950243-950383hbook_CN.pdf",
+  "isPriceIndex": 1,
+  "isTotalReturnIndex": 0,
+  "isNetLncomeIndex": 0,
+  "tIndexCode": "",
+  "nIndexCode": ""
+ },
+ {
+  "indexCode": "950378",
+  "indexName": "沪5+做市利率债",
+  "methodologyName": "/market/sseindex/indexlist/indexdetails/indexmethods/c1/950378_950243-950383hbook_CN.pdf",
+  "isPriceIndex": 1,
+  "isTotalReturnIndex": 0,
+  "isNetLncomeIndex": 0,
+  "tIndexCode": "",
+  "nIndexCode": ""
+ },
+ {
+  "indexCode": "950379",
+  "indexName": "沪0-3做市公司债",
+  "methodologyName": "/market/sseindex/indexlist/indexdetails/indexmethods/c1/950379_950243-950383hbook_CN.pdf",
+  "isPriceIndex": 1,
+  "isTotalReturnIndex": 0,
+  "isNetLncomeIndex": 0,
+  "tIndexCode": "",
+  "nIndexCode": ""
+ },
+ {
+  "indexCode": "950380",
+  "indexName": "沪0-5做市公司债",
+  "methodologyName": "/market/sseindex/indexlist/indexdetails/indexmethods/c1/950380_950243-950383hbook_CN.pdf",
+  "isPriceIndex": 1,
+  "isTotalReturnIndex": 0,
+  "isNetLncomeIndex": 0,
+  "tIndexCode": "",
+  "nIndexCode": ""
+ },
+ {
+  "indexCode": "950381",
+  "indexName": "沪5+做市公司债",
+  "methodologyName": "/market/sseindex/indexlist/indexdetails/indexmethods/c1/950381_950243-950383hbook_CN.pdf",
+  "isPriceIndex": 1,
+  "isTotalReturnIndex": 0,
+  "isNetLncomeIndex": 0,
+  "tIndexCode": "",
+  "nIndexCode": ""
+ },
+ {
+  "indexCode": "950382",
+  "indexName": "沪做市科创债",
+  "methodologyName": "/market/sseindex/indexlist/indexdetails/indexmethods/c1/950382_950243-950383hbook_CN.pdf",
+  "isPriceIndex": 1,
+  "isTotalReturnIndex": 0,
+  "isNetLncomeIndex": 0,
+  "tIndexCode": "",
+  "nIndexCode": ""
+ },
+ {
+  "indexCode": "950383",
+  "indexName": "沪0-5做市科创债",
+  "methodologyName": "/market/sseindex/indexlist/indexdetails/indexmethods/c1/950383_950243-950383hbook_CN.pdf",
+  "isPriceIndex": 1,
+  "isTotalReturnIndex": 0,
+  "isNetLncomeIndex": 0,
+  "tIndexCode": "",
+  "nIndexCode": ""
+ },
+ {
+  "indexCode": "950385",
+  "indexName": "上证ESG领先AAA债券",
+  "methodologyName": "/market/sseindex/indexlist/indexdetails/indexmethods/c1/950385_950385hbook_CN.pdf",
+  "isPriceIndex": 1,
+  "isTotalReturnIndex": 0,
+  "isNetLncomeIndex": 0,
+  "tIndexCode": "",
+  "nIndexCode": ""
+ },
+ {
+  "indexCode": "950387",
+  "indexName": "科创板公司转债",
+  "methodologyName": "/market/sseindex/indexlist/indexdetails/indexmethods/c1/950387_950387hbook_CN.pdf",
+  "isPriceIndex": 1,
+  "isTotalReturnIndex": 0,
+  "isNetLncomeIndex": 0,
+  "tIndexCode": "",
+  "nIndexCode": ""
+ },
+ {
+  "indexCode": "950410",
+  "indexName": "上证央企债",
+  "methodologyName": "/market/sseindex/indexlist/indexdetails/indexmethods/c1/950410_950410-950412hbook_CN.pdf",
+  "isPriceIndex": 1,
+  "isTotalReturnIndex": 0,
+  "isNetLncomeIndex": 0,
+  "tIndexCode": "",
+  "nIndexCode": ""
+ },
+ {
+  "indexCode": "950411",
+  "indexName": "上证0-3年央企债",
+  "methodologyName": "/market/sseindex/indexlist/indexdetails/indexmethods/c1/950411_950410-950412hbook_CN.pdf",
+  "isPriceIndex": 1,
+  "isTotalReturnIndex": 0,
+  "isNetLncomeIndex": 0,
+  "tIndexCode": "",
+  "nIndexCode": ""
+ },
+ {
+  "indexCode": "950412",
+  "indexName": "上证0-5年央企债",
+  "methodologyName": "/market/sseindex/indexlist/indexdetails/indexmethods/c1/950412_950410-950412hbook_CN.pdf",
+  "isPriceIndex": 1,
+  "isTotalReturnIndex": 0,
+  "isNetLncomeIndex": 0,
+  "tIndexCode": "",
+  "nIndexCode": ""
+ },
+ {
+  "indexCode": "950420",
+  "indexName": "沪AAA综合债",
+  "methodologyName": "/market/sseindex/indexlist/indexdetails/indexmethods/c1/950420_950420-950431hbook_CN.pdf",
+  "isPriceIndex": 1,
+  "isTotalReturnIndex": 0,
+  "isNetLncomeIndex": 0,
+  "tIndexCode": "",
+  "nIndexCode": ""
+ },
+ {
+  "indexCode": "950421",
+  "indexName": "沪短期AAA综合债",
+  "methodologyName": "/market/sseindex/indexlist/indexdetails/indexmethods/c1/950421_950420-950431hbook_CN.pdf",
+  "isPriceIndex": 1,
+  "isTotalReturnIndex": 0,
+  "isNetLncomeIndex": 0,
+  "tIndexCode": "",
+  "nIndexCode": ""
+ },
+ {
+  "indexCode": "950422",
+  "indexName": "沪0-3AAA综合债",
+  "methodologyName": "/market/sseindex/indexlist/indexdetails/indexmethods/c1/950422_950420-950431hbook_CN.pdf",
+  "isPriceIndex": 1,
+  "isTotalReturnIndex": 0,
+  "isNetLncomeIndex": 0,
+  "tIndexCode": "",
+  "nIndexCode": ""
+ },
+ {
+  "indexCode": "950423",
+  "indexName": "沪0-5AAA综合债",
+  "methodologyName": "/market/sseindex/indexlist/indexdetails/indexmethods/c1/950423_950420-950431hbook_CN.pdf",
+  "isPriceIndex": 1,
+  "isTotalReturnIndex": 0,
+  "isNetLncomeIndex": 0,
+  "tIndexCode": "",
+  "nIndexCode": ""
+ },
+ {
+  "indexCode": "950425",
+  "indexName": "沪0-7AAA综合债",
+  "methodologyName": "/market/sseindex/indexlist/indexdetails/indexmethods/c1/950425_950420-950431hbook_CN.pdf",
+  "isPriceIndex": 1,
+  "isTotalReturnIndex": 0,
+  "isNetLncomeIndex": 0,
+  "tIndexCode": "",
+  "nIndexCode": ""
+ },
+ {
+  "indexCode": "950426",
+  "indexName": "沪0-10AAA综合债",
+  "methodologyName": "/market/sseindex/indexlist/indexdetails/indexmethods/c1/950426_950420-950431hbook_CN.pdf",
+  "isPriceIndex": 1,
+  "isTotalReturnIndex": 0,
+  "isNetLncomeIndex": 0,
+  "tIndexCode": "",
+  "nIndexCode": ""
+ },
+ {
+  "indexCode": "950427",
+  "indexName": "沪3-5AAA综合债",
+  "methodologyName": "/market/sseindex/indexlist/indexdetails/indexmethods/c1/950427_950420-950431hbook_CN.pdf",
+  "isPriceIndex": 1,
+  "isTotalReturnIndex": 0,
+  "isNetLncomeIndex": 0,
+  "tIndexCode": "",
+  "nIndexCode": ""
+ },
+ {
+  "indexCode": "950428",
+  "indexName": "沪5-7AAA综合债",
+  "methodologyName": "/market/sseindex/indexlist/indexdetails/indexmethods/c1/950428_950420-950431hbook_CN.pdf",
+  "isPriceIndex": 1,
+  "isTotalReturnIndex": 0,
+  "isNetLncomeIndex": 0,
+  "tIndexCode": "",
+  "nIndexCode": ""
+ },
+ {
+  "indexCode": "950429",
+  "indexName": "沪5-10AAA综合债",
+  "methodologyName": "/market/sseindex/indexlist/indexdetails/indexmethods/c1/950429_950420-950431hbook_CN.pdf",
+  "isPriceIndex": 1,
+  "isTotalReturnIndex": 0,
+  "isNetLncomeIndex": 0,
+  "tIndexCode": "",
+  "nIndexCode": ""
+ },
+ {
+  "indexCode": "950430",
+  "indexName": "沪7-10AAA综合债",
+  "methodologyName": "/market/sseindex/indexlist/indexdetails/indexmethods/c1/950430_950420-950431hbook_CN.pdf",
+  "isPriceIndex": 1,
+  "isTotalReturnIndex": 0,
+  "isNetLncomeIndex": 0,
+  "tIndexCode": "",
+  "nIndexCode": ""
+ },
+ {
+  "indexCode": "950431",
+  "indexName": "沪10+AAA综合债",
+  "methodologyName": "/market/sseindex/indexlist/indexdetails/indexmethods/c1/950431_950420-950431hbook_CN.pdf",
+  "isPriceIndex": 1,
+  "isTotalReturnIndex": 0,
+  "isNetLncomeIndex": 0,
+  "tIndexCode": "",
+  "nIndexCode": ""
+ },
+ {
+  "indexCode": "950455",
+  "indexName": "沪科创债及绿债",
+  "methodologyName": "/market/sseindex/indexlist/indexdetails/indexmethods/c1/950455_950455-950459hbook_CN.pdf",
+  "isPriceIndex": 1,
+  "isTotalReturnIndex": 0,
+  "isNetLncomeIndex": 0,
+  "tIndexCode": "",
+  "nIndexCode": ""
+ },
+ {
+  "indexCode": "950456",
+  "indexName": "沪高等级科创债及绿债",
+  "methodologyName": "/market/sseindex/indexlist/indexdetails/indexmethods/c1/950456_950455-950459hbook_CN.pdf",
+  "isPriceIndex": 1,
+  "isTotalReturnIndex": 0,
+  "isNetLncomeIndex": 0,
+  "tIndexCode": "",
+  "nIndexCode": ""
+ },
+ {
+  "indexCode": "950457",
+  "indexName": "沪AAA科创债及绿债",
+  "methodologyName": "/market/sseindex/indexlist/indexdetails/indexmethods/c1/950457_950455-950459hbook_CN.pdf",
+  "isPriceIndex": 1,
+  "isTotalReturnIndex": 0,
+  "isNetLncomeIndex": 0,
+  "tIndexCode": "",
+  "nIndexCode": ""
+ },
+ {
+  "indexCode": "950458",
+  "indexName": "沪0-3AAA科创债及绿债",
+  "methodologyName": "/market/sseindex/indexlist/indexdetails/indexmethods/c1/950458_950455-950459hbook_CN.pdf",
+  "isPriceIndex": 1,
+  "isTotalReturnIndex": 0,
+  "isNetLncomeIndex": 0,
+  "tIndexCode": "",
+  "nIndexCode": ""
+ },
+ {
+  "indexCode": "950459",
+  "indexName": "沪0-5AAA科创债及绿债",
+  "methodologyName": "/market/sseindex/indexlist/indexdetails/indexmethods/c1/950459_950455-950459hbook_CN.pdf",
+  "isPriceIndex": 1,
+  "isTotalReturnIndex": 0,
+  "isNetLncomeIndex": 0,
+  "tIndexCode": "",
+  "nIndexCode": ""
+ },
+ {
+  "indexCode": "H00140",
+  "indexName": "5年国债(全)",
+  "methodologyName": "/market/sseindex/indexlist/indexdetails/indexmethods/c1/H00140_H00140meth_CN.pdf",
+  "isPriceIndex": 1,
+  "isTotalReturnIndex": 0,
+  "isNetLncomeIndex": 1,
+  "tIndexCode": "",
+  "nIndexCode": "N00140"
+ },
+ {
+  "indexCode": "H11018",
+  "indexName": "沪质城投",
+  "methodologyName": "/market/sseindex/indexlist/indexdetails/indexmethods/c1/H11018_H11018-H11098hbook_CN.pdf",
+  "isPriceIndex": 1,
+  "isTotalReturnIndex": 0,
+  "isNetLncomeIndex": 1,
+  "tIndexCode": "",
+  "nIndexCode": "N11018"
+ },
+ {
+  "indexCode": "H11077",
+  "indexName": "10年国债",
+  "methodologyName": "/market/sseindex/indexlist/indexdetails/indexmethods/c1/H11077_h11077meth_CN.pdf",
+  "isPriceIndex": 1,
+  "isTotalReturnIndex": 0,
+  "isNetLncomeIndex": 1,
+  "tIndexCode": "",
+  "nIndexCode": "N11077"
+ },
+ {
+  "indexCode": "H11080",
+  "indexName": "HGSZ AAA",
+  "methodologyName": "/market/sseindex/indexlist/indexdetails/indexmethods/c1/H11080_H11080-H11086hbook_CN.pdf",
+  "isPriceIndex": 1,
+  "isTotalReturnIndex": 0,
+  "isNetLncomeIndex": 1,
+  "tIndexCode": "",
+  "nIndexCode": "N11080"
+ },
+ {
+  "indexCode": "H11081",
+  "indexName": "HGSZ AA+",
+  "methodologyName": "/market/sseindex/indexlist/indexdetails/indexmethods/c1/H11081_H11080-H11086hbook_CN.pdf",
+  "isPriceIndex": 1,
+  "isTotalReturnIndex": 0,
+  "isNetLncomeIndex": 1,
+  "tIndexCode": "",
+  "nIndexCode": "N11081"
+ },
+ {
+  "indexCode": "H11082",
+  "indexName": "HGSZ AA",
+  "methodologyName": "/market/sseindex/indexlist/indexdetails/indexmethods/c1/H11082_H11080-H11086hbook_CN.pdf",
+  "isPriceIndex": 1,
+  "isTotalReturnIndex": 0,
+  "isNetLncomeIndex": 1,
+  "tIndexCode": "",
+  "nIndexCode": "N11082"
+ },
+ {
+  "indexCode": "H11083",
+  "indexName": "HGSZ 1-3",
+  "methodologyName": "/market/sseindex/indexlist/indexdetails/indexmethods/c1/H11083_H11080-H11086hbook_CN.pdf",
+  "isPriceIndex": 1,
+  "isTotalReturnIndex": 0,
+  "isNetLncomeIndex": 1,
+  "tIndexCode": "",
+  "nIndexCode": "N11083"
+ },
+ {
+  "indexCode": "H11084",
+  "indexName": "HGSZ 3-5",
+  "methodologyName": "/market/sseindex/indexlist/indexdetails/indexmethods/c1/H11084_H11080-H11086hbook_CN.pdf",
+  "isPriceIndex": 1,
+  "isTotalReturnIndex": 0,
+  "isNetLncomeIndex": 1,
+  "tIndexCode": "",
+  "nIndexCode": "N11084"
+ },
+ {
+  "indexCode": "H11085",
+  "indexName": "HGSZ 5-7",
+  "methodologyName": "/market/sseindex/indexlist/indexdetails/indexmethods/c1/H11085_H11080-H11086hbook_CN.pdf",
+  "isPriceIndex": 1,
+  "isTotalReturnIndex": 0,
+  "isNetLncomeIndex": 1,
+  "tIndexCode": "",
+  "nIndexCode": "N11085"
+ },
+ {
+  "indexCode": "H11086",
+  "indexName": "HGSZ7-10",
+  "methodologyName": "/market/sseindex/indexlist/indexdetails/indexmethods/c1/H11086_H11080-H11086hbook_CN.pdf",
+  "isPriceIndex": 1,
+  "isTotalReturnIndex": 0,
+  "isNetLncomeIndex": 1,
+  "tIndexCode": "",
+  "nIndexCode": "N11086"
+ },
+ {
+  "indexCode": "H11095",
+  "indexName": "沪跨市中期中高债",
+  "methodologyName": "/market/sseindex/indexlist/indexdetails/indexmethods/c1/H11095_h11095meth_CN.pdf",
+  "isPriceIndex": 1,
+  "isTotalReturnIndex": 0,
+  "isNetLncomeIndex": 1,
+  "tIndexCode": "",
+  "nIndexCode": "N11095"
+ },
+ {
+  "indexCode": "H11098",
+  "indexName": "沪城投债",
+  "methodologyName": "/market/sseindex/indexlist/indexdetails/indexmethods/c1/H11098_H11018-H11098hbook_CN.pdf",
+  "isPriceIndex": 1,
+  "isTotalReturnIndex": 0,
+  "isNetLncomeIndex": 1,
+  "tIndexCode": "",
+  "nIndexCode": "N11098"
+ },
+ {
+  "indexCode": "",
+  "indexName": "",
+  "methodologyName": "/market/sseindex/indexlist/indexdetails/indexmethods/c1/000011_000011hbook_CN.pdf",
+  "isPriceIndex": 0,
+  "isTotalReturnIndex": 1,
+  "isNetLncomeIndex": 0,
+  "tIndexCode": "000011",
+  "nIndexCode": ""
+ },
+ {
+  "indexCode": "950346",
+  "indexName": "上证红利股债RP",
+  "methodologyName": "/market/sseindex/indexlist/indexdetails/indexmethods/c1/950346_950346hbook_CN.pdf",
+  "isPriceIndex": 1,
+  "isTotalReturnIndex": 0,
+  "isNetLncomeIndex": 0,
+  "tIndexCode": "",
+  "nIndexCode": ""
+ },
+ {
+  "indexCode": "950347",
+  "indexName": "上证红利及沪0-5信用债10/90",
+  "methodologyName": "/market/sseindex/indexlist/indexdetails/indexmethods/c1/950347_950347-950349hbook_CN.pdf",
+  "isPriceIndex": 1,
+  "isTotalReturnIndex": 0,
+  "isNetLncomeIndex": 0,
+  "tIndexCode": "",
+  "nIndexCode": ""
+ },
+ {
+  "indexCode": "950348",
+  "indexName": "上证红利及沪0-5信用债20/80",
+  "methodologyName": "/market/sseindex/indexlist/indexdetails/indexmethods/c1/950348_950347-950349hbook_CN.pdf",
+  "isPriceIndex": 1,
+  "isTotalReturnIndex": 0,
+  "isNetLncomeIndex": 0,
+  "tIndexCode": "",
+  "nIndexCode": ""
+ },
+ {
+  "indexCode": "950349",
+  "indexName": "上证红利及沪0-5信用债30/70",
+  "methodologyName": "/market/sseindex/indexlist/indexdetails/indexmethods/c1/950349_950347-950349hbook_CN.pdf",
+  "isPriceIndex": 1,
+  "isTotalReturnIndex": 0,
+  "isNetLncomeIndex": 0,
+  "tIndexCode": "",
+  "nIndexCode": ""
+ },
+ {
+  "indexCode": "950350",
+  "indexName": "上证红利股债稳健配置10%",
+  "methodologyName": "/market/sseindex/indexlist/indexdetails/indexmethods/c1/950350_950350-950352hbook_CN.pdf",
+  "isPriceIndex": 1,
+  "isTotalReturnIndex": 0,
+  "isNetLncomeIndex": 0,
+  "tIndexCode": "",
+  "nIndexCode": ""
+ },
+ {
+  "indexCode": "950351",
+  "indexName": "上证红利股债稳健配置20%",
+  "methodologyName": "/market/sseindex/indexlist/indexdetails/indexmethods/c1/950351_950350-950352hbook_CN.pdf",
+  "isPriceIndex": 1,
+  "isTotalReturnIndex": 0,
+  "isNetLncomeIndex": 0,
+  "tIndexCode": "",
+  "nIndexCode": ""
+ },
+ {
+  "indexCode": "950352",
+  "indexName": "上证红利股债稳健配置30%",
+  "methodologyName": "/market/sseindex/indexlist/indexdetails/indexmethods/c1/950352_950350-950352hbook_CN.pdf",
+  "isPriceIndex": 1,
+  "isTotalReturnIndex": 0,
+  "isNetLncomeIndex": 0,
+  "tIndexCode": "",
+  "nIndexCode": ""
+ },
+ {
+  "indexCode": "950388",
+  "indexName": "科创50及沪AAA科创债5/95",
+  "methodologyName": "/market/sseindex/indexlist/indexdetails/indexmethods/c1/950388_950388-950392hbook_CN.pdf",
+  "isPriceIndex": 1,
+  "isTotalReturnIndex": 0,
+  "isNetLncomeIndex": 0,
+  "tIndexCode": "",
+  "nIndexCode": ""
+ },
+ {
+  "indexCode": "950389",
+  "indexName": "科创50及沪AAA科创债10/90",
+  "methodologyName": "/market/sseindex/indexlist/indexdetails/indexmethods/c1/950389_950388-950392hbook_CN.pdf",
+  "isPriceIndex": 1,
+  "isTotalReturnIndex": 0,
+  "isNetLncomeIndex": 0,
+  "tIndexCode": "",
+  "nIndexCode": ""
+ },
+ {
+  "indexCode": "950390",
+  "indexName": "科创50及沪AAA科创债15/85",
+  "methodologyName": "/market/sseindex/indexlist/indexdetails/indexmethods/c1/950390_950388-950392hbook_CN.pdf",
+  "isPriceIndex": 1,
+  "isTotalReturnIndex": 0,
+  "isNetLncomeIndex": 0,
+  "tIndexCode": "",
+  "nIndexCode": ""
+ },
+ {
+  "indexCode": "950391",
+  "indexName": "科创50及沪AAA科创债20/80",
+  "methodologyName": "/market/sseindex/indexlist/indexdetails/indexmethods/c1/950391_950388-950392hbook_CN.pdf",
+  "isPriceIndex": 1,
+  "isTotalReturnIndex": 0,
+  "isNetLncomeIndex": 0,
+  "tIndexCode": "",
+  "nIndexCode": ""
+ },
+ {
+  "indexCode": "950392",
+  "indexName": "科创50及沪AAA科创债30/70",
+  "methodologyName": "/market/sseindex/indexlist/indexdetails/indexmethods/c1/950392_950388-950392hbook_CN.pdf",
+  "isPriceIndex": 1,
+  "isTotalReturnIndex": 0,
+  "isNetLncomeIndex": 0,
+  "tIndexCode": "",
+  "nIndexCode": ""
+ },
+ {
+  "indexCode": "950405",
+  "indexName": "上证50及沪做市债5/95",
+  "methodologyName": "/market/sseindex/indexlist/indexdetails/indexmethods/c1/950405_950405-950409hbook_CN.pdf",
+  "isPriceIndex": 1,
+  "isTotalReturnIndex": 0,
+  "isNetLncomeIndex": 0,
+  "tIndexCode": "",
+  "nIndexCode": ""
+ },
+ {
+  "indexCode": "950406",
+  "indexName": "上证50及沪做市债10/90",
+  "methodologyName": "/market/sseindex/indexlist/indexdetails/indexmethods/c1/950406_950405-950409hbook_CN.pdf",
+  "isPriceIndex": 1,
+  "isTotalReturnIndex": 0,
+  "isNetLncomeIndex": 0,
+  "tIndexCode": "",
+  "nIndexCode": ""
+ },
+ {
+  "indexCode": "950407",
+  "indexName": "上证50及沪做市债15/85",
+  "methodologyName": "/market/sseindex/indexlist/indexdetails/indexmethods/c1/950407_950405-950409hbook_CN.pdf",
+  "isPriceIndex": 1,
+  "isTotalReturnIndex": 0,
+  "isNetLncomeIndex": 0,
+  "tIndexCode": "",
+  "nIndexCode": ""
+ },
+ {
+  "indexCode": "950408",
+  "indexName": "上证50及沪做市债20/80",
+  "methodologyName": "/market/sseindex/indexlist/indexdetails/indexmethods/c1/950408_950405-950409hbook_CN.pdf",
+  "isPriceIndex": 1,
+  "isTotalReturnIndex": 0,
+  "isNetLncomeIndex": 0,
+  "tIndexCode": "",
+  "nIndexCode": ""
+ },
+ {
+  "indexCode": "950409",
+  "indexName": "上证50及沪做市债30/70",
+  "methodologyName": "/market/sseindex/indexlist/indexdetails/indexmethods/c1/950409_950405-950409hbook_CN.pdf",
+  "isPriceIndex": 1,
+  "isTotalReturnIndex": 0,
+  "isNetLncomeIndex": 0,
+  "tIndexCode": "",
+  "nIndexCode": ""
+ },
+ {
+  "indexCode": "950415",
+  "indexName": "上证红利及沪做市债5/95",
+  "methodologyName": "/market/sseindex/indexlist/indexdetails/indexmethods/c1/950415_950415-950419hbook_CN.pdf",
+  "isPriceIndex": 1,
+  "isTotalReturnIndex": 0,
+  "isNetLncomeIndex": 0,
+  "tIndexCode": "",
+  "nIndexCode": ""
+ },
+ {
+  "indexCode": "950416",
+  "indexName": "上证红利及沪做市债10/90",
+  "methodologyName": "/market/sseindex/indexlist/indexdetails/indexmethods/c1/950416_950415-950419hbook_CN.pdf",
+  "isPriceIndex": 1,
+  "isTotalReturnIndex": 0,
+  "isNetLncomeIndex": 0,
+  "tIndexCode": "",
+  "nIndexCode": ""
+ },
+ {
+  "indexCode": "950417",
+  "indexName": "上证红利及沪做市债15/85",
+  "methodologyName": "/market/sseindex/indexlist/indexdetails/indexmethods/c1/950417_950415-950419hbook_CN.pdf",
+  "isPriceIndex": 1,
+  "isTotalReturnIndex": 0,
+  "isNetLncomeIndex": 0,
+  "tIndexCode": "",
+  "nIndexCode": ""
+ },
+ {
+  "indexCode": "950418",
+  "indexName": "上证红利及沪做市债20/80",
+  "methodologyName": "/market/sseindex/indexlist/indexdetails/indexmethods/c1/950418_950415-950419hbook_CN.pdf",
+  "isPriceIndex": 1,
+  "isTotalReturnIndex": 0,
+  "isNetLncomeIndex": 0,
+  "tIndexCode": "",
+  "nIndexCode": ""
+ },
+ {
+  "indexCode": "950419",
+  "indexName": "上证红利及沪做市债30/70",
+  "methodologyName": "/market/sseindex/indexlist/indexdetails/indexmethods/c1/950419_950415-950419hbook_CN.pdf",
+  "isPriceIndex": 1,
+  "isTotalReturnIndex": 0,
+  "isNetLncomeIndex": 0,
+  "tIndexCode": "",
+  "nIndexCode": ""
+ },
+ {
+  "indexCode": "000091",
+  "indexName": "沪财中小",
+  "methodologyName": "/market/sseindex/indexlist/indexdetails/indexmethods/c1/000091_000091hbook_CN.pdf",
+  "isPriceIndex": 1,
+  "isTotalReturnIndex": 1,
+  "isNetLncomeIndex": 0,
+  "tIndexCode": "H00091",
+  "nIndexCode": ""
+ },
+ {
+  "indexCode": "950048",
+  "indexName": "G60综指",
+  "methodologyName": "/market/sseindex/indexlist/indexdetails/indexmethods/c1/950048_950048hbook_CN.pdf",
+  "isPriceIndex": 1,
+  "isTotalReturnIndex": 1,
+  "isNetLncomeIndex": 0,
+  "tIndexCode": "940048",
+  "nIndexCode": ""
+ },
+ {
+  "indexCode": "950049",
+  "indexName": "G60成指",
+  "methodologyName": "/market/sseindex/indexlist/indexdetails/indexmethods/c1/950049_950049hbook_CN.pdf",
+  "isPriceIndex": 1,
+  "isTotalReturnIndex": 1,
+  "isNetLncomeIndex": 0,
+  "tIndexCode": "940049",
+  "nIndexCode": ""
+ },
+ {
+  "indexCode": "950090",
+  "indexName": "50AH优选",
+  "methodologyName": "/market/sseindex/indexlist/indexdetails/indexmethods/c1/950090_950090hbook_CN.pdf",
+  "isPriceIndex": 1,
+  "isTotalReturnIndex": 1,
+  "isNetLncomeIndex": 0,
+  "tIndexCode": "H40090",
+  "nIndexCode": ""
+ },
+ {
+  "indexCode": "950092",
+  "indexName": "上证180优选",
+  "methodologyName": "/market/sseindex/indexlist/indexdetails/indexmethods/c1/950092_950090hbook_CN.pdf",
+  "isPriceIndex": 1,
+  "isTotalReturnIndex": 1,
+  "isNetLncomeIndex": 0,
+  "tIndexCode": "H40092",
+  "nIndexCode": ""
+ },
+ {
+  "indexCode": "950102",
+  "indexName": "上证周期债",
+  "methodologyName": "/market/sseindex/indexlist/indexdetails/indexmethods/c1/950102_950102meth_CN.pdf",
+  "isPriceIndex": 1,
+  "isTotalReturnIndex": 0,
+  "isNetLncomeIndex": 1,
+  "tIndexCode": "",
+  "nIndexCode": "N50102"
+ },
+ {
+  "indexCode": "950103",
+  "indexName": "智选科创半导体",
+  "methodologyName": "/market/sseindex/indexlist/indexdetails/indexmethods/c1/950103_950103hbook_CN.pdf",
+  "isPriceIndex": 1,
+  "isTotalReturnIndex": 1,
+  "isNetLncomeIndex": 1,
+  "tIndexCode": "950103CNY010",
+  "nIndexCode": "950103CNY020"
+ },
+ {
+  "indexCode": "950196",
+  "indexName": "智选科创龙头策略",
+  "methodologyName": "/market/sseindex/indexlist/indexdetails/indexmethods/c1/950196_950196hbook_CN.pdf",
+  "isPriceIndex": 1,
+  "isTotalReturnIndex": 1,
+  "isNetLncomeIndex": 1,
+  "tIndexCode": "950196CNY010",
+  "nIndexCode": "950196CNY020"
+ },
+ {
+  "indexCode": "950228",
+  "indexName": "智选科创价值50",
+  "methodologyName": "/market/sseindex/indexlist/indexdetails/indexmethods/c1/950228_950228hbook_CN.pdf",
+  "isPriceIndex": 1,
+  "isTotalReturnIndex": 1,
+  "isNetLncomeIndex": 1,
+  "tIndexCode": "950228CNY010",
+  "nIndexCode": "950228CNY020"
+ },
+ {
+  "indexCode": "950260",
+  "indexName": "智选科创成长动量",
+  "methodologyName": "/market/sseindex/indexlist/indexdetails/indexmethods/c1/950260_950260hbook_CN.pdf",
+  "isPriceIndex": 1,
+  "isTotalReturnIndex": 1,
+  "isNetLncomeIndex": 1,
+  "tIndexCode": "950260CNY010",
+  "nIndexCode": "950260CNY020"
+ },
+ {
+  "indexCode": "H50059",
+  "indexName": "180股息点",
+  "methodologyName": "/market/sseindex/indexlist/indexdetails/indexmethods/c1/H50059_H50059hbook_CN.pdf",
+  "isPriceIndex": 1,
+  "isTotalReturnIndex": 0,
+  "isNetLncomeIndex": 0,
+  "tIndexCode": "",
+  "nIndexCode": ""
+ },
+ {
+  "indexCode": "H50060",
+  "indexName": "50股息点",
+  "methodologyName": "/market/sseindex/indexlist/indexdetails/indexmethods/c1/H50060_H50060hbook_CN.pdf",
+  "isPriceIndex": 1,
+  "isTotalReturnIndex": 0,
+  "isNetLncomeIndex": 0,
+  "tIndexCode": "",
+  "nIndexCode": ""
+ }
+]

@@ -1,0 +1,42 @@
+{
+ "510010": {
+  "STAT_DATE": "2026-12-11",
+  "ETF_TYPE": "单市",
+  "SEC_CODE": "510010",
+  "NUM": "1",
+  "SEC_NAME": "治理ETF",
+  "TOT_VOL": "12652.44"
+ },
+ "510020": {
+  "STAT_DATE": "2026-12-11",
+  "ETF_TYPE": "单市",
+  "SEC_CODE": "510020",
+  "NUM": "2",
+  "SEC_NAME": "超大ETF",
+  "TOT_VOL": "4984.8"
+ },
+ "510030": {
+  "STAT_DATE": "2026-12-11",
+  "ETF_TYPE": "单市",
+  "SEC_CODE": "510030",
+  "NUM": "3",
+  "SEC_NAME": "价值ETF",
+  "TOT_VOL": "11572.98"
+ },
+ "510040": {
+  "STAT_DATE": "2026-12-11",
+  "ETF_TYPE": "单市",
+  "SEC_CODE": "510040",
+  "NUM": "4",
+  "SEC_NAME": "上证180E",
+  "TOT_VOL": "3048"
+ },
+ "510050": {
+  "STAT_DATE": "2026-12-11",
+  "ETF_TYPE": "单市",
+  "SEC_CODE": "510050",
+  "NUM": "5",
+  "SEC_NAME": "50ETF",
+  "TOT_VOL": "2507556.68"
+ }
+}

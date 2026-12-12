@@ -1,0 +1,7 @@
+[SZSE fund_etf] http=200 rows=781 cols=['sys_key', 'kzjcurl', 'nhzs', 'dqgm', 'glrmc', 'cxjqhq', 'zxjjjz', 'dlqs'] 拟合指数=769/781 pagecount=79
+[SZSE xlsx] http=200 size=36408 magic=b'PK'
+[SZSE fund_jjgm] http=200 code=159915 cols=['size_date', 'fund_code', 'security_short_name', 'current_size'] rows=11
+[SZSE fund_jjjz] http=200 code=159915 cols=['nav_date', 'fund_code', 'security_short_name', 'nav_per_share'] rows=10
+[SZSE fund_jqhq] http=200 code=159915 cols=['jyrq', 'zqdm', 'zqjc', 'qss', 'ss', 'sdf', 'cjje'] rows=10
+[SZSE fund_sgshdls] http=200 code=159915 cols=['member_name', 'member_name1', 'member_name2'] rows=26
+[SZSE tannInfo] http=200 announceCount=120 rows=50 distinct_secCodes=49 filter_ignored=True
