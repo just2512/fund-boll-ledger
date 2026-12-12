@@ -4503,3 +4503,12 @@ NOT_STARTED / IN_PROGRESS / PASS / FAIL / BLOCKED / MISSING / UNKNOWN。
 - PR #215 最新实现已限制诊断变化范围：仅当所有启用周期均因 barCount / period status 历史不足而无法判断时，返回逐周期 `INSUFFICIENT_HISTORY`；混合周期仍保留 `FILTER_DATA_UNJUDGEABLE`。对应修订在独占文件 `etf-strategy-adapter.ts`，不触碰 PR #214 的测试文件。
 - PR #215 最新 exact-head CI：Frontend run `48949162823` Unit/build job `150552000611` SUCCESS，Browser E2E `150552000450` IN_PROGRESS；Native run `48949162804` Windows `150552000481`、Android ARM64 smoke `150552000336` IN_PROGRESS；signed release `150552001696` SKIPPED。
 - 两个批次均尚未取得各自 Native + Frontend 全部必需 job 终态，不合并、不标 P4 PASS。PR #214 与 #215 的文件变更清单无重叠。
+
+
+### 2026-12-12 P4 修复批次最新 head 状态（诊断边界收紧后）
+
+- PR #214 head `f36e64bf573c2fa39cd8ffae030836e9fa872c58`：Frontend run `48948961302` Unit/build + Browser E2E 均 SUCCESS；Native run `48948961326` Windows job `150551363897`、Android ARM64 smoke `150551364072` 仍 IN_PROGRESS；签名升级 release SKIPPED。
+- PR #215 head 已更新至 `9ebf7d94cf664e8a3b618e0881d2c4fc92fae66a`，仅再次收紧 `etf-strategy-adapter.ts` 的原因分类：`unavailable/data_error` 不得被错误标注为 `INSUFFICIENT_HISTORY`；只有 `insufficient_history`，或 `ready` 但低于该周期 minBars，才计入历史不足。仍要求所有启用周期都历史不足时才汇总为 INSUFFICIENT_HISTORY；混合周期仍保留 FILTER_DATA_UNJUDGEABLE。
+- PR #215 前一 head `8f5ae304318f0afc332041e4246a6c1af765df4c` 的 Frontend Unit/build 已 SUCCESS：63 test files passed / 9 skipped，598 tests passed / 10 skipped；生产 build SUCCESS。但此 head 已被 `9ebf7d94` 替代，不能代替最新 head 验收。
+- PR #215 最新 exact-head runs：Frontend `48949309800`（Unit/build `150552466987` QUEUED；Browser E2E `150552467318` IN_PROGRESS）；Native `48949309792`（Windows `150552466888` QUEUED；Android ARM64 smoke `150552467101` IN_PROGRESS；signed release `150552467961` SKIPPED）。
+- 两 PR 尚未合并；需等待各自最新 head 的 Frontend + Native 适用 job 终态成功，再小批量按非重叠文件集成；合并后仍须核对 main SHA 并验证 main 自动 CI。P4 全池真实 Tauri 验收尚待本地组合 worktree 回报。
