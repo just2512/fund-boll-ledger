@@ -4983,3 +4983,12 @@ main 最新 SHA 为 `ec8f067ced27bbba291d8685a2afe3075833a3d1`。#220 代码合�
 - PR #231 当前 exact head：`dd557481f2566811bdf36281bd7a1a39c85b297c`；compare 新 main：ahead 2 / behind 0；仍只有 `src/etf-screener/snapshot.ts` 与 `src/etf-screener/snapshot.test.ts` 两个文件变化，无文件所有权冲突。新 exact-head Frontend run `49116249388`、Native run `49116249411` 正在执行；旧 head CI 不覆盖新 head。
 - PR #231 不阻塞主 OOM 修复；它只消除日线周期的一次冗余数组复制。待新 main CI 和 PR #231 新 exact-head CI 终态成功后，再合入该独立小批次。
 - 新 main `4306322d...` 仍未取得 1,719 只生产 Tauri 全池扫描完成证据；本地下一轮必须在新 main 上执行，保留原有 IndexedDB 历史缓存与 FilterConfig，不能把旧 SHA 884/1,719 中断记录或 PR CI 当作 P2 PASS。
+
+
+#### P2 内存修复 #230 集成后主线与 #231 新 exact-head 门禁（追加）
+
+- PR #230 exact-head 两条 workflow 均 terminal SUCCESS：Frontend `49115365376`（Unit/build + Browser E2E）；Native `49115365373`（Windows desktop installer + Android ARM64 smoke）；Android upgrade-compatible signed release SKIPPED。
+- PR #230 已 squash 合并，merge SHA / 当前 main：`4306322d3e0f6b774ab62ad5fda97348446a6eda`。合并后 main 的 Frontend run `49116218256`：Unit/build SUCCESS，Browser E2E 仍 IN_PROGRESS；Native run `49116218265`：Windows installer 与 Android ARM64 smoke 仍 IN_PROGRESS，signed release SKIPPED。必须等待新 main 的完整终态。
+- PR #231 已同步到新 main，保留原始 head `fea89a35c14e2cd9181c7fd66f685a1bc80d9403` 为第二父提交；当前 head `dd557481f2566811bdf36281bd7a1a39c85b297c`，compare main ahead 2 / behind 0，修改文件仍仅 `snapshot.ts` 和 `snapshot.test.ts`。
+- PR #231 新 exact-head Frontend run `49116249388`：Unit/build SUCCESS，Browser E2E IN_PROGRESS；Native run `49116249411`：Windows installer / Android ARM64 smoke IN_PROGRESS，signed release SKIPPED。旧 head `fea89a35` 的 CI 不覆盖当前新 head。
+- 当前 main 的 OOM 主修复已落地，但合并后 main CI 尚未全部终态；P2 全池 Tauri 运行仍 MISSING。下一轮不得在旧 SHA 上重试；待 #231 新 exact-head 和 #230 合并后 main 门禁按既定流程通过，再在其最终 main SHA 上单次真实运行。
