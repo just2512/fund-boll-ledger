@@ -34,7 +34,7 @@ NOT_STARTED / IN_PROGRESS / PASS / FAIL / BLOCKED / MISSING / UNKNOWN。
 |---|---|---|---|
 | P0 数据契约与条件模型 | PASS（ETF 公式 / 规范化 / 简单条件 / 快照 / 迁移；v1.2 assetType、结果状态及股票复权启用门禁均有契约与测试；真实行情数值敏感性完成；`1e-4 / tolerance-v1` 保留为当前候选） | 保留 MACD v2 条件模型；预留 assetType；冻结 ETF 不复权口径与股票后续启用边界 | 以 main `8be447f79628a54dfc22fa5e33b5b33e991752a2`、P0 专项测试、真实行情敏感性记录和合并后 CI 为证据；股票真实复权研究属于 ETF P0-P4 后的股票扩展前置，不阻塞 ETF P0 |
 | P1 证券池 | IN_PROGRESS（2026-12-13：SSE 941/941、SZSE 781/781 官方名单与 Eastmoney 1430/1430 均已分别采集；完整逐码差异已持久化，common 1406 / officialOnly 316（SSE 169、SZSE 147）/ eastmoneyOnly 24；官方采集晚约 39 分钟，属于异步离线对账，不能作同步时点验收；assetClass / marketScope 部分 UNKNOWN，listingStatus 1722/1722 UNKNOWN；全池实际行情扫描覆盖与逐只失败隔离仍未验收） | 先完成沪深 ETF 池；ETF P0-P4 验收后再扩展 A 股股票池及过滤配置 | 官方 ETF 名单、分类/状态语义、全池行情成功率与单只失败隔离均有可追溯证据；股票池单独验收 |
-| P2 历史数据与缓存 | IN_PROGRESS（2026-12-13：官方 SSE/SZSE ETF 池 1,719 项成功；生产 Tauri 全池扫描进入逐只阶段并完成 884/1,719 后因宿主机内存不足被终止，最终快照 MISSING；PR #230 逐只完成即压缩、PR #231 日线快照零复制均已合并至 main `bc0b15c632fef768af7afaa2ad7d34ce26e090a9`；该 SHA Frontend / Native CI 仍运行中） | 当前 ETF 手动扫描所需日线、缓存、限流、取消/恢复、失败隔离；仅用启用周期的 minBars 判断当前快照是否够用 | 当前候选完整单源历史能快速满足启用周期；缓存增量校验、来源/复权隔离、取消和失败状态正确；完整全池扫描仍单独验收 |
+| P2 历史数据与缓存 | IN_PROGRESS（2026-12-13 最新生产复测：main `bc0b15c632fef768af7afaa2ad7d34ce26e090a9` 两次均在 SZSE 官方 ETF 列表第 1 页的 Tauri 原生请求失败，未取得 ETF 池、未进入逐只行情阶段；完成 0、最终快照 MISSING。`curl -4` 同 URL HTTP 200，默认 IPv6 空响应。PR #232 正在修复原生 reqwest IPv4 地址切换与错误链；当前 head `9810c602d0b31bd827936ed4062998c65b12dbcc`，Frontend exact-head SUCCESS，Native Windows/Android 构建 IN_PROGRESS） | 当前 ETF 手动扫描所需日线、缓存、限流、取消/恢复、失败隔离；仅用启用周期的 minBars 判断当前快照是否够用 | 当前候选完整单源历史能快速满足启用周期；缓存增量校验、来源/复权隔离、取消和失败状态正确；必须在修复合入后的准确 main SHA 上完成官方池、逐只历史、最终快照和全池真实运行验收 |
 | P3 周月聚合与指标 | HOLD（不得越过 P2；既有局部实现证据保留） | 先完成 ETF 同源日线聚合、MACD、historyTail；股票启用需先冻结复权 | 真实数据逐根对照、周期确认、历史深度与数据质量测试 |
 | P4 条件与策略配置 | HOLD（不得越过 P0–P3 依赖） | 保留 ETF MACD 条件 UI；后续增加策略注册表、资产适用性及股票/ETF 独立参数 | 条件本地重算；策略算法版本、所需字段/指标/历史长度和逐根测试 |
 | P5 统一入口、结果视图与 ETF 同指数分组 | HOLD（依赖阶段未完成） | 单页股票/ETF 多选、单次刷新、双池独立进度与统一 SecurityScanRow；同指数分组仍仅 ETF | 空选择阻止；资产池与策略隔离；双池共用限流器；ETF 分组不排名 |
@@ -5006,3 +5006,18 @@ main 最新 SHA 为 `ec8f067ced27bbba291d8685a2afe3075833a3d1`。#220 代码合�
 - 本次报告的主机资源快照：总物理内存 13.86 GB、空闲 1.16 GB、commit 余量约 7 GB；用户进程（Chrome、WSL、其他 Claude 实例）未被关闭。主机资源不足是当前生产全池验收的执行门禁，不是扫描代码功能缺陷。待资源门禁满足后，必须在上述最终 main SHA 上按标准 `npm ci` + `scripts/build-windows.ps1` 构建生产 Tauri，保留原 IndexedDB 历史缓存与 FilterConfig，执行现有手动刷新，并保存 5 秒间隔内存样本和完整扫描证据。
 - 不清理 `fund-boll-ledger-etf-history`，不改变 ETF 池范围、Provider 顺序、复权口径、历史资格门槛、并发和 MACD 语义；不增加 UI、定时任务、通知、导出或其他产品功能。
 - 状态：#230 合并 PASS；#231 合并 PASS；#231 exact-head CI PASS；最终 main CI UNKNOWN（运行中）；P2 全池真实 Tauri 扫描 MISSING。
+
+
+
+#### P2 最新生产失败复现与 SZSE 原生 IPv4 修复批次（2026-12-13）
+
+- 生产基线：main `bc0b15c632fef768af7afaa2ad7d34ce26e090a9`；该 SHA 的 Frontend run `49118396008` 与 Native run `49118396018` 均 terminal SUCCESS，Windows / Android 构建产物已由本机生产 Tauri 实际运行。
+- 本机生产 Tauri 两次手动刷新均在 SZSE 官方 ETF 列表第 1 页失败，请求 URL：`https://fund.szse.cn/api/report/ShowReport/data?SHOWTYPE=JSON&CATALOGID=1000_lf&TABKEY=tab1&selectJjlb=ETF&PAGENO=1`。原生 reqwest 报泛化 `error sending request for url`；同机 `curl -4` 对同一 URL 返回 HTTP 200（观察到 IPv4 `113.108.107.138`），默认 IPv6 请求为空响应。两次都没有进入 ETF 逐只行情阶段：池总数在本次 Tauri 运行未成功取得，完成 0、失败 0、最终 `EtfScanSnapshot` MISSING。
+- 本轮 5 秒内存采样 616 样本：Tauri 主进程 Working Set 峰值 43.0 MB / Private 7.2 MB；WebView2 Working Set 峰值 143.7 MB / Private 209.1 MB；最低系统可用物理内存 415.6 MB；没有 OOM。由于扫描没有进入逐只阶段，该样本不能证明 1,719 只全池时的峰值内存。
+- 数据隔离 PASS：FilterConfig 摘要运行前后均为 `1ecece02a9628983ec6633aad9dc7d5e5df1bbc3b40818f0ff6f64b02c7e3653`；Fund / Trade / PriceSnapshot 数量保持 4 / 3 / 1；未清理 `fund-boll-ledger-etf-history`，未更改筛选配置和账本数据。
+- PR #232：`https://github.com/just2512/fund-boll-ledger/pull/232`；工作分支 `fix/szse-ipv4-bounded-retry-20261213`；基线 `bc0b15c632fef768af7afaa2ad7d34ce26e090a9`；当前精确 head `9810c602d0b31bd827936ed4062998c65b12dbcc`。生产文件所有权仅 `src-tauri/src/eastmoney_ipv4.rs`；独立回归测试 `src-tauri/src/eastmoney_ipv4_retry_tests.rs` 已通过 PR #233 合并进入该工作分支，最终候选仅修改这两个文件。
+- 修复范围：按系统 DNS 返回顺序保留 IPv4 地址并去重；每个 reqwest client 只 pin 一个 IPv4 地址，确保重试实际切换边缘 IP；最多尝试 3 个 IPv4 地址；每次发送保留 reqwest 完整 error source chain；单节点 connect/send 限时 3 秒，以便三个候选在现有 TypeScript 12 秒页面超时内完成；保留原 HTTPS hostname / TLS SNI / 证书校验与 AbortSignal 取消。只对现有 GET 请求生效。
+- 明确不变：ETF 官方名单 URL / 参数 / 解析与校验、行情 Provider 顺序、来源和复权契约、历史缓存、缓存键、分页、并发、MACD 公式及筛选门槛、UI、账本结构和任何用户可见功能均未改变；没有引入自动调度、通知、导出或其他功能。
+- PR #232 exact head `9810c602d0b31bd827936ed4062998c65b12dbcc`：Frontend run `49124962325`，Unit/build SUCCESS、Browser E2E SUCCESS；Native run `49124962343`，Windows Rustfmt + `cargo test --lib` SUCCESS，Windows installer 与 Android ARM64 smoke build 在本记录时 IN_PROGRESS；Android signed release SKIPPED。不得把先前 superseded head 的 CI 当作当前 head 结果。
+- 下一验收顺序：先等待 #232 当前精确 head 的 Windows installer 与 Android ARM64 smoke 全部 SUCCESS；合并后核对新 main SHA 的 Frontend / Native CI；仅在最终 main 生产 Tauri 上先单次调用现有原生 SZSE 请求验证第一页（含 Referer），HTTP 200 且报表分页元数据可解析后，再启动现有手动全池扫描。若单页仍失败，保存每个 attempted IPv4 和完整 source chain，禁止启动 1,719 全池扫描。单页通过也不等于 P2 PASS，完整快照与逐只历史证据仍必须真实落盘。
+- P2 状态：历史完整全池扫描 MISSING；本轮官方池生产请求 REJECT；SZSE 修复 PR #232 IN_PROGRESS；P2 整体 IN_PROGRESS，不得宣称 PASS。
