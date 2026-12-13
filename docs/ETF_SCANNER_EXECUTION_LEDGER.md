@@ -4700,3 +4700,11 @@ main 最新 SHA 为 `ec8f067ced27bbba291d8685a2afe3075833a3d1`。#220 代码合�
 - `benchmark.verification` 仍 pending；六字段分组门不变；`fxHedged` 仍 0/498，不得由 CNH/LN/NY 等名称片段推断。
 - 本批新增工作均为 docs/evidence；没有新增产品功能，也没有修改 MACD、Provider、复权口径、数据库、账本或扫描 UI。
 
+
+
+#### 2026-12-13 09:xx PT — exact-head 修正记录（覆盖本节上一轮 IN_PROGRESS 的 head 记录）
+
+- PR #225 分支的第一轮提交 `d6342c6` 已因执行器预检修正被后续提交替代；当前 exact head 为 `a92f3a6c2883c9a48b8c507c053feb5dcfb2d5bf`，base 为 main `25f36601cf7a0302a0f41f67d92c8333628292c6`。Unit/build SUCCESS；Browser E2E IN_PROGRESS。该 head 的探测脚本在发出任何 PDF 请求前检查 PyMuPDF 可导入，防止无解析器仍批量下载。
+- PR #226 的登记 JSON 已增加三份输入文件的 Git blob SHA；当前 exact head 为 `438b00cb253b8588be46b075c2781448ec58c1d8`，base 同为 main `25f3660`。Unit/build SUCCESS；Browser E2E IN_PROGRESS。候选清单仍 23 条，全部 REQUIRES_REVIEW_NOT_CANONICAL；canonical provider 未升级。
+- 上述两个 PR 的 E2E job 在本次轮询时仍运行中；不得以旧 head/attempt 的 SUCCESS 代替当前 SHA 的 E2E 终态。
+- 本地执行器下一批应在独立 worktree 并行运行 #225 的 AST + 3-PDF smoke/受控全量取证，以及 #226 的离线 crosswalk 生成/一致性检查。二者输出目录不重叠。Python 运行必须设置 PYTHONDONTWRITEBYTECODE=1 且使用 -B；不得安装新依赖、绕过 WAF 或修改生产源文件。
