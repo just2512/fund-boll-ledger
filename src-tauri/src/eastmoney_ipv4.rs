@@ -23,8 +23,9 @@ pub const ALLOWED_NATIVE_IPV4_HOSTS: [&str; 3] = [
     "fund.szse.cn",
 ];
 
-/// Connect timeout, matching the TypeScript Eastmoney request budget.
-const CONNECT_TIMEOUT_MS: u64 = 12_000;
+/// Per-endpoint send budget. Three attempts fit inside the existing 12s
+/// TypeScript page timeout, leaving time for DNS, cancellation and response handling.
+const IPV4_ATTEMPT_TIMEOUT_MS: u64 = 3_000;
 /// Maximum number of resolved IPv4 endpoints tried for one idempotent GET.
 const MAX_IPV4_ATTEMPTS: usize = 3;
 
@@ -263,7 +264,7 @@ impl EastmoneyIpv4ClientPool {
         // a healthy later edge behind the same resolver list.
         let client = Arc::new(
             reqwest::Client::builder()
-                .connect_timeout(Duration::from_millis(CONNECT_TIMEOUT_MS))
+                .connect_timeout(Duration::from_millis(IPV4_ATTEMPT_TIMEOUT_MS))
                 .resolve_to_addrs(host, &[address])
                 .build()
                 .map_err(|error| {
@@ -322,12 +323,18 @@ pub async fn request_over_ipv4(
             let client = pool
                 .client_for(&host, &resolved, address)
                 .map_err(|error| error.to_string())?;
-            client
-                .get(url)
-                .headers(headers)
-                .send()
-                .await
-                .map_err(|error| error_chain_message(&error))
+            match tokio::time::timeout(
+                Duration::from_millis(IPV4_ATTEMPT_TIMEOUT_MS),
+                client.get(url).headers(headers).send(),
+            )
+            .await
+            {
+                Ok(result) => result.map_err(|error| error_chain_message(&error)),
+                Err(_) => Err(format!(
+                    "单个 IPv4 节点发送超时（{} ms）",
+                    IPV4_ATTEMPT_TIMEOUT_MS,
+                )),
+            }
         }
     })
     .await?;
