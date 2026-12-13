@@ -11,8 +11,9 @@ import type { MacdHistorySnapshotPoint, PeriodDataStatus, PeriodKey, PeriodMetri
 
 export const HISTORY_TAIL_LENGTH = 10;
 
-function periodBars(daily: readonly DailyBar[], period: PeriodKey): DailyBar[] {
-  if (period === 'daily') return [...daily];
+function periodBars(daily: readonly DailyBar[], period: PeriodKey): readonly DailyBar[] {
+  // Daily consumers are read-only; reuse the immutable input instead of allocating a second full array.
+  if (period === 'daily') return daily;
   if (period === 'weekly') return aggregateWeekly(daily);
   return aggregateMonthly(daily);
 }
