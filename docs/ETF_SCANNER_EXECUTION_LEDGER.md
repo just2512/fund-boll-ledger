@@ -4831,3 +4831,11 @@ main 最新 SHA 为 `ec8f067ced27bbba291d8685a2afe3075833a3d1`。#220 代码合�
 - 再使用用户原有生产 origin 和已保存筛选配置，只手动刷新一次；验收 SSE/SZSE 官方池是否完整解析（SZSE 781 条）、是否进入逐只行情、并记录完整逐只数据与失败原因。不得新增备用证券池、不得降级为 Eastmoney clist、不得跳过 SZSE、不得修改配置来绕开问题。
 - 真实 Tauri 请求如果仍失败，下一步采集 native IPv4 DNS 解析地址、HTTP 状态/响应头或 reqwest 底层 cause，区分 DNS 无 IPv4、连接超时、TLS、HTTP 与响应解析；按实际错误修复，不以“换成 IPv4”推断已经 PASS。
 - 只有官方两所名单获取成功并进入逐只生产扫描后，才有资格继续核验 P2 的历史深度、provider、缓存及逐只失败隔离。P1 / P2 阶段整体状态暂不升级。
+
+
+#### PR #228 Rust 编译失败修正（append-only）
+
+- PR #228 初始 head d3494f64c22497accdd79a78a739b19147c7ecf5 的 Native run 49096409805 中，Windows Rust fmt/unit 步骤失败，具体编译错误 E0658：stable Rust 不支持 str::as_str()。失败不是 allowlist 逻辑或第三方网络错误，原始失败记录保留。
+- 已在同一 PR、同一 Rust 文件内作最小修正：将 ALLOWED_NATIVE_IPV4_HOSTS.contains(&host.as_str()) 改为稳定的 ALLOWED_NATIVE_IPV4_HOSTS.contains(&host)，无其他逻辑变化。
+- PR #228 新 exact head：671f6984e86f57a8c06679a1265db7be7a6da1ef。新 Frontend run 49096845853、Native run 49096845947 均已启动；当前尚无终态，旧 head 的 CI 不覆盖新 head。
+- PR #229 head 仍为 b5bdb8502247c0a64a0fbd47f0f9880a5816126b；Frontend run 49096412487 已 SUCCESS，Native run 49096412462 仍运行中。
