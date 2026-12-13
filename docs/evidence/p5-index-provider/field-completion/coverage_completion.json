@@ -17,17 +17,21 @@
  "summary": {
   "denominator_unique_index_codes": 498,
   "checked": 498,
-  "provider_resolved": 412,
-  "provider_unresolved": 86,
+  "provider_resolved": 432,
+  "provider_unresolved": 66,
   "currency": 342,
-  "returnType": 412,
+  "returnType": 418,
   "methodologyVersion": 70,
   "fxHedged": 0,
   "methodologyAttempts": 412,
   "methodologyFailures": 342,
   "methodologyFallbackAttempts": 23,
   "methodologyFallbackVersionFound": 19,
-  "methodologyFallbackNoVersionMarker": 4
+  "methodologyFallbackNoVersionMarker": 4,
+  "thirdPartyProviderCandidates": 23,
+  "thirdPartyProviderVerified": 20,
+  "thirdPartyProviderDeferred": 3,
+  "thirdPartyReturnTypeVerified": 6
  },
  "codes": {
   "399001": {
@@ -1226,14 +1230,27 @@
   },
   "830009": {
    "indexCode": "830009",
-   "indexProvider": null,
+   "indexProvider": "FTSE International Limited",
    "indexFullName": null,
    "returnType": null,
    "returnTypeEvidence": null,
    "fxHedged": null,
    "fxHedgedEvidence": "no official boolean field; not inferred from CNH/LN/NY names",
    "methodologyVersion": null,
-   "methodology": null
+   "methodology": null,
+   "providerEvidence": {
+    "provider": "FTSE International Limited",
+    "role": "Benchmark administrator",
+    "providerEvidenceUrl": "https://cloud-qa-researchportal.ftserussell.com/products/downloads/FTSE_China_A50_Index_Ground_Rules_English.pdf",
+    "identityEvidenceUrl": "https://cloud-qa-researchportal.ftserussell.com/products/downloads/FTSE_China_A50_Index_Ground_Rules_English.pdf",
+    "publisherCode": null,
+    "codeMapping": "official exchange-side 富时中国A50 name matches FTSE China A50 Ground Rules; retain code 830009",
+    "providerExcerpt": "FTSE International Limited (FTSE) is the benchmark administrator of the index.",
+    "identityExcerpt": "Ground Rules for the FTSE China A50 Index.",
+    "officialPublisherProbeStatus": 530,
+    "reviewedAt": "2026-12-13",
+    "sourceReviewPath": "docs/evidence/p5-index-provider/third-party-publisher-coverage/publisher_official_source_verification.json"
+   }
   },
   "921128": {
    "indexCode": "921128",
@@ -6842,47 +6859,99 @@
   },
   "704843.MI": {
    "indexCode": "704843.MI",
-   "indexProvider": null,
+   "indexProvider": "MSCI Limited",
    "indexFullName": null,
    "returnType": null,
    "returnTypeEvidence": null,
    "fxHedged": null,
    "fxHedgedEvidence": "no official boolean field; not inferred from CNH/LN/NY names",
    "methodologyVersion": null,
-   "methodology": null
+   "methodology": null,
+   "providerEvidence": {
+    "provider": "MSCI Limited",
+    "role": "Benchmark administrator",
+    "providerEvidenceUrl": "https://www.msci.com/indexes/index/704843",
+    "identityEvidenceUrl": "https://www.msci.com/indexes/index/704843",
+    "publisherCode": "704843",
+    "codeMapping": "publisher numeric code matches canonical code stem; .MI suffix is preserved",
+    "providerExcerpt": "Index code 704843; Benchmark administrator MSCI LIMITED.",
+    "identityExcerpt": "MSCI China A International Index.",
+    "officialPublisherProbeStatus": 200,
+    "reviewedAt": "2026-12-13",
+    "sourceReviewPath": "docs/evidence/p5-index-provider/third-party-publisher-coverage/publisher_official_source_verification.json"
+   }
   },
   "707717.MI": {
    "indexCode": "707717.MI",
-   "indexProvider": null,
+   "indexProvider": "MSCI Limited",
    "indexFullName": null,
    "returnType": null,
    "returnTypeEvidence": null,
    "fxHedged": null,
    "fxHedgedEvidence": "no official boolean field; not inferred from CNH/LN/NY names",
    "methodologyVersion": null,
-   "methodology": null
+   "methodology": null,
+   "providerEvidence": {
+    "provider": "MSCI Limited",
+    "role": "Benchmark administrator",
+    "providerEvidenceUrl": "https://www.msci.com/indexes/index/707717/msci-china-a-international-quality-index",
+    "identityEvidenceUrl": "https://www.msci.com/indexes/index/707717/msci-china-a-international-quality-index",
+    "publisherCode": "707717",
+    "codeMapping": "publisher numeric code matches canonical code stem; .MI suffix is preserved",
+    "providerExcerpt": "Index code 707717; Benchmark administrator MSCI LIMITED.",
+    "identityExcerpt": "MSCI China A International Quality Index.",
+    "officialPublisherProbeStatus": 200,
+    "reviewedAt": "2026-12-13",
+    "sourceReviewPath": "docs/evidence/p5-index-provider/third-party-publisher-coverage/publisher_official_source_verification.json"
+   }
   },
   "716567.MI": {
    "indexCode": "716567.MI",
-   "indexProvider": null,
+   "indexProvider": "MSCI Limited",
    "indexFullName": null,
    "returnType": null,
    "returnTypeEvidence": null,
    "fxHedged": null,
    "fxHedgedEvidence": "no official boolean field; not inferred from CNH/LN/NY names",
    "methodologyVersion": null,
-   "methodology": null
+   "methodology": null,
+   "providerEvidence": {
+    "provider": "MSCI Limited",
+    "role": "Benchmark administrator",
+    "providerEvidenceUrl": "https://www.msci.com/indexes/index/716567",
+    "identityEvidenceUrl": "https://www.msci.com/indexes/index/716567",
+    "publisherCode": "716567",
+    "codeMapping": "publisher numeric code matches canonical code stem; .MI suffix preserved; exact publisher code resolves translated-name variation",
+    "providerExcerpt": "Index code 716567; Benchmark administrator MSCI LIMITED.",
+    "identityExcerpt": "MSCI China A Inclusion RMB Index.",
+    "officialPublisherProbeStatus": 200,
+    "reviewedAt": "2026-12-13",
+    "sourceReviewPath": "docs/evidence/p5-index-provider/third-party-publisher-coverage/publisher_official_source_verification.json"
+   }
   },
   "718711.MI": {
    "indexCode": "718711.MI",
-   "indexProvider": null,
+   "indexProvider": "MSCI Limited",
    "indexFullName": null,
    "returnType": null,
    "returnTypeEvidence": null,
    "fxHedged": null,
    "fxHedgedEvidence": "no official boolean field; not inferred from CNH/LN/NY names",
    "methodologyVersion": null,
-   "methodology": null
+   "methodology": null,
+   "providerEvidence": {
+    "provider": "MSCI Limited",
+    "role": "Benchmark administrator",
+    "providerEvidenceUrl": "https://www.msci.com/indexes/index/718711/msci-china-a-rmb-index",
+    "identityEvidenceUrl": "https://www.msci.com/indexes/index/718711/msci-china-a-rmb-index",
+    "publisherCode": "718711",
+    "codeMapping": "publisher numeric code matches canonical code stem; .MI suffix is preserved",
+    "providerExcerpt": "Index code 718711; Benchmark administrator MSCI LIMITED.",
+    "identityExcerpt": "MSCI China A RMB Index.",
+    "officialPublisherProbeStatus": 200,
+    "reviewedAt": "2026-12-13",
+    "sourceReviewPath": "docs/evidence/p5-index-provider/third-party-publisher-coverage/publisher_official_source_verification.json"
+   }
   },
   "746059.MI": {
    "indexCode": "746059.MI",
@@ -7052,25 +7121,58 @@
   },
   "CSPSADRP": {
    "indexCode": "CSPSADRP",
-   "indexProvider": null,
+   "indexProvider": "S&P Dow Jones Indices LLC",
    "indexFullName": null,
-   "returnType": null,
-   "returnTypeEvidence": null,
+   "returnType": "price_return",
+   "returnTypeEvidence": {
+    "sourceUrl": "https://www.spglobal.com/spdji/en/indices/dividends-factors/sp-china-a-share-dividend-opportunities-index/",
+    "explicitType": "price_return",
+    "marker": "Price Return",
+    "excerpt": "S&P China A-Share Dividend Opportunities Index — Price Return.",
+    "reviewedAt": "2026-12-13",
+    "sourceReviewPath": "docs/evidence/p5-index-provider/third-party-publisher-coverage/publisher_official_source_verification.json"
+   },
    "fxHedged": null,
    "fxHedgedEvidence": "no official boolean field; not inferred from CNH/LN/NY names",
    "methodologyVersion": null,
-   "methodology": null
+   "methodology": null,
+   "providerEvidence": {
+    "provider": "S&P Dow Jones Indices LLC",
+    "role": "Benchmark administrator for S&P DJI Equity Index family",
+    "providerEvidenceUrl": "https://www.spglobal.com/spdji/en/documents/ticker-info-sheets/spdji-factors-index-directory.pdf",
+    "identityEvidenceUrl": "https://www.spglobal.com/spdji/en/documents/ticker-info-sheets/spdji-factors-index-directory.pdf",
+    "publisherCode": "CSPSADRP",
+    "codeMapping": "official S&P index directory gives exact index name and code",
+    "providerExcerpt": "S&P Dow Jones Indices LLC is the Benchmark Administrator for all indices in the S&P DJI Equity Index family.",
+    "identityExcerpt": "S&P China A-Share Dividend Opportunities Index | CSPSADRP.",
+    "officialPublisherProbeStatus": 403,
+    "reviewedAt": "2026-12-13",
+    "sourceReviewPath": "docs/evidence/p5-index-provider/third-party-publisher-coverage/publisher_official_source_verification.json"
+   }
   },
   "DAX": {
    "indexCode": "DAX",
-   "indexProvider": null,
+   "indexProvider": "STOXX Ltd.",
    "indexFullName": null,
    "returnType": null,
    "returnTypeEvidence": null,
    "fxHedged": null,
    "fxHedgedEvidence": "no official boolean field; not inferred from CNH/LN/NY names",
    "methodologyVersion": null,
-   "methodology": null
+   "methodology": null,
+   "providerEvidence": {
+    "provider": "STOXX Ltd.",
+    "role": "Benchmark administrator under EU Benchmark Regulation",
+    "providerEvidenceUrl": "https://stoxx.com/company/about-stoxx/",
+    "identityEvidenceUrl": "https://stoxx.com/company/about-stoxx/",
+    "publisherCode": "DAX",
+    "codeMapping": "exchange side is bare DAX code; official STOXX source confirms DAX family administrator",
+    "providerExcerpt": "STOXX Ltd. is the administrator of the renowned STOXX and DAX indices.",
+    "identityExcerpt": "STOXX and DAX indices comprise a global family of indices.",
+    "officialPublisherProbeStatus": 403,
+    "reviewedAt": "2026-12-13",
+    "sourceReviewPath": "docs/evidence/p5-index-provider/third-party-publisher-coverage/publisher_official_source_verification.json"
+   }
   },
   "DCESMFI": {
    "indexCode": "DCESMFI",
@@ -7085,14 +7187,34 @@
   },
   "DJIA": {
    "indexCode": "DJIA",
-   "indexProvider": null,
+   "indexProvider": "S&P Dow Jones Indices LLC",
    "indexFullName": null,
-   "returnType": null,
-   "returnTypeEvidence": null,
+   "returnType": "price_return",
+   "returnTypeEvidence": {
+    "sourceUrl": "https://www.spglobal.com/spdji/en/indices/equity/dow-jones-industrial-average/",
+    "explicitType": "price_return",
+    "marker": "Price Return",
+    "excerpt": "Dow Jones Industrial Average index page identifies the displayed series as Price Return.",
+    "reviewedAt": "2026-12-13",
+    "sourceReviewPath": "docs/evidence/p5-index-provider/third-party-publisher-coverage/publisher_official_source_verification.json"
+   },
    "fxHedged": null,
    "fxHedgedEvidence": "no official boolean field; not inferred from CNH/LN/NY names",
    "methodologyVersion": null,
-   "methodology": null
+   "methodology": null,
+   "providerEvidence": {
+    "provider": "S&P Dow Jones Indices LLC",
+    "role": "Benchmark administrator for S&P DJI Equity Index family",
+    "providerEvidenceUrl": "https://www.spglobal.com/spdji/en/indices/equity/dow-jones-industrial-average/",
+    "identityEvidenceUrl": "https://www.spglobal.com/spdji/en/indices/equity/dow-jones-industrial-average/",
+    "publisherCode": "DJIA",
+    "codeMapping": "official index name matches the exchange-side index name; preserve DJIA exchange code",
+    "providerExcerpt": "S&P Dow Jones Indices LLC is the Benchmark Administrator for all indices in the S&P DJI Equity Index family.",
+    "identityExcerpt": "Dow Jones Industrial Average.",
+    "officialPublisherProbeStatus": 403,
+    "reviewedAt": "2026-12-13",
+    "sourceReviewPath": "docs/evidence/p5-index-provider/third-party-publisher-coverage/publisher_official_source_verification.json"
+   }
   },
   "EMASIAUP": {
    "indexCode": "EMASIAUP",
@@ -7118,14 +7240,27 @@
   },
   "FCHI": {
    "indexCode": "FCHI",
-   "indexProvider": null,
+   "indexProvider": "Euronext",
    "indexFullName": null,
    "returnType": null,
    "returnTypeEvidence": null,
    "fxHedged": null,
    "fxHedgedEvidence": "no official boolean field; not inferred from CNH/LN/NY names",
    "methodologyVersion": null,
-   "methodology": null
+   "methodology": null,
+   "providerEvidence": {
+    "provider": "Euronext",
+    "role": "Index supervisor; Euronext factsheet and rulebook",
+    "providerEvidenceUrl": "https://live.euronext.com/sites/default/files/documentation/index-fact-sheets/CAC_40_Index_Factsheet.pdf",
+    "identityEvidenceUrl": "https://live.euronext.com/sites/default/files/documentation/index-fact-sheets/CAC_40_Index_Factsheet.pdf",
+    "publisherCode": null,
+    "codeMapping": "exchange candidate's CAC40 name matches the official Euronext CAC 40 factsheet; keep FCHI code",
+    "providerExcerpt": "Euronext acts as Supervisor.",
+    "identityExcerpt": "CAC 40 — EURONEXT Indices.",
+    "officialPublisherProbeStatus": 200,
+    "reviewedAt": "2026-12-13",
+    "sourceReviewPath": "docs/evidence/p5-index-provider/third-party-publisher-coverage/publisher_official_source_verification.json"
+   }
   },
   "FSSAULM": {
    "indexCode": "FSSAULM",
@@ -7859,14 +7994,27 @@
   },
   "HSCEI": {
    "indexCode": "HSCEI",
-   "indexProvider": null,
+   "indexProvider": "Hang Seng Indexes Company Limited",
    "indexFullName": null,
    "returnType": null,
    "returnTypeEvidence": null,
    "fxHedged": null,
    "fxHedgedEvidence": "no official boolean field; not inferred from CNH/LN/NY names",
    "methodologyVersion": null,
-   "methodology": null
+   "methodology": null,
+   "providerEvidence": {
+    "provider": "Hang Seng Indexes Company Limited",
+    "role": "Index compiler; calculates and manages Hang Seng Family of Indexes",
+    "providerEvidenceUrl": "https://www.hsi.com.hk/content/dam/wpb/hsil/index/index_catalogue.pdf",
+    "identityEvidenceUrl": "https://www.hsi.com.hk/content/dam/wpb/hsil/index/index_catalogue.pdf",
+    "publisherCode": "HSCEI",
+    "codeMapping": "official index catalogue maps exact name to Bloomberg ticker HSCEI",
+    "providerExcerpt": "Hang Seng Indexes calculates and manages the Hang Seng Family of Indexes.",
+    "identityExcerpt": "Hang Seng China Enterprises Index | 恒生中國企業指數 | Bloomberg ticker HSCEI.",
+    "officialPublisherProbeStatus": 200,
+    "reviewedAt": "2026-12-13",
+    "sourceReviewPath": "docs/evidence/p5-index-provider/third-party-publisher-coverage/publisher_official_source_verification.json"
+   }
   },
   "HSCGSI": {
    "indexCode": "HSCGSI",
@@ -7947,14 +8095,27 @@
   },
   "HSI": {
    "indexCode": "HSI",
-   "indexProvider": null,
+   "indexProvider": "Hang Seng Indexes Company Limited",
    "indexFullName": null,
    "returnType": null,
    "returnTypeEvidence": null,
    "fxHedged": null,
    "fxHedgedEvidence": "no official boolean field; not inferred from CNH/LN/NY names",
    "methodologyVersion": null,
-   "methodology": null
+   "methodology": null,
+   "providerEvidence": {
+    "provider": "Hang Seng Indexes Company Limited",
+    "role": "Index compiler; calculates and manages Hang Seng Family of Indexes",
+    "providerEvidenceUrl": "https://www.hsi.com.hk/content/dam/wpb/hsil/index/index_catalogue.pdf",
+    "identityEvidenceUrl": "https://www.hsi.com.hk/content/dam/wpb/hsil/index/index_catalogue.pdf",
+    "publisherCode": "HSI",
+    "codeMapping": "official index catalogue maps exact name to Bloomberg ticker HSI",
+    "providerExcerpt": "Hang Seng Indexes calculates and manages the Hang Seng Family of Indexes.",
+    "identityExcerpt": "Hang Seng Index | 恒生指数 | Bloomberg ticker HSI.",
+    "officialPublisherProbeStatus": 200,
+    "reviewedAt": "2026-12-13",
+    "sourceReviewPath": "docs/evidence/p5-index-provider/third-party-publisher-coverage/publisher_official_source_verification.json"
+   }
   },
   "HSIDI": {
    "indexCode": "HSIDI",
@@ -8145,25 +8306,58 @@
   },
   "HSTECH": {
    "indexCode": "HSTECH",
-   "indexProvider": null,
+   "indexProvider": "Hang Seng Indexes Company Limited",
    "indexFullName": null,
    "returnType": null,
    "returnTypeEvidence": null,
    "fxHedged": null,
    "fxHedgedEvidence": "no official boolean field; not inferred from CNH/LN/NY names",
    "methodologyVersion": null,
-   "methodology": null
+   "methodology": null,
+   "providerEvidence": {
+    "provider": "Hang Seng Indexes Company Limited",
+    "role": "Index compiler; calculates and manages Hang Seng Family of Indexes",
+    "providerEvidenceUrl": "https://www.hsi.com.hk/api/wsit-hsi-ddoc-ea-public-website-proxy/v1/content/gcs/download?resource=%2Fpublic-website%2Fwebapp%2Ffactsheets%2Fen-hk%2Fhstech.pdf",
+    "identityEvidenceUrl": "https://www.hsi.com.hk/api/wsit-hsi-ddoc-ea-public-website-proxy/v1/content/gcs/download?resource=%2Fpublic-website%2Fwebapp%2Ffactsheets%2Fen-hk%2Fhstech.pdf",
+    "publisherCode": "HSTECH",
+    "codeMapping": "official factsheet explicitly states index name and ticker HSTECH",
+    "providerExcerpt": "Hang Seng Indexes calculates and manages the Hang Seng Family of Indexes.",
+    "identityExcerpt": "Hang Seng TECH Index (HSTECH).",
+    "officialPublisherProbeStatus": 200,
+    "reviewedAt": "2026-12-13",
+    "sourceReviewPath": "docs/evidence/p5-index-provider/third-party-publisher-coverage/publisher_official_source_verification.json"
+   }
   },
   "IBOVESPA": {
    "indexCode": "IBOVESPA",
-   "indexProvider": null,
+   "indexProvider": "B3 S.A.",
    "indexFullName": null,
-   "returnType": null,
-   "returnTypeEvidence": null,
+   "returnType": "total_return",
+   "returnTypeEvidence": {
+    "sourceUrl": "https://www.b3.com.br/data/files/51/85/B6/30/7F6947102255C247AC094EA8/IBOV-Metodologia-en-us__Modelo_Novo_.pdf",
+    "explicitType": "total_return",
+    "marker": "total return",
+    "excerpt": "The Ibovespa is a total return index.",
+    "reviewedAt": "2026-12-13",
+    "sourceReviewPath": "docs/evidence/p5-index-provider/third-party-publisher-coverage/publisher_official_source_verification.json"
+   },
    "fxHedged": null,
    "fxHedgedEvidence": "no official boolean field; not inferred from CNH/LN/NY names",
    "methodologyVersion": null,
-   "methodology": null
+   "methodology": null,
+   "providerEvidence": {
+    "provider": "B3 S.A.",
+    "role": "Official index compiler",
+    "providerEvidenceUrl": "https://www.b3.com.br/data/files/51/85/B6/30/7F6947102255C247AC094EA8/IBOV-Metodologia-en-us__Modelo_Novo_.pdf",
+    "identityEvidenceUrl": "https://www.b3.com.br/data/files/51/85/B6/30/7F6947102255C247AC094EA8/IBOV-Metodologia-en-us__Modelo_Novo_.pdf",
+    "publisherCode": "IBOVESPA",
+    "codeMapping": "official B3 methodology title matches code and exchange index name",
+    "providerExcerpt": "The Ibovespa is compiled as a weighted average under this methodology.",
+    "identityExcerpt": "BOVESPA INDEX (IBOVESPA) METHODOLOGY.",
+    "officialPublisherProbeStatus": 206,
+    "reviewedAt": "2026-12-13",
+    "sourceReviewPath": "docs/evidence/p5-index-provider/third-party-publisher-coverage/publisher_official_source_verification.json"
+   }
   },
   "IMCI": {
    "indexCode": "IMCI",
@@ -8178,47 +8372,106 @@
   },
   "N225": {
    "indexCode": "N225",
-   "indexProvider": null,
+   "indexProvider": "Nikkei Inc.",
    "indexFullName": null,
    "returnType": null,
    "returnTypeEvidence": null,
    "fxHedged": null,
    "fxHedgedEvidence": "no official boolean field; not inferred from CNH/LN/NY names",
    "methodologyVersion": null,
-   "methodology": null
+   "methodology": null,
+   "providerEvidence": {
+    "provider": "Nikkei Inc.",
+    "role": "Index calculated and provided by Nikkei Inc.; administered by Index Business Office",
+    "providerEvidenceUrl": "https://indexes.nikkei.co.jp/en/nkave/index/profile",
+    "identityEvidenceUrl": "https://indexes.nikkei.co.jp/en/nkave/index/profile",
+    "publisherCode": null,
+    "codeMapping": "exchange-side 日经225名称 matches official Nikkei 225 profile; provider normalized to legal entity",
+    "providerExcerpt": "The Indexes calculated and provided by Nikkei Inc. are administered by the Index Business Office.",
+    "identityExcerpt": "Nikkei Stock Average (Nikkei 225).",
+    "officialPublisherProbeStatus": 403,
+    "reviewedAt": "2026-12-13",
+    "sourceReviewPath": "docs/evidence/p5-index-provider/third-party-publisher-coverage/publisher_official_source_verification.json"
+   }
   },
   "NBI": {
    "indexCode": "NBI",
-   "indexProvider": null,
+   "indexProvider": "Nasdaq, Inc.",
    "indexFullName": null,
    "returnType": null,
    "returnTypeEvidence": null,
    "fxHedged": null,
    "fxHedgedEvidence": "no official boolean field; not inferred from CNH/LN/NY names",
    "methodologyVersion": null,
-   "methodology": null
+   "methodology": null,
+   "providerEvidence": {
+    "provider": "Nasdaq, Inc.",
+    "role": "Official index publisher",
+    "providerEvidenceUrl": "https://indexes.nasdaq.com/Index/Overview/NBI",
+    "identityEvidenceUrl": "https://indexes.nasdaq.com/Index/Overview/NBI",
+    "publisherCode": "NBI",
+    "codeMapping": "official Nasdaq index page gives exact code and title",
+    "providerExcerpt": "Official Nasdaq Index Overview page for NBI.",
+    "identityExcerpt": "NBI — NASDAQ Biotechnology.",
+    "officialPublisherProbeStatus": 200,
+    "reviewedAt": "2026-12-13",
+    "sourceReviewPath": "docs/evidence/p5-index-provider/third-party-publisher-coverage/publisher_official_source_verification.json"
+   }
   },
   "NDX": {
    "indexCode": "NDX",
-   "indexProvider": null,
+   "indexProvider": "Nasdaq, Inc.",
    "indexFullName": null,
-   "returnType": null,
-   "returnTypeEvidence": null,
+   "returnType": "price_return",
+   "returnTypeEvidence": {
+    "sourceUrl": "https://indexes.nasdaq.com/docs/NDX%20Versions.pdf",
+    "explicitType": "price_return",
+    "marker": "PRICE RETURN",
+    "excerpt": "Nasdaq-100 | NDX | PRICE RETURN.",
+    "reviewedAt": "2026-12-13",
+    "sourceReviewPath": "docs/evidence/p5-index-provider/third-party-publisher-coverage/publisher_official_source_verification.json"
+   },
    "fxHedged": null,
    "fxHedgedEvidence": "no official boolean field; not inferred from CNH/LN/NY names",
    "methodologyVersion": null,
-   "methodology": null
+   "methodology": null,
+   "providerEvidence": {
+    "provider": "Nasdaq, Inc.",
+    "role": "Official index publisher",
+    "providerEvidenceUrl": "https://indexes.nasdaq.com/Index/Overview/NDX",
+    "identityEvidenceUrl": "https://indexes.nasdaq.com/Index/Overview/NDX",
+    "publisherCode": "NDX",
+    "codeMapping": "official Nasdaq index page gives exact code and title",
+    "providerExcerpt": "Official Nasdaq Index Overview page for NDX.",
+    "identityExcerpt": "NDX — NASDAQ-100.",
+    "officialPublisherProbeStatus": 200,
+    "reviewedAt": "2026-12-13",
+    "sourceReviewPath": "docs/evidence/p5-index-provider/third-party-publisher-coverage/publisher_official_source_verification.json"
+   }
   },
   "NDXTMC": {
    "indexCode": "NDXTMC",
-   "indexProvider": null,
+   "indexProvider": "Nasdaq, Inc.",
    "indexFullName": null,
    "returnType": null,
    "returnTypeEvidence": null,
    "fxHedged": null,
    "fxHedgedEvidence": "no official boolean field; not inferred from CNH/LN/NY names",
    "methodologyVersion": null,
-   "methodology": null
+   "methodology": null,
+   "providerEvidence": {
+    "provider": "Nasdaq, Inc.",
+    "role": "Official index publisher",
+    "providerEvidenceUrl": "https://indexes.nasdaq.com/Index/Overview/NDXTMC",
+    "identityEvidenceUrl": "https://indexes.nasdaq.com/Index/Overview/NDXTMC",
+    "publisherCode": "NDXTMC",
+    "codeMapping": "exchange side has bare code; publisher page has same unique symbol and full name",
+    "providerExcerpt": "Official Nasdaq Index Overview page for NDXTMC.",
+    "identityExcerpt": "NDXTMC — NASDAQ-100 Technology Sector Market-Cap Weighted Index.",
+    "officialPublisherProbeStatus": 200,
+    "reviewedAt": "2026-12-13",
+    "sourceReviewPath": "docs/evidence/p5-index-provider/third-party-publisher-coverage/publisher_official_source_verification.json"
+   }
   },
   "SHAU": {
    "indexCode": "SHAU",
@@ -8310,25 +8563,58 @@
   },
   "SPSIOP": {
    "indexCode": "SPSIOP",
-   "indexProvider": null,
+   "indexProvider": "S&P Dow Jones Indices LLC",
    "indexFullName": null,
    "returnType": null,
    "returnTypeEvidence": null,
    "fxHedged": null,
    "fxHedgedEvidence": "no official boolean field; not inferred from CNH/LN/NY names",
    "methodologyVersion": null,
-   "methodology": null
+   "methodology": null,
+   "providerEvidence": {
+    "provider": "S&P Dow Jones Indices LLC",
+    "role": "Benchmark administrator for S&P DJI Equity Index family",
+    "providerEvidenceUrl": "https://www.spglobal.com/spdji/en/documents/additional-material/sp-section-871m-index-information-equity-indices.pdf",
+    "identityEvidenceUrl": "https://www.spglobal.com/spdji/en/documents/additional-material/sp-section-871m-index-information-equity-indices.pdf",
+    "publisherCode": "SPSIOP",
+    "codeMapping": "official S&P table includes exact index code/ticker and full name",
+    "providerExcerpt": "S&P Dow Jones Indices LLC is the Benchmark Administrator for all indices in the S&P DJI Equity Index family.",
+    "identityExcerpt": "S&P Oil & Gas Exploration & Production Select Industry Index | SPSIOP | SPSIOP.",
+    "officialPublisherProbeStatus": 403,
+    "reviewedAt": "2026-12-13",
+    "sourceReviewPath": "docs/evidence/p5-index-provider/third-party-publisher-coverage/publisher_official_source_verification.json"
+   }
   },
   "SPX": {
    "indexCode": "SPX",
-   "indexProvider": null,
+   "indexProvider": "S&P Dow Jones Indices LLC",
    "indexFullName": null,
-   "returnType": null,
-   "returnTypeEvidence": null,
+   "returnType": "price_return",
+   "returnTypeEvidence": {
+    "sourceUrl": "https://www.spglobal.com/spdji/en/indices/equity/sp-500/",
+    "explicitType": "price_return",
+    "marker": "Price Return",
+    "excerpt": "S&P 500 index page identifies the displayed series as Price Return.",
+    "reviewedAt": "2026-12-13",
+    "sourceReviewPath": "docs/evidence/p5-index-provider/third-party-publisher-coverage/publisher_official_source_verification.json"
+   },
    "fxHedged": null,
    "fxHedgedEvidence": "no official boolean field; not inferred from CNH/LN/NY names",
    "methodologyVersion": null,
-   "methodology": null
+   "methodology": null,
+   "providerEvidence": {
+    "provider": "S&P Dow Jones Indices LLC",
+    "role": "Benchmark administrator for S&P DJI Equity Index family",
+    "providerEvidenceUrl": "https://www.spglobal.com/spdji/en/documents/methodologies/methodology-sp-us-indices.pdf",
+    "identityEvidenceUrl": "https://www.spglobal.com/spdji/en/documents/methodologies/methodology-sp-us-indices.pdf",
+    "publisherCode": "SPX",
+    "codeMapping": "S&P U.S. methodology maps S&P 500 to SPX; official exchange identifier retained",
+    "providerExcerpt": "S&P Dow Jones Indices LLC is the Benchmark Administrator for all indices in the S&P DJI Equity Index family.",
+    "identityExcerpt": "S&P 500 | SPX | .SPX.",
+    "officialPublisherProbeStatus": 403,
+    "reviewedAt": "2026-12-13",
+    "sourceReviewPath": "docs/evidence/p5-index-provider/third-party-publisher-coverage/publisher_official_source_verification.json"
+   }
   },
   "SPXNTR": {
    "indexCode": "SPXNTR",
@@ -8343,14 +8629,34 @@
   },
   "TPX": {
    "indexCode": "TPX",
-   "indexProvider": null,
+   "indexProvider": "JPX Market Innovation & Research, Inc.",
    "indexFullName": null,
-   "returnType": null,
-   "returnTypeEvidence": null,
+   "returnType": "price_return",
+   "returnTypeEvidence": {
+    "sourceUrl": "https://www.jpx.co.jp/english/markets/indices/topix/",
+    "explicitType": "price_return",
+    "marker": "price return",
+    "excerpt": "The price return index is calculated and disseminated in real-time.",
+    "reviewedAt": "2026-12-13",
+    "sourceReviewPath": "docs/evidence/p5-index-provider/third-party-publisher-coverage/publisher_official_source_verification.json"
+   },
    "fxHedged": null,
    "fxHedgedEvidence": "no official boolean field; not inferred from CNH/LN/NY names",
    "methodologyVersion": null,
-   "methodology": null
+   "methodology": null,
+   "providerEvidence": {
+    "provider": "JPX Market Innovation & Research, Inc.",
+    "role": "Index Business of JPX Market Innovation & Research, Inc.",
+    "providerEvidenceUrl": "https://www.jpx.co.jp/english/markets/indices/topix/",
+    "identityEvidenceUrl": "https://www.jpx.co.jp/english/markets/indices/topix/",
+    "publisherCode": "TPX",
+    "codeMapping": "official JPX page gives exact name, code and index business",
+    "providerExcerpt": "Contact: JPX Market Innovation & Research, Inc. — Index Business.",
+    "identityExcerpt": "TOPIX (Tokyo Stock Price Index, TPX).",
+    "officialPublisherProbeStatus": 206,
+    "reviewedAt": "2026-12-13",
+    "sourceReviewPath": "docs/evidence/p5-index-provider/third-party-publisher-coverage/publisher_official_source_verification.json"
+   }
   },
   "WISAUNT": {
    "indexCode": "WISAUNT",
@@ -8401,5 +8707,17 @@
   "versionFound": 19,
   "noVersionMarker": 4,
   "http403429": 0
+ },
+ "thirdPartyProviderBatch": {
+  "reviewedAt": "2026-12-13",
+  "sourceReviewPath": "docs/evidence/p5-index-provider/third-party-publisher-coverage/publisher_official_source_verification.json",
+  "candidateCount": 23,
+  "providerConfirmed": 20,
+  "providerDeferred": 3,
+  "returnTypeConfirmed": 6,
+  "noWafBypass": true,
+  "canonicalProviderResolved": 432,
+  "canonicalProviderUnresolved": 66,
+  "canonicalReturnType": 418
  }
 }

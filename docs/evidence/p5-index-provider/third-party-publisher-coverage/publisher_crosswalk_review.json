@@ -1,0 +1,529 @@
+{
+ "task": "p5-third-party-publisher-crosswalk-review",
+ "reviewedAt": "2026-12-13T02:15:11+00:00",
+ "sourceCandidates": "publisher_crosswalk_candidates.json",
+ "canonicalDenominator": 498,
+ "canonicalProviderUnresolved": 86,
+ "method": "offline exact exchange-evidence recheck; official host whitelist; single-threaded URL open (1s) with no WAF bypass",
+ "summary": {
+  "candidateCount": 23,
+  "exchangeEvidenceVerified": 23,
+  "exchangeEvidenceMismatches": 0,
+  "publisherOfficialHost": 23,
+  "publisherReachable": 16,
+  "publisherBlockedWaf": 6,
+  "publisherOtherHttpFailure": 1,
+  "publisherContentConfirmed": 8,
+  "publisherContentNotConfirmed": 8,
+  "bareCodeCandidates": [
+   "NDXTMC",
+   "DAX"
+  ],
+  "msciSuffixCandidates": 4,
+  "canonicalUpgraded": 0
+ },
+ "candidates": [
+  {
+   "indexCode": "704843.MI",
+   "candidateStatus": "REQUIRES_REVIEW_NOT_CANONICAL",
+   "indexProviderCandidate": "MSCI Limited",
+   "exchangeEvidenceVerified": true,
+   "exchangeEvidenceCount": 1,
+   "publisherUrl": "https://www.msci.com/indexes/index/704843",
+   "publisherHost": "www.msci.com",
+   "publisherHostOfficial": true,
+   "publisherHttpStatus": 200,
+   "publisherContentType": "text/html; charset=utf-8",
+   "publisherPdfMagic": "<!DO",
+   "publisherContentSignal": false,
+   "codeMapping": {
+    "exchangeCode": "704843.MI",
+    "publisherCode": "704843",
+    "rule": "exchange code retains .MI suffix; publisher page uses numeric code; suffix not stripped, no prefix inference"
+   },
+   "reviewNotes": [
+    "reachable page did not expose the code/ticker in static content (JS-rendered or generic page)"
+   ],
+   "canonicalUpgrade": "NONE"
+  },
+  {
+   "indexCode": "707717.MI",
+   "candidateStatus": "REQUIRES_REVIEW_NOT_CANONICAL",
+   "indexProviderCandidate": "MSCI Limited",
+   "exchangeEvidenceVerified": true,
+   "exchangeEvidenceCount": 1,
+   "publisherUrl": "https://www.msci.com/indexes/index/707717",
+   "publisherHost": "www.msci.com",
+   "publisherHostOfficial": true,
+   "publisherHttpStatus": 200,
+   "publisherContentType": "text/html; charset=utf-8",
+   "publisherPdfMagic": "<!DO",
+   "publisherContentSignal": false,
+   "codeMapping": {
+    "exchangeCode": "707717.MI",
+    "publisherCode": "707717",
+    "rule": "exchange code retains .MI suffix; publisher page uses numeric code; suffix not stripped, no prefix inference"
+   },
+   "reviewNotes": [
+    "reachable page did not expose the code/ticker in static content (JS-rendered or generic page)"
+   ],
+   "canonicalUpgrade": "NONE"
+  },
+  {
+   "indexCode": "716567.MI",
+   "candidateStatus": "REQUIRES_REVIEW_NOT_CANONICAL",
+   "indexProviderCandidate": "MSCI Limited",
+   "exchangeEvidenceVerified": true,
+   "exchangeEvidenceCount": 6,
+   "publisherUrl": "https://www.msci.com/indexes/index/716567",
+   "publisherHost": "www.msci.com",
+   "publisherHostOfficial": true,
+   "publisherHttpStatus": 200,
+   "publisherContentType": "text/html; charset=utf-8",
+   "publisherPdfMagic": "<!DO",
+   "publisherContentSignal": false,
+   "codeMapping": {
+    "exchangeCode": "716567.MI",
+    "publisherCode": "716567",
+    "rule": "exchange code retains .MI suffix; publisher page uses numeric code; suffix not stripped, no prefix inference"
+   },
+   "reviewNotes": [
+    "reachable page did not expose the code/ticker in static content (JS-rendered or generic page)"
+   ],
+   "canonicalUpgrade": "NONE"
+  },
+  {
+   "indexCode": "718711.MI",
+   "candidateStatus": "REQUIRES_REVIEW_NOT_CANONICAL",
+   "indexProviderCandidate": "MSCI Limited",
+   "exchangeEvidenceVerified": true,
+   "exchangeEvidenceCount": 2,
+   "publisherUrl": "https://www.msci.com/indexes/index/718711",
+   "publisherHost": "www.msci.com",
+   "publisherHostOfficial": true,
+   "publisherHttpStatus": 200,
+   "publisherContentType": "text/html; charset=utf-8",
+   "publisherPdfMagic": "<!DO",
+   "publisherContentSignal": false,
+   "codeMapping": {
+    "exchangeCode": "718711.MI",
+    "publisherCode": "718711",
+    "rule": "exchange code retains .MI suffix; publisher page uses numeric code; suffix not stripped, no prefix inference"
+   },
+   "reviewNotes": [
+    "reachable page did not expose the code/ticker in static content (JS-rendered or generic page)"
+   ],
+   "canonicalUpgrade": "NONE"
+  },
+  {
+   "indexCode": "HSI",
+   "candidateStatus": "REQUIRES_REVIEW_NOT_CANONICAL",
+   "indexProviderCandidate": "Hang Seng Indexes Company Limited",
+   "exchangeEvidenceVerified": true,
+   "exchangeEvidenceCount": 5,
+   "publisherUrl": "https://www.hsi.com.hk/en-hk/about-us/company-profile/",
+   "publisherHost": "www.hsi.com.hk",
+   "publisherHostOfficial": true,
+   "publisherHttpStatus": 200,
+   "publisherContentType": "text/html;charset=utf-8",
+   "publisherPdfMagic": "<!--",
+   "publisherContentSignal": true,
+   "codeMapping": {
+    "exchangeCode": "HSI",
+    "bareCodeOnly": false
+   },
+   "reviewNotes": [
+    "publisher URL is a company profile page, not a code-specific index page"
+   ],
+   "canonicalUpgrade": "NONE"
+  },
+  {
+   "indexCode": "HSCEI",
+   "candidateStatus": "REQUIRES_REVIEW_NOT_CANONICAL",
+   "indexProviderCandidate": "Hang Seng Indexes Company Limited",
+   "exchangeEvidenceVerified": true,
+   "exchangeEvidenceCount": 4,
+   "publisherUrl": "https://www.hsi.com.hk/en-hk/about-us/company-profile/",
+   "publisherHost": "www.hsi.com.hk",
+   "publisherHostOfficial": true,
+   "publisherHttpStatus": 200,
+   "publisherContentType": "text/html;charset=utf-8",
+   "publisherPdfMagic": "<!--",
+   "publisherContentSignal": false,
+   "codeMapping": {
+    "exchangeCode": "HSCEI",
+    "bareCodeOnly": false
+   },
+   "reviewNotes": [
+    "reachable page did not expose the code/ticker in static content (JS-rendered or generic page)",
+    "publisher URL is a company profile page, not a code-specific index page"
+   ],
+   "canonicalUpgrade": "NONE"
+  },
+  {
+   "indexCode": "HSTECH",
+   "candidateStatus": "REQUIRES_REVIEW_NOT_CANONICAL",
+   "indexProviderCandidate": "Hang Seng Indexes Company Limited",
+   "exchangeEvidenceVerified": true,
+   "exchangeEvidenceCount": 14,
+   "publisherUrl": "https://www.hsi.com.hk/api/wsit-hsi-ddoc-ea-public-website-proxy/v1/content/gcs/download?resource=%2Fpublic-website%2Fwebapp%2Ffactsheets%2Fen-hk%2Fhstech.pdf",
+   "publisherHost": "www.hsi.com.hk",
+   "publisherHostOfficial": true,
+   "publisherHttpStatus": 200,
+   "publisherContentType": "application/pdf",
+   "publisherPdfMagic": "%PDF",
+   "publisherContentSignal": true,
+   "codeMapping": {
+    "exchangeCode": "HSTECH",
+    "bareCodeOnly": false
+   },
+   "reviewNotes": [],
+   "canonicalUpgrade": "NONE"
+  },
+  {
+   "indexCode": "NDX",
+   "candidateStatus": "REQUIRES_REVIEW_NOT_CANONICAL",
+   "indexProviderCandidate": "Nasdaq, Inc.",
+   "exchangeEvidenceVerified": true,
+   "exchangeEvidenceCount": 12,
+   "publisherUrl": "https://indexes.nasdaq.com/Index/Overview/NDX",
+   "publisherHost": "indexes.nasdaq.com",
+   "publisherHostOfficial": true,
+   "publisherHttpStatus": 200,
+   "publisherContentType": "text/html; charset=utf-8",
+   "publisherPdfMagic": "<!DO",
+   "publisherContentSignal": true,
+   "codeMapping": {
+    "exchangeCode": "NDX",
+    "bareCodeOnly": false
+   },
+   "reviewNotes": [],
+   "canonicalUpgrade": "NONE"
+  },
+  {
+   "indexCode": "NBI",
+   "candidateStatus": "REQUIRES_REVIEW_NOT_CANONICAL",
+   "indexProviderCandidate": "Nasdaq, Inc.",
+   "exchangeEvidenceVerified": true,
+   "exchangeEvidenceCount": 1,
+   "publisherUrl": "https://indexes.nasdaq.com/Index/Overview/NBI",
+   "publisherHost": "indexes.nasdaq.com",
+   "publisherHostOfficial": true,
+   "publisherHttpStatus": 200,
+   "publisherContentType": "text/html; charset=utf-8",
+   "publisherPdfMagic": "<!DO",
+   "publisherContentSignal": true,
+   "codeMapping": {
+    "exchangeCode": "NBI",
+    "bareCodeOnly": false
+   },
+   "reviewNotes": [],
+   "canonicalUpgrade": "NONE"
+  },
+  {
+   "indexCode": "NDXTMC",
+   "candidateStatus": "REQUIRES_REVIEW_NOT_CANONICAL",
+   "indexProviderCandidate": "Nasdaq, Inc.",
+   "exchangeEvidenceVerified": true,
+   "exchangeEvidenceCount": 1,
+   "publisherUrl": "https://indexes.nasdaq.com/Index/Overview/NDXTMC",
+   "publisherHost": "indexes.nasdaq.com",
+   "publisherHostOfficial": true,
+   "publisherHttpStatus": 200,
+   "publisherContentType": "text/html; charset=utf-8",
+   "publisherPdfMagic": "<!DO",
+   "publisherContentSignal": true,
+   "codeMapping": {
+    "exchangeCode": "NDXTMC",
+    "bareCodeOnly": true,
+    "rule": "exchange evidence has bare code only; candidate rests on publisher official ticker page; manual review required"
+   },
+   "reviewNotes": [],
+   "canonicalUpgrade": "NONE"
+  },
+  {
+   "indexCode": "SPX",
+   "candidateStatus": "REQUIRES_REVIEW_NOT_CANONICAL",
+   "indexProviderCandidate": "S&P Dow Jones Indices LLC",
+   "exchangeEvidenceVerified": true,
+   "exchangeEvidenceCount": 2,
+   "publisherUrl": "https://www.spglobal.com/spdji/en/indices/equity/sp-500/",
+   "publisherHost": "www.spglobal.com",
+   "publisherHostOfficial": true,
+   "publisherHttpStatus": 403,
+   "publisherContentType": "text/html",
+   "publisherPdfMagic": null,
+   "publisherContentSignal": null,
+   "codeMapping": {
+    "exchangeCode": "SPX",
+    "bareCodeOnly": false
+   },
+   "reviewNotes": [
+    "publisher URL blocked by WAF HTTP 403; not bypassed"
+   ],
+   "canonicalUpgrade": "NONE"
+  },
+  {
+   "indexCode": "DJIA",
+   "candidateStatus": "REQUIRES_REVIEW_NOT_CANONICAL",
+   "indexProviderCandidate": "S&P Dow Jones Indices LLC",
+   "exchangeEvidenceVerified": true,
+   "exchangeEvidenceCount": 1,
+   "publisherUrl": "https://www.spglobal.com/spdji/en/indices/equity/dow-jones-industrial-average/",
+   "publisherHost": "www.spglobal.com",
+   "publisherHostOfficial": true,
+   "publisherHttpStatus": 403,
+   "publisherContentType": "text/html",
+   "publisherPdfMagic": null,
+   "publisherContentSignal": null,
+   "codeMapping": {
+    "exchangeCode": "DJIA",
+    "bareCodeOnly": false
+   },
+   "reviewNotes": [
+    "publisher URL blocked by WAF HTTP 403; not bypassed"
+   ],
+   "canonicalUpgrade": "NONE"
+  },
+  {
+   "indexCode": "SPSIOP",
+   "candidateStatus": "REQUIRES_REVIEW_NOT_CANONICAL",
+   "indexProviderCandidate": "S&P Dow Jones Indices LLC",
+   "exchangeEvidenceVerified": true,
+   "exchangeEvidenceCount": 2,
+   "publisherUrl": "https://www.spglobal.com/spdji/en/documents/additional-material/sp-section-871m-index-information-equity-indices.pdf",
+   "publisherHost": "www.spglobal.com",
+   "publisherHostOfficial": true,
+   "publisherHttpStatus": 403,
+   "publisherContentType": "text/html",
+   "publisherPdfMagic": null,
+   "publisherContentSignal": null,
+   "codeMapping": {
+    "exchangeCode": "SPSIOP",
+    "bareCodeOnly": false
+   },
+   "reviewNotes": [
+    "publisher URL blocked by WAF HTTP 403; not bypassed"
+   ],
+   "canonicalUpgrade": "NONE"
+  },
+  {
+   "indexCode": "CSPSADRP",
+   "candidateStatus": "REQUIRES_REVIEW_NOT_CANONICAL",
+   "indexProviderCandidate": "S&P Dow Jones Indices LLC",
+   "exchangeEvidenceVerified": true,
+   "exchangeEvidenceCount": 1,
+   "publisherUrl": "https://www.spglobal.com/spdji/en/indices/dividends-factors/sp-china-a-share-dividend-opportunities-index/",
+   "publisherHost": "www.spglobal.com",
+   "publisherHostOfficial": true,
+   "publisherHttpStatus": 403,
+   "publisherContentType": "text/html",
+   "publisherPdfMagic": null,
+   "publisherContentSignal": null,
+   "codeMapping": {
+    "exchangeCode": "CSPSADRP",
+    "bareCodeOnly": false
+   },
+   "reviewNotes": [
+    "publisher URL blocked by WAF HTTP 403; not bypassed"
+   ],
+   "canonicalUpgrade": "NONE"
+  },
+  {
+   "indexCode": "DAX",
+   "candidateStatus": "REQUIRES_REVIEW_NOT_CANONICAL",
+   "indexProviderCandidate": "STOXX Ltd.",
+   "exchangeEvidenceVerified": true,
+   "exchangeEvidenceCount": 1,
+   "publisherUrl": "https://stoxx.com/index/DAX/",
+   "publisherHost": "stoxx.com",
+   "publisherHostOfficial": true,
+   "publisherHttpStatus": 403,
+   "publisherContentType": "text/html; charset=UTF-8",
+   "publisherPdfMagic": null,
+   "publisherContentSignal": null,
+   "codeMapping": {
+    "exchangeCode": "DAX",
+    "bareCodeOnly": true,
+    "rule": "exchange evidence has bare code only; candidate rests on publisher official ticker page; manual review required"
+   },
+   "reviewNotes": [
+    "publisher URL blocked by WAF HTTP 403; not bypassed"
+   ],
+   "canonicalUpgrade": "NONE"
+  },
+  {
+   "indexCode": "FCHI",
+   "candidateStatus": "REQUIRES_REVIEW_NOT_CANONICAL",
+   "indexProviderCandidate": "Euronext",
+   "exchangeEvidenceVerified": true,
+   "exchangeEvidenceCount": 1,
+   "publisherUrl": "https://live.euronext.com/sites/default/files/documentation/index-fact-sheets/CAC_40_Index_Factsheet.pdf",
+   "publisherHost": "live.euronext.com",
+   "publisherHostOfficial": true,
+   "publisherHttpStatus": 200,
+   "publisherContentType": "application/pdf",
+   "publisherPdfMagic": "%PDF",
+   "publisherContentSignal": true,
+   "codeMapping": {
+    "exchangeCode": "FCHI",
+    "bareCodeOnly": false
+   },
+   "reviewNotes": [],
+   "canonicalUpgrade": "NONE"
+  },
+  {
+   "indexCode": "IBOVESPA",
+   "candidateStatus": "REQUIRES_REVIEW_NOT_CANONICAL",
+   "indexProviderCandidate": "B3 S.A.",
+   "exchangeEvidenceVerified": true,
+   "exchangeEvidenceCount": 2,
+   "publisherUrl": "https://www.b3.com.br/en_us/market-data-and-indices/indices/broad-indices/ibovespa.htm",
+   "publisherHost": "www.b3.com.br",
+   "publisherHostOfficial": true,
+   "publisherHttpStatus": 206,
+   "publisherContentType": "text/html; charset=UTF-8",
+   "publisherPdfMagic": "<!DO",
+   "publisherContentSignal": true,
+   "codeMapping": {
+    "exchangeCode": "IBOVESPA",
+    "bareCodeOnly": false
+   },
+   "reviewNotes": [],
+   "canonicalUpgrade": "NONE"
+  },
+  {
+   "indexCode": "N225",
+   "candidateStatus": "REQUIRES_REVIEW_NOT_CANONICAL",
+   "indexProviderCandidate": "Nikkei Indexes",
+   "exchangeEvidenceVerified": true,
+   "exchangeEvidenceCount": 4,
+   "publisherUrl": "https://indexes.nikkei.co.jp/en/nkave/index/profile",
+   "publisherHost": "indexes.nikkei.co.jp",
+   "publisherHostOfficial": true,
+   "publisherHttpStatus": 403,
+   "publisherContentType": "text/html; charset=UTF-8",
+   "publisherPdfMagic": null,
+   "publisherContentSignal": null,
+   "codeMapping": {
+    "exchangeCode": "N225",
+    "bareCodeOnly": false
+   },
+   "reviewNotes": [
+    "publisher URL blocked by WAF HTTP 403; not bypassed"
+   ],
+   "canonicalUpgrade": "NONE"
+  },
+  {
+   "indexCode": "TPX",
+   "candidateStatus": "REQUIRES_REVIEW_NOT_CANONICAL",
+   "indexProviderCandidate": "JPX Market Innovation & Research, Inc.",
+   "exchangeEvidenceVerified": true,
+   "exchangeEvidenceCount": 1,
+   "publisherUrl": "https://www.jpx.co.jp/english/markets/indices/topix/",
+   "publisherHost": "www.jpx.co.jp",
+   "publisherHostOfficial": true,
+   "publisherHttpStatus": 206,
+   "publisherContentType": "text/html",
+   "publisherPdfMagic": "<!DO",
+   "publisherContentSignal": true,
+   "codeMapping": {
+    "exchangeCode": "TPX",
+    "bareCodeOnly": false
+   },
+   "reviewNotes": [],
+   "canonicalUpgrade": "NONE"
+  },
+  {
+   "indexCode": "830009",
+   "candidateStatus": "REQUIRES_REVIEW_NOT_CANONICAL",
+   "indexProviderCandidate": "FTSE International Limited",
+   "exchangeEvidenceVerified": true,
+   "exchangeEvidenceCount": 2,
+   "publisherUrl": "https://cloud-qa-researchportal.ftserussell.com/products/downloads/FTSE_China_A50_Index_Ground_Rules_English.pdf",
+   "publisherHost": "cloud-qa-researchportal.ftserussell.com",
+   "publisherHostOfficial": true,
+   "publisherHttpStatus": 530,
+   "publisherContentType": "text/html; charset=UTF-8",
+   "publisherPdfMagic": null,
+   "publisherContentSignal": null,
+   "codeMapping": {
+    "exchangeCode": "830009",
+    "bareCodeOnly": false
+   },
+   "reviewNotes": [
+    "publisher URL HTTP 530"
+   ],
+   "canonicalUpgrade": "NONE"
+  },
+  {
+   "indexCode": "CBA08201",
+   "candidateStatus": "REQUIRES_REVIEW_NOT_CANONICAL",
+   "indexProviderCandidate": "China Central Depository & Clearing Co., Ltd.",
+   "exchangeEvidenceVerified": true,
+   "exchangeEvidenceCount": 1,
+   "publisherUrl": "https://indices.chinabond.com.cn/cbweb-mn/int/int_main?locale=zh_CN",
+   "publisherHost": "indices.chinabond.com.cn",
+   "publisherHostOfficial": true,
+   "publisherHttpStatus": 200,
+   "publisherContentType": "text/html;charset=UTF-8",
+   "publisherPdfMagic": "<!DO",
+   "publisherContentSignal": false,
+   "codeMapping": {
+    "exchangeCode": "CBA08201",
+    "bareCodeOnly": false
+   },
+   "reviewNotes": [
+    "reachable page did not expose the code/ticker in static content (JS-rendered or generic page)",
+    "publisher URL is the ChinaBond platform landing page, not a code-specific page"
+   ],
+   "canonicalUpgrade": "NONE"
+  },
+  {
+   "indexCode": "CBA21801",
+   "candidateStatus": "REQUIRES_REVIEW_NOT_CANONICAL",
+   "indexProviderCandidate": "China Central Depository & Clearing Co., Ltd.",
+   "exchangeEvidenceVerified": true,
+   "exchangeEvidenceCount": 1,
+   "publisherUrl": "https://indices.chinabond.com.cn/cbweb-mn/int/int_main?locale=zh_CN",
+   "publisherHost": "indices.chinabond.com.cn",
+   "publisherHostOfficial": true,
+   "publisherHttpStatus": 200,
+   "publisherContentType": "text/html;charset=UTF-8",
+   "publisherPdfMagic": "<!DO",
+   "publisherContentSignal": false,
+   "codeMapping": {
+    "exchangeCode": "CBA21801",
+    "bareCodeOnly": false
+   },
+   "reviewNotes": [
+    "reachable page did not expose the code/ticker in static content (JS-rendered or generic page)",
+    "publisher URL is the ChinaBond platform landing page, not a code-specific page"
+   ],
+   "canonicalUpgrade": "NONE"
+  },
+  {
+   "indexCode": "CBC00702",
+   "candidateStatus": "REQUIRES_REVIEW_NOT_CANONICAL",
+   "indexProviderCandidate": "China Central Depository & Clearing Co., Ltd.",
+   "exchangeEvidenceVerified": true,
+   "exchangeEvidenceCount": 1,
+   "publisherUrl": "https://indices.chinabond.com.cn/cbweb-mn/int/int_main?locale=zh_CN",
+   "publisherHost": "indices.chinabond.com.cn",
+   "publisherHostOfficial": true,
+   "publisherHttpStatus": 200,
+   "publisherContentType": "text/html;charset=UTF-8",
+   "publisherPdfMagic": "<!DO",
+   "publisherContentSignal": false,
+   "codeMapping": {
+    "exchangeCode": "CBC00702",
+    "bareCodeOnly": false
+   },
+   "reviewNotes": [
+    "reachable page did not expose the code/ticker in static content (JS-rendered or generic page)",
+    "publisher URL is the ChinaBond platform landing page, not a code-specific page"
+   ],
+   "canonicalUpgrade": "NONE"
+  }
+ ]
+}
