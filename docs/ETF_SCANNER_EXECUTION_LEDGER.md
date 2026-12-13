@@ -4738,3 +4738,18 @@ main 最新 SHA 为 `ec8f067ced27bbba291d8685a2afe3075833a3d1`。#220 代码合�
 - 合并前本地验收尚未执行：必须在 `D:\fund-boll-ledger-p5-thirdparty` 的当前 head 上运行两个 evidence merge 脚本的 AST 与 `--check`；在本地结果 PASS 前保持 PR OPEN。
 - 当前证据汇总（仅证据覆盖，不是生产字段导入）：provider 432/498；currency 342/498；明确收益口径 returnType 6/498；methodologyVersion 70/498；fxHedged 0/498。此前 412 条只由指数全称缺少全收益/净收益词语推断的 `price_return` 已撤销，其余未知值保持 null。
 - P5 整体 MISSING；`verification` pending；六字段 grouping gate 不变；未修改产品功能、生产代码、数据库、MACD、Provider 运行时或扫描 UI。
+
+### 2026-12-13 P1 live-source network split and independent evidence capture
+
+本节为追加记录，不覆盖既有阶段状态、历史差异数据或验收门槛。
+
+- 代码基线 main：`0fe194e110ec3c2fa434a2ed995a88e424bffab5`。本轮只在既有分支 `ci/p1-live-universe-audit-20261210` 修正 P1 专项测试与临时 live-audit workflow；最新提交 `4b999a418b6a1eccc4a43642dfa943e26fc1eb42`，相对 main ahead 11 / behind 0，差异仅 `.github/workflows/p1-live-universe-audit.yml` 与 `src/etf-screener/official-universe-reconciliation.live.test.ts`。未修改生产行情、扫描池、缓存、MACD、数据库或 UI。
+- 测试由原先顺序执行并在最终报告之前短路，改为 SSE/SZSE 官方组合与 Eastmoney 独立并行取数（`Promise.allSettled`）。每个成功来源分别记录 requestedAt / fetchedAt、分页、总数、唯一代码及逐代码记录；失败来源输出完整错误和网络 cause。任一必需来源失败仍为 FAIL；没有放宽断言，也没有将失败改为 skip。
+- workflow 仅由相关代码 push 或手动触发；无 schedule。live 测试日志在失败时仍上传 artifact。依赖安装 `npm ci` 在 GitHub runner 成功。
+- GitHub runner run `49084667410`（head `f2f7d7a89e8ae5a606a3967f2574145cfe3baaf9`）观察到 Eastmoney 主源可达：`push2.eastmoney.com`，15 页，1430 条 / 1430 唯一代码；同一 run 的 SZSE 请求 IPv4 连接超时、IPv6 网络不可达，故整个官方快照未取得。
+- 最新逐代码输出版本 run `49084911827`（head `4b999a418b6a1eccc4a43642dfa943e26fc1eb42`，attempt 1 与 2 均 FAIL）：GitHub runner 对 SZSE `fund.szse.cn` 发生 IPv4 `ETIMEDOUT`、IPv6 `ENETUNREACH`；Eastmoney 在该次时窗返回 `HTTP 502`（delay mirror）。该 run 没有形成完整来源行清单，不能用于差异计数。
+- 用户本机报告：`push2.eastmoney.com` 与 `push2delay.eastmoney.com` 均 Schannel 连接被关闭（HTTP 000），且原脚本未打印来源元数据。该结果证明本机 Eastmoney 连接失败；不据此补写本机 SSE/SZSE 的页数或行数。
+- 当前证据说明两个来源的可达性随网络出口和请求时窗变化：至少一个 GitHub runner 时窗取得 Eastmoney 完整 1430 条；本机报告为 Eastmoney 不可达；GitHub runner 的 SZSE 官方接口多次不可达。不同时间/网络获取的清单不得伪称同步快照。
+- **P1 状态仍 IN_PROGRESS；本次 P1-LIVE 验收为 FAIL/BLOCKED。** `common`、`officialOnly`、`eastmoneyOnly` 与重复代码差异尚无同一可用批次的完整证据，不能标记 P1 PASS。官方名单成员不推断为在市；`listingStatus` 继续 UNKNOWN。
+- 下一步按同一 live 测试在官方源可达的本机网络上采集 SSE/SZSE 逐代码记录；在 Eastmoney 可达的 runner 时窗采集 Eastmoney 逐代码记录；保留各自 requestedAt / fetchedAt 和源端 snapshotDate，再执行离线代码集合对账并显式标注非同步时间边界。不得换用未授权第三方源、代理或推断分类/状态。
+
