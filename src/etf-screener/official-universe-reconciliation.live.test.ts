@@ -41,6 +41,12 @@ describe.skipIf(!process.env.ETF_UNIVERSE_LIVE)('P1 official SSE/SZSE vs Eastmon
             pageCount: officialResult.value.sse.pageCount,
             total: officialResult.value.sse.total,
             uniqueCodes: new Set(officialResult.value.sse.rows.map((row) => row.code)).size,
+            rows: officialResult.value.sse.rows.map((row) => ({
+              code: row.code, name: row.shortName, exchange: row.exchange,
+              assetClass: row.assetClass, marketScope: row.marketScope,
+              listingDate: row.listingDate, instrumentStatus: row.instrumentStatus,
+              classificationSource: row.classificationSource,
+            })),
           },
           szse: {
             endpoint: officialResult.value.szse.endpoint,
@@ -50,6 +56,12 @@ describe.skipIf(!process.env.ETF_UNIVERSE_LIVE)('P1 official SSE/SZSE vs Eastmon
             pageCount: officialResult.value.szse.pageCount,
             total: officialResult.value.szse.total,
             uniqueCodes: new Set(officialResult.value.szse.rows.map((row) => row.code)).size,
+            rows: officialResult.value.szse.rows.map((row) => ({
+              code: row.code, name: row.shortName, exchange: row.exchange,
+              assetClass: row.assetClass, marketScope: row.marketScope,
+              listingDate: row.listingDate, instrumentStatus: row.instrumentStatus,
+              classificationSource: row.classificationSource,
+            })),
           },
           crossExchangeDuplicateCodes: officialResult.value.crossExchangeDuplicateCodes,
         }
@@ -66,6 +78,9 @@ describe.skipIf(!process.env.ETF_UNIVERSE_LIVE)('P1 official SSE/SZSE vs Eastmon
           pageCount: eastmoneyResult.value.pageCount,
           total: eastmoneyResult.value.total,
           uniqueCodes: new Set(eastmoneyResult.value.rows.map((row) => row.code)).size,
+          rows: eastmoneyResult.value.rows.map((row) => ({
+            code: row.code, name: row.name, exchange: row.exchange,
+          })),
         }
       : { status: 'rejected', error: serializeFailure(eastmoneyResult.reason) };
 
