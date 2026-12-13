@@ -4846,3 +4846,11 @@ main 最新 SHA 为 `ec8f067ced27bbba291d8685a2afe3075833a3d1`。#220 代码合�
 - PR #229 exact head b5bdb8502247c0a64a0fbd47f0f9880a5816126b：Frontend run 49096412487 已终态 SUCCESS（Unit/build 与 Browser E2E 均 SUCCESS）；Native run 49096412462 的 Android ARM64 ephemeral-signed smoke 已 SUCCESS，Windows desktop installer 的 Test/build 仍 IN_PROGRESS；Android signed release 按现有工作流条件 SKIPPED。
 - PR #228 修正后 exact head 671f6984e86f57a8c06679a1265db7be7a6da1ef：Frontend run 49096845853 的 Unit/build SUCCESS，Browser E2E 仍 IN_PROGRESS；Native run 49096845947 的 Windows Rust fmt/unit 与 Android ARM64 smoke 构建仍 IN_PROGRESS，Android signed release 按现有工作流条件 SKIPPED。
 - 上述 CI 仅覆盖代码与构建；两个 PR 均保持 OPEN，尚未合并。真实 Tauri 生产 SSE/SZSE 官方池成功抓取和 P2 逐只扫描仍需合并后本地运行证据。
+
+#### PR #228/#229 当前 exact-head CI 轮询（2026-12-13）
+
+- PR #228 最新 head 已从 671f6984e86f57a8c06679a1265db7be7a6da1ef 前进至 4450a23601f7609f4682b676afb083dbf44388f0。本次新增改动仅是同一 Rust 文件的 rustfmt 稳定格式修正；不改变 allowlist、URL path gate、请求、TLS、IPv4、取消或响应逻辑。
+- PR #228 新 exact-head Frontend run 49097142292：Unit/build SUCCESS；Browser E2E IN_PROGRESS。Native run 49097142311：Windows Rust fmt/unit IN_PROGRESS、Windows installer 后续步骤未开始；Android ARM64 smoke 正在 Build ARM64 APK；Android upgrade-compatible signed release SKIPPED。不得将前一 head 671f6984 的 CI 结果移作当前 head 终态。
+- PR #229 exact head b5bdb8502247c0a64a0fbd47f0f9880a5816126b：Frontend run 49096412487 SUCCESS；Native run 49096412462 SUCCESS（Windows desktop installer 与 Android ARM64 ephemeral-signed smoke 均 SUCCESS）；Android upgrade-compatible signed release SKIPPED。
+- #229 暂不单独合并，因为它调用的现有 Rust 原生命令尚未在 main allowlist 中允许 SZSE host。集成顺序固定为：#228 准确 head 的 Frontend + Browser E2E + Native 全部终态成功后先合入 #228；核验新 main CI，再合入独立文件路径的 #229 并核验其合并后 main CI。
+- 两 PR 均保持 OPEN；P1/P2 阶段状态不变。真实 Tauri 生产 origin 下 SZSE 781 条完整官方池抓取及后续逐只扫描必须在两个修复集成后的 main 包上重新验收。
