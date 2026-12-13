@@ -37,7 +37,7 @@ jobs:
           set +e
           npx vitest run src/etf-screener/official-universe-reconciliation.live.test.ts --reporter=verbose --silent=false 2>&1 | tee artifacts/p1-live-reconciliation.log
           status=${PIPESTATUS[0]}
-          printf '%s\\n' "$status" > artifacts/p1-live-reconciliation.exit-code
+          printf '%s\n' "$status" > artifacts/p1-live-reconciliation.exit-code
           exit 0
       - name: Upload live reconciliation evidence
         if: always()
