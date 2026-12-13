@@ -66,14 +66,18 @@ def fetch_catalogue():
     if not isinstance(rows, list) or len(rows) < 100:
         raise ValueError(f"SSE catalogue incomplete: {len(rows) if isinstance(rows, list) else 'not-list'}")
     result = {}
+    blank_rows = 0
     for row in rows:
         code = str(row.get("indexCode") or "").strip().upper()
-        if not code or code in result:
-            raise ValueError(f"SSE catalogue contains blank or duplicate code: {code!r}")
+        if not code:
+            blank_rows += 1
+            continue
+        if code in result:
+            raise ValueError(f"SSE catalogue contains duplicate code: {code!r}")
         result[code] = row
-    if len(result) != len(rows):
+    if len(result) + blank_rows != len(rows):
         raise ValueError("SSE catalogue row/code count mismatch")
-    return status, url, result
+    return status, url, result, blank_rows
 
 
 def official_pdf_url(path):
@@ -178,7 +182,7 @@ def main():
     if not isinstance(codes, dict) or len(codes) != 498:
         raise ValueError("expected canonical 498-index-code denominator")
 
-    http_status, catalogue_url, catalogue = fetch_catalogue()
+    http_status, catalogue_url, catalogue, catalogue_blank_rows = fetch_catalogue()
     candidates = []
     for code, item in codes.items():
         if item.get("methodologyVersion") or item.get("indexProvider") not in {"CSI", "CSI+CNI"}:
@@ -193,7 +197,8 @@ def main():
     if args.limit is not None:
         candidates = candidates[:max(0, args.limit)]
 
-    meta = {"catalogue_url": catalogue_url, "catalogue_http_status": http_status, "catalogue_rows": len(catalogue)}
+    meta = {"catalogue_url": catalogue_url, "catalogue_http_status": http_status,
+            "catalogue_rows": len(catalogue), "catalogue_blank_rows": catalogue_blank_rows}
     result, stop_reason = {}, None
     for index, (code, row, pdf_url) in enumerate(candidates):
         if index:
