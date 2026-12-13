@@ -4904,3 +4904,60 @@ main 最新 SHA 为 `ec8f067ced27bbba291d8685a2afe3075833a3d1`。#220 代码合�
 - PR #127 当前 exact head `ec4cd3286e2933125c1568b41a0c7cb86336c7eb`：Frontend run `49100512061` terminal SUCCESS（Unit/build、Browser E2E）。该 PR 仍只有 `e2e/scanner-cache-integration.spec.ts` 一个新增文件；无生产代码变更；仍保持 OPEN / HOLD，直到其 P1/P2 阶段依赖门槛满足。
 - 代码集成门禁现已满足：#229 已合并，合并后 main Frontend / Native 适用 jobs 均 terminal SUCCESS。剩余阻塞转为本机真实 Tauri 生产 origin 复测，而不是 GitHub CI。
 - P1/P2 阶段状态不因 CI 终态成功自动升级。尚未在 main `fa7132875f44bd5c780bb12ceec130f4299b735d` 的 Windows Tauri production 包上取得 SZSE 官方列表成功获取、逐只扫描、provider / 周期历史深度 / cache 证据；不得把 GitHub Windows installer Artifact 当作本机生产运行验收。
+
+
+---
+
+## 2026-12-13 21:21 UTC+8 — fa713287 Tauri 全池扫描中断与 P2 内存有界修复
+
+### 本机真实运行结果（执行者报告）
+
+- 生产代码 SHA：`fa7132875f44bd5c780bb12ceec130f4299b735d`；origin 为 `http://tauri.localhost`。
+- 官方来源获取：SSE HTTP 200，941/941 unique；SZSE HTTP 200，40 页、781/781 unique，源端快照日 2026-12-11；跨所重复 0。SZSE 原生 IPv4 连接解析到 `59.36.189.138:443`。
+- 官方池合计 1,719；进入逐只阶段 PASS；进度到 884/1,719，failed=0。随后 Tauri 进程被系统在内存压力下终止，未形成完整 `EtfScanSnapshot`。因此 Provider 分布、逐只周期深度、全池统计和证据文件仍 MISSING；不得把 884 行当作完整交付。
+- 中断时部分计数：cacheHits=53、cacheMisses=1,956、cacheErrors=0。这些是中间值，不是全池终值。
+- 本次筛选配置摘要：`1ecece02a9628983ec6633aad9dc7d5e5df1bbc3b40818f0ff6f64b02c7e3653`，月线启用。扫描前账本：4 基金 / 3 交易 / 1 价格快照。扫描后复核 UNKNOWN；进程被杀后未取得最终复核。
+- 原始中断证据仅在执行者临时目录 `C:\Users\Jerry\.claude\jobs\e17c4833\tmp\retest-interrupted-evidence.json`，SHA256 `14f99a8eaba9a5d38531f0a5d186517fae60459eaf6a635d844c4c0ddc738372`；文件未进入仓库。未生成 `docs/ETF_SCANNER_LIVE_EVIDENCE_20261213_fa713287.md/json`。
+- 本机临时 worktree、进程、CDP 9222、Vite 5173 与本轮脚本/日志已按执行者报告清理。主工作区 HEAD `044f5d6...`、14 个未跟踪文件和 worktree 数与运行前一致。执行者报告 `git branch --merged origin/main` 只有 main，因此没有可安全删除的已合并本地工作分支；本地总分支数 19 不等于 19 个分支都应删除。
+
+### 源码根因定位（基于 main fa713287）
+
+- `runManualEtfScan` 原先先通过 `mapLimit` 获取全池 `ScanInputRow[]`，再计算全局 asOf，最后统一调用 `buildEtfScanSnapshot`。
+- 每个成功的 `ScanInputRow` 都持有完整 `daily: DailyBar[]`；因此即使网络并发限制为 4，已经完成的 ETF 历史仍留在 `results` 中，直到最慢的最后一只完成。
+- 当前每只缓存上限为 2,500 根；1,719 × 2,500 = 4,297,500 根日线对象。该乘积是上界估算，不是实际成功取得的根数，也不是内存字节实测；但足以解释为何并发 4 仍可能出现随完成数持续上升的宿主内存占用。
+- 原始中断报告没有 heap dump / working-set 时间序列，因此精确字节峰值、GC 行为和最终系统杀进程策略仍 UNKNOWN。不要把结构性保留证据说成完整的内存剖析。
+
+### 两条互不重叠的 P2 修复分支
+
+**PR #230 — 每只完成后立即压缩历史，不等待全池再计算指标**
+
+- 分支：`fix/p2-stream-compact-scan-results-20261213`
+- Base：`fa7132875f44bd5c780bb12ceec130f4299b735d`
+- 当前 head：`73e3cba89c6cba65b11efcc341df93a9a88e2531`
+- 文件所有权：`src/etf-screener/manual-scan.ts`、`src/etf-screener/scan-engine.ts`、`src/etf-screener/manual-scan.test.ts`。
+- Worker 完成单只 ETF 后立即构建现有三周期快照行；批次结果只保留紧凑的 `EtfScanRow` 与交易日期，不再保留每只完整日线数组。全局 asOf 仍在全池完成后确定；日期不同的行统一降为原语义下的 unavailable；失败行、来源、缓存、取消、并发 4 和账本隔离保持不变。
+- 新增测试覆盖“一个 ETF 已压缩、另一个仍未完成”及跨 ETF asOf 不一致的原有拒绝语义。
+- PR：`#230`。CI runs：Frontend `49115365376`、Native `49115365373`；本记录时 Unit/build 已 SUCCESS，Browser E2E、Windows installer、Android smoke 仍运行中。
+
+**PR #231 — 日线快照移除只读数据的重复数组分配**
+
+- 分支：`perf/p2-zero-copy-daily-snapshot-20261213`
+- Base：`fa7132875f44bd5c780bb12ceec130f4299b735d`
+- 当前 head：`fea89a35c14e2cd9181c7fd66f685a1bc80d9403`
+- 文件所有权：`src/etf-screener/snapshot.ts`、`src/etf-screener/snapshot.test.ts`。
+- 日线周期此前复制整个数组 `[...daily]`；MACD 确认选择器只读输入。现在日线路径直接传入 readonly 数组；周/月聚合、收盘确认、MACD 公式和 historyTail 均不变。
+- 新增冻结输入回归测试，确保不修改输入序列。
+- PR：`#231`。CI runs：Frontend `49115369650`、Native `49115369670`；本记录时 Unit/build 已 SUCCESS，Browser E2E、Windows installer、Android smoke 仍运行中。
+
+- 两个 PR 的文件交集为空；不得把第二项小型优化当作解决全池 OOM 的主修复。主修复是 #230 的结果生命周期压缩。
+- 当前两个 PR 均 OPEN，均以旧的同一 main SHA 为基线。必须先按各自 exact head 完成 CI；按小批次顺序集成后，另行核对新 main SHA 的 Frontend/Native CI。
+- PR #127 跨重载缓存 E2E 仍 OPEN / HOLD，不与本轮内存修复混为一个批次。
+
+### P2 下一次真实 Tauri 验收策略
+
+- 不清理、不重建、不覆盖 `fund-boll-ledger-etf-history` IndexedDB；中断前已完成标的的逐来源缓存和分页断点应由既有缓存校验后复用。
+- 新代码合并后以新 main SHA 生产构建重跑现有手动刷新入口。全池枚举仍为当次官方 SSE/SZSE 名单；此前完成标的从现有有效缓存请求增量尾页，未完成标的按现有断点逻辑续跑。
+- 原 FilterConfig 摘要必须与原值一致；用户 Fund / Trade / PriceSnapshot 不得变化。禁止降低周期历史门槛、改变 Provider 顺序/复权口径、增加工作队列/定时任务或新导出功能。
+- 记录完整扫描的总时间、进度、working set / private bytes 峰值、逐只 Provider、可信交易日、日/周/月 barCount / lastBarDate、issue、cache hit/miss/error 和最终 snapshot。指标仅作验收观测，不新增产品界面。
+- 若仍出现内存终止，保留本轮 partial cache，不清理；基于采样到的 Tauri/WebView working set 与堆增长再做定点修复，不盲目降低并发或改变数据语义。
+- 当前 P2 子项结论：官方池获取 PASS；进入逐只阶段 PASS；本轮全池完成与快照 MISSING；P2 整体不能 PASS。
