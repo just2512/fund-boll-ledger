@@ -4867,3 +4867,11 @@ main 最新 SHA 为 `ec8f067ced27bbba291d8685a2afe3075833a3d1`。#220 代码合�
 - 集成顺序不变：先等待 #228 merge SHA 的 Frontend E2E、Windows、Android smoke 全部终态 SUCCESS；再合并 #229；随后必须对 #229 新 merge SHA 的 main push CI 完整验收。PR checks 不能替代合并后 main checks。
 - 本次只完成 #228 已批准的 P1 生产传输修复集成；没有更改产品功能、扫描配置、数据源范围、MACD、数据库或用户账本。P1 / P2 阶段状态维持 IN_PROGRESS，不能因传输代码合并或 CI 成功直接升级。
 - 两项 main 合并后门禁通过后，仍需用户本机以合并后的 main 构建 Tauri production 包，在 `http://tauri.localhost` 用原保存配置手动刷新一次，验证 SSE/SZSE 官方列表（含 SZSE 781 行）并记录生产逐只扫描证据。真实 Tauri 请求和逐只数据结果目前仍 MISSING。
+
+
+#### PR #228 merge SHA 的 CI 轮询增补
+
+- 主线仍为 `e3c07083ffc40577e18864857a4d5b7ccbe90b58`，未发生漂移。
+- Frontend run `49098477914`：Unit tests / production build SUCCESS；Browser E2E 已转为 SUCCESS。
+- Native run `49098477909`：Windows desktop installer 的 Rust fmt/unit 已通过前置步骤，当前处于 `Test and build`；Android ARM64 smoke 已完成环境与工程初始化，当前处于 `Build ARM64 APK`。两项均 IN_PROGRESS，尚无失败 job。
+- PR #229 仍 OPEN，head `b5bdb8502247c0a64a0fbd47f0f9880a5816126b`，GitHub 报告 mergeable=true / clean；按既定顺序继续等待 #228 合并后 main 的 Windows 与 Android smoke 终态，不提前合并。
