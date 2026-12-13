@@ -4627,3 +4627,38 @@ main 最新 SHA 为 `ec8f067ced27bbba291d8685a2afe3075833a3d1`。#220 代码合�
 - `fxHedged` 在没有官方明确布尔字段及定义前保持 MISSING/null；不把名称标记自动翻译成 true/false。
 - 两工作线文件所有权隔离；均为证据工作，不改 `src/`、分组键、verification 门槛、数据库、MACD、扫描器 UI 或用户功能。
 
+
+
+### 2026-12-13 P5 并行批次续审：#223 证据纠偏、#224 合并、#225 方法学回退探测
+
+本节追加，不覆盖历史记录。
+
+#### main 与已合并证据批次
+
+- 当前 main：`c9c0c721e143a0e49dfdfc1a5a76fa5da6f43c68`。
+- PR #222 已清理两个 pyc 后合并（main 先前 SHA `1f89032de83f0a6f2ce441fe2cec40656eee41cd`）。
+- PR #224（head `97723f4d63b478dbadc947a4f25a8c8c83210e67`）已 squash 合并为 `c9c0c721e143a0e49dfdfc1a5a76fa5da6f43c68`；exact-head Frontend Unit/build 与 Browser E2E SUCCESS；合并后 main Frontend run `49051416436` 的两个 job 均 SUCCESS。
+- #224 只增加 `docs/evidence/p5-index-provider/field-completion/` 证据、脚本和 README；无生产文件改动。字段结果仍为 provider 412/498、currency 342/498、returnType 412/498、methodologyVersion 51/498、fxHedged 0/498。
+
+#### PR #223 真实差异修复及验收状态
+
+- 原 head `baf46eafa96832ad6231fe289f0e6a20500f122a` 经远端检查发现两个证据表达缺陷：1719 个池记录中只有 1718 份产品资料概要实际存在；代码 158067 的公告索引无产品资料概要；另有 1440 条原文摘录超过 README 声明的 140 字。
+- 在原 PR 分支直接修复，未新建分支、未改生产代码：新 head `1eb73474eb3da8027ac4b7b3ef24d38561850e23`。结构化证据明确区分 universe rows=1719、实际 PDF=1718、158067 缺概要；1548 条摘录检查最大长度 140，完整 match 原文保留。
+- 因 #224 随后合入，PR #223 分支已基于最新 main `c9c0c721e143a0e49dfdfc1a5a76fa5da6f43c68` 重放，当前 head 为 `a3cff5272d56dde8821567e8883cfff974c2a311`，与 main ahead 1 / behind 0，仍仅修改三个 field-extraction 证据文件。
+- 新 head run `49051618402` 第一次尝试：Unit/build SUCCESS；Browser E2E FAILURE（68 个用例中 67 PASS、1 FAIL）。唯一失败为既有 `e2e/app.spec.ts:15`「空状态引导创建第一只基金」，在点击“新增基金档案”时 30 秒超时；其余 67 个用例均成功。失败发生于原有应用端到端测试，不涉及本 PR 三个证据文件。
+- 已只重跑失败 Browser E2E job（run attempt 2），当前仍 IN_PROGRESS；不得用第一次旧 head 或 attempt 1 的结果判定该 head PASS。PR #223 暂不合并，等待 attempt 2 终态；如再次失败，优先提取 trace/error-context 定位，不改业务行为、不放宽测试超时。
+
+#### 新并行工作线 B2：PR #225
+
+- 新分支：`audit/p5-sse-methodology-fallback-20261213`。
+- PR #225 head：`7885847d0773bb70316aa6e162f7a68fe950bdc2`，base `c9c0c721e143a0e49dfdfc1a5a76fa5da6f43c68`，仅新增 `docs/evidence/p5-index-provider/sse-methodology-fallback/` 下的 Python 探测脚本与 README。
+- 探测策略：一次调用 SSE 官方 `DB_SZZSLB_ZSLB` 全量目录；只下载其中有 methodologyName 且现有版本缺失的 CSI / CSI+CNI 代码 PDF；限制为 SSE 官方域名、单线程、请求间隔 1.5 秒；403/429 立即停止；临时 PDF 始终删除；输出独立 JSON，不覆盖 #224 canonical 数据。
+- 该脚本尚待本地 AST 检查、3 只 PDF smoke 和受控全量取证；目前不能声称任何新增 methodologyVersion 覆盖。
+- PR #225 exact-head Frontend Unit/build SUCCESS，Browser E2E IN_PROGRESS；未合并。
+
+#### 当前阶段状态与并行边界
+
+- P5 UI：PASS（既有结论）。
+- 已合并元数据来源与文件证据：按本台账列出的真实覆盖数记录；这些证据仍不代表生产字段导入。
+- P5 整体：MISSING；verification 仍 pending；六字段分组键和门槛未改变。
+- 不新增产品功能；所有未完成工作仅限 docs/evidence 独立路径。下一批仍可将 prospectus follow-up、SSE methodology fallback、third-party publisher evidence 三线分配到不同 worktree / 不同文件目录；不可同时改同一文件。任何无官方依据的字段继续留空。
