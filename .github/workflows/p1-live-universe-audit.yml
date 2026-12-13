@@ -28,6 +28,8 @@ jobs:
           cache: npm
       - name: Install locked dependencies
         run: npm ci
+      - name: TypeScript and production build
+        run: npm run build
       - name: Run current P1 live reconciliation
         shell: bash
         env:

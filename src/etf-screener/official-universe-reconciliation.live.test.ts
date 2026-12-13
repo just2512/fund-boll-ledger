@@ -44,7 +44,7 @@ describe.skipIf(!process.env.ETF_UNIVERSE_LIVE)('P1 official SSE/SZSE vs Eastmon
             rows: officialResult.value.sse.rows.map((row) => ({
               code: row.code, name: row.shortName, exchange: row.exchange,
               assetClass: row.assetClass, marketScope: row.marketScope,
-              listingDate: row.listingDate, instrumentStatus: row.instrumentStatus,
+              listingDate: row.listingDate, listingStatus: row.listingStatus,
               classificationSource: row.classificationSource,
             })),
           },
@@ -59,7 +59,7 @@ describe.skipIf(!process.env.ETF_UNIVERSE_LIVE)('P1 official SSE/SZSE vs Eastmon
             rows: officialResult.value.szse.rows.map((row) => ({
               code: row.code, name: row.shortName, exchange: row.exchange,
               assetClass: row.assetClass, marketScope: row.marketScope,
-              listingDate: row.listingDate, instrumentStatus: row.instrumentStatus,
+              listingDate: row.listingDate, listingStatus: row.listingStatus,
               classificationSource: row.classificationSource,
             })),
           },
