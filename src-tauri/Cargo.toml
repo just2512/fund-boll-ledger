@@ -18,8 +18,13 @@ tauri = { version = "=2.11.5", features = [] }
 tauri-plugin-dialog = "=2.6.0"
 tauri-plugin-fs = "=2.5.2"
 tauri-plugin-http = { version = "=2.2.0", features = ["unsafe-headers"] }
-# Direct deps for the IPv4-pinned Eastmoney request. reqwest stays on the exact
-# version tauri-plugin-http already resolves to, so no second HTTP stack appears.
+# Direct dep for the IPv4-pinned Eastmoney request. Keep one reqwest version
+# across platforms; use Windows system TLS only for the SZSE official endpoint.
+# Android and other non-Windows targets retain the existing Rustls backend.
+[target.'cfg(windows)'.dependencies]
+reqwest = { version = "=0.12.28", default-features = false, features = ["native-tls", "rustls-tls", "json"] }
+
+[target.'cfg(not(windows))'.dependencies]
 reqwest = { version = "=0.12.28", default-features = false, features = ["rustls-tls", "json"] }
 tokio = { version = "1", features = ["sync", "time"] }
 tokio-util = { version = "0.7", features = ["rt"] }
