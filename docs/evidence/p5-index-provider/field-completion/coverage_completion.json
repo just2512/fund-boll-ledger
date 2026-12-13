@@ -21,1534 +21,15 @@
   "provider_unresolved": 86,
   "currency": 342,
   "returnType": 412,
-  "methodologyVersion": 51,
+  "methodologyVersion": 70,
   "fxHedged": 0,
   "methodologyAttempts": 412,
-  "methodologyFailures": 361
+  "methodologyFailures": 342,
+  "methodologyFallbackAttempts": 23,
+  "methodologyFallbackVersionFound": 19,
+  "methodologyFallbackNoVersionMarker": 4
  },
  "codes": {
-  "000001": {
-   "indexCode": "000001",
-   "indexProvider": "CSI",
-   "currency": "人民币",
-   "currencyEvidence": "csindex exportExcel 指数币种 column",
-   "indexFullName": "上证综合指数",
-   "returnType": "price_return",
-   "returnTypeEvidence": "official index full name: 上证综合指数",
-   "fxHedged": null,
-   "fxHedgedEvidence": "no official boolean field; not inferred from CNH/LN/NY names",
-   "methodologyVersion": null,
-   "methodology": {
-    "url": "https://oss-ch.csindex.com.cn/static/html/csindex/public/uploads/indices/detail/files/zh_CN/000001_Index_Methodology_cn.pdf",
-    "sha256": "8cdbcf94766f651640199be5b2f0b52b1bde55683280b4d0916dc44ee56fa47c",
-    "page": null,
-    "excerpt": null,
-    "version": null,
-    "error": "no version marker in first 12 pages"
-   }
-  },
-  "000009": {
-   "indexCode": "000009",
-   "indexProvider": "CSI",
-   "currency": "人民币",
-   "currencyEvidence": "csindex exportExcel 指数币种 column",
-   "indexFullName": "上证380指数",
-   "returnType": "price_return",
-   "returnTypeEvidence": "official index full name: 上证380指数",
-   "fxHedged": null,
-   "fxHedgedEvidence": "no official boolean field; not inferred from CNH/LN/NY names",
-   "methodologyVersion": "版本号V1.2",
-   "methodology": {
-    "url": "https://oss-ch.csindex.com.cn/static/html/csindex/public/uploads/indices/detail/files/zh_CN/000009_Index_Methodology_cn.pdf",
-    "sha256": "2553a5a4c55d755ca8c10147b635e6181829af77b63a6bcf0fae765a78fee0b9",
-    "page": 1,
-    "excerpt": "2025 年5 月 | 版本号V1.2 1 上证380 指数编制方案 上证380 指数从沪市证券中选取市值规模中等、流动性较好的380 只证券作为样本，反映上海证券市场中等市值上市公司证券整体表现。 一、指数名称和代码 指数名称：上证380 指数 指数简称：上证3",
-    "version": "版本号V1.2",
-    "error": null
-   }
-  },
-  "000010": {
-   "indexCode": "000010",
-   "indexProvider": "CSI",
-   "currency": "人民币",
-   "currencyEvidence": "csindex exportExcel 指数币种 column",
-   "indexFullName": "上证180指数",
-   "returnType": "price_return",
-   "returnTypeEvidence": "official index full name: 上证180指数",
-   "fxHedged": null,
-   "fxHedgedEvidence": "no official boolean field; not inferred from CNH/LN/NY names",
-   "methodologyVersion": "版本号V1.2",
-   "methodology": {
-    "url": "https://oss-ch.csindex.com.cn/static/html/csindex/public/uploads/indices/detail/files/zh_CN/000010_Index_Methodology_cn.pdf",
-    "sha256": "7d253eb8fe936ba84b02bfa0dd1f588a38ea4880fd41ac5001031f90768d6c71",
-    "page": 1,
-    "excerpt": "2024 年12 月 | 版本号V1.2 1 上证180 指数编制方案 上证180 指数从沪市证券中选取市值规模较大、流动性较好的180 只证券作为样本，反映上海证券市场核心上市公司证券整体表现。 一、指数名称和代码 指数名称：上证180 指数 指数简称：上证180",
-    "version": "版本号V1.2",
-    "error": null
-   }
-  },
-  "000015": {
-   "indexCode": "000015",
-   "indexProvider": "CSI",
-   "currency": "人民币",
-   "currencyEvidence": "csindex exportExcel 指数币种 column",
-   "indexFullName": "上证红利指数",
-   "returnType": "price_return",
-   "returnTypeEvidence": "official index full name: 上证红利指数",
-   "fxHedged": null,
-   "fxHedgedEvidence": "no official boolean field; not inferred from CNH/LN/NY names",
-   "methodologyVersion": "版本号V1.2",
-   "methodology": {
-    "url": "https://oss-ch.csindex.com.cn/static/html/csindex/public/uploads/indices/detail/files/zh_CN/000015_Index_Methodology_cn.pdf",
-    "sha256": "41b2dd7508b4d79a38e051e1dd71414f31f4c47d2d486f345f678334fc110c60",
-    "page": 1,
-    "excerpt": "                                      2022 年4 月更新|版本号V1.2 1 上证红利指数编制方案 上证红利指数选取在上海证券交易所上市的现金股息率高、分红比较稳定、具有一定规模及流动性的50 只证券作为指数样本，以反映沪市高股息率证券的整体表现。 一、指数名称和代码 指数名称：上证红利指数 指数",
-    "version": "版本号V1.2",
-    "error": null
-   }
-  },
-  "000016": {
-   "indexCode": "000016",
-   "indexProvider": "CSI",
-   "currency": "人民币",
-   "currencyEvidence": "csindex exportExcel 指数币种 column",
-   "indexFullName": "上证50指数",
-   "returnType": "price_return",
-   "returnTypeEvidence": "official index full name: 上证50指数",
-   "fxHedged": null,
-   "fxHedgedEvidence": "no official boolean field; not inferred from CNH/LN/NY names",
-   "methodologyVersion": "版本号V1.1",
-   "methodology": {
-    "url": "https://oss-ch.csindex.com.cn/static/html/csindex/public/uploads/indices/detail/files/zh_CN/000016_Index_Methodology_cn.pdf",
-    "sha256": "e8f1ce6045b7f91305fb28a1c898f61fceae8e2159ce665742d12fa4f8ceb5df",
-    "page": 1,
-    "excerpt": "2020 年12 月更新 | 版本号V1.1 1 上证50 指数编制方案 上证50 指数以上证180 指数样本为样本空间，挑选上海证券市场规模大、流动性好的最具代表性的50 只证券作为样本，综合反映上海证券市场最具市场影响力的一批龙头企业的整体表现。 一、指数名称和代码",
-    "version": "版本号V1.1",
-    "error": null
-   }
-  },
-  "000018": {
-   "indexCode": "000018",
-   "indexProvider": "CSI",
-   "currency": "人民币",
-   "currencyEvidence": "csindex exportExcel 指数币种 column",
-   "indexFullName": "上证180金融股指数",
-   "returnType": "price_return",
-   "returnTypeEvidence": "official index full name: 上证180金融股指数",
-   "fxHedged": null,
-   "fxHedgedEvidence": "no official boolean field; not inferred from CNH/LN/NY names",
-   "methodologyVersion": "版本号V1.1",
-   "methodology": {
-    "url": "https://oss-ch.csindex.com.cn/static/html/csindex/public/uploads/indices/detail/files/zh_CN/17_000018_Index_Methodology_cn.pdf",
-    "sha256": "be84d502d9caaa6d2880a7a2b0cf749c0984c161ca4a697de66a26f10d506d55",
-    "page": 1,
-    "excerpt": "2020 年12 月更新 | 版本号V1.1 1 上证180 金融股指数编制方案 上证180 金融股指数从上证180 指数中挑选银行、保险、证券和信托等行业的上市公司证券作为指数样本，以反映上海证券市场金融行业上市公司证券的整体表现。 一、指数名称和代码 指数名称：上证",
-    "version": "版本号V1.1",
-    "error": null
-   }
-  },
-  "000021": {
-   "indexCode": "000021",
-   "indexProvider": "CSI",
-   "currency": "人民币",
-   "currencyEvidence": "csindex exportExcel 指数币种 column",
-   "indexFullName": "上证180公司治理指数",
-   "returnType": "price_return",
-   "returnTypeEvidence": "official index full name: 上证180公司治理指数",
-   "fxHedged": null,
-   "fxHedgedEvidence": "no official boolean field; not inferred from CNH/LN/NY names",
-   "methodologyVersion": "版本号V1.1",
-   "methodology": {
-    "url": "https://oss-ch.csindex.com.cn/static/html/csindex/public/uploads/indices/detail/files/zh_CN/20_000021_Index_Methodology_cn.pdf",
-    "sha256": "80503ddf8639353fce33696e4a4b8a68ebd9c8c4f04163e0b62d884ff4886ace",
-    "page": 1,
-    "excerpt": "2020 年12 月更新 | 版本号V1.1 1 上证180 公司治理指数编制方案 上证180 公司治理指数从上证180 指数与上证公司治理指数样本中选取100只规模大、流动性好的上市公司证券为指数样本，采用自由流通市值加权计算。 一、指数名称和代码 指数名称：上证18",
-    "version": "版本号V1.1",
-    "error": null
-   }
-  },
-  "000029": {
-   "indexCode": "000029",
-   "indexProvider": "CSI",
-   "currency": "人民币",
-   "currencyEvidence": "csindex exportExcel 指数币种 column",
-   "indexFullName": "上证180价值指数",
-   "returnType": "price_return",
-   "returnTypeEvidence": "official index full name: 上证180价值指数",
-   "fxHedged": null,
-   "fxHedgedEvidence": "no official boolean field; not inferred from CNH/LN/NY names",
-   "methodologyVersion": "版本号V1.1",
-   "methodology": {
-    "url": "https://oss-ch.csindex.com.cn/static/html/csindex/public/uploads/indices/detail/files/zh_CN/26_000029_Index_Methodology_cn.pdf",
-    "sha256": "9fd2241c317e650c66ba43274b4e3266be7fc34683b61efc656f59a13882dc49",
-    "page": 1,
-    "excerpt": "2020 年12 月更新 | 版本号V1.1 1 上证180 风格指数系列编制方案 上证180 风格指数系列以上证180 指数为样本空间，根据成长因子和价值因子计算风格评分，分别选取成长得分与价值得分最高的60 只上市公司证券构成上证180 成长指数与上证180 价值指",
-    "version": "版本号V1.1",
-    "error": null
-   }
-  },
-  "000036": {
-   "indexCode": "000036",
-   "indexProvider": "CSI",
-   "currency": "人民币",
-   "currencyEvidence": "csindex exportExcel 指数币种 column",
-   "indexFullName": "上证主要消费行业指数",
-   "returnType": "price_return",
-   "returnTypeEvidence": "official index full name: 上证主要消费行业指数",
-   "fxHedged": null,
-   "fxHedgedEvidence": "no official boolean field; not inferred from CNH/LN/NY names",
-   "methodologyVersion": null,
-   "methodology": {
-    "url": "https://oss-ch.csindex.com.cn/static/html/csindex/public/uploads/indices/detail/files/zh_CN/上证行业指数系列编制方案_中文版.pdf",
-    "sha256": null,
-    "page": null,
-    "excerpt": null,
-    "version": null,
-    "error": "UnicodeEncodeError: 'ascii' codec can't encode characters in position 67-78: ordinal not in range(128)"
-   }
-  },
-  "000037": {
-   "indexCode": "000037",
-   "indexProvider": "CSI",
-   "currency": "人民币",
-   "currencyEvidence": "csindex exportExcel 指数币种 column",
-   "indexFullName": "上证医药卫生行业指数",
-   "returnType": "price_return",
-   "returnTypeEvidence": "official index full name: 上证医药卫生行业指数",
-   "fxHedged": null,
-   "fxHedgedEvidence": "no official boolean field; not inferred from CNH/LN/NY names",
-   "methodologyVersion": null,
-   "methodology": {
-    "url": "https://oss-ch.csindex.com.cn/static/html/csindex/public/uploads/indices/detail/files/zh_CN/上证行业指数系列编制方案_中文版.pdf",
-    "sha256": null,
-    "page": null,
-    "excerpt": null,
-    "version": null,
-    "error": "UnicodeEncodeError: 'ascii' codec can't encode characters in position 67-78: ordinal not in range(128)"
-   }
-  },
-  "000038": {
-   "indexCode": "000038",
-   "indexProvider": "CSI",
-   "currency": "人民币",
-   "currencyEvidence": "csindex exportExcel 指数币种 column",
-   "indexFullName": "上证金融地产行业指数",
-   "returnType": "price_return",
-   "returnTypeEvidence": "official index full name: 上证金融地产行业指数",
-   "fxHedged": null,
-   "fxHedgedEvidence": "no official boolean field; not inferred from CNH/LN/NY names",
-   "methodologyVersion": "版本号V1.01",
-   "methodology": {
-    "url": "https://oss-ch.csindex.com.cn/static/html/csindex/public/uploads/indices/detail/files/zh_CN/000038_Index_Methodology_cn.pdf",
-    "sha256": "85e42818e858f3e0a35f0f23aeccb91ed51d191a47955306084323bf312ce7c3",
-    "page": 1,
-    "excerpt": "2021 年12 月更新| 版本号V1.01上证金融地产行业指数编制方案上证金融地产行业指数选取沪市样本中属于金融和房地产行业的上市公司证券作为指数样本，以反映沪市样本中金融和房地产上市公司证券的整体表现。一、指数名称和代码指数名称：上证金融地产行业指数指数简称：上证",
-    "version": "版本号V1.01",
-    "error": null
-   }
-  },
-  "000042": {
-   "indexCode": "000042",
-   "indexProvider": "CSI",
-   "currency": "人民币",
-   "currencyEvidence": "csindex exportExcel 指数币种 column",
-   "indexFullName": "上证中央企业50指数",
-   "returnType": "price_return",
-   "returnTypeEvidence": "official index full name: 上证中央企业50指数",
-   "fxHedged": null,
-   "fxHedgedEvidence": "no official boolean field; not inferred from CNH/LN/NY names",
-   "methodologyVersion": "版本号V1.1",
-   "methodology": {
-    "url": "https://oss-ch.csindex.com.cn/static/html/csindex/public/uploads/indices/detail/files/zh_CN/39_000042_Index_Methodology_cn.pdf",
-    "sha256": "41e044167984723382569e16d6373b0909087913b4ee05e85b38ac7fc5e396d1",
-    "page": 1,
-    "excerpt": "2020 年12 月更新 | 版本号V1.1 1 上证中央企业50 指数编制方案 上证中央企业50 指数从实际控制人为国务院国资委以及财政部控股的上市公司中，选取过去一年日均总市值和日均成交金额排名前50 名的上市公司证券作为指数样本，以反映最具代表性的央企上市公司证券",
-    "version": "版本号V1.1",
-    "error": null
-   }
-  },
-  "000043": {
-   "indexCode": "000043",
-   "indexProvider": "CSI",
-   "currency": "人民币",
-   "currencyEvidence": "csindex exportExcel 指数币种 column",
-   "indexFullName": "上证超级大盘指数",
-   "returnType": "price_return",
-   "returnTypeEvidence": "official index full name: 上证超级大盘指数",
-   "fxHedged": null,
-   "fxHedgedEvidence": "no official boolean field; not inferred from CNH/LN/NY names",
-   "methodologyVersion": "版本号V1.1",
-   "methodology": {
-    "url": "https://oss-ch.csindex.com.cn/static/html/csindex/public/uploads/indices/detail/files/zh_CN/40_000043_Index_Methodology_cn.pdf",
-    "sha256": "3c04ee6eb6e97102604e7055de92d1a7af77594496bd788a7567f07237bd566f",
-    "page": 1,
-    "excerpt": "2020 年12 月更新 | 版本号V1.1 1 上证超级大盘指数编制方案 上证超级大盘指数从沪市大盘中选取过去一年日均总市值和日均成交金额排名前20 名的上市公司证券作为指数样本，以反映最具代表性的20 只大盘上市公司证券的整体表现。 一、指数名称和代码 指数名称：上",
-    "version": "版本号V1.1",
-    "error": null
-   }
-  },
-  "000044": {
-   "indexCode": "000044",
-   "indexProvider": "CSI",
-   "currency": "人民币",
-   "currencyEvidence": "csindex exportExcel 指数币种 column",
-   "indexFullName": "上证中盘指数",
-   "returnType": "price_return",
-   "returnTypeEvidence": "official index full name: 上证中盘指数",
-   "fxHedged": null,
-   "fxHedgedEvidence": "no official boolean field; not inferred from CNH/LN/NY names",
-   "methodologyVersion": "版本号V1.1",
-   "methodology": {
-    "url": "https://oss-ch.csindex.com.cn/static/html/csindex/public/uploads/indices/detail/files/zh_CN/41_000044_Index_Methodology_cn.pdf",
-    "sha256": "3bdb64938c8afc6d131b454162ae1275b5683331d0ac45a49bfe578393d307e7",
-    "page": 1,
-    "excerpt": "2020 年12 月更新 | 版本号V1.1 1 上证大中小盘系列指数编制方案 上证大中小盘系列指数按照市值和成交量水平将沪市上市公司证券分为中盘、小盘、中小盘、大中小盘，以反映不同规模上市公司证券的整体表现。 一、指数名称和代码 指数名称 指数简称 英文名称 英文简称",
-    "version": "版本号V1.1",
-    "error": null
-   }
-  },
-  "000048": {
-   "indexCode": "000048",
-   "indexProvider": "CSI",
-   "currency": "人民币",
-   "currencyEvidence": "csindex exportExcel 指数币种 column",
-   "indexFullName": "上证社会责任指数",
-   "returnType": "price_return",
-   "returnTypeEvidence": "official index full name: 上证社会责任指数",
-   "fxHedged": null,
-   "fxHedgedEvidence": "no official boolean field; not inferred from CNH/LN/NY names",
-   "methodologyVersion": "版本号V1.1",
-   "methodology": {
-    "url": "https://oss-ch.csindex.com.cn/static/html/csindex/public/uploads/indices/detail/files/zh_CN/45_000048_Index_Methodology_cn.pdf",
-    "sha256": "0adf40063544600f5838ac29d9bdedeeef2562968cd7affbfda7b659a9e49f15",
-    "page": 1,
-    "excerpt": "2020 年12 月更新 | 版本号V1.1 1 上证社会责任指数编制方案 上证社会责任指数从上证公司治理板块中选取社会责任的履行方面表现良好的100 只上市公司证券作为指数样本，以反映上证公司治理板块上市公司证券的整体表现。 一、指数名称和代码 指数名称：上证社会责任",
-    "version": "版本号V1.1",
-    "error": null
-   }
-  },
-  "000056": {
-   "indexCode": "000056",
-   "indexProvider": "CSI",
-   "currency": "人民币",
-   "currencyEvidence": "csindex exportExcel 指数币种 column",
-   "indexFullName": "上证国有企业100指数",
-   "returnType": "price_return",
-   "returnTypeEvidence": "official index full name: 上证国有企业100指数",
-   "fxHedged": null,
-   "fxHedgedEvidence": "no official boolean field; not inferred from CNH/LN/NY names",
-   "methodologyVersion": "版本号V1.2",
-   "methodology": {
-    "url": "https://oss-ch.csindex.com.cn/static/html/csindex/public/uploads/indices/detail/files/zh_CN/000056_Index_Methodology_cn.pdf",
-    "sha256": "59d2635e94b7bb154846566170e5ab77059fb4c004419b42270c386831cf3c05",
-    "page": 1,
-    "excerpt": "                                      2024 年5 月 | 版本号V1.2 1 上证国有企业100 指数编制方案 上证国有企业100 指数选取沪市规模较大、盈利能力较强的100 家国有企业上市公司证券作为指数样本，以反映沪市代表性国有企业上市公司证券的整体表现。 一、指数名称和代码 指数名称：上证国",
-    "version": "版本号V1.2",
-    "error": null
-   }
-  },
-  "000065": {
-   "indexCode": "000065",
-   "indexProvider": "CSI",
-   "currency": "人民币",
-   "currencyEvidence": "csindex exportExcel 指数币种 column",
-   "indexFullName": "上证龙头企业指数",
-   "returnType": "price_return",
-   "returnTypeEvidence": "official index full name: 上证龙头企业指数",
-   "fxHedged": null,
-   "fxHedgedEvidence": "no official boolean field; not inferred from CNH/LN/NY names",
-   "methodologyVersion": "版本号V1.1",
-   "methodology": {
-    "url": "https://oss-ch.csindex.com.cn/static/html/csindex/public/uploads/indices/detail/files/zh_CN/62_000065_Index_Methodology_cn.pdf",
-    "sha256": "6ed455c0dbf2ca6de4efa20c8fbd88d791f4351298f0ea14ca652d42c3ea3130",
-    "page": 1,
-    "excerpt": "2020 年12 月更新 | 版本号V1.1 1 上证龙头企业指数编制方案 上证龙头企业指数选取沪市各二级行业中规模大、市场占有率高的龙头公司证券作为指数样本，以反映沪市各行业龙头上市公司证券的整体表现。 一、指数名称和代码 指数名称：上证龙头企业指数 指数简称：上证龙",
-    "version": "版本号V1.1",
-    "error": null
-   }
-  },
-  "000066": {
-   "indexCode": "000066",
-   "indexProvider": "CSI",
-   "currency": "人民币",
-   "currencyEvidence": "csindex exportExcel 指数币种 column",
-   "indexFullName": "上证大宗商品股票指数",
-   "returnType": "price_return",
-   "returnTypeEvidence": "official index full name: 上证大宗商品股票指数",
-   "fxHedged": null,
-   "fxHedgedEvidence": "no official boolean field; not inferred from CNH/LN/NY names",
-   "methodologyVersion": "版本号V1.1",
-   "methodology": {
-    "url": "https://oss-ch.csindex.com.cn/static/html/csindex/public/uploads/indices/detail/files/zh_CN/000066_Index_Methodology_cn.pdf",
-    "sha256": "d6e1dd084db04c0e873c16500183fb535dff02453c37ab93014e6100b668038e",
-    "page": 1,
-    "excerpt": "2020 年12 月更新| 版本号V1.1 1 上证大宗商品股票指数编制方案 上证大宗商品股票指数选取在上海证券交易所上市的规模较大、流动性较好 的大宗商品生产类上市公司证券作为指数样本，采用等权重加权方式，以反映沪 市大宗商品类证券的整体表现。 一、指数名称和代码 ",
-    "version": "版本号V1.1",
-    "error": null
-   }
-  },
-  "000068": {
-   "indexCode": "000068",
-   "indexProvider": "CSI",
-   "currency": "人民币",
-   "currencyEvidence": "csindex exportExcel 指数币种 column",
-   "indexFullName": "上证自然资源指数",
-   "returnType": "price_return",
-   "returnTypeEvidence": "official index full name: 上证自然资源指数",
-   "fxHedged": null,
-   "fxHedgedEvidence": "no official boolean field; not inferred from CNH/LN/NY names",
-   "methodologyVersion": "版本号V1.21",
-   "methodology": {
-    "url": "https://oss-ch.csindex.com.cn/static/html/csindex/public/uploads/indices/detail/files/zh_CN/000068hbook.pdf",
-    "sha256": "db5d2350b25439c06d3e5518b66f4f0502aca001f16f6a02647f97fe7cfc3be1",
-    "page": 1,
-    "excerpt": "2021 年12 月更新 | 版本号V1.21上证自然资源指数编制方案 上证自然资源指数选取沪市中规模大、流动性好的50 只资源类上市公司证券作为指数样本，以反映沪市资源类上市公司证券的整体表现。 一、指数名称和代码 指数名称：上证自然资源指数 指数简称：上证资源 英文",
-    "version": "版本号V1.21",
-    "error": null
-   }
-  },
-  "000069": {
-   "indexCode": "000069",
-   "indexProvider": "CSI",
-   "currency": "人民币",
-   "currencyEvidence": "csindex exportExcel 指数币种 column",
-   "indexFullName": "上证消费80指数",
-   "returnType": "price_return",
-   "returnTypeEvidence": "official index full name: 上证消费80指数",
-   "fxHedged": null,
-   "fxHedgedEvidence": "no official boolean field; not inferred from CNH/LN/NY names",
-   "methodologyVersion": "版本号V1.1",
-   "methodology": {
-    "url": "https://oss-ch.csindex.com.cn/static/html/csindex/public/uploads/indices/detail/files/zh_CN/66_000069_Index_Methodology_cn.pdf",
-    "sha256": "97708600a20983f6b362e7c688cadb659b919da434e42eb51af04f71c77fcfa2",
-    "page": 1,
-    "excerpt": "2020 年12 月更新 | 版本号V1.1 1 上证消费80 指数编制方案 上证消费80 指数选取沪市中规模大、流动性好的80 只主要消费、可选消费和医药卫生行业上市公司证券作为指数样本，以反映沪市中消费类上市公司证券的整体表现。 一、指数名称和代码 指数名称：上证消",
-    "version": "版本号V1.1",
-    "error": null
-   }
-  },
-  "000151": {
-   "indexCode": "000151",
-   "indexProvider": "CSI",
-   "currency": "人民币",
-   "currencyEvidence": "csindex exportExcel 指数币种 column",
-   "indexFullName": "上证国有企业红利指数",
-   "returnType": "price_return",
-   "returnTypeEvidence": "official index full name: 上证国有企业红利指数",
-   "fxHedged": null,
-   "fxHedgedEvidence": "no official boolean field; not inferred from CNH/LN/NY names",
-   "methodologyVersion": "版本号V1.21",
-   "methodology": {
-    "url": "https://oss-ch.csindex.com.cn/static/html/csindex/public/uploads/indices/detail/files/zh_CN/000151_Index_Methodology_cn.pdf",
-    "sha256": "07dc5504d73aac168d707f68c2077b7fe6926dd495d50865c8acecfe29143cd0",
-    "page": 1,
-    "excerpt": "2022 年10 月| 版本号V1.21上证国有企业红利指数编制方案上证国有企业红利指数选取在上海证券交易所上市国有企业中现金股息率高、分红比较稳定且有一定规模及流动性的30 只证券作为指数样本，反映国有企业中高股息率证券的整体表现。一、指数名称和代码指数名称：上",
-    "version": "版本号V1.21",
-    "error": null
-   }
-  },
-  "000171": {
-   "indexCode": "000171",
-   "indexProvider": "CSI",
-   "currency": "人民币",
-   "currencyEvidence": "csindex exportExcel 指数币种 column",
-   "indexFullName": "中国战略新兴产业成份指数",
-   "returnType": "price_return",
-   "returnTypeEvidence": "official index full name: 中国战略新兴产业成份指数",
-   "fxHedged": null,
-   "fxHedgedEvidence": "no official boolean field; not inferred from CNH/LN/NY names",
-   "methodologyVersion": "版本号V2.2",
-   "methodology": {
-    "url": "https://oss-ch.csindex.com.cn/static/html/csindex/public/uploads/indices/detail/files/zh_CN/20231208175441-000171_Index_Methodology_cn.pdf",
-    "sha256": "29f9d0c5a3891838b4d280eac44efa41779eee3275dfb8ac49ba94ba27f4f09a",
-    "page": 1,
-    "excerpt": "                                   2023 年12 月更新 | 版本号V2.2 1 中国战略新兴产业成份指数编制方案 中国战略新兴产业成份指数选取节能环保产业、新一代信息技术产业、生物产业、高端装备制造产业、新能源产业、新材料产业、新能源汽车产业、数字创意产业、高技术服务业等领域具有代表性的 100 只",
-    "version": "版本号V2.2",
-    "error": null
-   }
-  },
-  "000201": {
-   "indexCode": "000201",
-   "indexProvider": null,
-   "indexFullName": null,
-   "returnType": null,
-   "returnTypeEvidence": null,
-   "fxHedged": null,
-   "fxHedgedEvidence": "no official boolean field; not inferred from CNH/LN/NY names",
-   "methodologyVersion": null,
-   "methodology": null
-  },
-  "000300": {
-   "indexCode": "000300",
-   "indexProvider": "CSI",
-   "currency": "人民币",
-   "currencyEvidence": "csindex exportExcel 指数币种 column",
-   "indexFullName": "沪深300指数",
-   "returnType": "price_return",
-   "returnTypeEvidence": "official index full name: 沪深300指数",
-   "fxHedged": null,
-   "fxHedgedEvidence": "no official boolean field; not inferred from CNH/LN/NY names",
-   "methodologyVersion": null,
-   "methodology": {
-    "url": "https://oss-ch.csindex.com.cn/static/html/csindex/public/uploads/indices/detail/files/zh_CN/000300_Index_Methodology_cn.pdf",
-    "sha256": "de6491e03e5d57ecf1aca104b1412543643a59e387a5343c9bd21ecbbdeba5b6",
-    "page": null,
-    "excerpt": null,
-    "version": null,
-    "error": "no version marker in first 12 pages"
-   }
-  },
-  "000510": {
-   "indexCode": "000510",
-   "indexProvider": "CSI",
-   "currency": "人民币",
-   "currencyEvidence": "csindex exportExcel 指数币种 column",
-   "indexFullName": "中证A500指数",
-   "returnType": "price_return",
-   "returnTypeEvidence": "official index full name: 中证A500指数",
-   "fxHedged": null,
-   "fxHedgedEvidence": "no official boolean field; not inferred from CNH/LN/NY names",
-   "methodologyVersion": "版本号V1.0",
-   "methodology": {
-    "url": "https://oss-ch.csindex.com.cn/static/html/csindex/public/uploads/indices/detail/files/zh_CN/000510_Index_Methodology_cn.pdf",
-    "sha256": "2de606a791ac7e7bf8e117171e557002ca20d6b47de36be29a6d713a15fcfb4c",
-    "page": 1,
-    "excerpt": "2024 年8 月 | 版本号V1.0 1 中证A500 指数编制方案 中证A500 指数从各行业选取市值较大、流动性较好的500 只证券作为指数样本，以反映各行业最具代表性上市公司证券的整体表现。 一、指数名称和代码 指数名称：中证A500 指数 指数简称：中证",
-    "version": "版本号V1.0",
-    "error": null
-   }
-  },
-  "000680": {
-   "indexCode": "000680",
-   "indexProvider": "CSI",
-   "currency": "人民币",
-   "currencyEvidence": "csindex exportExcel 指数币种 column",
-   "indexFullName": "上证科创板综合指数",
-   "returnType": "price_return",
-   "returnTypeEvidence": "official index full name: 上证科创板综合指数",
-   "fxHedged": null,
-   "fxHedgedEvidence": "no official boolean field; not inferred from CNH/LN/NY names",
-   "methodologyVersion": "版本号V1.1",
-   "methodology": {
-    "url": "https://oss-ch.csindex.com.cn/static/html/csindex/public/uploads/indices/detail/files/zh_CN/000680_Index_Methodology_cn.pdf",
-    "sha256": "581d46b6509bbc9444dfd799b2e724e9e4b66520c7a79129032576a47f65e665",
-    "page": 1,
-    "excerpt": "                                     2026 年10 月 | 版本号V1.1 1 上证科创板综合指数编制方案 上证科创板综合指数由上海证券交易所符合条件的科创板上市公司证券组成指数样本，并将样本分红计入指数收益，反映上海证券交易所科创板上市公司证券在计入分红收益后的整体表现。 一、指数名称和代码 指数",
-    "version": "版本号V1.1",
-    "error": null
-   }
-  },
-  "000681": {
-   "indexCode": "000681",
-   "indexProvider": "CSI",
-   "currency": "人民币",
-   "currencyEvidence": "csindex exportExcel 指数币种 column",
-   "indexFullName": "上证科创板综合价格指数",
-   "returnType": "price_return",
-   "returnTypeEvidence": "official index full name: 上证科创板综合价格指数",
-   "fxHedged": null,
-   "fxHedgedEvidence": "no official boolean field; not inferred from CNH/LN/NY names",
-   "methodologyVersion": "版本号V1.1",
-   "methodology": {
-    "url": "https://oss-ch.csindex.com.cn/static/html/csindex/public/uploads/indices/detail/files/zh_CN/000681_Index_Methodology_cn.pdf",
-    "sha256": "0f28a0671cc988fc1a2c16156e3ebee3a9dcf238570279208800615421cb2c0b",
-    "page": 1,
-    "excerpt": "                                     2026 年10 月 | 版本号V1.1 1 上证科创板综合价格指数编制方案 上证科创板综合价格指数由上海证券交易所符合条件的科创板上市公司证券组成指数样本，反映上海证券交易所科创板上市公司证券的整体表现。 一、指数名称和代码 指数名称：上证科创板综合价格指数 指数",
-    "version": "版本号V1.1",
-    "error": null
-   }
-  },
-  "000682": {
-   "indexCode": "000682",
-   "indexProvider": "CSI",
-   "currency": "人民币",
-   "currencyEvidence": "csindex exportExcel 指数币种 column",
-   "indexFullName": "上证科创板新一代信息技术指数",
-   "returnType": "price_return",
-   "returnTypeEvidence": "official index full name: 上证科创板新一代信息技术指数",
-   "fxHedged": null,
-   "fxHedgedEvidence": "no official boolean field; not inferred from CNH/LN/NY names",
-   "methodologyVersion": "版本号V1.0",
-   "methodology": {
-    "url": "https://oss-ch.csindex.com.cn/static/html/csindex/public/uploads/indices/detail/files/zh_CN/1978_000682_Index_Methodology_cn.pdf",
-    "sha256": "680a42d445b12450fae71a0c8df6db5071115034919ec46dc813d4530fd3866c",
-    "page": 1,
-    "excerpt": "                                    2021 年7 月更新 | 版本号V1.0 1 上证科创板新一代信息技术指数编制方案 上证科创板新一代信息技术指数从科创板市场中选取50 只市值较大的下一代信息网络、电子核心、新兴软件和新型信息技术服务、互联网与云计算、大数据服务、人工智能等领域上市公司证券作为指数样",
-    "version": "版本号V1.0",
-    "error": null
-   }
-  },
-  "000683": {
-   "indexCode": "000683",
-   "indexProvider": "CSI",
-   "currency": "人民币",
-   "currencyEvidence": "csindex exportExcel 指数币种 column",
-   "indexFullName": "上证科创板生物医药指数",
-   "returnType": "price_return",
-   "returnTypeEvidence": "official index full name: 上证科创板生物医药指数",
-   "fxHedged": null,
-   "fxHedgedEvidence": "no official boolean field; not inferred from CNH/LN/NY names",
-   "methodologyVersion": "版本号V1.0",
-   "methodology": {
-    "url": "https://oss-ch.csindex.com.cn/static/html/csindex/public/uploads/indices/detail/files/zh_CN/000683_Index_Methodology_cn.pdf",
-    "sha256": "760c02a1866efbc2f86137a6f148e8a62a0265719f153ad58b617510b368ac5a",
-    "page": 1,
-    "excerpt": "                                    2022 年4 月更新 | 版本号V1.0 1 上证科创板生物医药指数编制方案 上证科创板生物医药指数从科创板市场中选取50 只市值较大的生物医药、生物医学工程、生物农业、生物质能、其他生物业等领域上市公司证券作为指数样本，反映科创板市场代表性生物医药产业上市公司证券",
-    "version": "版本号V1.0",
-    "error": null
-   }
-  },
-  "000685": {
-   "indexCode": "000685",
-   "indexProvider": "CSI",
-   "currency": "人民币",
-   "currencyEvidence": "csindex exportExcel 指数币种 column",
-   "indexFullName": "上证科创板芯片指数",
-   "returnType": "price_return",
-   "returnTypeEvidence": "official index full name: 上证科创板芯片指数",
-   "fxHedged": null,
-   "fxHedgedEvidence": "no official boolean field; not inferred from CNH/LN/NY names",
-   "methodologyVersion": "版本号V1.0",
-   "methodology": {
-    "url": "https://oss-ch.csindex.com.cn/static/html/csindex/public/uploads/indices/detail/files/zh_CN/000685_Index_Methodology_cn.pdf",
-    "sha256": "192af99a9ae1b22cfdb31fc8add9cfc45f070881ffaaca94a069a2d842904d69",
-    "page": 1,
-    "excerpt": "                                    2022 年5 月更新 | 版本号V1.0 1 上证科创板芯片指数编制方案 上证科创板芯片指数从科创板上市公司中选取业务涉及半导体材料和设备、芯片设计、芯片制造、芯片封装和测试相关的证券作为指数样本，以反映科创板代表性芯片产业上市公司证券的整体表现。 一、指数名称和代",
-    "version": "版本号V1.0",
-    "error": null
-   }
-  },
-  "000688": {
-   "indexCode": "000688",
-   "indexProvider": "CSI",
-   "currency": "人民币",
-   "currencyEvidence": "csindex exportExcel 指数币种 column",
-   "indexFullName": "上证科创板50成份指数",
-   "returnType": "price_return",
-   "returnTypeEvidence": "official index full name: 上证科创板50成份指数",
-   "fxHedged": null,
-   "fxHedgedEvidence": "no official boolean field; not inferred from CNH/LN/NY names",
-   "methodologyVersion": "版本号V1.1",
-   "methodology": {
-    "url": "https://oss-ch.csindex.com.cn/static/html/csindex/public/uploads/indices/detail/files/zh_CN/000688_Index_Methodology_cn.pdf",
-    "sha256": "db40c56b33808d2f9263acb9424a9a51c8d0b760c0141c8c8b77dd7376719772",
-    "page": 1,
-    "excerpt": "                                   2020 年12 月更新 | 版本号V1.1 1 上证科创板 50 成份指数编制方案 上证科创板50 成份指数由上海证券交易所科创板中市值大、流动性好的50只证券组成，反映最具市场代表性的一批科创企业的整体表现。 一、指数名称和代码 指数名称：上证科创板50 成份指数 ",
-    "version": "版本号V1.1",
-    "error": null
-   }
-  },
-  "000689": {
-   "indexCode": "000689",
-   "indexProvider": "CSI",
-   "currency": "人民币",
-   "currencyEvidence": "csindex exportExcel 指数币种 column",
-   "indexFullName": "上证科创板新材料指数",
-   "returnType": "price_return",
-   "returnTypeEvidence": "official index full name: 上证科创板新材料指数",
-   "fxHedged": null,
-   "fxHedgedEvidence": "no official boolean field; not inferred from CNH/LN/NY names",
-   "methodologyVersion": "版本号V1.0",
-   "methodology": {
-    "url": "https://oss-ch.csindex.com.cn/static/html/csindex/public/uploads/indices/detail/files/zh_CN/000689_Index_Methodology_cn.pdf",
-    "sha256": "94b4eedd482ad34258904a543cfaf0ffaac66b4d1364d81e88c239396f2ea903",
-    "page": 1,
-    "excerpt": "                                    2022 年7 月更新 | 版本号V1.0 1 上证科创板新材料指数编制方案 上证科创板新材料指数从科创板市场中选取50 只市值较大的先进钢铁、先进有色金属、先进化工、先进无机非金属等基础材料以及关键战略材料等领域上市公司证券作为指数样本，反映科创板市场代表性新材料产",
-    "version": "版本号V1.0",
-    "error": null
-   }
-  },
-  "000690": {
-   "indexCode": "000690",
-   "indexProvider": "CSI",
-   "currency": "人民币",
-   "currencyEvidence": "csindex exportExcel 指数币种 column",
-   "indexFullName": "上证科创板成长指数",
-   "returnType": "price_return",
-   "returnTypeEvidence": "official index full name: 上证科创板成长指数",
-   "fxHedged": null,
-   "fxHedgedEvidence": "no official boolean field; not inferred from CNH/LN/NY names",
-   "methodologyVersion": "版本号V1.0",
-   "methodology": {
-    "url": "https://oss-ch.csindex.com.cn/static/html/csindex/public/uploads/indices/detail/files/zh_CN/000690_Index_Methodology_cn.pdf",
-    "sha256": "7db7187b7448de38b67af0d75c4eada0f646f63aa09f95f16d6b38169ee871ff",
-    "page": 1,
-    "excerpt": "                                      2022 年10 月| 版本号V1.0 1 上证科创板成长指数编制方案 上证科创板成长指数从科创板上市公司中选取营业收入与净利润等业绩指标增长率较高的50 只上市公司证券作为指数样本，反映科创板具有高成长特征的上市公司证券的整体表现。 一、指数名称和代码 指数名称",
-    "version": "版本号V1.0",
-    "error": null
-   }
-  },
-  "000692": {
-   "indexCode": "000692",
-   "indexProvider": "CSI",
-   "currency": "人民币",
-   "currencyEvidence": "csindex exportExcel 指数币种 column",
-   "indexFullName": "上证科创板新能源指数",
-   "returnType": "price_return",
-   "returnTypeEvidence": "official index full name: 上证科创板新能源指数",
-   "fxHedged": null,
-   "fxHedgedEvidence": "no official boolean field; not inferred from CNH/LN/NY names",
-   "methodologyVersion": "版本号V1.0",
-   "methodology": {
-    "url": "https://oss-ch.csindex.com.cn/static/html/csindex/public/uploads/indices/detail/files/zh_CN/000692_Index_Methodology_cn.pdf",
-    "sha256": "ea23b34ce83754948bdb28daf281c45c61f198eacd9a4dc4b9229ac676836f77",
-    "page": 1,
-    "excerpt": "                                      2023 年3 月 | 版本号V1.0 1  上证科创板新能源指数编制方案上证科创板新能源指数从科创板市场中选取50 只市值较大的光伏、风电以及新能源车等领域的上市公司证券作为指数样本，以反映科创板市场代表性新能源产业上市公司证券的整体表现。 一、指数名称和代码 ",
-    "version": "版本号V1.0",
-    "error": null
-   }
-  },
-  "000693": {
-   "indexCode": "000693",
-   "indexProvider": "CSI",
-   "currency": "人民币",
-   "currencyEvidence": "csindex exportExcel 指数币种 column",
-   "indexFullName": "上证科创板工业机械指数",
-   "returnType": "price_return",
-   "returnTypeEvidence": "official index full name: 上证科创板工业机械指数",
-   "fxHedged": null,
-   "fxHedgedEvidence": "no official boolean field; not inferred from CNH/LN/NY names",
-   "methodologyVersion": "版本号V1.0",
-   "methodology": {
-    "url": "https://oss-ch.csindex.com.cn/static/html/csindex/public/uploads/indices/detail/files/zh_CN/000693_Index_Methodology_cn.pdf",
-    "sha256": "e3e74abff642b331025d4260a3268108598bbbdbced2dde244384dde6619f13d",
-    "page": 1,
-    "excerpt": "                                      2023 年3 月 | 版本号V1.0 1 上证科创板工业机械指数编制方案 上证科创板工业机械指数从科创板市场中选取50 只市值较大的城轨铁路装备、工业自动化、工程机械等领域上市公司证券作为指数样本，以反映科创板市场代表性工业机械产业上市公司证券的整体表现。 一、",
-    "version": "版本号V1.0",
-    "error": null
-   }
-  },
-  "000698": {
-   "indexCode": "000698",
-   "indexProvider": "CSI",
-   "currency": "人民币",
-   "currencyEvidence": "csindex exportExcel 指数币种 column",
-   "indexFullName": "上证科创板100指数",
-   "returnType": "price_return",
-   "returnTypeEvidence": "official index full name: 上证科创板100指数",
-   "fxHedged": null,
-   "fxHedgedEvidence": "no official boolean field; not inferred from CNH/LN/NY names",
-   "methodologyVersion": "版本号V1.1",
-   "methodology": {
-    "url": "https://oss-ch.csindex.com.cn/static/html/csindex/public/uploads/indices/detail/files/zh_CN/000698_Index_Methodology_cn.pdf",
-    "sha256": "f039214af994a28c8cdd4a38e431cc15382437acee376f812d3c025daea43bdc",
-    "page": 1,
-    "excerpt": "                                     2025 年02 月 | 版本号V1.1 1 上证科创板100 指数编制方案 上证科创板100 指数从上海证券交易所科创板中选取市值中等且流动性较好的100 只证券作为指数样本。上证科创100 指数与上证科创板50 成份指数等共同构成上证科创板规模指数系列，反映科创",
-    "version": "版本号V1.1",
-    "error": null
-   }
-  },
-  "000699": {
-   "indexCode": "000699",
-   "indexProvider": "CSI",
-   "currency": "人民币",
-   "currencyEvidence": "csindex exportExcel 指数币种 column",
-   "indexFullName": "上证科创板200指数",
-   "returnType": "price_return",
-   "returnTypeEvidence": "official index full name: 上证科创板200指数",
-   "fxHedged": null,
-   "fxHedgedEvidence": "no official boolean field; not inferred from CNH/LN/NY names",
-   "methodologyVersion": "版本号V1.1",
-   "methodology": {
-    "url": "https://oss-ch.csindex.com.cn/static/html/csindex/public/uploads/indices/detail/files/zh_CN/000699_Index_Methodology_cn.pdf",
-    "sha256": "5d06a5dd996a9f696457bd4ef9ac986590cd2af5cc68dfc73b1eced56e354b42",
-    "page": 1,
-    "excerpt": "                                     2025 年02 月 | 版本号V1.1 1 上证科创板200 指数编制方案 上证科创板200 指数从上海证券交易所科创板中选取市值偏小且流动性较好的200 只证券作为指数样本。上证科创200 指数与上证科创板50 成份指数等共同构成上证科创板规模指数系列，反映科创",
-    "version": "版本号V1.1",
-    "error": null
-   }
-  },
-  "000806": {
-   "indexCode": "000806",
-   "indexProvider": "CSI",
-   "currency": "人民币",
-   "currencyEvidence": "csindex exportExcel 指数币种 column",
-   "indexFullName": "中证消费服务领先指数",
-   "returnType": "price_return",
-   "returnTypeEvidence": "official index full name: 中证消费服务领先指数",
-   "fxHedged": null,
-   "fxHedgedEvidence": "no official boolean field; not inferred from CNH/LN/NY names",
-   "methodologyVersion": "版本号V1.2",
-   "methodology": {
-    "url": "https://oss-ch.csindex.com.cn/static/html/csindex/public/uploads/indices/detail/files/zh_CN/000806_Index_Methodology_cn.pdf",
-    "sha256": "38e51a3202d47b9e0a23c01dd0fc6838e0cea457b9d75daaa36a3407fe071ea9",
-    "page": 1,
-    "excerpt": "                                     2023 年12 月 | 版本号V1.2 1 中证消费服务领先指数编制方案 中证消费服务领先指数选取涉及食品饮料、服装、文教体育、医药生物、金融保险、文化传播以及家庭用品等消费服务领域的100 只上市公司证券作为指数样本，以反映消费服务相关上市公司证券的整体表现。 ",
-    "version": "版本号V1.2",
-    "error": null
-   }
-  },
-  "000807": {
-   "indexCode": "000807",
-   "indexProvider": "CSI",
-   "currency": "人民币",
-   "currencyEvidence": "csindex exportExcel 指数币种 column",
-   "indexFullName": "中证申万食品饮料指数",
-   "returnType": "price_return",
-   "returnTypeEvidence": "official index full name: 中证申万食品饮料指数",
-   "fxHedged": null,
-   "fxHedgedEvidence": "no official boolean field; not inferred from CNH/LN/NY names",
-   "methodologyVersion": "版本号V1.2",
-   "methodology": {
-    "url": "https://oss-ch.csindex.com.cn/static/html/csindex/public/uploads/indices/detail/files/zh_CN/20231208175410-000807_Index_Methodology_cn.pdf",
-    "sha256": "80d44dd0e27e47277f8808ce452dd734584ce26e0942ff8e0447ecef580feec1",
-    "page": 1,
-    "excerpt": "                                     2023 年12 月 | 版本号V1.2 1 中证申万食品饮料指数编制方案 中证申万食品饮料指数从沪深市场申万食品饮料行业中选取50 只上市公司证券作为指数样本，以反映沪深市场食品饮料行业上市公司证券的整体表现。 一、指数名称和代码 指数名称：中证申万食品饮料指数 ",
-    "version": "版本号V1.2",
-    "error": null
-   }
-  },
-  "000811": {
-   "indexCode": "000811",
-   "indexProvider": "CSI",
-   "currency": "人民币",
-   "currencyEvidence": "csindex exportExcel 指数币种 column",
-   "indexFullName": "中证细分有色金属产业主题指数",
-   "returnType": "price_return",
-   "returnTypeEvidence": "official index full name: 中证细分有色金属产业主题指数",
-   "fxHedged": null,
-   "fxHedgedEvidence": "no official boolean field; not inferred from CNH/LN/NY names",
-   "methodologyVersion": "版本号V1.3",
-   "methodology": {
-    "url": "https://oss-ch.csindex.com.cn/static/html/csindex/public/uploads/indices/detail/files/zh_CN/20231208175442-000811_Index_Methodology_cn.pdf",
-    "sha256": "c3989a99ae289f593631e081c80364a40a927a893c3847ea7f083a68905fd26d",
-    "page": 1,
-    "excerpt": "                                     2023 年12 月 | 版本号V1.3 1 中证细分产业主题指数系列编制方案 中证细分产业主题指数系列由细分有色、细分机械等7 条指数组成，分别从相关细分产业中选取规模较大、流动性较好的上市公司证券作为指数样本，以反映相关细分产业上市公司证券的整体表现。 一、 指",
-    "version": "版本号V1.3",
-    "error": null
-   }
-  },
-  "000812": {
-   "indexCode": "000812",
-   "indexProvider": "CSI",
-   "currency": "人民币",
-   "currencyEvidence": "csindex exportExcel 指数币种 column",
-   "indexFullName": "中证细分机械设备产业主题指数",
-   "returnType": "price_return",
-   "returnTypeEvidence": "official index full name: 中证细分机械设备产业主题指数",
-   "fxHedged": null,
-   "fxHedgedEvidence": "no official boolean field; not inferred from CNH/LN/NY names",
-   "methodologyVersion": "版本号V1.3",
-   "methodology": {
-    "url": "https://oss-ch.csindex.com.cn/static/html/csindex/public/uploads/indices/detail/files/zh_CN/20231208175435-000812_Index_Methodology_cn.pdf",
-    "sha256": "c3989a99ae289f593631e081c80364a40a927a893c3847ea7f083a68905fd26d",
-    "page": 1,
-    "excerpt": "                                     2023 年12 月 | 版本号V1.3 1 中证细分产业主题指数系列编制方案 中证细分产业主题指数系列由细分有色、细分机械等7 条指数组成，分别从相关细分产业中选取规模较大、流动性较好的上市公司证券作为指数样本，以反映相关细分产业上市公司证券的整体表现。 一、 指",
-    "version": "版本号V1.3",
-    "error": null
-   }
-  },
-  "000813": {
-   "indexCode": "000813",
-   "indexProvider": "CSI",
-   "currency": "人民币",
-   "currencyEvidence": "csindex exportExcel 指数币种 column",
-   "indexFullName": "中证细分化工产业主题指数",
-   "returnType": "price_return",
-   "returnTypeEvidence": "official index full name: 中证细分化工产业主题指数",
-   "fxHedged": null,
-   "fxHedgedEvidence": "no official boolean field; not inferred from CNH/LN/NY names",
-   "methodologyVersion": "版本号V1.3",
-   "methodology": {
-    "url": "https://oss-ch.csindex.com.cn/static/html/csindex/public/uploads/indices/detail/files/zh_CN/20231208175357-000813_Index_Methodology_cn.pdf",
-    "sha256": "c3989a99ae289f593631e081c80364a40a927a893c3847ea7f083a68905fd26d",
-    "page": 1,
-    "excerpt": "                                     2023 年12 月 | 版本号V1.3 1 中证细分产业主题指数系列编制方案 中证细分产业主题指数系列由细分有色、细分机械等7 条指数组成，分别从相关细分产业中选取规模较大、流动性较好的上市公司证券作为指数样本，以反映相关细分产业上市公司证券的整体表现。 一、 指",
-    "version": "版本号V1.3",
-    "error": null
-   }
-  },
-  "000814": {
-   "indexCode": "000814",
-   "indexProvider": "CSI",
-   "currency": "人民币",
-   "currencyEvidence": "csindex exportExcel 指数币种 column",
-   "indexFullName": "中证细分医药产业主题指数",
-   "returnType": "price_return",
-   "returnTypeEvidence": "official index full name: 中证细分医药产业主题指数",
-   "fxHedged": null,
-   "fxHedgedEvidence": "no official boolean field; not inferred from CNH/LN/NY names",
-   "methodologyVersion": "版本号V1.3",
-   "methodology": {
-    "url": "https://oss-ch.csindex.com.cn/static/html/csindex/public/uploads/indices/detail/files/zh_CN/20231208175409-000814_Index_Methodology_cn.pdf",
-    "sha256": "c3989a99ae289f593631e081c80364a40a927a893c3847ea7f083a68905fd26d",
-    "page": 1,
-    "excerpt": "                                     2023 年12 月 | 版本号V1.3 1 中证细分产业主题指数系列编制方案 中证细分产业主题指数系列由细分有色、细分机械等7 条指数组成，分别从相关细分产业中选取规模较大、流动性较好的上市公司证券作为指数样本，以反映相关细分产业上市公司证券的整体表现。 一、 指",
-    "version": "版本号V1.3",
-    "error": null
-   }
-  },
-  "000815": {
-   "indexCode": "000815",
-   "indexProvider": "CSI",
-   "currency": "人民币",
-   "currencyEvidence": "csindex exportExcel 指数币种 column",
-   "indexFullName": "中证细分食品饮料产业主题指数",
-   "returnType": "price_return",
-   "returnTypeEvidence": "official index full name: 中证细分食品饮料产业主题指数",
-   "fxHedged": null,
-   "fxHedgedEvidence": "no official boolean field; not inferred from CNH/LN/NY names",
-   "methodologyVersion": "版本号V1.3",
-   "methodology": {
-    "url": "https://oss-ch.csindex.com.cn/static/html/csindex/public/uploads/indices/detail/files/zh_CN/20231208175423-000815_Index_Methodology_cn.pdf",
-    "sha256": "c3989a99ae289f593631e081c80364a40a927a893c3847ea7f083a68905fd26d",
-    "page": 1,
-    "excerpt": "                                     2023 年12 月 | 版本号V1.3 1 中证细分产业主题指数系列编制方案 中证细分产业主题指数系列由细分有色、细分机械等7 条指数组成，分别从相关细分产业中选取规模较大、流动性较好的上市公司证券作为指数样本，以反映相关细分产业上市公司证券的整体表现。 一、 指",
-    "version": "版本号V1.3",
-    "error": null
-   }
-  },
-  "000819": {
-   "indexCode": "000819",
-   "indexProvider": "CSI",
-   "currency": "人民币",
-   "currencyEvidence": "csindex exportExcel 指数币种 column",
-   "indexFullName": "中证申万有色金属指数",
-   "returnType": "price_return",
-   "returnTypeEvidence": "official index full name: 中证申万有色金属指数",
-   "fxHedged": null,
-   "fxHedgedEvidence": "no official boolean field; not inferred from CNH/LN/NY names",
-   "methodologyVersion": "版本号V1.3",
-   "methodology": {
-    "url": "https://oss-ch.csindex.com.cn/static/html/csindex/public/uploads/indices/detail/files/zh_CN/20231208175400-000819_Index_Methodology_cn.pdf",
-    "sha256": "cddd578ec1824c9f7cb3d947dd07aeee6e92763dc417197799298572677c8da3",
-    "page": 1,
-    "excerpt": "                                     2023 年12 月 | 版本号V1.3 1 中证申万有色金属指数编制方案 中证申万有色金属指数从沪深市场申万有色金属及非金属材料行业中选取50 只上市公司证券作为指数样本，以反映沪深市场有色金属行业上市公司证券的整体表现。 一、指数名称和代码 指数名称：中证申万有",
-    "version": "版本号V1.3",
-    "error": null
-   }
-  },
-  "000821": {
-   "indexCode": "000821",
-   "indexProvider": "CSI",
-   "currency": "人民币",
-   "currencyEvidence": "csindex exportExcel 指数币种 column",
-   "indexFullName": "沪深300红利指数",
-   "returnType": "price_return",
-   "returnTypeEvidence": "official index full name: 沪深300红利指数",
-   "fxHedged": null,
-   "fxHedgedEvidence": "no official boolean field; not inferred from CNH/LN/NY names",
-   "methodologyVersion": "版本号V1.21",
-   "methodology": {
-    "url": "https://oss-ch.csindex.com.cn/static/html/csindex/public/uploads/indices/detail/files/zh_CN/000821_Index_Methodology_cn.pdf",
-    "sha256": "cc1b7604f2e61c28e1b159d70dadc3b50d524a53eb0e7fbb4bef5f835a5d5477",
-    "page": 1,
-    "excerpt": "2022 年10 月| 版本号V1.21沪深300 红利指数编制方案沪深300 红利指数从沪深300 指数样本中选取股息率较高的50 只上市公司证券作为指数样本，反映沪深300 指数样本中高股息率证券的整体表现。一、指数名称和代码指数名称：沪深300 红利指数指数",
-    "version": "版本号V1.21",
-    "error": null
-   }
-  },
-  "000824": {
-   "indexCode": "000824",
-   "indexProvider": "CSI",
-   "currency": "人民币",
-   "currencyEvidence": "csindex exportExcel 指数币种 column",
-   "indexFullName": "中证国有企业红利指数",
-   "returnType": "price_return",
-   "returnTypeEvidence": "official index full name: 中证国有企业红利指数",
-   "fxHedged": null,
-   "fxHedgedEvidence": "no official boolean field; not inferred from CNH/LN/NY names",
-   "methodologyVersion": "版本号V1.3",
-   "methodology": {
-    "url": "https://oss-ch.csindex.com.cn/static/html/csindex/public/uploads/indices/detail/files/zh_CN/20231208175437-000824_Index_Methodology_cn.pdf",
-    "sha256": "4f3244a7135a114cb7f90eb377f8e9b97ce5f0c40b099e7ae1b8ac56a474fa66",
-    "page": 1,
-    "excerpt": "                                     2023 年12 月 | 版本号V1.3 1 中证国有企业红利指数编制方案 中证国有企业红利指数从国有企业中选取现金股息率高、分红比较稳定且有一定规模及流动性的100 只上市公司证券作为指数样本，反映国有企业中高股息率证券的整体表现。 一、指数名称和代码 指数名称：",
-    "version": "版本号V1.3",
-    "error": null
-   }
-  },
-  "000825": {
-   "indexCode": "000825",
-   "indexProvider": "CSI",
-   "currency": "人民币",
-   "currencyEvidence": "csindex exportExcel 指数币种 column",
-   "indexFullName": "中证中央企业红利指数",
-   "returnType": "price_return",
-   "returnTypeEvidence": "official index full name: 中证中央企业红利指数",
-   "fxHedged": null,
-   "fxHedgedEvidence": "no official boolean field; not inferred from CNH/LN/NY names",
-   "methodologyVersion": "版本号V1.3",
-   "methodology": {
-    "url": "https://oss-ch.csindex.com.cn/static/html/csindex/public/uploads/indices/detail/files/zh_CN/20231208175355-000825_Index_Methodology_cn.pdf",
-    "sha256": "ec4b356976d376badc78bc1136f28f5ad08cb9cd12f2e5dfc7f71ca4286a9e05",
-    "page": 1,
-    "excerpt": "                                     2023 年12 月 | 版本号V1.3 1 中证中央企业红利指数编制方案 中证中央企业红利指数从中央企业中选取现金股息率高、分红比较稳定且有一定规模及流动性的50 只证券作为指数样本，反映中央企业中高股息率证券的整体表现。 一、指数名称和代码 指数名称：中证中央企",
-    "version": "版本号V1.3",
-    "error": null
-   }
-  },
-  "000827": {
-   "indexCode": "000827",
-   "indexProvider": "CSI",
-   "currency": "人民币",
-   "currencyEvidence": "csindex exportExcel 指数币种 column",
-   "indexFullName": "中证环保产业指数",
-   "returnType": "price_return",
-   "returnTypeEvidence": "official index full name: 中证环保产业指数",
-   "fxHedged": null,
-   "fxHedgedEvidence": "no official boolean field; not inferred from CNH/LN/NY names",
-   "methodologyVersion": "版本号V1.2",
-   "methodology": {
-    "url": "https://oss-ch.csindex.com.cn/static/html/csindex/public/uploads/indices/detail/files/zh_CN/20231208175429-000827_Index_Methodology_cn.pdf",
-    "sha256": "078a7caf3c6e90e19b786c3563476c7536cec57c0a679235c1ab5c0d96af3f2a",
-    "page": 1,
-    "excerpt": "                                     2023 年12 月 | 版本号V1.2 1 中证环保产业指数编制方案 中证环保产业指数选取100 只业务涉及资源管理、清洁技术和产品、污染管理等领域的上市公司证券作为指数样本，以反映环保产业上市公司证券的整体表现。 一、指数名称和代码 指数名称：中证环保产业指数 ",
-    "version": "版本号V1.2",
-    "error": null
-   }
-  },
-  "000852": {
-   "indexCode": "000852",
-   "indexProvider": "CSI",
-   "currency": "人民币",
-   "currencyEvidence": "csindex exportExcel 指数币种 column",
-   "indexFullName": "中证1000指数",
-   "returnType": "price_return",
-   "returnTypeEvidence": "official index full name: 中证1000指数",
-   "fxHedged": null,
-   "fxHedgedEvidence": "no official boolean field; not inferred from CNH/LN/NY names",
-   "methodologyVersion": "版本号V1.1",
-   "methodology": {
-    "url": "https://oss-ch.csindex.com.cn/static/html/csindex/public/uploads/indices/detail/files/zh_CN/20231208175402-000852_Index_Methodology_cn.pdf",
-    "sha256": "8ab5ab8073e329a0a6146ffb31b4f73c177ac59cd53ae4df6c9e916739a17758",
-    "page": 1,
-    "excerpt": "                                      2023 年12 月| 版本号V1.1 1 中证1000 指数编制方案 中证1000 指数选取中证800 指数样本以外的规模偏小且流动性好的1000 只证券作为指数样本，与沪深300 和中证500 等指数形成互补。 一、 指数名称和代码 指数名称：中证1000 指",
-    "version": "版本号V1.1",
-    "error": null
-   }
-  },
-  "000859": {
-   "indexCode": "000859",
-   "indexProvider": "CSI",
-   "currency": "人民币",
-   "currencyEvidence": "csindex exportExcel 指数币种 column",
-   "indexFullName": "中证国企一带一路指数",
-   "returnType": "price_return",
-   "returnTypeEvidence": "official index full name: 中证国企一带一路指数",
-   "fxHedged": null,
-   "fxHedgedEvidence": "no official boolean field; not inferred from CNH/LN/NY names",
-   "methodologyVersion": "版本号V2.0",
-   "methodology": {
-    "url": "https://oss-ch.csindex.com.cn/static/html/csindex/public/uploads/indices/detail/files/zh_CN/1502_000859_Index_Methodology_cn.pdf",
-    "sha256": "7a039ee5ecfac8a9acc6b5fe4266edb8efe79f8372036c7b834f5a5bf5773fef",
-    "page": 1,
-    "excerpt": "                                   2020 年11 月更新 | 版本号V2.0 1 中证国企一带一路指数编制方案 中证国企一带一路指数以参与一带一路建设的国企上市公司为主要待选样板，从中选取企业盈利质量、成长能力与ESG 等三个方面整体得分较高的100只上市公司证券作为指数样本，以反映受益于一带一路主题",
-    "version": "版本号V2.0",
-    "error": null
-   }
-  },
-  "000860": {
-   "indexCode": "000860",
-   "indexProvider": "CSI",
-   "currency": "人民币",
-   "currencyEvidence": "csindex exportExcel 指数币种 column",
-   "indexFullName": "中证央企结构调整指数",
-   "returnType": "price_return",
-   "returnTypeEvidence": "official index full name: 中证央企结构调整指数",
-   "fxHedged": null,
-   "fxHedgedEvidence": "no official boolean field; not inferred from CNH/LN/NY names",
-   "methodologyVersion": "版本号V1.3",
-   "methodology": {
-    "url": "https://oss-ch.csindex.com.cn/static/html/csindex/public/uploads/indices/detail/files/zh_CN/000860_Index_Methodology_cn.pdf",
-    "sha256": "c34b5119ef74aa8ce0f2713a6b0da7a1a47f8a094d3e9c48570cf871644d51a6",
-    "page": 1,
-    "excerpt": "                                      2024 年9 月 | 版本号V1.3 1 中证央企结构调整指数编制方案 中证央企结构调整指数从央企上市公司中，综合评估其在市值规模、股东权益回报、红利支付水平、科技创新投入等方面情况，选取其中较具代表性的上市公司证券作为指数样本，以反映央企结构调整板块相关上市公",
-    "version": "版本号V1.3",
-    "error": null
-   }
-  },
-  "000861": {
-   "indexCode": "000861",
-   "indexProvider": "CSI",
-   "currency": "人民币",
-   "currencyEvidence": "csindex exportExcel 指数币种 column",
-   "indexFullName": "中证央企创新驱动指数",
-   "returnType": "price_return",
-   "returnTypeEvidence": "official index full name: 中证央企创新驱动指数",
-   "fxHedged": null,
-   "fxHedgedEvidence": "no official boolean field; not inferred from CNH/LN/NY names",
-   "methodologyVersion": "版本号V1.2",
-   "methodology": {
-    "url": "https://oss-ch.csindex.com.cn/static/html/csindex/public/uploads/indices/detail/files/zh_CN/20231208175356-000861_Index_Methodology_cn.pdf",
-    "sha256": "8798ce9345e98c3bef198fbca07bd71664443914be6a2c7d027b91e8e8d167f0",
-    "page": 1,
-    "excerpt": "                                     2023 年12 月 | 版本号V1.2 1 中证央企创新驱动指数编制方案 中证央企创新驱动指数从国资委下属央企上市公司中，综合评估其在企业创新和盈利质量方面的综合情况，选取较具代表性的100 只上市公司证券作为指数样本，以反映较具创新活力的央企上市公司证券的整体表",
-    "version": "版本号V1.2",
-    "error": null
-   }
-  },
-  "000901": {
-   "indexCode": "000901",
-   "indexProvider": "CSI",
-   "currency": "人民币",
-   "currencyEvidence": "csindex exportExcel 指数币种 column",
-   "indexFullName": "中证南方小康产业指数",
-   "returnType": "price_return",
-   "returnTypeEvidence": "official index full name: 中证南方小康产业指数",
-   "fxHedged": null,
-   "fxHedgedEvidence": "no official boolean field; not inferred from CNH/LN/NY names",
-   "methodologyVersion": "版本号V1.21",
-   "methodology": {
-    "url": "https://oss-ch.csindex.com.cn/static/html/csindex/public/uploads/indices/detail/files/zh_CN/000901hbook.pdf",
-    "sha256": "22b3911ee19e6a444a4d15bd9bab57c6d87278f3a01159e753480eb50133d282",
-    "page": 1,
-    "excerpt": "                                   2021 年12 月更新 | 版本号V1.21中证南方小康产业指数编制方案 中证南方小康产业指数从上证180 指数样本中选取先进制造业、现代服务业和基础产业最具代表性的100 只上市公司证券作为指数样本，以反映上证180 指数中代表国民经济产业结构优化升级主要方向的上市",
-    "version": "版本号V1.21",
-    "error": null
-   }
-  },
-  "000903": {
-   "indexCode": "000903",
-   "indexProvider": "CSI",
-   "currency": "人民币",
-   "currencyEvidence": "csindex exportExcel 指数币种 column",
-   "indexFullName": "中证A100指数",
-   "returnType": "price_return",
-   "returnTypeEvidence": "official index full name: 中证A100指数",
-   "fxHedged": null,
-   "fxHedgedEvidence": "no official boolean field; not inferred from CNH/LN/NY names",
-   "methodologyVersion": "版本号V1.4",
-   "methodology": {
-    "url": "https://oss-ch.csindex.com.cn/static/html/csindex/public/uploads/indices/detail/files/zh_CN/000903_Index_Methodology_cn.pdf",
-    "sha256": "80c4445aa6f9461c427fe2ab2837b7747b3cfd8bfd559c017d632b06b599437e",
-    "page": 1,
-    "excerpt": "                                     2024 年10 月 | 版本号V1.4 1 中证A100 指数编制方案 中证A100 指数选取100 只市值较大、流动性较好且具有行业代表性的上市公司证券作为指数样本，以反映核心龙头上市公司证券的整体表现。 一、指数名称和代码 指数名称：中证A100 指数 指数简",
-    "version": "版本号V1.4",
-    "error": null
-   }
-  },
-  "000903/399903": {
-   "indexCode": "000903/399903",
-   "indexProvider": null,
-   "indexFullName": null,
-   "returnType": null,
-   "returnTypeEvidence": null,
-   "fxHedged": null,
-   "fxHedgedEvidence": "no official boolean field; not inferred from CNH/LN/NY names",
-   "methodologyVersion": null,
-   "methodology": null
-  },
-  "000905": {
-   "indexCode": "000905",
-   "indexProvider": "CSI",
-   "currency": "人民币",
-   "currencyEvidence": "csindex exportExcel 指数币种 column",
-   "indexFullName": "中证小盘500指数",
-   "returnType": "price_return",
-   "returnTypeEvidence": "official index full name: 中证小盘500指数",
-   "fxHedged": null,
-   "fxHedgedEvidence": "no official boolean field; not inferred from CNH/LN/NY names",
-   "methodologyVersion": "版本号V1.2",
-   "methodology": {
-    "url": "https://oss-ch.csindex.com.cn/static/html/csindex/public/uploads/indices/detail/files/zh_CN/000905_Index_Methodology_cn.pdf",
-    "sha256": "6109ad8390fdad70ed807c799309f7d5cabc1cd949d45754704c7a8acf4d1933",
-    "page": 1,
-    "excerpt": "                                    2022 年5 月更新 | 版本号V1.2 1 中证200、中证500、中证700 和中证800 指数编制方案 中证系列规模指数分别反映沪深市场不同市值规模上市公司证券的整体表现。 一、指数名称和代码 指数名称 指数简称 英文名称 英文简称 指数代码 中证中盘200指",
-    "version": "版本号V1.2",
-    "error": null
-   }
-  },
-  "000906": {
-   "indexCode": "000906",
-   "indexProvider": "CSI",
-   "currency": "人民币",
-   "currencyEvidence": "csindex exportExcel 指数币种 column",
-   "indexFullName": "中证800指数",
-   "returnType": "price_return",
-   "returnTypeEvidence": "official index full name: 中证800指数",
-   "fxHedged": null,
-   "fxHedgedEvidence": "no official boolean field; not inferred from CNH/LN/NY names",
-   "methodologyVersion": null,
-   "methodology": {
-    "url": null,
-    "error": "HTTPError: HTTP Error 403: Forbidden"
-   }
-  },
-  "000913": {
-   "indexCode": "000913",
-   "indexProvider": "CSI",
-   "currency": "人民币",
-   "currencyEvidence": "csindex exportExcel 指数币种 column",
-   "indexFullName": "沪深300医药卫生指数",
-   "returnType": "price_return",
-   "returnTypeEvidence": "official index full name: 沪深300医药卫生指数",
-   "fxHedged": null,
-   "fxHedgedEvidence": "no official boolean field; not inferred from CNH/LN/NY names",
-   "methodologyVersion": null,
-   "methodology": {
-    "url": null,
-    "error": "HTTPError: HTTP Error 403: Forbidden"
-   }
-  },
-  "000914": {
-   "indexCode": "000914",
-   "indexProvider": "CSI",
-   "currency": "人民币",
-   "currencyEvidence": "csindex exportExcel 指数币种 column",
-   "indexFullName": "沪深300金融地产指数",
-   "returnType": "price_return",
-   "returnTypeEvidence": "official index full name: 沪深300金融地产指数",
-   "fxHedged": null,
-   "fxHedgedEvidence": "no official boolean field; not inferred from CNH/LN/NY names",
-   "methodologyVersion": null,
-   "methodology": {
-    "url": null,
-    "error": "HTTPError: HTTP Error 403: Forbidden"
-   }
-  },
-  "000918": {
-   "indexCode": "000918",
-   "indexProvider": "CSI",
-   "currency": "人民币",
-   "currencyEvidence": "csindex exportExcel 指数币种 column",
-   "indexFullName": "沪深300成长指数",
-   "returnType": "price_return",
-   "returnTypeEvidence": "official index full name: 沪深300成长指数",
-   "fxHedged": null,
-   "fxHedgedEvidence": "no official boolean field; not inferred from CNH/LN/NY names",
-   "methodologyVersion": null,
-   "methodology": {
-    "url": null,
-    "error": "HTTPError: HTTP Error 403: Forbidden"
-   }
-  },
-  "000919": {
-   "indexCode": "000919",
-   "indexProvider": "CSI",
-   "currency": "人民币",
-   "currencyEvidence": "csindex exportExcel 指数币种 column",
-   "indexFullName": "沪深300价值指数",
-   "returnType": "price_return",
-   "returnTypeEvidence": "official index full name: 沪深300价值指数",
-   "fxHedged": null,
-   "fxHedgedEvidence": "no official boolean field; not inferred from CNH/LN/NY names",
-   "methodologyVersion": null,
-   "methodology": {
-    "url": null,
-    "error": "HTTPError: HTTP Error 403: Forbidden"
-   }
-  },
-  "000922": {
-   "indexCode": "000922",
-   "indexProvider": "CSI",
-   "currency": "人民币",
-   "currencyEvidence": "csindex exportExcel 指数币种 column",
-   "indexFullName": "中证红利指数",
-   "returnType": "price_return",
-   "returnTypeEvidence": "official index full name: 中证红利指数",
-   "fxHedged": null,
-   "fxHedgedEvidence": "no official boolean field; not inferred from CNH/LN/NY names",
-   "methodologyVersion": null,
-   "methodology": {
-    "url": null,
-    "error": "HTTPError: HTTP Error 403: Forbidden"
-   }
-  },
-  "000925": {
-   "indexCode": "000925",
-   "indexProvider": "CSI",
-   "currency": "人民币",
-   "currencyEvidence": "csindex exportExcel 指数币种 column",
-   "indexFullName": "中证锐联基本面50指数",
-   "returnType": "price_return",
-   "returnTypeEvidence": "official index full name: 中证锐联基本面50指数",
-   "fxHedged": null,
-   "fxHedgedEvidence": "no official boolean field; not inferred from CNH/LN/NY names",
-   "methodologyVersion": null,
-   "methodology": {
-    "url": null,
-    "error": "HTTPError: HTTP Error 403: Forbidden"
-   }
-  },
-  "000928": {
-   "indexCode": "000928",
-   "indexProvider": "CSI",
-   "currency": "人民币",
-   "currencyEvidence": "csindex exportExcel 指数币种 column",
-   "indexFullName": "中证能源指数",
-   "returnType": "price_return",
-   "returnTypeEvidence": "official index full name: 中证能源指数",
-   "fxHedged": null,
-   "fxHedgedEvidence": "no official boolean field; not inferred from CNH/LN/NY names",
-   "methodologyVersion": null,
-   "methodology": {
-    "url": null,
-    "error": "HTTPError: HTTP Error 403: Forbidden"
-   }
-  },
-  "000932": {
-   "indexCode": "000932",
-   "indexProvider": "CSI",
-   "currency": "人民币",
-   "currencyEvidence": "csindex exportExcel 指数币种 column",
-   "indexFullName": "中证主要消费指数",
-   "returnType": "price_return",
-   "returnTypeEvidence": "official index full name: 中证主要消费指数",
-   "fxHedged": null,
-   "fxHedgedEvidence": "no official boolean field; not inferred from CNH/LN/NY names",
-   "methodologyVersion": null,
-   "methodology": {
-    "url": null,
-    "error": "HTTPError: HTTP Error 403: Forbidden"
-   }
-  },
-  "000933": {
-   "indexCode": "000933",
-   "indexProvider": "CSI",
-   "currency": "人民币",
-   "currencyEvidence": "csindex exportExcel 指数币种 column",
-   "indexFullName": "中证医药卫生指数",
-   "returnType": "price_return",
-   "returnTypeEvidence": "official index full name: 中证医药卫生指数",
-   "fxHedged": null,
-   "fxHedgedEvidence": "no official boolean field; not inferred from CNH/LN/NY names",
-   "methodologyVersion": null,
-   "methodology": {
-    "url": null,
-    "error": "HTTPError: HTTP Error 403: Forbidden"
-   }
-  },
-  "000934": {
-   "indexCode": "000934",
-   "indexProvider": "CSI",
-   "currency": "人民币",
-   "currencyEvidence": "csindex exportExcel 指数币种 column",
-   "indexFullName": "中证金融地产指数",
-   "returnType": "price_return",
-   "returnTypeEvidence": "official index full name: 中证金融地产指数",
-   "fxHedged": null,
-   "fxHedgedEvidence": "no official boolean field; not inferred from CNH/LN/NY names",
-   "methodologyVersion": null,
-   "methodology": {
-    "url": null,
-    "error": "HTTPError: HTTP Error 403: Forbidden"
-   }
-  },
-  "000936": {
-   "indexCode": "000936",
-   "indexProvider": "CSI",
-   "currency": "人民币",
-   "currencyEvidence": "csindex exportExcel 指数币种 column",
-   "indexFullName": "中证通信服务指数",
-   "returnType": "price_return",
-   "returnTypeEvidence": "official index full name: 中证通信服务指数",
-   "fxHedged": null,
-   "fxHedgedEvidence": "no official boolean field; not inferred from CNH/LN/NY names",
-   "methodologyVersion": null,
-   "methodology": {
-    "url": null,
-    "error": "HTTPError: HTTP Error 403: Forbidden"
-   }
-  },
-  "000941": {
-   "indexCode": "000941",
-   "indexProvider": "CSI",
-   "currency": "人民币",
-   "currencyEvidence": "csindex exportExcel 指数币种 column",
-   "indexFullName": "中证内地新能源主题指数",
-   "returnType": "price_return",
-   "returnTypeEvidence": "official index full name: 中证内地新能源主题指数",
-   "fxHedged": null,
-   "fxHedgedEvidence": "no official boolean field; not inferred from CNH/LN/NY names",
-   "methodologyVersion": null,
-   "methodology": {
-    "url": null,
-    "error": "HTTPError: HTTP Error 403: Forbidden"
-   }
-  },
-  "000945": {
-   "indexCode": "000945",
-   "indexProvider": "CSI",
-   "currency": "人民币",
-   "currencyEvidence": "csindex exportExcel 指数币种 column",
-   "indexFullName": "中证内地运输主题指数",
-   "returnType": "price_return",
-   "returnTypeEvidence": "official index full name: 中证内地运输主题指数",
-   "fxHedged": null,
-   "fxHedgedEvidence": "no official boolean field; not inferred from CNH/LN/NY names",
-   "methodologyVersion": null,
-   "methodology": {
-    "url": null,
-    "error": "HTTPError: HTTP Error 403: Forbidden"
-   }
-  },
-  "000948": {
-   "indexCode": "000948",
-   "indexProvider": "CSI",
-   "currency": "人民币",
-   "currencyEvidence": "csindex exportExcel 指数币种 column",
-   "indexFullName": "中证内地地产主题指数",
-   "returnType": "price_return",
-   "returnTypeEvidence": "official index full name: 中证内地地产主题指数",
-   "fxHedged": null,
-   "fxHedgedEvidence": "no official boolean field; not inferred from CNH/LN/NY names",
-   "methodologyVersion": null,
-   "methodology": {
-    "url": null,
-    "error": "HTTPError: HTTP Error 403: Forbidden"
-   }
-  },
-  "000949": {
-   "indexCode": "000949",
-   "indexProvider": "CSI",
-   "currency": "人民币",
-   "currencyEvidence": "csindex exportExcel 指数币种 column",
-   "indexFullName": "中证农业主题指数",
-   "returnType": "price_return",
-   "returnTypeEvidence": "official index full name: 中证农业主题指数",
-   "fxHedged": null,
-   "fxHedgedEvidence": "no official boolean field; not inferred from CNH/LN/NY names",
-   "methodologyVersion": null,
-   "methodology": {
-    "url": null,
-    "error": "HTTPError: HTTP Error 403: Forbidden"
-   }
-  },
-  "000977": {
-   "indexCode": "000977",
-   "indexProvider": "CSI",
-   "currency": "人民币",
-   "currencyEvidence": "csindex exportExcel 指数币种 column",
-   "indexFullName": "中证内地低碳经济主题指数",
-   "returnType": "price_return",
-   "returnTypeEvidence": "official index full name: 中证内地低碳经济主题指数",
-   "fxHedged": null,
-   "fxHedgedEvidence": "no official boolean field; not inferred from CNH/LN/NY names",
-   "methodologyVersion": null,
-   "methodology": {
-    "url": null,
-    "error": "HTTPError: HTTP Error 403: Forbidden"
-   }
-  },
-  "000982": {
-   "indexCode": "000982",
-   "indexProvider": "CSI",
-   "currency": "人民币",
-   "currencyEvidence": "csindex exportExcel 指数币种 column",
-   "indexFullName": "中证500等权重指数",
-   "returnType": "price_return",
-   "returnTypeEvidence": "official index full name: 中证500等权重指数",
-   "fxHedged": null,
-   "fxHedgedEvidence": "no official boolean field; not inferred from CNH/LN/NY names",
-   "methodologyVersion": null,
-   "methodology": {
-    "url": null,
-    "error": "HTTPError: HTTP Error 403: Forbidden"
-   }
-  },
-  "000986": {
-   "indexCode": "000986",
-   "indexProvider": "CSI",
-   "currency": "人民币",
-   "currencyEvidence": "csindex exportExcel 指数币种 column",
-   "indexFullName": "中证全指能源指数",
-   "returnType": "price_return",
-   "returnTypeEvidence": "official index full name: 中证全指能源指数",
-   "fxHedged": null,
-   "fxHedgedEvidence": "no official boolean field; not inferred from CNH/LN/NY names",
-   "methodologyVersion": null,
-   "methodology": {
-    "url": null,
-    "error": "HTTPError: HTTP Error 403: Forbidden"
-   }
-  },
-  "000987": {
-   "indexCode": "000987",
-   "indexProvider": "CSI",
-   "currency": "人民币",
-   "currencyEvidence": "csindex exportExcel 指数币种 column",
-   "indexFullName": "中证全指原材料指数",
-   "returnType": "price_return",
-   "returnTypeEvidence": "official index full name: 中证全指原材料指数",
-   "fxHedged": null,
-   "fxHedgedEvidence": "no official boolean field; not inferred from CNH/LN/NY names",
-   "methodologyVersion": null,
-   "methodology": {
-    "url": null,
-    "error": "HTTPError: HTTP Error 403: Forbidden"
-   }
-  },
-  "000989": {
-   "indexCode": "000989",
-   "indexProvider": "CSI",
-   "currency": "人民币",
-   "currencyEvidence": "csindex exportExcel 指数币种 column",
-   "indexFullName": "中证全指可选消费指数",
-   "returnType": "price_return",
-   "returnTypeEvidence": "official index full name: 中证全指可选消费指数",
-   "fxHedged": null,
-   "fxHedgedEvidence": "no official boolean field; not inferred from CNH/LN/NY names",
-   "methodologyVersion": null,
-   "methodology": {
-    "url": null,
-    "error": "HTTPError: HTTP Error 403: Forbidden"
-   }
-  },
-  "000991": {
-   "indexCode": "000991",
-   "indexProvider": "CSI",
-   "currency": "人民币",
-   "currencyEvidence": "csindex exportExcel 指数币种 column",
-   "indexFullName": "中证全指医药卫生指数",
-   "returnType": "price_return",
-   "returnTypeEvidence": "official index full name: 中证全指医药卫生指数",
-   "fxHedged": null,
-   "fxHedgedEvidence": "no official boolean field; not inferred from CNH/LN/NY names",
-   "methodologyVersion": null,
-   "methodology": {
-    "url": null,
-    "error": "HTTPError: HTTP Error 403: Forbidden"
-   }
-  },
-  "000992": {
-   "indexCode": "000992",
-   "indexProvider": "CSI",
-   "currency": "人民币",
-   "currencyEvidence": "csindex exportExcel 指数币种 column",
-   "indexFullName": "中证全指金融地产指数",
-   "returnType": "price_return",
-   "returnTypeEvidence": "official index full name: 中证全指金融地产指数",
-   "fxHedged": null,
-   "fxHedgedEvidence": "no official boolean field; not inferred from CNH/LN/NY names",
-   "methodologyVersion": null,
-   "methodology": {
-    "url": null,
-    "error": "HTTPError: HTTP Error 403: Forbidden"
-   }
-  },
-  "000993": {
-   "indexCode": "000993",
-   "indexProvider": "CSI",
-   "currency": "人民币",
-   "currencyEvidence": "csindex exportExcel 指数币种 column",
-   "indexFullName": "中证全指信息技术指数",
-   "returnType": "price_return",
-   "returnTypeEvidence": "official index full name: 中证全指信息技术指数",
-   "fxHedged": null,
-   "fxHedgedEvidence": "no official boolean field; not inferred from CNH/LN/NY names",
-   "methodologyVersion": null,
-   "methodology": {
-    "url": null,
-    "error": "HTTPError: HTTP Error 403: Forbidden"
-   }
-  },
-  "000995": {
-   "indexCode": "000995",
-   "indexProvider": "CSI",
-   "currency": "人民币",
-   "currencyEvidence": "csindex exportExcel 指数币种 column",
-   "indexFullName": "中证全指公用事业指数",
-   "returnType": "price_return",
-   "returnTypeEvidence": "official index full name: 中证全指公用事业指数",
-   "fxHedged": null,
-   "fxHedgedEvidence": "no official boolean field; not inferred from CNH/LN/NY names",
-   "methodologyVersion": null,
-   "methodology": {
-    "url": null,
-    "error": "HTTPError: HTTP Error 403: Forbidden"
-   }
-  },
   "399001": {
    "indexCode": "399001",
    "indexProvider": "CNI",
@@ -2710,50 +1191,6 @@
     "error": "HTTPError: HTTP Error 403: Forbidden"
    }
   },
-  "704843.MI": {
-   "indexCode": "704843.MI",
-   "indexProvider": null,
-   "indexFullName": null,
-   "returnType": null,
-   "returnTypeEvidence": null,
-   "fxHedged": null,
-   "fxHedgedEvidence": "no official boolean field; not inferred from CNH/LN/NY names",
-   "methodologyVersion": null,
-   "methodology": null
-  },
-  "707717.MI": {
-   "indexCode": "707717.MI",
-   "indexProvider": null,
-   "indexFullName": null,
-   "returnType": null,
-   "returnTypeEvidence": null,
-   "fxHedged": null,
-   "fxHedgedEvidence": "no official boolean field; not inferred from CNH/LN/NY names",
-   "methodologyVersion": null,
-   "methodology": null
-  },
-  "716567.MI": {
-   "indexCode": "716567.MI",
-   "indexProvider": null,
-   "indexFullName": null,
-   "returnType": null,
-   "returnTypeEvidence": null,
-   "fxHedged": null,
-   "fxHedgedEvidence": "no official boolean field; not inferred from CNH/LN/NY names",
-   "methodologyVersion": null,
-   "methodology": null
-  },
-  "718711.MI": {
-   "indexCode": "718711.MI",
-   "indexProvider": null,
-   "indexFullName": null,
-   "returnType": null,
-   "returnTypeEvidence": null,
-   "fxHedged": null,
-   "fxHedgedEvidence": "no official boolean field; not inferred from CNH/LN/NY names",
-   "methodologyVersion": null,
-   "methodology": null
-  },
   "721638": {
    "indexCode": "721638",
    "indexProvider": null,
@@ -2776,30 +1213,8 @@
    "methodologyVersion": null,
    "methodology": null
   },
-  "746059.MI": {
-   "indexCode": "746059.MI",
-   "indexProvider": null,
-   "indexFullName": null,
-   "returnType": null,
-   "returnTypeEvidence": null,
-   "fxHedged": null,
-   "fxHedgedEvidence": "no official boolean field; not inferred from CNH/LN/NY names",
-   "methodologyVersion": null,
-   "methodology": null
-  },
   "750108": {
    "indexCode": "750108",
-   "indexProvider": null,
-   "indexFullName": null,
-   "returnType": null,
-   "returnTypeEvidence": null,
-   "fxHedged": null,
-   "fxHedgedEvidence": "no official boolean field; not inferred from CNH/LN/NY names",
-   "methodologyVersion": null,
-   "methodology": null
-  },
-  "750108.MI": {
-   "indexCode": "750108.MI",
    "indexProvider": null,
    "indexFullName": null,
    "returnType": null,
@@ -3761,17 +2176,6 @@
     "url": null,
     "error": "HTTPError: HTTP Error 403: Forbidden"
    }
-  },
-  "931024（港元）/931028（人民币）": {
-   "indexCode": "931024（港元）/931028（人民币）",
-   "indexProvider": null,
-   "indexFullName": null,
-   "returnType": null,
-   "returnTypeEvidence": null,
-   "fxHedged": null,
-   "fxHedgedEvidence": "no official boolean field; not inferred from CNH/LN/NY names",
-   "methodologyVersion": null,
-   "methodology": null
   },
   "931033": {
    "indexCode": "931033",
@@ -5894,6 +4298,20 @@
    "methodology": {
     "url": null,
     "error": "HTTPError: HTTP Error 403: Forbidden"
+   },
+   "methodologyFallback": {
+    "source": "SSE DB_SZZSLB_ZSLB methodologyName -> official SSE PDF body",
+    "catalogueUrl": "https://query.sse.com.cn/commonSoaQuery.do?sqlId=DB_SZZSLB_ZSLB&isPagination=false&jsonCallBack=jsonpCB",
+    "methodologyName": "/market/sseindex/indexlist/indexdetails/indexmethods/c1/950041_950041hbook_CN.pdf",
+    "status": "no_version_marker",
+    "url": "https://www.sse.com.cn/market/sseindex/indexlist/indexdetails/indexmethods/c1/950041_950041hbook_CN.pdf",
+    "sha256": "b5f0164eeedf6b14bf7261bbd4e3e5081e60f842372864bd8559c12e86331c00",
+    "bytes": 210242,
+    "page": null,
+    "excerpt": null,
+    "version": null,
+    "error": "no explicit marker in first 12 pages",
+    "probedAt": "2026-12-13T10:08:31+08:00"
    }
   },
   "950045": {
@@ -5906,10 +4324,24 @@
    "returnTypeEvidence": "official index full name: 上证5年期地方政府债指数",
    "fxHedged": null,
    "fxHedgedEvidence": "no official boolean field; not inferred from CNH/LN/NY names",
-   "methodologyVersion": null,
+   "methodologyVersion": "版本号V1.1",
    "methodology": {
     "url": null,
     "error": "HTTPError: HTTP Error 403: Forbidden"
+   },
+   "methodologyFallback": {
+    "source": "SSE DB_SZZSLB_ZSLB methodologyName -> official SSE PDF body",
+    "catalogueUrl": "https://query.sse.com.cn/commonSoaQuery.do?sqlId=DB_SZZSLB_ZSLB&isPagination=false&jsonCallBack=jsonpCB",
+    "methodologyName": "/market/sseindex/indexlist/indexdetails/indexmethods/c1/950045_950311-950188hbook_CN.pdf",
+    "status": "version_found",
+    "url": "https://www.sse.com.cn/market/sseindex/indexlist/indexdetails/indexmethods/c1/950045_950311-950188hbook_CN.pdf",
+    "sha256": "2569c9555afe554a574ca80a3b065fe8c6998e19a1a41bcccdd49312cce8b61f",
+    "bytes": 1179546,
+    "page": 1,
+    "excerpt": "2025 年1 月| 版本号V1.1 1 上证地方政府债指数系列编制方案 上证地方政府债指数系列从上海证券交易所上市的地方政府债中，选取符合 条件的债券作为指数样本，以反映上海",
+    "version": "V1.1",
+    "error": null,
+    "probedAt": "2026-12-13T10:08:31+08:00"
    }
   },
   "950049": {
@@ -5922,10 +4354,24 @@
    "returnTypeEvidence": "official index full name: 上证G60战略新兴产业成份指数",
    "fxHedged": null,
    "fxHedgedEvidence": "no official boolean field; not inferred from CNH/LN/NY names",
-   "methodologyVersion": null,
+   "methodologyVersion": "版本号V1.1",
    "methodology": {
     "url": null,
     "error": "HTTPError: HTTP Error 403: Forbidden"
+   },
+   "methodologyFallback": {
+    "source": "SSE DB_SZZSLB_ZSLB methodologyName -> official SSE PDF body",
+    "catalogueUrl": "https://query.sse.com.cn/commonSoaQuery.do?sqlId=DB_SZZSLB_ZSLB&isPagination=false&jsonCallBack=jsonpCB",
+    "methodologyName": "/market/sseindex/indexlist/indexdetails/indexmethods/c1/950049_950049hbook_CN.pdf",
+    "status": "version_found",
+    "url": "https://www.sse.com.cn/market/sseindex/indexlist/indexdetails/indexmethods/c1/950049_950049hbook_CN.pdf",
+    "sha256": "dc2839982ec8092b94555694162dedcf1fc5da1e9f81d452338c7dd0dbc03e01",
+    "bytes": 174284,
+    "page": 1,
+    "excerpt": "2020 年12 月更新 | 版本号V1.1 1 上证G60 战略新兴产业成份指数编制方案 上证G60 战略新兴产业成份指数在长三角G60 九城市的沪市上市公司中， 选取不超过50 只",
+    "version": "V1.1",
+    "error": null,
+    "probedAt": "2026-12-13T10:08:31+08:00"
    }
   },
   "950096": {
@@ -5954,10 +4400,24 @@
    "returnTypeEvidence": "official index full name: 上证证券行业指数",
    "fxHedged": null,
    "fxHedgedEvidence": "no official boolean field; not inferred from CNH/LN/NY names",
-   "methodologyVersion": null,
+   "methodologyVersion": "版本号V1.1",
    "methodology": {
     "url": null,
     "error": "HTTPError: HTTP Error 403: Forbidden"
+   },
+   "methodologyFallback": {
+    "source": "SSE DB_SZZSLB_ZSLB methodologyName -> official SSE PDF body",
+    "catalogueUrl": "https://query.sse.com.cn/commonSoaQuery.do?sqlId=DB_SZZSLB_ZSLB&isPagination=false&jsonCallBack=jsonpCB",
+    "methodologyName": "/market/sseindex/indexlist/indexdetails/indexmethods/c1/950105_950105hbook_CN.pdf",
+    "status": "version_found",
+    "url": "https://www.sse.com.cn/market/sseindex/indexlist/indexdetails/indexmethods/c1/950105_950105hbook_CN.pdf",
+    "sha256": "a5a6b9c63cefebefe132eaa3edead08b0da0d708b3fedd41779b2f03d2ca20ea",
+    "bytes": 164524,
+    "page": 1,
+    "excerpt": "2020 年12 月更新 | 版本号V1.1 1 上证证券行业指数编制方案 上证证券行业指数选取沪市所有证券行业的上市公司证券作为指数样本，以 反映沪市证券行业上市公司证券的整体表现。",
+    "version": "V1.1",
+    "error": null,
+    "probedAt": "2026-12-13T10:08:31+08:00"
    }
   },
   "950109": {
@@ -5970,10 +4430,24 @@
    "returnTypeEvidence": "official index full name: 上证10年期地方政府债指数",
    "fxHedged": null,
    "fxHedgedEvidence": "no official boolean field; not inferred from CNH/LN/NY names",
-   "methodologyVersion": null,
+   "methodologyVersion": "版本号V1.1",
    "methodology": {
     "url": null,
     "error": "HTTPError: HTTP Error 403: Forbidden"
+   },
+   "methodologyFallback": {
+    "source": "SSE DB_SZZSLB_ZSLB methodologyName -> official SSE PDF body",
+    "catalogueUrl": "https://query.sse.com.cn/commonSoaQuery.do?sqlId=DB_SZZSLB_ZSLB&isPagination=false&jsonCallBack=jsonpCB",
+    "methodologyName": "/market/sseindex/indexlist/indexdetails/indexmethods/c1/950109_950311-950188hbook_CN.pdf",
+    "status": "version_found",
+    "url": "https://www.sse.com.cn/market/sseindex/indexlist/indexdetails/indexmethods/c1/950109_950311-950188hbook_CN.pdf",
+    "sha256": "2569c9555afe554a574ca80a3b065fe8c6998e19a1a41bcccdd49312cce8b61f",
+    "bytes": 1179546,
+    "page": 1,
+    "excerpt": "2025 年1 月| 版本号V1.1 1 上证地方政府债指数系列编制方案 上证地方政府债指数系列从上海证券交易所上市的地方政府债中，选取符合 条件的债券作为指数样本，以反映上海",
+    "version": "V1.1",
+    "error": null,
+    "probedAt": "2026-12-13T10:08:31+08:00"
    }
   },
   "950125": {
@@ -5986,10 +4460,24 @@
    "returnTypeEvidence": "official index full name: 上证科创板半导体材料设备主题指数",
    "fxHedged": null,
    "fxHedgedEvidence": "no official boolean field; not inferred from CNH/LN/NY names",
-   "methodologyVersion": null,
+   "methodologyVersion": "版本号V1.0",
    "methodology": {
     "url": null,
     "error": "HTTPError: HTTP Error 403: Forbidden"
+   },
+   "methodologyFallback": {
+    "source": "SSE DB_SZZSLB_ZSLB methodologyName -> official SSE PDF body",
+    "catalogueUrl": "https://query.sse.com.cn/commonSoaQuery.do?sqlId=DB_SZZSLB_ZSLB&isPagination=false&jsonCallBack=jsonpCB",
+    "methodologyName": "/market/sseindex/indexlist/indexdetails/indexmethods/c1/950125_950125hbook_CN.pdf",
+    "status": "version_found",
+    "url": "https://www.sse.com.cn/market/sseindex/indexlist/indexdetails/indexmethods/c1/950125_950125hbook_CN.pdf",
+    "sha256": "e1448512917b8d86b06e54f9697d744a07a81fe52fde5ceb93f19b0aa7d3001d",
+    "bytes": 1134203,
+    "page": 1,
+    "excerpt": "2024 年7 月| 版本号V1.0 1 上证科创板半导体材料设备主题指数编制方案 上证科创板半导体材料设备主题指数选取科创板内业务涉及半导体材料和 半导体设备等领域的上市公司",
+    "version": "V1.0",
+    "error": null,
+    "probedAt": "2026-12-13T10:08:31+08:00"
    }
   },
   "950161": {
@@ -6002,10 +4490,24 @@
    "returnTypeEvidence": "official index full name: 上证科创板创新药指数",
    "fxHedged": null,
    "fxHedgedEvidence": "no official boolean field; not inferred from CNH/LN/NY names",
-   "methodologyVersion": null,
+   "methodologyVersion": "版本号V1.0",
    "methodology": {
     "url": null,
     "error": "HTTPError: HTTP Error 403: Forbidden"
+   },
+   "methodologyFallback": {
+    "source": "SSE DB_SZZSLB_ZSLB methodologyName -> official SSE PDF body",
+    "catalogueUrl": "https://query.sse.com.cn/commonSoaQuery.do?sqlId=DB_SZZSLB_ZSLB&isPagination=false&jsonCallBack=jsonpCB",
+    "methodologyName": "/market/sseindex/indexlist/indexdetails/indexmethods/c1/950161_950161hbook_CN.pdf",
+    "status": "version_found",
+    "url": "https://www.sse.com.cn/market/sseindex/indexlist/indexdetails/indexmethods/c1/950161_950161hbook_CN.pdf",
+    "sha256": "4afc7b9a8547ba2a6fcf55027f5b93783e9f2cd240716c7c0067e66249ac2e78",
+    "bytes": 1130298,
+    "page": 1,
+    "excerpt": "2024 年7 月| 版本号V1.0 1 上证科创板创新药指数编制方案 上证科创板创新药指数从科创板中选取不超过30 家创新药领域的上市公司 证券作为指数样本，以反映科创板中创",
+    "version": "V1.0",
+    "error": null,
+    "probedAt": "2026-12-13T10:08:31+08:00"
    }
   },
   "950162": {
@@ -6018,10 +4520,24 @@
    "returnTypeEvidence": "official index full name: 上证科创板芯片设计主题指数",
    "fxHedged": null,
    "fxHedgedEvidence": "no official boolean field; not inferred from CNH/LN/NY names",
-   "methodologyVersion": null,
+   "methodologyVersion": "版本号V1.0",
    "methodology": {
     "url": null,
     "error": "HTTPError: HTTP Error 403: Forbidden"
+   },
+   "methodologyFallback": {
+    "source": "SSE DB_SZZSLB_ZSLB methodologyName -> official SSE PDF body",
+    "catalogueUrl": "https://query.sse.com.cn/commonSoaQuery.do?sqlId=DB_SZZSLB_ZSLB&isPagination=false&jsonCallBack=jsonpCB",
+    "methodologyName": "/market/sseindex/indexlist/indexdetails/indexmethods/c1/950162_950162hbook_CN.pdf",
+    "status": "version_found",
+    "url": "https://www.sse.com.cn/market/sseindex/indexlist/indexdetails/indexmethods/c1/950162_950162hbook_CN.pdf",
+    "sha256": "628aedb07a5f4daeaacb8655e3ab622226a33db2ce241cd03e7e5d75b30e9d25",
+    "bytes": 1143947,
+    "page": 1,
+    "excerpt": "2024 年7 月| 版本号V1.0 1 上证科创板芯片设计主题指数编制方案 上证科创板芯片设计主题指数选取科创板内业务涉及芯片设计领域的上市 公司证券作为指数样本，以反映科创",
+    "version": "V1.0",
+    "error": null,
+    "probedAt": "2026-12-13T10:08:31+08:00"
    }
   },
   "950167": {
@@ -6034,10 +4550,24 @@
    "returnTypeEvidence": "official index full name: 上证AAA科技创新公司债指数",
    "fxHedged": null,
    "fxHedgedEvidence": "no official boolean field; not inferred from CNH/LN/NY names",
-   "methodologyVersion": null,
+   "methodologyVersion": "版本号V1.0",
    "methodology": {
     "url": null,
     "error": "HTTPError: HTTP Error 403: Forbidden"
+   },
+   "methodologyFallback": {
+    "source": "SSE DB_SZZSLB_ZSLB methodologyName -> official SSE PDF body",
+    "catalogueUrl": "https://query.sse.com.cn/commonSoaQuery.do?sqlId=DB_SZZSLB_ZSLB&isPagination=false&jsonCallBack=jsonpCB",
+    "methodologyName": "/market/sseindex/indexlist/indexdetails/indexmethods/c1/950167_950165-950172hbook_CN.pdf",
+    "status": "version_found",
+    "url": "https://www.sse.com.cn/market/sseindex/indexlist/indexdetails/indexmethods/c1/950167_950165-950172hbook_CN.pdf",
+    "sha256": "c0632706cd187e29a89d5cf5c4877eaebf6b6543788b878826ca4a74f5ff5d7a",
+    "bytes": 248978,
+    "page": 1,
+    "excerpt": "2023 年8 月| 版本号V1.0 上证科技创新公司债指数系列编制方案 上证科技创新公司债指数系列从上海证券交易所上市的科技创新公司债中， 选取剩余期限、信用评级符合条件的债",
+    "version": "V1.0",
+    "error": null,
+    "probedAt": "2026-12-13T10:08:31+08:00"
    }
   },
   "950175": {
@@ -6050,10 +4580,24 @@
    "returnTypeEvidence": "official index full name: 上证30年期国债指数",
    "fxHedged": null,
    "fxHedgedEvidence": "no official boolean field; not inferred from CNH/LN/NY names",
-   "methodologyVersion": null,
+   "methodologyVersion": "版本号V1.0",
    "methodology": {
     "url": null,
     "error": "HTTPError: HTTP Error 403: Forbidden"
+   },
+   "methodologyFallback": {
+    "source": "SSE DB_SZZSLB_ZSLB methodologyName -> official SSE PDF body",
+    "catalogueUrl": "https://query.sse.com.cn/commonSoaQuery.do?sqlId=DB_SZZSLB_ZSLB&isPagination=false&jsonCallBack=jsonpCB",
+    "methodologyName": "/market/sseindex/indexlist/indexdetails/indexmethods/c1/950175_950175hbook_CN.pdf",
+    "status": "version_found",
+    "url": "https://www.sse.com.cn/market/sseindex/indexlist/indexdetails/indexmethods/c1/950175_950175hbook_CN.pdf",
+    "sha256": "0333266f367a5b39e80e6dc92cb7575824d6b3e96635b3e44706fa2c1bff4596",
+    "bytes": 412469,
+    "page": 1,
+    "excerpt": "2023 年12 月| 版本号V1.0 1 上证30 年期国债指数编制方案 上证30 年期国债指数从上海证券交易所上市的债券中，选取符合中国金融 期货交易所30 年期国债期货近月",
+    "version": "V1.0",
+    "error": null,
+    "probedAt": "2026-12-13T10:08:31+08:00"
    }
   },
   "950180": {
@@ -6066,10 +4610,24 @@
    "returnTypeEvidence": "official index full name: 上证科创板人工智能指数",
    "fxHedged": null,
    "fxHedgedEvidence": "no official boolean field; not inferred from CNH/LN/NY names",
-   "methodologyVersion": null,
+   "methodologyVersion": "版本号V1.0",
    "methodology": {
     "url": null,
     "error": "HTTPError: HTTP Error 403: Forbidden"
+   },
+   "methodologyFallback": {
+    "source": "SSE DB_SZZSLB_ZSLB methodologyName -> official SSE PDF body",
+    "catalogueUrl": "https://query.sse.com.cn/commonSoaQuery.do?sqlId=DB_SZZSLB_ZSLB&isPagination=false&jsonCallBack=jsonpCB",
+    "methodologyName": "/market/sseindex/indexlist/indexdetails/indexmethods/c1/950180_950180hbook_CN.pdf",
+    "status": "version_found",
+    "url": "https://www.sse.com.cn/market/sseindex/indexlist/indexdetails/indexmethods/c1/950180_950180hbook_CN.pdf",
+    "sha256": "acdcee0c9638ca94ba3c9a6f08c7fb413f9d69e78abc2cf3a7071e86d6b301d5",
+    "bytes": 1118478,
+    "page": 1,
+    "excerpt": "2024 年7 月| 版本号V1.0 1 上证科创板人工智能指数编制方案 上证科创板人工智能指数从科创板市场中选取30 只市值较大的为人工智能 提供基础资源、技术以及应用支持的",
+    "version": "V1.0",
+    "error": null,
+    "probedAt": "2026-12-13T10:08:31+08:00"
    }
   },
   "950228": {
@@ -6082,10 +4640,24 @@
    "returnTypeEvidence": "official index full name: 上证智选科创板价值50策略指数",
    "fxHedged": null,
    "fxHedgedEvidence": "no official boolean field; not inferred from CNH/LN/NY names",
-   "methodologyVersion": null,
+   "methodologyVersion": "版本号V1.0",
    "methodology": {
     "url": null,
     "error": "HTTPError: HTTP Error 403: Forbidden"
+   },
+   "methodologyFallback": {
+    "source": "SSE DB_SZZSLB_ZSLB methodologyName -> official SSE PDF body",
+    "catalogueUrl": "https://query.sse.com.cn/commonSoaQuery.do?sqlId=DB_SZZSLB_ZSLB&isPagination=false&jsonCallBack=jsonpCB",
+    "methodologyName": "/market/sseindex/indexlist/indexdetails/indexmethods/c1/950228_950228hbook_CN.pdf",
+    "status": "version_found",
+    "url": "https://www.sse.com.cn/market/sseindex/indexlist/indexdetails/indexmethods/c1/950228_950228hbook_CN.pdf",
+    "sha256": "afa2969136872d433ceaf8b60886d7d6e27270011482ee36e1ae431ed9024320",
+    "bytes": 280973,
+    "page": 1,
+    "excerpt": "2024 年6 月 | 版本号V1.0 1 上证智选科创板价值50 策略指数编制方案 上证智选科创板价值50 策略指数从科创板上市公司证券中选取经营风险及 估值水平较低的50 只",
+    "version": "V1.0",
+    "error": null,
+    "probedAt": "2026-12-13T10:08:31+08:00"
    }
   },
   "950243": {
@@ -6098,10 +4670,24 @@
    "returnTypeEvidence": "official index full name: 上证基准做市国债指数",
    "fxHedged": null,
    "fxHedgedEvidence": "no official boolean field; not inferred from CNH/LN/NY names",
-   "methodologyVersion": null,
+   "methodologyVersion": "版本号V1.1",
    "methodology": {
     "url": null,
     "error": "HTTPError: HTTP Error 403: Forbidden"
+   },
+   "methodologyFallback": {
+    "source": "SSE DB_SZZSLB_ZSLB methodologyName -> official SSE PDF body",
+    "catalogueUrl": "https://query.sse.com.cn/commonSoaQuery.do?sqlId=DB_SZZSLB_ZSLB&isPagination=false&jsonCallBack=jsonpCB",
+    "methodologyName": "/market/sseindex/indexlist/indexdetails/indexmethods/c1/950243_950243-950245hbook_CN.pdf",
+    "status": "version_found",
+    "url": "https://www.sse.com.cn/market/sseindex/indexlist/indexdetails/indexmethods/c1/950243_950243-950245hbook_CN.pdf",
+    "sha256": "213a2c18679bbeae4984baadf6ce05dd87e415fdbdaec331fcb6a79e4e8f4e84",
+    "bytes": 226308,
+    "page": 1,
+    "excerpt": "2023 年11 月| 版本号V1.1 1 上证基准做市债券指数系列编制方案 上证基准做市债券指数系列从上海证券交易所上市的债券中，分别选取符合 上交所基准做市品种规则的债券作为",
+    "version": "V1.1",
+    "error": null,
+    "probedAt": "2026-12-13T10:08:31+08:00"
    }
   },
   "950245": {
@@ -6114,10 +4700,24 @@
    "returnTypeEvidence": "official index full name: 上证基准做市公司债指数",
    "fxHedged": null,
    "fxHedgedEvidence": "no official boolean field; not inferred from CNH/LN/NY names",
-   "methodologyVersion": null,
+   "methodologyVersion": "版本号V1.1",
    "methodology": {
     "url": null,
     "error": "HTTPError: HTTP Error 403: Forbidden"
+   },
+   "methodologyFallback": {
+    "source": "SSE DB_SZZSLB_ZSLB methodologyName -> official SSE PDF body",
+    "catalogueUrl": "https://query.sse.com.cn/commonSoaQuery.do?sqlId=DB_SZZSLB_ZSLB&isPagination=false&jsonCallBack=jsonpCB",
+    "methodologyName": "/market/sseindex/indexlist/indexdetails/indexmethods/c1/950245_950243-950383hbook_CN.pdf",
+    "status": "version_found",
+    "url": "https://www.sse.com.cn/market/sseindex/indexlist/indexdetails/indexmethods/c1/950245_950243-950383hbook_CN.pdf",
+    "sha256": "8ed83f391b5c5074c5c7b19cefdadf16db014fb82ccd3e365619ccbf8588d2c3",
+    "bytes": 300004,
+    "page": 1,
+    "excerpt": "2025 年8| 版本号V1.1 1 上证基准做市债券指数系列编制方案 上证基准做市债券指数系列从上海证券交易所上市的债券中，分别选取符合 上交所基准做市品种规则的债券作为",
+    "version": "V1.1",
+    "error": null,
+    "probedAt": "2026-12-13T10:08:31+08:00"
    }
   },
   "950333": {
@@ -6130,10 +4730,24 @@
    "returnTypeEvidence": "official index full name: 上证智选科创板创新价值指数",
    "fxHedged": null,
    "fxHedgedEvidence": "no official boolean field; not inferred from CNH/LN/NY names",
-   "methodologyVersion": null,
+   "methodologyVersion": "版本号V1.0",
    "methodology": {
     "url": null,
     "error": "HTTPError: HTTP Error 403: Forbidden"
+   },
+   "methodologyFallback": {
+    "source": "SSE DB_SZZSLB_ZSLB methodologyName -> official SSE PDF body",
+    "catalogueUrl": "https://query.sse.com.cn/commonSoaQuery.do?sqlId=DB_SZZSLB_ZSLB&isPagination=false&jsonCallBack=jsonpCB",
+    "methodologyName": "/market/sseindex/indexlist/indexdetails/indexmethods/c1/950333_950333hbook_CN.pdf",
+    "status": "version_found",
+    "url": "https://www.sse.com.cn/market/sseindex/indexlist/indexdetails/indexmethods/c1/950333_950333hbook_CN.pdf",
+    "sha256": "582775c670376ca76c58238d61ffbc1034dbdce2ba4dee02590a039544f02492",
+    "bytes": 174767,
+    "page": 1,
+    "excerpt": "2024 年9 月| 版本号V1.0 1 上证智选科创板创新价值指数编制方案 上证智选科创板创新价值指数由中国建设银行参与编制，从科创板各行业 上市公司中，选取100 只科技创",
+    "version": "V1.0",
+    "error": null,
+    "probedAt": "2026-12-13T10:08:31+08:00"
    }
   },
   "950580": {
@@ -6146,10 +4760,24 @@
    "returnTypeEvidence": "official index full name: 上证580指数",
    "fxHedged": null,
    "fxHedgedEvidence": "no official boolean field; not inferred from CNH/LN/NY names",
-   "methodologyVersion": null,
+   "methodologyVersion": "版本号V1.0",
    "methodology": {
     "url": null,
     "error": "HTTPError: HTTP Error 403: Forbidden"
+   },
+   "methodologyFallback": {
+    "source": "SSE DB_SZZSLB_ZSLB methodologyName -> official SSE PDF body",
+    "catalogueUrl": "https://query.sse.com.cn/commonSoaQuery.do?sqlId=DB_SZZSLB_ZSLB&isPagination=false&jsonCallBack=jsonpCB",
+    "methodologyName": "/market/sseindex/indexlist/indexdetails/indexmethods/c1/950580_950580hbook_CN.pdf",
+    "status": "version_found",
+    "url": "https://www.sse.com.cn/market/sseindex/indexlist/indexdetails/indexmethods/c1/950580_950580hbook_CN.pdf",
+    "sha256": "6f2f698bf5c9b64eb7a2ce0a75abb84ff94ba00988a21ed8774e5a42cafc0d70",
+    "bytes": 401533,
+    "page": 1,
+    "excerpt": "2025 年6 月 | 版本号V1.0 1 上证580 指数编制方案 上证580 指数从沪市证券中选取市值规模较小、流动性较好的580 只证券作 为样本，反映上海证券市场市值较小",
+    "version": "V1.0",
+    "error": null,
+    "probedAt": "2026-12-13T10:08:31+08:00"
    }
   },
   "970070": {
@@ -6648,6 +5276,1647 @@
     "error": "HTTPError: HTTP Error 403: Forbidden"
    }
   },
+  "000001": {
+   "indexCode": "000001",
+   "indexProvider": "CSI",
+   "currency": "人民币",
+   "currencyEvidence": "csindex exportExcel 指数币种 column",
+   "indexFullName": "上证综合指数",
+   "returnType": "price_return",
+   "returnTypeEvidence": "official index full name: 上证综合指数",
+   "fxHedged": null,
+   "fxHedgedEvidence": "no official boolean field; not inferred from CNH/LN/NY names",
+   "methodologyVersion": null,
+   "methodology": {
+    "url": "https://oss-ch.csindex.com.cn/static/html/csindex/public/uploads/indices/detail/files/zh_CN/000001_Index_Methodology_cn.pdf",
+    "sha256": "8cdbcf94766f651640199be5b2f0b52b1bde55683280b4d0916dc44ee56fa47c",
+    "page": null,
+    "excerpt": null,
+    "version": null,
+    "error": "no version marker in first 12 pages"
+   },
+   "methodologyFallback": {
+    "source": "SSE DB_SZZSLB_ZSLB methodologyName -> official SSE PDF body",
+    "catalogueUrl": "https://query.sse.com.cn/commonSoaQuery.do?sqlId=DB_SZZSLB_ZSLB&isPagination=false&jsonCallBack=jsonpCB",
+    "methodologyName": "/market/sseindex/indexlist/indexdetails/indexmethods/c1/000001_000001hbook_CN.pdf",
+    "status": "no_version_marker",
+    "url": "https://www.sse.com.cn/market/sseindex/indexlist/indexdetails/indexmethods/c1/000001_000001hbook_CN.pdf",
+    "sha256": "8cdbcf94766f651640199be5b2f0b52b1bde55683280b4d0916dc44ee56fa47c",
+    "bytes": 183917,
+    "page": null,
+    "excerpt": null,
+    "version": null,
+    "error": "no explicit marker in first 12 pages",
+    "probedAt": "2026-12-13T10:08:31+08:00"
+   }
+  },
+  "000009": {
+   "indexCode": "000009",
+   "indexProvider": "CSI",
+   "currency": "人民币",
+   "currencyEvidence": "csindex exportExcel 指数币种 column",
+   "indexFullName": "上证380指数",
+   "returnType": "price_return",
+   "returnTypeEvidence": "official index full name: 上证380指数",
+   "fxHedged": null,
+   "fxHedgedEvidence": "no official boolean field; not inferred from CNH/LN/NY names",
+   "methodologyVersion": "版本号V1.2",
+   "methodology": {
+    "url": "https://oss-ch.csindex.com.cn/static/html/csindex/public/uploads/indices/detail/files/zh_CN/000009_Index_Methodology_cn.pdf",
+    "sha256": "2553a5a4c55d755ca8c10147b635e6181829af77b63a6bcf0fae765a78fee0b9",
+    "page": 1,
+    "excerpt": "2025 年5 月 | 版本号V1.2 1 上证380 指数编制方案 上证380 指数从沪市证券中选取市值规模中等、流动性较好的380 只证券作为样本，反映上海证券市场中等市值上市公司证券整体表现。 一、指数名称和代码 指数名称：上证380 指数 指数简称：上证3",
+    "version": "版本号V1.2",
+    "error": null
+   }
+  },
+  "000010": {
+   "indexCode": "000010",
+   "indexProvider": "CSI",
+   "currency": "人民币",
+   "currencyEvidence": "csindex exportExcel 指数币种 column",
+   "indexFullName": "上证180指数",
+   "returnType": "price_return",
+   "returnTypeEvidence": "official index full name: 上证180指数",
+   "fxHedged": null,
+   "fxHedgedEvidence": "no official boolean field; not inferred from CNH/LN/NY names",
+   "methodologyVersion": "版本号V1.2",
+   "methodology": {
+    "url": "https://oss-ch.csindex.com.cn/static/html/csindex/public/uploads/indices/detail/files/zh_CN/000010_Index_Methodology_cn.pdf",
+    "sha256": "7d253eb8fe936ba84b02bfa0dd1f588a38ea4880fd41ac5001031f90768d6c71",
+    "page": 1,
+    "excerpt": "2024 年12 月 | 版本号V1.2 1 上证180 指数编制方案 上证180 指数从沪市证券中选取市值规模较大、流动性较好的180 只证券作为样本，反映上海证券市场核心上市公司证券整体表现。 一、指数名称和代码 指数名称：上证180 指数 指数简称：上证180",
+    "version": "版本号V1.2",
+    "error": null
+   }
+  },
+  "000015": {
+   "indexCode": "000015",
+   "indexProvider": "CSI",
+   "currency": "人民币",
+   "currencyEvidence": "csindex exportExcel 指数币种 column",
+   "indexFullName": "上证红利指数",
+   "returnType": "price_return",
+   "returnTypeEvidence": "official index full name: 上证红利指数",
+   "fxHedged": null,
+   "fxHedgedEvidence": "no official boolean field; not inferred from CNH/LN/NY names",
+   "methodologyVersion": "版本号V1.2",
+   "methodology": {
+    "url": "https://oss-ch.csindex.com.cn/static/html/csindex/public/uploads/indices/detail/files/zh_CN/000015_Index_Methodology_cn.pdf",
+    "sha256": "41b2dd7508b4d79a38e051e1dd71414f31f4c47d2d486f345f678334fc110c60",
+    "page": 1,
+    "excerpt": "                                      2022 年4 月更新|版本号V1.2 1 上证红利指数编制方案 上证红利指数选取在上海证券交易所上市的现金股息率高、分红比较稳定、具有一定规模及流动性的50 只证券作为指数样本，以反映沪市高股息率证券的整体表现。 一、指数名称和代码 指数名称：上证红利指数 指数",
+    "version": "版本号V1.2",
+    "error": null
+   }
+  },
+  "000016": {
+   "indexCode": "000016",
+   "indexProvider": "CSI",
+   "currency": "人民币",
+   "currencyEvidence": "csindex exportExcel 指数币种 column",
+   "indexFullName": "上证50指数",
+   "returnType": "price_return",
+   "returnTypeEvidence": "official index full name: 上证50指数",
+   "fxHedged": null,
+   "fxHedgedEvidence": "no official boolean field; not inferred from CNH/LN/NY names",
+   "methodologyVersion": "版本号V1.1",
+   "methodology": {
+    "url": "https://oss-ch.csindex.com.cn/static/html/csindex/public/uploads/indices/detail/files/zh_CN/000016_Index_Methodology_cn.pdf",
+    "sha256": "e8f1ce6045b7f91305fb28a1c898f61fceae8e2159ce665742d12fa4f8ceb5df",
+    "page": 1,
+    "excerpt": "2020 年12 月更新 | 版本号V1.1 1 上证50 指数编制方案 上证50 指数以上证180 指数样本为样本空间，挑选上海证券市场规模大、流动性好的最具代表性的50 只证券作为样本，综合反映上海证券市场最具市场影响力的一批龙头企业的整体表现。 一、指数名称和代码",
+    "version": "版本号V1.1",
+    "error": null
+   }
+  },
+  "000018": {
+   "indexCode": "000018",
+   "indexProvider": "CSI",
+   "currency": "人民币",
+   "currencyEvidence": "csindex exportExcel 指数币种 column",
+   "indexFullName": "上证180金融股指数",
+   "returnType": "price_return",
+   "returnTypeEvidence": "official index full name: 上证180金融股指数",
+   "fxHedged": null,
+   "fxHedgedEvidence": "no official boolean field; not inferred from CNH/LN/NY names",
+   "methodologyVersion": "版本号V1.1",
+   "methodology": {
+    "url": "https://oss-ch.csindex.com.cn/static/html/csindex/public/uploads/indices/detail/files/zh_CN/17_000018_Index_Methodology_cn.pdf",
+    "sha256": "be84d502d9caaa6d2880a7a2b0cf749c0984c161ca4a697de66a26f10d506d55",
+    "page": 1,
+    "excerpt": "2020 年12 月更新 | 版本号V1.1 1 上证180 金融股指数编制方案 上证180 金融股指数从上证180 指数中挑选银行、保险、证券和信托等行业的上市公司证券作为指数样本，以反映上海证券市场金融行业上市公司证券的整体表现。 一、指数名称和代码 指数名称：上证",
+    "version": "版本号V1.1",
+    "error": null
+   }
+  },
+  "000021": {
+   "indexCode": "000021",
+   "indexProvider": "CSI",
+   "currency": "人民币",
+   "currencyEvidence": "csindex exportExcel 指数币种 column",
+   "indexFullName": "上证180公司治理指数",
+   "returnType": "price_return",
+   "returnTypeEvidence": "official index full name: 上证180公司治理指数",
+   "fxHedged": null,
+   "fxHedgedEvidence": "no official boolean field; not inferred from CNH/LN/NY names",
+   "methodologyVersion": "版本号V1.1",
+   "methodology": {
+    "url": "https://oss-ch.csindex.com.cn/static/html/csindex/public/uploads/indices/detail/files/zh_CN/20_000021_Index_Methodology_cn.pdf",
+    "sha256": "80503ddf8639353fce33696e4a4b8a68ebd9c8c4f04163e0b62d884ff4886ace",
+    "page": 1,
+    "excerpt": "2020 年12 月更新 | 版本号V1.1 1 上证180 公司治理指数编制方案 上证180 公司治理指数从上证180 指数与上证公司治理指数样本中选取100只规模大、流动性好的上市公司证券为指数样本，采用自由流通市值加权计算。 一、指数名称和代码 指数名称：上证18",
+    "version": "版本号V1.1",
+    "error": null
+   }
+  },
+  "000029": {
+   "indexCode": "000029",
+   "indexProvider": "CSI",
+   "currency": "人民币",
+   "currencyEvidence": "csindex exportExcel 指数币种 column",
+   "indexFullName": "上证180价值指数",
+   "returnType": "price_return",
+   "returnTypeEvidence": "official index full name: 上证180价值指数",
+   "fxHedged": null,
+   "fxHedgedEvidence": "no official boolean field; not inferred from CNH/LN/NY names",
+   "methodologyVersion": "版本号V1.1",
+   "methodology": {
+    "url": "https://oss-ch.csindex.com.cn/static/html/csindex/public/uploads/indices/detail/files/zh_CN/26_000029_Index_Methodology_cn.pdf",
+    "sha256": "9fd2241c317e650c66ba43274b4e3266be7fc34683b61efc656f59a13882dc49",
+    "page": 1,
+    "excerpt": "2020 年12 月更新 | 版本号V1.1 1 上证180 风格指数系列编制方案 上证180 风格指数系列以上证180 指数为样本空间，根据成长因子和价值因子计算风格评分，分别选取成长得分与价值得分最高的60 只上市公司证券构成上证180 成长指数与上证180 价值指",
+    "version": "版本号V1.1",
+    "error": null
+   }
+  },
+  "000036": {
+   "indexCode": "000036",
+   "indexProvider": "CSI",
+   "currency": "人民币",
+   "currencyEvidence": "csindex exportExcel 指数币种 column",
+   "indexFullName": "上证主要消费行业指数",
+   "returnType": "price_return",
+   "returnTypeEvidence": "official index full name: 上证主要消费行业指数",
+   "fxHedged": null,
+   "fxHedgedEvidence": "no official boolean field; not inferred from CNH/LN/NY names",
+   "methodologyVersion": "版本号V1.2",
+   "methodology": {
+    "url": "https://oss-ch.csindex.com.cn/static/html/csindex/public/uploads/indices/detail/files/zh_CN/上证行业指数系列编制方案_中文版.pdf",
+    "sha256": null,
+    "page": null,
+    "excerpt": null,
+    "version": null,
+    "error": "UnicodeEncodeError: 'ascii' codec can't encode characters in position 67-78: ordinal not in range(128)"
+   },
+   "methodologyFallback": {
+    "source": "SSE DB_SZZSLB_ZSLB methodologyName -> official SSE PDF body",
+    "catalogueUrl": "https://query.sse.com.cn/commonSoaQuery.do?sqlId=DB_SZZSLB_ZSLB&isPagination=false&jsonCallBack=jsonpCB",
+    "methodologyName": "/market/sseindex/indexlist/indexdetails/indexmethods/c1/000036_000032-000041hbook_CN.pdf",
+    "status": "version_found",
+    "url": "https://www.sse.com.cn/market/sseindex/indexlist/indexdetails/indexmethods/c1/000036_000032-000041hbook_CN.pdf",
+    "sha256": "91acd08a9e8efee45f28ea1c0c8e2466282ddd9f4b9bbb5c33ef49ab061bf169",
+    "bytes": 263356,
+    "page": 1,
+    "excerpt": "2022 年6 月更新 | 版本号V1.2 1 上证行业指数系列编制方案 上证行业指数系列将沪市的全部样本按照行业分类标准划分为能源、原材料、 工业等一级行业，并选择各个行业对应的上",
+    "version": "V1.2",
+    "error": null,
+    "probedAt": "2026-12-13T10:08:31+08:00"
+   }
+  },
+  "000037": {
+   "indexCode": "000037",
+   "indexProvider": "CSI",
+   "currency": "人民币",
+   "currencyEvidence": "csindex exportExcel 指数币种 column",
+   "indexFullName": "上证医药卫生行业指数",
+   "returnType": "price_return",
+   "returnTypeEvidence": "official index full name: 上证医药卫生行业指数",
+   "fxHedged": null,
+   "fxHedgedEvidence": "no official boolean field; not inferred from CNH/LN/NY names",
+   "methodologyVersion": "版本号V1.2",
+   "methodology": {
+    "url": "https://oss-ch.csindex.com.cn/static/html/csindex/public/uploads/indices/detail/files/zh_CN/上证行业指数系列编制方案_中文版.pdf",
+    "sha256": null,
+    "page": null,
+    "excerpt": null,
+    "version": null,
+    "error": "UnicodeEncodeError: 'ascii' codec can't encode characters in position 67-78: ordinal not in range(128)"
+   },
+   "methodologyFallback": {
+    "source": "SSE DB_SZZSLB_ZSLB methodologyName -> official SSE PDF body",
+    "catalogueUrl": "https://query.sse.com.cn/commonSoaQuery.do?sqlId=DB_SZZSLB_ZSLB&isPagination=false&jsonCallBack=jsonpCB",
+    "methodologyName": "/market/sseindex/indexlist/indexdetails/indexmethods/c1/000037_000032-000041hbook_CN.pdf",
+    "status": "version_found",
+    "url": "https://www.sse.com.cn/market/sseindex/indexlist/indexdetails/indexmethods/c1/000037_000032-000041hbook_CN.pdf",
+    "sha256": "91acd08a9e8efee45f28ea1c0c8e2466282ddd9f4b9bbb5c33ef49ab061bf169",
+    "bytes": 263356,
+    "page": 1,
+    "excerpt": "2022 年6 月更新 | 版本号V1.2 1 上证行业指数系列编制方案 上证行业指数系列将沪市的全部样本按照行业分类标准划分为能源、原材料、 工业等一级行业，并选择各个行业对应的上",
+    "version": "V1.2",
+    "error": null,
+    "probedAt": "2026-12-13T10:08:31+08:00"
+   }
+  },
+  "000038": {
+   "indexCode": "000038",
+   "indexProvider": "CSI",
+   "currency": "人民币",
+   "currencyEvidence": "csindex exportExcel 指数币种 column",
+   "indexFullName": "上证金融地产行业指数",
+   "returnType": "price_return",
+   "returnTypeEvidence": "official index full name: 上证金融地产行业指数",
+   "fxHedged": null,
+   "fxHedgedEvidence": "no official boolean field; not inferred from CNH/LN/NY names",
+   "methodologyVersion": "版本号V1.01",
+   "methodology": {
+    "url": "https://oss-ch.csindex.com.cn/static/html/csindex/public/uploads/indices/detail/files/zh_CN/000038_Index_Methodology_cn.pdf",
+    "sha256": "85e42818e858f3e0a35f0f23aeccb91ed51d191a47955306084323bf312ce7c3",
+    "page": 1,
+    "excerpt": "2021 年12 月更新| 版本号V1.01上证金融地产行业指数编制方案上证金融地产行业指数选取沪市样本中属于金融和房地产行业的上市公司证券作为指数样本，以反映沪市样本中金融和房地产上市公司证券的整体表现。一、指数名称和代码指数名称：上证金融地产行业指数指数简称：上证",
+    "version": "版本号V1.01",
+    "error": null
+   }
+  },
+  "000042": {
+   "indexCode": "000042",
+   "indexProvider": "CSI",
+   "currency": "人民币",
+   "currencyEvidence": "csindex exportExcel 指数币种 column",
+   "indexFullName": "上证中央企业50指数",
+   "returnType": "price_return",
+   "returnTypeEvidence": "official index full name: 上证中央企业50指数",
+   "fxHedged": null,
+   "fxHedgedEvidence": "no official boolean field; not inferred from CNH/LN/NY names",
+   "methodologyVersion": "版本号V1.1",
+   "methodology": {
+    "url": "https://oss-ch.csindex.com.cn/static/html/csindex/public/uploads/indices/detail/files/zh_CN/39_000042_Index_Methodology_cn.pdf",
+    "sha256": "41e044167984723382569e16d6373b0909087913b4ee05e85b38ac7fc5e396d1",
+    "page": 1,
+    "excerpt": "2020 年12 月更新 | 版本号V1.1 1 上证中央企业50 指数编制方案 上证中央企业50 指数从实际控制人为国务院国资委以及财政部控股的上市公司中，选取过去一年日均总市值和日均成交金额排名前50 名的上市公司证券作为指数样本，以反映最具代表性的央企上市公司证券",
+    "version": "版本号V1.1",
+    "error": null
+   }
+  },
+  "000043": {
+   "indexCode": "000043",
+   "indexProvider": "CSI",
+   "currency": "人民币",
+   "currencyEvidence": "csindex exportExcel 指数币种 column",
+   "indexFullName": "上证超级大盘指数",
+   "returnType": "price_return",
+   "returnTypeEvidence": "official index full name: 上证超级大盘指数",
+   "fxHedged": null,
+   "fxHedgedEvidence": "no official boolean field; not inferred from CNH/LN/NY names",
+   "methodologyVersion": "版本号V1.1",
+   "methodology": {
+    "url": "https://oss-ch.csindex.com.cn/static/html/csindex/public/uploads/indices/detail/files/zh_CN/40_000043_Index_Methodology_cn.pdf",
+    "sha256": "3c04ee6eb6e97102604e7055de92d1a7af77594496bd788a7567f07237bd566f",
+    "page": 1,
+    "excerpt": "2020 年12 月更新 | 版本号V1.1 1 上证超级大盘指数编制方案 上证超级大盘指数从沪市大盘中选取过去一年日均总市值和日均成交金额排名前20 名的上市公司证券作为指数样本，以反映最具代表性的20 只大盘上市公司证券的整体表现。 一、指数名称和代码 指数名称：上",
+    "version": "版本号V1.1",
+    "error": null
+   }
+  },
+  "000044": {
+   "indexCode": "000044",
+   "indexProvider": "CSI",
+   "currency": "人民币",
+   "currencyEvidence": "csindex exportExcel 指数币种 column",
+   "indexFullName": "上证中盘指数",
+   "returnType": "price_return",
+   "returnTypeEvidence": "official index full name: 上证中盘指数",
+   "fxHedged": null,
+   "fxHedgedEvidence": "no official boolean field; not inferred from CNH/LN/NY names",
+   "methodologyVersion": "版本号V1.1",
+   "methodology": {
+    "url": "https://oss-ch.csindex.com.cn/static/html/csindex/public/uploads/indices/detail/files/zh_CN/41_000044_Index_Methodology_cn.pdf",
+    "sha256": "3bdb64938c8afc6d131b454162ae1275b5683331d0ac45a49bfe578393d307e7",
+    "page": 1,
+    "excerpt": "2020 年12 月更新 | 版本号V1.1 1 上证大中小盘系列指数编制方案 上证大中小盘系列指数按照市值和成交量水平将沪市上市公司证券分为中盘、小盘、中小盘、大中小盘，以反映不同规模上市公司证券的整体表现。 一、指数名称和代码 指数名称 指数简称 英文名称 英文简称",
+    "version": "版本号V1.1",
+    "error": null
+   }
+  },
+  "000048": {
+   "indexCode": "000048",
+   "indexProvider": "CSI",
+   "currency": "人民币",
+   "currencyEvidence": "csindex exportExcel 指数币种 column",
+   "indexFullName": "上证社会责任指数",
+   "returnType": "price_return",
+   "returnTypeEvidence": "official index full name: 上证社会责任指数",
+   "fxHedged": null,
+   "fxHedgedEvidence": "no official boolean field; not inferred from CNH/LN/NY names",
+   "methodologyVersion": "版本号V1.1",
+   "methodology": {
+    "url": "https://oss-ch.csindex.com.cn/static/html/csindex/public/uploads/indices/detail/files/zh_CN/45_000048_Index_Methodology_cn.pdf",
+    "sha256": "0adf40063544600f5838ac29d9bdedeeef2562968cd7affbfda7b659a9e49f15",
+    "page": 1,
+    "excerpt": "2020 年12 月更新 | 版本号V1.1 1 上证社会责任指数编制方案 上证社会责任指数从上证公司治理板块中选取社会责任的履行方面表现良好的100 只上市公司证券作为指数样本，以反映上证公司治理板块上市公司证券的整体表现。 一、指数名称和代码 指数名称：上证社会责任",
+    "version": "版本号V1.1",
+    "error": null
+   }
+  },
+  "000056": {
+   "indexCode": "000056",
+   "indexProvider": "CSI",
+   "currency": "人民币",
+   "currencyEvidence": "csindex exportExcel 指数币种 column",
+   "indexFullName": "上证国有企业100指数",
+   "returnType": "price_return",
+   "returnTypeEvidence": "official index full name: 上证国有企业100指数",
+   "fxHedged": null,
+   "fxHedgedEvidence": "no official boolean field; not inferred from CNH/LN/NY names",
+   "methodologyVersion": "版本号V1.2",
+   "methodology": {
+    "url": "https://oss-ch.csindex.com.cn/static/html/csindex/public/uploads/indices/detail/files/zh_CN/000056_Index_Methodology_cn.pdf",
+    "sha256": "59d2635e94b7bb154846566170e5ab77059fb4c004419b42270c386831cf3c05",
+    "page": 1,
+    "excerpt": "                                      2024 年5 月 | 版本号V1.2 1 上证国有企业100 指数编制方案 上证国有企业100 指数选取沪市规模较大、盈利能力较强的100 家国有企业上市公司证券作为指数样本，以反映沪市代表性国有企业上市公司证券的整体表现。 一、指数名称和代码 指数名称：上证国",
+    "version": "版本号V1.2",
+    "error": null
+   }
+  },
+  "000065": {
+   "indexCode": "000065",
+   "indexProvider": "CSI",
+   "currency": "人民币",
+   "currencyEvidence": "csindex exportExcel 指数币种 column",
+   "indexFullName": "上证龙头企业指数",
+   "returnType": "price_return",
+   "returnTypeEvidence": "official index full name: 上证龙头企业指数",
+   "fxHedged": null,
+   "fxHedgedEvidence": "no official boolean field; not inferred from CNH/LN/NY names",
+   "methodologyVersion": "版本号V1.1",
+   "methodology": {
+    "url": "https://oss-ch.csindex.com.cn/static/html/csindex/public/uploads/indices/detail/files/zh_CN/62_000065_Index_Methodology_cn.pdf",
+    "sha256": "6ed455c0dbf2ca6de4efa20c8fbd88d791f4351298f0ea14ca652d42c3ea3130",
+    "page": 1,
+    "excerpt": "2020 年12 月更新 | 版本号V1.1 1 上证龙头企业指数编制方案 上证龙头企业指数选取沪市各二级行业中规模大、市场占有率高的龙头公司证券作为指数样本，以反映沪市各行业龙头上市公司证券的整体表现。 一、指数名称和代码 指数名称：上证龙头企业指数 指数简称：上证龙",
+    "version": "版本号V1.1",
+    "error": null
+   }
+  },
+  "000066": {
+   "indexCode": "000066",
+   "indexProvider": "CSI",
+   "currency": "人民币",
+   "currencyEvidence": "csindex exportExcel 指数币种 column",
+   "indexFullName": "上证大宗商品股票指数",
+   "returnType": "price_return",
+   "returnTypeEvidence": "official index full name: 上证大宗商品股票指数",
+   "fxHedged": null,
+   "fxHedgedEvidence": "no official boolean field; not inferred from CNH/LN/NY names",
+   "methodologyVersion": "版本号V1.1",
+   "methodology": {
+    "url": "https://oss-ch.csindex.com.cn/static/html/csindex/public/uploads/indices/detail/files/zh_CN/000066_Index_Methodology_cn.pdf",
+    "sha256": "d6e1dd084db04c0e873c16500183fb535dff02453c37ab93014e6100b668038e",
+    "page": 1,
+    "excerpt": "2020 年12 月更新| 版本号V1.1 1 上证大宗商品股票指数编制方案 上证大宗商品股票指数选取在上海证券交易所上市的规模较大、流动性较好 的大宗商品生产类上市公司证券作为指数样本，采用等权重加权方式，以反映沪 市大宗商品类证券的整体表现。 一、指数名称和代码 ",
+    "version": "版本号V1.1",
+    "error": null
+   }
+  },
+  "000068": {
+   "indexCode": "000068",
+   "indexProvider": "CSI",
+   "currency": "人民币",
+   "currencyEvidence": "csindex exportExcel 指数币种 column",
+   "indexFullName": "上证自然资源指数",
+   "returnType": "price_return",
+   "returnTypeEvidence": "official index full name: 上证自然资源指数",
+   "fxHedged": null,
+   "fxHedgedEvidence": "no official boolean field; not inferred from CNH/LN/NY names",
+   "methodologyVersion": "版本号V1.21",
+   "methodology": {
+    "url": "https://oss-ch.csindex.com.cn/static/html/csindex/public/uploads/indices/detail/files/zh_CN/000068hbook.pdf",
+    "sha256": "db5d2350b25439c06d3e5518b66f4f0502aca001f16f6a02647f97fe7cfc3be1",
+    "page": 1,
+    "excerpt": "2021 年12 月更新 | 版本号V1.21上证自然资源指数编制方案 上证自然资源指数选取沪市中规模大、流动性好的50 只资源类上市公司证券作为指数样本，以反映沪市资源类上市公司证券的整体表现。 一、指数名称和代码 指数名称：上证自然资源指数 指数简称：上证资源 英文",
+    "version": "版本号V1.21",
+    "error": null
+   }
+  },
+  "000069": {
+   "indexCode": "000069",
+   "indexProvider": "CSI",
+   "currency": "人民币",
+   "currencyEvidence": "csindex exportExcel 指数币种 column",
+   "indexFullName": "上证消费80指数",
+   "returnType": "price_return",
+   "returnTypeEvidence": "official index full name: 上证消费80指数",
+   "fxHedged": null,
+   "fxHedgedEvidence": "no official boolean field; not inferred from CNH/LN/NY names",
+   "methodologyVersion": "版本号V1.1",
+   "methodology": {
+    "url": "https://oss-ch.csindex.com.cn/static/html/csindex/public/uploads/indices/detail/files/zh_CN/66_000069_Index_Methodology_cn.pdf",
+    "sha256": "97708600a20983f6b362e7c688cadb659b919da434e42eb51af04f71c77fcfa2",
+    "page": 1,
+    "excerpt": "2020 年12 月更新 | 版本号V1.1 1 上证消费80 指数编制方案 上证消费80 指数选取沪市中规模大、流动性好的80 只主要消费、可选消费和医药卫生行业上市公司证券作为指数样本，以反映沪市中消费类上市公司证券的整体表现。 一、指数名称和代码 指数名称：上证消",
+    "version": "版本号V1.1",
+    "error": null
+   }
+  },
+  "000151": {
+   "indexCode": "000151",
+   "indexProvider": "CSI",
+   "currency": "人民币",
+   "currencyEvidence": "csindex exportExcel 指数币种 column",
+   "indexFullName": "上证国有企业红利指数",
+   "returnType": "price_return",
+   "returnTypeEvidence": "official index full name: 上证国有企业红利指数",
+   "fxHedged": null,
+   "fxHedgedEvidence": "no official boolean field; not inferred from CNH/LN/NY names",
+   "methodologyVersion": "版本号V1.21",
+   "methodology": {
+    "url": "https://oss-ch.csindex.com.cn/static/html/csindex/public/uploads/indices/detail/files/zh_CN/000151_Index_Methodology_cn.pdf",
+    "sha256": "07dc5504d73aac168d707f68c2077b7fe6926dd495d50865c8acecfe29143cd0",
+    "page": 1,
+    "excerpt": "2022 年10 月| 版本号V1.21上证国有企业红利指数编制方案上证国有企业红利指数选取在上海证券交易所上市国有企业中现金股息率高、分红比较稳定且有一定规模及流动性的30 只证券作为指数样本，反映国有企业中高股息率证券的整体表现。一、指数名称和代码指数名称：上",
+    "version": "版本号V1.21",
+    "error": null
+   }
+  },
+  "000171": {
+   "indexCode": "000171",
+   "indexProvider": "CSI",
+   "currency": "人民币",
+   "currencyEvidence": "csindex exportExcel 指数币种 column",
+   "indexFullName": "中国战略新兴产业成份指数",
+   "returnType": "price_return",
+   "returnTypeEvidence": "official index full name: 中国战略新兴产业成份指数",
+   "fxHedged": null,
+   "fxHedgedEvidence": "no official boolean field; not inferred from CNH/LN/NY names",
+   "methodologyVersion": "版本号V2.2",
+   "methodology": {
+    "url": "https://oss-ch.csindex.com.cn/static/html/csindex/public/uploads/indices/detail/files/zh_CN/20231208175441-000171_Index_Methodology_cn.pdf",
+    "sha256": "29f9d0c5a3891838b4d280eac44efa41779eee3275dfb8ac49ba94ba27f4f09a",
+    "page": 1,
+    "excerpt": "                                   2023 年12 月更新 | 版本号V2.2 1 中国战略新兴产业成份指数编制方案 中国战略新兴产业成份指数选取节能环保产业、新一代信息技术产业、生物产业、高端装备制造产业、新能源产业、新材料产业、新能源汽车产业、数字创意产业、高技术服务业等领域具有代表性的 100 只",
+    "version": "版本号V2.2",
+    "error": null
+   }
+  },
+  "000201": {
+   "indexCode": "000201",
+   "indexProvider": null,
+   "indexFullName": null,
+   "returnType": null,
+   "returnTypeEvidence": null,
+   "fxHedged": null,
+   "fxHedgedEvidence": "no official boolean field; not inferred from CNH/LN/NY names",
+   "methodologyVersion": null,
+   "methodology": null
+  },
+  "000300": {
+   "indexCode": "000300",
+   "indexProvider": "CSI",
+   "currency": "人民币",
+   "currencyEvidence": "csindex exportExcel 指数币种 column",
+   "indexFullName": "沪深300指数",
+   "returnType": "price_return",
+   "returnTypeEvidence": "official index full name: 沪深300指数",
+   "fxHedged": null,
+   "fxHedgedEvidence": "no official boolean field; not inferred from CNH/LN/NY names",
+   "methodologyVersion": null,
+   "methodology": {
+    "url": "https://oss-ch.csindex.com.cn/static/html/csindex/public/uploads/indices/detail/files/zh_CN/000300_Index_Methodology_cn.pdf",
+    "sha256": "de6491e03e5d57ecf1aca104b1412543643a59e387a5343c9bd21ecbbdeba5b6",
+    "page": null,
+    "excerpt": null,
+    "version": null,
+    "error": "no version marker in first 12 pages"
+   }
+  },
+  "000510": {
+   "indexCode": "000510",
+   "indexProvider": "CSI",
+   "currency": "人民币",
+   "currencyEvidence": "csindex exportExcel 指数币种 column",
+   "indexFullName": "中证A500指数",
+   "returnType": "price_return",
+   "returnTypeEvidence": "official index full name: 中证A500指数",
+   "fxHedged": null,
+   "fxHedgedEvidence": "no official boolean field; not inferred from CNH/LN/NY names",
+   "methodologyVersion": "版本号V1.0",
+   "methodology": {
+    "url": "https://oss-ch.csindex.com.cn/static/html/csindex/public/uploads/indices/detail/files/zh_CN/000510_Index_Methodology_cn.pdf",
+    "sha256": "2de606a791ac7e7bf8e117171e557002ca20d6b47de36be29a6d713a15fcfb4c",
+    "page": 1,
+    "excerpt": "2024 年8 月 | 版本号V1.0 1 中证A500 指数编制方案 中证A500 指数从各行业选取市值较大、流动性较好的500 只证券作为指数样本，以反映各行业最具代表性上市公司证券的整体表现。 一、指数名称和代码 指数名称：中证A500 指数 指数简称：中证",
+    "version": "版本号V1.0",
+    "error": null
+   }
+  },
+  "000680": {
+   "indexCode": "000680",
+   "indexProvider": "CSI",
+   "currency": "人民币",
+   "currencyEvidence": "csindex exportExcel 指数币种 column",
+   "indexFullName": "上证科创板综合指数",
+   "returnType": "price_return",
+   "returnTypeEvidence": "official index full name: 上证科创板综合指数",
+   "fxHedged": null,
+   "fxHedgedEvidence": "no official boolean field; not inferred from CNH/LN/NY names",
+   "methodologyVersion": "版本号V1.1",
+   "methodology": {
+    "url": "https://oss-ch.csindex.com.cn/static/html/csindex/public/uploads/indices/detail/files/zh_CN/000680_Index_Methodology_cn.pdf",
+    "sha256": "581d46b6509bbc9444dfd799b2e724e9e4b66520c7a79129032576a47f65e665",
+    "page": 1,
+    "excerpt": "                                     2026 年10 月 | 版本号V1.1 1 上证科创板综合指数编制方案 上证科创板综合指数由上海证券交易所符合条件的科创板上市公司证券组成指数样本，并将样本分红计入指数收益，反映上海证券交易所科创板上市公司证券在计入分红收益后的整体表现。 一、指数名称和代码 指数",
+    "version": "版本号V1.1",
+    "error": null
+   }
+  },
+  "000681": {
+   "indexCode": "000681",
+   "indexProvider": "CSI",
+   "currency": "人民币",
+   "currencyEvidence": "csindex exportExcel 指数币种 column",
+   "indexFullName": "上证科创板综合价格指数",
+   "returnType": "price_return",
+   "returnTypeEvidence": "official index full name: 上证科创板综合价格指数",
+   "fxHedged": null,
+   "fxHedgedEvidence": "no official boolean field; not inferred from CNH/LN/NY names",
+   "methodologyVersion": "版本号V1.1",
+   "methodology": {
+    "url": "https://oss-ch.csindex.com.cn/static/html/csindex/public/uploads/indices/detail/files/zh_CN/000681_Index_Methodology_cn.pdf",
+    "sha256": "0f28a0671cc988fc1a2c16156e3ebee3a9dcf238570279208800615421cb2c0b",
+    "page": 1,
+    "excerpt": "                                     2026 年10 月 | 版本号V1.1 1 上证科创板综合价格指数编制方案 上证科创板综合价格指数由上海证券交易所符合条件的科创板上市公司证券组成指数样本，反映上海证券交易所科创板上市公司证券的整体表现。 一、指数名称和代码 指数名称：上证科创板综合价格指数 指数",
+    "version": "版本号V1.1",
+    "error": null
+   }
+  },
+  "000682": {
+   "indexCode": "000682",
+   "indexProvider": "CSI",
+   "currency": "人民币",
+   "currencyEvidence": "csindex exportExcel 指数币种 column",
+   "indexFullName": "上证科创板新一代信息技术指数",
+   "returnType": "price_return",
+   "returnTypeEvidence": "official index full name: 上证科创板新一代信息技术指数",
+   "fxHedged": null,
+   "fxHedgedEvidence": "no official boolean field; not inferred from CNH/LN/NY names",
+   "methodologyVersion": "版本号V1.0",
+   "methodology": {
+    "url": "https://oss-ch.csindex.com.cn/static/html/csindex/public/uploads/indices/detail/files/zh_CN/1978_000682_Index_Methodology_cn.pdf",
+    "sha256": "680a42d445b12450fae71a0c8df6db5071115034919ec46dc813d4530fd3866c",
+    "page": 1,
+    "excerpt": "                                    2021 年7 月更新 | 版本号V1.0 1 上证科创板新一代信息技术指数编制方案 上证科创板新一代信息技术指数从科创板市场中选取50 只市值较大的下一代信息网络、电子核心、新兴软件和新型信息技术服务、互联网与云计算、大数据服务、人工智能等领域上市公司证券作为指数样",
+    "version": "版本号V1.0",
+    "error": null
+   }
+  },
+  "000683": {
+   "indexCode": "000683",
+   "indexProvider": "CSI",
+   "currency": "人民币",
+   "currencyEvidence": "csindex exportExcel 指数币种 column",
+   "indexFullName": "上证科创板生物医药指数",
+   "returnType": "price_return",
+   "returnTypeEvidence": "official index full name: 上证科创板生物医药指数",
+   "fxHedged": null,
+   "fxHedgedEvidence": "no official boolean field; not inferred from CNH/LN/NY names",
+   "methodologyVersion": "版本号V1.0",
+   "methodology": {
+    "url": "https://oss-ch.csindex.com.cn/static/html/csindex/public/uploads/indices/detail/files/zh_CN/000683_Index_Methodology_cn.pdf",
+    "sha256": "760c02a1866efbc2f86137a6f148e8a62a0265719f153ad58b617510b368ac5a",
+    "page": 1,
+    "excerpt": "                                    2022 年4 月更新 | 版本号V1.0 1 上证科创板生物医药指数编制方案 上证科创板生物医药指数从科创板市场中选取50 只市值较大的生物医药、生物医学工程、生物农业、生物质能、其他生物业等领域上市公司证券作为指数样本，反映科创板市场代表性生物医药产业上市公司证券",
+    "version": "版本号V1.0",
+    "error": null
+   }
+  },
+  "000685": {
+   "indexCode": "000685",
+   "indexProvider": "CSI",
+   "currency": "人民币",
+   "currencyEvidence": "csindex exportExcel 指数币种 column",
+   "indexFullName": "上证科创板芯片指数",
+   "returnType": "price_return",
+   "returnTypeEvidence": "official index full name: 上证科创板芯片指数",
+   "fxHedged": null,
+   "fxHedgedEvidence": "no official boolean field; not inferred from CNH/LN/NY names",
+   "methodologyVersion": "版本号V1.0",
+   "methodology": {
+    "url": "https://oss-ch.csindex.com.cn/static/html/csindex/public/uploads/indices/detail/files/zh_CN/000685_Index_Methodology_cn.pdf",
+    "sha256": "192af99a9ae1b22cfdb31fc8add9cfc45f070881ffaaca94a069a2d842904d69",
+    "page": 1,
+    "excerpt": "                                    2022 年5 月更新 | 版本号V1.0 1 上证科创板芯片指数编制方案 上证科创板芯片指数从科创板上市公司中选取业务涉及半导体材料和设备、芯片设计、芯片制造、芯片封装和测试相关的证券作为指数样本，以反映科创板代表性芯片产业上市公司证券的整体表现。 一、指数名称和代",
+    "version": "版本号V1.0",
+    "error": null
+   }
+  },
+  "000688": {
+   "indexCode": "000688",
+   "indexProvider": "CSI",
+   "currency": "人民币",
+   "currencyEvidence": "csindex exportExcel 指数币种 column",
+   "indexFullName": "上证科创板50成份指数",
+   "returnType": "price_return",
+   "returnTypeEvidence": "official index full name: 上证科创板50成份指数",
+   "fxHedged": null,
+   "fxHedgedEvidence": "no official boolean field; not inferred from CNH/LN/NY names",
+   "methodologyVersion": "版本号V1.1",
+   "methodology": {
+    "url": "https://oss-ch.csindex.com.cn/static/html/csindex/public/uploads/indices/detail/files/zh_CN/000688_Index_Methodology_cn.pdf",
+    "sha256": "db40c56b33808d2f9263acb9424a9a51c8d0b760c0141c8c8b77dd7376719772",
+    "page": 1,
+    "excerpt": "                                   2020 年12 月更新 | 版本号V1.1 1 上证科创板 50 成份指数编制方案 上证科创板50 成份指数由上海证券交易所科创板中市值大、流动性好的50只证券组成，反映最具市场代表性的一批科创企业的整体表现。 一、指数名称和代码 指数名称：上证科创板50 成份指数 ",
+    "version": "版本号V1.1",
+    "error": null
+   }
+  },
+  "000689": {
+   "indexCode": "000689",
+   "indexProvider": "CSI",
+   "currency": "人民币",
+   "currencyEvidence": "csindex exportExcel 指数币种 column",
+   "indexFullName": "上证科创板新材料指数",
+   "returnType": "price_return",
+   "returnTypeEvidence": "official index full name: 上证科创板新材料指数",
+   "fxHedged": null,
+   "fxHedgedEvidence": "no official boolean field; not inferred from CNH/LN/NY names",
+   "methodologyVersion": "版本号V1.0",
+   "methodology": {
+    "url": "https://oss-ch.csindex.com.cn/static/html/csindex/public/uploads/indices/detail/files/zh_CN/000689_Index_Methodology_cn.pdf",
+    "sha256": "94b4eedd482ad34258904a543cfaf0ffaac66b4d1364d81e88c239396f2ea903",
+    "page": 1,
+    "excerpt": "                                    2022 年7 月更新 | 版本号V1.0 1 上证科创板新材料指数编制方案 上证科创板新材料指数从科创板市场中选取50 只市值较大的先进钢铁、先进有色金属、先进化工、先进无机非金属等基础材料以及关键战略材料等领域上市公司证券作为指数样本，反映科创板市场代表性新材料产",
+    "version": "版本号V1.0",
+    "error": null
+   }
+  },
+  "000690": {
+   "indexCode": "000690",
+   "indexProvider": "CSI",
+   "currency": "人民币",
+   "currencyEvidence": "csindex exportExcel 指数币种 column",
+   "indexFullName": "上证科创板成长指数",
+   "returnType": "price_return",
+   "returnTypeEvidence": "official index full name: 上证科创板成长指数",
+   "fxHedged": null,
+   "fxHedgedEvidence": "no official boolean field; not inferred from CNH/LN/NY names",
+   "methodologyVersion": "版本号V1.0",
+   "methodology": {
+    "url": "https://oss-ch.csindex.com.cn/static/html/csindex/public/uploads/indices/detail/files/zh_CN/000690_Index_Methodology_cn.pdf",
+    "sha256": "7db7187b7448de38b67af0d75c4eada0f646f63aa09f95f16d6b38169ee871ff",
+    "page": 1,
+    "excerpt": "                                      2022 年10 月| 版本号V1.0 1 上证科创板成长指数编制方案 上证科创板成长指数从科创板上市公司中选取营业收入与净利润等业绩指标增长率较高的50 只上市公司证券作为指数样本，反映科创板具有高成长特征的上市公司证券的整体表现。 一、指数名称和代码 指数名称",
+    "version": "版本号V1.0",
+    "error": null
+   }
+  },
+  "000692": {
+   "indexCode": "000692",
+   "indexProvider": "CSI",
+   "currency": "人民币",
+   "currencyEvidence": "csindex exportExcel 指数币种 column",
+   "indexFullName": "上证科创板新能源指数",
+   "returnType": "price_return",
+   "returnTypeEvidence": "official index full name: 上证科创板新能源指数",
+   "fxHedged": null,
+   "fxHedgedEvidence": "no official boolean field; not inferred from CNH/LN/NY names",
+   "methodologyVersion": "版本号V1.0",
+   "methodology": {
+    "url": "https://oss-ch.csindex.com.cn/static/html/csindex/public/uploads/indices/detail/files/zh_CN/000692_Index_Methodology_cn.pdf",
+    "sha256": "ea23b34ce83754948bdb28daf281c45c61f198eacd9a4dc4b9229ac676836f77",
+    "page": 1,
+    "excerpt": "                                      2023 年3 月 | 版本号V1.0 1  上证科创板新能源指数编制方案上证科创板新能源指数从科创板市场中选取50 只市值较大的光伏、风电以及新能源车等领域的上市公司证券作为指数样本，以反映科创板市场代表性新能源产业上市公司证券的整体表现。 一、指数名称和代码 ",
+    "version": "版本号V1.0",
+    "error": null
+   }
+  },
+  "000693": {
+   "indexCode": "000693",
+   "indexProvider": "CSI",
+   "currency": "人民币",
+   "currencyEvidence": "csindex exportExcel 指数币种 column",
+   "indexFullName": "上证科创板工业机械指数",
+   "returnType": "price_return",
+   "returnTypeEvidence": "official index full name: 上证科创板工业机械指数",
+   "fxHedged": null,
+   "fxHedgedEvidence": "no official boolean field; not inferred from CNH/LN/NY names",
+   "methodologyVersion": "版本号V1.0",
+   "methodology": {
+    "url": "https://oss-ch.csindex.com.cn/static/html/csindex/public/uploads/indices/detail/files/zh_CN/000693_Index_Methodology_cn.pdf",
+    "sha256": "e3e74abff642b331025d4260a3268108598bbbdbced2dde244384dde6619f13d",
+    "page": 1,
+    "excerpt": "                                      2023 年3 月 | 版本号V1.0 1 上证科创板工业机械指数编制方案 上证科创板工业机械指数从科创板市场中选取50 只市值较大的城轨铁路装备、工业自动化、工程机械等领域上市公司证券作为指数样本，以反映科创板市场代表性工业机械产业上市公司证券的整体表现。 一、",
+    "version": "版本号V1.0",
+    "error": null
+   }
+  },
+  "000698": {
+   "indexCode": "000698",
+   "indexProvider": "CSI",
+   "currency": "人民币",
+   "currencyEvidence": "csindex exportExcel 指数币种 column",
+   "indexFullName": "上证科创板100指数",
+   "returnType": "price_return",
+   "returnTypeEvidence": "official index full name: 上证科创板100指数",
+   "fxHedged": null,
+   "fxHedgedEvidence": "no official boolean field; not inferred from CNH/LN/NY names",
+   "methodologyVersion": "版本号V1.1",
+   "methodology": {
+    "url": "https://oss-ch.csindex.com.cn/static/html/csindex/public/uploads/indices/detail/files/zh_CN/000698_Index_Methodology_cn.pdf",
+    "sha256": "f039214af994a28c8cdd4a38e431cc15382437acee376f812d3c025daea43bdc",
+    "page": 1,
+    "excerpt": "                                     2025 年02 月 | 版本号V1.1 1 上证科创板100 指数编制方案 上证科创板100 指数从上海证券交易所科创板中选取市值中等且流动性较好的100 只证券作为指数样本。上证科创100 指数与上证科创板50 成份指数等共同构成上证科创板规模指数系列，反映科创",
+    "version": "版本号V1.1",
+    "error": null
+   }
+  },
+  "000699": {
+   "indexCode": "000699",
+   "indexProvider": "CSI",
+   "currency": "人民币",
+   "currencyEvidence": "csindex exportExcel 指数币种 column",
+   "indexFullName": "上证科创板200指数",
+   "returnType": "price_return",
+   "returnTypeEvidence": "official index full name: 上证科创板200指数",
+   "fxHedged": null,
+   "fxHedgedEvidence": "no official boolean field; not inferred from CNH/LN/NY names",
+   "methodologyVersion": "版本号V1.1",
+   "methodology": {
+    "url": "https://oss-ch.csindex.com.cn/static/html/csindex/public/uploads/indices/detail/files/zh_CN/000699_Index_Methodology_cn.pdf",
+    "sha256": "5d06a5dd996a9f696457bd4ef9ac986590cd2af5cc68dfc73b1eced56e354b42",
+    "page": 1,
+    "excerpt": "                                     2025 年02 月 | 版本号V1.1 1 上证科创板200 指数编制方案 上证科创板200 指数从上海证券交易所科创板中选取市值偏小且流动性较好的200 只证券作为指数样本。上证科创200 指数与上证科创板50 成份指数等共同构成上证科创板规模指数系列，反映科创",
+    "version": "版本号V1.1",
+    "error": null
+   }
+  },
+  "000806": {
+   "indexCode": "000806",
+   "indexProvider": "CSI",
+   "currency": "人民币",
+   "currencyEvidence": "csindex exportExcel 指数币种 column",
+   "indexFullName": "中证消费服务领先指数",
+   "returnType": "price_return",
+   "returnTypeEvidence": "official index full name: 中证消费服务领先指数",
+   "fxHedged": null,
+   "fxHedgedEvidence": "no official boolean field; not inferred from CNH/LN/NY names",
+   "methodologyVersion": "版本号V1.2",
+   "methodology": {
+    "url": "https://oss-ch.csindex.com.cn/static/html/csindex/public/uploads/indices/detail/files/zh_CN/000806_Index_Methodology_cn.pdf",
+    "sha256": "38e51a3202d47b9e0a23c01dd0fc6838e0cea457b9d75daaa36a3407fe071ea9",
+    "page": 1,
+    "excerpt": "                                     2023 年12 月 | 版本号V1.2 1 中证消费服务领先指数编制方案 中证消费服务领先指数选取涉及食品饮料、服装、文教体育、医药生物、金融保险、文化传播以及家庭用品等消费服务领域的100 只上市公司证券作为指数样本，以反映消费服务相关上市公司证券的整体表现。 ",
+    "version": "版本号V1.2",
+    "error": null
+   }
+  },
+  "000807": {
+   "indexCode": "000807",
+   "indexProvider": "CSI",
+   "currency": "人民币",
+   "currencyEvidence": "csindex exportExcel 指数币种 column",
+   "indexFullName": "中证申万食品饮料指数",
+   "returnType": "price_return",
+   "returnTypeEvidence": "official index full name: 中证申万食品饮料指数",
+   "fxHedged": null,
+   "fxHedgedEvidence": "no official boolean field; not inferred from CNH/LN/NY names",
+   "methodologyVersion": "版本号V1.2",
+   "methodology": {
+    "url": "https://oss-ch.csindex.com.cn/static/html/csindex/public/uploads/indices/detail/files/zh_CN/20231208175410-000807_Index_Methodology_cn.pdf",
+    "sha256": "80d44dd0e27e47277f8808ce452dd734584ce26e0942ff8e0447ecef580feec1",
+    "page": 1,
+    "excerpt": "                                     2023 年12 月 | 版本号V1.2 1 中证申万食品饮料指数编制方案 中证申万食品饮料指数从沪深市场申万食品饮料行业中选取50 只上市公司证券作为指数样本，以反映沪深市场食品饮料行业上市公司证券的整体表现。 一、指数名称和代码 指数名称：中证申万食品饮料指数 ",
+    "version": "版本号V1.2",
+    "error": null
+   }
+  },
+  "000811": {
+   "indexCode": "000811",
+   "indexProvider": "CSI",
+   "currency": "人民币",
+   "currencyEvidence": "csindex exportExcel 指数币种 column",
+   "indexFullName": "中证细分有色金属产业主题指数",
+   "returnType": "price_return",
+   "returnTypeEvidence": "official index full name: 中证细分有色金属产业主题指数",
+   "fxHedged": null,
+   "fxHedgedEvidence": "no official boolean field; not inferred from CNH/LN/NY names",
+   "methodologyVersion": "版本号V1.3",
+   "methodology": {
+    "url": "https://oss-ch.csindex.com.cn/static/html/csindex/public/uploads/indices/detail/files/zh_CN/20231208175442-000811_Index_Methodology_cn.pdf",
+    "sha256": "c3989a99ae289f593631e081c80364a40a927a893c3847ea7f083a68905fd26d",
+    "page": 1,
+    "excerpt": "                                     2023 年12 月 | 版本号V1.3 1 中证细分产业主题指数系列编制方案 中证细分产业主题指数系列由细分有色、细分机械等7 条指数组成，分别从相关细分产业中选取规模较大、流动性较好的上市公司证券作为指数样本，以反映相关细分产业上市公司证券的整体表现。 一、 指",
+    "version": "版本号V1.3",
+    "error": null
+   }
+  },
+  "000812": {
+   "indexCode": "000812",
+   "indexProvider": "CSI",
+   "currency": "人民币",
+   "currencyEvidence": "csindex exportExcel 指数币种 column",
+   "indexFullName": "中证细分机械设备产业主题指数",
+   "returnType": "price_return",
+   "returnTypeEvidence": "official index full name: 中证细分机械设备产业主题指数",
+   "fxHedged": null,
+   "fxHedgedEvidence": "no official boolean field; not inferred from CNH/LN/NY names",
+   "methodologyVersion": "版本号V1.3",
+   "methodology": {
+    "url": "https://oss-ch.csindex.com.cn/static/html/csindex/public/uploads/indices/detail/files/zh_CN/20231208175435-000812_Index_Methodology_cn.pdf",
+    "sha256": "c3989a99ae289f593631e081c80364a40a927a893c3847ea7f083a68905fd26d",
+    "page": 1,
+    "excerpt": "                                     2023 年12 月 | 版本号V1.3 1 中证细分产业主题指数系列编制方案 中证细分产业主题指数系列由细分有色、细分机械等7 条指数组成，分别从相关细分产业中选取规模较大、流动性较好的上市公司证券作为指数样本，以反映相关细分产业上市公司证券的整体表现。 一、 指",
+    "version": "版本号V1.3",
+    "error": null
+   }
+  },
+  "000813": {
+   "indexCode": "000813",
+   "indexProvider": "CSI",
+   "currency": "人民币",
+   "currencyEvidence": "csindex exportExcel 指数币种 column",
+   "indexFullName": "中证细分化工产业主题指数",
+   "returnType": "price_return",
+   "returnTypeEvidence": "official index full name: 中证细分化工产业主题指数",
+   "fxHedged": null,
+   "fxHedgedEvidence": "no official boolean field; not inferred from CNH/LN/NY names",
+   "methodologyVersion": "版本号V1.3",
+   "methodology": {
+    "url": "https://oss-ch.csindex.com.cn/static/html/csindex/public/uploads/indices/detail/files/zh_CN/20231208175357-000813_Index_Methodology_cn.pdf",
+    "sha256": "c3989a99ae289f593631e081c80364a40a927a893c3847ea7f083a68905fd26d",
+    "page": 1,
+    "excerpt": "                                     2023 年12 月 | 版本号V1.3 1 中证细分产业主题指数系列编制方案 中证细分产业主题指数系列由细分有色、细分机械等7 条指数组成，分别从相关细分产业中选取规模较大、流动性较好的上市公司证券作为指数样本，以反映相关细分产业上市公司证券的整体表现。 一、 指",
+    "version": "版本号V1.3",
+    "error": null
+   }
+  },
+  "000814": {
+   "indexCode": "000814",
+   "indexProvider": "CSI",
+   "currency": "人民币",
+   "currencyEvidence": "csindex exportExcel 指数币种 column",
+   "indexFullName": "中证细分医药产业主题指数",
+   "returnType": "price_return",
+   "returnTypeEvidence": "official index full name: 中证细分医药产业主题指数",
+   "fxHedged": null,
+   "fxHedgedEvidence": "no official boolean field; not inferred from CNH/LN/NY names",
+   "methodologyVersion": "版本号V1.3",
+   "methodology": {
+    "url": "https://oss-ch.csindex.com.cn/static/html/csindex/public/uploads/indices/detail/files/zh_CN/20231208175409-000814_Index_Methodology_cn.pdf",
+    "sha256": "c3989a99ae289f593631e081c80364a40a927a893c3847ea7f083a68905fd26d",
+    "page": 1,
+    "excerpt": "                                     2023 年12 月 | 版本号V1.3 1 中证细分产业主题指数系列编制方案 中证细分产业主题指数系列由细分有色、细分机械等7 条指数组成，分别从相关细分产业中选取规模较大、流动性较好的上市公司证券作为指数样本，以反映相关细分产业上市公司证券的整体表现。 一、 指",
+    "version": "版本号V1.3",
+    "error": null
+   }
+  },
+  "000815": {
+   "indexCode": "000815",
+   "indexProvider": "CSI",
+   "currency": "人民币",
+   "currencyEvidence": "csindex exportExcel 指数币种 column",
+   "indexFullName": "中证细分食品饮料产业主题指数",
+   "returnType": "price_return",
+   "returnTypeEvidence": "official index full name: 中证细分食品饮料产业主题指数",
+   "fxHedged": null,
+   "fxHedgedEvidence": "no official boolean field; not inferred from CNH/LN/NY names",
+   "methodologyVersion": "版本号V1.3",
+   "methodology": {
+    "url": "https://oss-ch.csindex.com.cn/static/html/csindex/public/uploads/indices/detail/files/zh_CN/20231208175423-000815_Index_Methodology_cn.pdf",
+    "sha256": "c3989a99ae289f593631e081c80364a40a927a893c3847ea7f083a68905fd26d",
+    "page": 1,
+    "excerpt": "                                     2023 年12 月 | 版本号V1.3 1 中证细分产业主题指数系列编制方案 中证细分产业主题指数系列由细分有色、细分机械等7 条指数组成，分别从相关细分产业中选取规模较大、流动性较好的上市公司证券作为指数样本，以反映相关细分产业上市公司证券的整体表现。 一、 指",
+    "version": "版本号V1.3",
+    "error": null
+   }
+  },
+  "000819": {
+   "indexCode": "000819",
+   "indexProvider": "CSI",
+   "currency": "人民币",
+   "currencyEvidence": "csindex exportExcel 指数币种 column",
+   "indexFullName": "中证申万有色金属指数",
+   "returnType": "price_return",
+   "returnTypeEvidence": "official index full name: 中证申万有色金属指数",
+   "fxHedged": null,
+   "fxHedgedEvidence": "no official boolean field; not inferred from CNH/LN/NY names",
+   "methodologyVersion": "版本号V1.3",
+   "methodology": {
+    "url": "https://oss-ch.csindex.com.cn/static/html/csindex/public/uploads/indices/detail/files/zh_CN/20231208175400-000819_Index_Methodology_cn.pdf",
+    "sha256": "cddd578ec1824c9f7cb3d947dd07aeee6e92763dc417197799298572677c8da3",
+    "page": 1,
+    "excerpt": "                                     2023 年12 月 | 版本号V1.3 1 中证申万有色金属指数编制方案 中证申万有色金属指数从沪深市场申万有色金属及非金属材料行业中选取50 只上市公司证券作为指数样本，以反映沪深市场有色金属行业上市公司证券的整体表现。 一、指数名称和代码 指数名称：中证申万有",
+    "version": "版本号V1.3",
+    "error": null
+   }
+  },
+  "000821": {
+   "indexCode": "000821",
+   "indexProvider": "CSI",
+   "currency": "人民币",
+   "currencyEvidence": "csindex exportExcel 指数币种 column",
+   "indexFullName": "沪深300红利指数",
+   "returnType": "price_return",
+   "returnTypeEvidence": "official index full name: 沪深300红利指数",
+   "fxHedged": null,
+   "fxHedgedEvidence": "no official boolean field; not inferred from CNH/LN/NY names",
+   "methodologyVersion": "版本号V1.21",
+   "methodology": {
+    "url": "https://oss-ch.csindex.com.cn/static/html/csindex/public/uploads/indices/detail/files/zh_CN/000821_Index_Methodology_cn.pdf",
+    "sha256": "cc1b7604f2e61c28e1b159d70dadc3b50d524a53eb0e7fbb4bef5f835a5d5477",
+    "page": 1,
+    "excerpt": "2022 年10 月| 版本号V1.21沪深300 红利指数编制方案沪深300 红利指数从沪深300 指数样本中选取股息率较高的50 只上市公司证券作为指数样本，反映沪深300 指数样本中高股息率证券的整体表现。一、指数名称和代码指数名称：沪深300 红利指数指数",
+    "version": "版本号V1.21",
+    "error": null
+   }
+  },
+  "000824": {
+   "indexCode": "000824",
+   "indexProvider": "CSI",
+   "currency": "人民币",
+   "currencyEvidence": "csindex exportExcel 指数币种 column",
+   "indexFullName": "中证国有企业红利指数",
+   "returnType": "price_return",
+   "returnTypeEvidence": "official index full name: 中证国有企业红利指数",
+   "fxHedged": null,
+   "fxHedgedEvidence": "no official boolean field; not inferred from CNH/LN/NY names",
+   "methodologyVersion": "版本号V1.3",
+   "methodology": {
+    "url": "https://oss-ch.csindex.com.cn/static/html/csindex/public/uploads/indices/detail/files/zh_CN/20231208175437-000824_Index_Methodology_cn.pdf",
+    "sha256": "4f3244a7135a114cb7f90eb377f8e9b97ce5f0c40b099e7ae1b8ac56a474fa66",
+    "page": 1,
+    "excerpt": "                                     2023 年12 月 | 版本号V1.3 1 中证国有企业红利指数编制方案 中证国有企业红利指数从国有企业中选取现金股息率高、分红比较稳定且有一定规模及流动性的100 只上市公司证券作为指数样本，反映国有企业中高股息率证券的整体表现。 一、指数名称和代码 指数名称：",
+    "version": "版本号V1.3",
+    "error": null
+   }
+  },
+  "000825": {
+   "indexCode": "000825",
+   "indexProvider": "CSI",
+   "currency": "人民币",
+   "currencyEvidence": "csindex exportExcel 指数币种 column",
+   "indexFullName": "中证中央企业红利指数",
+   "returnType": "price_return",
+   "returnTypeEvidence": "official index full name: 中证中央企业红利指数",
+   "fxHedged": null,
+   "fxHedgedEvidence": "no official boolean field; not inferred from CNH/LN/NY names",
+   "methodologyVersion": "版本号V1.3",
+   "methodology": {
+    "url": "https://oss-ch.csindex.com.cn/static/html/csindex/public/uploads/indices/detail/files/zh_CN/20231208175355-000825_Index_Methodology_cn.pdf",
+    "sha256": "ec4b356976d376badc78bc1136f28f5ad08cb9cd12f2e5dfc7f71ca4286a9e05",
+    "page": 1,
+    "excerpt": "                                     2023 年12 月 | 版本号V1.3 1 中证中央企业红利指数编制方案 中证中央企业红利指数从中央企业中选取现金股息率高、分红比较稳定且有一定规模及流动性的50 只证券作为指数样本，反映中央企业中高股息率证券的整体表现。 一、指数名称和代码 指数名称：中证中央企",
+    "version": "版本号V1.3",
+    "error": null
+   }
+  },
+  "000827": {
+   "indexCode": "000827",
+   "indexProvider": "CSI",
+   "currency": "人民币",
+   "currencyEvidence": "csindex exportExcel 指数币种 column",
+   "indexFullName": "中证环保产业指数",
+   "returnType": "price_return",
+   "returnTypeEvidence": "official index full name: 中证环保产业指数",
+   "fxHedged": null,
+   "fxHedgedEvidence": "no official boolean field; not inferred from CNH/LN/NY names",
+   "methodologyVersion": "版本号V1.2",
+   "methodology": {
+    "url": "https://oss-ch.csindex.com.cn/static/html/csindex/public/uploads/indices/detail/files/zh_CN/20231208175429-000827_Index_Methodology_cn.pdf",
+    "sha256": "078a7caf3c6e90e19b786c3563476c7536cec57c0a679235c1ab5c0d96af3f2a",
+    "page": 1,
+    "excerpt": "                                     2023 年12 月 | 版本号V1.2 1 中证环保产业指数编制方案 中证环保产业指数选取100 只业务涉及资源管理、清洁技术和产品、污染管理等领域的上市公司证券作为指数样本，以反映环保产业上市公司证券的整体表现。 一、指数名称和代码 指数名称：中证环保产业指数 ",
+    "version": "版本号V1.2",
+    "error": null
+   }
+  },
+  "000852": {
+   "indexCode": "000852",
+   "indexProvider": "CSI",
+   "currency": "人民币",
+   "currencyEvidence": "csindex exportExcel 指数币种 column",
+   "indexFullName": "中证1000指数",
+   "returnType": "price_return",
+   "returnTypeEvidence": "official index full name: 中证1000指数",
+   "fxHedged": null,
+   "fxHedgedEvidence": "no official boolean field; not inferred from CNH/LN/NY names",
+   "methodologyVersion": "版本号V1.1",
+   "methodology": {
+    "url": "https://oss-ch.csindex.com.cn/static/html/csindex/public/uploads/indices/detail/files/zh_CN/20231208175402-000852_Index_Methodology_cn.pdf",
+    "sha256": "8ab5ab8073e329a0a6146ffb31b4f73c177ac59cd53ae4df6c9e916739a17758",
+    "page": 1,
+    "excerpt": "                                      2023 年12 月| 版本号V1.1 1 中证1000 指数编制方案 中证1000 指数选取中证800 指数样本以外的规模偏小且流动性好的1000 只证券作为指数样本，与沪深300 和中证500 等指数形成互补。 一、 指数名称和代码 指数名称：中证1000 指",
+    "version": "版本号V1.1",
+    "error": null
+   }
+  },
+  "000859": {
+   "indexCode": "000859",
+   "indexProvider": "CSI",
+   "currency": "人民币",
+   "currencyEvidence": "csindex exportExcel 指数币种 column",
+   "indexFullName": "中证国企一带一路指数",
+   "returnType": "price_return",
+   "returnTypeEvidence": "official index full name: 中证国企一带一路指数",
+   "fxHedged": null,
+   "fxHedgedEvidence": "no official boolean field; not inferred from CNH/LN/NY names",
+   "methodologyVersion": "版本号V2.0",
+   "methodology": {
+    "url": "https://oss-ch.csindex.com.cn/static/html/csindex/public/uploads/indices/detail/files/zh_CN/1502_000859_Index_Methodology_cn.pdf",
+    "sha256": "7a039ee5ecfac8a9acc6b5fe4266edb8efe79f8372036c7b834f5a5bf5773fef",
+    "page": 1,
+    "excerpt": "                                   2020 年11 月更新 | 版本号V2.0 1 中证国企一带一路指数编制方案 中证国企一带一路指数以参与一带一路建设的国企上市公司为主要待选样板，从中选取企业盈利质量、成长能力与ESG 等三个方面整体得分较高的100只上市公司证券作为指数样本，以反映受益于一带一路主题",
+    "version": "版本号V2.0",
+    "error": null
+   }
+  },
+  "000860": {
+   "indexCode": "000860",
+   "indexProvider": "CSI",
+   "currency": "人民币",
+   "currencyEvidence": "csindex exportExcel 指数币种 column",
+   "indexFullName": "中证央企结构调整指数",
+   "returnType": "price_return",
+   "returnTypeEvidence": "official index full name: 中证央企结构调整指数",
+   "fxHedged": null,
+   "fxHedgedEvidence": "no official boolean field; not inferred from CNH/LN/NY names",
+   "methodologyVersion": "版本号V1.3",
+   "methodology": {
+    "url": "https://oss-ch.csindex.com.cn/static/html/csindex/public/uploads/indices/detail/files/zh_CN/000860_Index_Methodology_cn.pdf",
+    "sha256": "c34b5119ef74aa8ce0f2713a6b0da7a1a47f8a094d3e9c48570cf871644d51a6",
+    "page": 1,
+    "excerpt": "                                      2024 年9 月 | 版本号V1.3 1 中证央企结构调整指数编制方案 中证央企结构调整指数从央企上市公司中，综合评估其在市值规模、股东权益回报、红利支付水平、科技创新投入等方面情况，选取其中较具代表性的上市公司证券作为指数样本，以反映央企结构调整板块相关上市公",
+    "version": "版本号V1.3",
+    "error": null
+   }
+  },
+  "000861": {
+   "indexCode": "000861",
+   "indexProvider": "CSI",
+   "currency": "人民币",
+   "currencyEvidence": "csindex exportExcel 指数币种 column",
+   "indexFullName": "中证央企创新驱动指数",
+   "returnType": "price_return",
+   "returnTypeEvidence": "official index full name: 中证央企创新驱动指数",
+   "fxHedged": null,
+   "fxHedgedEvidence": "no official boolean field; not inferred from CNH/LN/NY names",
+   "methodologyVersion": "版本号V1.2",
+   "methodology": {
+    "url": "https://oss-ch.csindex.com.cn/static/html/csindex/public/uploads/indices/detail/files/zh_CN/20231208175356-000861_Index_Methodology_cn.pdf",
+    "sha256": "8798ce9345e98c3bef198fbca07bd71664443914be6a2c7d027b91e8e8d167f0",
+    "page": 1,
+    "excerpt": "                                     2023 年12 月 | 版本号V1.2 1 中证央企创新驱动指数编制方案 中证央企创新驱动指数从国资委下属央企上市公司中，综合评估其在企业创新和盈利质量方面的综合情况，选取较具代表性的100 只上市公司证券作为指数样本，以反映较具创新活力的央企上市公司证券的整体表",
+    "version": "版本号V1.2",
+    "error": null
+   }
+  },
+  "000901": {
+   "indexCode": "000901",
+   "indexProvider": "CSI",
+   "currency": "人民币",
+   "currencyEvidence": "csindex exportExcel 指数币种 column",
+   "indexFullName": "中证南方小康产业指数",
+   "returnType": "price_return",
+   "returnTypeEvidence": "official index full name: 中证南方小康产业指数",
+   "fxHedged": null,
+   "fxHedgedEvidence": "no official boolean field; not inferred from CNH/LN/NY names",
+   "methodologyVersion": "版本号V1.21",
+   "methodology": {
+    "url": "https://oss-ch.csindex.com.cn/static/html/csindex/public/uploads/indices/detail/files/zh_CN/000901hbook.pdf",
+    "sha256": "22b3911ee19e6a444a4d15bd9bab57c6d87278f3a01159e753480eb50133d282",
+    "page": 1,
+    "excerpt": "                                   2021 年12 月更新 | 版本号V1.21中证南方小康产业指数编制方案 中证南方小康产业指数从上证180 指数样本中选取先进制造业、现代服务业和基础产业最具代表性的100 只上市公司证券作为指数样本，以反映上证180 指数中代表国民经济产业结构优化升级主要方向的上市",
+    "version": "版本号V1.21",
+    "error": null
+   }
+  },
+  "000903": {
+   "indexCode": "000903",
+   "indexProvider": "CSI",
+   "currency": "人民币",
+   "currencyEvidence": "csindex exportExcel 指数币种 column",
+   "indexFullName": "中证A100指数",
+   "returnType": "price_return",
+   "returnTypeEvidence": "official index full name: 中证A100指数",
+   "fxHedged": null,
+   "fxHedgedEvidence": "no official boolean field; not inferred from CNH/LN/NY names",
+   "methodologyVersion": "版本号V1.4",
+   "methodology": {
+    "url": "https://oss-ch.csindex.com.cn/static/html/csindex/public/uploads/indices/detail/files/zh_CN/000903_Index_Methodology_cn.pdf",
+    "sha256": "80c4445aa6f9461c427fe2ab2837b7747b3cfd8bfd559c017d632b06b599437e",
+    "page": 1,
+    "excerpt": "                                     2024 年10 月 | 版本号V1.4 1 中证A100 指数编制方案 中证A100 指数选取100 只市值较大、流动性较好且具有行业代表性的上市公司证券作为指数样本，以反映核心龙头上市公司证券的整体表现。 一、指数名称和代码 指数名称：中证A100 指数 指数简",
+    "version": "版本号V1.4",
+    "error": null
+   }
+  },
+  "000903/399903": {
+   "indexCode": "000903/399903",
+   "indexProvider": null,
+   "indexFullName": null,
+   "returnType": null,
+   "returnTypeEvidence": null,
+   "fxHedged": null,
+   "fxHedgedEvidence": "no official boolean field; not inferred from CNH/LN/NY names",
+   "methodologyVersion": null,
+   "methodology": null
+  },
+  "000905": {
+   "indexCode": "000905",
+   "indexProvider": "CSI",
+   "currency": "人民币",
+   "currencyEvidence": "csindex exportExcel 指数币种 column",
+   "indexFullName": "中证小盘500指数",
+   "returnType": "price_return",
+   "returnTypeEvidence": "official index full name: 中证小盘500指数",
+   "fxHedged": null,
+   "fxHedgedEvidence": "no official boolean field; not inferred from CNH/LN/NY names",
+   "methodologyVersion": "版本号V1.2",
+   "methodology": {
+    "url": "https://oss-ch.csindex.com.cn/static/html/csindex/public/uploads/indices/detail/files/zh_CN/000905_Index_Methodology_cn.pdf",
+    "sha256": "6109ad8390fdad70ed807c799309f7d5cabc1cd949d45754704c7a8acf4d1933",
+    "page": 1,
+    "excerpt": "                                    2022 年5 月更新 | 版本号V1.2 1 中证200、中证500、中证700 和中证800 指数编制方案 中证系列规模指数分别反映沪深市场不同市值规模上市公司证券的整体表现。 一、指数名称和代码 指数名称 指数简称 英文名称 英文简称 指数代码 中证中盘200指",
+    "version": "版本号V1.2",
+    "error": null
+   }
+  },
+  "000906": {
+   "indexCode": "000906",
+   "indexProvider": "CSI",
+   "currency": "人民币",
+   "currencyEvidence": "csindex exportExcel 指数币种 column",
+   "indexFullName": "中证800指数",
+   "returnType": "price_return",
+   "returnTypeEvidence": "official index full name: 中证800指数",
+   "fxHedged": null,
+   "fxHedgedEvidence": "no official boolean field; not inferred from CNH/LN/NY names",
+   "methodologyVersion": null,
+   "methodology": {
+    "url": null,
+    "error": "HTTPError: HTTP Error 403: Forbidden"
+   }
+  },
+  "000913": {
+   "indexCode": "000913",
+   "indexProvider": "CSI",
+   "currency": "人民币",
+   "currencyEvidence": "csindex exportExcel 指数币种 column",
+   "indexFullName": "沪深300医药卫生指数",
+   "returnType": "price_return",
+   "returnTypeEvidence": "official index full name: 沪深300医药卫生指数",
+   "fxHedged": null,
+   "fxHedgedEvidence": "no official boolean field; not inferred from CNH/LN/NY names",
+   "methodologyVersion": null,
+   "methodology": {
+    "url": null,
+    "error": "HTTPError: HTTP Error 403: Forbidden"
+   }
+  },
+  "000914": {
+   "indexCode": "000914",
+   "indexProvider": "CSI",
+   "currency": "人民币",
+   "currencyEvidence": "csindex exportExcel 指数币种 column",
+   "indexFullName": "沪深300金融地产指数",
+   "returnType": "price_return",
+   "returnTypeEvidence": "official index full name: 沪深300金融地产指数",
+   "fxHedged": null,
+   "fxHedgedEvidence": "no official boolean field; not inferred from CNH/LN/NY names",
+   "methodologyVersion": null,
+   "methodology": {
+    "url": null,
+    "error": "HTTPError: HTTP Error 403: Forbidden"
+   }
+  },
+  "000918": {
+   "indexCode": "000918",
+   "indexProvider": "CSI",
+   "currency": "人民币",
+   "currencyEvidence": "csindex exportExcel 指数币种 column",
+   "indexFullName": "沪深300成长指数",
+   "returnType": "price_return",
+   "returnTypeEvidence": "official index full name: 沪深300成长指数",
+   "fxHedged": null,
+   "fxHedgedEvidence": "no official boolean field; not inferred from CNH/LN/NY names",
+   "methodologyVersion": null,
+   "methodology": {
+    "url": null,
+    "error": "HTTPError: HTTP Error 403: Forbidden"
+   }
+  },
+  "000919": {
+   "indexCode": "000919",
+   "indexProvider": "CSI",
+   "currency": "人民币",
+   "currencyEvidence": "csindex exportExcel 指数币种 column",
+   "indexFullName": "沪深300价值指数",
+   "returnType": "price_return",
+   "returnTypeEvidence": "official index full name: 沪深300价值指数",
+   "fxHedged": null,
+   "fxHedgedEvidence": "no official boolean field; not inferred from CNH/LN/NY names",
+   "methodologyVersion": null,
+   "methodology": {
+    "url": null,
+    "error": "HTTPError: HTTP Error 403: Forbidden"
+   }
+  },
+  "000922": {
+   "indexCode": "000922",
+   "indexProvider": "CSI",
+   "currency": "人民币",
+   "currencyEvidence": "csindex exportExcel 指数币种 column",
+   "indexFullName": "中证红利指数",
+   "returnType": "price_return",
+   "returnTypeEvidence": "official index full name: 中证红利指数",
+   "fxHedged": null,
+   "fxHedgedEvidence": "no official boolean field; not inferred from CNH/LN/NY names",
+   "methodologyVersion": null,
+   "methodology": {
+    "url": null,
+    "error": "HTTPError: HTTP Error 403: Forbidden"
+   }
+  },
+  "000925": {
+   "indexCode": "000925",
+   "indexProvider": "CSI",
+   "currency": "人民币",
+   "currencyEvidence": "csindex exportExcel 指数币种 column",
+   "indexFullName": "中证锐联基本面50指数",
+   "returnType": "price_return",
+   "returnTypeEvidence": "official index full name: 中证锐联基本面50指数",
+   "fxHedged": null,
+   "fxHedgedEvidence": "no official boolean field; not inferred from CNH/LN/NY names",
+   "methodologyVersion": null,
+   "methodology": {
+    "url": null,
+    "error": "HTTPError: HTTP Error 403: Forbidden"
+   }
+  },
+  "000928": {
+   "indexCode": "000928",
+   "indexProvider": "CSI",
+   "currency": "人民币",
+   "currencyEvidence": "csindex exportExcel 指数币种 column",
+   "indexFullName": "中证能源指数",
+   "returnType": "price_return",
+   "returnTypeEvidence": "official index full name: 中证能源指数",
+   "fxHedged": null,
+   "fxHedgedEvidence": "no official boolean field; not inferred from CNH/LN/NY names",
+   "methodologyVersion": null,
+   "methodology": {
+    "url": null,
+    "error": "HTTPError: HTTP Error 403: Forbidden"
+   }
+  },
+  "000932": {
+   "indexCode": "000932",
+   "indexProvider": "CSI",
+   "currency": "人民币",
+   "currencyEvidence": "csindex exportExcel 指数币种 column",
+   "indexFullName": "中证主要消费指数",
+   "returnType": "price_return",
+   "returnTypeEvidence": "official index full name: 中证主要消费指数",
+   "fxHedged": null,
+   "fxHedgedEvidence": "no official boolean field; not inferred from CNH/LN/NY names",
+   "methodologyVersion": null,
+   "methodology": {
+    "url": null,
+    "error": "HTTPError: HTTP Error 403: Forbidden"
+   }
+  },
+  "000933": {
+   "indexCode": "000933",
+   "indexProvider": "CSI",
+   "currency": "人民币",
+   "currencyEvidence": "csindex exportExcel 指数币种 column",
+   "indexFullName": "中证医药卫生指数",
+   "returnType": "price_return",
+   "returnTypeEvidence": "official index full name: 中证医药卫生指数",
+   "fxHedged": null,
+   "fxHedgedEvidence": "no official boolean field; not inferred from CNH/LN/NY names",
+   "methodologyVersion": null,
+   "methodology": {
+    "url": null,
+    "error": "HTTPError: HTTP Error 403: Forbidden"
+   }
+  },
+  "000934": {
+   "indexCode": "000934",
+   "indexProvider": "CSI",
+   "currency": "人民币",
+   "currencyEvidence": "csindex exportExcel 指数币种 column",
+   "indexFullName": "中证金融地产指数",
+   "returnType": "price_return",
+   "returnTypeEvidence": "official index full name: 中证金融地产指数",
+   "fxHedged": null,
+   "fxHedgedEvidence": "no official boolean field; not inferred from CNH/LN/NY names",
+   "methodologyVersion": null,
+   "methodology": {
+    "url": null,
+    "error": "HTTPError: HTTP Error 403: Forbidden"
+   }
+  },
+  "000936": {
+   "indexCode": "000936",
+   "indexProvider": "CSI",
+   "currency": "人民币",
+   "currencyEvidence": "csindex exportExcel 指数币种 column",
+   "indexFullName": "中证通信服务指数",
+   "returnType": "price_return",
+   "returnTypeEvidence": "official index full name: 中证通信服务指数",
+   "fxHedged": null,
+   "fxHedgedEvidence": "no official boolean field; not inferred from CNH/LN/NY names",
+   "methodologyVersion": null,
+   "methodology": {
+    "url": null,
+    "error": "HTTPError: HTTP Error 403: Forbidden"
+   }
+  },
+  "000941": {
+   "indexCode": "000941",
+   "indexProvider": "CSI",
+   "currency": "人民币",
+   "currencyEvidence": "csindex exportExcel 指数币种 column",
+   "indexFullName": "中证内地新能源主题指数",
+   "returnType": "price_return",
+   "returnTypeEvidence": "official index full name: 中证内地新能源主题指数",
+   "fxHedged": null,
+   "fxHedgedEvidence": "no official boolean field; not inferred from CNH/LN/NY names",
+   "methodologyVersion": null,
+   "methodology": {
+    "url": null,
+    "error": "HTTPError: HTTP Error 403: Forbidden"
+   }
+  },
+  "000945": {
+   "indexCode": "000945",
+   "indexProvider": "CSI",
+   "currency": "人民币",
+   "currencyEvidence": "csindex exportExcel 指数币种 column",
+   "indexFullName": "中证内地运输主题指数",
+   "returnType": "price_return",
+   "returnTypeEvidence": "official index full name: 中证内地运输主题指数",
+   "fxHedged": null,
+   "fxHedgedEvidence": "no official boolean field; not inferred from CNH/LN/NY names",
+   "methodologyVersion": null,
+   "methodology": {
+    "url": null,
+    "error": "HTTPError: HTTP Error 403: Forbidden"
+   }
+  },
+  "000948": {
+   "indexCode": "000948",
+   "indexProvider": "CSI",
+   "currency": "人民币",
+   "currencyEvidence": "csindex exportExcel 指数币种 column",
+   "indexFullName": "中证内地地产主题指数",
+   "returnType": "price_return",
+   "returnTypeEvidence": "official index full name: 中证内地地产主题指数",
+   "fxHedged": null,
+   "fxHedgedEvidence": "no official boolean field; not inferred from CNH/LN/NY names",
+   "methodologyVersion": null,
+   "methodology": {
+    "url": null,
+    "error": "HTTPError: HTTP Error 403: Forbidden"
+   }
+  },
+  "000949": {
+   "indexCode": "000949",
+   "indexProvider": "CSI",
+   "currency": "人民币",
+   "currencyEvidence": "csindex exportExcel 指数币种 column",
+   "indexFullName": "中证农业主题指数",
+   "returnType": "price_return",
+   "returnTypeEvidence": "official index full name: 中证农业主题指数",
+   "fxHedged": null,
+   "fxHedgedEvidence": "no official boolean field; not inferred from CNH/LN/NY names",
+   "methodologyVersion": null,
+   "methodology": {
+    "url": null,
+    "error": "HTTPError: HTTP Error 403: Forbidden"
+   }
+  },
+  "000977": {
+   "indexCode": "000977",
+   "indexProvider": "CSI",
+   "currency": "人民币",
+   "currencyEvidence": "csindex exportExcel 指数币种 column",
+   "indexFullName": "中证内地低碳经济主题指数",
+   "returnType": "price_return",
+   "returnTypeEvidence": "official index full name: 中证内地低碳经济主题指数",
+   "fxHedged": null,
+   "fxHedgedEvidence": "no official boolean field; not inferred from CNH/LN/NY names",
+   "methodologyVersion": null,
+   "methodology": {
+    "url": null,
+    "error": "HTTPError: HTTP Error 403: Forbidden"
+   }
+  },
+  "000982": {
+   "indexCode": "000982",
+   "indexProvider": "CSI",
+   "currency": "人民币",
+   "currencyEvidence": "csindex exportExcel 指数币种 column",
+   "indexFullName": "中证500等权重指数",
+   "returnType": "price_return",
+   "returnTypeEvidence": "official index full name: 中证500等权重指数",
+   "fxHedged": null,
+   "fxHedgedEvidence": "no official boolean field; not inferred from CNH/LN/NY names",
+   "methodologyVersion": null,
+   "methodology": {
+    "url": null,
+    "error": "HTTPError: HTTP Error 403: Forbidden"
+   }
+  },
+  "000986": {
+   "indexCode": "000986",
+   "indexProvider": "CSI",
+   "currency": "人民币",
+   "currencyEvidence": "csindex exportExcel 指数币种 column",
+   "indexFullName": "中证全指能源指数",
+   "returnType": "price_return",
+   "returnTypeEvidence": "official index full name: 中证全指能源指数",
+   "fxHedged": null,
+   "fxHedgedEvidence": "no official boolean field; not inferred from CNH/LN/NY names",
+   "methodologyVersion": null,
+   "methodology": {
+    "url": null,
+    "error": "HTTPError: HTTP Error 403: Forbidden"
+   }
+  },
+  "000987": {
+   "indexCode": "000987",
+   "indexProvider": "CSI",
+   "currency": "人民币",
+   "currencyEvidence": "csindex exportExcel 指数币种 column",
+   "indexFullName": "中证全指原材料指数",
+   "returnType": "price_return",
+   "returnTypeEvidence": "official index full name: 中证全指原材料指数",
+   "fxHedged": null,
+   "fxHedgedEvidence": "no official boolean field; not inferred from CNH/LN/NY names",
+   "methodologyVersion": null,
+   "methodology": {
+    "url": null,
+    "error": "HTTPError: HTTP Error 403: Forbidden"
+   }
+  },
+  "000989": {
+   "indexCode": "000989",
+   "indexProvider": "CSI",
+   "currency": "人民币",
+   "currencyEvidence": "csindex exportExcel 指数币种 column",
+   "indexFullName": "中证全指可选消费指数",
+   "returnType": "price_return",
+   "returnTypeEvidence": "official index full name: 中证全指可选消费指数",
+   "fxHedged": null,
+   "fxHedgedEvidence": "no official boolean field; not inferred from CNH/LN/NY names",
+   "methodologyVersion": null,
+   "methodology": {
+    "url": null,
+    "error": "HTTPError: HTTP Error 403: Forbidden"
+   }
+  },
+  "000991": {
+   "indexCode": "000991",
+   "indexProvider": "CSI",
+   "currency": "人民币",
+   "currencyEvidence": "csindex exportExcel 指数币种 column",
+   "indexFullName": "中证全指医药卫生指数",
+   "returnType": "price_return",
+   "returnTypeEvidence": "official index full name: 中证全指医药卫生指数",
+   "fxHedged": null,
+   "fxHedgedEvidence": "no official boolean field; not inferred from CNH/LN/NY names",
+   "methodologyVersion": null,
+   "methodology": {
+    "url": null,
+    "error": "HTTPError: HTTP Error 403: Forbidden"
+   }
+  },
+  "000992": {
+   "indexCode": "000992",
+   "indexProvider": "CSI",
+   "currency": "人民币",
+   "currencyEvidence": "csindex exportExcel 指数币种 column",
+   "indexFullName": "中证全指金融地产指数",
+   "returnType": "price_return",
+   "returnTypeEvidence": "official index full name: 中证全指金融地产指数",
+   "fxHedged": null,
+   "fxHedgedEvidence": "no official boolean field; not inferred from CNH/LN/NY names",
+   "methodologyVersion": null,
+   "methodology": {
+    "url": null,
+    "error": "HTTPError: HTTP Error 403: Forbidden"
+   }
+  },
+  "000993": {
+   "indexCode": "000993",
+   "indexProvider": "CSI",
+   "currency": "人民币",
+   "currencyEvidence": "csindex exportExcel 指数币种 column",
+   "indexFullName": "中证全指信息技术指数",
+   "returnType": "price_return",
+   "returnTypeEvidence": "official index full name: 中证全指信息技术指数",
+   "fxHedged": null,
+   "fxHedgedEvidence": "no official boolean field; not inferred from CNH/LN/NY names",
+   "methodologyVersion": null,
+   "methodology": {
+    "url": null,
+    "error": "HTTPError: HTTP Error 403: Forbidden"
+   }
+  },
+  "000995": {
+   "indexCode": "000995",
+   "indexProvider": "CSI",
+   "currency": "人民币",
+   "currencyEvidence": "csindex exportExcel 指数币种 column",
+   "indexFullName": "中证全指公用事业指数",
+   "returnType": "price_return",
+   "returnTypeEvidence": "official index full name: 中证全指公用事业指数",
+   "fxHedged": null,
+   "fxHedgedEvidence": "no official boolean field; not inferred from CNH/LN/NY names",
+   "methodologyVersion": null,
+   "methodology": {
+    "url": null,
+    "error": "HTTPError: HTTP Error 403: Forbidden"
+   }
+  },
+  "704843.MI": {
+   "indexCode": "704843.MI",
+   "indexProvider": null,
+   "indexFullName": null,
+   "returnType": null,
+   "returnTypeEvidence": null,
+   "fxHedged": null,
+   "fxHedgedEvidence": "no official boolean field; not inferred from CNH/LN/NY names",
+   "methodologyVersion": null,
+   "methodology": null
+  },
+  "707717.MI": {
+   "indexCode": "707717.MI",
+   "indexProvider": null,
+   "indexFullName": null,
+   "returnType": null,
+   "returnTypeEvidence": null,
+   "fxHedged": null,
+   "fxHedgedEvidence": "no official boolean field; not inferred from CNH/LN/NY names",
+   "methodologyVersion": null,
+   "methodology": null
+  },
+  "716567.MI": {
+   "indexCode": "716567.MI",
+   "indexProvider": null,
+   "indexFullName": null,
+   "returnType": null,
+   "returnTypeEvidence": null,
+   "fxHedged": null,
+   "fxHedgedEvidence": "no official boolean field; not inferred from CNH/LN/NY names",
+   "methodologyVersion": null,
+   "methodology": null
+  },
+  "718711.MI": {
+   "indexCode": "718711.MI",
+   "indexProvider": null,
+   "indexFullName": null,
+   "returnType": null,
+   "returnTypeEvidence": null,
+   "fxHedged": null,
+   "fxHedgedEvidence": "no official boolean field; not inferred from CNH/LN/NY names",
+   "methodologyVersion": null,
+   "methodology": null
+  },
+  "746059.MI": {
+   "indexCode": "746059.MI",
+   "indexProvider": null,
+   "indexFullName": null,
+   "returnType": null,
+   "returnTypeEvidence": null,
+   "fxHedged": null,
+   "fxHedgedEvidence": "no official boolean field; not inferred from CNH/LN/NY names",
+   "methodologyVersion": null,
+   "methodology": null
+  },
+  "750108.MI": {
+   "indexCode": "750108.MI",
+   "indexProvider": null,
+   "indexFullName": null,
+   "returnType": null,
+   "returnTypeEvidence": null,
+   "fxHedged": null,
+   "fxHedgedEvidence": "no official boolean field; not inferred from CNH/LN/NY names",
+   "methodologyVersion": null,
+   "methodology": null
+  },
+  "931024（港元）/931028（人民币）": {
+   "indexCode": "931024（港元）/931028（人民币）",
+   "indexProvider": null,
+   "indexFullName": null,
+   "returnType": null,
+   "returnTypeEvidence": null,
+   "fxHedged": null,
+   "fxHedgedEvidence": "no official boolean field; not inferred from CNH/LN/NY names",
+   "methodologyVersion": null,
+   "methodology": null
+  },
   "ASIATECN": {
    "indexCode": "ASIATECN",
    "indexProvider": null,
@@ -6916,6 +7185,20 @@
    "methodology": {
     "url": null,
     "error": "HTTPError: HTTP Error 403: Forbidden"
+   },
+   "methodologyFallback": {
+    "source": "SSE DB_SZZSLB_ZSLB methodologyName -> official SSE PDF body",
+    "catalogueUrl": "https://query.sse.com.cn/commonSoaQuery.do?sqlId=DB_SZZSLB_ZSLB&isPagination=false&jsonCallBack=jsonpCB",
+    "methodologyName": "/market/sseindex/indexlist/indexdetails/indexmethods/c1/H00140_H00140meth_CN.pdf",
+    "status": "no_version_marker",
+    "url": "https://www.sse.com.cn/market/sseindex/indexlist/indexdetails/indexmethods/c1/H00140_H00140meth_CN.pdf",
+    "sha256": "a0dfd545f7fa4e5f81205a03548c68eed517c2e3c933b3de143ff9f85a83206d",
+    "bytes": 280097,
+    "page": null,
+    "excerpt": null,
+    "version": null,
+    "error": "no explicit marker in first 12 pages",
+    "probedAt": "2026-12-13T10:08:31+08:00"
    }
   },
   "H11014": {
@@ -7012,6 +7295,20 @@
    "methodology": {
     "url": null,
     "error": "HTTPError: HTTP Error 403: Forbidden"
+   },
+   "methodologyFallback": {
+    "source": "SSE DB_SZZSLB_ZSLB methodologyName -> official SSE PDF body",
+    "catalogueUrl": "https://query.sse.com.cn/commonSoaQuery.do?sqlId=DB_SZZSLB_ZSLB&isPagination=false&jsonCallBack=jsonpCB",
+    "methodologyName": "/market/sseindex/indexlist/indexdetails/indexmethods/c1/H11077_h11077meth_CN.pdf",
+    "status": "no_version_marker",
+    "url": "https://www.sse.com.cn/market/sseindex/indexlist/indexdetails/indexmethods/c1/H11077_h11077meth_CN.pdf",
+    "sha256": "3b13ded712c12d1506310c21afbec0f3949feca0f825de14a8b90a73f0bfdba2",
+    "bytes": 230610,
+    "page": null,
+    "excerpt": null,
+    "version": null,
+    "error": "no explicit marker in first 12 pages",
+    "probedAt": "2026-12-13T10:08:31+08:00"
    }
   },
   "H11098": {
@@ -7024,10 +7321,24 @@
    "returnTypeEvidence": "official index full name: 上证城投债指数",
    "fxHedged": null,
    "fxHedgedEvidence": "no official boolean field; not inferred from CNH/LN/NY names",
-   "methodologyVersion": null,
+   "methodologyVersion": "版本号V1.1",
    "methodology": {
     "url": null,
     "error": "HTTPError: HTTP Error 403: Forbidden"
+   },
+   "methodologyFallback": {
+    "source": "SSE DB_SZZSLB_ZSLB methodologyName -> official SSE PDF body",
+    "catalogueUrl": "https://query.sse.com.cn/commonSoaQuery.do?sqlId=DB_SZZSLB_ZSLB&isPagination=false&jsonCallBack=jsonpCB",
+    "methodologyName": "/market/sseindex/indexlist/indexdetails/indexmethods/c1/H11098_H11018-H11098hbook_CN.pdf",
+    "status": "version_found",
+    "url": "https://www.sse.com.cn/market/sseindex/indexlist/indexdetails/indexmethods/c1/H11098_H11018-H11098hbook_CN.pdf",
+    "sha256": "7922a7688d9de02f8f81129e2d06421d1e8fac0372e2e4c873c90d677833cd3e",
+    "bytes": 605234,
+    "page": 1,
+    "excerpt": "2023 年5 月| 版本号V1.1 1 上证城投债指数系列编制方案 上证城投债指数系列从上海证券交易所上市的城投类债券中，选取符合条件 的债券作为指数样本，以反映相应城投债的",
+    "version": "V1.1",
+    "error": null,
+    "probedAt": "2026-12-13T10:08:31+08:00"
    }
   },
   "H11146": {
@@ -7504,10 +7815,24 @@
    "returnTypeEvidence": "official index full name: 上证港股通指数",
    "fxHedged": null,
    "fxHedgedEvidence": "no official boolean field; not inferred from CNH/LN/NY names",
-   "methodologyVersion": null,
+   "methodologyVersion": "版本号V1.2",
    "methodology": {
     "url": null,
     "error": "HTTPError: HTTP Error 403: Forbidden"
+   },
+   "methodologyFallback": {
+    "source": "SSE DB_SZZSLB_ZSLB methodologyName -> official SSE PDF body",
+    "catalogueUrl": "https://query.sse.com.cn/commonSoaQuery.do?sqlId=DB_SZZSLB_ZSLB&isPagination=false&jsonCallBack=jsonpCB",
+    "methodologyName": "/market/sseindex/indexlist/indexdetails/indexmethods/c1/H50069_H50069hbook_CN.pdf",
+    "status": "version_found",
+    "url": "https://www.sse.com.cn/market/sseindex/indexlist/indexdetails/indexmethods/c1/H50069_H50069hbook_CN.pdf",
+    "sha256": "a8c0a49320c2b8feb4dbca1455b1d758d9f493c7497798368b9b3bd150a1487f",
+    "bytes": 1006984,
+    "page": 1,
+    "excerpt": "2026 年11 月| 版本号V1.2 1 上证港股通指数编制方案 上证港股通指数选取上海证券交易所公布的港股通范围内的上市公司证券 作为指数样本，以反映上交所与港交所互联互通机",
+    "version": "V1.2",
+    "error": null,
+    "probedAt": "2026-12-13T10:08:31+08:00"
    }
   },
   "HSBIO": {
@@ -8065,5 +8390,16 @@
     "error": "HTTPError: HTTP Error 403: Forbidden"
    }
   }
+ },
+ "methodologyFallbackBatch": {
+  "source": "SSE DB_SZZSLB_ZSLB methodologyName -> official SSE PDF body",
+  "catalogueUrl": "https://query.sse.com.cn/commonSoaQuery.do?sqlId=DB_SZZSLB_ZSLB&isPagination=false&jsonCallBack=jsonpCB",
+  "catalogueHttpStatus": 200,
+  "probedAt": "2026-12-13T10:08:31+08:00",
+  "candidateCount": 23,
+  "processedCount": 23,
+  "versionFound": 19,
+  "noVersionMarker": 4,
+  "http403429": 0
  }
 }
