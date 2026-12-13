@@ -12,6 +12,13 @@ import type {
   EtfMarketScope,
 } from './types';
 
+import {
+  P5_FUND_METADATA,
+  P5_INDEX_METADATA,
+  type P5FundMetadata,
+  type P5IndexMetadata,
+} from './p5-metadata-map.generated';
+
 /**
  * The manual ETF scanner takes its membership from the two exchange-official
  * ETF lists. Eastmoney remains the quote/history provider; its clist is no
@@ -30,8 +37,28 @@ export interface ScanUniverseItem {
   sourceEvidence?: EtfListingSourceEvidence;
 }
 
-function toScanUniverseItem(row: OfficialEtfListing): ScanUniverseItem {
+export interface P5MetadataMaps {
+  index: Readonly<Record<string, P5IndexMetadata>>;
+  fund: Readonly<Record<string, P5FundMetadata>>;
+}
+
+const productionP5Metadata: P5MetadataMaps = {
+  index: P5_INDEX_METADATA,
+  fund: P5_FUND_METADATA,
+};
+
+const INDEX_EVIDENCE_PATH = 'docs/evidence/p5-index-provider/field-completion/coverage_completion.json';
+const FUND_EVIDENCE_PATH = 'docs/evidence/p5-fund-documents/field-extraction/field_extraction.json';
+
+function toScanUniverseItem(row: OfficialEtfListing, metadata: P5MetadataMaps): ScanUniverseItem {
   const sourceUpdatedAt = row.sourceEvidence.responseSnapshotDate;
+  const indexCode = row.benchmark.indexCode;
+  const indexMetadata = indexCode ? metadata.index[indexCode] : undefined;
+  const fundMetadata = metadata.fund[row.code];
+  const evidenceRefs = [
+    ...(indexMetadata && indexCode ? [`${INDEX_EVIDENCE_PATH}#${indexCode}`] : []),
+    ...(fundMetadata ? [`${FUND_EVIDENCE_PATH}#${row.code}`] : []),
+  ];
   return {
     code: row.code,
     name: row.shortName,
@@ -43,9 +70,11 @@ function toScanUniverseItem(row: OfficialEtfListing): ScanUniverseItem {
     instrumentStatus: 'unknown',
     benchmark: {
       verification: 'pending',
-      ...(row.benchmark.indexCode ? { indexCode: row.benchmark.indexCode } : {}),
+      ...(indexCode ? { indexCode } : {}),
       ...(row.benchmark.indexName ? { indexName: row.benchmark.indexName } : {}),
-      evidenceSource: row.sourceEvidence.endpoint,
+      ...(indexMetadata ?? {}),
+      ...(fundMetadata ?? {}),
+      evidenceSource: [row.sourceEvidence.endpoint, ...evidenceRefs].join(' | '),
       ...(sourceUpdatedAt ? { sourceUpdatedAt } : {}),
     },
     classificationSource: row.classificationSource,
@@ -57,10 +86,11 @@ function toScanUniverseItem(row: OfficialEtfListing): ScanUniverseItem {
 export function mapOfficialEtfListingsToScanUniverse(
   rows: readonly OfficialEtfListing[],
   options: { includeCurrencyEtfs?: boolean } = {},
+  metadata: P5MetadataMaps = productionP5Metadata,
 ): ScanUniverseItem[] {
   return rows
     .filter((row) => options.includeCurrencyEtfs || row.currencyCategory !== 'money_market')
-    .map(toScanUniverseItem);
+    .map((row) => toScanUniverseItem(row, metadata));
 }
 
 /** app-meta 中的 SZSE 指数补充缓存；同一源端快照日期只抓一次 fund_etf。 */
