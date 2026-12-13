@@ -33,7 +33,7 @@ NOT_STARTED / IN_PROGRESS / PASS / FAIL / BLOCKED / MISSING / UNKNOWN。
 | 阶段 | 当前状态 | v1.2 主要交付 | 完成门槛 |
 |---|---|---|---|
 | P0 数据契约与条件模型 | PASS（ETF 公式 / 规范化 / 简单条件 / 快照 / 迁移；v1.2 assetType、结果状态及股票复权启用门禁均有契约与测试；真实行情数值敏感性完成；`1e-4 / tolerance-v1` 保留为当前候选） | 保留 MACD v2 条件模型；预留 assetType；冻结 ETF 不复权口径与股票后续启用边界 | 以 main `8be447f79628a54dfc22fa5e33b5b33e991752a2`、P0 专项测试、真实行情敏感性记录和合并后 CI 为证据；股票真实复权研究属于 ETF P0-P4 后的股票扩展前置，不阻塞 ETF P0 |
-| P1 证券池 | IN_PROGRESS（2026-12-13：本机 SSE 941/941、SZSE 781/781 官方名单采集 PASS；GitHub runner Eastmoney 1430/1430 单源采集 PASS；离线集合 common 1406 / officialOnly 316 / eastmoneyOnly 24 已计算，但完整逐码差异文件未持久化且采集相隔约 19 分钟；classification 部分未知、listingStatus 仍 UNKNOWN；全池实际扫描覆盖与失败代码仍未验收） | 先完成沪深 ETF 池；ETF P0-P4 验收后再扩展 A 股股票池及过滤配置 | 官方 ETF 名单、分类/状态语义、全池行情成功率与单只失败隔离均有可追溯证据；股票池单独验收 |
+| P1 证券池 | IN_PROGRESS（2026-12-13：SSE 941/941、SZSE 781/781 官方名单与 Eastmoney 1430/1430 均已分别采集；完整逐码差异已持久化，common 1406 / officialOnly 316（SSE 169、SZSE 147）/ eastmoneyOnly 24；官方采集晚约 39 分钟，属于异步离线对账，不能作同步时点验收；assetClass / marketScope 部分 UNKNOWN，listingStatus 1722/1722 UNKNOWN；全池实际行情扫描覆盖与逐只失败隔离仍未验收） | 先完成沪深 ETF 池；ETF P0-P4 验收后再扩展 A 股股票池及过滤配置 | 官方 ETF 名单、分类/状态语义、全池行情成功率与单只失败隔离均有可追溯证据；股票池单独验收 |
 | P2 历史数据与缓存 | IN_PROGRESS（main 已有单源历史缓存、来源隔离及按启用周期深度选择；PR #127 在准确 head `55b58861a00312057ce8688163a09b54018b87ad` 的 Frontend / Browser E2E run `49079056846` SUCCESS，覆盖生产手动扫描跨重载复用缓存与增量请求；PR 仍 OPEN，按 P1 阶段门暂不合并；全池历史深度与来源覆盖仍未验收） | 当前 ETF 手动扫描所需日线、缓存、限流、取消/恢复、失败隔离；仅用启用周期的 minBars 判断当前快照是否够用 | 当前候选完整单源历史能快速满足启用周期；缓存增量校验、来源/复权隔离、取消和失败状态正确；完整全池扫描仍单独验收 |
 | P3 周月聚合与指标 | HOLD（不得越过 P2；既有局部实现证据保留） | 先完成 ETF 同源日线聚合、MACD、historyTail；股票启用需先冻结复权 | 真实数据逐根对照、周期确认、历史深度与数据质量测试 |
 | P4 条件与策略配置 | HOLD（不得越过 P0–P3 依赖） | 保留 ETF MACD 条件 UI；后续增加策略注册表、资产适用性及股票/ETF 独立参数 | 条件本地重算；策略算法版本、所需字段/指标/历史长度和逐根测试 |
@@ -4777,3 +4777,14 @@ main 最新 SHA 为 `ec8f067ced27bbba291d8685a2afe3075833a3d1`。#220 代码合�
 - `listingStatus` 仍为 UNKNOWN；没有因名单成员身份推断 active，也没有改变扫描池。
 - 本轮汇总证据文件：`docs/evidence/p1-live-reconciliation/2026-12-13-offline-set-summary.json`。文件仅保存采集元数据和集合计数，不冒充完整逐代码差异清单。下一次本机采集时必须在临时目录删除之前，把逐代码差异清单写入独立证据文件并校验条数及唯一性。
 
+
+
+### 2026-12-13 P1 完整逐码差异证据补齐（异步离线对账）
+
+- 新证据提交：`74f7a75fe65ceb6909be2ae65a92b7ca4b33c63c`（推送前 docs 分支 head 为 `a2110579bf60c4746c505080e8d77cd10164d56b`）；证据文件 `docs/evidence/p1-live-reconciliation/2026-12-13-offline-code-diff.json`，UTF-8 文件大小 137,297 bytes，包含 316 条官方独有代码和 24 条 Eastmoney 独有代码的完整逐码记录。
+- 数据源计数：SSE 941/941，SZSE 781/781，官方合计 1,722/1,722；Eastmoney 1,430/1,430。common 1,406；officialOnly 316（SSE 169、SZSE 147）；eastmoneyOnly 24，24 条均为 SH `511xxx` 货币类 ETF。
+- 唯一性：SSE、SZSE、Eastmoney 内部重复均为 0；沪深跨所重复为 0；officialOnly 316 条和 eastmoneyOnly 24 条各自唯一，合计 340 条无重复。
+- 时间边界：官方 SSE 请求比 Eastmoney 晚 2,344.072 秒，SZSE 请求晚 2,344.417 秒；官方完成时间晚 2,340.559 秒（约 39 分钟）。SSE 与 Eastmoney 未提供 source snapshotDate，SZSE source snapshotDate 为 2026-12-11。此证据是异步离线交叉核查，不是同步时点名单验收。
+- 未知字段计数：官方全量 1,722 条中 assetClass UNKNOWN 129、marketScope UNKNOWN 793、listingStatus UNKNOWN 1,722、classificationSource 缺失 0；officialOnly 316 条中 assetClass UNKNOWN 127、marketScope UNKNOWN 159、listingStatus UNKNOWN 316、classificationSource 缺失 0。官方名单成员身份不推断 active；不因本次差异修改生产扫描池。
+- P1 live Actions run `49085257064` 在该 head 的 npm ci 与生产构建成功，但 GitHub runner 的 SZSE 连接因 IPv4 ETIMEDOUT / IPv6 ENETUNREACH 失败；Eastmoney 取得完整 1,430 条。该网络失败仍保留为失败证据，不能降格为 PASS；本机官方源采集结果作为独立离线证据。
+- 子项裁定：完整逐码差异证据由 MISSING 改为 PASS（仅证据落盘与唯一性核验）；官方/Eastmoney 名单异步交叉检查 PASS（非同步）；P1 证券池整体仍 IN_PROGRESS。剩余实质门槛是分类/状态语义和全池实际行情扫描覆盖、逐只失败隔离；不得以名单交叉表替代全池扫描验收。
