@@ -513,7 +513,6 @@ describe('manual ETF scan orchestration', () => {
 
 
   it('compacts each symbol before a slower sibling completes', async () => {
-    const originalBuild = scanEngine.buildEtfScanRow;
     let releaseSecond!: () => void;
     const secondGate = new Promise<void>((resolve) => { releaseSecond = resolve; });
     const buildSpy = vi.spyOn(scanEngine, 'buildEtfScanRow');
@@ -535,7 +534,6 @@ describe('manual ETF scan orchestration', () => {
     }
     const snapshot = await running;
     expect(snapshot.rows).toHaveLength(2);
-    expect(originalBuild).toBeDefined();
   });
 
   it('preserves global asOf rejection when symbols return different quote dates', async () => {
