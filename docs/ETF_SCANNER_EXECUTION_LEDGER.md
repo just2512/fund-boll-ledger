@@ -4753,3 +4753,13 @@ main 最新 SHA 为 `ec8f067ced27bbba291d8685a2afe3075833a3d1`。#220 代码合�
 - **P1 状态仍 IN_PROGRESS；本次 P1-LIVE 验收为 FAIL/BLOCKED。** `common`、`officialOnly`、`eastmoneyOnly` 与重复代码差异尚无同一可用批次的完整证据，不能标记 P1 PASS。官方名单成员不推断为在市；`listingStatus` 继续 UNKNOWN。
 - 下一步按同一 live 测试在官方源可达的本机网络上采集 SSE/SZSE 逐代码记录；在 Eastmoney 可达的 runner 时窗采集 Eastmoney 逐代码记录；保留各自 requestedAt / fetchedAt 和源端 snapshotDate，再执行离线代码集合对账并显式标注非同步时间边界。不得换用未授权第三方源、代理或推断分类/状态。
 
+#### 2026-12-13 — P1 live-capture exact-head build and Eastmoney source artifact
+
+- P1 专项分支最新 head 更新为 `0ba18c176b215a99f3542be7a589562195f57771`，相对 main `0fe194e110ec3c2fa434a2ed995a88e424bffab5` ahead 12 / behind 0；仍仅修改 P1 live workflow 与 live test 两个文件。
+- 对逐代码采集字段进行 TypeScript 类型复核，修正为真实类型 `listingStatus: 'unknown'`；live workflow 增加 `npm run build`。Exact-head run `49085257064`：`npm ci` SUCCESS，TypeScript + production build SUCCESS。
+- 同一 run 的 live test 为 FAIL，原因是官方 SZSE 请求网络不可达（IPv4 `ETIMEDOUT 114.94.127.138:443`，IPv6 `ENETUNREACH`）；Eastmoney 主列表来源 fulfilled，`https://push2.eastmoney.com/api/qt/clist/get`，15 页 × 100，1430 rows / 1430 unique / 0 duplicate。requestedAt `2026-12-13T08:06:38.757Z`，fetchedAt `2026-12-13T08:06:49.003Z`，source snapshotDate null。
+- 已将这次 Eastmoney 单源 normalized row capture（code/name/exchange，1430 条）保存至 `docs/evidence/p1-live-reconciliation/2026-12-13-eastmoney-push2-1430.json`。该文件记录 workflow run `49085257064`、exact commit 与采集时间；仅为交叉核验输入，不是官方池，也未写入生产数据。
+- 本文件只有 Eastmoney 单源数据；当前 runner 没有 SSE/SZSE 完整快照。因此 `common` / `officialOnly` / `eastmoneyOnly` 仍未计算，不能把 1430/1430 的单源完整性当作 P1 对账通过。
+- 后续本机执行应使用同一 exact-head live test，一次性取得 SSE/SZSE 两份逐代码快照；再与上述 Eastmoney capture 做离线集合对账，明确记录两端 requestedAt / fetchedAt 的时间差。若来源时间不同步，差异项只能作为待核查差异，不能推断为名单缺陷或在市状态。
+- P1 仍 IN_PROGRESS；P1-LIVE 整体验收仍 FAIL/BLOCKED。P2/P5 独立分支状态不变；未合并任何 PR。
+
