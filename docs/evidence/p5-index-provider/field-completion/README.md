@@ -17,7 +17,7 @@
 |---|---|---|---|
 | `indexProvider` | **432（86.7%）** | 66 | CSI 342、CNI 70、第三方官方机构 20；3 条 ChinaBond 代码级来源仍缺失，另 63 条继续 unresolved |
 | `currency` | **342（68.7%）** | 156 | 人民币 320、港元 22，全部来自中证目录「指数币种」列；国证无该字段 → null |
-| `returnType` | **418（83.9%）** | 80 | 原有 412 条保持；新增 5 条官方 `price_return`（NDX、SPX、DJIA、CSPSADRP、TPX）及 1 条官方 `total_return`（IBOVESPA） |
+| `returnType` | **6（1.2%）** | 492 | 6 条有官方明确收益版本：5 条 `price_return`、1 条 `total_return`；撤销 412 条仅凭指数全称缺少收益标记而推断的 `price_return` |
 | `indexMethodologyVersion` | **70（14.1%）** | 428 | 原批次 51 个 + SSE 官方 PDF 回退新增 19 个；剩余 428 个包括 86 个 provider 未归属、68 个 CNI PDF 无版本标记、2 个 CNI PDF 404、270 个 CSI PDF WAF 403、2 个 CSI PDF 无版本标记 |
 | `fxHedged` | **0** | 498 | 无官方布尔字段与语义定义，保持 null，未把 CNH/LN/NY 名称标志转成 true/false |
 
@@ -25,13 +25,13 @@
 
 - **provider** 是官方目录成员资格归属，不按名称或代码前缀猜。
 - **currency** 只取指数机构字段；**未用 ETF 交易币种替代**。
-- **returnType** 以发布机构官方明确的指数类型或收益版本为准：明确 `Price Return` → `price_return`，`Total Return` → `total_return`，`Net Total Return` → `net_total_return`；官方全称中的「净收益」「全收益」可作为相同级别的明确依据。**不得仅因未出现“全收益/净收益”就默认价格收益，也不得按 H/N/R 代码前缀推断。**本批新增 6 条第三方官方证据：NDX、SPX、DJIA、CSPSADRP、TPX 明确为价格收益；IBOVESPA 明确为总收益。
+- **returnType** 只有发布机构官方明确的收益版本依据才可填写：`Price Return` → `price_return`，`Total Return` → `total_return`，`Net Total Return` → `net_total_return`；官方指数全称中明确的「全收益」「净收益」可作为同等级依据。**仅凭指数名称未出现「全收益/净收益」不能推出 `price_return`，也不能按 H/N/R 代码前缀推断。**已撤销此前 412 条仅以 `official index full name: ...` 作为理由的 `price_return` 赋值，保留原始判断于 Git 历史；当前只保留 6 条可逐条回到官方收益版本文件/页面的记录（NDX、SPX、DJIA、CSPSADRP、TPX 为 `price_return`；IBOVESPA 为 `total_return`）。
 - **methodologyVersion** 只从编制方案 PDF 正文提取明确版本号；**不用抓取日期**。中证 PDF 站仍有 270 个 HTTP 403；SSE 官方 PDF 回退新增 23 条逐码证据，其中 17 条解决原 CSI PDF 403、2 条解决原非 ASCII URL 抓取失败，4 条 PDF 正文没有显式版本标记。剩余 CNI PDF 为 68 条无版本标记、2 条 HTTP 404；另有 2 条 CSI PDF 无版本标记。
 - 没有修改任何生产数据；`verification` 仍为 `pending`；分组门未变。
 
 ## 边界（不得外推）
 
-- 本批次把可一次性批量获取的字段（provider / currency / returnType）做到了逐码覆盖，但 **methodologyVersion 已补充至 70/498**，`fxHedged` 为 0。
+- provider 已取得 432/498、currency 342/498；`returnType` 只有 6/498 有官方明确收益版本证据，`methodologyVersion` 70/498，`fxHedged` 0/498。不能把有值数等同于六字段全池核验通过。
 - 第三方的 86 个指数码需要对应发布机构官方渠道，本批次未做。
 - P5 整体仍 MISSING：六字段分组键的全池权威覆盖未完成，生产数据未导入。
 
@@ -49,5 +49,5 @@
 
 - 86 个 provider 未归属代码中的 23 个候选，本批核验 20 个发布机构；3 个 ChinaBond 代码仍只有平台首页材料，继续保持 unresolved。
 - provider 覆盖从 412/498 增至 **432/498**；剩余 66 个未归属（原 63 个 + 3 个 ChinaBond 代码）。
-- 仅在官方明确给出收益类型时更新 `returnType`：NDX、SPX、DJIA、CSPSADRP、TPX 为 `price_return`；IBOVESPA 为 `total_return`。覆盖从 412/498 增至 **418/498**。
+- `returnType` 规则复核发现，旧 412 条赋值只有「官方指数全称」文本，不足以证明价格收益口径；依手册要求撤销 412 条推断赋值。新增官方明确来源 6 条，当前 `returnType` 有效值为 **6/498**（5 `price_return`、1 `total_return`），其余保持 null/unknown。
 - 不更新币种、方法版本、汇率对冲状态；`currency` 342/498、`methodologyVersion` 70/498、`fxHedged` 0/498 保持。未修改生产 ETF 元数据、分组门、`verification` 或 UI/扫描功能。

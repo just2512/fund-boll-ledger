@@ -25,6 +25,17 @@ def build():
     review = json.loads(REVIEW.read_text(encoding="utf-8"))
     result = deepcopy(base)
     codes = result.get("codes", {})
+    # Revoke legacy price_return values inferred only from index-name wording.
+    # The execution handbook requires explicit price/total/net return evidence.
+    revoked_legacy_return_type = 0
+    for entry in codes.values():
+        evidence = entry.get("returnTypeEvidence")
+        if entry.get("returnType") == "price_return" and isinstance(evidence, str) and evidence.startswith("official index full name: "):
+            entry["returnType"] = None
+            entry["returnTypeEvidence"] = None
+            revoked_legacy_return_type += 1
+    if revoked_legacy_return_type != 412:
+        reject("expected 412 name-only returnType inferences to revoke; got " + str(revoked_legacy_return_type))
     cmap = {x["indexCode"]: x for x in cands.get("candidates", [])}
     entries = review.get("verified", [])
     deferred = review.get("deferred", [])
@@ -72,11 +83,11 @@ def build():
     pc = sum(x.get("indexProvider") is not None for x in codes.values())
     rc = sum(x.get("returnType") is not None for x in codes.values())
     mc = sum(x.get("methodologyVersion") is not None for x in codes.values())
-    if (pc, rc, mc) != (432, 418, 70):
+    if (pc, rc, mc) != (432, 6, 70):
         reject(f"coverage totals mismatch: provider={pc}, returnType={rc}, methodology={mc}")
     s = result["summary"]
-    s.update({"provider_resolved":pc,"provider_unresolved":len(codes)-pc,"returnType":rc,"thirdPartyProviderCandidates":23,"thirdPartyProviderVerified":20,"thirdPartyProviderDeferred":3,"thirdPartyReturnTypeVerified":6})
-    result["thirdPartyProviderBatch"] = {"reviewedAt":review["reviewedAt"],"sourceReviewPath":"docs/evidence/p5-index-provider/third-party-publisher-coverage/publisher_official_source_verification.json","candidateCount":23,"providerConfirmed":20,"providerDeferred":3,"returnTypeConfirmed":6,"noWafBypass":True,"canonicalProviderResolved":pc,"canonicalProviderUnresolved":len(codes)-pc,"canonicalReturnType":rc}
+    s.update({"provider_resolved":pc,"provider_unresolved":len(codes)-pc,"returnType":rc,"thirdPartyProviderCandidates":23,"thirdPartyProviderVerified":20,"thirdPartyProviderDeferred":3,"thirdPartyReturnTypeVerified":6,"returnTypePriorHeuristicRevoked":revoked_legacy_return_type})
+    result["thirdPartyProviderBatch"] = {"reviewedAt":review["reviewedAt"],"sourceReviewPath":"docs/evidence/p5-index-provider/third-party-publisher-coverage/publisher_official_source_verification.json","candidateCount":23,"providerConfirmed":20,"providerDeferred":3,"returnTypeConfirmed":6,"returnTypePriorHeuristicRevoked":revoked_legacy_return_type,"noWafBypass":True,"canonicalProviderResolved":pc,"canonicalProviderUnresolved":len(codes)-pc,"canonicalReturnType":rc}
     return result
 
 def main():
@@ -88,11 +99,11 @@ def main():
     expected=build()
     if a.write:
         BASE.write_text(json.dumps(expected,ensure_ascii=False,indent=1)+chr(10),encoding="utf-8")
-        print("PASS: provider 432/498; returnType 418/498; methodologyVersion 70/498")
+        print("PASS: provider 432/498; explicit returnType 6/498; methodologyVersion 70/498")
         return
     if json.loads(BASE.read_text(encoding="utf-8")) != expected:
         reject("canonical coverage differs from validated evidence merge; run --write")
-    print("PASS: provider 432/498; returnType 418/498; methodologyVersion 70/498")
+    print("PASS: provider 432/498; explicit returnType 6/498; methodologyVersion 70/498")
 
 if __name__ == "__main__":
     main()
