@@ -9,46 +9,83 @@ import { reconcileOfficialAndEastmoney } from './official-universe-reconciliatio
 describe.skipIf(!process.env.ETF_UNIVERSE_LIVE)('P1 official SSE/SZSE vs Eastmoney live reconciliation', () => {
   it('fetches both complete source snapshots and prints the full discrepancy report without changing the scan pool', async () => {
     const controller = new AbortController();
-    const official = await fetchOfficialEtfUniverse(controller.signal);
+    const [officialResult, eastmoneyResult] = await Promise.allSettled([
+      fetchOfficialEtfUniverse(controller.signal),
+      fetchEastmoneyEtfUniverse(controller.signal, { allowDelayMirrorFallback: true }),
+    ]);
 
-    // Persist official exchange evidence before attempting the independent Eastmoney comparison.
-    // A transport failure at Eastmoney must not erase already acquired SSE/SZSE snapshots.
-    console.log('P1 official SSE/SZSE source snapshots (captured before Eastmoney comparison):');
+    const serializeFailure = (error: unknown, depth = 0): unknown => {
+      if (!(error instanceof Error)) return { message: String(error) };
+      if (depth >= 4) return { name: error.name, message: error.message };
+      const details: Record<string, unknown> = {
+        name: error.name,
+        message: error.message,
+        stack: error.stack,
+      };
+      const cause = (error as Error & { cause?: unknown }).cause;
+      if (cause !== undefined) details.cause = serializeFailure(cause, depth + 1);
+      const nested = (error as Error & { errors?: unknown[] }).errors;
+      if (Array.isArray(nested)) details.errors = nested.map((item) => serializeFailure(item, depth + 1));
+      return details;
+    };
+
+    const officialEvidence = officialResult.status === 'fulfilled'
+      ? {
+          status: 'fulfilled',
+          fetchedAt: officialResult.value.fetchedAt,
+          sse: {
+            endpoint: officialResult.value.sse.endpoint,
+            requestedAt: officialResult.value.sse.requestedAt,
+            snapshotDate: officialResult.value.sse.snapshotDate,
+            pageSize: officialResult.value.sse.pageSize,
+            pageCount: officialResult.value.sse.pageCount,
+            total: officialResult.value.sse.total,
+            uniqueCodes: new Set(officialResult.value.sse.rows.map((row) => row.code)).size,
+          },
+          szse: {
+            endpoint: officialResult.value.szse.endpoint,
+            requestedAt: officialResult.value.szse.requestedAt,
+            snapshotDate: officialResult.value.szse.snapshotDate,
+            pageSize: officialResult.value.szse.pageSize,
+            pageCount: officialResult.value.szse.pageCount,
+            total: officialResult.value.szse.total,
+            uniqueCodes: new Set(officialResult.value.szse.rows.map((row) => row.code)).size,
+          },
+          crossExchangeDuplicateCodes: officialResult.value.crossExchangeDuplicateCodes,
+        }
+      : { status: 'rejected', error: serializeFailure(officialResult.reason) };
+
+    const eastmoneyEvidence = eastmoneyResult.status === 'fulfilled'
+      ? {
+          status: 'fulfilled',
+          requestedAt: eastmoneyResult.value.requestedAt,
+          fetchedAt: eastmoneyResult.value.fetchedAt,
+          snapshotDate: eastmoneyResult.value.snapshotDate,
+          endpoint: eastmoneyResult.value.endpoint,
+          pageSize: eastmoneyResult.value.pageSize,
+          pageCount: eastmoneyResult.value.pageCount,
+          total: eastmoneyResult.value.total,
+          uniqueCodes: new Set(eastmoneyResult.value.rows.map((row) => row.code)).size,
+        }
+      : { status: 'rejected', error: serializeFailure(eastmoneyResult.reason) };
+
+    console.log('P1 independent live source acquisition results (official SSE/SZSE and Eastmoney):');
     console.log(JSON.stringify({
-      fetchedAt: official.fetchedAt,
-      sse: {
-        endpoint: official.sse.endpoint,
-        requestedAt: official.sse.requestedAt,
-        snapshotDate: official.sse.snapshotDate,
-        pageSize: official.sse.pageSize,
-        pageCount: official.sse.pageCount,
-        total: official.sse.total,
-        uniqueCodes: new Set(official.sse.rows.map((row) => row.code)).size,
-      },
-      szse: {
-        endpoint: official.szse.endpoint,
-        requestedAt: official.szse.requestedAt,
-        snapshotDate: official.szse.snapshotDate,
-        pageSize: official.szse.pageSize,
-        pageCount: official.szse.pageCount,
-        total: official.szse.total,
-        uniqueCodes: new Set(official.szse.rows.map((row) => row.code)).size,
-      },
-      crossExchangeDuplicateCodes: official.crossExchangeDuplicateCodes,
-      boundary: 'Official snapshots acquired successfully; no scan-pool mutation; listingStatus remains UNKNOWN.',
+      official: officialEvidence,
+      eastmoney: eastmoneyEvidence,
+      boundary: 'Independent read-only source acquisition; no scan-pool mutation; listingStatus remains UNKNOWN.',
     }, null, 2));
 
-    let eastmoney: Awaited<ReturnType<typeof fetchEastmoneyEtfUniverse>>;
-    try {
-      eastmoney = await fetchEastmoneyEtfUniverse(controller.signal, { allowDelayMirrorFallback: true });
-    } catch (error) {
-      const failure = error instanceof Error
-        ? { name: error.name, message: error.message, stack: error.stack }
-        : { message: String(error) };
-      console.error('P1 Eastmoney acquisition failed; official SSE/SZSE evidence above remains independently valid:');
-      console.error(JSON.stringify(failure, null, 2));
-      throw error;
+    if (officialResult.status === 'rejected' || eastmoneyResult.status === 'rejected') {
+      const failures = [
+        ...(officialResult.status === 'rejected' ? ['official SSE/SZSE source failed'] : []),
+        ...(eastmoneyResult.status === 'rejected' ? ['Eastmoney source failed'] : []),
+      ];
+      throw new Error(`P1 live source acquisition incomplete: ${failures.join('; ')}`);
     }
+
+    const official = officialResult.value;
+    const eastmoney = eastmoneyResult.value;
     const report = reconcileOfficialAndEastmoney(official, eastmoney);
 
     expect(report.official.sse.total).toBeGreaterThan(0);
