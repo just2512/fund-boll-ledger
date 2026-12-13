@@ -4972,3 +4972,14 @@ main 最新 SHA 为 `ec8f067ced27bbba291d8685a2afe3075833a3d1`。#220 代码合�
   - Frontend run `49115369650`：Unit tests / production build SUCCESS；Browser E2E SUCCESS。
   - Native run `49115369670`：Windows installer、Android ARM64 smoke 尚 IN_PROGRESS；upgrade-compatible Android release SKIPPED。
 - 两个分支均独立以 main `fa7132875f44bd5c780bb12ceec130f4299b735d` 为基线；文件所有权无重叠。Frontend exact-head 已通过，不代表 Native exact-head 完成，也不代表 P2 真实全池运行通过。
+
+
+#### P2 内存修复小批次集成：#230 已合入；#231 同步最新 main
+
+- PR #230（逐只完成后立即压缩结果）exact-head Frontend run `49115365376` SUCCESS（Unit/build + Browser E2E）；Native run `49115365373` SUCCESS（Windows desktop installer、Android ARM64 smoke 均 SUCCESS；Android upgrade-compatible signed release 按既有条件 SKIPPED）。
+- PR #230 已 squash merge；合并提交与新 `origin/main`：`4306322d3e0f6b774ab62ad5fda97348446a6eda`。核心 OOM 修复已进入主线。
+- 合并后 main CI 当前 run：Frontend `49116218256`、Native `49116218265`，本记录时均 IN_PROGRESS。Frontend Unit/build 已 SUCCESS，Browser E2E 仍 IN_PROGRESS；Native Windows installer 和 Android ARM64 smoke 仍 IN_PROGRESS，Android signed release SKIPPED。新 main 必须以这两条 exact-SHA workflow 的终态判定。
+- PR #231 原始 head `fea89a35c14e2cd9181c7fd66f685a1bc80d9403` 的 Frontend CI SUCCESS，Android smoke SUCCESS，但 Windows job当时尚运行；为避免拿旧 base CI 代表新基线，已将其同步到 #230 合并后的 main，保留原始分支 head 为第二父提交。
+- PR #231 当前 exact head：`dd557481f2566811bdf36281bd7a1a39c85b297c`；compare 新 main：ahead 2 / behind 0；仍只有 `src/etf-screener/snapshot.ts` 与 `src/etf-screener/snapshot.test.ts` 两个文件变化，无文件所有权冲突。新 exact-head Frontend run `49116249388`、Native run `49116249411` 正在执行；旧 head CI 不覆盖新 head。
+- PR #231 不阻塞主 OOM 修复；它只消除日线周期的一次冗余数组复制。待新 main CI 和 PR #231 新 exact-head CI 终态成功后，再合入该独立小批次。
+- 新 main `4306322d...` 仍未取得 1,719 只生产 Tauri 全池扫描完成证据；本地下一轮必须在新 main 上执行，保留原有 IndexedDB 历史缓存与 FilterConfig，不能把旧 SHA 884/1,719 中断记录或 PR CI 当作 P2 PASS。
