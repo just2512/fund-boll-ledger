@@ -34,7 +34,7 @@ NOT_STARTED / IN_PROGRESS / PASS / FAIL / BLOCKED / MISSING / UNKNOWN。
 |---|---|---|---|
 | P0 数据契约与条件模型 | PASS（ETF 公式 / 规范化 / 简单条件 / 快照 / 迁移；v1.2 assetType、结果状态及股票复权启用门禁均有契约与测试；真实行情数值敏感性完成；`1e-4 / tolerance-v1` 保留为当前候选） | 保留 MACD v2 条件模型；预留 assetType；冻结 ETF 不复权口径与股票后续启用边界 | 以 main `8be447f79628a54dfc22fa5e33b5b33e991752a2`、P0 专项测试、真实行情敏感性记录和合并后 CI 为证据；股票真实复权研究属于 ETF P0-P4 后的股票扩展前置，不阻塞 ETF P0 |
 | P1 证券池 | IN_PROGRESS（2026-12-13：SSE 941/941、SZSE 781/781 官方名单与 Eastmoney 1430/1430 均已分别采集；完整逐码差异已持久化，common 1406 / officialOnly 316（SSE 169、SZSE 147）/ eastmoneyOnly 24；官方采集晚约 39 分钟，属于异步离线对账，不能作同步时点验收；assetClass / marketScope 部分 UNKNOWN，listingStatus 1722/1722 UNKNOWN；全池实际行情扫描覆盖与逐只失败隔离仍未验收） | 先完成沪深 ETF 池；ETF P0-P4 验收后再扩展 A 股股票池及过滤配置 | 官方 ETF 名单、分类/状态语义、全池行情成功率与单只失败隔离均有可追溯证据；股票池单独验收 |
-| P2 历史数据与缓存 | IN_PROGRESS（2026-12-13：SZSE 原生 IPv4 bounded-retry 修复 PR #232 已合并，main `771511fc86e0b9c60552bf0d075d0d5f1e35e36f`；PR exact-head Frontend / Native CI 均 SUCCESS；合并后 main Frontend `49125665291` SUCCESS，Native `49125665239` 仍 IN_PROGRESS。生产 Tauri 单页 SZSE 实连和全池扫描尚未完成。独立 P2 缓存持久化 E2E PR #127 已同步到当前 main，head `1634b751db2d56394206fca5b8e460d33db27409`，Unit/build SUCCESS，Browser E2E IN_PROGRESS，继续 OPEN/HOLD，不抢先合并） | 当前 ETF 手动扫描所需日线、缓存、限流、取消/恢复、失败隔离；仅用启用周期的 minBars 判断当前快照是否够用 | 先完成合并后 main Native CI；再以生产 Tauri 单页 SZSE 请求验证原生通路；单页成功后完成 1,719 项真实扫描、历史深度、缓存复用和最终快照证据 |
+| P2 历史数据与缓存 | IN_PROGRESS（2026-12-13：PR #232 IPv4 bounded-retry 修复已合并，main `771511fc86e0b9c60552bf0d075d0d5f1e35e36f`；合并后 main Frontend run `49125665291` SUCCESS，Native run `49125665239` 仍 IN_PROGRESS。独立 PR #127 P2 IndexedDB 跨重载缓存 E2E 已同步当前 main，exact head `1634b751db2d56394206fca5b8e460d33db27409`，Frontend run `49126076834` terminal SUCCESS（Unit/build + Browser E2E）；仍 OPEN/HOLD，等待 P1 集成门禁。生产 Tauri SZSE 单页实连与全池扫描尚未取得） | 当前 ETF 手动扫描所需日线、缓存、限流、取消/恢复、失败隔离；仅用启用周期的 minBars 判断当前快照是否够用 | main Native exact-SHA CI 完成后，先生产 Tauri 单页 SZSE 请求；成功后完成 1,719 项真实扫描、逐只历史 / 缓存和最终快照证据 |
 | P3 周月聚合与指标 | HOLD（不得越过 P2；既有局部实现证据保留） | 先完成 ETF 同源日线聚合、MACD、historyTail；股票启用需先冻结复权 | 真实数据逐根对照、周期确认、历史深度与数据质量测试 |
 | P4 条件与策略配置 | HOLD（不得越过 P0–P3 依赖） | 保留 ETF MACD 条件 UI；后续增加策略注册表、资产适用性及股票/ETF 独立参数 | 条件本地重算；策略算法版本、所需字段/指标/历史长度和逐根测试 |
 | P5 统一入口、结果视图与 ETF 同指数分组 | HOLD（依赖阶段未完成） | 单页股票/ETF 多选、单次刷新、双池独立进度与统一 SecurityScanRow；同指数分组仍仅 ETF | 空选择阻止；资产池与策略隔离；双池共用限流器；ETF 分组不排名 |
@@ -5051,3 +5051,15 @@ main 最新 SHA 为 `ec8f067ced27bbba291d8685a2afe3075833a3d1`。#220 代码合�
 - 并行边界：PR #232 生产文件已合并；PR #127 仅 E2E 测试文件，无生产文件交集。两个 CI 批次并行执行；生产 Tauri 真实验收仍需按“Native CI → SZSE 单页实连 → 全池扫描”依赖顺序。
 - 当前阻塞与解法：本轮代码问题已通过 #232 提供有界 IPv4 逐地址切换和完整 reqwest 错误链；剩余不是再开代码分支，而是等待最终 main Native CI，然后在本机通过现有 `eastmoney_ipv4_fetch` IPC 单独请求 SZSE 第 1 页，确认 HTTP 200、JSON 元数据可解析和已尝试 IPv4 列表。单页通过后才启动全池手动刷新；失败则据实际 attempted IPv4 和 source chain 定点修复。
 - 状态：#232 merge PASS；main Frontend PASS；main Native IN_PROGRESS；PR #127 exact-head Unit/build PASS / Browser E2E IN_PROGRESS / PR HOLD；生产 SZSE 单页 MISSING；全池扫描 MISSING。
+
+
+
+#### P2 并行 CI 终态补记（2026-12-13）
+
+- main `771511fc86e0b9c60552bf0d075d0d5f1e35e36f` Frontend run `49125665291` terminal SUCCESS：Unit tests / production build SUCCESS；Browser E2E SUCCESS。
+- 同一 main SHA 的 Native run `49125665239` 在本次检查时仍 IN_PROGRESS：Windows desktop installer 的 Test and build、Android ARM64 ephemeral-signed smoke 的 Build ARM64 APK 均在运行；Android signed upgrade-compatible release SKIPPED。不得将 PR #232 exact-head Native SUCCESS 代替 main merge 后 Native run。
+- PR #127 当前 exact head `1634b751db2d56394206fca5b8e460d33db27409` 的 Frontend run `49126076834` terminal SUCCESS：Unit/build SUCCESS；Browser E2E SUCCESS。
+- PR #127 相对 main `771511fc...` ahead 6 / behind 0，变更仍仅一个测试文件 `e2e/scanner-cache-integration.spec.ts`；内容覆盖 fixture 分页、重载后 IndexedDB 缓存命中和增量重叠请求。
+- PR #127 继续 OPEN / HOLD。测试是确定性 fixture，不证明真实交易所历史深度；当前 P1 仍 IN_PROGRESS，不得因该 PR 绿灯合并越过阶段门禁。
+- 下一步：等待 main Native run `49125665239` terminal SUCCESS；之后用该 SHA 对应生产 Tauri 首先单测现有 native SZSE 第 1 页请求，记录 HTTP status、JSON pagination metadata、resolvedIpv4 / attempted addresses 与完整错误链。单页通过后再执行现有全池手动刷新；失败则只对实测 DNS 地址与底层错误做定点修复。
+- 当前状态：#232 merge PASS；main Frontend PASS；main Native IN_PROGRESS；#127 exact-head CI PASS / integration HOLD；生产 SZSE 单页 MISSING；P2 全池完整扫描 MISSING。
