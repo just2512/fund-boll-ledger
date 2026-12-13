@@ -4961,3 +4961,14 @@ main 最新 SHA 为 `ec8f067ced27bbba291d8685a2afe3075833a3d1`。#220 代码合�
 - 记录完整扫描的总时间、进度、working set / private bytes 峰值、逐只 Provider、可信交易日、日/周/月 barCount / lastBarDate、issue、cache hit/miss/error 和最终 snapshot。指标仅作验收观测，不新增产品界面。
 - 若仍出现内存终止，保留本轮 partial cache，不清理；基于采样到的 Tauri/WebView working set 与堆增长再做定点修复，不盲目降低并发或改变数据语义。
 - 当前 P2 子项结论：官方池获取 PASS；进入逐只阶段 PASS；本轮全池完成与快照 MISSING；P2 整体不能 PASS。
+
+
+#### P2 内存修复 PR Frontend exact-head CI 轮询补记
+
+- PR #230 exact head `73e3cba89c6cba65b11efcc341df93a9a88e2531`：
+  - Frontend run `49115365376`：Unit tests / production build SUCCESS；Browser E2E SUCCESS。
+  - Native run `49115365373`：Windows installer、Android ARM64 smoke 尚 IN_PROGRESS；upgrade-compatible Android release SKIPPED。
+- PR #231 exact head `fea89a35c14e2cd9181c7fd66f685a1bc80d9403`：
+  - Frontend run `49115369650`：Unit tests / production build SUCCESS；Browser E2E SUCCESS。
+  - Native run `49115369670`：Windows installer、Android ARM64 smoke 尚 IN_PROGRESS；upgrade-compatible Android release SKIPPED。
+- 两个分支均独立以 main `fa7132875f44bd5c780bb12ceec130f4299b735d` 为基线；文件所有权无重叠。Frontend exact-head 已通过，不代表 Native exact-head 完成，也不代表 P2 真实全池运行通过。
