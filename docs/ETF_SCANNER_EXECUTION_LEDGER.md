@@ -4728,3 +4728,13 @@ main 最新 SHA 为 `ec8f067ced27bbba291d8685a2afe3075833a3d1`。#220 代码合�
 - Exact-head Frontend run `49057951022` 已终态 SUCCESS：Unit tests and production build SUCCESS；Browser end-to-end regression SUCCESS。
 - CI 通过不替代离线合并器的实际运行。合并前仍须在本地专用 worktree 执行两个 Python AST + `--check`，并核对 diff 仅 `docs/evidence/`、工作区 clean；没有完成该本地验收前不合并 PR #226。
 - P5 仍 MISSING；本记录不改变 `verification`、六字段分组门或任何生产功能。
+
+
+#### 2026-12-13 — PR #226 最新 exact-head CI 终态（幂等校验修复后）
+
+- PR #226 当前 exact head：`a8af376f3a3912786252f08c56df3866b8240d44`；base main：`0fe194e110ec3c2fa434a2ed995a88e424bffab5`；PR OPEN、mergeable，ahead 7 / behind 0。
+- 最新 exact-head run `49058357531`：Unit tests and production build SUCCESS；Browser end-to-end regression SUCCESS。此前 `0c9af4b2` 和 `5e2fc6f6` 等较早 head 的 CI 不替代当前 head 结果。
+- 本次 head 修复 `merge_third_party_publisher_coverage.py` 的幂等校验：可识别 main 基线中 412 条名称推断待撤销记录，也可识别 PR 目标中已撤销、summary 已记 412 的状态；不接受部分撤销状态。
+- 合并前本地验收尚未执行：必须在 `D:\fund-boll-ledger-p5-thirdparty` 的当前 head 上运行两个 evidence merge 脚本的 AST 与 `--check`；在本地结果 PASS 前保持 PR OPEN。
+- 当前证据汇总（仅证据覆盖，不是生产字段导入）：provider 432/498；currency 342/498；明确收益口径 returnType 6/498；methodologyVersion 70/498；fxHedged 0/498。此前 412 条只由指数全称缺少全收益/净收益词语推断的 `price_return` 已撤销，其余未知值保持 null。
+- P5 整体 MISSING；`verification` pending；六字段 grouping gate 不变；未修改产品功能、生产代码、数据库、MACD、Provider 运行时或扫描 UI。
