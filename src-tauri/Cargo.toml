@@ -21,11 +21,6 @@ tauri-plugin-http = { version = "=2.2.0", features = ["unsafe-headers"] }
 # Direct dep for the IPv4-pinned Eastmoney request. Keep one reqwest version
 # across platforms; use Windows system TLS only for the SZSE official endpoint.
 # Android and other non-Windows targets retain the existing Rustls backend.
-[target.'cfg(windows)'.dependencies]
-reqwest = { version = "=0.12.28", default-features = false, features = ["native-tls", "rustls-tls", "json"] }
-
-[target.'cfg(not(windows))'.dependencies]
-reqwest = { version = "=0.12.28", default-features = false, features = ["rustls-tls", "json"] }
 tokio = { version = "1", features = ["sync", "time"] }
 tokio-util = { version = "0.7", features = ["rt"] }
 crc32fast = "=1.5.2"
@@ -33,3 +28,9 @@ flate2 = "=1.1.10"
 serde_json = "=1.0.154"
 serde = { version = "1", features = ["derive"] }
 thiserror = "2"
+
+[target.'cfg(windows)'.dependencies]
+reqwest = { version = "=0.12.28", default-features = false, features = ["native-tls", "rustls-tls", "json"] }
+
+[target.'cfg(not(windows))'.dependencies]
+reqwest = { version = "=0.12.28", default-features = false, features = ["rustls-tls", "json"] }
