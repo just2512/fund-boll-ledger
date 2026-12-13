@@ -10,7 +10,45 @@ describe.skipIf(!process.env.ETF_UNIVERSE_LIVE)('P1 official SSE/SZSE vs Eastmon
   it('fetches both complete source snapshots and prints the full discrepancy report without changing the scan pool', async () => {
     const controller = new AbortController();
     const official = await fetchOfficialEtfUniverse(controller.signal);
-    const eastmoney = await fetchEastmoneyEtfUniverse(controller.signal, { allowDelayMirrorFallback: true });
+
+    // Persist official exchange evidence before attempting the independent Eastmoney comparison.
+    // A transport failure at Eastmoney must not erase already acquired SSE/SZSE snapshots.
+    console.log('P1 official SSE/SZSE source snapshots (captured before Eastmoney comparison):');
+    console.log(JSON.stringify({
+      fetchedAt: official.fetchedAt,
+      sse: {
+        endpoint: official.sse.endpoint,
+        requestedAt: official.sse.requestedAt,
+        snapshotDate: official.sse.snapshotDate,
+        pageSize: official.sse.pageSize,
+        pageCount: official.sse.pageCount,
+        total: official.sse.total,
+        uniqueCodes: new Set(official.sse.rows.map((row) => row.code)).size,
+      },
+      szse: {
+        endpoint: official.szse.endpoint,
+        requestedAt: official.szse.requestedAt,
+        snapshotDate: official.szse.snapshotDate,
+        pageSize: official.szse.pageSize,
+        pageCount: official.szse.pageCount,
+        total: official.szse.total,
+        uniqueCodes: new Set(official.szse.rows.map((row) => row.code)).size,
+      },
+      crossExchangeDuplicateCodes: official.crossExchangeDuplicateCodes,
+      boundary: 'Official snapshots acquired successfully; no scan-pool mutation; listingStatus remains UNKNOWN.',
+    }, null, 2));
+
+    let eastmoney: Awaited<ReturnType<typeof fetchEastmoneyEtfUniverse>>;
+    try {
+      eastmoney = await fetchEastmoneyEtfUniverse(controller.signal, { allowDelayMirrorFallback: true });
+    } catch (error) {
+      const failure = error instanceof Error
+        ? { name: error.name, message: error.message, stack: error.stack }
+        : { message: String(error) };
+      console.error('P1 Eastmoney acquisition failed; official SSE/SZSE evidence above remains independently valid:');
+      console.error(JSON.stringify(failure, null, 2));
+      throw error;
+    }
     const report = reconcileOfficialAndEastmoney(official, eastmoney);
 
     expect(report.official.sse.total).toBeGreaterThan(0);
