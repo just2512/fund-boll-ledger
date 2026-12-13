@@ -1,5 +1,6 @@
 import { describe, expect, it, vi } from 'vitest';
 import { runManualEtfScan, type ManualEtfScanDependencies } from './manual-scan';
+import * as scanEngine from './scan-engine';
 import type { EastmoneyEtfDailyHistoryRequest } from './eastmoney-scan-source';
 import { createHistoryCacheRepository, type HistoryCacheDriver } from './history-cache-storage';
 import type { HistoryCacheRecord } from './history';
@@ -508,6 +509,62 @@ describe('manual ETF scan orchestration', () => {
       (call) => call[2] === 'BaoStock' && call[4] === providerCache?.lastBarDate,
     )).toBe(true);
     expect(loadInput).not.toHaveBeenCalled();
+  });
+
+
+  it('compacts each symbol before a slower sibling completes', async () => {
+    let releaseSecond!: () => void;
+    const secondGate = new Promise<void>((resolve) => { releaseSecond = resolve; });
+    const buildSpy = vi.spyOn(scanEngine, 'buildEtfScanRow');
+    const deps: ManualEtfScanDependencies = {
+      loadUniverse: vi.fn(async () => ({ rows: universeRows })),
+      loadInput: vi.fn(async (item) => {
+        if (item.code === '159915') await secondGate;
+        return input(item);
+      }),
+    };
+
+    const running = runManualEtfScan(new AbortController().signal, () => undefined, deps);
+    try {
+      await vi.waitFor(() => expect(buildSpy).toHaveBeenCalledTimes(1));
+      expect(deps.loadInput).toHaveBeenCalledTimes(2);
+    } finally {
+      releaseSecond();
+      buildSpy.mockRestore();
+    }
+    const snapshot = await running;
+    expect(snapshot.rows).toHaveLength(2);
+  });
+
+  it('preserves global asOf rejection when symbols return different quote dates', async () => {
+    const makeDatedInput = (item: ScanUniverseItem, tradingDate: string): ScanInputRow => {
+      const original = input(item);
+      const daily = original.daily.slice();
+      daily[daily.length - 1] = { ...daily[daily.length - 1], date: tradingDate };
+      return {
+        ...original,
+        daily,
+        tradingDate,
+        quoteTime: tradingDate + ' 15:00:00（北京时间）',
+      };
+    };
+    const deps: ManualEtfScanDependencies = {
+      loadUniverse: vi.fn(async () => ({ rows: universeRows })),
+      loadInput: vi.fn(async (item) => makeDatedInput(
+        item,
+        item.code === '510300' ? '2026-12-04' : '2026-12-07',
+      )),
+    };
+
+    const snapshot = await runManualEtfScan(new AbortController().signal, () => undefined, deps);
+    const older = snapshot.rows.find((row) => row.code === '510300')!;
+    const latest = snapshot.rows.find((row) => row.code === '159915')!;
+    expect(snapshot.asOf).toBe('2026-12-07');
+    expect(older.periods.monthly.status).toBe('unavailable');
+    expect(older.periods.weekly.status).toBe('unavailable');
+    expect(older.periods.daily.status).toBe('unavailable');
+    expect(older.periods.daily.reason).toBe('报价交易日期与扫描快照 asOf 不一致，拒绝确认该序列');
+    expect(latest.periods.daily.status).toBe('ready');
   });
 
 });

@@ -7,7 +7,7 @@ import {
   type EastmoneyEtfDailyHistoryRequest,
 } from './eastmoney-scan-source';
 import { mapLimit } from './batch';
-import { buildEtfScanSnapshot, type ScanInputRow } from './scan-engine';
+import { buildEtfScanRow, buildEtfScanSnapshotFromRows, type ScanInputRow } from './scan-engine';
 import {
   createHistoryCacheRecord,
   type DailyBar,
@@ -21,7 +21,7 @@ import {
   createIndexedDbHistoryCacheDriver,
   type HistoryCacheRepository,
 } from './history-cache-storage';
-import type { EtfScanSnapshot, FilterConfig } from './types';
+import type { EtfScanSnapshot, FilterConfig, PeriodKey } from './types';
 import {
   fetchLatestFallbackQuote,
   fetchNoAdjustTechnicalHistoryFromProvider,
@@ -579,23 +579,39 @@ export async function runManualEtfScan(
   });
   progress();
 
+  // Compact each ETF to its three-period result inside the bounded worker.
+  // Never retain every symbol's full daily array until the slowest symbol finishes.
   const results = await mapLimit(
     universe.rows,
     DEFAULT_CONCURRENCY,
     async (item, _index, workerSignal) => {
       const itemSignal = workerSignal ?? signal;
       try {
-        if (repository && dependencies.loadQuote && dependencies.loadDailyHistory) {
-          return await loadWithHistoryCache(item, itemSignal, dependencies, repository, {
-            get cacheHits() { return cacheHits; },
-            set cacheHits(value: number) { cacheHits = value; },
-            get cacheMisses() { return cacheMisses; },
-            set cacheMisses(value: number) { cacheMisses = value; },
-            get cacheErrors() { return cacheErrors; },
-            set cacheErrors(value: number) { cacheErrors = value; },
-          }, requirements);
-        }
-        return await dependencies.loadInput(item, itemSignal, requirements);
+        const input = repository && dependencies.loadQuote && dependencies.loadDailyHistory
+          ? await loadWithHistoryCache(item, itemSignal, dependencies, repository, {
+              get cacheHits() { return cacheHits; },
+              set cacheHits(value: number) { cacheHits = value; },
+              get cacheMisses() { return cacheMisses; },
+              set cacheMisses(value: number) { cacheMisses = value; },
+              get cacheErrors() { return cacheErrors; },
+              set cacheErrors(value: number) { cacheErrors = value; },
+            }, requirements)
+          : await dependencies.loadInput(item, itemSignal, requirements);
+
+        const enrichedInput: ScanInputRow = {
+          ...input,
+          assetClass: item.assetClass,
+          marketScope: item.marketScope,
+          instrumentStatus: item.instrumentStatus,
+          ...(item.listingDate === 'unknown' ? {} : { listingDate: item.listingDate }),
+          ...(item.benchmark ? { benchmark: item.benchmark } : {}),
+          ...(item.classificationSource && typeof item.classificationSource !== 'string' ? { classificationSource: item.classificationSource } : {}),
+          ...(item.sourceEvidence ? { sourceEvidence: item.sourceEvidence } : {}),
+        };
+
+        // The quote's own date is sufficient for a provisional compact row.
+        // A later finalization pass invalidates rows whose date differs from global asOf.
+        return buildEtfScanRow(enrichedInput, enrichedInput.tradingDate);
       } catch (error) {
         if (!itemSignal.aborted) failed += 1;
         throw error;
@@ -615,42 +631,54 @@ export async function runManualEtfScan(
   const asOf = sourceDates.at(-1);
   if (!asOf) {
     const details = results.map((result, index) =>
-      `${universe.rows[index].code}: ${result.ok ? '缺少源端交易日期' : errorMessage(result.error)}`,
+      universe.rows[index].code + ': ' + (result.ok ? '缺少源端交易日期' : errorMessage(result.error)),
     ).slice(0, 8);
-    throw new Error(`ETF 行情全部不可用：${details.join('；')}`);
+    throw new Error('ETF 行情全部不可用：' + details.join('；'));
   }
 
-  const inputs: ScanInputRow[] = results.map((result, index) => {
-    const item = universe.rows[index];
-    if (result.ok) {
-      return {
-        ...result.value,
+  const rows = results.map((result, index) => {
+    if (!result.ok) {
+      const item = universe.rows[index];
+      const row = buildEtfScanRow({
+        code: item.code,
+        name: item.name,
+        exchange: item.exchange,
         assetClass: item.assetClass,
         marketScope: item.marketScope,
         instrumentStatus: item.instrumentStatus,
-        ...(item.listingDate === 'unknown' ? {} : { listingDate: item.listingDate }),
         ...(item.benchmark ? { benchmark: item.benchmark } : {}),
         ...(item.classificationSource && typeof item.classificationSource !== 'string' ? { classificationSource: item.classificationSource } : {}),
         ...(item.sourceEvidence ? { sourceEvidence: item.sourceEvidence } : {}),
+        daily: [],
+      }, asOf);
+      row.issues = [errorMessage(result.error)];
+      return row;
+    }
+
+    const row = result.value;
+    if (row.tradingDate && row.tradingDate !== asOf) {
+      const reason = '报价交易日期与扫描快照 asOf 不一致，拒绝确认该序列';
+      const unavailable = (period: PeriodKey) => ({
+        period,
+        status: 'unavailable' as const,
+        barCount: 0,
+        provisional: false,
+        historyTail: [],
+        reason,
+      });
+      row.periods = {
+        monthly: unavailable('monthly'),
+        weekly: unavailable('weekly'),
+        daily: unavailable('daily'),
       };
     }
-    return {
-      code: item.code,
-      name: item.name,
-      exchange: item.exchange,
-      assetClass: item.assetClass,
-      marketScope: item.marketScope,
-      instrumentStatus: item.instrumentStatus,
-      ...(item.benchmark ? { benchmark: item.benchmark } : {}),
-      ...(item.classificationSource && typeof item.classificationSource !== 'string' ? { classificationSource: item.classificationSource } : {}),
-      ...(item.sourceEvidence ? { sourceEvidence: item.sourceEvidence } : {}),
-      daily: [],
-    };
+    return row;
   });
 
-  const snapshot = buildEtfScanSnapshot({ mode: 'confirmed', asOf, adjustment: 'none', rows: inputs });
-  results.forEach((result, index) => {
-    if (!result.ok) snapshot.rows[index].issues = [errorMessage(result.error)];
+  return buildEtfScanSnapshotFromRows({
+    mode: 'confirmed',
+    asOf,
+    adjustment: 'none',
+    rows,
   });
-  return snapshot;
 }

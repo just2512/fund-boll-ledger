@@ -96,18 +96,32 @@ export function buildEtfScanRow(input: ScanInputRow, expectedTradingDate?: strin
   };
 }
 
-export function buildEtfScanSnapshot(options: ScanSnapshotOptions): EtfScanSnapshot {
+export interface ScanSnapshotRowsOptions {
+  mode: ScanMode;
+  asOf: string;
+  adjustment?: 'none';
+  rows: readonly EtfScanRow[];
+}
+
+/** Assemble the immutable snapshot envelope from rows already compacted by the scan workers. */
+export function buildEtfScanSnapshotFromRows(options: ScanSnapshotRowsOptions): EtfScanSnapshot {
+  const generatedAt = new Date().toISOString();
   return {
     schemaVersion: SCAN_SNAPSHOT_SCHEMA_VERSION,
     mode: options.mode,
     asOf: options.asOf,
-    generatedAt: new Date().toISOString(),
+    generatedAt,
     adjustment: 'none',
     macdFormulaVersion: TECHNICAL_FORMULA_VERSION,
     emaSeedPolicy: EMA_SEED_POLICY,
     aggregationVersion: AGGREGATION_VERSION,
     comparisonPolicyVersion: COMPARISON_POLICY_VERSION,
     sourceUniverseVersion: SOURCE_UNIVERSE_VERSION,
-    rows: options.rows.map((row) => buildEtfScanRow(row, options.asOf)),
+    rows: options.rows.map((row) => ({ ...row, fetchedAt: generatedAt })),
   };
+}
+
+export function buildEtfScanSnapshot(options: ScanSnapshotOptions): EtfScanSnapshot {
+  const rows = options.rows.map((row) => buildEtfScanRow(row, options.asOf));
+  return buildEtfScanSnapshotFromRows({ ...options, rows });
 }
