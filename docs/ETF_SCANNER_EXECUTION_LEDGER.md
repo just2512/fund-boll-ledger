@@ -4720,3 +4720,11 @@ main 最新 SHA 为 `ec8f067ced27bbba291d8685a2afe3075833a3d1`。#220 代码合�
 - #226 canonical 目标汇总：provider 432/498；currency 342/498（不变）；returnType 6/498（明确来源）；methodologyVersion 70/498；fxHedged 0/498（不变）。3 条 ChinaBond 仍 MISSING，另 63 条 provider unresolved；20 条新增第三方 provider 未纳入本批方法 PDF 尝试。六字段全池核验仍未完成。
 - #226 最新 exact-head CI run `49057951022`：Unit/build SUCCESS；Browser E2E IN_PROGRESS（台账更新时）。该 head 未取得 Browser E2E 终态；不得拿较早 head 的 SUCCESS 代替。离线合并器 `merge_third_party_publisher_coverage.py --check` 尚需在本地专用 worktree 实跑，不能以脚本存在替代运行结果。
 - P5 裁定维持：P5 UI 既有 PASS；P5 整体 MISSING；`verification` 仍 pending；六字段分组门未修改。没有新增产品功能，没有修改 MACD、数据 Provider、复权口径、数据库、账本数据或扫描 UI。
+
+
+#### 2026-12-13 — PR #226 exact-head CI 终态补记
+
+- PR #226 当前 exact head `0c9af4b24484be63031eeb2822989380ade978f0`，base main `0fe194e110ec3c2fa434a2ed995a88e424bffab5`；PR 仍 OPEN、mergeable。
+- Exact-head Frontend run `49057951022` 已终态 SUCCESS：Unit tests and production build SUCCESS；Browser end-to-end regression SUCCESS。
+- CI 通过不替代离线合并器的实际运行。合并前仍须在本地专用 worktree 执行两个 Python AST + `--check`，并核对 diff 仅 `docs/evidence/`、工作区 clean；没有完成该本地验收前不合并 PR #226。
+- P5 仍 MISSING；本记录不改变 `verification`、六字段分组门或任何生产功能。
