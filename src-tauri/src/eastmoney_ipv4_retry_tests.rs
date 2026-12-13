@@ -1,5 +1,6 @@
 use super::{
     bounded_ipv4_attempts, error_chain_message, send_with_ipv4_fallback,
+    tls_backend_for_host, Ipv4TlsBackend,
 };
 use std::error::Error;
 use std::fmt::{Display, Formatter};
@@ -174,4 +175,21 @@ fn error_message_keeps_the_underlying_source_chain() {
         error_chain_message(&error),
         "request send failed -> socket closed by peer",
     );
+}
+
+
+#[cfg(windows)]
+#[test]
+fn only_szse_uses_the_windows_system_tls_backend() {
+    assert_eq!(tls_backend_for_host("fund.szse.cn"), Ipv4TlsBackend::Schannel);
+    assert_eq!(tls_backend_for_host("push2.eastmoney.com"), Ipv4TlsBackend::Rustls);
+    assert_eq!(tls_backend_for_host("push2his.eastmoney.com"), Ipv4TlsBackend::Rustls);
+}
+
+#[cfg(not(windows))]
+#[test]
+fn non_windows_targets_keep_rustls_for_every_approved_host() {
+    assert_eq!(tls_backend_for_host("fund.szse.cn"), Ipv4TlsBackend::Rustls);
+    assert_eq!(tls_backend_for_host("push2.eastmoney.com"), Ipv4TlsBackend::Rustls);
+    assert_eq!(tls_backend_for_host("push2his.eastmoney.com"), Ipv4TlsBackend::Rustls);
 }

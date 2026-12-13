@@ -226,6 +226,58 @@ impl EastmoneyIpv4Registry {
     }
 }
 
+/// TLS backend is deliberately scoped to the failing SZSE endpoint on Windows.
+/// Schannel uses the Windows system TLS stack; existing Eastmoney hosts retain Rustls.
+#[cfg(windows)]
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+enum Ipv4TlsBackend {
+    Schannel,
+    Rustls,
+}
+
+/// Android and other non-Windows builds keep the existing Rustls-only transport.
+#[cfg(not(windows))]
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+enum Ipv4TlsBackend {
+    Rustls,
+}
+
+#[cfg(windows)]
+fn tls_backend_for_host(host: &str) -> Ipv4TlsBackend {
+    if host == "fund.szse.cn" {
+        Ipv4TlsBackend::Schannel
+    } else {
+        Ipv4TlsBackend::Rustls
+    }
+}
+
+#[cfg(not(windows))]
+fn tls_backend_for_host(_host: &str) -> Ipv4TlsBackend {
+    Ipv4TlsBackend::Rustls
+}
+
+fn build_pinned_client(
+    host: &str,
+    address: SocketAddr,
+) -> Result<reqwest::Client, EastmoneyIpv4Error> {
+    let builder = reqwest::Client::builder()
+        .connect_timeout(Duration::from_millis(IPV4_ATTEMPT_TIMEOUT_MS))
+        .resolve_to_addrs(host, &[address]);
+
+    #[cfg(windows)]
+    let builder = match tls_backend_for_host(host) {
+        Ipv4TlsBackend::Schannel => builder.use_native_tls(),
+        Ipv4TlsBackend::Rustls => builder.use_rustls_tls(),
+    };
+
+    #[cfg(not(windows))]
+    let builder = builder.use_rustls_tls();
+
+    builder
+        .build()
+        .map_err(|error| EastmoneyIpv4Error::RequestFailed(error_chain_message(&error)))
+}
+
 /// Reuses the reqwest connection pool for each allowed host while its resolved
 /// IPv4 set remains unchanged. A DNS change replaces that host's client; active
 /// requests keep their own Arc until completion.
@@ -262,15 +314,7 @@ impl EastmoneyIpv4ClientPool {
 
         // Pin each client to one address so a failed first edge cannot hide
         // a healthy later edge behind the same resolver list.
-        let client = Arc::new(
-            reqwest::Client::builder()
-                .connect_timeout(Duration::from_millis(IPV4_ATTEMPT_TIMEOUT_MS))
-                .resolve_to_addrs(host, &[address])
-                .build()
-                .map_err(|error| {
-                    EastmoneyIpv4Error::RequestFailed(error_chain_message(&error))
-                })?,
-        );
+        let client = Arc::new(build_pinned_client(host, address)?);
 
         let entry = clients
             .entry(host.to_string())
