@@ -103,7 +103,7 @@ fn all_failures_are_bounded_to_three_and_report_each_endpoint() {
             let observed = Arc::clone(&observed);
             async move {
                 observed.lock().expect("attempt mutex").push(address);
-                Err(format!("{address}: simulated transport failure"))
+                Err::<(), String>(format!("{address}: simulated transport failure"))
             }
         },
     ));
