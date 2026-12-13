@@ -4580,3 +4580,50 @@ NOT_STARTED / IN_PROGRESS / PASS / FAIL / BLOCKED / MISSING / UNKNOWN。
 - 另纠正一处审计过程错误：本轮早前的只读审计曾引用 `manual-scan.ts:209`、`official-scan-universe.ts:31` 等行号，这些行号来自本机 `D:/fund-boll-ledger` 的旧检出 `044f5d6`（该检出不含 `official-scan-universe.ts`），**不是 origin/main `021a23a`**。origin/main 的实际行号为 `manual-scan.ts:551`、`official-universe.ts:255/282/283`；`official-scan-universe.test.ts` 在 origin/main **确实存在**（184 行 4 例，PR #208 引入）。以 v2 审计文档为准。
 - 生产接入的实际代码范围（仅 indexCode/indexName、verification 仍 pending）：`official-universe-fetch.ts`（新增 fund_etf 抓取与合并）+ `official-universe.ts`（normalize 接收映射、nhzs 首 token 解析）+ 两个测试文件。`types.ts` / 分组键 / 分组门 / 存储 schema 均不需改。
 - 本轮仍未授权、也未实施任何生产代码改动；`verification` 保持 `pending`，P5 仍为 MISSING。
+
+### 2026-12-13 P5 并行证据与 SZSE 生产补充接入批次（远端复核）
+
+本节追加记录，不覆盖此前历史状态。所有结论绑定下列实际提交与 exact-head CI。
+
+#### 已集成到 main
+
+| PR | 交付 | 分支 head | 合并提交 | 状态 |
+|---|---|---|---|---|
+| #220 | SZSE 官方 `fund_etf` 报表补充 `benchmark.indexCode/indexName`；主名单仍以 `1000_lf` 为准 | `4d80b34753cc644b75d501e0593b707bba238d0b` | `876952033b217db6555769877395874e5714cad4` | 已合入 |
+| #221 | 498 个去重指数代码的 provider / currency / returnType 官方覆盖明细 | `7233e984c348b190955da1be49b10d3070ed251a` | `ec8f067ced27bbba291d8685a2afe3075833a3d1` | 已合入 |
+
+#220 的 exact-head Frontend（run `49042627232`）Browser E2E 与 Unit/build 均 SUCCESS；Native（run `49042627240`）Windows installer 与 Android ARM64 smoke 均 SUCCESS；Android upgrade-compatible signed release 按既有签名条件 SKIPPED。
+
+#221 的 exact-head Frontend（run `49041013824`）Browser E2E 与 Unit/build 均 SUCCESS。
+
+#### #220 实际落地范围与运行证据
+
+- 生产调用链已从 `fetchOfficialEtfScanUniverse` 启用补充适配器；主名单仍来自 SSE 与 SZSE `1000_lf`，另抓 SZSE `fund_etf` 79 页，仅提取 `nhzs` 后按 ETF 六位代码合并。
+- 首次运行请求 79 页，映射 769/781；12 条无指数关联记录保留缺失。相同源端日期再次扫描 0 个补充请求；日期变化重新抓取 79 页。
+- 缓存仅在补充源日期与主名单 `1000_lf` 源端日期完全相同时可用；不一致、分页不完整或请求失败不得使用旧缓存，失败时保留主名单扫描结果。
+- 仅填充 `benchmark.indexCode/indexName`；不改 `types.ts`、`group-by-index.ts`、六字段分组门、`verification`、DB version 或账本实体。
+- 真实 Tauri WebView2 证据：扫描池 1719 行；同日期缓存命中 0 请求；过期缓存重抓 79 请求；账本 funds/trades/snapshots 均为 0；样本 verification 仍 pending。
+- `nhzs` 实测存在数字、字母数字、纯字母及“代码+名称”形态。使用保守 token 解析避免丢弃 135 个非六位官方代码；不得把它们强制截断或按名称另作推断。
+
+#### #221 官方字段覆盖实测
+
+498 个去重指数代码：provider 已归属 412（CSI 342、CNI 70），86 个第三方或未解析；currency 有官方值 342；上证结构化标志支持 returnType 54；本批次 methodologyVersion 未逐 PDF 提取（0）。这些均为证据覆盖，不代表生产字段已导入。未知值仍保持 null，不按 ETF 交易币种、代码前缀或抓取日期推断。
+
+#### P5 当前状态
+
+- P5 UI：PASS（既有结论不变）。
+- SZSE `indexCode/indexName` 生产补充接入：代码批次已合入；等待合并后 main 的 Frontend E2E 与 Native 终态后，才将该子项提升为 PASS。
+- P5 整体：MISSING。六字段全池证据与生产接入仍未完成；`verification` 仍必须按六字段证据门保持 pending，缺证不可升级。
+- #222 全池正式文件可用性报告：1719/1719 有招募说明书，1718/1719 有产品资料概要，查询失败 0；但当前 PR 把两个 `__pycache__/*.pyc` 运行生成物提交进仓库，且分支落后最新 main。已在 PR 评论要求只删除这两个字节码文件、rebase 到最新 main、保留 JSON/脚本/README 原证据并对新 head 重跑 Frontend CI；修复前不合入。
+
+#### 合并后 main CI（本记录写入时）
+
+main 最新 SHA 为 `ec8f067ced27bbba291d8685a2afe3075833a3d1`。#220 代码合并提交 `876952033b217db6555769877395874e5714cad4` 的 main push Frontend run `49044409153`：Unit/build SUCCESS，Browser E2E IN_PROGRESS；Native run `49044409186`：Windows installer、Android ARM64 smoke IN_PROGRESS，签名升级版 SKIPPED。#221 最新 main push Frontend run `49044414552`：Unit/build SUCCESS，Browser E2E IN_PROGRESS。不得以进行中 job 标记 main CI PASS。
+
+#### 并行下一批（不改生产字段和验收门）
+
+- 工作线 A：全池正式文件字段提取。只在 `docs/evidence/p5-fund-documents/field-extraction/` 新增证据和可复跑脚本，覆盖 `strategyType/replicationMethod`；每条结果必须保留 ETF 代码、官方 PDF URL、文件标识或版本、页码、原文摘录与字段判定。不得按基金名称推断，不重新发起已经完成的 1719 只公告可用性查询。
+- 工作线 B：指数六字段官方证据补全。只在 `docs/evidence/p5-index-provider/coverage_by_code.json` 的独立增量输出目录新增脚本和结果；复用 498 码清单与已固化官方响应，重点完成 CSI 派生指数 29 变体的官方全称/收益口径映射、币种、provider 和方法 PDF 正文版本提取。CNI PDF 未明确标注版本的继续留空；第三方机构必须有其自身官方来源证据。
+- `fxHedged` 在没有官方明确布尔字段及定义前保持 MISSING/null；不把名称标记自动翻译成 true/false。
+- 两工作线文件所有权隔离；均为证据工作，不改 `src/`、分组键、verification 门槛、数据库、MACD、扫描器 UI 或用户功能。
+
