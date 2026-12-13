@@ -8716,9 +8716,10 @@
   "providerConfirmed": 20,
   "providerDeferred": 3,
   "returnTypeConfirmed": 6,
+  "returnTypePriorHeuristicRevoked": 412,
   "noWafBypass": true,
   "canonicalProviderResolved": 432,
   "canonicalProviderUnresolved": 66,
-  "canonicalReturnType": 418
+  "canonicalReturnType": 6
  }
 }
