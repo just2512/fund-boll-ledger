@@ -4892,3 +4892,15 @@ main 最新 SHA 为 `ec8f067ced27bbba291d8685a2afe3075833a3d1`。#220 代码合�
 - 生产手动扫描唯一调用链仍为 `src/App.tsx:handleRefreshEtfScan` → `runManualEtfScan` → 官方 SSE/SZSE pool → 每只 ETF quote/history/provider/cache → snapshot/evaluator。不得使用旧 Eastmoney clist live batch 测试替代。
 - 当前真实生产门槛：必须在新 main SHA `fa7132875f44bd5c780bb12ceec130f4299b735d` 构建 Windows Tauri production 包，在原 `http://tauri.localhost` origin、原已保存筛选配置下手动执行一次扫描；核对 SZSE 官方名单能否正常取回，并记录逐只 quote/history provider、可信交易日、日/周/月 barCount 与 lastBarDate、状态/失败原因、缓存 hit/miss 和总数。不得修改用户筛选配置、用户账本、持仓或缓存；不得新增导出/持久化/日志功能；不启动定时任务。
 - 本次尚未取得新 main SHA 的真实 Tauri 生产运行证据。P1/P2 整体不得因 PR 合并或 CI 成功自动升级；旧 SHA `0fe194e` 的 SZSE 传输失败记录继续保留，等待上述新 SHA 运行证据作后续裁定。
+
+
+#### 2026-12-13 exact main / P2 E2E CI 终态补记
+
+- main SHA `fa7132875f44bd5c780bb12ceec130f4299b735d`：
+  - Frontend run `49100003419` terminal SUCCESS：Unit tests / production build SUCCESS；Browser E2E SUCCESS。
+  - Native run `49100003373` terminal SUCCESS：Windows desktop installer job `151035703961` SUCCESS；Android ARM64 ephemeral-signed smoke job `151035703625` SUCCESS；Android upgrade-compatible signed release job `151035705365` SKIPPED（workflow 既有条件）。
+  - Windows job 的 Rust formatting / Rust library tests、Verify upgrade contract、生产打包和 Artifact upload 均 SUCCESS。
+  - Windows Artifact `fund-boll-ledger-windows-x64`：artifact id `16670259342`，9,825,412 bytes；Android debug-only artifact `fund-boll-ledger-android-arm64-debug-only`：artifact id `16670378559`，7,792,370 bytes。Android 临时签名 APK 不可作为可升级 release。
+- PR #127 当前 exact head `ec4cd3286e2933125c1568b41a0c7cb86336c7eb`：Frontend run `49100512061` terminal SUCCESS（Unit/build、Browser E2E）。该 PR 仍只有 `e2e/scanner-cache-integration.spec.ts` 一个新增文件；无生产代码变更；仍保持 OPEN / HOLD，直到其 P1/P2 阶段依赖门槛满足。
+- 代码集成门禁现已满足：#229 已合并，合并后 main Frontend / Native 适用 jobs 均 terminal SUCCESS。剩余阻塞转为本机真实 Tauri 生产 origin 复测，而不是 GitHub CI。
+- P1/P2 阶段状态不因 CI 终态成功自动升级。尚未在 main `fa7132875f44bd5c780bb12ceec130f4299b735d` 的 Windows Tauri production 包上取得 SZSE 官方列表成功获取、逐只扫描、provider / 周期历史深度 / cache 证据；不得把 GitHub Windows installer Artifact 当作本机生产运行验收。
