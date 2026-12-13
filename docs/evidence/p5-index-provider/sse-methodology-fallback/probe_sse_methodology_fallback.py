@@ -167,6 +167,11 @@ def main():
     parser = argparse.ArgumentParser()
     parser.add_argument("--limit", type=int, default=None, help="smoke-test only the first N candidate PDFs")
     args = parser.parse_args()
+    try:
+        import fitz  # noqa: F401
+    except ImportError as error:
+        raise SystemExit("PyMuPDF (fitz) is required; install it before starting any PDF requests") from error
+
     with open(INPUT, encoding="utf-8") as handle:
         base = json.load(handle)
     codes = base.get("codes")
@@ -202,8 +207,8 @@ def main():
             "methodologyVersion": method.get("version"),
             "evidenceSource": "SSE DB_SZZSLB_ZSLB methodologyName -> official SSE PDF body",
         }
-        if method["status"] == "waf_blocked":
-            stop_reason = f"PDF host returned {method['error']}; remaining PDF requests stopped"
+        if method["status"] in {"waf_blocked", "blocked"}:
+            stop_reason = f"PDF processing stopped: {method['error']}; remaining PDF requests stopped"
             save(result, base.get("summary", {}), meta, len(candidates), stop_reason)
             break
         if (index + 1) % 10 == 0:
