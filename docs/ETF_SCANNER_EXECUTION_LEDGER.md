@@ -4854,3 +4854,16 @@ main 最新 SHA 为 `ec8f067ced27bbba291d8685a2afe3075833a3d1`。#220 代码合�
 - PR #229 exact head b5bdb8502247c0a64a0fbd47f0f9880a5816126b：Frontend run 49096412487 SUCCESS；Native run 49096412462 SUCCESS（Windows desktop installer 与 Android ARM64 ephemeral-signed smoke 均 SUCCESS）；Android upgrade-compatible signed release SKIPPED。
 - #229 暂不单独合并，因为它调用的现有 Rust 原生命令尚未在 main allowlist 中允许 SZSE host。集成顺序固定为：#228 准确 head 的 Frontend + Browser E2E + Native 全部终态成功后先合入 #228；核验新 main CI，再合入独立文件路径的 #229 并核验其合并后 main CI。
 - 两 PR 均保持 OPEN；P1/P2 阶段状态不变。真实 Tauri 生产 origin 下 SZSE 781 条完整官方池抓取及后续逐只扫描必须在两个修复集成后的 main 包上重新验收。
+
+
+### 2026-12-13 — PR #228 已合并；合并后 main 门禁与 #229 集成状态
+
+本节为 append-only 状态记录，不覆盖既有失败证据、阶段状态或验收门槛。
+
+- PR #228（Rust 原生 IPv4 allowlist）以 exact head `4450a23601f7609f4682b676afb083dbf44388f0` squash 合并；GitHub 返回 merge SHA `e3c07083ffc40577e18864857a4d5b7ccbe90b58`。合并后 `origin/main` 已核实为该 SHA。
+- PR #228 exact-head CI 的必需 job 均终态 SUCCESS：Frontend Unit/build、Browser E2E、Windows desktop installer、Android ARM64 ephemeral-signed smoke。Android upgrade-compatible signed release 按既有 workflow 条件 SKIPPED。
+- 合并后 main 的 Frontend run `49098477914` 与 Native run `49098477909` 均覆盖 merge SHA `e3c07083ffc40577e18864857a4d5b7ccbe90b58`。截至本条记录时：Unit/build SUCCESS；Browser E2E、Windows desktop installer、Android ARM64 smoke 均 IN_PROGRESS；Android signed release SKIPPED。主线验收尚未 PASS。
+- PR #229 仍 OPEN，exact head `b5bdb8502247c0a64a0fbd47f0f9880a5816126b` 未变化，GitHub 当前报告 mergeable=true / clean。它只修改 `src/etf-screener/eastmoney-request.ts` 与对应测试；与 #228 的 Rust 文件所有权不重叠。其 PR exact-head Frontend Unit/build、Browser E2E、Windows installer、Android ARM64 smoke 均 SUCCESS；Android signed release SKIPPED。
+- 集成顺序不变：先等待 #228 merge SHA 的 Frontend E2E、Windows、Android smoke 全部终态 SUCCESS；再合并 #229；随后必须对 #229 新 merge SHA 的 main push CI 完整验收。PR checks 不能替代合并后 main checks。
+- 本次只完成 #228 已批准的 P1 生产传输修复集成；没有更改产品功能、扫描配置、数据源范围、MACD、数据库或用户账本。P1 / P2 阶段状态维持 IN_PROGRESS，不能因传输代码合并或 CI 成功直接升级。
+- 两项 main 合并后门禁通过后，仍需用户本机以合并后的 main 构建 Tauri production 包，在 `http://tauri.localhost` 用原保存配置手动刷新一次，验证 SSE/SZSE 官方列表（含 SZSE 781 行）并记录生产逐只扫描证据。真实 Tauri 请求和逐只数据结果目前仍 MISSING。
