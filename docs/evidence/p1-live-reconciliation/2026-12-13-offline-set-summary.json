@@ -1,0 +1,73 @@
+{
+  "evidenceType": "p1-official-eastmoney-offline-set-reconciliation",
+  "collectionDate": "2026-12-13",
+  "sources": {
+    "sse": {
+      "status": "fulfilled",
+      "requestedAt": "2026-12-13T08:25:47.108Z",
+      "snapshotDate": null,
+      "pageCount": 1,
+      "pageSize": 941,
+      "total": 941,
+      "unique": 941,
+      "internalDuplicates": 0
+    },
+    "szse": {
+      "status": "fulfilled",
+      "requestedAt": "2026-12-13T08:25:47.405Z",
+      "snapshotDate": "2026-12-11",
+      "pageCount": 40,
+      "pageSize": 20,
+      "total": 781,
+      "unique": 781,
+      "internalDuplicates": 0
+    },
+    "eastmoney": {
+      "status": "fulfilled",
+      "requestedAt": "2026-12-13T08:06:38.757Z",
+      "fetchedAt": "2026-12-13T08:06:49.003Z",
+      "snapshotDate": null,
+      "pageCount": 15,
+      "pageSize": 100,
+      "total": 1430,
+      "unique": 1430,
+      "internalDuplicates": 0,
+      "workflowRunId": 49085257064,
+      "commitSha": "0ba18c176b215a99f3542be7a589562195f57771",
+      "persistedSourceRows": "docs/evidence/p1-live-reconciliation/2026-12-13-eastmoney-push2-1430.json"
+    }
+  },
+  "setComparison": {
+    "officialTotal": 1722,
+    "eastmoneyTotal": 1430,
+    "common": 1406,
+    "officialOnly": 316,
+    "officialOnlyByExchange": {
+      "sse": 169,
+      "szse": 147
+    },
+    "eastmoneyOnly": 24,
+    "eastmoneyOnlyDescription": "All 24 are SH 511xxx currency ETF records; examples supplied in the execution report include 511600, 511620, 511650, 511660, 511880, 511990. This list is illustrative, not exhaustive.",
+    "crossExchangeDuplicates": 0,
+    "officialInternalDuplicates": 0,
+    "eastmoneyInternalDuplicates": 0
+  },
+  "timing": {
+    "officialSseRequestedAt": "2026-12-13T08:25:47.108Z",
+    "officialSzseRequestedAt": "2026-12-13T08:25:47.405Z",
+    "eastmoneyRequestedAt": "2026-12-13T08:06:38.757Z",
+    "officialLaterBySeconds": 1148.351,
+    "officialCompletionLaterBySeconds": 1144.879,
+    "assessment": "Non-synchronous capture; offline cross-check only. No point-in-time membership conclusion."
+  },
+  "verdict": {
+    "officialSseSzseCapture": "PASS",
+    "eastmoneySourceCapture": "PASS",
+    "offlineSetComparison": "MISSING_FOR_AUDIT_EVIDENCE",
+    "p1Overall": "IN_PROGRESS",
+    "reason": "Exact 316 official-only and 24 Eastmoney-only code lists were computed locally but temporary artifact was deleted; full per-code comparison artifact is not persisted. The 19-minute capture gap and null SSE/Eastmoney snapshot dates prevent treating the sets as synchronized evidence.",
+    "listingStatus": "unknown",
+    "noScanPoolMutation": true
+  },
+  "fullDifferenceCodeListPersisted": false
+}

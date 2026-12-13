@@ -4763,3 +4763,17 @@ main 最新 SHA 为 `ec8f067ced27bbba291d8685a2afe3075833a3d1`。#220 代码合�
 - 后续本机执行应使用同一 exact-head live test，一次性取得 SSE/SZSE 两份逐代码快照；再与上述 Eastmoney capture 做离线集合对账，明确记录两端 requestedAt / fetchedAt 的时间差。若来源时间不同步，差异项只能作为待核查差异，不能推断为名单缺陷或在市状态。
 - P1 仍 IN_PROGRESS；P1-LIVE 整体验收仍 FAIL/BLOCKED。P2/P5 独立分支状态不变；未合并任何 PR。
 
+### 2026-12-13 P1 官方名单与 Eastmoney 离线集合对账补记
+
+本节根据本轮本机真实采集和离线集合比较结果追加；不覆盖历史记录，不改变阶段门槛。
+
+- SSE：requestedAt `2026-12-13T08:25:47.108Z`；snapshotDate null；941 条 / 1 页 / 941 唯一；内部重复 0。
+- SZSE：requestedAt `2026-12-13T08:25:47.405Z`；snapshotDate `2026-12-11`；781 条 / 40 页 / 781 唯一；内部重复 0。
+- 官方池合计 1,722；SSE 与 SZSE 交叉重复 0。
+- Eastmoney：requestedAt `2026-12-13T08:06:38.757Z`，fetchedAt `2026-12-13T08:06:49.003Z`；15 页、1,430 条、1,430 唯一、内部重复 0。对应 GitHub Actions run `49085257064`、代码 head `0ba18c176b215a99f3542be7a589562195f57771`；完整 Eastmoney 单源 1,430 行已保存在 `docs/evidence/p1-live-reconciliation/2026-12-13-eastmoney-push2-1430.json`。
+- 离线集合比较：common 1,406；officialOnly 316（SSE 169、SZSE 147）；eastmoneyOnly 24；沪深交叉重复 0。24 条 Eastmoney-only 均为 SH `511xxx` 货币类 ETF；按手册默认货币排除规则，这不是删除官方 ETF 的依据。
+- 时间边界：官方请求时间比 Eastmoney 晚 1,148.351 秒；官方完成时间比 Eastmoney 晚 1,144.879 秒，约 19 分钟。SSE 和 Eastmoney 均无源端 snapshotDate，因此不能将这组结果作为同步时点全量差异验收。
+- 子项裁定：官方 SSE/SZSE 本机采集 PASS；Eastmoney 单源远端采集 PASS；离线集合对比已计算，但**完整 316 / 24 逐代码差异表未持久化**（临时 artifact 已删除），因此可复核证据仍 MISSING，P1 整体维持 IN_PROGRESS，不能 PASS。
+- `listingStatus` 仍为 UNKNOWN；没有因名单成员身份推断 active，也没有改变扫描池。
+- 本轮汇总证据文件：`docs/evidence/p1-live-reconciliation/2026-12-13-offline-set-summary.json`。文件仅保存采集元数据和集合计数，不冒充完整逐代码差异清单。下一次本机采集时必须在临时目录删除之前，把逐代码差异清单写入独立证据文件并校验条数及唯一性。
+
