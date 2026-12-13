@@ -23,8 +23,11 @@ pub const ALLOWED_NATIVE_IPV4_HOSTS: [&str; 3] = [
     "fund.szse.cn",
 ];
 
-/// Connect timeout, matching the TypeScript Eastmoney request budget.
-const CONNECT_TIMEOUT_MS: u64 = 12_000;
+/// Per-endpoint send budget. Three attempts fit inside the existing 12s
+/// TypeScript page timeout, leaving time for DNS, cancellation and response handling.
+const IPV4_ATTEMPT_TIMEOUT_MS: u64 = 3_000;
+/// Maximum number of resolved IPv4 endpoints tried for one idempotent GET.
+const MAX_IPV4_ATTEMPTS: usize = 3;
 
 #[derive(Debug, Clone, Serialize, Deserialize)]
 #[serde(rename_all = "camelCase")]
@@ -88,18 +91,93 @@ pub fn assert_allowed_host(url: &reqwest::Url) -> Result<String, EastmoneyIpv4Er
 /// Resolve `host` to IPv4 addresses only, using the live system resolver.
 /// IPv6 is never used; nothing about the address list is hardcoded.
 pub fn resolve_ipv4(host: &str) -> Result<Vec<SocketAddr>, EastmoneyIpv4Error> {
-    let mut addrs: Vec<SocketAddr> = (host, 443u16)
+    let resolved = (host, 443u16)
         .to_socket_addrs()
-        .map_err(|_| EastmoneyIpv4Error::NoIpv4Address(host.to_string()))?
-        .filter(|addr| addr.is_ipv4())
-        .collect();
+        .map_err(|_| EastmoneyIpv4Error::NoIpv4Address(host.to_string()))?;
+    let mut addrs = Vec::new();
+    // Preserve resolver order and remove duplicate IPv4 results.
+    for address in resolved.filter(|address| address.is_ipv4()) {
+        if !addrs.contains(&address) {
+            addrs.push(address);
+        }
+    }
     if addrs.is_empty() {
         return Err(EastmoneyIpv4Error::NoIpv4Address(host.to_string()));
     }
-    addrs.sort_unstable();
-    addrs.dedup();
     Ok(addrs)
 }
+
+/// Build a deterministic, bounded retry list from resolver results.
+pub fn bounded_ipv4_attempts(addresses: &[SocketAddr]) -> Vec<SocketAddr> {
+    let mut attempts = Vec::with_capacity(MAX_IPV4_ATTEMPTS.min(addresses.len()));
+    for address in addresses {
+        if address.is_ipv4() && !attempts.contains(address) {
+            attempts.push(*address);
+            if attempts.len() == MAX_IPV4_ATTEMPTS {
+                break;
+            }
+        }
+    }
+    attempts
+}
+
+/// Render the complete standard-error source chain instead of discarding the
+/// TLS / socket / connector cause behind reqwest's top-level send error.
+pub fn error_chain_message(error: &(dyn std::error::Error + 'static)) -> String {
+    let mut messages = Vec::new();
+    let mut current = Some(error);
+    while let Some(cause) = current {
+        let message = cause.to_string();
+        if messages.last() != Some(&message) {
+            messages.push(message);
+        }
+        current = cause.source();
+    }
+    messages.join(" -> ")
+}
+
+/// Execute an idempotent request against distinct IPv4 endpoints until one
+/// succeeds. The sender returns a fully rendered source-chain error per IP;
+/// this function owns retry ordering, cancellation and the hard attempt cap.
+pub async fn send_with_ipv4_fallback<T, F, Fut>(
+    addresses: &[SocketAddr],
+    token: &CancellationToken,
+    mut send: F,
+) -> Result<(T, Vec<SocketAddr>), EastmoneyIpv4Error>
+where
+    F: FnMut(SocketAddr) -> Fut,
+    Fut: std::future::Future<Output = Result<T, String>>,
+{
+    let candidates = bounded_ipv4_attempts(addresses);
+    if candidates.is_empty() {
+        return Err(EastmoneyIpv4Error::NoIpv4Address("resolved host".to_string()));
+    }
+
+    let mut attempted = Vec::with_capacity(candidates.len());
+    let mut failures = Vec::with_capacity(candidates.len());
+    for address in &candidates {
+        if token.is_cancelled() {
+            return Err(EastmoneyIpv4Error::Cancelled);
+        }
+        attempted.push(*address);
+        let outcome = tokio::select! {
+            _ = token.cancelled() => return Err(EastmoneyIpv4Error::Cancelled),
+            result = send(*address) => result,
+        };
+        match outcome {
+            Ok(value) => return Ok((value, attempted)),
+            Err(error) => failures.push(format!("{}: {}", address, error)),
+        }
+    }
+
+    Err(EastmoneyIpv4Error::RequestFailed(format!(
+        "所有 IPv4 节点尝试均失败（尝试 {}/{}）：{}",
+        attempted.len(),
+        candidates.len(),
+        failures.join("；"),
+    )))
+}
+
 
 /// Parse `"Name: value"` lines into typed headers.
 pub fn parse_headers(
@@ -153,7 +231,7 @@ impl EastmoneyIpv4Registry {
 /// requests keep their own Arc until completion.
 #[derive(Default)]
 pub struct EastmoneyIpv4ClientPool {
-    clients: Mutex<HashMap<String, (Vec<SocketAddr>, Arc<reqwest::Client>)>>,
+    clients: Mutex<HashMap<String, (Vec<SocketAddr>, HashMap<SocketAddr, Arc<reqwest::Client>>)>>,
 }
 
 impl EastmoneyIpv4ClientPool {
@@ -161,7 +239,12 @@ impl EastmoneyIpv4ClientPool {
         &self,
         host: &str,
         resolved: &[SocketAddr],
+        address: SocketAddr,
     ) -> Result<Arc<reqwest::Client>, EastmoneyIpv4Error> {
+        if !address.is_ipv4() || !resolved.contains(&address) {
+            return Err(EastmoneyIpv4Error::NoIpv4Address(host.to_string()));
+        }
+
         let mut clients = self
             .clients
             .lock()
@@ -169,20 +252,36 @@ impl EastmoneyIpv4ClientPool {
                 EastmoneyIpv4Error::RequestFailed("原生 HTTP 客户端池锁已损坏".to_string())
             })?;
 
-        if let Some((known_addresses, client)) = clients.get(host) {
+        if let Some((known_addresses, address_clients)) = clients.get(host) {
             if known_addresses == resolved {
-                return Ok(Arc::clone(client));
+                if let Some(client) = address_clients.get(&address) {
+                    return Ok(Arc::clone(client));
+                }
             }
         }
 
+        // Pin each client to one address so a failed first edge cannot hide
+        // a healthy later edge behind the same resolver list.
         let client = Arc::new(
             reqwest::Client::builder()
-                .connect_timeout(Duration::from_millis(CONNECT_TIMEOUT_MS))
-                .resolve_to_addrs(host, resolved)
+                .connect_timeout(Duration::from_millis(IPV4_ATTEMPT_TIMEOUT_MS))
+                .resolve_to_addrs(host, &[address])
                 .build()
-                .map_err(|error| EastmoneyIpv4Error::RequestFailed(error.to_string()))?,
+                .map_err(|error| {
+                    EastmoneyIpv4Error::RequestFailed(error_chain_message(&error))
+                })?,
         );
-        clients.insert(host.to_string(), (resolved.to_vec(), Arc::clone(&client)));
+
+        let entry = clients
+            .entry(host.to_string())
+            .or_insert_with(|| (resolved.to_vec(), HashMap::new()));
+        if entry.0 != resolved {
+            // DNS changed: discard cached clients for this host. Active requests
+            // retain their Arc and finish without being affected.
+            entry.0 = resolved.to_vec();
+            entry.1.clear();
+        }
+        entry.1.insert(address, Arc::clone(&client));
         Ok(client)
     }
 }
@@ -199,18 +298,46 @@ pub async fn request_over_ipv4(
         .map_err(|_| EastmoneyIpv4Error::InvalidUrl(request.url.clone()))?;
     let host = assert_allowed_host(&url)?;
     let resolved = resolve_ipv4(&host)?;
-    let headers = parse_headers(&request.headers)?;
+    let candidates = bounded_ipv4_attempts(&resolved);
+    if candidates.is_empty() {
+        return Err(EastmoneyIpv4Error::NoIpv4Address(host));
+    }
+    let headers: reqwest::header::HeaderMap = parse_headers(&request.headers)?
+        .into_iter()
+        .collect();
 
-    // The client owns reqwest's keep-alive pool. Request headers remain per
-    // request so one scan row cannot leak headers into another request.
-    let client = client_pool.client_for(&host, &resolved)?;
-    let pending = client.get(url).headers(headers.into_iter().collect());
-
-    let response = tokio::select! {
-        _ = token.cancelled() => return Err(EastmoneyIpv4Error::Cancelled),
-        result = pending.send() => result
-            .map_err(|error| EastmoneyIpv4Error::RequestFailed(error.to_string()))?,
-    };
+    // Each reqwest client is pinned to one resolved address, so a failed
+    // first edge cannot hide another working edge. GET is idempotent and safe
+    // to retry; the helper enforces cancellation and a maximum of three tries.
+    let pool = client_pool;
+    let host_for_attempts = host.clone();
+    let resolved_for_attempts = resolved.clone();
+    let url_for_attempts = url.clone();
+    let headers_for_attempts = headers.clone();
+    let (response, attempted) = send_with_ipv4_fallback(&resolved, &token, |address| {
+        let host = host_for_attempts.clone();
+        let resolved = resolved_for_attempts.clone();
+        let url = url_for_attempts.clone();
+        let headers = headers_for_attempts.clone();
+        async move {
+            let client = pool
+                .client_for(&host, &resolved, address)
+                .map_err(|error| error.to_string())?;
+            match tokio::time::timeout(
+                Duration::from_millis(IPV4_ATTEMPT_TIMEOUT_MS),
+                client.get(url).headers(headers).send(),
+            )
+            .await
+            {
+                Ok(result) => result.map_err(|error| error_chain_message(&error)),
+                Err(_) => Err(format!(
+                    "单个 IPv4 节点发送超时（{} ms）",
+                    IPV4_ATTEMPT_TIMEOUT_MS,
+                )),
+            }
+        }
+    })
+    .await?;
     if token.is_cancelled() {
         return Err(EastmoneyIpv4Error::Cancelled);
     }
@@ -237,7 +364,7 @@ pub async fn request_over_ipv4(
         headers: header_lines,
         body,
         request_id: String::new(),
-        resolved_ipv4: resolved.iter().map(|addr| addr.to_string()).collect(),
+        resolved_ipv4: attempted.iter().map(|addr| addr.to_string()).collect(),
     })
 }
 
@@ -279,6 +406,10 @@ pub fn eastmoney_ipv4_cancel(
     registry.remove(&request_id);
     Ok(())
 }
+
+#[cfg(test)]
+#[path = "eastmoney_ipv4_retry_tests.rs"]
+mod retry_tests;
 
 #[cfg(test)]
 mod tests {
@@ -374,20 +505,27 @@ mod tests {
         let first_address: SocketAddr = "127.0.0.1:443".parse().expect("valid IPv4 socket");
         let changed_address: SocketAddr = "127.0.0.2:443".parse().expect("valid IPv4 socket");
 
+        let initial_addresses = [first_address, changed_address];
         let first = pool
-            .client_for("push2.eastmoney.com", &[first_address])
+            .client_for("push2.eastmoney.com", &initial_addresses, first_address)
             .expect("first client");
         let reused = pool
-            .client_for("push2.eastmoney.com", &[first_address])
+            .client_for("push2.eastmoney.com", &initial_addresses, first_address)
             .expect("reused client");
         assert!(Arc::ptr_eq(&first, &reused));
 
+        let second = pool
+            .client_for("push2.eastmoney.com", &initial_addresses, changed_address)
+            .expect("client pinned to the second address");
+        assert!(!Arc::ptr_eq(&first, &second));
+
+        let refreshed_addresses = [changed_address];
         let refreshed = pool
-            .client_for("push2.eastmoney.com", &[changed_address])
+            .client_for("push2.eastmoney.com", &refreshed_addresses, changed_address)
             .expect("client after DNS change");
-        assert!(!Arc::ptr_eq(&first, &refreshed));
+        assert!(!Arc::ptr_eq(&second, &refreshed));
         let refreshed_again = pool
-            .client_for("push2.eastmoney.com", &[changed_address])
+            .client_for("push2.eastmoney.com", &refreshed_addresses, changed_address)
             .expect("reused client after DNS change");
         assert!(Arc::ptr_eq(&refreshed, &refreshed_again));
     }
