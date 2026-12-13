@@ -4992,3 +4992,17 @@ main 最新 SHA 为 `ec8f067ced27bbba291d8685a2afe3075833a3d1`。#220 代码合�
 - PR #231 已同步到新 main，保留原始 head `fea89a35c14e2cd9181c7fd66f685a1bc80d9403` 为第二父提交；当前 head `dd557481f2566811bdf36281bd7a1a39c85b297c`，compare main ahead 2 / behind 0，修改文件仍仅 `snapshot.ts` 和 `snapshot.test.ts`。
 - PR #231 新 exact-head Frontend run `49116249388`：Unit/build SUCCESS，Browser E2E IN_PROGRESS；Native run `49116249411`：Windows installer / Android ARM64 smoke IN_PROGRESS，signed release SKIPPED。旧 head `fea89a35` 的 CI 不覆盖当前新 head。
 - 当前 main 的 OOM 主修复已落地，但合并后 main CI 尚未全部终态；P2 全池 Tauri 运行仍 MISSING。下一轮不得在旧 SHA 上重试；待 #231 新 exact-head 和 #230 合并后 main 门禁按既定流程通过，再在其最终 main SHA 上单次真实运行。
+
+
+
+#### P2 内存修复两项合并及最终 main 门禁记录（2026-12-13）
+
+- PR #231 已于 2026-12-13T13:57:28Z 合并；PR merge SHA：`bc0b15c632fef768af7afaa2ad7d34ce26e090a9`。
+- PR #231 精确 head：`dd557481f2566811bdf36281bd7a1a39c85b297c`。该 SHA 的 Frontend workflow `49116249388`：Unit tests / production build SUCCESS、Browser E2E SUCCESS；Native workflow `49116249411`：Windows desktop installer SUCCESS、Android ARM64 ephemeral-signed smoke SUCCESS；Android upgrade-compatible signed release SKIPPED（按既有工作流条件）。
+- PR #231 相对已集成 #230 的 main 差异仅 `src/etf-screener/snapshot.ts` 与 `src/etf-screener/snapshot.test.ts`。日线周期直接复用只读输入数组，不再创建重复的全量日线数组；周/月聚合和 MACD 计算语义不变。
+- 当前 main / merge SHA：`bc0b15c632fef768af7afaa2ad7d34ce26e090a9`。此提交包含 #230 的逐只 ETF 完成即压缩完整日线结果，以及 #231 的日线只读零复制优化。
+- 新 main exact-SHA workflows：Frontend run `49118396008`、Native run `49118396018`。本次台账追加时两组 workflow 均 IN_PROGRESS；须继续轮询到终态。不可拿 PR head CI 或旧 main CI 代替该 SHA 的最终门禁。
+- P2 真实运行结论仍为：官方 SSE/SZSE ETF 池 1,719 项获取 PASS；此前生产 Tauri 扫描在 884/1,719 中断；本次新 main 的完整 1,719 项扫描、最终 EtfScanSnapshot、全量逐只 Provider / barCount / lastBarDate 证据仍 MISSING。不得把代码合并、单元测试、浏览器 E2E 或 CI 绿灯上升为 P2 PASS。
+- 本次报告的主机资源快照：总物理内存 13.86 GB、空闲 1.16 GB、commit 余量约 7 GB；用户进程（Chrome、WSL、其他 Claude 实例）未被关闭。主机资源不足是当前生产全池验收的执行门禁，不是扫描代码功能缺陷。待资源门禁满足后，必须在上述最终 main SHA 上按标准 `npm ci` + `scripts/build-windows.ps1` 构建生产 Tauri，保留原 IndexedDB 历史缓存与 FilterConfig，执行现有手动刷新，并保存 5 秒间隔内存样本和完整扫描证据。
+- 不清理 `fund-boll-ledger-etf-history`，不改变 ETF 池范围、Provider 顺序、复权口径、历史资格门槛、并发和 MACD 语义；不增加 UI、定时任务、通知、导出或其他产品功能。
+- 状态：#230 合并 PASS；#231 合并 PASS；#231 exact-head CI PASS；最终 main CI UNKNOWN（运行中）；P2 全池真实 Tauri 扫描 MISSING。
