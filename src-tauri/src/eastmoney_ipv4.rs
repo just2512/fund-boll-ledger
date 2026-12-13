@@ -401,6 +401,10 @@ pub fn eastmoney_ipv4_cancel(
 }
 
 #[cfg(test)]
+#[path = "eastmoney_ipv4_retry_tests.rs"]
+mod retry_tests;
+
+#[cfg(test)]
 mod tests {
     use super::*;
 
