@@ -136,7 +136,7 @@
       "returnEvidence": {
         "url": "https://indexes.nasdaq.com/docs/NDX%20Versions.pdf",
         "marker": "PRICE RETURN",
-        "excerpt": "Nasdaq-100 | NDX | PRICE RETURN."
+        "excerpt": "Nasdaq-100 | NDX | PRICE RETURN"
       }
     },
     {
@@ -184,7 +184,7 @@
       "returnEvidence": {
         "url": "https://www.spglobal.com/spdji/en/indices/equity/sp-500/",
         "marker": "Price Return",
-        "excerpt": "S&P 500 index page identifies the displayed series as Price Return."
+        "excerpt": "Price Return | Bloomberg Ticker SPX | REUTERS .SPX"
       }
     },
     {
@@ -204,7 +204,7 @@
       "returnEvidence": {
         "url": "https://www.spglobal.com/spdji/en/indices/equity/dow-jones-industrial-average/",
         "marker": "Price Return",
-        "excerpt": "Dow Jones Industrial Average index page identifies the displayed series as Price Return."
+        "excerpt": "Dow Jones Industrial Average | Price Return"
       }
     },
     {
@@ -238,7 +238,7 @@
       "returnEvidence": {
         "url": "https://www.spglobal.com/spdji/en/indices/dividends-factors/sp-china-a-share-dividend-opportunities-index/",
         "marker": "Price Return",
-        "excerpt": "S&P China A-Share Dividend Opportunities Index — Price Return."
+        "excerpt": "S&P China A-Share Dividend Opportunities Index (CHINESE RENMINBI) | Price Return"
       }
     },
     {
@@ -286,7 +286,7 @@
       "returnEvidence": {
         "url": "https://www.b3.com.br/data/files/51/85/B6/30/7F6947102255C247AC094EA8/IBOV-Metodologia-en-us__Modelo_Novo_.pdf",
         "marker": "total return",
-        "excerpt": "The Ibovespa is a total return index."
+        "excerpt": "The Ibovespa is a total return index (see the Concepts and Practices Manual for B3 Indices)."
       }
     },
     {
@@ -320,7 +320,7 @@
       "returnEvidence": {
         "url": "https://www.jpx.co.jp/english/markets/indices/topix/",
         "marker": "price return",
-        "excerpt": "The price return index is calculated and disseminated in real-time."
+        "excerpt": "The price return index is calculated and disseminated in real-time (per sec)."
       }
     },
     {

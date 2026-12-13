@@ -7129,7 +7129,7 @@
     "sourceUrl": "https://www.spglobal.com/spdji/en/indices/dividends-factors/sp-china-a-share-dividend-opportunities-index/",
     "explicitType": "price_return",
     "marker": "Price Return",
-    "excerpt": "S&P China A-Share Dividend Opportunities Index — Price Return.",
+    "excerpt": "S&P China A-Share Dividend Opportunities Index (CHINESE RENMINBI) | Price Return",
     "reviewedAt": "2026-12-13",
     "sourceReviewPath": "docs/evidence/p5-index-provider/third-party-publisher-coverage/publisher_official_source_verification.json"
    },
@@ -7195,7 +7195,7 @@
     "sourceUrl": "https://www.spglobal.com/spdji/en/indices/equity/dow-jones-industrial-average/",
     "explicitType": "price_return",
     "marker": "Price Return",
-    "excerpt": "Dow Jones Industrial Average index page identifies the displayed series as Price Return.",
+    "excerpt": "Dow Jones Industrial Average | Price Return",
     "reviewedAt": "2026-12-13",
     "sourceReviewPath": "docs/evidence/p5-index-provider/third-party-publisher-coverage/publisher_official_source_verification.json"
    },
@@ -8338,7 +8338,7 @@
     "sourceUrl": "https://www.b3.com.br/data/files/51/85/B6/30/7F6947102255C247AC094EA8/IBOV-Metodologia-en-us__Modelo_Novo_.pdf",
     "explicitType": "total_return",
     "marker": "total return",
-    "excerpt": "The Ibovespa is a total return index.",
+    "excerpt": "The Ibovespa is a total return index (see the Concepts and Practices Manual for B3 Indices).",
     "reviewedAt": "2026-12-13",
     "sourceReviewPath": "docs/evidence/p5-index-provider/third-party-publisher-coverage/publisher_official_source_verification.json"
    },
@@ -8428,7 +8428,7 @@
     "sourceUrl": "https://indexes.nasdaq.com/docs/NDX%20Versions.pdf",
     "explicitType": "price_return",
     "marker": "PRICE RETURN",
-    "excerpt": "Nasdaq-100 | NDX | PRICE RETURN.",
+    "excerpt": "Nasdaq-100 | NDX | PRICE RETURN",
     "reviewedAt": "2026-12-13",
     "sourceReviewPath": "docs/evidence/p5-index-provider/third-party-publisher-coverage/publisher_official_source_verification.json"
    },
@@ -8595,7 +8595,7 @@
     "sourceUrl": "https://www.spglobal.com/spdji/en/indices/equity/sp-500/",
     "explicitType": "price_return",
     "marker": "Price Return",
-    "excerpt": "S&P 500 index page identifies the displayed series as Price Return.",
+    "excerpt": "Price Return | Bloomberg Ticker SPX | REUTERS .SPX",
     "reviewedAt": "2026-12-13",
     "sourceReviewPath": "docs/evidence/p5-index-provider/third-party-publisher-coverage/publisher_official_source_verification.json"
    },
@@ -8637,7 +8637,7 @@
     "sourceUrl": "https://www.jpx.co.jp/english/markets/indices/topix/",
     "explicitType": "price_return",
     "marker": "price return",
-    "excerpt": "The price return index is calculated and disseminated in real-time.",
+    "excerpt": "The price return index is calculated and disseminated in real-time (per sec).",
     "reviewedAt": "2026-12-13",
     "sourceReviewPath": "docs/evidence/p5-index-provider/third-party-publisher-coverage/publisher_official_source_verification.json"
    },

@@ -18,7 +18,7 @@
 | `indexProvider` | **432（86.7%）** | 66 | CSI 342、CNI 70、第三方官方机构 20；3 条 ChinaBond 代码级来源仍缺失，另 63 条继续 unresolved |
 | `currency` | **342（68.7%）** | 156 | 人民币 320、港元 22，全部来自中证目录「指数币种」列；国证无该字段 → null |
 | `returnType` | **6（1.2%）** | 492 | 6 条有官方明确收益版本：5 条 `price_return`、1 条 `total_return`；撤销 412 条仅凭指数全称缺少收益标记而推断的 `price_return` |
-| `indexMethodologyVersion` | **70（14.1%）** | 428 | 原批次 51 个 + SSE 官方 PDF 回退新增 19 个；剩余 428 个包括 86 个 provider 未归属、68 个 CNI PDF 无版本标记、2 个 CNI PDF 404、270 个 CSI PDF WAF 403、2 个 CSI PDF 无版本标记 |
+| `indexMethodologyVersion` | **70（14.1%）** | 428 | 原批次 51 个 + SSE 官方 PDF 回退新增 19 个；未取得的 428 个包括 66 个 provider 未归属、20 个已确认第三方 provider 但未纳入方法 PDF 批次、68 个 CNI PDF 无版本标记、2 个 CNI PDF 404、270 个 CSI PDF WAF 403、2 个 CSI PDF 无版本标记 |
 | `fxHedged` | **0** | 498 | 无官方布尔字段与语义定义，保持 null，未把 CNH/LN/NY 名称标志转成 true/false |
 
 ## 口径与失败记录
@@ -32,7 +32,7 @@
 ## 边界（不得外推）
 
 - provider 已取得 432/498、currency 342/498；`returnType` 只有 6/498 有官方明确收益版本证据，`methodologyVersion` 70/498，`fxHedged` 0/498。不能把有值数等同于六字段全池核验通过。
-- 第三方的 86 个指数码需要对应发布机构官方渠道，本批次未做。
+- 第三方 86 个原未归属指数码中，20 个本批已由发布机构官方材料核实，3 个 ChinaBond 代码仍缺代码级官方来源，另 63 个尚未逐码复核。
 - P5 整体仍 MISSING：六字段分组键的全池权威覆盖未完成，生产数据未导入。
 
 
