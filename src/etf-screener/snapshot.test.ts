@@ -150,4 +150,17 @@ describe('P3 前缀一致性：追加未来日线不改变既有周期指标', (
       }
     }
   });
+
+  it('daily snapshot reads a frozen source series without mutating or copying its bars', () => {
+    const daily = Object.freeze(genTradingBars(220));
+    const before = daily.map((bar) => ({ ...bar }));
+    const snapshot = buildPeriodSnapshot(
+      'daily',
+      daily,
+      afterPeriodContext(daily[daily.length - 1].date, 'daily'),
+    );
+    expect(snapshot.status).toBe('ready');
+    expect(daily).toEqual(before);
+  });
+
 });
