@@ -165,7 +165,9 @@ impl EastmoneyIpv4ClientPool {
         let mut clients = self
             .clients
             .lock()
-            .map_err(|_| EastmoneyIpv4Error::RequestFailed("原生 HTTP 客户端池锁已损坏".to_string()))?;
+            .map_err(|_| {
+                EastmoneyIpv4Error::RequestFailed("原生 HTTP 客户端池锁已损坏".to_string())
+            })?;
 
         if let Some((known_addresses, client)) = clients.get(host) {
             if known_addresses == resolved {
