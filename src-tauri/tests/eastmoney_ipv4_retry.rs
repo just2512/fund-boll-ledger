@@ -1,7 +1,4 @@
-#[path = "../src/eastmoney_ipv4.rs"]
-mod eastmoney_ipv4;
-
-use eastmoney_ipv4::{
+use super::{
     bounded_ipv4_attempts, error_chain_message, send_with_ipv4_fallback,
 };
 use std::error::Error;
@@ -140,7 +137,7 @@ fn cancellation_prevents_any_ipv4_attempt() {
         },
     ));
 
-    assert!(matches!(result, Err(eastmoney_ipv4::EastmoneyIpv4Error::Cancelled)));
+    assert!(matches!(result, Err(super::EastmoneyIpv4Error::Cancelled)));
     assert!(attempts.lock().expect("attempt mutex").is_empty());
 }
 
