@@ -27,15 +27,20 @@ def build():
     codes = result.get("codes", {})
     # Revoke legacy price_return values inferred only from index-name wording.
     # The execution handbook requires explicit price/total/net return evidence.
-    revoked_legacy_return_type = 0
+    revoked_legacy_return_type = int(result.get("summary", {}).get("returnTypePriorHeuristicRevoked", 0))
+    revoked_this_run = 0
     for entry in codes.values():
         evidence = entry.get("returnTypeEvidence")
         if entry.get("returnType") == "price_return" and isinstance(evidence, str) and evidence.startswith("official index full name: "):
             entry["returnType"] = None
             entry["returnTypeEvidence"] = None
-            revoked_legacy_return_type += 1
-    if revoked_legacy_return_type != 412:
-        reject("expected 412 name-only returnType inferences to revoke; got " + str(revoked_legacy_return_type))
+            revoked_this_run += 1
+    # Accept either the untouched main baseline (412 rows to revoke) or the
+    # already-merged canonical target (0 rows left, summary records 412 revoked).
+    if revoked_this_run == 412:
+        revoked_legacy_return_type = 412
+    elif revoked_this_run != 0 or revoked_legacy_return_type != 412:
+        reject("expected 412 legacy inferences either present or already revoked; found=" + str(revoked_this_run) + ", recorded=" + str(revoked_legacy_return_type))
     cmap = {x["indexCode"]: x for x in cands.get("candidates", [])}
     entries = review.get("verified", [])
     deferred = review.get("deferred", [])
