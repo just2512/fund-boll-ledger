@@ -76,7 +76,7 @@ pub fn assert_allowed_host(url: &reqwest::Url) -> Result<String, EastmoneyIpv4Er
     let host = url
         .host_str()
         .ok_or_else(|| EastmoneyIpv4Error::InvalidUrl(url.to_string()))?;
-    if !ALLOWED_NATIVE_IPV4_HOSTS.contains(&host.as_str()) {
+    if !ALLOWED_NATIVE_IPV4_HOSTS.contains(&host) {
         return Err(EastmoneyIpv4Error::HostNotAllowed(host.to_string()));
     }
     if host == "fund.szse.cn" && url.path() != "/api/report/ShowReport/data" {
