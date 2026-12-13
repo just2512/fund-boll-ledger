@@ -4662,3 +4662,41 @@ main 最新 SHA 为 `ec8f067ced27bbba291d8685a2afe3075833a3d1`。#220 代码合�
 - 已合并元数据来源与文件证据：按本台账列出的真实覆盖数记录；这些证据仍不代表生产字段导入。
 - P5 整体：MISSING；verification 仍 pending；六字段分组键和门槛未改变。
 - 不新增产品功能；所有未完成工作仅限 docs/evidence 独立路径。下一批仍可将 prospectus follow-up、SSE methodology fallback、third-party publisher evidence 三线分配到不同 worktree / 不同文件目录；不可同时改同一文件。任何无官方依据的字段继续留空。
+
+
+### 2026-12-13 P5 并行批次最新集成状态（#223 合并、#225/#226 新分支）
+
+本节为追加状态，不覆盖历史。生产实现、分组门和 verification 不在本批次修改范围内。
+
+#### 当前 main 与正式集成
+
+- main 当前 SHA：`25f36601cf7a0302a0f41f67d92c8333628292c6`。
+- PR #223 已按 exact head `a3cff5272d56dde8821567e8883cfff974c2a311` 合并，squash commit 即 main `25f36601cf7a0302a0f41f67d92c8333628292c6`。
+- #223 最终 exact-head Frontend run `49051618402` attempt 2：Unit/build SUCCESS，Browser E2E SUCCESS。attempt 1 的单例首屏点击超时已通过只重跑失败 job 在相同 SHA 上复验；没有改测试、延长超时或修改应用行为。
+- #223 只改 `docs/evidence/p5-fund-documents/field-extraction/` 三个证据文件。当前字段覆盖仍为 strategyType 173/1719、replicationMethod 1375/1719；1719 个 ETF 记录中实际解析产品资料概要 1718 份；158067 缺概要并显式标记；1548 条摘录最长 140 字。
+- 合并后 main Frontend run `49052458366` SUCCESS。
+
+#### PR #225：SSE 方法学 PDF 回退探测
+
+- 分支 `audit/p5-sse-methodology-fallback-20261213`，最新 head `a92f3a6c2883c9a48b8c507c053feb5dcfb2d5bf`，base main `25f3660`。
+- 仅新增 `docs/evidence/p5-index-provider/sse-methodology-fallback/` 的探测脚本和执行边界说明，无生产代码。
+- 脚本先检查 PyMuPDF 可用，再请求一次上交所官方 `DB_SZZSLB_ZSLB` 目录；只处理精确匹配且缺 methodologyVersion 的 CSI / CSI+CNI 指数官方 PDF；单线程 1.5 秒间隔；遇 403/429 立即停止；临时 PDF 删除；输出独立结果文件，不覆盖 #224 canonical coverage。
+- 修复了一个本地依赖安全问题：缺少 PyMuPDF 时应在任何 PDF 请求前退出，而不是下载后才发现 blocked。
+- 最新 exact-head Frontend run `49052692129`：Unit/build 与 Browser E2E 均 IN_PROGRESS（本台账记录时）。本地 AST、3 只 PDF smoke 和完整受控取证尚未执行；methodologyVersion 覆盖不得据此增加。
+
+#### PR #226：第三方发布机构候选交叉表
+
+- 分支 `audit/p5-thirdparty-index-provider-20261213`，最新 head `438b00cb253b8588be46b075c2781448ec58c1d8`，base main `25f3660`。
+- 仅新增 `docs/evidence/p5-index-provider/third-party-publisher-coverage/` 三个文件；候选清单锁定上游三个输入文件 Git blob SHA。
+- 在 canonical 498 指数码的 86 个 provider unresolved 中，基于交易所清单代码/名称及发布机构官方 URL，建立 **23 条候选**；余下 63 条保持 unresolved。
+- 每条候选状态均为 `REQUIRES_REVIEW_NOT_CANONICAL`。DAX / NDXTMC 只有交易所侧裸代码，必须人工复核；带 `.MI` 后缀的 MSCI 代码也保留后缀与官方数字代码来源差异，不可自动提升 canonical provider 字段。
+- 最新 exact-head Frontend run `49052759097`：Unit/build 与 Browser E2E 均 IN_PROGRESS（本台账记录时）。没有更新 `coverage_by_code.json` 或生产 metadata。
+
+#### P5 当前裁定
+
+- P5 UI：PASS（既有状态）。
+- 已合并的策略/复制方式证据和指数 metadata 证据只代表各字段当前覆盖情况，不代表生产数据已导入。
+- P5 整体：MISSING。
+- `benchmark.verification` 仍 pending；六字段分组门不变；`fxHedged` 仍 0/498，不得由 CNH/LN/NY 等名称片段推断。
+- 本批新增工作均为 docs/evidence；没有新增产品功能，也没有修改 MACD、Provider、复权口径、数据库、账本或扫描 UI。
+
