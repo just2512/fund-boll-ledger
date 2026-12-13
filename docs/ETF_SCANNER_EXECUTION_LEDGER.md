@@ -34,7 +34,7 @@ NOT_STARTED / IN_PROGRESS / PASS / FAIL / BLOCKED / MISSING / UNKNOWN。
 |---|---|---|---|
 | P0 数据契约与条件模型 | PASS（ETF 公式 / 规范化 / 简单条件 / 快照 / 迁移；v1.2 assetType、结果状态及股票复权启用门禁均有契约与测试；真实行情数值敏感性完成；`1e-4 / tolerance-v1` 保留为当前候选） | 保留 MACD v2 条件模型；预留 assetType；冻结 ETF 不复权口径与股票后续启用边界 | 以 main `8be447f79628a54dfc22fa5e33b5b33e991752a2`、P0 专项测试、真实行情敏感性记录和合并后 CI 为证据；股票真实复权研究属于 ETF P0-P4 后的股票扩展前置，不阻塞 ETF P0 |
 | P1 证券池 | IN_PROGRESS（2026-12-13：SSE 941/941、SZSE 781/781 官方名单与 Eastmoney 1430/1430 均已分别采集；完整逐码差异已持久化，common 1406 / officialOnly 316（SSE 169、SZSE 147）/ eastmoneyOnly 24；官方采集晚约 39 分钟，属于异步离线对账，不能作同步时点验收；assetClass / marketScope 部分 UNKNOWN，listingStatus 1722/1722 UNKNOWN；全池实际行情扫描覆盖与逐只失败隔离仍未验收） | 先完成沪深 ETF 池；ETF P0-P4 验收后再扩展 A 股股票池及过滤配置 | 官方 ETF 名单、分类/状态语义、全池行情成功率与单只失败隔离均有可追溯证据；股票池单独验收 |
-| P2 历史数据与缓存 | IN_PROGRESS（main 已有单源历史缓存、来源隔离及按启用周期深度选择；PR #127 在准确 head `55b58861a00312057ce8688163a09b54018b87ad` 的 Frontend / Browser E2E run `49079056846` SUCCESS，覆盖生产手动扫描跨重载复用缓存与增量请求；PR 仍 OPEN，按 P1 阶段门暂不合并；全池历史深度与来源覆盖仍未验收） | 当前 ETF 手动扫描所需日线、缓存、限流、取消/恢复、失败隔离；仅用启用周期的 minBars 判断当前快照是否够用 | 当前候选完整单源历史能快速满足启用周期；缓存增量校验、来源/复权隔离、取消和失败状态正确；完整全池扫描仍单独验收 |
+| P2 历史数据与缓存 | IN_PROGRESS（生产手动扫描真实验收于 2026-12-13 在官方证券池阶段 FAIL：SZSE 请求未成功，扫描未进入逐只阶段；生产路径 IndexedDB 缓存跨重载 E2E 由 PR #127 exact-head run `49079056846` SUCCESS 证明；本轮 PR #228/#229 修复 SZSE Tauri 传输，均待完整 exact-head CI 与真实 Tauri 复测；全池历史深度和来源覆盖尚未验收） | 当前 ETF 手动扫描所需日线、缓存、限流、取消/恢复、失败隔离；仅用启用周期的 minBars 判断当前快照是否够用 | 当前候选完整单源历史能快速满足启用周期；缓存增量校验、来源/复权隔离、取消和失败状态正确；完整全池扫描仍单独验收 |
 | P3 周月聚合与指标 | HOLD（不得越过 P2；既有局部实现证据保留） | 先完成 ETF 同源日线聚合、MACD、historyTail；股票启用需先冻结复权 | 真实数据逐根对照、周期确认、历史深度与数据质量测试 |
 | P4 条件与策略配置 | HOLD（不得越过 P0–P3 依赖） | 保留 ETF MACD 条件 UI；后续增加策略注册表、资产适用性及股票/ETF 独立参数 | 条件本地重算；策略算法版本、所需字段/指标/历史长度和逐根测试 |
 | P5 统一入口、结果视图与 ETF 同指数分组 | HOLD（依赖阶段未完成） | 单页股票/ETF 多选、单次刷新、双池独立进度与统一 SecurityScanRow；同指数分组仍仅 ETF | 空选择阻止；资产池与策略隔离；双池共用限流器；ETF 分组不排名 |
@@ -4798,3 +4798,36 @@ main 最新 SHA 为 `ec8f067ced27bbba291d8685a2afe3075833a3d1`。#220 代码合�
 - PR #127 的 exact-head Browser E2E run `49079056846`（head `55b58861a00312057ce8688163a09b54018b87ad`）通过 69 项，测试经过生产手动扫描路径验证跨重载 IndexedDB 缓存复用和增量请求；但请求响应由 Playwright fixture 控制，不是实时市场来源，不证明官方全池覆盖或真实 100 月深度。
 - 当前可确认的 P2 子项：生产入口与源码链路存在；生产路径确定性 E2E 缓存复用 PASS；逐只失败隔离/取消/来源隔离有单元测试。P2 整体仍 IN_PROGRESS。
 - P2 剩余验收：必须在真实 Tauri 运行环境使用用户当前已保存的筛选配置，沿生产“手动刷新扫描”入口对当次官方池实际执行；逐只记录代码、quote/history provider、可信交易日、日/周/月 barCount 与 lastBarDate、状态/失败阶段和原因、缓存 hit/miss、总数/成功/失败/历史不足，保留运行代码 SHA。不得用旧 Eastmoney clist 静态文件管线替代；不得改用户筛选配置、导入账本或启动定时任务。
+
+
+### 2026-12-13 P1/P2 — SZSE Tauri 生产传输阻断与并行修复
+
+#### 生产失败证据
+
+- 用户在现有生产 Tauri origin http://tauri.localhost 使用已保存筛选配置（月线启用、minBars=100、DIF>0）手动触发一次扫描；运行代码 SHA 为 main 0fe194e110ec3c2fa434a2ed995a88e424bffab5。
+- 扫描在 fetchOfficialEtfUniverse 的 SZSE 官方名单第一页请求中失败：fund.szse.cn/api/report/ShowReport/data，底层错误为 error sending request for url。
+- 官方证券池阶段失败，进度 0；没有生成快照，也没有进入逐只报价、历史抓取或 IndexedDB 历史缓存阶段。因此 SUCCESS / UNAVAILABLE / INSUFFICIENT_HISTORY、来源分布和 cache hit/miss 均为 MISSING，而不是 0 成功率。
+- 本次真实 Tauri P2 生产手动扫描尝试判定 FAIL（运行时传输阻断）；P2 阶段继续 IN_PROGRESS。用户本机 tsc、Vite production build、cargo release build 均 PASS；没有改筛选配置、账本和持仓，没有新增本地分支；原工作区 HEAD/status/worktree 数量恢复一致。
+
+#### 根因定位
+
+- main src/etf-screener/eastmoney-request.ts 原先只将 push2.eastmoney.com 与 push2his.eastmoney.com 路由至 Rust eastmoney_ipv4_fetch。Tauri 下其他域名走 @tauri-apps/plugin-http。
+- main src-tauri/src/eastmoney_ipv4.rs 原先仅允许上述两个 Eastmoney 主机；即便 TypeScript 改为调用现有命令，Rust 也会拒绝 fund.szse.cn。
+- 因而生产 SZSE 名单请求没有复用现成的 IPv4 固定 reqwest 路径。Node live 在同机可达而 Tauri plugin-http 请求失败，与该运行时路径差异相符。当前能确认的是请求路由差异；是否由 IPv6 地址选择单独造成，仍须真实目标运行时复测确认，不预先声称已验证。
+
+#### 两条互不冲突的并行修复线
+
+| PR | 分支 / exact head | 文件所有权 | 变更 | CI |
+|---|---|---|---|---|
+| #228 | fix/p1-szse-ipv4-native-transport-20261213 / d3494f64c22497accdd79a78a739b19147c7ecf5 | 仅 src-tauri/src/eastmoney_ipv4.rs | 允许 fund.szse.cn 使用现有原生 IPv4 client；仅允许 /api/report/ShowReport/data 路径；保留 HTTPS/443、系统 DNS IPv4、原始 host/SNI/certificate validation、取消；新增 Rust allowlist/path 测试。 | Frontend run 49096409819 Unit/build SUCCESS、Browser E2E IN_PROGRESS；Native run 49096409805 Windows Rust fmt/unit、Windows build、Android smoke IN_PROGRESS；Android signed release SKIPPED（按现有条件）。 |
+| #229 | fix/p1-szse-native-fetch-routing-20261213 / b5bdb8502247c0a64a0fbd47f0f9880a5816126b | 仅 src/etf-screener/eastmoney-request.ts 与 src/etf-screener/eastmoney-request.test.ts | 仅对 SZSE 官方 ETF 报表精确 URL 使用已有 eastmoney_ipv4_fetch；保留 Referer、原有 retry / Retry-After / AbortSignal；SSE 与其他 host/path 不改路由；新增 TypeScript 路由及 allowlist 边界测试。 | Frontend run 49096412487 Unit/build SUCCESS、Browser E2E IN_PROGRESS；Native run 49096412462 Windows Rust fmt/unit、Windows build、Android smoke IN_PROGRESS；Android signed release SKIPPED（按现有条件）。 |
+
+- 两条分支均从 main 0fe194e110ec3c2fa434a2ed995a88e424bffab5 创建，没有文件所有权重叠；无新增依赖、Tauri command、capability、页面、设置、数据源或用户可见功能。未合并，保持 OPEN。
+- GitHub Actions exact-head Frontend Unit/build 两个 PR 均 SUCCESS；Browser E2E 与 Native Windows/Android 构建在本次台账追加时仍运行中。终态以准确 head 的 job 结束结果为准。
+
+#### 复测与阶段门槛
+
+- 先要求 #228 Rust allowlist/路径测试、#229 TypeScript 路由测试、两 PR exact-head Frontend/Native CI 全部终态成功；修复合并后用新 main SHA 重新构建真实 Tauri 生产包。
+- 再使用用户原有生产 origin 和已保存筛选配置，只手动刷新一次；验收 SSE/SZSE 官方池是否完整解析（SZSE 781 条）、是否进入逐只行情、并记录完整逐只数据与失败原因。不得新增备用证券池、不得降级为 Eastmoney clist、不得跳过 SZSE、不得修改配置来绕开问题。
+- 真实 Tauri 请求如果仍失败，下一步采集 native IPv4 DNS 解析地址、HTTP 状态/响应头或 reqwest 底层 cause，区分 DNS 无 IPv4、连接超时、TLS、HTTP 与响应解析；按实际错误修复，不以“换成 IPv4”推断已经 PASS。
+- 只有官方两所名单获取成功并进入逐只生产扫描后，才有资格继续核验 P2 的历史深度、provider、缓存及逐只失败隔离。P1 / P2 阶段整体状态暂不升级。
