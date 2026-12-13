@@ -6,8 +6,10 @@ const BASE_RETRY_DELAY_MS = 300;
 const MAX_RETRY_DELAY_MS = 10_000;
 const RETRYABLE_STATUS = new Set([408, 425, 429, 500, 502, 503, 504]);
 
-/** Eastmoney hosts the native IPv4 request is allowed to target. */
+/** Existing Eastmoney endpoints already using the native IPv4 request. */
 const EASTMONEY_NATIVE_HOSTS = ['push2.eastmoney.com', 'push2his.eastmoney.com'];
+const SZSE_NATIVE_HOST = 'fund.szse.cn';
+const SZSE_NATIVE_PATH = '/api/report/ShowReport/data';
 
 let nativeRequestSeq = 0;
 
@@ -25,14 +27,19 @@ interface NativeEastmoneyResponse {
   resolvedIpv4: string[];
 }
 
-function isEastmoneyNativeUrl(input: RequestInfo | URL): boolean {
+function isNativeIpv4Url(input: RequestInfo | URL): boolean {
   const raw = typeof input === 'string'
     ? input
     : input instanceof URL
       ? input.href
       : input.url;
   try {
-    return EASTMONEY_NATIVE_HOSTS.includes(new URL(raw).hostname);
+    const url = new URL(raw);
+    if (EASTMONEY_NATIVE_HOSTS.includes(url.hostname)) return true;
+    return url.protocol === 'https:'
+      && (url.port === '' || url.port === '443')
+      && url.hostname === SZSE_NATIVE_HOST
+      && url.pathname === SZSE_NATIVE_PATH;
   } catch {
     return false;
   }
@@ -55,13 +62,13 @@ function toWebResponse(payload: NativeEastmoneyResponse): Response {
 }
 
 /**
- * Tauri production requests the two Eastmoney hosts through the Rust command that
- * pins IPv4 addresses; the browser preview keeps the plugin's fetch. Any other URL
- * keeps the previous plugin path so no request changes behaviour unnecessarily.
+ * Tauri production routes the existing Eastmoney endpoints and the one approved
+ * SZSE official ETF report endpoint through the Rust command that pins IPv4
+ * addresses. Browser requests and every other URL keep their previous transport.
  */
 function requestFetch(input: RequestInfo | URL, init: RequestInit): Promise<Response> {
   if (!isTauri()) return globalThis.fetch(input, init);
-  if (!isEastmoneyNativeUrl(input)) return tauriHttpFetch(input, init);
+  if (!isNativeIpv4Url(input)) return tauriHttpFetch(input, init);
   const headers = new Headers(init.headers ?? undefined);
   const url = typeof input === 'string' ? input : input instanceof URL ? input.href : input.url;
   const signal = init.signal ?? undefined;
