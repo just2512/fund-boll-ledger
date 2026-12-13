@@ -4875,3 +4875,20 @@ main 最新 SHA 为 `ec8f067ced27bbba291d8685a2afe3075833a3d1`。#220 代码合�
 - Frontend run `49098477914`：Unit tests / production build SUCCESS；Browser E2E 已转为 SUCCESS。
 - Native run `49098477909`：Windows desktop installer 的 Rust fmt/unit 已通过前置步骤，当前处于 `Test and build`；Android ARM64 smoke 已完成环境与工程初始化，当前处于 `Build ARM64 APK`。两项均 IN_PROGRESS，尚无失败 job。
 - PR #229 仍 OPEN，head `b5bdb8502247c0a64a0fbd47f0f9880a5816126b`，GitHub 报告 mergeable=true / clean；按既定顺序继续等待 #228 合并后 main 的 Windows 与 Android smoke 终态，不提前合并。
+
+
+---
+
+### 2026-12-13 — PR #229 合并与 P2 缓存 E2E 同步（最新状态）
+
+本节为 append-only 状态修正；保留此前 #228/#229 的历史过程与失败记录，不将代码合并等同于生产验收。
+
+- PR #229（SZSE 官方 ETF 报表原生 IPv4 精确路由）已以 squash 合并；GitHub 返回 merge SHA：`fa7132875f44bd5c780bb12ceec130f4299b735d`，其第一父提交为 #228 合并后的 main `e3c07083ffc40577e18864857a4d5b7ccbe90b58`。当前 `origin/main` 已核实等于 `fa7132875f44bd5c780bb12ceec130f4299b735d`。
+- main 已同时包含两项必要修复：Rust 原生 IPv4 allowlist 允许 `fund.szse.cn`，并将路径严格限制为 `/api/report/ShowReport/data`；TypeScript 仅对该 host + path 调用既有 `eastmoney_ipv4_fetch`。SSE、其他 host 和其他 SZSE path 仍走原有路径；未增加命令、依赖、capability、数据源、页面、设置或用户功能。
+- PR #229 exact-head Frontend run `49096412487` 与 Native run `49096412462` 均 SUCCESS；Android upgrade-compatible signed release 按既有 workflow 条件 SKIPPED。
+- 合并后 main Frontend run `49100003419` 已 terminal SUCCESS（Unit tests / production build 与 Browser E2E 均 SUCCESS）。合并后 main Native run `49100003373` 最近核查仍 IN_PROGRESS：Windows desktop installer 与 Android ARM64 ephemeral-signed smoke 均运行中；Android signed release SKIPPED。未完成前不得将 main Native 标记 PASS。
+- 既有 P2 PR #127（跨重载 IndexedDB 缓存 E2E）已同步到新 main，文件所有权仍只有 `e2e/scanner-cache-integration.spec.ts` 一个新增文件，无生产代码变更。当前分支 head：`ec4cd3286e2933125c1568b41a0c7cb86336c7eb`；第一父提交基于新 main，同树双父提交保留原始测试 head `55b58861a00312057ce8688163a09b54018b87ad`。最新 exact-head Frontend run `49100512061` 正在执行；此前 head `980167f80f054335c71a05fb8b5dc7e3ca56b3b8` 的 run `49100085131` SUCCESS 已被新的历史保全提交取代，不作为当前 SHA 的最终验收。
+- #127 保持 OPEN / HOLD。2,400 根合成 weekday bars 只验证生产调用链的分页、跨重载缓存与增量重叠请求，不代表真实市场 100 月历史深度，不替代真实 Tauri 运行。
+- 生产手动扫描唯一调用链仍为 `src/App.tsx:handleRefreshEtfScan` → `runManualEtfScan` → 官方 SSE/SZSE pool → 每只 ETF quote/history/provider/cache → snapshot/evaluator。不得使用旧 Eastmoney clist live batch 测试替代。
+- 当前真实生产门槛：必须在新 main SHA `fa7132875f44bd5c780bb12ceec130f4299b735d` 构建 Windows Tauri production 包，在原 `http://tauri.localhost` origin、原已保存筛选配置下手动执行一次扫描；核对 SZSE 官方名单能否正常取回，并记录逐只 quote/history provider、可信交易日、日/周/月 barCount 与 lastBarDate、状态/失败原因、缓存 hit/miss 和总数。不得修改用户筛选配置、用户账本、持仓或缓存；不得新增导出/持久化/日志功能；不启动定时任务。
+- 本次尚未取得新 main SHA 的真实 Tauri 生产运行证据。P1/P2 整体不得因 PR 合并或 CI 成功自动升级；旧 SHA `0fe194e` 的 SZSE 传输失败记录继续保留，等待上述新 SHA 运行证据作后续裁定。
