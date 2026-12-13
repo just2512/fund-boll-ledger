@@ -4839,3 +4839,10 @@ main 最新 SHA 为 `ec8f067ced27bbba291d8685a2afe3075833a3d1`。#220 代码合�
 - 已在同一 PR、同一 Rust 文件内作最小修正：将 ALLOWED_NATIVE_IPV4_HOSTS.contains(&host.as_str()) 改为稳定的 ALLOWED_NATIVE_IPV4_HOSTS.contains(&host)，无其他逻辑变化。
 - PR #228 新 exact head：671f6984e86f57a8c06679a1265db7be7a6da1ef。新 Frontend run 49096845853、Native run 49096845947 均已启动；当前尚无终态，旧 head 的 CI 不覆盖新 head。
 - PR #229 head 仍为 b5bdb8502247c0a64a0fbd47f0f9880a5816126b；Frontend run 49096412487 已 SUCCESS，Native run 49096412462 仍运行中。
+
+
+#### 两个传输修复 PR 的 exact-head CI 进展补记
+
+- PR #229 exact head b5bdb8502247c0a64a0fbd47f0f9880a5816126b：Frontend run 49096412487 已终态 SUCCESS（Unit/build 与 Browser E2E 均 SUCCESS）；Native run 49096412462 的 Android ARM64 ephemeral-signed smoke 已 SUCCESS，Windows desktop installer 的 Test/build 仍 IN_PROGRESS；Android signed release 按现有工作流条件 SKIPPED。
+- PR #228 修正后 exact head 671f6984e86f57a8c06679a1265db7be7a6da1ef：Frontend run 49096845853 的 Unit/build SUCCESS，Browser E2E 仍 IN_PROGRESS；Native run 49096845947 的 Windows Rust fmt/unit 与 Android ARM64 smoke 构建仍 IN_PROGRESS，Android signed release 按现有工作流条件 SKIPPED。
+- 上述 CI 仅覆盖代码与构建；两个 PR 均保持 OPEN，尚未合并。真实 Tauri 生产 SSE/SZSE 官方池成功抓取和 P2 逐只扫描仍需合并后本地运行证据。
