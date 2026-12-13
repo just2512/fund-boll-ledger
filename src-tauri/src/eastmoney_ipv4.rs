@@ -135,6 +135,49 @@ pub fn error_chain_message(error: &(dyn std::error::Error + 'static)) -> String 
     messages.join(" -> ")
 }
 
+/// Execute an idempotent request against distinct IPv4 endpoints until one
+/// succeeds. The sender returns a fully rendered source-chain error per IP;
+/// this function owns retry ordering, cancellation and the hard attempt cap.
+pub async fn send_with_ipv4_fallback<T, F, Fut>(
+    addresses: &[SocketAddr],
+    token: &CancellationToken,
+    mut send: F,
+) -> Result<(T, Vec<SocketAddr>), EastmoneyIpv4Error>
+where
+    F: FnMut(SocketAddr) -> Fut,
+    Fut: std::future::Future<Output = Result<T, String>>,
+{
+    let candidates = bounded_ipv4_attempts(addresses);
+    if candidates.is_empty() {
+        return Err(EastmoneyIpv4Error::NoIpv4Address("resolved host".to_string()));
+    }
+
+    let mut attempted = Vec::with_capacity(candidates.len());
+    let mut failures = Vec::with_capacity(candidates.len());
+    for address in &candidates {
+        if token.is_cancelled() {
+            return Err(EastmoneyIpv4Error::Cancelled);
+        }
+        attempted.push(*address);
+        let outcome = tokio::select! {
+            _ = token.cancelled() => return Err(EastmoneyIpv4Error::Cancelled),
+            result = send(*address) => result,
+        };
+        match outcome {
+            Ok(value) => return Ok((value, attempted)),
+            Err(error) => failures.push(format!("{}: {}", address, error)),
+        }
+    }
+
+    Err(EastmoneyIpv4Error::RequestFailed(format!(
+        "所有 IPv4 节点尝试均失败（尝试 {}/{}）：{}",
+        attempted.len(),
+        candidates.len(),
+        failures.join("；"),
+    )))
+}
+
+
 /// Parse `"Name: value"` lines into typed headers.
 pub fn parse_headers(
     headers: &[String],
@@ -262,44 +305,32 @@ pub async fn request_over_ipv4(
         .into_iter()
         .collect();
 
-    // Try distinct IPv4 edges one by one. Each client is pinned to one address,
-    // so an unreachable first edge cannot hide another working edge. The
-    // operation is GET-only and safe to retry; cancellation interrupts an
-    // active attempt immediately. The number of attempts is explicitly capped.
-    let mut attempted = Vec::with_capacity(candidates.len());
-    let mut failures = Vec::with_capacity(candidates.len());
-    let mut response = None;
-    for address in candidates {
-        if token.is_cancelled() {
-            return Err(EastmoneyIpv4Error::Cancelled);
+    // Each reqwest client is pinned to one resolved address, so a failed
+    // first edge cannot hide another working edge. GET is idempotent and safe
+    // to retry; the helper enforces cancellation and a maximum of three tries.
+    let pool = client_pool;
+    let host_for_attempts = host.clone();
+    let resolved_for_attempts = resolved.clone();
+    let url_for_attempts = url.clone();
+    let headers_for_attempts = headers.clone();
+    let (response, attempted) = send_with_ipv4_fallback(&resolved, &token, |address| {
+        let host = host_for_attempts.clone();
+        let resolved = resolved_for_attempts.clone();
+        let url = url_for_attempts.clone();
+        let headers = headers_for_attempts.clone();
+        async move {
+            let client = pool
+                .client_for(&host, &resolved, address)
+                .map_err(|error| error.to_string())?;
+            client
+                .get(url)
+                .headers(headers)
+                .send()
+                .await
+                .map_err(|error| error_chain_message(&error))
         }
-        let client = client_pool.client_for(&host, &resolved, address)?;
-        let pending = client.get(url.clone()).headers(headers.clone());
-        attempted.push(address);
-        let result = tokio::select! {
-            _ = token.cancelled() => return Err(EastmoneyIpv4Error::Cancelled),
-            result = pending.send() => result,
-        };
-        match result {
-            Ok(value) => {
-                response = Some(value);
-                break;
-            }
-            Err(error) => failures.push(format!(
-                "{}: {}",
-                address,
-                error_chain_message(&error),
-            )),
-        }
-    }
-    let response = response.ok_or_else(|| {
-        EastmoneyIpv4Error::RequestFailed(format!(
-            "所有 IPv4 节点尝试均失败（尝试 {}/{}）：{}",
-            attempted.len(),
-            attempted.len(),
-            failures.join("；"),
-        ))
-    })?;
+    })
+    .await?;
     if token.is_cancelled() {
         return Err(EastmoneyIpv4Error::Cancelled);
     }
