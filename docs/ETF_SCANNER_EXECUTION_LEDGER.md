@@ -4788,3 +4788,13 @@ main 最新 SHA 为 `ec8f067ced27bbba291d8685a2afe3075833a3d1`。#220 代码合�
 - 未知字段计数：官方全量 1,722 条中 assetClass UNKNOWN 129、marketScope UNKNOWN 793、listingStatus UNKNOWN 1,722、classificationSource 缺失 0；officialOnly 316 条中 assetClass UNKNOWN 127、marketScope UNKNOWN 159、listingStatus UNKNOWN 316、classificationSource 缺失 0。官方名单成员身份不推断 active；不因本次差异修改生产扫描池。
 - P1 live Actions run `49085257064` 在该 head 的 npm ci 与生产构建成功，但 GitHub runner 的 SZSE 连接因 IPv4 ETIMEDOUT / IPv6 ENETUNREACH 失败；Eastmoney 取得完整 1,430 条。该网络失败仍保留为失败证据，不能降格为 PASS；本机官方源采集结果作为独立离线证据。
 - 子项裁定：完整逐码差异证据由 MISSING 改为 PASS（仅证据落盘与唯一性核验）；官方/Eastmoney 名单异步交叉检查 PASS（非同步）；P1 证券池整体仍 IN_PROGRESS。剩余实质门槛是分类/状态语义和全池实际行情扫描覆盖、逐只失败隔离；不得以名单交叉表替代全池扫描验收。
+
+
+### 2026-12-13 P2 生产手动扫描路径与旧 live 批处理测试边界复核
+
+- 生产手动扫描入口已核实：`src/App.tsx` 的 `handleRefreshEtfScan` 调用 `runManualEtfScan(signal, onProgress, undefined, filterConfig)`；该函数基线 blob `83f99cdf420080b781fb7e8409ea7685ba629b8a`。
+- 生产路径：`fetchOfficialEtfScanUniverse` 形成官方池；当前每批 4 个标的有界执行；报价使用 Eastmoney，必要时回退到带可信时间的 Tencent quote；历史先尝试 Eastmoney，再以完整单源不复权序列竞速 Tencent / BaoStock；历史缓存按代码、交易所、provider、复权、parserVersion 独立隔离，存放在扫描专用 IndexedDB；逐只失败保留为 unavailable 行，取消不发布部分快照。
+- `src/etf-screener/scan-batch.live.test.ts` 当前 blob `7a932345d4038040c0b0c2dc3a79471469b8c3a1` 不是上述生产路径：它自行用 Eastmoney clist `b:MK0021,b:MK0022` 获取池、仅请求 Eastmoney `push2his` 的 `fqt=0` 日线、用 `dist-etf-screener/history-*.json` 文件缓存并直接调用 `buildEtfScanSnapshot`。它不经过官方 SSE/SZSE 池、`runManualEtfScan`、生产 IndexedDB 缓存、Tencent/BaoStock 整段回退或生产报价可信时间链。因此其 3 只冒烟或 1,430 只旧批处理结果均不得作为生产手动扫描 P2 全池验收。
+- PR #127 的 exact-head Browser E2E run `49079056846`（head `55b58861a00312057ce8688163a09b54018b87ad`）通过 69 项，测试经过生产手动扫描路径验证跨重载 IndexedDB 缓存复用和增量请求；但请求响应由 Playwright fixture 控制，不是实时市场来源，不证明官方全池覆盖或真实 100 月深度。
+- 当前可确认的 P2 子项：生产入口与源码链路存在；生产路径确定性 E2E 缓存复用 PASS；逐只失败隔离/取消/来源隔离有单元测试。P2 整体仍 IN_PROGRESS。
+- P2 剩余验收：必须在真实 Tauri 运行环境使用用户当前已保存的筛选配置，沿生产“手动刷新扫描”入口对当次官方池实际执行；逐只记录代码、quote/history provider、可信交易日、日/周/月 barCount 与 lastBarDate、状态/失败阶段和原因、缓存 hit/miss、总数/成功/失败/历史不足，保留运行代码 SHA。不得用旧 Eastmoney clist 静态文件管线替代；不得改用户筛选配置、导入账本或启动定时任务。
