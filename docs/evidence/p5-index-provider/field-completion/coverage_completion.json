@@ -7139,7 +7139,7 @@
    "providerEvidence": {
     "provider": "S&P Dow Jones Indices LLC",
     "role": "Benchmark administrator for S&P DJI Equity Index family",
-    "providerEvidenceUrl": "https://www.spglobal.com/spdji/en/documents/ticker-info-sheets/spdji-factors-index-directory.pdf",
+    "providerEvidenceUrl": "https://www.spglobal.com/spdji/en/documents/additional-material/spdji-equity-indices-benchmark-statement.pdf",
     "identityEvidenceUrl": "https://www.spglobal.com/spdji/en/documents/ticker-info-sheets/spdji-factors-index-directory.pdf",
     "publisherCode": "CSPSADRP",
     "codeMapping": "official S&P index directory gives exact index name and code",
@@ -7205,7 +7205,7 @@
    "providerEvidence": {
     "provider": "S&P Dow Jones Indices LLC",
     "role": "Benchmark administrator for S&P DJI Equity Index family",
-    "providerEvidenceUrl": "https://www.spglobal.com/spdji/en/indices/equity/dow-jones-industrial-average/",
+    "providerEvidenceUrl": "https://www.spglobal.com/spdji/en/documents/additional-material/spdji-equity-indices-benchmark-statement.pdf",
     "identityEvidenceUrl": "https://www.spglobal.com/spdji/en/indices/equity/dow-jones-industrial-average/",
     "publisherCode": "DJIA",
     "codeMapping": "official index name matches the exchange-side index name; preserve DJIA exchange code",
@@ -8005,7 +8005,7 @@
    "providerEvidence": {
     "provider": "Hang Seng Indexes Company Limited",
     "role": "Index compiler; calculates and manages Hang Seng Family of Indexes",
-    "providerEvidenceUrl": "https://www.hsi.com.hk/content/dam/wpb/hsil/index/index_catalogue.pdf",
+    "providerEvidenceUrl": "https://www.hsi.com.hk/en-hk/about-us/company-profile/",
     "identityEvidenceUrl": "https://www.hsi.com.hk/content/dam/wpb/hsil/index/index_catalogue.pdf",
     "publisherCode": "HSCEI",
     "codeMapping": "official index catalogue maps exact name to Bloomberg ticker HSCEI",
@@ -8106,7 +8106,7 @@
    "providerEvidence": {
     "provider": "Hang Seng Indexes Company Limited",
     "role": "Index compiler; calculates and manages Hang Seng Family of Indexes",
-    "providerEvidenceUrl": "https://www.hsi.com.hk/content/dam/wpb/hsil/index/index_catalogue.pdf",
+    "providerEvidenceUrl": "https://www.hsi.com.hk/en-hk/about-us/company-profile/",
     "identityEvidenceUrl": "https://www.hsi.com.hk/content/dam/wpb/hsil/index/index_catalogue.pdf",
     "publisherCode": "HSI",
     "codeMapping": "official index catalogue maps exact name to Bloomberg ticker HSI",
@@ -8317,7 +8317,7 @@
    "providerEvidence": {
     "provider": "Hang Seng Indexes Company Limited",
     "role": "Index compiler; calculates and manages Hang Seng Family of Indexes",
-    "providerEvidenceUrl": "https://www.hsi.com.hk/api/wsit-hsi-ddoc-ea-public-website-proxy/v1/content/gcs/download?resource=%2Fpublic-website%2Fwebapp%2Ffactsheets%2Fen-hk%2Fhstech.pdf",
+    "providerEvidenceUrl": "https://www.hsi.com.hk/en-hk/about-us/company-profile/",
     "identityEvidenceUrl": "https://www.hsi.com.hk/api/wsit-hsi-ddoc-ea-public-website-proxy/v1/content/gcs/download?resource=%2Fpublic-website%2Fwebapp%2Ffactsheets%2Fen-hk%2Fhstech.pdf",
     "publisherCode": "HSTECH",
     "codeMapping": "official factsheet explicitly states index name and ticker HSTECH",
@@ -8383,7 +8383,7 @@
    "providerEvidence": {
     "provider": "Nikkei Inc.",
     "role": "Index calculated and provided by Nikkei Inc.; administered by Index Business Office",
-    "providerEvidenceUrl": "https://indexes.nikkei.co.jp/en/nkave/index/profile",
+    "providerEvidenceUrl": "https://indexes.nikkei.co.jp/nkave/governance/index.en.html",
     "identityEvidenceUrl": "https://indexes.nikkei.co.jp/en/nkave/index/profile",
     "publisherCode": null,
     "codeMapping": "exchange-side 日经225名称 matches official Nikkei 225 profile; provider normalized to legal entity",
@@ -8574,7 +8574,7 @@
    "providerEvidence": {
     "provider": "S&P Dow Jones Indices LLC",
     "role": "Benchmark administrator for S&P DJI Equity Index family",
-    "providerEvidenceUrl": "https://www.spglobal.com/spdji/en/documents/additional-material/sp-section-871m-index-information-equity-indices.pdf",
+    "providerEvidenceUrl": "https://www.spglobal.com/spdji/en/documents/additional-material/spdji-equity-indices-benchmark-statement.pdf",
     "identityEvidenceUrl": "https://www.spglobal.com/spdji/en/documents/additional-material/sp-section-871m-index-information-equity-indices.pdf",
     "publisherCode": "SPSIOP",
     "codeMapping": "official S&P table includes exact index code/ticker and full name",
@@ -8605,7 +8605,7 @@
    "providerEvidence": {
     "provider": "S&P Dow Jones Indices LLC",
     "role": "Benchmark administrator for S&P DJI Equity Index family",
-    "providerEvidenceUrl": "https://www.spglobal.com/spdji/en/documents/methodologies/methodology-sp-us-indices.pdf",
+    "providerEvidenceUrl": "https://www.spglobal.com/spdji/en/documents/additional-material/spdji-equity-indices-benchmark-statement.pdf",
     "identityEvidenceUrl": "https://www.spglobal.com/spdji/en/documents/methodologies/methodology-sp-us-indices.pdf",
     "publisherCode": "SPX",
     "codeMapping": "S&P U.S. methodology maps S&P 500 to SPX; official exchange identifier retained",
