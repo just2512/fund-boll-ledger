@@ -1,5 +1,7 @@
-import { fetchOfficialEtfUniverse } from './official-universe-fetch';
+import { fetchOfficialEtfUniverse, type OfficialEtfUniverseOptions } from './official-universe-fetch';
 import type { OfficialEtfListing } from './official-universe';
+import { loadSzseIndexSupplementCache, saveSzseIndexSupplementCache } from '../storage';
+import type { SzseIndexSupplementCacheAdapter } from './szse-index-supplement';
 import type {
   EtfAssetClass,
   EtfBenchmarkMetadata,
@@ -61,12 +63,23 @@ export function mapOfficialEtfListingsToScanUniverse(
     .map(toScanUniverseItem);
 }
 
+/** app-meta 中的 SZSE 指数补充缓存；同一源端快照日期只抓一次 fund_etf。 */
+const productionSzseIndexSupplementCache: SzseIndexSupplementCacheAdapter = {
+  load: loadSzseIndexSupplementCache,
+  save: saveSzseIndexSupplementCache,
+};
+
+export interface OfficialEtfScanUniverseOptions extends OfficialEtfUniverseOptions {}
+
 /** Manual-refresh-only official ETF pool; no timers, persistence, or ledger writes. */
 export async function fetchOfficialEtfScanUniverse(
   signal: AbortSignal,
-  options: { includeCurrencyEtfs?: boolean } = {},
+  options: OfficialEtfScanUniverseOptions = {},
 ): Promise<{ rows: ScanUniverseItem[] }> {
-  const snapshot = await fetchOfficialEtfUniverse(signal, undefined, undefined, options);
+  const snapshot = await fetchOfficialEtfUniverse(signal, undefined, undefined, {
+    ...options,
+    szseIndexSupplementCache: options.szseIndexSupplementCache ?? productionSzseIndexSupplementCache,
+  });
   const rows = mapOfficialEtfListingsToScanUniverse(snapshot.rows, options);
   if (rows.length === 0) {
     throw new Error('沪深官方 ETF 扫描池为空，拒绝生成空扫描结果');

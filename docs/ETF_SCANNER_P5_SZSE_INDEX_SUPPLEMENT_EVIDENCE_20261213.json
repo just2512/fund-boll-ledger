@@ -1,0 +1,56 @@
+{
+  "task": "p5-szse-index-supplement-live-verification",
+  "baseSha": "021a23a09e831d1ab89e6a6d9db46da69583e460",
+  "verifiedAt": "2026-12-13T07:50:00+08:00",
+  "runtime": "真实 Tauri WebView2，Playwright CDP :9222，生产 fetchOfficialEtfUniverse / fetchOfficialEtfScanUniverse + 真实 app-meta IndexedDB 适配器",
+  "firstRun": {
+    "elapsedMs": 25328,
+    "requestCounts": { "sse": 1, "primary1000lf": 40, "supplementFundEtf": 79 },
+    "stats": { "cacheHit": false, "requestCount": 79, "mapped": 769, "missing": 12, "saved": true },
+    "rows": { "sse": 941, "szse": 781, "total": 1722 },
+    "szseWithIndex": 769,
+    "szseWithoutIndex": 12,
+    "sample": {
+      "code": "158000",
+      "name": "港股通金融ETF鹏华",
+      "listingDate": "2026-08-26",
+      "categoryLabel": "股票基金",
+      "indexCode": "H11146",
+      "indexName": null,
+      "queryId": "CATALOGID=1000_lf",
+      "snapshotDate": "2026-12-11"
+    }
+  },
+  "secondRunSameDate": {
+    "elapsedMs": 10208,
+    "requestCounts": { "sse": 1, "primary1000lf": 40, "supplementFundEtf": 0 },
+    "stats": { "cacheHit": true, "requestCount": 0, "mapped": 769, "missing": 12, "saved": false }
+  },
+  "productionEntry": {
+    "elapsedMs": 9594,
+    "rows": 1719,
+    "supplementRequests": 0,
+    "sample": { "code": "158000", "exchange": "SZ", "verification": "pending", "indexCode": "H11146", "indexName": null }
+  },
+  "dateChangeRun": {
+    "staleDateWritten": "2026-01-01",
+    "supplementRequests": 79,
+    "elapsedMs": 26705,
+    "stats": { "cacheHit": false, "requestCount": 79, "mapped": 769, "missing": 12, "saved": true },
+    "refreshedDate": "2026-12-11",
+    "cacheEntries": 769
+  },
+  "cacheRecord": {
+    "schemaVersion": 1,
+    "sourceSnapshotDate": "2026-12-11",
+    "entries": 769,
+    "appMetaKey": "etf-screener-szse-index-supplement"
+  },
+  "ledgerAfterRuns": { "funds": 0, "trades": 0, "snapshots": 0 },
+  "notes": [
+    "nhzs 实测：769/781 有值，12 只无跟踪指数（货币/主动型）。",
+    "解析采用首个空格分隔 token（实测 634 个 6 位数字、67 个字母+数字、68 个纯字母），空值/格式异常映射为 null。",
+    "补充只写 benchmark.indexCode / indexName；主名单名称、分类、上市日期、jjlb 校验与 sourceEvidence 均未变。",
+    "benchmark.verification 仍为 pending，分组门未改动。"
+  ]
+}

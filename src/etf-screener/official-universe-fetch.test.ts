@@ -204,3 +204,169 @@ const currencySseRow = {
     expect(sseSubclasses[1].split(',')).toContain('05');
   });
 });
+
+describe('SZSE index-code supplement', () => {
+  const supplementRow = {
+    sys_key: "<a href='https://fund.szse.cn/marketdata/trade/index.html?code=159915'><u>159915</u></a>",
+    kzjcurl: "<a href='#'><u>创业板ETF</u></a>",
+    nhzs: '399006 创业板指数 ',
+    jjlb: 'ETF',
+  };
+  const blankSupplementRow = { ...supplementRow, sys_key: "<a href='#'><u>159920</u></a>", nhzs: ' ' };
+
+  function memoryCache(initial?: unknown) {
+    let value = initial as unknown;
+    return {
+      load: async () => value,
+      save: async (next: unknown) => { value = next; },
+      get value() { return value; },
+    };
+  }
+
+  function requestMock(options: {
+    supplementRows?: unknown[];
+    supplementMetadata?: Record<string, unknown>;
+    supplementStatus?: number;
+    supplementSnapshotDate?: string;
+    primarySnapshotDate?: string;
+  } = {}) {
+    const calls: URL[] = [];
+    const supplementRows = options.supplementRows ?? [supplementRow, blankSupplementRow];
+    const request: OfficialUniverseRequest = vi.fn(async (input) => {
+      const url = new URL(String(input));
+      calls.push(url);
+      if (url.hostname === 'query.sse.com.cn') {
+        return new Response('jsonpCallback(' + JSON.stringify({
+          pageHelp: { pageNo: 1, pageSize: 25, pageCount: 1, total: 1, data: [sseRow] },
+        }) + ');', { status: 200 });
+      }
+      if (url.searchParams.get('CATALOGID') === 'fund_etf') {
+        if (options.supplementStatus && options.supplementStatus >= 400) {
+          return new Response('upstream error', { status: options.supplementStatus });
+        }
+        return new Response(JSON.stringify([{
+          metadata: options.supplementMetadata ?? {
+            pageno: 1,
+            pagesize: 10,
+            pagecount: 1,
+            recordcount: supplementRows.length,
+            subname: options.supplementSnapshotDate ?? options.primarySnapshotDate ?? '2026-12-04',
+          },
+          data: supplementRows,
+        }]), { status: 200 });
+      }
+      return new Response(JSON.stringify([{
+        metadata: {
+          pageno: 1, pagesize: 20, pagecount: 1, recordcount: 1,
+          subname: options.primarySnapshotDate ?? '2026-12-04',
+        },
+        data: [szseRow],
+      }]), { status: 200 });
+    });
+    return { request, calls, supplementCalls: () => calls.filter((url) => url.searchParams.get('CATALOGID') === 'fund_etf') };
+  }
+
+  it('merges fund_etf index codes by ETF code without touching the primary row fields', async () => {
+    const { request, supplementCalls } = requestMock();
+    const cache = memoryCache();
+    const result = await fetchOfficialEtfUniverse(
+      new AbortController().signal, request, () => '2026-12-04T00:00:00.000Z',
+      { szseIndexSupplementCache: cache },
+    );
+    const szse = result.rows.find((row) => row.code === '159915')!;
+    expect(szse.benchmark.indexCode).toBe('399006');
+    expect(szse.benchmark.indexName).toBe('创业板指数');
+    expect(szse.shortName).toBe('创业板ETF');
+    expect(szse.listingDate).toBe('2011-05-25');
+    expect(szse.categoryLabel).toBe('股票基金');
+    expect(szse.sourceEvidence.queryId).toBe('CATALOGID=1000_lf');
+    expect(result.szseIndexSupplement).toMatchObject({
+      cacheHit: false, requestCount: 1, mapped: 1, missing: 0, saved: true,
+    });
+    expect(supplementCalls()).toHaveLength(1);
+    expect(supplementCalls()[0].searchParams.get('CATALOGID')).toBe('fund_etf');
+    expect(cache.value).toMatchObject({ schemaVersion: 1, sourceSnapshotDate: '2026-12-04' });
+  });
+
+  it('reuses the cache for the same snapshot date and issues zero fund_etf requests', async () => {
+    const first = requestMock();
+    const cache = memoryCache();
+    await fetchOfficialEtfUniverse(
+      new AbortController().signal, first.request, () => '2026-12-04T00:00:00.000Z',
+      { szseIndexSupplementCache: cache },
+    );
+    expect(first.supplementCalls()).toHaveLength(1);
+
+    const second = requestMock();
+    const result = await fetchOfficialEtfUniverse(
+      new AbortController().signal, second.request, () => '2026-12-04T01:00:00.000Z',
+      { szseIndexSupplementCache: cache },
+    );
+    expect(second.supplementCalls()).toHaveLength(0);
+    expect(result.szseIndexSupplement).toMatchObject({ cacheHit: true, requestCount: 0, mapped: 1 });
+  });
+
+  it('refetches and replaces the cache when the primary snapshot date changes', async () => {
+    const cache = memoryCache({
+      schemaVersion: 1,
+      sourceSnapshotDate: '2026-12-03',
+      fetchedAt: '2026-12-03T00:00:00.000Z',
+      entries: [{ code: '159915', indexCode: 'OLDCODE' }],
+    });
+    const { request, supplementCalls } = requestMock();
+    const result = await fetchOfficialEtfUniverse(
+      new AbortController().signal, request, () => '2026-12-04T00:00:00.000Z',
+      { szseIndexSupplementCache: cache },
+    );
+    expect(supplementCalls()).toHaveLength(1);
+    expect(result.rows.find((row) => row.code === '159915')?.benchmark.indexCode).toBe('399006');
+    expect((cache.value as Record<string, unknown>).sourceSnapshotDate).toBe('2026-12-04');
+  });
+
+  it('keeps the primary scan intact when the supplement request fails', async () => {
+    const cache = memoryCache();
+    const { request } = requestMock({ supplementStatus: 503 });
+    const result = await fetchOfficialEtfUniverse(
+      new AbortController().signal, request, () => '2026-12-04T00:00:00.000Z',
+      { szseIndexSupplementCache: cache },
+    );
+    expect(result.rows.map((row) => row.code).sort()).toEqual(['159915', '510300']);
+    expect(result.rows.find((row) => row.code === '159915')?.benchmark.indexCode).toBeNull();
+    expect(result.szseIndexSupplement).toMatchObject({ failed: true, saved: false });
+    expect(cache.value).toBeUndefined();
+  });
+
+  it('does not save or use a supplement whose source date differs from the primary snapshot', async () => {
+    const cache = memoryCache();
+    const { request } = requestMock({ primarySnapshotDate: '2026-12-04', supplementSnapshotDate: '2026-12-03' });
+    const result = await fetchOfficialEtfUniverse(
+      new AbortController().signal, request, () => '2026-12-04T00:00:00.000Z',
+      { szseIndexSupplementCache: cache },
+    );
+    expect(result.rows.find((row) => row.code === '159915')?.benchmark.indexCode).toBeNull();
+    expect(cache.value).toBeUndefined();
+    expect(result.szseIndexSupplement).toMatchObject({ saved: false });
+  });
+
+  it('rejects an incomplete supplement page and never saves it', async () => {
+    const cache = memoryCache();
+    const { request } = requestMock({
+      supplementMetadata: { pageno: 1, pagesize: 10, pagecount: 1, recordcount: 3, subname: '2026-12-04' },
+    });
+    const result = await fetchOfficialEtfUniverse(
+      new AbortController().signal, request, () => '2026-12-04T00:00:00.000Z',
+      { szseIndexSupplementCache: cache },
+    );
+    expect(result.rows.find((row) => row.code === '159915')?.benchmark.indexCode).toBeNull();
+    expect(result.szseIndexSupplement).toMatchObject({ failed: true });
+    expect(cache.value).toBeUndefined();
+  });
+
+  it('does not fetch the supplement when no cache adapter is provided', async () => {
+    const { request, supplementCalls } = requestMock();
+    const result = await fetchOfficialEtfUniverse(new AbortController().signal, request);
+    expect(supplementCalls()).toHaveLength(0);
+    expect(result.szseIndexSupplement).toBeUndefined();
+    expect(result.rows.find((row) => row.code === '159915')?.benchmark.indexCode).toBeNull();
+  });
+});

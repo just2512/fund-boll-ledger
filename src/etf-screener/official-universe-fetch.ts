@@ -2,6 +2,7 @@ import { runWithEastmoneyRequestLimit } from './eastmoney-request-limit';
 import { fetchWithTransientRetry } from './eastmoney-request';
 import {
   findCrossExchangeDuplicates,
+  extractSzseEtfCode,
   normalizeSseEtfRow,
   normalizeSzseEtfRow,
   parseSseEtfPage,
@@ -12,11 +13,20 @@ import {
   SSE_ETF_QUERY_WITH_CURRENCY,
   SSE_ETF_SUBCLASS_CODES,
   SZSE_ETF_API_URL,
+  SZSE_ETF_INDEX_SUPPLEMENT_QUERY,
   SZSE_ETF_LIST_PAGE,
   SZSE_ETF_QUERY,
   type OfficialEtfListing,
   type OfficialEtfPage,
 } from './official-universe';
+import {
+  mergeSzseIndexSupplement,
+  parseSzseIndexLink,
+  validateSzseIndexSupplementCache,
+  type SzseIndexSupplementCache,
+  type SzseIndexSupplementCacheAdapter,
+  type SzseIndexSupplementEntry,
+} from './szse-index-supplement';
 
 const SSE_JSONP_CALLBACK = 'jsonpCallback';
 const SSE_PAGE_SIZE = 25;
@@ -24,6 +34,25 @@ const REQUEST_TIMEOUT_MS = 12_000;
 const MAX_PAGES = 200;
 
 export type OfficialUniverseRequest = typeof fetchWithTransientRetry;
+
+export interface OfficialEtfUniverseOptions {
+  includeCurrencyEtfs?: boolean;
+  /**
+   * 启用 SZSE 指数代码补充（fund_etf 报表）。未传时不抓取补充源，
+   * 保持原有调用方的请求数与行为不变。
+   */
+  szseIndexSupplementCache?: SzseIndexSupplementCacheAdapter;
+}
+
+export interface SzseIndexSupplementStats {
+  cacheHit: boolean;
+  /** 本次实际发出的 fund_etf 分页请求数；缓存命中时为 0。 */
+  requestCount: number;
+  mapped: number;
+  missing: number;
+  saved: boolean;
+  failed?: boolean;
+}
 
 export interface OfficialEtfSourceSnapshot {
   exchange: 'SSE' | 'SZSE';
@@ -43,6 +72,8 @@ export interface OfficialEtfUniverseSnapshot {
   szse: OfficialEtfSourceSnapshot;
   rows: OfficialEtfListing[];
   crossExchangeDuplicateCodes: string[];
+  /** 仅当本次启用 SZSE 指数代码补充时存在。 */
+  szseIndexSupplement?: SzseIndexSupplementStats;
 }
 
 function assertPageSequence(
@@ -199,6 +230,106 @@ async function fetchSzseSnapshot(
 }
 
 /**
+ * Fetch the SZSE fund_etf report (page size is fixed at 10 by the report) and
+ * extract nhzs only. Validation is strict: every page must agree on pagination
+ * metadata and snapshot date, the code set must be unique and complete, and the
+ * report snapshot date must be a real calendar date.
+ */
+async function fetchSzseIndexSupplement(
+  signal: AbortSignal,
+  request: OfficialUniverseRequest,
+  now: () => string,
+): Promise<{ cache: SzseIndexSupplementCache; requestCount: number }> {
+  const fetchedAt = now();
+  const entries: SzseIndexSupplementEntry[] = [];
+  const seenCodes = new Set<string>();
+  let requestCount = 0;
+  let previous: OfficialEtfPage<Record<string, unknown>> | undefined;
+  for (let pageNo = 1; !previous || pageNo <= previous.pageCount; pageNo += 1) {
+    if (signal.aborted) throw new Error('SZSE 指数补充获取已取消');
+    const requestParams: Record<string, string> = {
+      ...SZSE_ETF_INDEX_SUPPLEMENT_QUERY,
+      PAGENO: String(pageNo),
+    };
+    const url = new URL(SZSE_ETF_API_URL);
+    url.search = new URLSearchParams(requestParams).toString();
+    const response = await requestPage(url, SZSE_ETF_LIST_PAGE, signal, request, 'SZSE 指数补充');
+    requestCount += 1;
+    const page = parseSzseEtfPage(await response.json());
+    assertPageSequence(page, pageNo, previous, 'SZSE');
+    for (const row of page.rows) {
+      const code = extractSzseEtfCode(row);
+      if (seenCodes.has(code)) throw new Error(`SZSE 指数补充存在重复 ETF 代码：${code}`);
+      seenCodes.add(code);
+      const rawIndex = typeof row.nhzs === 'string' ? row.nhzs : '';
+      const parsed = parseSzseIndexLink(rawIndex);
+      if (!parsed) continue;
+      entries.push(parsed.indexName
+        ? { code, indexCode: parsed.indexCode, indexName: parsed.indexName }
+        : { code, indexCode: parsed.indexCode });
+    }
+    previous = page;
+  }
+  if (!previous || seenCodes.size !== previous.total) {
+    throw new Error(`SZSE 指数补充不完整：${seenCodes.size}/${previous?.total ?? 0}`);
+  }
+  if (!isIsoDate(previous.snapshotDate)) {
+    throw new Error('SZSE 指数补充缺少可核验的源端快照日期');
+  }
+  return {
+    cache: {
+      schemaVersion: 1,
+      sourceSnapshotDate: previous.snapshotDate,
+      fetchedAt,
+      entries,
+    },
+    requestCount,
+  };
+}
+
+/**
+ * Apply the SZSE index-code supplement on top of the primary 1000_lf snapshot.
+ * The cache is usable only when its source snapshot date equals the primary
+ * snapshot date. Any failure keeps the primary rows untouched.
+ */
+async function applySzseIndexSupplement(
+  szse: OfficialEtfSourceSnapshot,
+  adapter: SzseIndexSupplementCacheAdapter,
+  request: OfficialUniverseRequest,
+  signal: AbortSignal,
+  now: () => string,
+): Promise<{ rows: OfficialEtfListing[]; stats: SzseIndexSupplementStats }> {
+  const stats: SzseIndexSupplementStats = {
+    cacheHit: false, requestCount: 0, mapped: 0, missing: 0, saved: false,
+  };
+  let supplement: SzseIndexSupplementCache | null = null;
+  try {
+    const cachedRaw = await adapter.load().catch(() => undefined);
+    supplement = validateSzseIndexSupplementCache(cachedRaw, szse.snapshotDate);
+    if (supplement) {
+      stats.cacheHit = true;
+    } else {
+      const fetched = await fetchSzseIndexSupplement(signal, request, now);
+      stats.requestCount = fetched.requestCount;
+      // A supplement carrying a different source date must not be used or cached.
+      if (fetched.cache.sourceSnapshotDate !== szse.snapshotDate) {
+        return { rows: szse.rows, stats };
+      }
+      supplement = fetched.cache;
+      await adapter.save(supplement).then(() => { stats.saved = true; }).catch(() => undefined);
+    }
+  } catch (error) {
+    if (signal.aborted) throw new Error('官方 ETF 列表获取已取消');
+    stats.failed = true;
+    return { rows: szse.rows, stats };
+  }
+  const merged = mergeSzseIndexSupplement(szse.rows, supplement.entries);
+  stats.mapped = merged.mapped;
+  stats.missing = merged.missing;
+  return { rows: merged.rows, stats };
+}
+
+/**
  * Fetch the audited SSE FUND_LIST and SZSE 1000_lf ETF lists.
  * This is an evidence/reconciliation source, not the production manual-scan pool:
  * listingStatus remains UNKNOWN and must never be inferred from list membership.
@@ -208,7 +339,7 @@ export async function fetchOfficialEtfUniverse(
   signal: AbortSignal,
   request: OfficialUniverseRequest = fetchWithTransientRetry,
   now: () => string = () => new Date().toISOString(),
-  options: { includeCurrencyEtfs?: boolean } = {},
+  options: OfficialEtfUniverseOptions = {},
 ): Promise<OfficialEtfUniverseSnapshot> {
   if (signal.aborted) throw new Error('官方 ETF 列表获取已取消');
   const acquisition = new AbortController();
@@ -226,15 +357,25 @@ export async function fetchOfficialEtfUniverse(
       options.includeCurrencyEtfs ? SSE_ETF_QUERY_WITH_CURRENCY : SSE_ETF_QUERY,
     );
     const szse = await fetchSzseSnapshot(acquisition.signal, request, now);
+    let szseRows = szse.rows;
+    let szseIndexSupplement: SzseIndexSupplementStats | undefined;
+    if (options.szseIndexSupplementCache) {
+      const applied = await applySzseIndexSupplement(
+        szse, options.szseIndexSupplementCache, request, acquisition.signal, now,
+      );
+      szseRows = applied.rows;
+      szseIndexSupplement = applied.stats;
+    }
     if (signal.aborted) throw new Error('官方 ETF 列表获取已取消');
-    const rows = [...sse.rows, ...szse.rows];
+    const rows = [...sse.rows, ...szseRows];
     return {
       schemaVersion: 1,
       fetchedAt: now(),
       sse,
-      szse,
+      szse: { ...szse, rows: szseRows },
       rows,
       crossExchangeDuplicateCodes: findCrossExchangeDuplicates(rows),
+      ...(szseIndexSupplement ? { szseIndexSupplement } : {}),
     };
   } catch (error) {
     // Both exchanges are required for a complete snapshot. Abort the acquisition

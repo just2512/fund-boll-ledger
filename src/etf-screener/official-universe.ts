@@ -35,6 +35,18 @@ export const SZSE_ETF_QUERY = {
   selectJjlb: 'ETF',
 } as const;
 
+/**
+ * SZSE 官方指数代码补充报表。与主名单 1000_lf 是两个独立分页报表：
+ * fund_etf 提供 nhzs（拟合指数），但不含 1000_lf 的 jjlb / tzlb / ssrq / jjjcurl，
+ * 因此只作为 indexCode / indexName 的补充源，绝不替代主名单。
+ * 页大小由报表固定为 10，不可调整。
+ */
+export const SZSE_ETF_INDEX_SUPPLEMENT_QUERY = {
+  SHOWTYPE: 'JSON',
+  CATALOGID: 'fund_etf',
+  TABKEY: 'tab1',
+} as const;
+
 export interface OfficialEtfSourceEvidence {
   endpoint: string;
   queryId: string;
@@ -252,6 +264,13 @@ export function normalizeSseEtfRow(
   };
 }
 
+/** 从 SZSE 报表行的 sys_key 锚文本中提取六位 ETF 代码；主名单与补充报表共用同一形态。 */
+export function extractSzseEtfCode(input: Record<string, unknown>): string {
+  const code = underlinedText(requiredString(input, 'sys_key'), 'SZSE code');
+  if (!/^\d{6}$/.test(code)) throw new Error(`Invalid SZSE ETF code: ${code}`);
+  return code;
+}
+
 export function normalizeSzseEtfRow(
   input: Record<string, unknown>,
   requestedAt: string | null = null,
@@ -259,8 +278,7 @@ export function normalizeSzseEtfRow(
   requestParams: Readonly<Record<string, string>> = SZSE_ETF_QUERY,
 ): OfficialEtfListing {
   if (asString(input, 'jjlb') !== 'ETF') throw new Error('Unexpected SZSE fund category');
-  const code = underlinedText(requiredString(input, 'sys_key'), 'SZSE code');
-  if (!/^\d{6}$/.test(code)) throw new Error(`Invalid SZSE ETF code: ${code}`);
+  const code = extractSzseEtfCode(input);
   const shortName = underlinedText(requiredString(input, 'jjjcurl'), 'SZSE name');
   const scaleHtml = asString(input, 'dqgm');
   const navHtml = asString(input, 'zxjjjz');
