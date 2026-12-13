@@ -97,7 +97,7 @@
       "candidateProvider": "Hang Seng Indexes Company Limited",
       "indexName": "Hang Seng China Enterprises Index",
       "publisherCode": "HSCEI",
-      "identityUrl": "https://www.hsi.com.hk/content/dam/wpb/hsil/index/index_catalogue.pdf",
+      "identityUrl": "https://www.hsi.com.hk/api/wsit-hsi-ddoc-ea-public-website-proxy/v1/content/gcs/download?resource=%2Fpublic-website%2Fwebapp%2Ffactsheets%2Fen-hk%2Fhscei.pdf",
       "providerUrl": "https://www.hsi.com.hk/en-hk/about-us/company-profile/",
       "role": "Index compiler; calculates and manages Hang Seng Family of Indexes",
       "providerExcerpt": "Hang Seng Indexes calculates and manages the Hang Seng Family of Indexes.",
@@ -250,8 +250,8 @@
       "identityUrl": "https://stoxx.com/company/about-stoxx/",
       "providerUrl": "https://stoxx.com/company/about-stoxx/",
       "role": "Benchmark administrator under EU Benchmark Regulation",
-      "providerExcerpt": "STOXX Ltd. ... is the administrator of the renowned STOXX and DAX indices under the European Benchmark Regulation.",
-      "identityExcerpt": "STOXX and DAX indices comprise a global and comprehensive family of more than 20,000 ... indices.",
+      "providerExcerpt": "STOXX Ltd., founded in 1997 and today part of the ISS STOXX group of companies, is the administrator of the renowned STOXX and DAX indices under the European Benchmark Regulation.",
+      "identityExcerpt": "STOXX and DAX indices comprise a global and comprehensive family of more than 20,000 strictly rules-based and transparent indices.",
       "probeStatus": 403,
       "codeMapping": "exchange side is bare DAX code; official STOXX source confirms DAX family administrator"
     },
@@ -298,7 +298,7 @@
       "identityUrl": "https://indexes.nikkei.co.jp/en/nkave/index/profile",
       "providerUrl": "https://indexes.nikkei.co.jp/nkave/governance/index.en.html",
       "role": "Index calculated and provided by Nikkei Inc.; administered by Index Business Office",
-      "providerExcerpt": "The Indexes calculated and provided by Nikkei Inc. are managed by the set of rules open to the public ... The Nikkei Indexes are administered by the Index Business Office, an independent division in Nikkei, in accordance with the policies of operations.",
+      "providerExcerpt": "The Nikkei Indexes are administered by the Index Business Office, an independent division in Nikkei, in accordance with the policies of operations.",
       "identityExcerpt": "Nikkei Stock Average (Nikkei 225).",
       "probeStatus": 403,
       "codeMapping": "exchange-side 日经225名称 matches official Nikkei 225 profile; provider normalized to legal entity"
