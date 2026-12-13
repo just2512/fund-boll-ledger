@@ -1,16 +1,11 @@
-//! Eastmoney-native HTTP with IPv4-pinned DNS resolution.
+//! Native market-data HTTP with IPv4-pinned DNS resolution for approved endpoints.
 //!
-//! On this machine the Eastmoney hosts publish both IPv4 and IPv6 records
-//! (`push2his.eastmoney.com` → `117.184.38.143` / `240e:e1:9600:209:1000::178`)
-//! while only IPv4 is reachable. reqwest 0.12 (used by `tauri-plugin-http`) does
-//! not expose address-family selection through its JS API, so a request can
-//! select the unreachable IPv6 address and fail with a transport error before
-//! any HTTP status exists. This module reuses the same reqwest version and pins
-//! only IPv4 addresses for the two known hosts, while keeping the original
-//! hostname, SNI and certificate verification untouched.
-//!
-//! Scope is deliberately restricted to the existing Eastmoney hosts: this is
-//! not a general-purpose fetch entry point.
+//! The JavaScript API of `tauri-plugin-http` does not expose address-family
+//! selection. This command reuses the same reqwest version and resolves only
+//! IPv4 addresses for a strict host allowlist, while preserving each original
+//! hostname for SNI and certificate verification. It covers the two existing
+//! Eastmoney hosts and the existing SZSE official ETF report endpoint; the
+//! SZSE host is restricted to that exact path. It is not a general fetch API.
 
 use std::collections::HashMap;
 use std::net::{SocketAddr, ToSocketAddrs};
@@ -22,7 +17,11 @@ use tauri::State;
 use tokio_util::sync::CancellationToken;
 
 /// Hosts this native request is allowed to target.
-pub const ALLOWED_EASTMONEY_HOSTS: [&str; 2] = ["push2.eastmoney.com", "push2his.eastmoney.com"];
+pub const ALLOWED_NATIVE_IPV4_HOSTS: [&str; 3] = [
+    "push2.eastmoney.com",
+    "push2his.eastmoney.com",
+    "fund.szse.cn",
+];
 
 /// Connect timeout, matching the TypeScript Eastmoney request budget.
 const CONNECT_TIMEOUT_MS: u64 = 12_000;
@@ -53,7 +52,7 @@ pub struct EastmoneyIpv4Response {
 
 #[derive(Debug, thiserror::Error)]
 pub enum EastmoneyIpv4Error {
-    #[error("URL 主机名不在允许的东方财富主机列表中：{0}")]
+    #[error("URL 主机名不在允许的原生 IPv4 请求列表中：{0}")]
     HostNotAllowed(String),
     #[error("主机 {0} 没有解析到 IPv4 地址")]
     NoIpv4Address(String),
@@ -69,7 +68,7 @@ pub enum EastmoneyIpv4Error {
     RequestFailed(String),
 }
 
-/// Reject any host outside the existing Eastmoney set before opening a socket.
+/// Reject any host or path outside the explicit native IPv4 allowlist before opening a socket.
 pub fn assert_allowed_host(url: &reqwest::Url) -> Result<String, EastmoneyIpv4Error> {
     if url.scheme() != "https" || url.port_or_known_default() != Some(443) {
         return Err(EastmoneyIpv4Error::InvalidUrl(url.to_string()));
@@ -77,8 +76,11 @@ pub fn assert_allowed_host(url: &reqwest::Url) -> Result<String, EastmoneyIpv4Er
     let host = url
         .host_str()
         .ok_or_else(|| EastmoneyIpv4Error::InvalidUrl(url.to_string()))?;
-    if !ALLOWED_EASTMONEY_HOSTS.contains(&host) {
+    if !ALLOWED_NATIVE_IPV4_HOSTS.contains(&host.as_str()) {
         return Err(EastmoneyIpv4Error::HostNotAllowed(host.to_string()));
+    }
+    if host == "fund.szse.cn" && url.path() != "/api/report/ShowReport/data" {
+        return Err(EastmoneyIpv4Error::InvalidUrl(url.to_string()));
     }
     Ok(host.to_string())
 }
@@ -237,8 +239,8 @@ pub async fn request_over_ipv4(
     })
 }
 
-/// Tauri command: request an allowed Eastmoney URL over IPv4, preserving the
-/// original hostname for SNI and certificate verification.
+/// Tauri command: request an explicitly allowed market-data URL over IPv4,
+/// preserving the original hostname for SNI and certificate verification.
 #[tauri::command]
 pub async fn eastmoney_ipv4_fetch(
     request: EastmoneyIpv4Request,
@@ -317,11 +319,38 @@ mod tests {
     }
 
     #[test]
+    fn accepts_the_existing_szse_official_report_endpoint() {
+        assert_eq!(
+            assert_allowed_host(&url(
+                "https://fund.szse.cn/api/report/ShowReport/data?SHOWTYPE=JSON&CATALOGID=1000_lf"
+            ))
+            .expect("SZSE official report endpoint allowed"),
+            "fund.szse.cn"
+        );
+    }
+
+    #[test]
+    fn restricts_szse_to_the_official_etf_report_path() {
+        for bad in [
+            "https://fund.szse.cn/",
+            "https://fund.szse.cn/api/report/Other/data",
+            "https://fund.szse.cn/api/report/ShowReport/other",
+        ] {
+            assert!(
+                matches!(
+                    assert_allowed_host(&url(bad)),
+                    Err(EastmoneyIpv4Error::InvalidUrl(_))
+                ),
+                "unapproved SZSE path must be rejected: {bad}"
+            );
+        }
+    }
+
+    #[test]
     fn rejects_hosts_outside_the_eastmoney_allowlist() {
         for bad in [
             "https://example.com/",
             "https://query.sse.com.cn/commonSoaQuery.do",
-            "https://fund.szse.cn/api/report/ShowReport/data",
             "https://push2.eastmoney.com.evil.com/",
         ] {
             let error = assert_allowed_host(&url(bad)).expect_err("must reject");
