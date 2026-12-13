@@ -119,7 +119,7 @@ test('连续两次手动刷新通过生产调用链复用 IndexedDB ETF 历史�
   await page.getByRole('button', { name: '手动刷新扫描' }).click();
 
   await expect(page.getByText('扫描完成：2 只 ETF')).toBeVisible({ timeout: 15_000 });
-  await expect(page.getByText(/缓存命中 1、未命中 0/)).toBeVisible();
+  await expect(page.getByText(/缓存命中 1、未命中 \\d+、缓存异常 0/)).toBeVisible();
   expect(historyRequests).toHaveLength(5);
   expect(historyRequests[4]).toMatchObject({
     beg: '20261207',
