@@ -11,6 +11,7 @@ PR #224 的 indexMethodologyVersion 当前为 51/498。CSI PDF 站对连续请�
 - 先请求一次 SSE 官方批量目录，至少 100 条且代码唯一；不按代码逐条请求目录。
 - PDF 只请求 www.sse.com.cn 官方域名，逐个下载、解析、立即删除临时 PDF。
 - 每次 PDF 请求间隔 1.5 秒，最多扫描 12 页提取明确版本号或年月。
+- 发出 PDF 请求前先确认 PyMuPDF 可导入；缺依赖立即退出，不能先下载再报告 blocked。
 - HTTP 403 / 429 时立即停止后续 PDF 请求并记录失败；不切换代理、不绕过 WAF、不继续刷站。
 - 只输出独立 sse_methodology_fallback.json，不修改 canonical coverage_completion.json，不触碰 src、types.ts、分组门或 verification。
 - 无 PDF、无版本标记、访问失败均保留 MISSING / UNKNOWN；不得使用抓取日期代替版本。
