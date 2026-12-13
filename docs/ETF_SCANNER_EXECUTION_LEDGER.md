@@ -4708,3 +4708,15 @@ main 最新 SHA 为 `ec8f067ced27bbba291d8685a2afe3075833a3d1`。#220 代码合�
 - PR #226 的登记 JSON 已增加三份输入文件的 Git blob SHA；当前 exact head 为 `438b00cb253b8588be46b075c2781448ec58c1d8`，base 同为 main `25f3660`。Unit/build SUCCESS；Browser E2E IN_PROGRESS。候选清单仍 23 条，全部 REQUIRES_REVIEW_NOT_CANONICAL；canonical provider 未升级。
 - 上述两个 PR 的 E2E job 在本次轮询时仍运行中；不得以旧 head/attempt 的 SUCCESS 代替当前 SHA 的 E2E 终态。
 - 本地执行器下一批应在独立 worktree 并行运行 #225 的 AST + 3-PDF smoke/受控全量取证，以及 #226 的离线 crosswalk 生成/一致性检查。二者输出目录不重叠。Python 运行必须设置 PYTHONDONTWRITEBYTECODE=1 且使用 -B；不得安装新依赖、绕过 WAF 或修改生产源文件。
+
+
+#### 2026-12-13 — PR #225 合并与 PR #226 第三方证据复核（本轮增补）
+
+- 主线 main 已从 `25f36601cf7a0302a0f41f67d92c8333628292c6` 前进至 `0fe194e110ec3c2fa434a2ed995a88e424bffab5`。PR #225（SSE 方法学 PDF 回退）已按 exact head `09465f4cb8c8d104cfa777083d75b21883475261` squash 合并；合并提交为 `0fe194e110ec3c2fa434a2ed995a88e424bffab5`。PR exact-head run `49056629207` 的 Unit/build 与 Browser E2E 均 SUCCESS；合并后 main run `49056862708` 两项均 SUCCESS。
+- #225 将 canonical `methodologyVersion` 从 51/498 提升为 70/498：SSE 官方 PDF 新增 19 条明确版本（V1.0×9、V1.1×7、V1.2×3），4 条 PDF 无版本标记。23 条均与 canonical CSI code/name 逐码匹配，来源保留官方 URL、SHA-256、页码、摘录；原 `methodology` 首轮 CSI/CNI 证据未被覆盖，回退证据单列 `methodologyFallback`。412 次唯一指数代码尝试数不变，失败数由 361 降至 342。
+- PR #226（第三方发布机构候选）已重基到 main `0fe194e110ec3c2fa434a2ed995a88e424bffab5`，当前 head `0c9af4b24484be63031eeb2822989380ade978f0`，OPEN、mergeable；ahead 6、behind 0。变更 9 个文件，全部位于 `docs/evidence/`，没有生产代码或运行时元数据变化。
+- #226 将原 23 个第三方候选逐条复核为 20 个官方 provider 有证据、3 个 ChinaBond 代码级官方出处缺失并继续 MISSING。canonical provider 当前拟从 412/498 至 432/498，剩余 66。20 个证据记录包括发布机构角色、官方 URL、指数身份/代码映射和摘录；3 条 ChinaBond 未写入 canonical。
+- 对 returnType 按手册重新审查：旧 412 条只有 `official index full name: ...` 字符串，不能证明其收益版本。已撤销这 412 条名称推断，当前只保留 6 条有明确官方收益版本依据：NDX、SPX、DJIA、CSPSADRP、TPX 为 `price_return`，IBOVESPA 为 `total_return`。其余 492 条保持 null/unknown；不能把历史字段有值数误报为经官方口径核实的覆盖率。
+- #226 canonical 目标汇总：provider 432/498；currency 342/498（不变）；returnType 6/498（明确来源）；methodologyVersion 70/498；fxHedged 0/498（不变）。3 条 ChinaBond 仍 MISSING，另 63 条 provider unresolved；20 条新增第三方 provider 未纳入本批方法 PDF 尝试。六字段全池核验仍未完成。
+- #226 最新 exact-head CI run `49057951022`：Unit/build SUCCESS；Browser E2E IN_PROGRESS（台账更新时）。该 head 未取得 Browser E2E 终态；不得拿较早 head 的 SUCCESS 代替。离线合并器 `merge_third_party_publisher_coverage.py --check` 尚需在本地专用 worktree 实跑，不能以脚本存在替代运行结果。
+- P5 裁定维持：P5 UI 既有 PASS；P5 整体 MISSING；`verification` 仍 pending；六字段分组门未修改。没有新增产品功能，没有修改 MACD、数据 Provider、复权口径、数据库、账本数据或扫描 UI。
