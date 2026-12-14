@@ -472,6 +472,34 @@ describe('manual ETF scan orchestration', () => {
       tradingDate,
       quoteTime: `${tradingDate} 15:00:00（北京时间）`,
     };
+    // Prove that seeded records pass the repository's exact identity/completeness checks.
+    for (const cache of cacheIdentities) {
+      const validation = await repository.load({
+        assetType: 'etf',
+        code: item.code,
+        exchange: item.exchange,
+        provider: cache.provider,
+        adjustment: 'none',
+        timeframe: '1d',
+        schemaVersion: 1,
+        parserVersion: cache.parserVersion,
+      });
+      expect(validation.valid, 'cache identity ' + cache.provider).toBe(true);
+      if (validation.valid) {
+        expect(validation.record.historyComplete).toBe(true);
+        expect(validation.record.lastBarDate).toBe(tradingDate);
+        const fetchedParts = new Intl.DateTimeFormat('en-CA', {
+          timeZone: 'Asia/Shanghai',
+          hour: '2-digit',
+          minute: '2-digit',
+          second: '2-digit',
+          hourCycle: 'h23',
+        }).formatToParts(new Date(validation.record.fetchedAt));
+        expect(fetchedParts.find((part) => part.type === 'hour')?.value).toBe('16');
+        expect(validation.record.fetchedAt.slice(0, 10)).toBe(tradingDate);
+      }
+    }
+
     const loadQuote = vi.fn(async () => {
       throw new Error('batch quote should be used');
     });
