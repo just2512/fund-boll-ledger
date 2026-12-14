@@ -1,5 +1,5 @@
 import { describe, expect, it, vi } from 'vitest';
-import { fetchEastmoneyEtfDailyHistory, fetchEastmoneyEtfScanInput, fetchEastmoneyEtfScanQuote, parseEastmoneyScanDailyPage, parseEastmoneyScanQuote } from './eastmoney-scan-source';
+import { eastmoneyEtfScanQuoteKey, fetchEastmoneyEtfDailyHistory, fetchEastmoneyEtfScanInput, fetchEastmoneyEtfScanQuote, fetchEastmoneyEtfScanQuotes, parseEastmoneyScanDailyPage, parseEastmoneyScanQuote, parseEastmoneyScanQuoteBatch } from './eastmoney-scan-source';
 
 describe('Eastmoney ETF scan response parsing', () => {
   it('exposes quote and incremental daily-history requests separately', async () => {
@@ -331,6 +331,97 @@ describe('Eastmoney ETF scan response parsing', () => {
         { complete: false, cursor: '20261126' },
         { complete: true, cursor: undefined },
       ]);
+    } finally {
+      vi.unstubAllGlobals();
+    }
+  });
+
+  it('maps batch quotes by exchange and security code and ignores unrelated rows', () => {
+    const quotes = parseEastmoneyScanQuoteBatch({
+      data: {
+        diff: [
+          { f12: '510300', f13: '1', f14: '沪深300ETF', f86: '1796468400' },
+          { f12: '159915', f13: '0', f14: '创业板ETF', f86: '1796468400' },
+          { f12: '000001', f13: '1', f14: 'unrequested', f86: '1796468400' },
+        ],
+      },
+    }, [
+      { code: '510300', exchange: 'SH' },
+      { code: '159915', exchange: 'SZ' },
+    ]);
+
+    expect([...quotes.keys()]).toEqual(['SH:510300', 'SZ:159915']);
+    expect(quotes.get('SH:510300')).toMatchObject({
+      code: '510300', name: '沪深300ETF',
+      tradingDate: expect.stringMatching(/^2026-/),
+    });
+    expect(quotes.get('SZ:159915')?.quoteTime).toContain('北京时间');
+    expect(eastmoneyEtfScanQuoteKey({ code: '510300', exchange: 'SH' })).toBe('SH:510300');
+  });
+
+  it('rejects malformed and duplicate identities in a batch quote response', () => {
+    expect(() => parseEastmoneyScanQuoteBatch({ data: { diff: [
+      { f12: '510300', f13: '1', f14: 'A', f86: '1796468400' },
+      { f12: '510300', f13: '1', f14: 'A', f86: '1796468400' },
+    ] } }, [{ code: '510300', exchange: 'SH' }])).toThrow('证券重复');
+
+    expect(() => parseEastmoneyScanQuoteBatch({ data: { diff: [
+      { f12: '510300', f13: '9', f14: 'A', f86: '1796468400' },
+    ] } }, [{ code: '510300', exchange: 'SH' }])).toThrow('证券标识无效');
+
+    expect(() => parseEastmoneyScanQuoteBatch({ data: {} }, [])).toThrow('data.diff');
+  });
+
+  it('requests quote batches of at most 100 and returns only verified rows', async () => {
+    const targets = Array.from({ length: 101 }, (_, index) => ({
+      code: String(510000 + index).padStart(6, '0'),
+      exchange: index % 2 === 0 ? 'SH' as const : 'SZ' as const,
+    }));
+    const urls: string[] = [];
+    const requests = vi.fn(async (url: string | URL | Request) => {
+      urls.push(String(url));
+      const params = new URL(String(url)).searchParams;
+      const secids = (params.get('secids') ?? '').split(',').filter(Boolean);
+      const diff = secids.map((secid) => {
+        const [market, code] = secid.split('.');
+        return {
+          f12: code,
+          f13: market,
+          f14: `ETF-${code}`,
+          f86: '1796468400',
+        };
+      });
+      // Omit the final security to exercise the existing per-symbol fallback.
+      return new Response(JSON.stringify({
+        data: { diff: urls.length === 2 ? diff.slice(0, -1) : diff },
+      }), { status: 200 });
+    });
+    vi.stubGlobal('fetch', requests);
+    try {
+      const quotes = await fetchEastmoneyEtfScanQuotes(targets);
+      expect(urls).toHaveLength(2);
+      expect(new URL(urls[0]).searchParams.get('secids')?.split(',')).toHaveLength(100);
+      expect(new URL(urls[1]).searchParams.get('secids')?.split(',')).toHaveLength(1);
+      expect(new URL(urls[0]).searchParams.get('fields')).toBe('f12,f13,f14,f86');
+      expect(quotes.size).toBe(100);
+      expect(quotes.has(eastmoneyEtfScanQuoteKey(targets[0]))).toBe(true);
+      expect(quotes.has(eastmoneyEtfScanQuoteKey(targets[100]))).toBe(false);
+    } finally {
+      vi.unstubAllGlobals();
+    }
+  });
+
+  it('propagates cancellation during quote batching instead of treating it as a partial batch', async () => {
+    const controller = new AbortController();
+    vi.stubGlobal('fetch', vi.fn((_url: string | URL | Request, init?: RequestInit) =>
+      new Promise<Response>((_resolve, reject) => {
+        init?.signal?.addEventListener('abort', () => reject(new DOMException('Aborted', 'AbortError')), { once: true });
+      }),
+    ));
+    try {
+      const pending = fetchEastmoneyEtfScanQuotes([{ code: '510300', exchange: 'SH' }], controller.signal);
+      controller.abort();
+      await expect(pending).rejects.toThrow('ETF 扫描已取消');
     } finally {
       vi.unstubAllGlobals();
     }
