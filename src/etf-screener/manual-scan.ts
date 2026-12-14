@@ -601,14 +601,17 @@ async function loadWithHistoryCache(
   // user's minBars threshold. That data should produce insufficient_history,
   // not trigger the same historical downloads again on every manual refresh.
   const freshCompleteCandidates: Array<{ source: string; bars: DailyBar[] }> = [];
-  let allProviderCachesFresh = cached.valid
-    && cached.record.historyComplete
-    && isHistoryCacheFreshForQuote(cached.record, quote);
-  if (allProviderCachesFresh) {
-    freshCompleteCandidates.push({
-      source: '东方财富',
-      bars: [...cached.record.bars],
-    });
+  let allProviderCachesFresh = false;
+  if (cached.valid) {
+    const primaryRecord = cached.record;
+    allProviderCachesFresh = primaryRecord.historyComplete
+      && isHistoryCacheFreshForQuote(primaryRecord, quote);
+    if (allProviderCachesFresh) {
+      freshCompleteCandidates.push({
+        source: '东方财富',
+        bars: [...primaryRecord.bars],
+      });
+    }
   }
   for (const provider of noAdjustHistoryProviderOrder(requirements)) {
     const providerIdentity = cacheIdentity(item, provider, FALLBACK_PARSER_VERSION[provider]);
