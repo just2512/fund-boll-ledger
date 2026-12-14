@@ -61,6 +61,7 @@ export function marketQuoteRequestKey(request: MarketQuoteRequest): string {
 }
 
 const REQUEST_TIMEOUT_MS = 3500;
+const BAOSTOCK_SINGLE_DAY_TIMEOUT_MS = 15_000;
 const BOLL_PERIOD = 20;
 const BOLL_STANDARD_DEVIATIONS = 2;
 
@@ -583,13 +584,29 @@ async function fetchBaoStockCloses(
   };
   signal?.addEventListener('abort', cancelRequest, { once: true });
   try {
-    const bars = await invoke<BaoStockDailyBar[]>('fetch_baostock_etf_daily_history', {
+    const endDate = parts.year + '-' + parts.month + '-' + parts.day;
+    const invocation = invoke<BaoStockDailyBar[]>('fetch_baostock_etf_daily_history', {
       requestId,
       code,
       market: marketPrefix(code, market),
       startDate,
-      endDate: parts.year + '-' + parts.month + '-' + parts.day,
+      endDate,
     });
+    // A same-day increment is a small bounded request. A hung provider must not
+    // hold the whole scan open; the row stays honestly unavailable. Full-history
+    // requests keep their original unbounded behavior.
+    const bars = startDate === endDate
+      ? await new Promise<BaoStockDailyBar[]>((resolve, reject) => {
+          const timer = setTimeout(() => {
+            cancelRequest();
+            reject(new Error('BaoStock 当日增量请求超时'));
+          }, BAOSTOCK_SINGLE_DAY_TIMEOUT_MS);
+          invocation.then(
+            (value) => { clearTimeout(timer); resolve(value); },
+            (error) => { clearTimeout(timer); reject(error); },
+          );
+        })
+      : await invocation;
     if (signal?.aborted) throw new Error('行情请求已取消');
     if (!Array.isArray(bars) || bars.length === 0) throw new Error('BaoStock 未返回可用的 ETF 日线历史');
     return bars.map((bar) => ({ date: bar.date, close: bar.close }));
