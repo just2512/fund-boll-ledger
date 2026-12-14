@@ -728,9 +728,11 @@ async function loadWithHistoryCache(
       (left, right) => right.record.bars.length - left.record.bars.length,
     );
     const best = ranked[0];
+    const bestDates = new Set(best.record.bars.map((bar) => bar.date));
     const dominates = completeCandidates.every((candidate) =>
       best.record.bars.length >= candidate.record.bars.length
-      && best.record.lastBarDate >= candidate.record.lastBarDate,
+      && best.record.lastBarDate >= candidate.record.lastBarDate
+      && candidate.record.bars.every((bar) => bestDates.has(bar.date)),
     );
 
     if (dominates) {
