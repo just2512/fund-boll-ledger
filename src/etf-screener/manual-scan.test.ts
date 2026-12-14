@@ -180,7 +180,7 @@ describe('manual ETF scan orchestration', () => {
       name: item.name,
       tradingDate,
       quoteTime: `${tradingDate} 14:59:00（北京时间）`,
-      source: '腾讯行情',
+      source: '腾讯行情' as const,
     };
     const deps: ManualEtfScanDependencies = {
       loadUniverse: vi.fn(async () => ({ rows: [item] })),
