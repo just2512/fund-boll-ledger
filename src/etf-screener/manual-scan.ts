@@ -604,12 +604,15 @@ async function loadWithHistoryCache(
     provider?: NoAdjustHistoryProvider;
   };
   const completeCandidates: CompleteHistoryCacheCandidate[] = [];
-  let allProviderCachesComplete = cached.valid && cached.record.historyComplete;
-  let allProviderCachesFresh = allProviderCachesComplete
-    && isHistoryCacheFreshForQuote(cached.record, quote);
-
-  if (cached.valid && cached.record.historyComplete) {
-    completeCandidates.push({ source: '东方财富', identity, record: cached.record });
+  let allProviderCachesComplete = false;
+  let allProviderCachesFresh = false;
+  if (cached.valid) {
+    allProviderCachesComplete = cached.record.historyComplete;
+    allProviderCachesFresh = cached.record.historyComplete
+      && isHistoryCacheFreshForQuote(cached.record, quote);
+    if (cached.record.historyComplete) {
+      completeCandidates.push({ source: '东方财富', identity, record: cached.record });
+    }
   }
 
   const fallbackProviders = noAdjustHistoryProviderOrder(requirements);
