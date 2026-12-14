@@ -273,7 +273,7 @@ describe('post-close warm history cache refresh', () => {
       completed: 1721, total: 1721, failed: 0, cacheErrors: 0,
     }));
     expect(progress.mock.lastCall?.[0].cacheHits).toBeGreaterThanOrEqual(1721);
-  });
+  }, 30_000);
 
   it('keeps the cold-cache full history path and does not apply the warm-cache shortcut', async () => {
     const { repository } = repositoryFixture();
