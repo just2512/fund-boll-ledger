@@ -103,7 +103,7 @@ export function parseEastmoneyScanQuoteBatch(
     const key = `${exchange}:${code}`;
     if (!expected.has(key)) continue;
     if (quotes.has(key)) throw new Error(`东方财富批量报价证券重复：${key}`);
-    quotes.set(key, parseScanQuoteRow(code, row.f14, row.f86));
+    quotes.set(key, parseScanQuoteRow(code, row.f14, row.f124));
   }
   return quotes;
 }
@@ -133,7 +133,7 @@ export async function fetchEastmoneyEtfScanQuotes(
       const batch = await withEastmoneyRequest(signal, async (requestSignal) => {
         const params = new URLSearchParams({
           secids,
-          fields: 'f12,f13,f14,f86',
+          fields: 'f12,f13,f14,f124',
           fltt: '2',
           invt: '2',
           ut: 'bd1d9ddb04089700cf9c27f6f7426281',
