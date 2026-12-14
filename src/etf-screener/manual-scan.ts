@@ -532,6 +532,37 @@ function includesQuoteTradingDate(bars: readonly DailyBar[], quote: ScanQuote): 
  * Never fall back to the old three-provider race or a full history refetch here:
  * a stale cache remains stale and the snapshot builder will mark it unavailable.
  */
+type WarmHistoryCandidate = {
+  source: string;
+  identity: HistoryCacheIdentity;
+  record: HistoryCacheRecord;
+  provider?: NoAdjustHistoryProvider;
+};
+
+function rankWarmHistoryCandidates(
+  candidates: readonly WarmHistoryCandidate[],
+  quote: ScanQuote,
+  requirements?: HistoryDepthRequirements,
+): WarmHistoryCandidate | undefined {
+  const sufficient = candidates.filter((candidate) =>
+    hasSufficientTechnicalHistory(candidate.record.bars, quote, requirements),
+  );
+  if (sufficient.length) return sufficient[0];
+  return [...candidates].sort((left, right) =>
+    right.record.bars.length - left.record.bars.length
+    || right.record.lastBarDate.localeCompare(left.record.lastBarDate),
+  )[0];
+}
+
+/**
+ * After close, every warm complete cache must be refreshed through one source,
+ * even when its history is below the active minBars. Select the first complete
+ * same-source cache that satisfies the active periods; when none does, select
+ * the deepest complete cache so the row can still be reported honestly as
+ * insufficient. Only that candidate is updated, with at most one controlled
+ * alternative after a failed increment. No multi-provider race and no full
+ * history refetch is allowed, and a stale series never fabricates the quote date.
+ */
 async function refreshWarmCacheAfterClose(input: {
   item: ScanUniverseItem;
   quote: ScanQuote;
@@ -561,74 +592,101 @@ async function refreshWarmCacheAfterClose(input: {
     }
   };
 
-  // 1) bounded incremental request on the warm primary source
-  try {
-    const incoming = await dependencies.loadDailyHistory!(item, signal, cached.record.lastBarDate);
-    if (signal.aborted) throw new Error('ETF 扫描已取消');
-    const update = updateHistoryCacheRecord({
-      existing: cached.record,
-      identity,
-      fetchedAt: now(),
-      incoming,
-    });
-    if (update.status === 'updated') {
-      const daily = limit(update.record.bars);
-      await persist(identity, daily);
-      counters.cacheHits += 1;
-      if (includesQuoteTradingDate(daily, quote)) {
-        return buildScanInput(item, quote, daily, '东方财富');
-      }
-      bestBars = daily;
-    } else {
-      counters.cacheMisses += 1;
-    }
-  } catch (error) {
-    if (signal.aborted) throw new Error('ETF 扫描已取消');
-    counters.cacheMisses += 1;
-  }
-
-  // 2) at most one approved fallback provider, bounded incremental only
+  const candidates: WarmHistoryCandidate[] = [{
+    source: '东方财富',
+    identity,
+    record: cached.record,
+  }];
   for (const provider of noAdjustHistoryProviderOrder(requirements)) {
     const providerIdentity = cacheIdentity(item, provider, FALLBACK_PARSER_VERSION[provider]);
-    let providerCache: HistoryCacheValidation;
     try {
-      providerCache = await repository.load(providerIdentity);
+      const providerCache = await repository.load(providerIdentity);
+      if (providerCache.valid && providerCache.record.historyComplete) {
+        candidates.push({
+          source: provider,
+          identity: providerIdentity,
+          record: providerCache.record,
+          provider,
+        });
+      }
     } catch {
       counters.cacheErrors += 1;
-      break;
     }
-    if (!providerCache.valid
-      || !providerCache.record.historyComplete
-      || !hasSufficientTechnicalHistory(providerCache.record.bars, quote, requirements)) {
-      continue;
-    }
+  }
+
+  const updateCandidate = async (candidate: WarmHistoryCandidate): Promise<DailyBar[] | undefined> => {
     try {
-      const incoming = await fetchProviderDaily(
-        item, quote, provider, signal, providerCache.record.lastBarDate,
-      );
+      const incoming = candidate.provider
+        ? await fetchProviderDaily(item, quote, candidate.provider, signal, candidate.record.lastBarDate)
+        : await dependencies.loadDailyHistory!(item, signal, candidate.record.lastBarDate);
       if (signal.aborted) throw new Error('ETF 扫描已取消');
       const update = updateHistoryCacheRecord({
-        existing: providerCache.record,
-        identity: providerIdentity,
+        existing: candidate.record,
+        identity: candidate.identity,
         fetchedAt: now(),
         incoming,
       });
-      if (update.status === 'updated') {
-        const daily = limit(update.record.bars);
-        await persist(providerIdentity, daily);
-        counters.cacheHits += 1;
-        if (includesQuoteTradingDate(daily, quote)) {
-          return buildScanInput(item, quote, daily, provider);
-        }
-        if ((daily.at(-1)?.date ?? '') >= (bestBars.at(-1)?.date ?? '')) {
-          bestBars = daily;
-          bestSource = provider;
-        }
+      if (update.status !== 'updated') {
+        counters.cacheMisses += 1;
+        return undefined;
       }
+      const daily = limit(update.record.bars);
+      await persist(candidate.identity, daily);
+      counters.cacheHits += 1;
+      return daily;
     } catch (error) {
       if (signal.aborted) throw new Error('ETF 扫描已取消');
+      counters.cacheMisses += 1;
+      return undefined;
     }
-    break;
+  };
+
+  const sufficientCandidates = candidates.filter((candidate) =>
+    hasSufficientTechnicalHistory(candidate.record.bars, quote, requirements),
+  );
+  const freshSufficient = sufficientCandidates.find((candidate) =>
+    isHistoryCacheFreshForQuote(candidate.record, quote),
+  );
+  if (freshSufficient) {
+    counters.cacheHits += 1;
+    return buildScanInput(item, quote, freshSufficient.record.bars, freshSufficient.source);
+  }
+  if (sufficientCandidates.length === 0) {
+    const freshAny = candidates.find((candidate) =>
+      isHistoryCacheFreshForQuote(candidate.record, quote),
+    );
+    if (freshAny) {
+      counters.cacheHits += 1;
+      return buildScanInput(item, quote, freshAny.record.bars, freshAny.source);
+    }
+  }
+
+  const selected = rankWarmHistoryCandidates(candidates, quote, requirements);
+  if (!selected) return buildScanInput(item, quote, bestBars, bestSource);
+
+  const selectedDaily = await updateCandidate(selected);
+  if (selectedDaily) {
+    if (includesQuoteTradingDate(selectedDaily, quote)) {
+      return buildScanInput(item, quote, selectedDaily, selected.source);
+    }
+    bestBars = selectedDaily;
+    bestSource = selected.source;
+  }
+
+  const alternative = candidates.find((candidate) => candidate !== selected
+    && hasSufficientTechnicalHistory(candidate.record.bars, quote, requirements))
+    ?? candidates.find((candidate) => candidate !== selected);
+  if (alternative) {
+    const alternativeDaily = await updateCandidate(alternative);
+    if (alternativeDaily) {
+      if (includesQuoteTradingDate(alternativeDaily, quote)) {
+        return buildScanInput(item, quote, alternativeDaily, alternative.source);
+      }
+      if ((alternativeDaily.at(-1)?.date ?? '') >= (bestBars.at(-1)?.date ?? '')) {
+        bestBars = alternativeDaily;
+        bestSource = alternative.source;
+      }
+    }
   }
 
   return buildScanInput(item, quote, bestBars, bestSource);
@@ -743,13 +801,13 @@ async function loadWithHistoryCache(
   // Warm caches should not trigger the old three-provider race on every refresh.
   // Select one complete, sufficient, same-provider cache in the established provider order,
   // then refresh only that source once. Cold/incomplete caches retain the existing race path.
-  if (cached.valid && cached.record.historyComplete
-    && hasSufficientTechnicalHistory(cached.record.bars, quote, requirements)) {
-    if (isHistoryCacheFreshForQuote(cached.record, quote)) {
-      counters.cacheHits += 1;
-      return buildScanInput(item, quote, cached.record.bars, '东方财富');
-    }
+  if (cached.valid && cached.record.historyComplete) {
     if (isAfterCloseQuote(quote)) {
+      if (isHistoryCacheFreshForQuote(cached.record, quote)
+        && hasSufficientTechnicalHistory(cached.record.bars, quote, requirements)) {
+        counters.cacheHits += 1;
+        return buildScanInput(item, quote, cached.record.bars, '东方财富');
+      }
       return refreshWarmCacheAfterClose({
         item,
         quote,
@@ -763,12 +821,18 @@ async function loadWithHistoryCache(
         now,
       });
     }
-    try {
-      return await loadEastmoney(signal);
-    } catch (error) {
-      if (signal.aborted) throw new Error('ETF 扫描已取消');
-      // If the primary cache cannot be incrementally validated, continue with the
-      // existing single-provider fallback identities rather than mixing any bars.
+    if (hasSufficientTechnicalHistory(cached.record.bars, quote, requirements)) {
+      if (isHistoryCacheFreshForQuote(cached.record, quote)) {
+        counters.cacheHits += 1;
+        return buildScanInput(item, quote, cached.record.bars, '东方财富');
+      }
+      try {
+        return await loadEastmoney(signal);
+      } catch (error) {
+        if (signal.aborted) throw new Error('ETF 扫描已取消');
+        // If the primary cache cannot be incrementally validated, continue with the
+        // existing single-provider fallback identities rather than mixing any bars.
+      }
     }
   }
 
