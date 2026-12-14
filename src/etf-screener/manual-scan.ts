@@ -21,6 +21,7 @@ import { updateHistoryCacheRecord } from './history-cache-update';
 import {
   createHistoryCacheRepository,
   createIndexedDbHistoryCacheDriver,
+  historyCacheIdentityKey,
   type HistoryCacheRepository,
 } from './history-cache-storage';
 import type { EtfScanSnapshot, FilterConfig, PeriodKey } from './types';
@@ -104,6 +105,20 @@ const defaultDependencies: ManualEtfScanDependencies = {
 
 function errorMessage(error: unknown): string {
   return error instanceof Error ? error.message : String(error);
+}
+
+type PreloadedHistoryCaches = ReadonlyMap<string, HistoryCacheValidation> | undefined;
+
+/** Warm-cache preload removes thousands of per-symbol IndexedDB transactions. */
+async function loadCachedRecord(
+  repository: HistoryCacheRepository,
+  preloaded: PreloadedHistoryCaches,
+  identity: HistoryCacheIdentity,
+): Promise<HistoryCacheValidation> {
+  if (preloaded) {
+    return preloaded.get(historyCacheIdentityKey(identity)) ?? { valid: false, reason: 'cache_missing' };
+  }
+  return repository.load(identity);
 }
 
 function cacheIdentity(item: ScanUniverseItem, provider = EASTMONEY_CACHE_PROVIDER, parserVersion = EASTMONEY_CACHE_PARSER_VERSION): HistoryCacheIdentity {
@@ -572,10 +587,11 @@ async function refreshWarmCacheAfterClose(input: {
   counters: { cacheHits: number; cacheMisses: number; cacheErrors: number };
   requirements?: HistoryDepthRequirements;
   cached?: HistoryCacheValidation & { valid: true };
+  preloadedCaches?: PreloadedHistoryCaches;
   identity: HistoryCacheIdentity;
   now: () => string;
 }): Promise<ScanInputRow | undefined> {
-  const { item, quote, signal, dependencies, repository, counters, requirements, cached, identity, now } = input;
+  const { item, quote, signal, dependencies, repository, counters, requirements, cached, preloadedCaches, identity, now } = input;
   const limit = (bars: readonly DailyBar[]) => bars.slice(-MAX_CACHED_DAILY_BARS);
 
   const persist = async (recordIdentity: HistoryCacheIdentity, bars: readonly DailyBar[]) => {
@@ -601,7 +617,7 @@ async function refreshWarmCacheAfterClose(input: {
   for (const provider of noAdjustHistoryProviderOrder(requirements)) {
     const providerIdentity = cacheIdentity(item, provider, FALLBACK_PARSER_VERSION[provider]);
     try {
-      const providerCache = await repository.load(providerIdentity);
+      const providerCache = await loadCachedRecord(repository, preloadedCaches, providerIdentity);
       if (providerCache.valid && providerCache.record.historyComplete) {
         candidates.push({
           source: provider,
@@ -704,11 +720,12 @@ async function loadWithHistoryCache(
   counters: { cacheHits: number; cacheMisses: number; cacheErrors: number },
   requirements?: HistoryDepthRequirements,
   prefetchedQuote?: EastmoneyEtfScanQuote,
+  preloadedCaches?: PreloadedHistoryCaches,
 ): Promise<ScanInputRow> {
   const identity = cacheIdentity(item);
   let cached: HistoryCacheValidation;
   try {
-    cached = await repository.load(identity);
+    cached = await loadCachedRecord(repository, preloadedCaches, identity);
   } catch {
     counters.cacheErrors += 1;
     if (signal.aborted) throw new Error('ETF 扫描已取消');
@@ -823,6 +840,7 @@ async function loadWithHistoryCache(
       counters,
       requirements,
       ...(cached.valid && cached.record.historyComplete ? { cached } : {}),
+      preloadedCaches,
       identity,
       now,
     });
@@ -869,7 +887,7 @@ async function loadWithHistoryCache(
     const providerIdentity = cacheIdentity(item, provider, FALLBACK_PARSER_VERSION[provider]);
     let providerCache: HistoryCacheValidation;
     try {
-      providerCache = await repository.load(providerIdentity);
+      providerCache = await loadCachedRecord(repository, preloadedCaches, providerIdentity);
     } catch {
       if (signal.aborted) throw new Error('ETF 扫描已取消');
       precedingCacheErrors += 1;
@@ -1068,10 +1086,6 @@ export async function runManualEtfScan(
   if (signal.aborted) throw new Error('ETF 扫描已取消');
   const requirements = requirementsFromFilterConfig(filterConfig);
 
-  const universe = await dependencies.loadUniverse(signal);
-  const total = universe.rows.length;
-  if (total === 0) throw new Error('沪深交易所官方 ETF 池为空，拒绝生成空扫描结果');
-
   let completed = 0;
   let failed = 0;
   let cacheHits = 0;
@@ -1085,6 +1099,12 @@ export async function runManualEtfScan(
       cacheErrors += 1;
     }
   }
+  // Start the one-shot warm-cache read while the official pool and quotes load.
+  const preloadedCachesPromise = repository?.loadAll?.().catch(() => undefined);
+
+  const universe = await dependencies.loadUniverse(signal);
+  const total = universe.rows.length;
+  if (total === 0) throw new Error('沪深交易所官方 ETF 池为空，拒绝生成空扫描结果');
   const progress = () => onProgress({
     completed, total, failed, cacheHits, cacheMisses, cacheErrors,
   });
@@ -1100,6 +1120,9 @@ export async function runManualEtfScan(
       // existing per-security source path, preserving the original validation.
     }
   }
+
+  const preloadedCaches = await preloadedCachesPromise;
+  if (signal.aborted) throw new Error('ETF 扫描已取消');
 
   // Compact each ETF to its three-period result inside the bounded worker.
   // Never retain every symbol's full daily array until the slowest symbol finishes.
@@ -1118,7 +1141,7 @@ export async function runManualEtfScan(
               set cacheMisses(value: number) { cacheMisses = value; },
               get cacheErrors() { return cacheErrors; },
               set cacheErrors(value: number) { cacheErrors = value; },
-            }, requirements, prefetchedQuote)
+            }, requirements, prefetchedQuote, preloadedCaches)
           : prefetchedQuote
             ? await (async () => {
                 const quote = eastmoneyQuoteContext(prefetchedQuote);
