@@ -473,7 +473,7 @@ function shanghaiDateTime(value: string): { date: string; time: string } | undef
  * After close, require that the cache was fetched after 15:00 and contains the
  * confirmed same-day bar, otherwise the current close is not yet verified.
  */
-function isHistoryCacheFreshForQuote(record: HistoryCacheRecord, quote: ScanQuote): boolean {
+export function isHistoryCacheFreshForQuote(record: HistoryCacheRecord, quote: Pick<ScanQuote, 'tradingDate' | 'quotedAt'>): boolean {
   const quoted = quote.quotedAt?.match(/^(\d{4}-\d{2}-\d{2}) (\d{2}:\d{2}:\d{2})/);
   if (!quoted || quoted[1] !== quote.tradingDate) return false;
   const fetched = shanghaiDateTime(record.fetchedAt);

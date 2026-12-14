@@ -1,6 +1,6 @@
 import { describe, expect, it, vi } from 'vitest';
 import { createHistoryCacheRecord } from './history';
-import { runManualEtfScan, type ManualEtfScanDependencies } from './manual-scan';
+import { isHistoryCacheFreshForQuote, runManualEtfScan, type ManualEtfScanDependencies } from './manual-scan';
 import * as scanEngine from './scan-engine';
 import type { EastmoneyEtfDailyHistoryRequest } from './eastmoney-scan-source';
 import { createHistoryCacheRepository, type HistoryCacheDriver } from './history-cache-storage';
@@ -488,6 +488,10 @@ describe('manual ETF scan orchestration', () => {
       if (validation.valid) {
         expect(validation.record.historyComplete).toBe(true);
         expect(validation.record.lastBarDate).toBe(tradingDate);
+        expect(isHistoryCacheFreshForQuote(validation.record, {
+          tradingDate,
+          quotedAt: quote.quoteTime,
+        })).toBe(true);
         const fetchedParts = new Intl.DateTimeFormat('en-CA', {
           timeZone: 'Asia/Shanghai',
           hour: '2-digit',
