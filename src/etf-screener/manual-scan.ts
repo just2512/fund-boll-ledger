@@ -461,7 +461,7 @@ function shanghaiDateTime(value: string): { date: string; time: string } | undef
  * After close, require that the cache was fetched after 15:00 and contains the
  * confirmed same-day bar, otherwise the current close is not yet verified.
  */
-function isHistoryCacheFreshForQuote(record: HistoryCacheRecord, quote: ScanQuote): boolean {
+export function isHistoryCacheFreshForQuote(record: HistoryCacheRecord, quote: Pick<ScanQuote, 'tradingDate' | 'quotedAt'>): boolean {
   const quoted = quote.quotedAt?.match(/^(\d{4}-\d{2}-\d{2}) (\d{2}:\d{2}:\d{2})/);
   if (!quoted || quoted[1] !== quote.tradingDate) return false;
   const fetched = shanghaiDateTime(record.fetchedAt);
@@ -597,6 +597,22 @@ async function loadWithHistoryCache(
   const preloadedFallbackCaches = new Map<NoAdjustHistoryProvider, HistoryCacheValidation>();
   let precedingCacheMisses = 0;
   let precedingCacheErrors = 0;
+  // A complete, same-day cache remains valid even when it cannot satisfy a
+  // user's minBars threshold. That data should produce insufficient_history,
+  // not trigger the same historical downloads again on every manual refresh.
+  const freshCompleteCandidates: Array<{ source: string; bars: DailyBar[] }> = [];
+  let allProviderCachesFresh = false;
+  if (cached.valid) {
+    const primaryRecord = cached.record;
+    allProviderCachesFresh = primaryRecord.historyComplete
+      && isHistoryCacheFreshForQuote(primaryRecord, quote);
+    if (allProviderCachesFresh) {
+      freshCompleteCandidates.push({
+        source: '东方财富',
+        bars: [...primaryRecord.bars],
+      });
+    }
+  }
   for (const provider of noAdjustHistoryProviderOrder(requirements)) {
     const providerIdentity = cacheIdentity(item, provider, FALLBACK_PARSER_VERSION[provider]);
     let providerCache: HistoryCacheValidation;
@@ -611,12 +627,23 @@ async function loadWithHistoryCache(
     preloadedFallbackCaches.set(provider, providerCache);
     if (!providerCache.valid) {
       precedingCacheMisses += 1;
+      allProviderCachesFresh = false;
       continue;
+    }
+    const providerCacheFresh = providerCache.record.historyComplete
+      && isHistoryCacheFreshForQuote(providerCache.record, quote);
+    if (!providerCacheFresh) {
+      allProviderCachesFresh = false;
+    } else if (!hasSufficientTechnicalHistory(providerCache.record.bars, quote, requirements)) {
+      freshCompleteCandidates.push({
+        source: provider,
+        bars: [...providerCache.record.bars],
+      });
     }
     if (!providerCache.record.historyComplete
       || !hasSufficientTechnicalHistory(providerCache.record.bars, quote, requirements)) continue;
 
-    if (isHistoryCacheFreshForQuote(providerCache.record, quote)) {
+    if (providerCacheFresh) {
       counters.cacheMisses += precedingCacheMisses;
       counters.cacheErrors += precedingCacheErrors;
       counters.cacheHits += 1;
@@ -656,6 +683,18 @@ async function loadWithHistoryCache(
       // Stale/overlap-invalid cache is never published as current. Try the next
       // admitted provider and finally retain the full validated fallback race.
     }
+  }
+
+  if (allProviderCachesFresh && freshCompleteCandidates.length > 0) {
+    // Every provider has a complete current cache, but none satisfies minBars.
+    // Reuse the widest single-provider series; the evaluator preserves
+    // insufficient_history and no new history request is started.
+    freshCompleteCandidates.sort((left, right) => right.bars.length - left.bars.length);
+    const best = freshCompleteCandidates[0];
+    counters.cacheMisses += precedingCacheMisses;
+    counters.cacheErrors += precedingCacheErrors;
+    counters.cacheHits += 1;
+    return buildScanInput(item, quote, best.bars, best.source);
   }
 
   return loadFastestSufficientHistory(

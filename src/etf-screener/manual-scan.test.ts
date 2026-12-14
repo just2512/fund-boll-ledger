@@ -1,6 +1,6 @@
 import { describe, expect, it, vi } from 'vitest';
 import { createHistoryCacheRecord } from './history';
-import { runManualEtfScan, type ManualEtfScanDependencies } from './manual-scan';
+import { isHistoryCacheFreshForQuote, runManualEtfScan, type ManualEtfScanDependencies } from './manual-scan';
 import * as scanEngine from './scan-engine';
 import type { EastmoneyEtfDailyHistoryRequest } from './eastmoney-scan-source';
 import { createHistoryCacheRepository, type HistoryCacheDriver } from './history-cache-storage';
@@ -430,6 +430,117 @@ describe('manual ETF scan orchestration', () => {
       expect.any(AbortSignal),
       { minimumMonthlyBars: 100 },
     );
+  });
+
+  it('reuses all fresh complete provider caches when every source is insufficient for the enabled period', async () => {
+    const values = new Map<string, unknown>();
+    const driver: HistoryCacheDriver = {
+      get: vi.fn(async (key: string) => values.get(key)),
+      put: vi.fn(async (key: string, value: HistoryCacheRecord) => { values.set(key, value); }),
+    };
+    const repository = createHistoryCacheRepository(driver);
+    const item = universeRows[0];
+    const base = input(item);
+    const bars = base.daily;
+    const tradingDate = bars[bars.length - 1].date;
+    const fetchedAt = `${tradingDate}T08:00:00.000Z`; // 16:00 Shanghai; confirmed same-day cache.
+    const cacheIdentities = [
+      { provider: 'eastmoney', parserVersion: 'eastmoney-kline-v1' },
+      { provider: 'BaoStock', parserVersion: 'baostock-rust-v1' },
+      { provider: '腾讯行情', parserVersion: 'tencent-kline-v1' },
+    ] as const;
+    for (const cache of cacheIdentities) {
+      await repository.save(createHistoryCacheRecord({
+        identity: {
+          assetType: 'etf',
+          code: item.code,
+          exchange: item.exchange,
+          provider: cache.provider,
+          adjustment: 'none',
+          timeframe: '1d',
+          schemaVersion: 1,
+          parserVersion: cache.parserVersion,
+        },
+        fetchedAt,
+        bars,
+      }));
+    }
+
+    const quote = {
+      code: item.code,
+      name: item.name,
+      tradingDate,
+      quoteTime: `${tradingDate} 15:00:00（北京时间）`,
+    };
+    // Prove that seeded records pass the repository's exact identity/completeness checks.
+    for (const cache of cacheIdentities) {
+      const validation = await repository.load({
+        assetType: 'etf',
+        code: item.code,
+        exchange: item.exchange,
+        provider: cache.provider,
+        adjustment: 'none',
+        timeframe: '1d',
+        schemaVersion: 1,
+        parserVersion: cache.parserVersion,
+      });
+      expect(validation.valid, 'cache identity ' + cache.provider).toBe(true);
+      if (validation.valid) {
+        expect(validation.record.historyComplete).toBe(true);
+        expect(validation.record.lastBarDate).toBe(tradingDate);
+        expect(isHistoryCacheFreshForQuote(validation.record, {
+          tradingDate,
+          quotedAt: quote.quoteTime,
+        })).toBe(true);
+        const fetchedParts = new Intl.DateTimeFormat('en-CA', {
+          timeZone: 'Asia/Shanghai',
+          hour: '2-digit',
+          minute: '2-digit',
+          second: '2-digit',
+          hourCycle: 'h23',
+        }).formatToParts(new Date(validation.record.fetchedAt));
+        expect(fetchedParts.find((part) => part.type === 'hour')?.value).toBe('16');
+        expect(validation.record.fetchedAt.slice(0, 10)).toBe(tradingDate);
+      }
+    }
+
+    const loadQuote = vi.fn(async () => {
+      throw new Error('batch quote should be used');
+    });
+    const loadDailyHistory = vi.fn(async () => {
+      throw new Error('fresh complete cache must not request history');
+    });
+    const loadInput = vi.fn(async () => {
+      throw new Error('fresh complete cache must not use the cold scan path');
+    });
+    vi.mocked(fetchNoAdjustTechnicalHistoryFromProvider).mockReset();
+
+    const config = emptyFilterConfig();
+    config.monthly.enabled = true;
+    config.monthly.minBars = 100;
+    config.weekly.enabled = false;
+    config.daily.enabled = false;
+    const progress = vi.fn();
+    const deps: ManualEtfScanDependencies = {
+      loadUniverse: vi.fn(async () => ({ rows: [item] })),
+      loadInput,
+      loadQuote,
+      loadQuotes: vi.fn(async () => new Map([[ 'SH:' + item.code, quote ]])),
+      loadDailyHistory,
+      getHistoryCacheRepository: () => repository,
+    };
+
+    const snapshot = await runManualEtfScan(new AbortController().signal, progress, deps, config);
+
+    expect(snapshot.rows[0].historySource).toBe('东方财富');
+    expect(snapshot.rows[0].periods.monthly.status).toBe('insufficient_history');
+    expect(loadQuote).not.toHaveBeenCalled();
+    expect(loadDailyHistory).not.toHaveBeenCalled();
+    expect(loadInput).not.toHaveBeenCalled();
+    expect(fetchNoAdjustTechnicalHistoryFromProvider).not.toHaveBeenCalled();
+    expect(progress).toHaveBeenLastCalledWith({
+      completed: 1, total: 1, failed: 0, cacheHits: 1, cacheMisses: 0, cacheErrors: 0,
+    });
   });
 
   it('races Eastmoney, BaoStock and Tencent histories and cancels the slower incomplete sources', async () => {
