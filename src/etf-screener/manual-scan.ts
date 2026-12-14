@@ -571,14 +571,12 @@ async function refreshWarmCacheAfterClose(input: {
   repository: HistoryCacheRepository;
   counters: { cacheHits: number; cacheMisses: number; cacheErrors: number };
   requirements?: HistoryDepthRequirements;
-  cached: HistoryCacheValidation & { valid: true };
+  cached?: HistoryCacheValidation & { valid: true };
   identity: HistoryCacheIdentity;
   now: () => string;
-}): Promise<ScanInputRow> {
+}): Promise<ScanInputRow | undefined> {
   const { item, quote, signal, dependencies, repository, counters, requirements, cached, identity, now } = input;
   const limit = (bars: readonly DailyBar[]) => bars.slice(-MAX_CACHED_DAILY_BARS);
-  let bestBars = limit(cached.record.bars);
-  let bestSource = '东方财富';
 
   const persist = async (recordIdentity: HistoryCacheIdentity, bars: readonly DailyBar[]) => {
     try {
@@ -592,11 +590,14 @@ async function refreshWarmCacheAfterClose(input: {
     }
   };
 
-  const candidates: WarmHistoryCandidate[] = [{
-    source: '东方财富',
-    identity,
-    record: cached.record,
-  }];
+  const candidates: WarmHistoryCandidate[] = [];
+  if (cached) {
+    candidates.push({
+      source: '东方财富',
+      identity,
+      record: cached.record,
+    });
+  }
   for (const provider of noAdjustHistoryProviderOrder(requirements)) {
     const providerIdentity = cacheIdentity(item, provider, FALLBACK_PARSER_VERSION[provider]);
     try {
@@ -661,8 +662,11 @@ async function refreshWarmCacheAfterClose(input: {
     }
   }
 
-  const selected = rankWarmHistoryCandidates(candidates, quote, requirements);
-  if (!selected) return buildScanInput(item, quote, bestBars, bestSource);
+  if (candidates.length === 0) return undefined;
+
+  const selected = rankWarmHistoryCandidates(candidates, quote, requirements)!;
+  let bestBars = limit(selected.record.bars);
+  let bestSource = selected.source;
 
   const selectedDaily = await updateCandidate(selected);
   if (selectedDaily) {
@@ -799,28 +803,31 @@ async function loadWithHistoryCache(
   };
 
   // Warm caches should not trigger the old three-provider race on every refresh.
-  // Select one complete, sufficient, same-provider cache in the established provider order,
-  // then refresh only that source once. Cold/incomplete caches retain the existing race path.
-  if (cached.valid && cached.record.historyComplete) {
-    if (isAfterCloseQuote(quote)) {
-      if (isHistoryCacheFreshForQuote(cached.record, quote)
-        && hasSufficientTechnicalHistory(cached.record.bars, quote, requirements)) {
-        counters.cacheHits += 1;
-        return buildScanInput(item, quote, cached.record.bars, '东方财富');
-      }
-      return refreshWarmCacheAfterClose({
-        item,
-        quote,
-        signal,
-        dependencies,
-        repository,
-        counters,
-        requirements,
-        cached,
-        identity,
-        now,
-      });
+  // After close, every complete warm cache in any provider is eligible: the primary
+  // cache may be missing or incomplete while a fallback provider already holds the
+  // confirmed same-day series. Only when no provider has a complete cache do we keep
+  // the cold/incomplete checkpoint/resume and race path.
+  if (isAfterCloseQuote(quote)) {
+    if (cached.valid && cached.record.historyComplete
+      && isHistoryCacheFreshForQuote(cached.record, quote)
+      && hasSufficientTechnicalHistory(cached.record.bars, quote, requirements)) {
+      counters.cacheHits += 1;
+      return buildScanInput(item, quote, cached.record.bars, '东方财富');
     }
+    const refreshed = await refreshWarmCacheAfterClose({
+      item,
+      quote,
+      signal,
+      dependencies,
+      repository,
+      counters,
+      requirements,
+      ...(cached.valid && cached.record.historyComplete ? { cached } : {}),
+      identity,
+      now,
+    });
+    if (refreshed) return refreshed;
+  } else if (cached.valid && cached.record.historyComplete) {
     if (hasSufficientTechnicalHistory(cached.record.bars, quote, requirements)) {
       if (isHistoryCacheFreshForQuote(cached.record, quote)) {
         counters.cacheHits += 1;
