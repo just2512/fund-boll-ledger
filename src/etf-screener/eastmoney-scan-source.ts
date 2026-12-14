@@ -103,7 +103,7 @@ export function parseEastmoneyScanQuoteBatch(
     const key = `${exchange}:${code}`;
     if (!expected.has(key)) continue;
     if (quotes.has(key)) throw new Error(`东方财富批量报价证券重复：${key}`);
-    quotes.set(key, parseScanQuoteRow(row, code, row.f14, row.f86));
+    quotes.set(key, parseScanQuoteRow(code, row.f14, row.f86));
   }
   return quotes;
 }
