@@ -147,6 +147,108 @@ describe('manual ETF scan orchestration', () => {
     expect(driver.put).toHaveBeenCalledTimes(2);
   });
 
+  it('uses a same-trading-day pre-close cache without requesting per-symbol quotes or history', async () => {
+    const values = new Map<string, unknown>();
+    const driver: HistoryCacheDriver = {
+      get: vi.fn(async (key: string) => values.get(key)),
+      put: vi.fn(async (key: string, value: HistoryCacheRecord) => { values.set(key, value); }),
+    };
+    const repository = createHistoryCacheRepository(driver);
+    const item = universeRows[0];
+    const base = input(item);
+    const tradingDate = base.daily[base.daily.length - 1].date;
+    const fetchedAt = `${tradingDate}T04:00:00.000Z`; // 12:00 Shanghai
+    await repository.save(createHistoryCacheRecord({
+      identity: {
+        assetType: 'etf', code: item.code, exchange: item.exchange,
+        provider: 'eastmoney', adjustment: 'none', timeframe: '1d',
+        schemaVersion: 1, parserVersion: 'eastmoney-kline-v1',
+      },
+      fetchedAt,
+      bars: base.daily,
+    }));
+
+    const loadQuote = vi.fn(async () => {
+      throw new Error('single-symbol quote must not run when the batch is present');
+    });
+    const loadDailyHistory = vi.fn(async () => {
+      throw new Error('same-day fresh cache must not request history');
+    });
+    const quote = {
+      code: item.code,
+      name: item.name,
+      tradingDate,
+      quoteTime: `${tradingDate} 14:59:00（北京时间）`,
+    };
+    const deps: ManualEtfScanDependencies = {
+      loadUniverse: vi.fn(async () => ({ rows: [item] })),
+      loadInput: vi.fn(async () => input(item)),
+      loadQuote,
+      loadQuotes: vi.fn(async () => new Map([[ `SH:${item.code}`, quote ]])),
+      loadDailyHistory,
+      getHistoryCacheRepository: () => repository,
+    };
+    const progress = vi.fn();
+    const snapshot = await runManualEtfScan(new AbortController().signal, progress, deps, emptyFilterConfig());
+
+    expect(snapshot.rows[0].periods.daily.status).toBe('ready');
+    expect(loadQuote).not.toHaveBeenCalled();
+    expect(loadDailyHistory).not.toHaveBeenCalled();
+    expect(deps.loadQuotes).toHaveBeenCalledTimes(1);
+    expect(progress).toHaveBeenLastCalledWith({
+      completed: 1, total: 1, failed: 0, cacheHits: 1, cacheMisses: 0, cacheErrors: 0,
+    });
+  });
+
+  it('forces one after-close history refresh until the cache contains the same-day confirmed bar', async () => {
+    const values = new Map<string, unknown>();
+    const driver: HistoryCacheDriver = {
+      get: vi.fn(async (key: string) => values.get(key)),
+      put: vi.fn(async (key: string, value: HistoryCacheRecord) => { values.set(key, value); }),
+    };
+    const repository = createHistoryCacheRepository(driver);
+    const item = universeRows[0];
+    const base = input(item);
+    const oldBars = base.daily;
+    const oldLast = oldBars[oldBars.length - 1];
+    const tradingDate = new Date(`${oldLast.date}T00:00:00.000Z`);
+    tradingDate.setUTCDate(tradingDate.getUTCDate() + 1);
+    const currentDate = tradingDate.toISOString().slice(0, 10);
+    await repository.save(createHistoryCacheRecord({
+      identity: {
+        assetType: 'etf', code: item.code, exchange: item.exchange,
+        provider: 'eastmoney', adjustment: 'none', timeframe: '1d',
+        schemaVersion: 1, parserVersion: 'eastmoney-kline-v1',
+      },
+      fetchedAt: `${currentDate}T02:00:00.000Z`, // 10:00 Shanghai, before close
+      bars: oldBars,
+    }));
+
+    const quote = {
+      code: item.code,
+      name: item.name,
+      tradingDate: currentDate,
+      quoteTime: `${currentDate} 15:00:00（北京时间）`,
+    };
+    const loadDailyHistory = vi.fn(async (_item: ScanUniverseItem, _signal: AbortSignal, request?: EastmoneyEtfDailyHistoryRequest) => {
+      expect(request).toBe(oldLast.date);
+      return [oldLast, { date: currentDate, close: oldLast.close + 0.1 }];
+    });
+    const deps: ManualEtfScanDependencies = {
+      loadUniverse: vi.fn(async () => ({ rows: [item] })),
+      loadInput: vi.fn(async () => input(item)),
+      loadQuote: vi.fn(async () => { throw new Error('batch quote should be used'); }),
+      loadQuotes: vi.fn(async () => new Map([[ `SH:${item.code}`, quote ]])),
+      loadDailyHistory,
+      getHistoryCacheRepository: () => repository,
+      now: () => `${currentDate}T08:00:00.000Z`, // 16:00 Shanghai, after close
+    };
+
+    const snapshot = await runManualEtfScan(new AbortController().signal, () => undefined, deps, emptyFilterConfig());
+    expect(loadDailyHistory).toHaveBeenCalledTimes(1);
+    expect(snapshot.rows[0].periods.daily.lastBarDate).toBe(currentDate);
+  });
+
   it('falls back to the full live scan when the independent cache cannot be opened', async () => {
     const loadInput = vi.fn(async (item: ScanUniverseItem) => input(item));
     const onProgress = vi.fn();
@@ -503,11 +605,10 @@ describe('manual ETF scan orchestration', () => {
     const second = await runManualEtfScan(new AbortController().signal, () => undefined, deps, config);
     expect(second.rows[0].historySource).toBe('BaoStock');
     const providerCalls = vi.mocked(fetchNoAdjustTechnicalHistoryFromProvider).mock.calls.slice(callsBeforeSecondScan);
-    expect(providerCalls.some((call) => call[2] === 'BaoStock')).toBe(true);
-    expect(providerCalls.some((call) => call[2] === '腾讯行情')).toBe(true);
-    expect(providerCalls.some(
-      (call) => call[2] === 'BaoStock' && call[4] === providerCache?.lastBarDate,
-    )).toBe(true);
+    // The same-day after-close BaoStock record already contains the confirmed final bar.
+    // The warmed refresh reuses that one cache rather than re-racing Tencent and BaoStock.
+    expect(providerCalls).toHaveLength(0);
+    expect(loadDailyHistory).toHaveBeenCalledTimes(1);
     expect(loadInput).not.toHaveBeenCalled();
   });
 
