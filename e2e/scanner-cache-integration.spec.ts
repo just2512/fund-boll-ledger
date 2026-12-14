@@ -62,6 +62,21 @@ test('连续两次手动刷新通过生产调用链复用 IndexedDB ETF 历史�
 
   await page.route('**/qt.gtimg.cn/**', async (route) => { await route.fulfill({ status: 503, body: 'temporary Tencent quote failure' }); });
   await page.route('**/finance.pae.baidu.com/**', async (route) => { await route.fulfill({ status: 503, body: 'temporary Baidu quote failure' }); });
+  await page.route('**/api/qt/ulist.np/get**', async (route) => {
+    const secids = new URL(route.request().url()).searchParams.get('secids')?.split(',') ?? [];
+    const diff = secids
+      .filter((secid) => secid === '1.510300')
+      .map(() => ({
+        f12: '510300',
+        f13: '1',
+        f14: '沪深300ETF',
+        f124: Number(Math.floor(Date.parse(quoteDate + 'T07:00:00.000Z') / 1000)),
+      }));
+    // Keep the second official symbol out of the batch result so its quote
+    // follows the existing single-symbol fallback instead of making a live call.
+    await route.fulfill({ json: { data: { diff } } });
+  });
+
   await page.route('**/api/qt/stock/get**', async (route) => {
     const secid = new URL(route.request().url()).searchParams.get('secid') ?? '';
     const code = secid.split('.')[1] ?? '';
