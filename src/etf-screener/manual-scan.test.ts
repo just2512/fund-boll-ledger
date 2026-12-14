@@ -8,7 +8,7 @@ import type { HistoryCacheRecord } from './history';
 import type { ScanUniverseItem } from './official-scan-universe';
 import type { ScanInputRow } from './scan-engine';
 import { emptyFilterConfig } from './presets';
-import { fetchNoAdjustTechnicalHistoryFromProvider } from '../market-data';
+import { fetchNoAdjustTechnicalHistoryFromProvider, hasSufficientTechnicalHistory } from '../market-data';
 
 vi.mock('../market-data', async (importOriginal) => {
   const actual = await importOriginal<typeof import('../market-data')>();
@@ -645,7 +645,9 @@ describe('manual ETF scan orchestration', () => {
     expect(loadDailyHistory).not.toHaveBeenCalled();
     expect(loadInput).not.toHaveBeenCalled();
     expect(snapshot.rows[0].historySource).toBe('BaoStock');
-    expect(snapshot.rows[0].periods.monthly.status).toBe('insufficient_history');
+    // Snapshot readiness uses the MACD formula floor; the user's 100-month
+    // FilterConfig qualification is evaluated separately and must stay insufficient.
+    expect(snapshot.rows[0].periods.monthly.status).toBe('ready');
     expect(progress).toHaveBeenLastCalledWith({
       completed: 1, total: 1, failed: 0, cacheHits: 1, cacheMisses: 0, cacheErrors: 0,
     });
@@ -664,6 +666,11 @@ describe('manual ETF scan orchestration', () => {
     if (updated.valid) {
       expect(updated.record.lastBarDate).toBe(tradingDate);
       expect(updated.record.barCount).toBe(cacheSeeds[1].count + 2);
+      expect(hasSufficientTechnicalHistory(
+        updated.record.bars,
+        { tradingDate, quotedAt: quote.quoteTime },
+        { minimumMonthlyBars: 100 },
+      )).toBe(false);
     }
   });
 
