@@ -14,6 +14,7 @@ export interface EastmoneyEtfScanQuote {
   name?: string;
   tradingDate: string;
   quoteTime: string;
+  source?: '东方财富' | '腾讯行情';
 }
 
 export interface EastmoneyEtfDailyHistoryCheckpoint {
