@@ -340,9 +340,9 @@ describe('Eastmoney ETF scan response parsing', () => {
     const quotes = parseEastmoneyScanQuoteBatch({
       data: {
         diff: [
-          { f12: '510300', f13: '1', f14: '沪深300ETF', f86: '1796468400' },
-          { f12: '159915', f13: '0', f14: '创业板ETF', f86: '1796468400' },
-          { f12: '000001', f13: '1', f14: 'unrequested', f86: '1796468400' },
+          { f12: '510300', f13: '1', f14: '沪深300ETF', f124: 1796468400 },
+          { f12: '159915', f13: '0', f14: '创业板ETF', f124: 1796468400 },
+          { f12: '000001', f13: '1', f14: 'unrequested', f124: 1796468400 },
         ],
       },
     }, [
@@ -361,12 +361,12 @@ describe('Eastmoney ETF scan response parsing', () => {
 
   it('rejects malformed and duplicate identities in a batch quote response', () => {
     expect(() => parseEastmoneyScanQuoteBatch({ data: { diff: [
-      { f12: '510300', f13: '1', f14: 'A', f86: '1796468400' },
-      { f12: '510300', f13: '1', f14: 'A', f86: '1796468400' },
+      { f12: '510300', f13: '1', f14: 'A', f124: 1796468400 },
+      { f12: '510300', f13: '1', f14: 'A', f124: 1796468400 },
     ] } }, [{ code: '510300', exchange: 'SH' }])).toThrow('证券重复');
 
     expect(() => parseEastmoneyScanQuoteBatch({ data: { diff: [
-      { f12: '510300', f13: '9', f14: 'A', f86: '1796468400' },
+      { f12: '510300', f13: '9', f14: 'A', f124: 1796468400 },
     ] } }, [{ code: '510300', exchange: 'SH' }])).toThrow('证券标识无效');
 
     expect(() => parseEastmoneyScanQuoteBatch({ data: {} }, [])).toThrow('data.diff');
@@ -388,7 +388,7 @@ describe('Eastmoney ETF scan response parsing', () => {
           f12: code,
           f13: market,
           f14: `ETF-${code}`,
-          f86: '1796468400',
+          f124: 1796468400,
         };
       });
       // Omit the final security to exercise the existing per-symbol fallback.
@@ -402,7 +402,7 @@ describe('Eastmoney ETF scan response parsing', () => {
       expect(urls).toHaveLength(2);
       expect(new URL(urls[0]).searchParams.get('secids')?.split(',')).toHaveLength(100);
       expect(new URL(urls[1]).searchParams.get('secids')?.split(',')).toHaveLength(1);
-      expect(new URL(urls[0]).searchParams.get('fields')).toBe('f12,f13,f14,f86');
+      expect(new URL(urls[0]).searchParams.get('fields')).toBe('f12,f13,f14,f124');
       expect(quotes.size).toBe(100);
       expect(quotes.has(eastmoneyEtfScanQuoteKey(targets[0]))).toBe(true);
       expect(quotes.has(eastmoneyEtfScanQuoteKey(targets[100]))).toBe(false);
