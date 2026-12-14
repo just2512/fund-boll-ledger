@@ -621,6 +621,8 @@ async function loadWithHistoryCache(
     } catch {
       if (signal.aborted) throw new Error('ETF 扫描已取消');
       precedingCacheErrors += 1;
+      allProviderCachesComplete = false;
+      allProviderCachesFresh = false;
       preloadedFallbackCaches.set(provider, { valid: false, reason: 'cache_read_error' });
       continue;
     }
