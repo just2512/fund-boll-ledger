@@ -114,6 +114,20 @@ test('手动刷新真实调用沪深官方 ETF 池和同源日线，并隔离单
   await page.route('**/qt.gtimg.cn/**', (route) => route.fulfill({ status: 503, body: 'temporary Tencent quote failure' }));
   await page.route('**/finance.pae.baidu.com/**', (route) => route.fulfill({ status: 503, body: 'temporary Baidu quote failure' }));
 
+  await page.route('**/api/qt/ulist.np/get**', async (route) => {
+    const secids = new URL(route.request().url()).searchParams.get('secids')?.split(',') ?? [];
+    const diff = secids
+      .filter((secid) => secid === '1.510300')
+      .map(() => ({
+        f12: '510300',
+        f13: '1',
+        f14: '沪深300ETF',
+        f124: Number(quoteTimestamp),
+      }));
+    // Deliberately omit 159915: it must fall back to the existing single-symbol quote path.
+    await route.fulfill({ json: { data: { diff } } });
+  });
+
   await page.route('**/api/qt/stock/get**', async (route) => {
     const secid = new URL(route.request().url()).searchParams.get('secid') ?? '';
     const code = secid.split('.')[1] ?? '';

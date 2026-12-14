@@ -45,19 +45,125 @@ function shanghaiTimestamp(value: unknown): { date: string; time: string } {
   return { date: tradingDate, time: `${tradingDate} ${get('hour')}:${get('minute')}:${get('second')}（北京时间）` };
 }
 
+export interface EastmoneyEtfScanQuoteTarget {
+  code: string;
+  exchange: Exchange;
+}
+
+export function eastmoneyEtfScanQuoteKey(target: EastmoneyEtfScanQuoteTarget): string {
+  return `${target.exchange}:${normalizeCode(target.code)}`;
+}
+
+function parseScanQuoteRow(
+  code: string,
+  nameValue: unknown,
+  timestampValue: unknown,
+): EastmoneyEtfScanQuote {
+  const stamp = shanghaiTimestamp(timestampValue);
+  const name = typeof nameValue === 'string' ? nameValue.trim() : '';
+  return {
+    code,
+    ...(name ? { name } : {}),
+    tradingDate: stamp.date,
+    quoteTime: stamp.time,
+  };
+}
+
+export function parseEastmoneyScanQuoteBatch(
+  payload: unknown,
+  expectedTargets: readonly EastmoneyEtfScanQuoteTarget[],
+): Map<string, EastmoneyEtfScanQuote> {
+  if (!payload || typeof payload !== 'object') throw new Error('东方财富批量报价响应无效');
+  const data = (payload as { data?: unknown }).data;
+  if (!data || typeof data !== 'object' || Array.isArray(data)) {
+    throw new Error('东方财富批量报价缺少 data');
+  }
+  const diff = (data as Record<string, unknown>).diff;
+  if (!Array.isArray(diff)) throw new Error('东方财富批量报价缺少 data.diff');
+
+  const expected = new Map<string, EastmoneyEtfScanQuoteTarget>();
+  for (const target of expectedTargets) {
+    const key = eastmoneyEtfScanQuoteKey(target);
+    if (expected.has(key)) throw new Error(`东方财富批量报价请求包含重复证券：${key}`);
+    expected.set(key, target);
+  }
+
+  const quotes = new Map<string, EastmoneyEtfScanQuote>();
+  for (const [index, value] of diff.entries()) {
+    if (!value || typeof value !== 'object' || Array.isArray(value)) {
+      throw new Error(`东方财富批量报价第 ${index + 1} 行无效`);
+    }
+    const row = value as Record<string, unknown>;
+    const code = String(row.f12 ?? '').trim();
+    const market = String(row.f13 ?? '').trim();
+    const exchange: Exchange | undefined = market === '1' ? 'SH' : market === '0' ? 'SZ' : undefined;
+    if (!/^\d{6}$/.test(code) || !exchange) {
+      throw new Error(`东方财富批量报价证券标识无效：${code || '(empty)'} / ${market || '(empty)'}`);
+    }
+    const key = `${exchange}:${code}`;
+    if (!expected.has(key)) continue;
+    if (quotes.has(key)) throw new Error(`东方财富批量报价证券重复：${key}`);
+    try {
+      quotes.set(key, parseScanQuoteRow(code, row.f14, row.f124));
+    } catch {
+      // A missing/invalid timestamp is not a trusted quote. Leave it absent so
+      // the existing per-symbol stock/get request can retrieve this security.
+    }
+  }
+  return quotes;
+}
+
+/**
+ * Fetch current trusted timestamps in batches. Missing or rejected rows are omitted
+ * so the existing per-security quote path can retry them without weakening validation.
+ */
+export async function fetchEastmoneyEtfScanQuotes(
+  targets: readonly EastmoneyEtfScanQuoteTarget[],
+  signal?: AbortSignal,
+): Promise<Map<string, EastmoneyEtfScanQuote>> {
+  const BATCH_SIZE = 50;
+  const quotes = new Map<string, EastmoneyEtfScanQuote>();
+  const unique = new Map<string, EastmoneyEtfScanQuoteTarget>();
+  for (const target of targets) unique.set(eastmoneyEtfScanQuoteKey(target), {
+    code: normalizeCode(target.code),
+    exchange: target.exchange,
+  });
+  const items = [...unique.values()];
+
+  for (let offset = 0; offset < items.length; offset += BATCH_SIZE) {
+    if (signal?.aborted) throw new Error('ETF 扫描已取消');
+    const chunk = items.slice(offset, offset + BATCH_SIZE);
+    const secids = chunk.map((target) => securityId(target.code, target.exchange)).join(',');
+    try {
+      const batch = await withEastmoneyRequest(signal, async (requestSignal) => {
+        const params = new URLSearchParams({
+          secids,
+          fields: 'f12,f13,f14,f124',
+          fltt: '2',
+          invt: '2',
+          ut: 'bd1d9ddb04089700cf9c27f6f7426281',
+          _: String(Date.now()),
+        });
+        const url = 'https://push2.eastmoney.com/api/qt/ulist.np/get?' + params;
+        return parseEastmoneyScanQuoteBatch(await eastmoneyJson(url, requestSignal), chunk);
+      });
+      for (const [key, quote] of batch) quotes.set(key, quote);
+    } catch (error) {
+      if (signal?.aborted) throw new Error('ETF 扫描已取消');
+      // A failed/partial batch is not trusted as complete. Missing securities
+      // fall back to the existing single-symbol stock/get request in the scanner.
+    }
+  }
+  return quotes;
+}
+
 export function parseEastmoneyScanQuote(payload: unknown, expectedCode: string): EastmoneyEtfScanQuote {
   if (!payload || typeof payload !== 'object') throw new Error('东方财富报价响应无效');
   const data = (payload as { data?: unknown }).data;
   if (!data || typeof data !== 'object') throw new Error('东方财富未返回报价数据');
   const row = data as Record<string, unknown>;
   if (String(row.f57 ?? '').trim() !== expectedCode) throw new Error('东方财富报价代码不匹配');
-  const stamp = shanghaiTimestamp(row.f86);
-  return {
-    code: expectedCode,
-    ...(typeof row.f58 === 'string' && row.f58.trim() ? { name: row.f58.trim() } : {}),
-    tradingDate: stamp.date,
-    quoteTime: stamp.time,
-  };
+  return parseScanQuoteRow(expectedCode, row.f58, row.f86);
 }
 
 function isIsoCalendarDate(value: string | undefined): value is string {
