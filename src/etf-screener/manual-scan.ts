@@ -516,6 +516,124 @@ export function isHistoryCacheFreshForQuote(record: HistoryCacheRecord, quote: P
     && record.lastBarDate === quote.tradingDate;
 }
 
+function isAfterCloseQuote(quote: ScanQuote): boolean {
+  const match = quote.quotedAt?.match(/^(\d{4}-\d{2}-\d{2}) (\d{2}:\d{2}:\d{2})/);
+  return Boolean(match && match[1] === quote.tradingDate && match[2] >= '15:00:00');
+}
+
+function includesQuoteTradingDate(bars: readonly DailyBar[], quote: ScanQuote): boolean {
+  return Boolean(quote.tradingDate && bars.some((bar) => bar.date === quote.tradingDate));
+}
+
+/**
+ * After close, a warm complete cache must be refreshed through the same source
+ * that produced it. Only a bounded incremental request is allowed; if it cannot
+ * prove a same-day confirmed bar, try at most one approved fallback provider.
+ * Never fall back to the old three-provider race or a full history refetch here:
+ * a stale cache remains stale and the snapshot builder will mark it unavailable.
+ */
+async function refreshWarmCacheAfterClose(input: {
+  item: ScanUniverseItem;
+  quote: ScanQuote;
+  signal: AbortSignal;
+  dependencies: ManualEtfScanDependencies;
+  repository: HistoryCacheRepository;
+  counters: { cacheHits: number; cacheMisses: number; cacheErrors: number };
+  requirements?: HistoryDepthRequirements;
+  cached: HistoryCacheValidation & { valid: true };
+  identity: HistoryCacheIdentity;
+  now: () => string;
+}): Promise<ScanInputRow> {
+  const { item, quote, signal, dependencies, repository, counters, requirements, cached, identity, now } = input;
+  const limit = (bars: readonly DailyBar[]) => bars.slice(-MAX_CACHED_DAILY_BARS);
+  let bestBars = limit(cached.record.bars);
+  let bestSource = '东方财富';
+
+  const persist = async (recordIdentity: HistoryCacheIdentity, bars: readonly DailyBar[]) => {
+    try {
+      await repository.save(createHistoryCacheRecord({
+        identity: recordIdentity,
+        fetchedAt: now(),
+        bars: limit(bars),
+      }));
+    } catch {
+      counters.cacheErrors += 1;
+    }
+  };
+
+  // 1) bounded incremental request on the warm primary source
+  try {
+    const incoming = await dependencies.loadDailyHistory!(item, signal, cached.record.lastBarDate);
+    if (signal.aborted) throw new Error('ETF 扫描已取消');
+    const update = updateHistoryCacheRecord({
+      existing: cached.record,
+      identity,
+      fetchedAt: now(),
+      incoming,
+    });
+    if (update.status === 'updated') {
+      const daily = limit(update.record.bars);
+      await persist(identity, daily);
+      counters.cacheHits += 1;
+      if (includesQuoteTradingDate(daily, quote)) {
+        return buildScanInput(item, quote, daily, '东方财富');
+      }
+      bestBars = daily;
+    } else {
+      counters.cacheMisses += 1;
+    }
+  } catch (error) {
+    if (signal.aborted) throw new Error('ETF 扫描已取消');
+    counters.cacheMisses += 1;
+  }
+
+  // 2) at most one approved fallback provider, bounded incremental only
+  for (const provider of noAdjustHistoryProviderOrder(requirements)) {
+    const providerIdentity = cacheIdentity(item, provider, FALLBACK_PARSER_VERSION[provider]);
+    let providerCache: HistoryCacheValidation;
+    try {
+      providerCache = await repository.load(providerIdentity);
+    } catch {
+      counters.cacheErrors += 1;
+      break;
+    }
+    if (!providerCache.valid
+      || !providerCache.record.historyComplete
+      || !hasSufficientTechnicalHistory(providerCache.record.bars, quote, requirements)) {
+      continue;
+    }
+    try {
+      const incoming = await fetchProviderDaily(
+        item, quote, provider, signal, providerCache.record.lastBarDate,
+      );
+      if (signal.aborted) throw new Error('ETF 扫描已取消');
+      const update = updateHistoryCacheRecord({
+        existing: providerCache.record,
+        identity: providerIdentity,
+        fetchedAt: now(),
+        incoming,
+      });
+      if (update.status === 'updated') {
+        const daily = limit(update.record.bars);
+        await persist(providerIdentity, daily);
+        counters.cacheHits += 1;
+        if (includesQuoteTradingDate(daily, quote)) {
+          return buildScanInput(item, quote, daily, provider);
+        }
+        if ((daily.at(-1)?.date ?? '') >= (bestBars.at(-1)?.date ?? '')) {
+          bestBars = daily;
+          bestSource = provider;
+        }
+      }
+    } catch (error) {
+      if (signal.aborted) throw new Error('ETF 扫描已取消');
+    }
+    break;
+  }
+
+  return buildScanInput(item, quote, bestBars, bestSource);
+}
+
 async function loadWithHistoryCache(
   item: ScanUniverseItem,
   signal: AbortSignal,
@@ -630,6 +748,20 @@ async function loadWithHistoryCache(
     if (isHistoryCacheFreshForQuote(cached.record, quote)) {
       counters.cacheHits += 1;
       return buildScanInput(item, quote, cached.record.bars, '东方财富');
+    }
+    if (isAfterCloseQuote(quote)) {
+      return refreshWarmCacheAfterClose({
+        item,
+        quote,
+        signal,
+        dependencies,
+        repository,
+        counters,
+        requirements,
+        cached,
+        identity,
+        now,
+      });
     }
     try {
       return await loadEastmoney(signal);
