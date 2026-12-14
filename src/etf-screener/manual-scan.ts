@@ -291,6 +291,7 @@ async function loadFallbackHistory(
   counters?: { cacheHits: number; cacheMisses: number; cacheErrors: number },
   primaryCandidate?: { source: string; bars: readonly DailyBar[] },
   now: () => string = () => new Date().toISOString(),
+  preloadedFallbackCaches?: ReadonlyMap<NoAdjustHistoryProvider, HistoryCacheValidation>,
 ): Promise<ScanInputRow> {
   const candidates: Array<{ source: string; bars: DailyBar[] }> = [];
   const failures: string[] = [];
@@ -319,7 +320,9 @@ async function loadFallbackHistory(
       if (controller.signal.aborted) throw new Error('ETF 扫描已取消');
       const identity = cacheIdentity(item, provider, FALLBACK_PARSER_VERSION[provider]);
       let cached: HistoryCacheValidation = { valid: false, reason: 'cache_unavailable' };
-      if (repository) {
+      if (preloadedFallbackCaches?.has(provider)) {
+        cached = preloadedFallbackCaches.get(provider)!;
+      } else if (repository) {
         try {
           cached = await repository.load(identity);
         } catch (error) {
@@ -346,7 +349,10 @@ async function loadFallbackHistory(
           ? update.record.bars.slice(-MAX_CACHED_DAILY_BARS)
           : (await fetchProviderDaily(item, quote, provider, controller.signal)).slice(-MAX_CACHED_DAILY_BARS);
       } else {
-        if (counters) counters.cacheMisses += 1;
+        if (counters) {
+          if (cached.reason === 'cache_read_error') counters.cacheErrors += 1;
+          else counters.cacheMisses += 1;
+        }
         daily = (await fetchProviderDaily(item, quote, provider, controller.signal))
           .slice(-MAX_CACHED_DAILY_BARS);
       }
@@ -588,24 +594,31 @@ async function loadWithHistoryCache(
     }
   }
 
+  const preloadedFallbackCaches = new Map<NoAdjustHistoryProvider, HistoryCacheValidation>();
+  let precedingCacheMisses = 0;
+  let precedingCacheErrors = 0;
   for (const provider of noAdjustHistoryProviderOrder(requirements)) {
     const providerIdentity = cacheIdentity(item, provider, FALLBACK_PARSER_VERSION[provider]);
     let providerCache: HistoryCacheValidation;
     try {
       providerCache = await repository.load(providerIdentity);
     } catch {
-      counters.cacheErrors += 1;
       if (signal.aborted) throw new Error('ETF 扫描已取消');
+      precedingCacheErrors += 1;
+      preloadedFallbackCaches.set(provider, { valid: false, reason: 'cache_read_error' });
       continue;
     }
+    preloadedFallbackCaches.set(provider, providerCache);
     if (!providerCache.valid) {
-      counters.cacheMisses += 1;
+      precedingCacheMisses += 1;
       continue;
     }
     if (!providerCache.record.historyComplete
       || !hasSufficientTechnicalHistory(providerCache.record.bars, quote, requirements)) continue;
 
     if (isHistoryCacheFreshForQuote(providerCache.record, quote)) {
+      counters.cacheMisses += precedingCacheMisses;
+      counters.cacheErrors += precedingCacheErrors;
       counters.cacheHits += 1;
       return buildScanInput(item, quote, providerCache.record.bars, provider);
     }
@@ -634,6 +647,8 @@ async function loadWithHistoryCache(
       } catch {
         counters.cacheErrors += 1;
       }
+      counters.cacheMisses += precedingCacheMisses;
+      counters.cacheErrors += precedingCacheErrors;
       counters.cacheHits += 1;
       return buildScanInput(item, quote, daily, provider);
     } catch (error) {
@@ -649,7 +664,7 @@ async function loadWithHistoryCache(
     signal,
     loadEastmoney,
     (historySignal) => loadFallbackHistory(
-      item, quote, requirements, historySignal, repository, counters, undefined, now,
+      item, quote, requirements, historySignal, repository, counters, undefined, now, preloadedFallbackCaches,
     ),
   );
 }
