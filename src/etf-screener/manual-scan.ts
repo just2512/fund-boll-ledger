@@ -350,7 +350,7 @@ async function loadFallbackHistory(
           : (await fetchProviderDaily(item, quote, provider, controller.signal)).slice(-MAX_CACHED_DAILY_BARS);
       } else {
         if (counters) {
-          if (cached.reason === 'cache_read_error') counters.cacheErrors += 1;
+          if (!cached.valid && cached.reason === 'cache_read_error') counters.cacheErrors += 1;
           else counters.cacheMisses += 1;
         }
         daily = (await fetchProviderDaily(item, quote, provider, controller.signal))
