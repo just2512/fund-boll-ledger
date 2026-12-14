@@ -767,11 +767,16 @@ async function loadWithHistoryCache(
           : (await fetchProviderDaily(item, quote, best.provider, signal))
             .slice(-MAX_CACHED_DAILY_BARS);
         if (signal.aborted) throw new Error('ETF 扫描已取消');
-        await repository.save(createHistoryCacheRecord({
-          identity: best.identity,
-          fetchedAt: now(),
-          bars: daily,
-        }));
+        try {
+          await repository.save(createHistoryCacheRecord({
+            identity: best.identity,
+            fetchedAt: now(),
+            bars: daily,
+          }));
+        } catch {
+          // The fetched series is still overlap-validated and usable for this scan.
+          counters.cacheErrors += 1;
+        }
         counters.cacheMisses += precedingCacheMisses;
         counters.cacheErrors += precedingCacheErrors;
         counters.cacheHits += 1;
