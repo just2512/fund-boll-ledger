@@ -359,6 +359,21 @@ describe('Eastmoney ETF scan response parsing', () => {
     expect(eastmoneyEtfScanQuoteKey({ code: '510300', exchange: 'SH' })).toBe('SH:510300');
   });
 
+  it('omits a requested batch row with no trusted f124 so only that symbol falls back', () => {
+    const quotes = parseEastmoneyScanQuoteBatch({
+      data: { diff: [
+        { f12: '510300', f13: '1', f14: 'valid', f124: 1796468400 },
+        { f12: '159915', f13: '0', f14: 'missing-time' },
+      ] },
+    }, [
+      { code: '510300', exchange: 'SH' },
+      { code: '159915', exchange: 'SZ' },
+    ]);
+
+    expect(quotes.has('SH:510300')).toBe(true);
+    expect(quotes.has('SZ:159915')).toBe(false);
+  });
+
   it('rejects malformed and duplicate identities in a batch quote response', () => {
     expect(() => parseEastmoneyScanQuoteBatch({ data: { diff: [
       { f12: '510300', f13: '1', f14: 'A', f124: 1796468400 },
@@ -372,8 +387,8 @@ describe('Eastmoney ETF scan response parsing', () => {
     expect(() => parseEastmoneyScanQuoteBatch({ data: {} }, [])).toThrow('data.diff');
   });
 
-  it('requests quote batches of at most 100 and returns only verified rows', async () => {
-    const targets = Array.from({ length: 101 }, (_, index) => ({
+  it('requests quote batches of at most 50 and returns only verified rows', async () => {
+    const targets = Array.from({ length: 51 }, (_, index) => ({
       code: String(510000 + index).padStart(6, '0'),
       exchange: index % 2 === 0 ? 'SH' as const : 'SZ' as const,
     }));
@@ -400,10 +415,10 @@ describe('Eastmoney ETF scan response parsing', () => {
     try {
       const quotes = await fetchEastmoneyEtfScanQuotes(targets);
       expect(urls).toHaveLength(2);
-      expect(new URL(urls[0]).searchParams.get('secids')?.split(',')).toHaveLength(100);
+      expect(new URL(urls[0]).searchParams.get('secids')?.split(',')).toHaveLength(50);
       expect(new URL(urls[1]).searchParams.get('secids')?.split(',')).toHaveLength(1);
       expect(new URL(urls[0]).searchParams.get('fields')).toBe('f12,f13,f14,f124');
-      expect(quotes.size).toBe(100);
+      expect(quotes.size).toBe(50);
       expect(quotes.has(eastmoneyEtfScanQuoteKey(targets[0]))).toBe(true);
       expect(quotes.has(eastmoneyEtfScanQuoteKey(targets[100]))).toBe(false);
     } finally {
