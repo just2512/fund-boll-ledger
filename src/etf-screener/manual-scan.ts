@@ -461,7 +461,7 @@ function shanghaiDateTime(value: string): { date: string; time: string } | undef
  * After close, require that the cache was fetched after 15:00 and contains the
  * confirmed same-day bar, otherwise the current close is not yet verified.
  */
-function isHistoryCacheFreshForQuote(record: HistoryCacheRecord, quote: ScanQuote): boolean {
+export function isHistoryCacheFreshForQuote(record: HistoryCacheRecord, quote: Pick<ScanQuote, 'tradingDate' | 'quotedAt'>): boolean {
   const quoted = quote.quotedAt?.match(/^(\d{4}-\d{2}-\d{2}) (\d{2}:\d{2}:\d{2})/);
   if (!quoted || quoted[1] !== quote.tradingDate) return false;
   const fetched = shanghaiDateTime(record.fetchedAt);
@@ -597,7 +597,26 @@ async function loadWithHistoryCache(
   const preloadedFallbackCaches = new Map<NoAdjustHistoryProvider, HistoryCacheValidation>();
   let precedingCacheMisses = 0;
   let precedingCacheErrors = 0;
-  for (const provider of noAdjustHistoryProviderOrder(requirements)) {
+  type CompleteHistoryCacheCandidate = {
+    source: string;
+    identity: HistoryCacheIdentity;
+    record: HistoryCacheRecord;
+    provider?: NoAdjustHistoryProvider;
+  };
+  const completeCandidates: CompleteHistoryCacheCandidate[] = [];
+  let allProviderCachesComplete = false;
+  let allProviderCachesFresh = false;
+  if (cached.valid) {
+    allProviderCachesComplete = cached.record.historyComplete;
+    allProviderCachesFresh = cached.record.historyComplete
+      && isHistoryCacheFreshForQuote(cached.record, quote);
+    if (cached.record.historyComplete) {
+      completeCandidates.push({ source: '东方财富', identity, record: cached.record });
+    }
+  }
+
+  const fallbackProviders = noAdjustHistoryProviderOrder(requirements);
+  for (const provider of fallbackProviders) {
     const providerIdentity = cacheIdentity(item, provider, FALLBACK_PARSER_VERSION[provider]);
     let providerCache: HistoryCacheValidation;
     try {
@@ -605,18 +624,39 @@ async function loadWithHistoryCache(
     } catch {
       if (signal.aborted) throw new Error('ETF 扫描已取消');
       precedingCacheErrors += 1;
+      allProviderCachesComplete = false;
+      allProviderCachesFresh = false;
       preloadedFallbackCaches.set(provider, { valid: false, reason: 'cache_read_error' });
       continue;
     }
+
     preloadedFallbackCaches.set(provider, providerCache);
     if (!providerCache.valid) {
       precedingCacheMisses += 1;
+      allProviderCachesComplete = false;
+      allProviderCachesFresh = false;
       continue;
     }
+
+    if (providerCache.record.historyComplete) {
+      completeCandidates.push({
+        source: provider,
+        identity: providerIdentity,
+        record: providerCache.record,
+        provider,
+      });
+    } else {
+      allProviderCachesComplete = false;
+    }
+
+    const providerCacheFresh = providerCache.record.historyComplete
+      && isHistoryCacheFreshForQuote(providerCache.record, quote);
+    if (!providerCacheFresh) allProviderCachesFresh = false;
+
     if (!providerCache.record.historyComplete
       || !hasSufficientTechnicalHistory(providerCache.record.bars, quote, requirements)) continue;
 
-    if (isHistoryCacheFreshForQuote(providerCache.record, quote)) {
+    if (providerCacheFresh) {
       counters.cacheMisses += precedingCacheMisses;
       counters.cacheErrors += precedingCacheErrors;
       counters.cacheHits += 1;
@@ -653,8 +693,98 @@ async function loadWithHistoryCache(
       return buildScanInput(item, quote, daily, provider);
     } catch (error) {
       if (signal.aborted) throw new Error('ETF 扫描已取消');
-      // Stale/overlap-invalid cache is never published as current. Try the next
-      // admitted provider and finally retain the full validated fallback race.
+      // A failed incremental proof must not publish stale cache data.
+    }
+  }
+
+  // Same-day complete caches keep the existing no-network fast path, including
+  // cases where every source is shallower than the enabled minBars requirement.
+  if (allProviderCachesFresh && completeCandidates.length > 0) {
+    const freshInsufficient = completeCandidates.filter((candidate) =>
+      isHistoryCacheFreshForQuote(candidate.record, quote)
+      && !hasSufficientTechnicalHistory(candidate.record.bars, quote, requirements),
+    );
+    if (freshInsufficient.length > 0) {
+      freshInsufficient.sort((left, right) => right.record.bars.length - left.record.bars.length);
+      const best = freshInsufficient[0];
+      counters.cacheMisses += precedingCacheMisses;
+      counters.cacheErrors += precedingCacheErrors;
+      counters.cacheHits += 1;
+      return buildScanInput(item, quote, best.record.bars, best.source);
+    }
+  }
+
+  // Across trading dates, do not redownload three shallow histories when all
+  // three provider caches are complete and one cache dominates every other
+  // cache in both bar count and lastBarDate. A missing, incomplete, unreadable,
+  // newer, or deeper competing cache disables this shortcut and keeps the
+  // original multi-provider race below.
+  const everyCandidateInsufficient = completeCandidates.every((candidate) =>
+    !hasSufficientTechnicalHistory(candidate.record.bars, quote, requirements),
+  );
+  const candidateCountComplete = completeCandidates.length === fallbackProviders.length + 1;
+  if (!allProviderCachesFresh
+    && allProviderCachesComplete
+    && candidateCountComplete
+    && everyCandidateInsufficient) {
+    const ranked = [...completeCandidates].sort(
+      (left, right) => right.record.bars.length - left.record.bars.length,
+    );
+    const best = ranked[0];
+    const bestDates = new Set(best.record.bars.map((bar) => bar.date));
+    const dominates = completeCandidates.every((candidate) =>
+      best.record.bars.length >= candidate.record.bars.length
+      && best.record.lastBarDate >= candidate.record.lastBarDate
+      && candidate.record.bars.every((bar) => bestDates.has(bar.date)),
+    );
+
+    if (dominates) {
+      if (isHistoryCacheFreshForQuote(best.record, quote)) {
+        counters.cacheMisses += precedingCacheMisses;
+        counters.cacheErrors += precedingCacheErrors;
+        counters.cacheHits += 1;
+        return buildScanInput(item, quote, best.record.bars, best.source);
+      }
+
+      try {
+        if (!best.provider) {
+          // Preserve Eastmoney checkpoint and overlap validation implementation.
+          return await loadEastmoney(signal);
+        }
+
+        const incoming = await fetchProviderDaily(
+          item, quote, best.provider, signal, best.record.lastBarDate,
+        );
+        if (signal.aborted) throw new Error('ETF 扫描已取消');
+        const update = updateHistoryCacheRecord({
+          existing: best.record,
+          identity: best.identity,
+          fetchedAt: now(),
+          incoming,
+        });
+        const daily = update.status === 'updated'
+          ? update.record.bars.slice(-MAX_CACHED_DAILY_BARS)
+          : (await fetchProviderDaily(item, quote, best.provider, signal))
+            .slice(-MAX_CACHED_DAILY_BARS);
+        if (signal.aborted) throw new Error('ETF 扫描已取消');
+        try {
+          await repository.save(createHistoryCacheRecord({
+            identity: best.identity,
+            fetchedAt: now(),
+            bars: daily,
+          }));
+        } catch {
+          // The fetched series is still overlap-validated and usable for this scan.
+          counters.cacheErrors += 1;
+        }
+        counters.cacheMisses += precedingCacheMisses;
+        counters.cacheErrors += precedingCacheErrors;
+        counters.cacheHits += 1;
+        return buildScanInput(item, quote, daily, best.provider);
+      } catch (error) {
+        if (signal.aborted) throw new Error('ETF 扫描已取消');
+        // Keep the original full-source race whenever incremental validation fails.
+      }
     }
   }
 

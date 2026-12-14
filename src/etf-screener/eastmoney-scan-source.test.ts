@@ -387,34 +387,47 @@ describe('Eastmoney ETF scan response parsing', () => {
     expect(() => parseEastmoneyScanQuoteBatch({ data: {} }, [])).toThrow('data.diff');
   });
 
-  it('requests quote batches of at most 50 and returns only verified rows', async () => {
+  it('requests quote batches of at most 50 concurrently within the shared limit', async () => {
     const targets = Array.from({ length: 51 }, (_, index) => ({
       code: String(510000 + index).padStart(6, '0'),
       exchange: index % 2 === 0 ? 'SH' as const : 'SZ' as const,
     }));
     const urls: string[] = [];
+    let activeRequests = 0;
+    let maxConcurrentRequests = 0;
     const requests = vi.fn(async (url: string | URL | Request) => {
       urls.push(String(url));
-      const params = new URL(String(url)).searchParams;
-      const secids = (params.get('secids') ?? '').split(',').filter(Boolean);
-      const diff = secids.map((secid) => {
-        const [market, code] = secid.split('.');
-        return {
-          f12: code,
-          f13: market,
-          f14: `ETF-${code}`,
-          f124: 1796468400,
-        };
-      });
-      // Omit the final security to exercise the existing per-symbol fallback.
-      return new Response(JSON.stringify({
-        data: { diff: urls.length === 2 ? diff.slice(0, -1) : diff },
-      }), { status: 200 });
+      activeRequests += 1;
+      maxConcurrentRequests = Math.max(maxConcurrentRequests, activeRequests);
+      try {
+        const params = new URL(String(url)).searchParams;
+        const secids = (params.get('secids') ?? '').split(',').filter(Boolean);
+        const diff = secids.map((secid) => {
+          const [market, code] = secid.split('.');
+          return {
+            f12: code,
+            f13: market,
+            f14: `ETF-${code}`,
+            f124: 1796468400,
+          };
+        });
+        // Keep both responses in flight long enough to prove overlap despite
+        // the existing 150ms request-start spacing.
+        await new Promise((resolve) => setTimeout(resolve, 400));
+        // Omit the final security to exercise the existing per-symbol fallback.
+        return new Response(JSON.stringify({
+          data: { diff: secids.length === 1 ? diff.slice(0, -1) : diff },
+        }), { status: 200 });
+      } finally {
+        activeRequests -= 1;
+      }
     });
     vi.stubGlobal('fetch', requests);
     try {
       const quotes = await fetchEastmoneyEtfScanQuotes(targets);
       expect(urls).toHaveLength(2);
+      expect(maxConcurrentRequests).toBeGreaterThan(1);
+      expect(maxConcurrentRequests).toBeLessThanOrEqual(4);
       expect(new URL(urls[0]).searchParams.get('secids')?.split(',')).toHaveLength(50);
       expect(new URL(urls[1]).searchParams.get('secids')?.split(',')).toHaveLength(1);
       expect(new URL(urls[0]).searchParams.get('fields')).toBe('f12,f13,f14,f124');
