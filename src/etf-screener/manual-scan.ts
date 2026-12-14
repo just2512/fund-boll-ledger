@@ -26,6 +26,8 @@ import {
 import type { EtfScanSnapshot, FilterConfig, PeriodKey } from './types';
 import {
   fetchLatestFallbackQuote,
+  fetchTencentQuoteBatch,
+  marketQuoteRequestKey,
   fetchNoAdjustTechnicalHistoryFromProvider,
   hasSufficientTechnicalHistory,
   noAdjustHistoryProviderOrder,
@@ -70,7 +72,32 @@ const defaultDependencies: ManualEtfScanDependencies = {
   loadUniverse: (signal) => fetchOfficialEtfScanUniverse(signal),
   loadInput: (item, signal, requirements) => fetchPrimaryOrFallbackScanInput(item, signal, requirements),
   loadQuote: (item, signal) => fetchEastmoneyEtfScanQuote(item.code, item.exchange, signal),
-  loadQuotes: (items, signal) => fetchEastmoneyEtfScanQuotes(items, signal),
+  loadQuotes: async (items, signal) => {
+    let quotes = new Map<string, EastmoneyEtfScanQuote>();
+    try {
+      quotes = await fetchEastmoneyEtfScanQuotes(items, signal);
+    } catch {
+      if (signal.aborted) throw new Error('ETF 扫描已取消');
+      // A failed Eastmoney batch is not a data verdict; Tencent can still supply trusted quotes.
+    }
+
+    const missing = items.filter((item) => !quotes.has(eastmoneyEtfScanQuoteKey(item)));
+    if (missing.length === 0) return quotes;
+
+    const tencentQuotes = await fetchTencentQuoteBatch(missing.map(marketRequest), signal);
+    for (const item of missing) {
+      const quote = tencentQuotes.get(marketQuoteRequestKey(marketRequest(item)));
+      if (!quote?.tradingDate || !quote.quotedAt) continue;
+      quotes.set(eastmoneyEtfScanQuoteKey(item), {
+        code: quote.code,
+        ...(quote.name ? { name: quote.name } : {}),
+        tradingDate: quote.tradingDate,
+        quoteTime: quote.quotedAt,
+        source: '腾讯行情',
+      });
+    }
+    return quotes;
+  },
   loadDailyHistory: (item, signal, request) => fetchEastmoneyEtfDailyHistory(item.code, item.exchange, signal, request),
   getHistoryCacheRepository: getDefaultHistoryCacheRepository,
 };
@@ -112,7 +139,7 @@ function eastmoneyQuoteContext(quote: EastmoneyEtfScanQuote): ScanQuote {
     name: quote.name,
     tradingDate: quote.tradingDate,
     quotedAt: quote.quoteTime,
-    source: '东方财富',
+    source: quote.source ?? '东方财富',
   };
 }
 

@@ -180,6 +180,7 @@ describe('manual ETF scan orchestration', () => {
       name: item.name,
       tradingDate,
       quoteTime: `${tradingDate} 14:59:00（北京时间）`,
+      source: '腾讯行情' as const,
     };
     const deps: ManualEtfScanDependencies = {
       loadUniverse: vi.fn(async () => ({ rows: [item] })),
@@ -193,6 +194,7 @@ describe('manual ETF scan orchestration', () => {
     const snapshot = await runManualEtfScan(new AbortController().signal, progress, deps, emptyFilterConfig());
 
     expect(snapshot.rows[0].periods.daily.status).toBe('ready');
+    expect(snapshot.rows[0].quoteSource).toBe('腾讯行情');
     expect(loadQuote).not.toHaveBeenCalled();
     expect(loadDailyHistory).not.toHaveBeenCalled();
     expect(deps.loadQuotes).toHaveBeenCalledTimes(1);
