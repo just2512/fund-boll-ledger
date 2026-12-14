@@ -488,13 +488,32 @@ function shanghaiDateTime(value: string): { date: string; time: string } | undef
  * After close, require that the cache was fetched after 15:00 and contains the
  * confirmed same-day bar, otherwise the current close is not yet verified.
  */
+const MAX_PRE_CLOSE_CACHE_AGE_DAYS = 3;
+
 export function isHistoryCacheFreshForQuote(record: HistoryCacheRecord, quote: Pick<ScanQuote, 'tradingDate' | 'quotedAt'>): boolean {
   const quoted = quote.quotedAt?.match(/^(\d{4}-\d{2}-\d{2}) (\d{2}:\d{2}:\d{2})/);
-  if (!quoted || quoted[1] !== quote.tradingDate) return false;
+  if (!quoted || quoted[1] !== quote.tradingDate || record.historyComplete === false) return false;
+
   const fetched = shanghaiDateTime(record.fetchedAt);
-  if (!fetched || fetched.date !== quote.tradingDate) return false;
-  if (quoted[2] < '15:00:00') return true;
-  return fetched.time >= '15:00:00' && record.lastBarDate === quote.tradingDate;
+  if (!fetched || fetched.date > quote.tradingDate || record.lastBarDate > quote.tradingDate) return false;
+
+  // Before close, the confirmed cache from the preceding session is still valid:
+  // buildPeriodSnapshot excludes today's unfinished daily bar. Allow Friday -> Monday,
+  // but keep a strict three-calendar-day bound so a cache cannot hide a missed scan.
+  if (quoted[2] < '15:00:00') {
+    const quoteDay = Date.parse(quote.tradingDate + 'T00:00:00.000Z');
+    const barDay = Date.parse(record.lastBarDate + 'T00:00:00.000Z');
+    const ageDays = (quoteDay - barDay) / 86_400_000;
+    return Number.isInteger(ageDays)
+      && ageDays >= 0
+      && ageDays <= MAX_PRE_CLOSE_CACHE_AGE_DAYS;
+  }
+
+  // After close, only a cache fetched after today's close and containing today's
+  // confirmed bar can be reused.
+  return fetched.date === quote.tradingDate
+    && fetched.time >= '15:00:00'
+    && record.lastBarDate === quote.tradingDate;
 }
 
 async function loadWithHistoryCache(

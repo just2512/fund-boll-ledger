@@ -434,7 +434,7 @@ describe('manual ETF scan orchestration', () => {
     );
   });
 
-  it('reuses all fresh complete provider caches when every source is insufficient for the enabled period', async () => {
+  it('reuses previous-session complete caches before close when every source is insufficient', async () => {
     const values = new Map<string, unknown>();
     const driver: HistoryCacheDriver = {
       get: vi.fn(async (key: string) => values.get(key)),
@@ -443,9 +443,18 @@ describe('manual ETF scan orchestration', () => {
     const repository = createHistoryCacheRepository(driver);
     const item = universeRows[0];
     const base = input(item);
-    const bars = base.daily;
-    const tradingDate = bars[bars.length - 1].date;
-    const fetchedAt = `${tradingDate}T08:00:00.000Z`; // 16:00 Shanghai; confirmed same-day cache.
+    const tradingDate = '2026-12-14';
+    const lastBarDate = '2026-12-11';
+    let cursor = new Date(lastBarDate + 'T00:00:00.000Z');
+    const bars = [...base.daily].reverse().map((bar) => {
+      while (cursor.getUTCDay() === 0 || cursor.getUTCDay() === 6) {
+        cursor.setUTCDate(cursor.getUTCDate() - 1);
+      }
+      const result = { date: cursor.toISOString().slice(0, 10), close: bar.close };
+      cursor.setUTCDate(cursor.getUTCDate() - 1);
+      return result;
+    }).reverse();
+    const fetchedAt = `${lastBarDate}T08:00:00.000Z`; // Friday 16:00 Shanghai; Monday pre-close may reuse it.
     const cacheIdentities = [
       { provider: 'eastmoney', parserVersion: 'eastmoney-kline-v1' },
       { provider: 'BaoStock', parserVersion: 'baostock-rust-v1' },
@@ -472,9 +481,9 @@ describe('manual ETF scan orchestration', () => {
       code: item.code,
       name: item.name,
       tradingDate,
-      quoteTime: `${tradingDate} 15:00:00（北京时间）`,
+      quoteTime: `${tradingDate} 10:05:00（北京时间）`,
     };
-    // Prove that seeded records pass the repository's exact identity/completeness checks.
+    // Prove that the previous confirmed session remains eligible before today's close.
     for (const cache of cacheIdentities) {
       const validation = await repository.load({
         assetType: 'etf',
@@ -489,7 +498,7 @@ describe('manual ETF scan orchestration', () => {
       expect(validation.valid, 'cache identity ' + cache.provider).toBe(true);
       if (validation.valid) {
         expect(validation.record.historyComplete).toBe(true);
-        expect(validation.record.lastBarDate).toBe(tradingDate);
+        expect(validation.record.lastBarDate).toBe(lastBarDate);
         expect(isHistoryCacheFreshForQuote(validation.record, {
           tradingDate,
           quotedAt: quote.quoteTime,
@@ -502,7 +511,15 @@ describe('manual ETF scan orchestration', () => {
           hourCycle: 'h23',
         }).formatToParts(new Date(validation.record.fetchedAt));
         expect(fetchedParts.find((part) => part.type === 'hour')?.value).toBe('16');
-        expect(validation.record.fetchedAt.slice(0, 10)).toBe(tradingDate);
+        expect(validation.record.fetchedAt.slice(0, 10)).toBe(lastBarDate);
+        expect(isHistoryCacheFreshForQuote(validation.record, {
+          tradingDate: '2026-12-16',
+          quotedAt: '2026-12-16 10:05:00（北京时间）',
+        })).toBe(false);
+        expect(isHistoryCacheFreshForQuote(validation.record, {
+          tradingDate,
+          quotedAt: '2026-12-14 15:00:00（北京时间）',
+        })).toBe(false);
       }
     }
 
