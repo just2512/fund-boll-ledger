@@ -59,6 +59,65 @@ describe('scanner history cache repository', () => {
   });
 
 
+  it('reuses one open connection across cache reads and writes', async () => {
+    const values = new Map<string, unknown>();
+    const db = {
+      objectStoreNames: { contains: () => true },
+      close: vi.fn(),
+      onversionchange: null as ((event: IDBVersionChangeEvent) => void) | null,
+      transaction: vi.fn((_store: string, mode: IDBTransactionMode) => {
+        const tx: {
+          oncomplete: (() => void) | null;
+          onerror: (() => void) | null;
+          onabort: (() => void) | null;
+          objectStore: () => {
+            get: (key: string) => IDBRequest<unknown>;
+            put: (value: unknown, key: string) => void;
+          };
+        } = {
+          oncomplete: null,
+          onerror: null,
+          onabort: null,
+          objectStore: () => ({
+            get: (key) => {
+              const request = { result: values.get(key), onsuccess: null as (() => void) | null, onerror: null };
+              queueMicrotask(() => {
+                request.onsuccess?.();
+                tx.oncomplete?.();
+              });
+              return request as unknown as IDBRequest<unknown>;
+            },
+            put: (value, key) => {
+              expect(mode).toBe('readwrite');
+              values.set(key, value);
+              queueMicrotask(() => tx.oncomplete?.());
+            },
+          }),
+        };
+        return tx as unknown as IDBTransaction;
+      }),
+    } as unknown as IDBDatabase;
+    const openRequest = {
+      result: db,
+      onupgradeneeded: null,
+      onsuccess: null as ((event: Event) => void) | null,
+      onerror: null,
+      onblocked: null,
+    } as unknown as IDBOpenDBRequest;
+    const factory = { open: vi.fn(() => openRequest) } as unknown as IDBFactory;
+    const driver = createIndexedDbHistoryCacheDriver(factory);
+
+    const firstRead = driver.get('first');
+    openRequest.onsuccess?.(new Event('success'));
+    await expect(firstRead).resolves.toBeUndefined();
+    await driver.put('second', record());
+    await expect(driver.get('second')).resolves.toEqual(record());
+
+    expect(factory.open).toHaveBeenCalledTimes(1);
+    expect(db.transaction).toHaveBeenCalledTimes(3);
+    expect(db.close).not.toHaveBeenCalled();
+  });
+
   it('closes a database connection if a blocked open later succeeds', async () => {
     const db = { close: vi.fn(), onversionchange: null } as unknown as IDBDatabase;
     const request = {
