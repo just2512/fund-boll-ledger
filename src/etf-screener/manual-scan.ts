@@ -1,7 +1,9 @@
 import { fetchOfficialEtfScanUniverse, type ScanUniverseItem } from './official-scan-universe';
 import {
+  eastmoneyEtfScanQuoteKey,
   fetchEastmoneyEtfDailyHistory,
   fetchEastmoneyEtfScanQuote,
+  fetchEastmoneyEtfScanQuotes,
   type EastmoneyEtfScanQuote,
   type EastmoneyEtfDailyHistoryCheckpoint,
   type EastmoneyEtfDailyHistoryRequest,
@@ -50,6 +52,7 @@ export interface ManualEtfScanDependencies {
   loadUniverse: (signal: AbortSignal) => Promise<{ rows: ScanUniverseItem[] }>;
   loadInput: (item: ScanUniverseItem, signal: AbortSignal, requirements?: HistoryDepthRequirements) => Promise<ScanInputRow>;
   loadQuote?: (item: ScanUniverseItem, signal: AbortSignal) => Promise<EastmoneyEtfScanQuote>;
+  loadQuotes?: (items: readonly ScanUniverseItem[], signal: AbortSignal) => Promise<ReadonlyMap<string, EastmoneyEtfScanQuote>>;
   loadDailyHistory?: (item: ScanUniverseItem, signal: AbortSignal, request?: EastmoneyEtfDailyHistoryRequest) => Promise<DailyBar[]>;
   getHistoryCacheRepository?: () => HistoryCacheRepository;
   now?: () => string;
@@ -67,6 +70,7 @@ const defaultDependencies: ManualEtfScanDependencies = {
   loadUniverse: (signal) => fetchOfficialEtfScanUniverse(signal),
   loadInput: (item, signal, requirements) => fetchPrimaryOrFallbackScanInput(item, signal, requirements),
   loadQuote: (item, signal) => fetchEastmoneyEtfScanQuote(item.code, item.exchange, signal),
+  loadQuotes: (items, signal) => fetchEastmoneyEtfScanQuotes(items, signal),
   loadDailyHistory: (item, signal, request) => fetchEastmoneyEtfDailyHistory(item.code, item.exchange, signal, request),
   getHistoryCacheRepository: getDefaultHistoryCacheRepository,
 };
@@ -425,6 +429,41 @@ async function fetchPrimaryOrFallbackScanInput(
   );
 }
 
+function shanghaiDateTime(value: string): { date: string; time: string } | undefined {
+  const date = new Date(value);
+  if (!Number.isFinite(date.getTime())) return undefined;
+  const parts = new Intl.DateTimeFormat('en-CA', {
+    timeZone: 'Asia/Shanghai',
+    year: 'numeric',
+    month: '2-digit',
+    day: '2-digit',
+    hour: '2-digit',
+    minute: '2-digit',
+    second: '2-digit',
+    hourCycle: 'h23',
+  }).formatToParts(date);
+  const get = (type: string) => parts.find((part) => part.type === type)?.value ?? '';
+  return {
+    date: `${get('year')}-${get('month')}-${get('day')}`,
+    time: `${get('hour')}:${get('minute')}:${get('second')}`,
+  };
+}
+
+/**
+ * A completed history cache is reusable during the same source trading date
+ * before close; the snapshot builder still excludes today's unfinished bar.
+ * After close, require that the cache was fetched after 15:00 and contains the
+ * confirmed same-day bar, otherwise the current close is not yet verified.
+ */
+function isHistoryCacheFreshForQuote(record: HistoryCacheRecord, quote: ScanQuote): boolean {
+  const quoted = quote.quotedAt?.match(/^(\\d{4}-\\d{2}-\\d{2}) (\\d{2}:\\d{2}:\\d{2})/);
+  if (!quoted || quoted[1] !== quote.tradingDate) return false;
+  const fetched = shanghaiDateTime(record.fetchedAt);
+  if (!fetched || fetched.date !== quote.tradingDate) return false;
+  if (quoted[2] < '15:00:00') return true;
+  return fetched.time >= '15:00:00' && record.lastBarDate === quote.tradingDate;
+}
+
 async function loadWithHistoryCache(
   item: ScanUniverseItem,
   signal: AbortSignal,
@@ -432,6 +471,7 @@ async function loadWithHistoryCache(
   repository: HistoryCacheRepository,
   counters: { cacheHits: number; cacheMisses: number; cacheErrors: number },
   requirements?: HistoryDepthRequirements,
+  prefetchedQuote?: EastmoneyEtfScanQuote,
 ): Promise<ScanInputRow> {
   const identity = cacheIdentity(item);
   let cached: HistoryCacheValidation;
@@ -445,11 +485,15 @@ async function loadWithHistoryCache(
   if (signal.aborted) throw new Error('ETF 扫描已取消');
 
   let quote: ScanQuote;
-  try {
-    quote = eastmoneyQuoteContext(await dependencies.loadQuote!(item, signal));
-  } catch (primaryError) {
-    if (signal.aborted) throw new Error('ETF 扫描已取消');
-    quote = await loadFallbackScanQuote(item, signal, primaryError);
+  if (prefetchedQuote) {
+    quote = eastmoneyQuoteContext(prefetchedQuote);
+  } else {
+    try {
+      quote = eastmoneyQuoteContext(await dependencies.loadQuote!(item, signal));
+    } catch (primaryError) {
+      if (signal.aborted) throw new Error('ETF 扫描已取消');
+      quote = await loadFallbackScanQuote(item, signal, primaryError);
+    }
   }
 
   const now = dependencies.now ?? (() => new Date().toISOString());
@@ -526,6 +570,79 @@ async function loadWithHistoryCache(
     return buildScanInput(item, quote, daily, '东方财富');
   };
 
+  // Warm caches should not trigger the old three-provider race on every refresh.
+  // Select one complete, sufficient, same-provider cache in the established provider order,
+  // then refresh only that source once. Cold/incomplete caches retain the existing race path.
+  if (cached.valid && cached.record.historyComplete
+    && hasSufficientTechnicalHistory(cached.record.bars, quote, requirements)) {
+    if (isHistoryCacheFreshForQuote(cached.record, quote)) {
+      counters.cacheHits += 1;
+      return buildScanInput(item, quote, cached.record.bars, '东方财富');
+    }
+    try {
+      return await loadEastmoney(signal);
+    } catch (error) {
+      if (signal.aborted) throw new Error('ETF 扫描已取消');
+      // If the primary cache cannot be incrementally validated, continue with the
+      // existing single-provider fallback identities rather than mixing any bars.
+    }
+  }
+
+  for (const provider of noAdjustHistoryProviderOrder(requirements)) {
+    const providerIdentity = cacheIdentity(item, provider, FALLBACK_PARSER_VERSION[provider]);
+    let providerCache: HistoryCacheValidation;
+    try {
+      providerCache = await repository.load(providerIdentity);
+    } catch {
+      counters.cacheErrors += 1;
+      if (signal.aborted) throw new Error('ETF 扫描已取消');
+      continue;
+    }
+    if (!providerCache.valid) {
+      counters.cacheMisses += 1;
+      continue;
+    }
+    if (!providerCache.record.historyComplete
+      || !hasSufficientTechnicalHistory(providerCache.record.bars, quote, requirements)) continue;
+
+    if (isHistoryCacheFreshForQuote(providerCache.record, quote)) {
+      counters.cacheHits += 1;
+      return buildScanInput(item, quote, providerCache.record.bars, provider);
+    }
+
+    try {
+      const incoming = await fetchProviderDaily(
+        item, quote, provider, signal, providerCache.record.lastBarDate,
+      );
+      if (signal.aborted) throw new Error('ETF 扫描已取消');
+      const updated = updateHistoryCacheRecord({
+        existing: providerCache.record,
+        identity: providerIdentity,
+        fetchedAt: now(),
+        incoming,
+      });
+      const daily = updated.status === 'updated'
+        ? updated.record.bars.slice(-MAX_CACHED_DAILY_BARS)
+        : (await fetchProviderDaily(item, quote, provider, signal)).slice(-MAX_CACHED_DAILY_BARS);
+      if (signal.aborted) throw new Error('ETF 扫描已取消');
+      try {
+        await repository.save(createHistoryCacheRecord({
+          identity: providerIdentity,
+          fetchedAt: now(),
+          bars: daily,
+        }));
+      } catch {
+        counters.cacheErrors += 1;
+      }
+      counters.cacheHits += 1;
+      return buildScanInput(item, quote, daily, provider);
+    } catch (error) {
+      if (signal.aborted) throw new Error('ETF 扫描已取消');
+      // Stale/overlap-invalid cache is never published as current. Try the next
+      // admitted provider and finally retain the full validated fallback race.
+    }
+  }
+
   return loadFastestSufficientHistory(
     quote,
     requirements,
@@ -579,6 +696,17 @@ export async function runManualEtfScan(
   });
   progress();
 
+  let prefetchedQuotes: ReadonlyMap<string, EastmoneyEtfScanQuote> | undefined;
+  if (dependencies.loadQuotes) {
+    try {
+      prefetchedQuotes = await dependencies.loadQuotes(universe.rows, signal);
+    } catch {
+      if (signal.aborted) throw new Error('ETF 扫描已取消');
+      // Batch failure is not a data verdict. Missing quotes fall back to the
+      // existing per-security source path, preserving the original validation.
+    }
+  }
+
   // Compact each ETF to its three-period result inside the bounded worker.
   // Never retain every symbol's full daily array until the slowest symbol finishes.
   const results = await mapLimit(
@@ -587,7 +715,8 @@ export async function runManualEtfScan(
     async (item, _index, workerSignal) => {
       const itemSignal = workerSignal ?? signal;
       try {
-        const input = repository && dependencies.loadQuote && dependencies.loadDailyHistory
+        const prefetchedQuote = prefetchedQuotes?.get(eastmoneyEtfScanQuoteKey(item));
+        const input = repository && (dependencies.loadQuote || prefetchedQuote) && dependencies.loadDailyHistory
           ? await loadWithHistoryCache(item, itemSignal, dependencies, repository, {
               get cacheHits() { return cacheHits; },
               set cacheHits(value: number) { cacheHits = value; },
@@ -595,8 +724,23 @@ export async function runManualEtfScan(
               set cacheMisses(value: number) { cacheMisses = value; },
               get cacheErrors() { return cacheErrors; },
               set cacheErrors(value: number) { cacheErrors = value; },
-            }, requirements)
-          : await dependencies.loadInput(item, itemSignal, requirements);
+            }, requirements, prefetchedQuote)
+          : prefetchedQuote
+            ? await (async () => {
+                const quote = eastmoneyQuoteContext(prefetchedQuote);
+                const row = await loadFastestSufficientHistory(
+                  quote,
+                  requirements,
+                  itemSignal,
+                  async (historySignal) => {
+                    const daily = await fetchEastmoneyEtfDailyHistory(item.code, item.exchange, historySignal);
+                    return buildScanInput(item, quote, daily, '东方财富');
+                  },
+                  (historySignal) => loadFallbackHistory(item, quote, requirements, historySignal),
+                );
+                return row;
+              })()
+            : await dependencies.loadInput(item, itemSignal, requirements);
 
         const enrichedInput: ScanInputRow = {
           ...input,
