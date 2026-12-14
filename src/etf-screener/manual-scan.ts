@@ -456,7 +456,7 @@ function shanghaiDateTime(value: string): { date: string; time: string } | undef
  * confirmed same-day bar, otherwise the current close is not yet verified.
  */
 function isHistoryCacheFreshForQuote(record: HistoryCacheRecord, quote: ScanQuote): boolean {
-  const quoted = quote.quotedAt?.match(/^(\\d{4}-\\d{2}-\\d{2}) (\\d{2}:\\d{2}:\\d{2})/);
+  const quoted = quote.quotedAt?.match(/^(\d{4}-\d{2}-\d{2}) (\d{2}:\d{2}:\d{2})/);
   if (!quoted || quoted[1] !== quote.tradingDate) return false;
   const fetched = shanghaiDateTime(record.fetchedAt);
   if (!fetched || fetched.date !== quote.tradingDate) return false;
