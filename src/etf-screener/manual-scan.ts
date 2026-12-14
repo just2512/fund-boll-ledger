@@ -421,6 +421,18 @@ async function fetchPrimaryOrFallbackScanInput(
   requirements?: HistoryDepthRequirements,
 ): Promise<ScanInputRow> {
   const quote = await loadTrustedScanQuote(item, signal);
+  if (allProviderCachesFresh && freshCompleteCandidates.length > 0) {
+    // No provider has enough history for the configured periods, but every
+    // provider cache is complete and current for this quote. Reuse the widest
+    // whole-provider series and let the existing evaluator report insufficient_history.
+    freshCompleteCandidates.sort((left, right) => right.bars.length - left.bars.length);
+    const best = freshCompleteCandidates[0];
+    counters.cacheMisses += precedingCacheMisses;
+    counters.cacheErrors += precedingCacheErrors;
+    counters.cacheHits += 1;
+    return buildScanInput(item, quote, best.bars, best.source);
+  }
+
   return loadFastestSufficientHistory(
     quote,
     requirements,
@@ -597,6 +609,19 @@ async function loadWithHistoryCache(
   const preloadedFallbackCaches = new Map<NoAdjustHistoryProvider, HistoryCacheValidation>();
   let precedingCacheMisses = 0;
   let precedingCacheErrors = 0;
+  // A complete, same-day cache remains valid even when it cannot satisfy a
+  // user's minBars threshold. That data should produce insufficient_history,
+  // not trigger the same historical downloads again on every manual refresh.
+  const freshCompleteCandidates: Array<{ source: string; bars: DailyBar[] }> = [];
+  let allProviderCachesFresh = cached.valid
+    && cached.record.historyComplete
+    && isHistoryCacheFreshForQuote(cached.record, quote);
+  if (allProviderCachesFresh) {
+    freshCompleteCandidates.push({
+      source: '东方财富',
+      bars: [...cached.record.bars],
+    });
+  }
   for (const provider of noAdjustHistoryProviderOrder(requirements)) {
     const providerIdentity = cacheIdentity(item, provider, FALLBACK_PARSER_VERSION[provider]);
     let providerCache: HistoryCacheValidation;
@@ -611,12 +636,23 @@ async function loadWithHistoryCache(
     preloadedFallbackCaches.set(provider, providerCache);
     if (!providerCache.valid) {
       precedingCacheMisses += 1;
+      allProviderCachesFresh = false;
       continue;
+    }
+    const providerCacheFresh = providerCache.record.historyComplete
+      && isHistoryCacheFreshForQuote(providerCache.record, quote);
+    if (!providerCacheFresh) {
+      allProviderCachesFresh = false;
+    } else if (!hasSufficientTechnicalHistory(providerCache.record.bars, quote, requirements)) {
+      freshCompleteCandidates.push({
+        source: provider,
+        bars: [...providerCache.record.bars],
+      });
     }
     if (!providerCache.record.historyComplete
       || !hasSufficientTechnicalHistory(providerCache.record.bars, quote, requirements)) continue;
 
-    if (isHistoryCacheFreshForQuote(providerCache.record, quote)) {
+    if (providerCacheFresh) {
       counters.cacheMisses += precedingCacheMisses;
       counters.cacheErrors += precedingCacheErrors;
       counters.cacheHits += 1;
