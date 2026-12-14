@@ -421,18 +421,6 @@ async function fetchPrimaryOrFallbackScanInput(
   requirements?: HistoryDepthRequirements,
 ): Promise<ScanInputRow> {
   const quote = await loadTrustedScanQuote(item, signal);
-  if (allProviderCachesFresh && freshCompleteCandidates.length > 0) {
-    // No provider has enough history for the configured periods, but every
-    // provider cache is complete and current for this quote. Reuse the widest
-    // whole-provider series and let the existing evaluator report insufficient_history.
-    freshCompleteCandidates.sort((left, right) => right.bars.length - left.bars.length);
-    const best = freshCompleteCandidates[0];
-    counters.cacheMisses += precedingCacheMisses;
-    counters.cacheErrors += precedingCacheErrors;
-    counters.cacheHits += 1;
-    return buildScanInput(item, quote, best.bars, best.source);
-  }
-
   return loadFastestSufficientHistory(
     quote,
     requirements,
@@ -692,6 +680,18 @@ async function loadWithHistoryCache(
       // Stale/overlap-invalid cache is never published as current. Try the next
       // admitted provider and finally retain the full validated fallback race.
     }
+  }
+
+  if (allProviderCachesFresh && freshCompleteCandidates.length > 0) {
+    // Every provider has a complete current cache, but none satisfies minBars.
+    // Reuse the widest single-provider series; the evaluator preserves
+    // insufficient_history and no new history request is started.
+    freshCompleteCandidates.sort((left, right) => right.bars.length - left.bars.length);
+    const best = freshCompleteCandidates[0];
+    counters.cacheMisses += precedingCacheMisses;
+    counters.cacheErrors += precedingCacheErrors;
+    counters.cacheHits += 1;
+    return buildScanInput(item, quote, best.bars, best.source);
   }
 
   return loadFastestSufficientHistory(

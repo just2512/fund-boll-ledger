@@ -129,13 +129,19 @@ export async function fetchEastmoneyEtfScanQuotes(
     exchange: target.exchange,
   });
   const items = [...unique.values()];
+  const chunks = Array.from(
+    { length: Math.ceil(items.length / BATCH_SIZE) },
+    (_, index) => items.slice(index * BATCH_SIZE, (index + 1) * BATCH_SIZE),
+  );
 
-  for (let offset = 0; offset < items.length; offset += BATCH_SIZE) {
+  // Submit quote batches together. The shared scheduler still enforces its
+  // existing four-in-flight / 150ms-start-spacing limits across all callers.
+  // This removes avoidable per-batch RTT serialization without raising provider load.
+  const batches = await Promise.all(chunks.map(async (chunk) => {
     if (signal?.aborted) throw new Error('ETF 扫描已取消');
-    const chunk = items.slice(offset, offset + BATCH_SIZE);
     const secids = chunk.map((target) => securityId(target.code, target.exchange)).join(',');
     try {
-      const batch = await withEastmoneyRequest(signal, async (requestSignal) => {
+      return await withEastmoneyRequest(signal, async (requestSignal) => {
         const params = new URLSearchParams({
           secids,
           fields: 'f12,f13,f14,f124',
@@ -147,12 +153,18 @@ export async function fetchEastmoneyEtfScanQuotes(
         const url = 'https://push2.eastmoney.com/api/qt/ulist.np/get?' + params;
         return parseEastmoneyScanQuoteBatch(await eastmoneyJson(url, requestSignal), chunk);
       });
-      for (const [key, quote] of batch) quotes.set(key, quote);
     } catch (error) {
       if (signal?.aborted) throw new Error('ETF 扫描已取消');
       // A failed/partial batch is not trusted as complete. Missing securities
-      // fall back to the existing single-symbol stock/get request in the scanner.
+      // fall back to the existing per-symbol stock/get request in the scanner.
+      return undefined;
     }
+  }));
+
+  if (signal?.aborted) throw new Error('ETF 扫描已取消');
+  for (const batch of batches) {
+    if (!batch) continue;
+    for (const [key, quote] of batch) quotes.set(key, quote);
   }
   return quotes;
 }
