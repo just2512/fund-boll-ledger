@@ -55,7 +55,6 @@ export function eastmoneyEtfScanQuoteKey(target: EastmoneyEtfScanQuoteTarget): s
 }
 
 function parseScanQuoteRow(
-  row: Record<string, unknown>,
   code: string,
   nameValue: unknown,
   timestampValue: unknown,
@@ -159,7 +158,7 @@ export function parseEastmoneyScanQuote(payload: unknown, expectedCode: string):
   if (!data || typeof data !== 'object') throw new Error('东方财富未返回报价数据');
   const row = data as Record<string, unknown>;
   if (String(row.f57 ?? '').trim() !== expectedCode) throw new Error('东方财富报价代码不匹配');
-  return parseScanQuoteRow(row, expectedCode, row.f58, row.f86);
+  return parseScanQuoteRow(expectedCode, row.f58, row.f86);
 }
 
 function isIsoCalendarDate(value: string | undefined): value is string {
