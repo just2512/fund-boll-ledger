@@ -5095,3 +5095,37 @@ main 最新 SHA 为 `ec8f067ced27bbba291d8685a2afe3075833a3d1`。#220 代码合�
 - Local run safety: the failed one-page probe did not start the ETF full-pool scan; 1,719 total, per-symbol results, Provider distribution, bar depth, cache counts and final snapshot remain MISSING. Memory peak for the scan is also MISSING because no scan ran. FilterConfig digest remained `1ecece02a9628983ec6633aad9dc7d5e5df1bbc3b40818f0ff6f64b02c7e3653`; Fund/Trade/PriceSnapshot remain 4/3/1 at pre-scan observation; post-close re-read is UNKNOWN. No cache/ledger/config mutation was reported.
 - Required next gate: PR #234 Windows Cargo resolution + Rust unit tests + Windows installer SUCCESS; Android ARM64 Rustls-only build SUCCESS; Frontend CI SUCCESS; Cargo.lock update committed; then merge and verify new main exact-SHA CI. After that, repeat exactly one production Tauri SZSE page-1 IPC request while capturing `curl.exe -V` as diagnostic context. Only HTTP 200 plus parse-valid pagination metadata permits the 1,719-item scan.
 - Status: #232 IPv4 fallback implementation PASS; latest production SZSE page-1 request REJECT; PR #234 implementation IN_PROGRESS; PR #234 exact-head CI IN_PROGRESS; Cargo.lock update MISSING; full pool scan MISSING; P2 overall IN_PROGRESS.
+
+
+
+#### 2026-12-14 P2 全池真实扫描完成及性能优化并行批次
+
+- 本节追加并校正旧记录，不删除此前 1,719 项、PR #234 未合并等历史状态。当前实现基线为 main `b0fe3e6b6b0898f6d4c7452660cf216cbbcbab38`；PR #234 已合并。用户提供的 exact-SHA CI：Frontend run [49139528342](https://github.com/just2512/fund-boll-ledger/actions/runs/49139528342) SUCCESS；Native run [49139528266](https://github.com/just2512/fund-boll-ledger/actions/runs/49139528266) SUCCESS。
+- Windows 产物：EXE SHA256 `3a6929367460fe8d779f03a582e707ff1582c94d37c41bc38fa92c1010387762`；Installer SHA256 `a17d07a91ed1951e38fc56294772431efa18015b31d5590063e20b6a0f25a4c3`；Tauri origin `http://tauri.localhost`。
+- PR #234 Schannel 生产 SZSE 单页真实验收 PASS：HTTP 200、`valid=true`、resolved IPv4 `59.36.189.138:443`（1/1）；metadata `pageno=1/pagesize=20/pagecount=40/recordcount=781/subname=2026-12-11`；data length 20；requestId `schannel-szse-page1-1797205244514`。这只证明 SZSE 第一页生产传输和分页元数据可用。
+- 全池真实手动扫描已实际完成：实际证券池 / 扫描行 / 唯一代码均为 1,721；`asOf=2026-12-14`，`generatedAt=2026-12-14T02:05:14.026Z`，扫描耗时约 2,253 秒（37 分 33 秒）。这是实测耗时，不应以旧口头估算 75 分钟替代。
+- 扫描结果如实保留：daily ready 1,685；请求失败 1（526020，Eastmoney / Tencent / BaoStock 历史均失败）；daily unavailable 2（526020、562630）；daily insufficient_history 34；任一周期 unavailable 5（均在 monthly）。周期状态：daily ready/insufficient/unavailable = 1,685/34/2；weekly = 1,451/268/2；monthly = 844/872/5。月线 minBars=100 是本轮 FilterConfig 的实际门槛，历史不足保持 insufficient，不伪造为 ready。
+- Provider 分布：报价 Eastmoney 1,141 / Tencent 579 / missing 1；历史 Eastmoney 1,003 / Tencent 368 / BaoStock 349 / missing 1。
+- 缓存统计：hits 3,461 / misses 1,270 / errors 0。缓存已经工作，但该轮仍耗时约 37 分 33 秒；原因待由新性能批次的同日重复扫描复测，不可仅凭缓存 hit 数推算加速倍数。
+- 内存（5 秒采样、3,437 样本）：Tauri Working Set 40.0 MB / Private 13.6 MB；WebView2 Working Set 653.0 MB / Private 655.6 MB；最低系统可用物理内存 1,266.2 MB；未发生 OOM。
+- 用户数据隔离 PASS：FilterConfig 摘要前后均为 `1ecece02a9628983ec6633aad9dc7d5e5df1bbc3b40818f0ff6f64b02c7e3653`；Fund / Trade / PriceSnapshot `4/3/1 → 4/3/1`；未清缓存、未改条件、未写账本。
+- 最终 EtfScanSnapshot 未包含 MATCH / NO_MATCH / UNJUDGEABLE，筛选判定状态保持 MISSING；SSE 原始条数本轮未单独枚举，保持 UNKNOWN；SZSE 页 metadata 证明其该报表记录数为 781；全池扫描总量以本轮实际 1,721 行为准。
+- 用户保留的证据文件：
+  - `docs/ETF_SCANNER_LIVE_EVIDENCE_20261213_b0fe3e.json`，1,292,949 bytes，SHA256 `749483fcd617b526b55f16ee503bd8949be1c7022cc418b0d75465da3ade4fd5`。
+  - `docs/ETF_SCANNER_LIVE_EVIDENCE_20261213_b0fe3e.md`，SHA256 `c7f8bfd1b36ed63f390da54025ec2a8ef8badc16e01d79e20bc6fa09f7756f9c`。
+  - 完整快照 `tmp/p2-scan-snapshot.json`，SHA256 `e0bab839f42dc46d98461ff8ffcd00e18a8f7848542922b5059b5b6c2fc4db0e`。
+- 本轮本地清理（用户提供）：PID 324 经路径校验后停止；本次相关进程 0；9222/5173 无监听；本轮临时 CI 产物、脚本、日志和采样停止文件已删除；主工作区 HEAD `044f5d6…`、worktree 10 个未变化；未跟踪文件 16（原 14 + 2 个证据文件）；`git branch --merged origin/main` 只含 main，本轮删除已合并分支 0 条。不得据此声称清理了其它未合并分支。
+
+#### 2026-12-14 P2 性能优化批次（保持数据契约不变）
+
+- PR #235 [perf(scanner): reuse IndexedDB history cache connection](https://github.com/just2512/fund-boll-ledger/pull/235) 已 squash merge，merge/main SHA `fff8282feecfac99b91a779f9b23fb44b376c4d4`。精确 PR head `c7394fb29f378ba64195630c625e9abd87c362fa`；Frontend run `49198153896` SUCCESS；Native run `49198153917` SUCCESS（Windows installer / Rust 单测、Android ARM64 smoke；长期签名 release 按既有条件 SKIPPED）。仅修改 `src/etf-screener/history-cache-storage.ts` 和其测试：重复 get/put 复用同一 IndexedDB 连接，versionchange 时关闭并失效；数据库名称、版本、object store、缓存 key / record schema 均未改变。
+- PR #236 [perf(scanner): batch quotes and reuse validated history caches](https://github.com/just2512/fund-boll-ledger/pull/236) 当前 OPEN；最新 exact head `fffa8f9ef5ecb605c710f9f54358dc4c500b4638`，base main `fff8282feecfac99b91a779f9b23fb44b376c4d4`。仅修改四个 ETF 扫描源 / 编排 / 对应测试文件；未修改 UI、FilterConfig、账本、缓存 schema / key、Provider 顺序、复权、历史门槛、全局并发或限流。
+- PR #236 性能实现范围：
+  1. 通过现有 Eastmoney `ulist.np/get` 以 50 只为一批批量获取报价时间 / 名称，1,721 只最多约 35 次批量请求；批量行按交易所 + 代码核对，缺失 / 无可信时间戳 / 整批失败时仅相应证券回退现有单只 quote 请求。批量使用 `f124`（Unix 秒）更新时间字段；`f86` 仍只用于原单只 `stock/get` 路径。批量上限固定为 50，避免依赖未证实的大批量响应上限。
+  2. 当同一来源历史缓存完整且满足当前启用周期深度时，优先复用该来源缓存，不再每次都无条件竞速请求多个 Provider；缓存过期时仅刷新所选单一来源，校验重叠数据；冷缓存 / 不足缓存继续走既有验证过的回退路径。严禁混合不同 Provider 的日线。
+  3. 同一交易日 15:00 前，只有报价交易日期、缓存 fetchedAt 同日且完整 / 深度充分时才复用历史；15:00 后要求缓存抓取时间不早于 15:00 且 `lastBarDate` 等于报价交易日，否则必须更新历史。该条件防止把盘前 / 盘中缓存当作收盘确认 K 线。
+- 关键回归覆盖：批量响应映射 / 重复与非法代码 / 50 只分页 / 部分返回单证券回退 / f124 缺失单证券回退 / 取消；同日 15:00 前缓存复用；15:00 后必须获取当日确认 K 线；保留原缓存、分页、重叠、取消和失败隔离测试。
+- 首轮 CI 曾暴露参数顺序、测试工厂漏导入和 TypeScript 联合类型收窄问题，均已根据失败日志修复；旧 SHA 的失败记录不得覆盖最新 SHA 状态。
+- 最新 head `fffa8f9e…` 的 exact-head Frontend run `49200370139` 和 Native run `49200370106` 已启动；本次台账写入时两条仍在运行，不标 PASS。等待 E2E、Windows installer / Rust 单测及 Android ARM64 smoke 终态后再集成。
+- PR #236 merge 后必须用新 main exact-SHA Windows CI 产物，在保留 IndexedDB 缓存的情况下对同一 1,721 只官方池做第二次同交易日手动扫描，记录 wall time、quote batch 次数 / 单只回退数、K 线历史请求数、Provider 分布、cache hit/miss/error、asOf / EtfScanSnapshot、内存与账本隔离。只有实测结果可用于宣称加速倍数。
+- P2 状态边界：全池真实扫描执行 PASS（本轮 1,721 行完整返回，逐只失败 / 历史不足如实保留）；筛选判定状态 MISSING；P1 官方名单 / listingStatus 语义仍 IN_PROGRESS / UNKNOWN；P2 性能加速效果 MISSING（等待 #236 merge 后重复扫描实测）。不得把扫描执行完成升级为所有 ETF 数据 ready 或整个 P0–P4 PASS。
