@@ -1,4 +1,5 @@
 import { describe, expect, it, vi } from 'vitest';
+import { createHistoryCacheRecord } from './history';
 import { runManualEtfScan, type ManualEtfScanDependencies } from './manual-scan';
 import * as scanEngine from './scan-engine';
 import type { EastmoneyEtfDailyHistoryRequest } from './eastmoney-scan-source';
