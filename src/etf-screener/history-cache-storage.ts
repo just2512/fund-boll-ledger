@@ -32,66 +32,80 @@ export function createIndexedDbHistoryCacheDriver(
 ): HistoryCacheDriver {
   if (!factory) throw new Error('当前运行环境不支持 IndexedDB 历史缓存');
 
-  const open = (): Promise<IDBDatabase> => new Promise((resolve, reject) => {
-    const request = factory.open(DATABASE_NAME, DATABASE_VERSION);
-    request.onupgradeneeded = () => {
-      if (!request.result.objectStoreNames.contains(STORE_NAME)) {
-        request.result.createObjectStore(STORE_NAME);
-      }
-    };
-    let settled = false;
-    const rejectOnce = (error: unknown) => {
-      if (settled) return;
-      settled = true;
-      reject(error);
-    };
-    request.onsuccess = () => {
-      const db = request.result;
-      // A blocked open may later succeed after the caller has already received
-      // a rejection. Close that late connection so it cannot block future upgrades.
-      if (settled) {
-        db.close();
-        return;
-      }
-      settled = true;
-      db.onversionchange = () => db.close();
-      resolve(db);
-    };
-    request.onerror = () => rejectOnce(request.error ?? new Error('打开扫描历史缓存失败'));
-    request.onblocked = () => rejectOnce(new Error('扫描历史缓存升级被其他窗口阻塞'));
-  });
+  // Keep one connection for this scanner-only database. Reopening IndexedDB
+  // for every symbol/provider cache read adds thousands of avoidable open/close
+  // cycles during a full-pool scan. The connection is released on versionchange.
+  let connection: IDBDatabase | undefined;
+  let opening: Promise<IDBDatabase> | undefined;
+
+  const open = (): Promise<IDBDatabase> => {
+    if (connection) return Promise.resolve(connection);
+    if (opening) return opening;
+
+    const pending = new Promise<IDBDatabase>((resolve, reject) => {
+      const request = factory.open(DATABASE_NAME, DATABASE_VERSION);
+      request.onupgradeneeded = () => {
+        if (!request.result.objectStoreNames.contains(STORE_NAME)) {
+          request.result.createObjectStore(STORE_NAME);
+        }
+      };
+
+      let settled = false;
+      const rejectOnce = (error: unknown) => {
+        if (settled) return;
+        settled = true;
+        if (opening === pending) opening = undefined;
+        reject(error);
+      };
+
+      request.onsuccess = () => {
+        const db = request.result;
+        // A blocked open may later succeed after the caller has already received
+        // a rejection. Close that late connection so it cannot block future upgrades.
+        if (settled || opening !== pending) {
+          db.close();
+          return;
+        }
+        settled = true;
+        connection = db;
+        opening = undefined;
+        db.onversionchange = () => {
+          db.close();
+          if (connection === db) connection = undefined;
+        };
+        resolve(db);
+      };
+      request.onerror = () => rejectOnce(request.error ?? new Error('打开扫描历史缓存失败'));
+      request.onblocked = () => rejectOnce(new Error('扫描历史缓存升级被其他窗口阻塞'));
+    });
+
+    opening = pending;
+    return pending;
+  };
 
   return {
     async get(key) {
       const db = await open();
-      try {
-        return await new Promise<unknown>((resolve, reject) => {
-          const tx = db.transaction(STORE_NAME, 'readonly');
-          const request = tx.objectStore(STORE_NAME).get(key);
-          let value: unknown;
-          request.onsuccess = () => { value = request.result; };
-          request.onerror = () => reject(request.error ?? new Error('读取扫描历史缓存失败'));
-          tx.oncomplete = () => resolve(value);
-          tx.onerror = () => reject(tx.error ?? new Error('读取扫描历史缓存事务失败'));
-          tx.onabort = () => reject(tx.error ?? new Error('读取扫描历史缓存事务已中断'));
-        });
-      } finally {
-        db.close();
-      }
+      return new Promise<unknown>((resolve, reject) => {
+        const tx = db.transaction(STORE_NAME, 'readonly');
+        const request = tx.objectStore(STORE_NAME).get(key);
+        let value: unknown;
+        request.onsuccess = () => { value = request.result; };
+        request.onerror = () => reject(request.error ?? new Error('读取扫描历史缓存失败'));
+        tx.oncomplete = () => resolve(value);
+        tx.onerror = () => reject(tx.error ?? new Error('读取扫描历史缓存事务失败'));
+        tx.onabort = () => reject(tx.error ?? new Error('读取扫描历史缓存事务已中断'));
+      });
     },
     async put(key, value) {
       const db = await open();
-      try {
-        await new Promise<void>((resolve, reject) => {
-          const tx = db.transaction(STORE_NAME, 'readwrite');
-          tx.objectStore(STORE_NAME).put(value, key);
-          tx.oncomplete = () => resolve();
-          tx.onerror = () => reject(tx.error ?? new Error('写入扫描历史缓存失败'));
-          tx.onabort = () => reject(tx.error ?? new Error('扫描历史缓存写入事务已中断'));
-        });
-      } finally {
-        db.close();
-      }
+      await new Promise<void>((resolve, reject) => {
+        const tx = db.transaction(STORE_NAME, 'readwrite');
+        tx.objectStore(STORE_NAME).put(value, key);
+        tx.oncomplete = () => resolve();
+        tx.onerror = () => reject(tx.error ?? new Error('写入扫描历史缓存失败'));
+        tx.onabort = () => reject(tx.error ?? new Error('扫描历史缓存写入事务已中断'));
+      });
     },
   };
 }
