@@ -103,7 +103,12 @@ export function parseEastmoneyScanQuoteBatch(
     const key = `${exchange}:${code}`;
     if (!expected.has(key)) continue;
     if (quotes.has(key)) throw new Error(`东方财富批量报价证券重复：${key}`);
-    quotes.set(key, parseScanQuoteRow(code, row.f14, row.f124));
+    try {
+      quotes.set(key, parseScanQuoteRow(code, row.f14, row.f124));
+    } catch {
+      // A missing/invalid timestamp is not a trusted quote. Leave it absent so
+      // the existing per-symbol stock/get request can retrieve this security.
+    }
   }
   return quotes;
 }
@@ -116,7 +121,7 @@ export async function fetchEastmoneyEtfScanQuotes(
   targets: readonly EastmoneyEtfScanQuoteTarget[],
   signal?: AbortSignal,
 ): Promise<Map<string, EastmoneyEtfScanQuote>> {
-  const BATCH_SIZE = 100;
+  const BATCH_SIZE = 50;
   const quotes = new Map<string, EastmoneyEtfScanQuote>();
   const unique = new Map<string, EastmoneyEtfScanQuoteTarget>();
   for (const target of targets) unique.set(eastmoneyEtfScanQuoteKey(target), {
