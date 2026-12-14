@@ -51,8 +51,9 @@ function repositoryFixture() {
   const driver: HistoryCacheDriver = {
     get: vi.fn(async (key: string) => values.get(key)),
     put: vi.fn(async (key: string, value: HistoryCacheRecord) => { values.set(key, value); }),
+    getAll: vi.fn(async () => [...values.entries()].map(([key, value]) => ({ key, value }))),
   };
-  return { values, repository: createHistoryCacheRepository(driver) };
+  return { values, driver, repository: createHistoryCacheRepository(driver) };
 }
 
 function providerIdentity(provider: 'eastmoney' | 'BaoStock' | '腾讯行情') {
@@ -223,6 +224,27 @@ describe('post-close fallback cache without a complete primary', () => {
 
     expect(loadDailyHistory).toHaveBeenCalledTimes(1);
     expect(snapshot.rows[0].periods.monthly.status).toBe('ready');
+  });
+
+  it('preloads the warm cache once instead of issuing per-record reads', async () => {
+    const { driver, repository } = repositoryFixture();
+    const experienced = weekdaysEnding(PREVIOUS_DATE, 2400);
+    await saveCache(repository, 'eastmoney', experienced, `${PREVIOUS_DATE}T08:00:00.000Z`);
+    await saveCache(repository, 'BaoStock', experienced, `${PREVIOUS_DATE}T08:00:00.000Z`);
+    await saveCache(repository, '腾讯行情', experienced, `${PREVIOUS_DATE}T08:00:00.000Z`);
+    vi.mocked(fetchNoAdjustTechnicalHistoryFromProvider).mockImplementation(
+      async (_request, _quote, provider) => providerResult(provider, [experienced[experienced.length - 1]]),
+    );
+    const loadDailyHistory = vi.fn(async () => { throw new Error('preloaded cache must be reused'); });
+    await runManualEtfScan(
+      new AbortController().signal,
+      () => undefined,
+      dependencies(repository, loadDailyHistory),
+      defaultFilterConfig(),
+    );
+
+    expect(driver.getAll).toHaveBeenCalledTimes(1);
+    expect(driver.get).not.toHaveBeenCalled();
   });
 
   it('keeps the cold full-history path when every cache is absent', async () => {
