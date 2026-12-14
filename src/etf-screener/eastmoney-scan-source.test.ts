@@ -420,7 +420,7 @@ describe('Eastmoney ETF scan response parsing', () => {
       expect(new URL(urls[0]).searchParams.get('fields')).toBe('f12,f13,f14,f124');
       expect(quotes.size).toBe(50);
       expect(quotes.has(eastmoneyEtfScanQuoteKey(targets[0]))).toBe(true);
-      expect(quotes.has(eastmoneyEtfScanQuoteKey(targets[100]))).toBe(false);
+      expect(quotes.has(eastmoneyEtfScanQuoteKey(targets[50]))).toBe(false);
     } finally {
       vi.unstubAllGlobals();
     }
