@@ -5238,3 +5238,34 @@ main 最新 SHA 为 `ec8f067ced27bbba291d8685a2afe3075833a3d1`。#220 代码合�
 - 全池成功 / 历史不足 / unavailable 的逐代码分布和三源请求计数：MISSING。
 - 同日第二次完整手动刷新耗时：UNKNOWN；33.67 秒目标尚无运行证据。
 - P2 / P8 总结论：仍为 REJECT，直至合并后的 main artifact 在原 profile 完成真实完整池验收。不得清空历史缓存、切换 profile 或用测试样本替代全池。
+
+
+## 2026-12-15：PR #242 合并及同日官方 ETF 名单缓存批次
+
+### PR #242 已合并 main
+
+- PR #242 的目标 Windows 固定 IP 生产传输探针已通过：动态 DNS 与显式固定 `113.108.107.138:443` 两段均由 Windows System32 curl 适配器发起，HTTP 200、20 行、recordCount 781，耗时 360ms / 351ms。
+- 设备 Rust 门禁：`cargo fmt --check` 退出码 0；Rust lib tests 25 passed / 0 failed / 2 ignored；固定 IP 探针 1 passed / 0 failed。
+- PR #242 合并 SHA：`1fb3da3a10cdf4228250b6965ec08cbfcb765f4b`（合并前 exact head `e8a72061dbc4586fafa707f2c9df8d0285dd0ac6`）。
+- 合并后 main Frontend run `49476941425`：Unit / typecheck / production build、Browser E2E SUCCESS。
+- 合并后 main Native run `49476941396`：Windows Rust fmt / lib tests / desktop installer SUCCESS；Android ARM64 smoke SUCCESS；Android upgrade-compatible signed release 按既有条件 SKIPPED。
+- main Windows artifact `16850256709`（`fund-boll-ledger-windows-x64`）对应 PR #242 合并后 SHA。**该 artifact 不含后续 PR #247 的同日官方名单缓存修改，不可作为 PR #247 最终验收安装包。**
+
+### 同日官方 ETF 名单缓存（PR #247，待集成）
+
+- PR #247：`https://github.com/just2512/fund-boll-ledger/pull/247`；当前候选 head `3c2bb15ebc9dbe9131f33f5ae5d3fd889f417184`；base `main`；状态 OPEN / mergeable。
+- 修改仅覆盖 `src/etf-screener/official-scan-universe.ts`：官方 ETF 名单成功获取后，在应用进程内按上海自然日及现有 `includeCurrencyEtfs` 选项复用；返回深拷贝；取消请求不命中缓存；自定义 SZSE supplement adapter 绕过缓存；应用重启及上海日期变化均重新获取官方名单。
+- 该优化只避免同日重复分页拉取官方证券成员名单；每次手动刷新仍对官方名单中的全部证券执行行情和历史检查。没有持久化新数据、没有改变 IndexedDB history cache schema/key、没有改变历史 K 线、MACD、FilterConfig、Provider 顺序、并发上限、UI 或账本。
+- 回归验证覆盖：同日名单只获取一次；上海午夜失效；货币 ETF 选项隔离；自定义适配器绕过；取消信号优先；调用方修改返回数组不会污染缓存。
+- E2E stale-snapshot 场景已由“第二次名单 SSE 请求返回 503”调整为“第二次手动刷新命中名单缓存后，报价来源失败”，继续验证保留上次成功结果、标记过期并禁用加入操作；同时断言第二次刷新没有重新请求 SSE 名单。
+- PR #247 当前 exact-head Frontend run `49479966155`：Unit tests / typecheck / production build SUCCESS；Browser E2E 68 passed / SUCCESS。Native run `49479966193`：Windows desktop installer 的 fmt/Rust lib tests 已通过并正在完成桌面构建；Android ARM64 smoke 正在构建；Android signed release 按既有条件 SKIPPED。Native 终态未取得前不得合并。
+- 同日名单缓存的实际请求减少量与耗时收益尚未在真实 Tauri 全池刷新中测量，标记 MISSING / UNKNOWN；不能按 SSE 页数直接换算成刷新秒数。
+
+### 当前运行验收状态
+
+- PR #242 已合并；SZSE 生产 Windows 传输阻塞已关闭。
+- PR #247 的同日官方名单缓存仍在等待 Native exact-head CI 终态。
+- main 上 1,721 行全池完整扫描的最新代码运行证据：MISSING。
+- 同日第二次完整刷新耗时、历史 Provider 请求数量、逐证券状态、缓存命中/未命中和 33.67 秒目标：MISSING / UNKNOWN。
+- Live multi-ETF calibration 曾因 Eastmoney 与 Tencent 返回 HTTP 503 失败；单 ETF 腾讯日/周/月实测通过；百度前复权历史不得进入 MACD 不复权序列。该外部源状态不能用 CI 绿灯替代。
+- P2 总判定继续 REJECT，直至 PR #247 合并后的 main Windows artifact 在原 Tauri WebView / IndexedDB profile 上完成完整官方池真实刷新及同日第二次刷新验收。不得卸载重装、清缓存、切换空 profile、重置 FilterConfig 或触碰账本。
