@@ -5589,3 +5589,15 @@ main 最新 SHA 为 `ec8f067ced27bbba291d8685a2afe3075833a3d1`。#220 代码合�
 - PR #256 与 main 两套 CI 均通过，但这只证明 Windows route tests、Rust library tests 和 installer build 正确；不能替代原 Windows 机器的 Eastmoney live HTTP/JSON/尾部重叠验收。
 - 下一项是使用 main artifact 覆盖安装原位置并复用原 WebView2 profile，不清缓存、不切换 profile、不删除 unavailable；先对 `push2.eastmoney.com` / `push2his.eastmoney.com` 做真实请求，核验 HTTP status、curl 实际 remote IPv4 与 parser，再执行 1,722 只 ETF 同日双轮。只有成功持久化 probe 和第二轮 cooldown 命中后才重判 P2/P8；33.67 秒门槛仍由实测判定。
 
+### PR #257：Windows Eastmoney 精确接口限制与 live overlap 验收
+
+- PR：<https://github.com/just2512/fund-boll-ledger/pull/257>；基线 main `9afcd1d0f5bb20d4819a3fcaaae87bd48974930b`；当前 exact HEAD `df0740eb3b7f75b9bfea9c5198e59ac3eb77cfb9`。
+- 补齐 #256 合并后仍未显式约束的 native Eastmoney URL 路径：`push2.eastmoney.com` 只允许现有单只报价和批量报价接口；`push2his.eastmoney.com` 只允许现有 K 线接口；不扩大 host allowlist。
+- 新增 Windows ignored live acceptance，直接调用生产 IPv4 pinning + 系统 curl transport；验证单只报价、批量报价和真实增量 K 线尾部重叠：
+  - `510100`：`beg=20261213`，必须包含缓存尾日 `2026-12-14`。
+  - `510020`：`beg=20261210`，必须包含缓存尾日 `2026-12-11`。
+- 当前 exact head Frontend run `49676279763` terminal SUCCESS：73 test files passed / 9 skipped；705 tests passed / 10 skipped；Browser E2E SUCCESS。
+- 当前 exact head Native run `49676279744` 查询时 IN_PROGRESS：Windows installer job `153013410711` 仍处于 Test and build；Android ARM64 debug smoke job `153013421346` 仍处于 Build ARM64 APK；upgrade-compatible signed release 按既有签名条件 SKIPPED。上一 head `e06bf035...` 的 Windows 失败原因为 rustfmt 格式不匹配，已在当前 head 修正；不得混用旧 head CI。
+- ignored live test 不由 GitHub CI 自动执行；必须在原 Windows 机器上手动运行，确认真实 HTTP 200、请求 JSON parser、实际 IPv4、K 线尾部重叠。即便 live test 通过，仍须在原 profile 对 1,722 只 ETF 双轮扫描，才能验收实际 probe/cooldown 和 33.67 秒目标。
+- PR 未合并、未生成新的 main artifact；P2/P8 原 profile 实测仍 REJECT。不得将 #256 的 main artifact 或 CI 通过等同于 #257 的 live transport 已验收。
+
