@@ -231,7 +231,8 @@ impl EastmoneyIpv4Registry {
 #[cfg(windows)]
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 enum Ipv4TlsBackend {
-    Schannel,
+    /// SZSE's endpoint is only reliable over the Windows system TLS stack with HTTP/1.1.
+    SchannelHttp1Only,
     Rustls,
 }
 
@@ -245,7 +246,7 @@ enum Ipv4TlsBackend {
 #[cfg(windows)]
 fn tls_backend_for_host(host: &str) -> Ipv4TlsBackend {
     if host == "fund.szse.cn" {
-        Ipv4TlsBackend::Schannel
+        Ipv4TlsBackend::SchannelHttp1Only
     } else {
         Ipv4TlsBackend::Rustls
     }
@@ -266,7 +267,7 @@ fn build_pinned_client(
 
     #[cfg(windows)]
     let builder = match tls_backend_for_host(host) {
-        Ipv4TlsBackend::Schannel => builder.use_native_tls(),
+        Ipv4TlsBackend::SchannelHttp1Only => builder.use_native_tls().http1_only(),
         Ipv4TlsBackend::Rustls => builder.use_rustls_tls(),
     };
 
