@@ -9,17 +9,25 @@ const DATABASE_NAME = 'fund-boll-ledger-etf-history';
 const DATABASE_VERSION = 1;
 const STORE_NAME = 'history-records';
 
+export interface HistoryCacheEntry {
+  key: string;
+  value: unknown;
+}
+
 export interface HistoryCacheDriver {
   get(key: string): Promise<unknown>;
   put(key: string, value: HistoryCacheRecord): Promise<void>;
+  getAll?(): Promise<readonly HistoryCacheEntry[]>;
 }
 
 export interface HistoryCacheRepository {
   load(identity: HistoryCacheIdentity): Promise<HistoryCacheValidation>;
   save(record: HistoryCacheRecord): Promise<void>;
+  /** One read transaction for the whole warm-cache scan; undefined when the driver cannot batch. */
+  loadAll?(): Promise<ReadonlyMap<string, HistoryCacheValidation> | undefined>;
 }
 
-function identityKey(identity: HistoryCacheIdentity): string {
+export function historyCacheIdentityKey(identity: HistoryCacheIdentity): string {
   return [
     identity.assetType, identity.code, identity.exchange, identity.provider,
     identity.adjustment, identity.timeframe, identity.schemaVersion, identity.parserVersion,
@@ -107,6 +115,22 @@ export function createIndexedDbHistoryCacheDriver(
         tx.onabort = () => reject(tx.error ?? new Error('扫描历史缓存写入事务已中断'));
       });
     },
+    async getAll() {
+      const db = await open();
+      return new Promise<readonly HistoryCacheEntry[]>((resolve, reject) => {
+        const tx = db.transaction(STORE_NAME, 'readonly');
+        const store = tx.objectStore(STORE_NAME);
+        const keysRequest = store.getAllKeys();
+        const valuesRequest = store.getAll();
+        let keys: IDBValidKey[] = [];
+        let values: unknown[] = [];
+        keysRequest.onsuccess = () => { keys = keysRequest.result; };
+        valuesRequest.onsuccess = () => { values = valuesRequest.result; };
+        tx.oncomplete = () => resolve(keys.map((key, index) => ({ key: String(key), value: values[index] })));
+        tx.onerror = () => reject(tx.error ?? new Error('批量读取扫描历史缓存事务失败'));
+        tx.onabort = () => reject(tx.error ?? new Error('批量读取扫描历史缓存事务已中断'));
+      });
+    },
   };
 }
 
@@ -114,14 +138,38 @@ export function createIndexedDbHistoryCacheDriver(
 export function createHistoryCacheRepository(driver: HistoryCacheDriver): HistoryCacheRepository {
   return {
     async load(identity) {
-      const raw = await driver.get(identityKey(identity));
+      const raw = await driver.get(historyCacheIdentityKey(identity));
       if (raw === undefined) return { valid: false, reason: 'cache_missing' };
       return validateHistoryCacheRecord(raw, identity);
     },
     async save(record) {
       const validation = validateHistoryCacheRecord(record, record);
       if (!validation.valid) throw new Error(`拒绝写入无效扫描历史缓存：${validation.reason}`);
-      await driver.put(identityKey(record), validation.record);
+      await driver.put(historyCacheIdentityKey(record), validation.record);
+    },
+    async loadAll() {
+      if (!driver.getAll) return undefined;
+      const entries = await driver.getAll();
+      const loaded = new Map<string, HistoryCacheValidation>();
+      for (const entry of entries) {
+        const record = entry.value as Partial<HistoryCacheRecord> | null;
+        if (!record || typeof record !== 'object') {
+          loaded.set(entry.key, { valid: false, reason: 'record_not_object' });
+          continue;
+        }
+        const identity: HistoryCacheIdentity = {
+          assetType: record.assetType as HistoryCacheIdentity['assetType'],
+          code: String(record.code ?? ''),
+          exchange: record.exchange as HistoryCacheIdentity['exchange'],
+          provider: String(record.provider ?? ''),
+          adjustment: record.adjustment as HistoryCacheIdentity['adjustment'],
+          timeframe: record.timeframe as HistoryCacheIdentity['timeframe'],
+          schemaVersion: Number(record.schemaVersion),
+          parserVersion: String(record.parserVersion ?? ''),
+        };
+        loaded.set(entry.key, validateHistoryCacheRecord(entry.value, identity));
+      }
+      return loaded;
     },
   };
 }

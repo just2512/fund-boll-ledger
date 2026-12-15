@@ -281,3 +281,45 @@ NOT_STARTED / IN_PROGRESS / PASS / FAIL / BLOCKED / MISSING / UNKNOWN。
 - PR #129 保持官方 fetcher 非默认池策略；不得因本轮历史数据成功而推断差异已解释，也不得擅自增加扫描页产品入口。
 - 下一步：等待 PR #146 Native exact-head CI 终态；在 UI 控件修复合并后由本地 Claude Code 用真实设备复测取消控件可触达性。App 官方名单入口是否增加属于产品裁决，未获批准前不实施。
 - 交易所端点重抓、真实 ground truth 判据和 Android 原生取消属于本地真实环境验收；GitHub CI/fixture 不得替代。
+
+
+## 2026-12-15：P2 手动刷新性能与 SZSE Windows 传输修复
+
+本节追加当前实际实现和设备实测证据；不覆盖前述历史状态，不把代码或普通 CI 通过等同于全池运行验收。
+
+### 同 IP 对照与根因定位
+
+- 设备端将 `fund.szse.cn` 固定到 `113.108.107.138`，使用 HTTP/1.1 和官方 ETF 列表第 1 页 URL。
+- Windows `curl.exe` 返回 HTTP 200，`remote_ip=113.108.107.138`，协议 1.1，响应体 24,418 bytes，内容为有效 JSON。
+- 生产 Rust reqwest + Schannel HTTP/1.1 探针在同 IP、同 URL 下仍报 `connection closed before message completed`。因此 Schannel/HTTP/1.1 方案判定无效，不再将其作为修复方向。
+- 上述结果定位为 Windows Rust HTTP 客户端与 SZSE 节点间的传输差异；不能归因于 SZSE 地址不可达，也不能推断所有其他行情源有相同问题。
+
+### 已落地的传输修复候选
+
+- PR #242 当前候选 head：`c8670074b084a5109fc792dce657ec9c0182101d`。
+- 仅 Windows、仅精确主机 `fund.szse.cn`（仍受原有 `/api/report/ShowReport/data` 路径白名单限制）使用系统 `%SystemRoot%\\System32\\curl.exe`；其他主机和非 Windows 平台保持原 reqwest 路径。
+- 每次请求仍使用系统 DNS 解析出的 IPv4 地址，并通过 curl `--resolve` 固定；校验 `remote_ip` 与目标 IP 完全一致、HTTP 版本为 1.1。
+- 保留最多三个不同 IPv4 节点尝试、请求取消、连接/总超时、原 Tauri 响应结构；临时响应文件通过作用域清理。
+- 不改变行情字段、复权口径、历史缓存键、Provider 分片/回退逻辑、MACD、FilterConfig、IndexedDB schema、Fund/Trade/PriceSnapshot 与账本隔离。
+- 真实 Rust 探针改为通过生产 `request_over_ipv4` 调用链运行，名称：`live_szse_curl_returns_official_page_one_over_pinned_ipv4`。该测试仍为 opt-in / ignored，普通 CI 不会执行它。
+
+### 精确 SHA 验收状态
+
+- Frontend unit tests / production build：PASS（PR #242 head `c8670074`）。
+- Browser E2E：执行中（本节记录生成时）。
+- Windows desktop installer：执行中（本节记录生成时）。
+- Android ARM64 ephemeral-signed smoke APK：执行中（本节记录生成时）；signed release 按 workflow 条件 SKIPPED。
+- Windows 设备真实 Rust curl 探针：MISSING，必须在目标 Windows 设备执行后才能转为 PASS。
+- 新构建安装、完整官方 ETF 池扫描行数、各来源请求量/覆盖数、失败明细：MISSING。
+- 同日第二次刷新是否达到 33.67 秒：UNKNOWN / MISSING；不得使用单元测试、浏览器 E2E 或小样本替代。
+
+### 下一步门槛
+
+1. PR #242 精确 head 的 Frontend E2E、Windows installer、Android smoke 全部达到终态 PASS。
+2. 目标 Windows 设备运行：
+   `cargo test --manifest-path src-tauri/Cargo.toml --lib live_szse_curl_returns_official_page_one_over_pinned_ipv4 -- --ignored --nocapture`
+   并核对 HTTP 200、实际 remote IPv4、recordCount、页面行数和耗时。
+3. 上述门槛通过后，才在保留原 Tauri 用户数据和 IndexedDB profile 的前提下安装新构建；不清缓存、不更换空 profile。完成完整官方池刷新，逐项记录 universe count、成功/不足/失败数、各 Provider 覆盖与请求数、总耗时。
+4. 同一交易日立即再次手动刷新，核实仅执行必要增量、缓存命中和目标耗时。未取得真实 1,721/1,722 行完整证据前，P2 和 P8 不得标记 PASS。
+
+当前结论：P2 继续 IN_PROGRESS；SZSE 传输候选修复尚待设备端生产调用链探针；全池和性能验收仍 MISSING。不得将本节代码变更或 CI 绿灯解释为真实运行完成。

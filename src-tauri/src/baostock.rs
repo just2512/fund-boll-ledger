@@ -40,7 +40,10 @@ pub(crate) struct BaoStockRequestRegistry {
 
 impl BaoStockRequestRegistry {
     fn register(&self, request_id: &str, cancel: Arc<AtomicBool>) -> Result<(), String> {
-        let mut requests = self.requests.lock().map_err(|_| "BaoStock 请求注册表不可用".to_string())?;
+        let mut requests = self
+            .requests
+            .lock()
+            .map_err(|_| "BaoStock 请求注册表不可用".to_string())?;
         if requests.contains_key(request_id) {
             return Err("BaoStock 请求 ID 重复".to_string());
         }
@@ -87,13 +90,8 @@ pub(crate) async fn fetch_baostock_etf_daily_history(
     let cleanup_id = request_id.clone();
 
     tauri::async_runtime::spawn_blocking(move || {
-        let result = fetch_etf_daily_history(
-            &code,
-            &market,
-            &start_date,
-            &end_date,
-            Arc::clone(&cancel),
-        );
+        let result =
+            fetch_etf_daily_history(&code, &market, &start_date, &end_date, Arc::clone(&cancel));
         if let Ok(mut requests) = registry_inner.lock() {
             requests.remove(&cleanup_id);
         }
@@ -111,7 +109,12 @@ pub(crate) fn cancel_baostock_request(
     registry.cancel(&request_id)
 }
 
-fn validate_code_and_dates(code: &str, market: &str, start_date: &str, end_date: &str) -> Result<(), String> {
+fn validate_code_and_dates(
+    code: &str,
+    market: &str,
+    start_date: &str,
+    end_date: &str,
+) -> Result<(), String> {
     if !code.bytes().all(|byte| byte.is_ascii_digit()) || code.len() != 6 {
         return Err("BaoStock ETF 代码必须为六位数字".to_string());
     }
@@ -129,9 +132,11 @@ fn is_calendar_date(value: &str) -> bool {
     if bytes.len() != 10 || bytes[4] != b'-' || bytes[7] != b'-' {
         return false;
     }
-    if !bytes.iter().enumerate().all(|(index, byte)| {
-        index == 4 || index == 7 || byte.is_ascii_digit()
-    }) {
+    if !bytes
+        .iter()
+        .enumerate()
+        .all(|(index, byte)| index == 4 || index == 7 || byte.is_ascii_digit())
+    {
         return false;
     }
     let year = value[0..4].parse::<i32>().unwrap_or(0);
@@ -179,7 +184,10 @@ fn fetch_etf_daily_history(
         return Err("BaoStock 登录响应格式无效".to_string());
     }
     if login_fields[0] != "0" {
-        return Err(format!("BaoStock 登录失败：{}", login_fields.get(1).copied().unwrap_or("未知错误")));
+        return Err(format!(
+            "BaoStock 登录失败：{}",
+            login_fields.get(1).copied().unwrap_or("未知错误")
+        ));
     }
     let user_id = login_fields[3];
 
@@ -226,8 +234,12 @@ fn connect(cancel: &AtomicBool) -> Result<TcpStream, String> {
         check_cancelled(cancel)?;
         match TcpStream::connect_timeout(&address, CONNECT_TIMEOUT) {
             Ok(stream) => {
-                stream.set_read_timeout(Some(READ_TIMEOUT)).map_err(|error| error.to_string())?;
-                stream.set_write_timeout(Some(WRITE_TIMEOUT)).map_err(|error| error.to_string())?;
+                stream
+                    .set_read_timeout(Some(READ_TIMEOUT))
+                    .map_err(|error| error.to_string())?;
+                stream
+                    .set_write_timeout(Some(WRITE_TIMEOUT))
+                    .map_err(|error| error.to_string())?;
                 return Ok(stream);
             }
             Err(error) => last_error = Some(error),
@@ -237,7 +249,9 @@ fn connect(cancel: &AtomicBool) -> Result<TcpStream, String> {
         "BaoStock TCP 连接失败：{}:{}；{}",
         SERVER_HOST,
         SERVER_PORT,
-        last_error.map(|error| error.to_string()).unwrap_or_else(|| "未解析到服务器地址".to_string())
+        last_error
+            .map(|error| error.to_string())
+            .unwrap_or_else(|| "未解析到服务器地址".to_string())
     ))
 }
 
@@ -249,8 +263,14 @@ fn exchange(
 ) -> Result<Vec<u8>, String> {
     check_cancelled(cancel)?;
     let request = build_request(message_type, body);
-    stream.write_all(&request).map_err(|error| format!("BaoStock 请求发送失败：{error}"))?;
-    let marker = if message_type == "95" { RESPONSE_END } else { b"\n" };
+    stream
+        .write_all(&request)
+        .map_err(|error| format!("BaoStock 请求发送失败：{error}"))?;
+    let marker = if message_type == "95" {
+        RESPONSE_END
+    } else {
+        b"\n"
+    };
     read_until_marker(stream, marker, cancel)
 }
 
@@ -319,7 +339,10 @@ fn response_body(packet: &[u8]) -> Result<Vec<u8>, String> {
         let compressed_length = header_fields[2]
             .parse::<usize>()
             .map_err(|_| "BaoStock 压缩响应长度字段无效".to_string())?;
-        if compressed_length == 0 || compressed_length > MAX_RESPONSE_BYTES || body.len() < compressed_length {
+        if compressed_length == 0
+            || compressed_length > MAX_RESPONSE_BYTES
+            || body.len() < compressed_length
+        {
             return Err("BaoStock 压缩响应长度超出范围或数据不完整".to_string());
         }
         // The protocol header length is authoritative. Never search for 0x01 inside
@@ -348,7 +371,10 @@ fn split_protocol_fields(body: &[u8]) -> Vec<&str> {
         .collect()
 }
 
-fn parse_history_page(body: &[u8], expected_symbol: &str) -> Result<(Vec<BaoStockBar>, bool), String> {
+fn parse_history_page(
+    body: &[u8],
+    expected_symbol: &str,
+) -> Result<(Vec<BaoStockBar>, bool), String> {
     let fields = split_protocol_fields(body);
     if fields.len() < 13 {
         return Err("BaoStock 历史 K 线响应字段不足".to_string());
@@ -390,7 +416,9 @@ fn parse_history_page(body: &[u8], expected_symbol: &str) -> Result<(Vec<BaoStoc
     let mut bars = Vec::with_capacity(record_set.record.len());
     for record in &record_set.record {
         let value = |index: usize, field: &str| {
-            record.get(index).map(String::as_str)
+            record
+                .get(index)
+                .map(String::as_str)
                 .ok_or_else(|| format!("BaoStock K 线记录缺少 {field}"))
         };
         let date = value(date_index, "date")?.to_string();
@@ -410,19 +438,36 @@ fn parse_history_page(body: &[u8], expected_symbol: &str) -> Result<(Vec<BaoStoc
         let close = value(close_index, "close")?.to_string();
         let volume = value(volume_index, "volume")?.to_string();
         let amount = value(amount_index, "amount")?.to_string();
-        for (name, raw) in [("open", &open), ("high", &high), ("low", &low), ("close", &close)] {
-            let number = raw.parse::<f64>().map_err(|_| format!("BaoStock {name} 数值无效"))?;
+        for (name, raw) in [
+            ("open", &open),
+            ("high", &high),
+            ("low", &low),
+            ("close", &close),
+        ] {
+            let number = raw
+                .parse::<f64>()
+                .map_err(|_| format!("BaoStock {name} 数值无效"))?;
             if !number.is_finite() || number <= 0.0 {
                 return Err(format!("BaoStock {name} 数值必须为正数"));
             }
         }
         for (name, raw) in [("volume", &volume), ("amount", &amount)] {
-            let number = raw.parse::<f64>().map_err(|_| format!("BaoStock {name} 数值无效"))?;
+            let number = raw
+                .parse::<f64>()
+                .map_err(|_| format!("BaoStock {name} 数值无效"))?;
             if !number.is_finite() || number < 0.0 {
                 return Err(format!("BaoStock {name} 数值不能为负数"));
             }
         }
-        bars.push(BaoStockBar { date, open, high, low, close, volume, amount });
+        bars.push(BaoStockBar {
+            date,
+            open,
+            high,
+            low,
+            close,
+            volume,
+            amount,
+        });
     }
     Ok((bars, record_set.record.len() == PAGE_SIZE))
 }
@@ -435,7 +480,9 @@ fn find_bytes(haystack: &[u8], needle: &[u8]) -> Option<usize> {
     if needle.is_empty() || haystack.len() < needle.len() {
         return None;
     }
-    haystack.windows(needle.len()).position(|window| window == needle)
+    haystack
+        .windows(needle.len())
+        .position(|window| window == needle)
 }
 
 fn check_cancelled(cancel: &AtomicBool) -> Result<(), String> {
@@ -483,7 +530,8 @@ mod tests {
 
     #[test]
     fn parses_only_verified_unadjusted_etf_bars() {
-        let (bars, has_more) = parse_history_page(&valid_history_body("sh.510300", "3"), "sh.510300").unwrap();
+        let (bars, has_more) =
+            parse_history_page(&valid_history_body("sh.510300", "3"), "sh.510300").unwrap();
         assert!(!has_more);
         assert_eq!(bars.len(), 1);
         assert_eq!(bars[0].date, "2026-12-10");
@@ -494,14 +542,18 @@ mod tests {
 
     #[test]
     fn rejects_forward_adjusted_history() {
-        let error = parse_history_page(&valid_history_body("sh.510300", "2"), "sh.510300").unwrap_err();
+        let error =
+            parse_history_page(&valid_history_body("sh.510300", "2"), "sh.510300").unwrap_err();
         assert!(error.contains("不复权"));
     }
 
     #[test]
     fn rejects_mismatched_security_and_duplicate_dates() {
-        assert!(parse_history_page(&valid_history_body("sz.159915", "3"), "sh.510300")
-            .unwrap_err().contains("不匹配"));
+        assert!(
+            parse_history_page(&valid_history_body("sz.159915", "3"), "sh.510300")
+                .unwrap_err()
+                .contains("不匹配")
+        );
         let mut bars = vec![
             BaoStockBar {
                 date: "2026-12-10".to_string(),
@@ -522,7 +574,9 @@ mod tests {
                 amount: "480000".to_string(),
             },
         ];
-        assert!(sort_and_validate_unique_dates(&mut bars).unwrap_err().contains("重复交易日期"));
+        assert!(sort_and_validate_unique_dates(&mut bars)
+            .unwrap_err()
+            .contains("重复交易日期"));
     }
 
     #[test]
@@ -569,11 +623,19 @@ mod tests {
                 "2016-01-01",
                 "2026-12-11",
                 Arc::new(AtomicBool::new(false)),
-            ).unwrap();
-            assert!(bars.len() >= 2_000, "{market}.{code}: only {} bars", bars.len());
+            )
+            .unwrap();
+            assert!(
+                bars.len() >= 2_000,
+                "{market}.{code}: only {} bars",
+                bars.len()
+            );
             assert!(bars.windows(2).all(|pair| pair[0].date < pair[1].date));
             assert!(bars.iter().all(|bar| {
-                bar.close.parse::<f64>().map(|close| close.is_finite() && close > 0.0).unwrap_or(false)
+                bar.close
+                    .parse::<f64>()
+                    .map(|close| close.is_finite() && close > 0.0)
+                    .unwrap_or(false)
             }));
             let first = bars.first().expect("history is non-empty");
             let last = bars.last().expect("history is non-empty");
@@ -597,12 +659,11 @@ mod tests {
             version = CLIENT_VERSION,
             message_type = "96",
             length = compressed.len(),
-        ).into_bytes();
+        )
+        .into_bytes();
         packet.extend_from_slice(&compressed);
         packet.extend_from_slice(b"\x0112345<![CDATA[]]>\n");
 
         assert_eq!(response_body(&packet).unwrap(), body);
     }
-
-
 }

@@ -1,6 +1,6 @@
 use super::{
-    bounded_ipv4_attempts, error_chain_message, send_with_ipv4_fallback,
-    tls_backend_for_host, Ipv4TlsBackend,
+    bounded_ipv4_attempts, error_chain_message, request_over_ipv4, send_with_ipv4_fallback,
+    EastmoneyIpv4ClientPool, EastmoneyIpv4Request,
 };
 use std::error::Error;
 use std::fmt::{Display, Formatter};
@@ -82,7 +82,10 @@ fn request_fallback_really_switches_to_the_next_ipv4_after_first_send_fails() {
 
     assert_eq!(result.0, "HTTP 200 from second edge");
     assert_eq!(result.1, vec![first, second]);
-    assert_eq!(*attempts.lock().expect("attempt mutex"), vec![first, second]);
+    assert_eq!(
+        *attempts.lock().expect("attempt mutex"),
+        vec![first, second]
+    );
     assert!(!result.1.contains(&third));
 }
 
@@ -109,7 +112,9 @@ fn all_failures_are_bounded_to_three_and_report_each_endpoint() {
         },
     ));
 
-    let error = result.expect_err("every attempted endpoint fails").to_string();
+    let error = result
+        .expect_err("every attempted endpoint fails")
+        .to_string();
     let attempted = attempts.lock().expect("attempt mutex").clone();
     assert_eq!(attempted.len(), 3);
     assert!(error.contains("尝试 3/3"));
@@ -177,19 +182,128 @@ fn error_message_keeps_the_underlying_source_chain() {
     );
 }
 
-
 #[cfg(windows)]
 #[test]
-fn only_szse_uses_the_windows_system_tls_backend() {
-    assert_eq!(tls_backend_for_host("fund.szse.cn"), Ipv4TlsBackend::Schannel);
-    assert_eq!(tls_backend_for_host("push2.eastmoney.com"), Ipv4TlsBackend::Rustls);
-    assert_eq!(tls_backend_for_host("push2his.eastmoney.com"), Ipv4TlsBackend::Rustls);
+fn only_szse_uses_the_windows_curl_transport() {
+    assert!(crate::szse_curl::uses_curl_for_host("fund.szse.cn"));
+    assert!(!crate::szse_curl::uses_curl_for_host("push2.eastmoney.com"));
+    assert!(!crate::szse_curl::uses_curl_for_host(
+        "push2his.eastmoney.com"
+    ));
 }
 
-#[cfg(not(windows))]
+/// Run from the repository root on Windows:
+/// `cargo test --manifest-path src-tauri/Cargo.toml --lib live_szse_curl_returns_official_page_one_over_pinned_ipv4 -- --ignored --nocapture`
+#[cfg(windows)]
 #[test]
-fn non_windows_targets_keep_rustls_for_every_approved_host() {
-    assert_eq!(tls_backend_for_host("fund.szse.cn"), Ipv4TlsBackend::Rustls);
-    assert_eq!(tls_backend_for_host("push2.eastmoney.com"), Ipv4TlsBackend::Rustls);
-    assert_eq!(tls_backend_for_host("push2his.eastmoney.com"), Ipv4TlsBackend::Rustls);
+#[ignore = "requires live SZSE access; run explicitly on the target Windows machine"]
+fn live_szse_curl_returns_official_page_one_over_pinned_ipv4() {
+    let request = EastmoneyIpv4Request {
+        url: "https://fund.szse.cn/api/report/ShowReport/data?SHOWTYPE=JSON&CATALOGID=1000_lf&TABKEY=tab1&selectJjlb=ETF&PAGENO=1".to_string(),
+        headers: vec!["Referer: https://fund.szse.cn/marketdata/etf/".to_string()],
+        request_id: "live-szse-http1-page-one".to_string(),
+    };
+    let pool = EastmoneyIpv4ClientPool::default();
+    let started = std::time::Instant::now();
+    let response =
+        tauri::async_runtime::block_on(request_over_ipv4(request, CancellationToken::new(), &pool))
+            .expect("SZSE pinned IPv4 + Windows curl.exe request must succeed");
+
+    assert_eq!(
+        response.status,
+        200,
+        "body prefix: {}",
+        response.body.chars().take(300).collect::<String>()
+    );
+    let payload: serde_json::Value =
+        serde_json::from_str(&response.body).expect("SZSE page 1 must return JSON");
+    let page = payload
+        .as_array()
+        .and_then(|rows| rows.first())
+        .unwrap_or(&payload);
+    let metadata = page
+        .get("metadata")
+        .expect("SZSE page 1 must contain metadata");
+    let record_count = metadata
+        .get("recordcount")
+        .and_then(serde_json::Value::as_u64)
+        .or_else(|| {
+            metadata
+                .get("recordcount")
+                .and_then(serde_json::Value::as_str)
+                .and_then(|value| value.parse::<u64>().ok())
+        })
+        .expect("SZSE page 1 must contain a valid recordcount");
+    let rows = page
+        .get("data")
+        .and_then(serde_json::Value::as_array)
+        .expect("SZSE page 1 must contain a data array");
+    assert!(!rows.is_empty(), "SZSE page 1 returned no ETF rows");
+    assert!(
+        record_count >= rows.len() as u64,
+        "recordcount cannot be smaller than page rows"
+    );
+
+    println!(
+        "provider=SZSE transport=WindowsCurl endpoint=1000_lf page=1 httpStatus={} responseRows={} recordCount={} elapsedMs={} resolvedIpv4={:?}",
+        response.status,
+        rows.len(),
+        record_count,
+        started.elapsed().as_millis(),
+        response.resolved_ipv4,
+    );
+
+    // Re-run the proven transport adapter against the exact IPv4 that failed
+    // with reqwest. The normal production route above continues to use live DNS.
+    let failed_address: std::net::SocketAddr = "113.108.107.138:443"
+        .parse()
+        .expect("valid diagnostic IPv4");
+    let pinned_started = std::time::Instant::now();
+    let (pinned_response, attempted) = tauri::async_runtime::block_on(
+        crate::szse_curl::request_over_ipv4(
+            "https://fund.szse.cn/api/report/ShowReport/data?SHOWTYPE=JSON&CATALOGID=1000_lf&TABKEY=tab1&selectJjlb=ETF&PAGENO=1",
+            "fund.szse.cn",
+            &["Referer: https://fund.szse.cn/marketdata/etf/".to_string()],
+            &[failed_address],
+            &CancellationToken::new(),
+        ),
+    )
+    .expect("production SZSE curl adapter must succeed on the previously failing IPv4");
+
+    assert_eq!(attempted, vec![failed_address]);
+    assert_eq!(pinned_response.status, 200);
+    let pinned_payload: serde_json::Value =
+        serde_json::from_str(&pinned_response.body).expect("pinned SZSE page 1 must return JSON");
+    let pinned_page = pinned_payload
+        .as_array()
+        .and_then(|page_rows| page_rows.first())
+        .unwrap_or(&pinned_payload);
+    let pinned_metadata = pinned_page
+        .get("metadata")
+        .expect("pinned SZSE page 1 must contain metadata");
+    let pinned_record_count = pinned_metadata
+        .get("recordcount")
+        .and_then(serde_json::Value::as_u64)
+        .or_else(|| {
+            pinned_metadata
+                .get("recordcount")
+                .and_then(serde_json::Value::as_str)
+                .and_then(|value| value.parse::<u64>().ok())
+        })
+        .expect("pinned SZSE page 1 must contain a valid recordcount");
+    let pinned_rows = pinned_page
+        .get("data")
+        .and_then(serde_json::Value::as_array)
+        .expect("pinned SZSE page 1 must contain a data array");
+    assert!(!pinned_rows.is_empty());
+    assert!(pinned_record_count >= pinned_rows.len() as u64);
+
+    println!(
+        "provider=SZSE transport=WindowsCurl endpoint=1000_lf page=1 diagnosticPinnedIpv4={} httpStatus={} responseRows={} recordCount={} elapsedMs={}",
+        failed_address,
+        pinned_response.status,
+        pinned_rows.len(),
+        pinned_record_count,
+        pinned_started.elapsed().as_millis(),
+    );
 }

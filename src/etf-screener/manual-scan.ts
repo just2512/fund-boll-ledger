@@ -21,9 +21,18 @@ import { updateHistoryCacheRecord } from './history-cache-update';
 import {
   createHistoryCacheRepository,
   createIndexedDbHistoryCacheDriver,
+  historyCacheIdentityKey,
   type HistoryCacheRepository,
 } from './history-cache-storage';
-import type { EtfScanSnapshot, FilterConfig, PeriodKey } from './types';
+import type { EtfScanRow, EtfScanSnapshot, FilterConfig, PeriodKey } from './types';
+import {
+  COLD_HISTORY_PROVIDERS,
+  assignColdHistoryCohorts,
+  rankFallbackProviders,
+  type ColdHistoryItem,
+  type ColdHistoryProvider,
+  type ProviderCoverage,
+} from './provider-cohorts';
 import {
   fetchLatestFallbackQuote,
   fetchTencentQuoteBatch,
@@ -58,6 +67,40 @@ export interface ManualEtfScanDependencies {
   loadDailyHistory?: (item: ScanUniverseItem, signal: AbortSignal, request?: EastmoneyEtfDailyHistoryRequest) => Promise<DailyBar[]>;
   getHistoryCacheRepository?: () => HistoryCacheRepository;
   now?: () => string;
+}
+
+/** Classify cold rows once, from the preloaded cache snapshot, before workers start. */
+function planColdHistoryCohorts(
+  items: readonly ScanUniverseItem[],
+  preloaded: PreloadedHistoryCaches,
+): ReadonlyMap<string, ColdHistoryProvider> | undefined {
+  if (!preloaded) return undefined;
+  const fallbackProviders: NoAdjustHistoryProvider[] = ['BaoStock', '腾讯行情'];
+  const coldItems: ColdHistoryItem[] = [];
+  for (const item of items) {
+    const eastmoneyIdentity = cacheIdentity(item);
+    const identities = [
+      eastmoneyIdentity,
+      ...fallbackProviders.map((provider) =>
+        cacheIdentity(item, provider, FALLBACK_PARSER_VERSION[provider])),
+    ];
+    const complete = identities.some((identity) => {
+      const cached = preloaded.get(historyCacheIdentityKey(identity));
+      return Boolean(cached?.valid && cached.record.historyComplete);
+    });
+    if (complete) continue;
+    const eastmoney = preloaded.get(historyCacheIdentityKey(eastmoneyIdentity));
+    coldItems.push({
+      key: `${item.exchange}:${item.code}`,
+      exchange: item.exchange,
+      assetClass: item.assetClass,
+      ...(eastmoney?.valid && eastmoney.record.historyComplete === false
+        ? { preferredProvider: '东方财富' as const }
+        : {}),
+    });
+  }
+  if (coldItems.length === 0) return new Map();
+  return assignColdHistoryCohorts(coldItems, COLD_HISTORY_PROVIDERS);
 }
 
 const DEFAULT_CONCURRENCY = 4;
@@ -104,6 +147,20 @@ const defaultDependencies: ManualEtfScanDependencies = {
 
 function errorMessage(error: unknown): string {
   return error instanceof Error ? error.message : String(error);
+}
+
+type PreloadedHistoryCaches = ReadonlyMap<string, HistoryCacheValidation> | undefined;
+
+/** Warm-cache preload removes thousands of per-symbol IndexedDB transactions. */
+async function loadCachedRecord(
+  repository: HistoryCacheRepository,
+  preloaded: PreloadedHistoryCaches,
+  identity: HistoryCacheIdentity,
+): Promise<HistoryCacheValidation> {
+  if (preloaded) {
+    return preloaded.get(historyCacheIdentityKey(identity)) ?? { valid: false, reason: 'cache_missing' };
+  }
+  return repository.load(identity);
 }
 
 function cacheIdentity(item: ScanUniverseItem, provider = EASTMONEY_CACHE_PROVIDER, parserVersion = EASTMONEY_CACHE_PARSER_VERSION): HistoryCacheIdentity {
@@ -208,6 +265,37 @@ function buildScanInput(
     ...(quote.quotedAt ? { quoteTime: quote.quotedAt } : {}),
     ...(quote.tradingDate ? { tradingDate: quote.tradingDate } : {}),
   };
+}
+
+function enrichScanInput(item: ScanUniverseItem, input: ScanInputRow): ScanInputRow {
+  return {
+    ...input,
+    assetClass: item.assetClass,
+    marketScope: item.marketScope,
+    instrumentStatus: item.instrumentStatus,
+    ...(item.listingDate === 'unknown' ? {} : { listingDate: item.listingDate }),
+    ...(item.benchmark ? { benchmark: item.benchmark } : {}),
+    ...(item.classificationSource && typeof item.classificationSource !== 'string' ? { classificationSource: item.classificationSource } : {}),
+    ...(item.sourceEvidence ? { sourceEvidence: item.sourceEvidence } : {}),
+  };
+}
+
+function rowIsSufficient(row: EtfScanRow, requirements?: HistoryDepthRequirements): boolean {
+  if (row.periods.daily.status === 'unavailable') return false;
+  const enabled = (period: PeriodKey, minimum?: number) => minimum === undefined
+    || row.periods[period].status === 'ready';
+  return enabled('daily', requirements?.minimumDailyBars)
+    && enabled('weekly', requirements?.minimumWeeklyBars)
+    && enabled('monthly', requirements?.minimumMonthlyBars);
+}
+
+function rowIsBetter(next: EtfScanRow, current: EtfScanRow | undefined, requirements?: HistoryDepthRequirements): boolean {
+  if (!current) return true;
+  if (next.periods.daily.status === 'unavailable') return false;
+  const nextSufficient = rowIsSufficient(next, requirements);
+  const currentSufficient = rowIsSufficient(current, requirements);
+  if (nextSufficient !== currentSufficient) return nextSufficient;
+  return next.periods.daily.barCount > current.periods.daily.barCount;
 }
 
 interface HistorySourceAttempt {
@@ -442,6 +530,37 @@ async function loadFallbackHistory(
   }
   throw new Error('不复权历史源均不可用：' + failures.join('；'));
 }
+/**
+ * One cold ETF, one fallback provider, one complete series. No second provider
+ * starts until the first round has been measured and the row is retried by the
+ * scan-level planner.
+ */
+async function loadColdProviderHistory(
+  item: ScanUniverseItem,
+  quote: ScanQuote,
+  provider: NoAdjustHistoryProvider,
+  signal: AbortSignal,
+  repository: HistoryCacheRepository,
+  counters: { cacheHits: number; cacheMisses: number; cacheErrors: number },
+  now: () => string,
+): Promise<ScanInputRow> {
+  counters.cacheMisses += 1;
+  const identity = cacheIdentity(item, provider, FALLBACK_PARSER_VERSION[provider]);
+  const daily = (await fetchProviderDaily(item, quote, provider, signal))
+    .slice(-MAX_CACHED_DAILY_BARS);
+  if (signal.aborted) throw new Error('ETF 扫描已取消');
+  try {
+    await repository.save(createHistoryCacheRecord({
+      identity,
+      fetchedAt: now(),
+      bars: daily,
+    }));
+  } catch {
+    counters.cacheErrors += 1;
+  }
+  return buildScanInput(item, quote, daily, provider);
+}
+
 async function fetchPrimaryOrFallbackScanInput(
   item: ScanUniverseItem,
   signal: AbortSignal,
@@ -516,6 +635,187 @@ export function isHistoryCacheFreshForQuote(record: HistoryCacheRecord, quote: P
     && record.lastBarDate === quote.tradingDate;
 }
 
+function isAfterCloseQuote(quote: ScanQuote): boolean {
+  const match = quote.quotedAt?.match(/^(\d{4}-\d{2}-\d{2}) (\d{2}:\d{2}:\d{2})/);
+  return Boolean(match && match[1] === quote.tradingDate && match[2] >= '15:00:00');
+}
+
+function includesQuoteTradingDate(bars: readonly DailyBar[], quote: ScanQuote): boolean {
+  return Boolean(quote.tradingDate && bars.some((bar) => bar.date === quote.tradingDate));
+}
+
+/**
+ * After close, a warm complete cache must be refreshed through the same source
+ * that produced it. Only a bounded incremental request is allowed; if it cannot
+ * prove a same-day confirmed bar, try at most one approved fallback provider.
+ * Never fall back to the old three-provider race or a full history refetch here:
+ * a stale cache remains stale and the snapshot builder will mark it unavailable.
+ */
+type WarmHistoryCandidate = {
+  source: string;
+  identity: HistoryCacheIdentity;
+  record: HistoryCacheRecord;
+  provider?: NoAdjustHistoryProvider;
+};
+
+function rankWarmHistoryCandidates(
+  candidates: readonly WarmHistoryCandidate[],
+  quote: ScanQuote,
+  requirements?: HistoryDepthRequirements,
+): WarmHistoryCandidate | undefined {
+  const sufficient = candidates.filter((candidate) =>
+    hasSufficientTechnicalHistory(candidate.record.bars, quote, requirements),
+  );
+  if (sufficient.length) return sufficient[0];
+  return [...candidates].sort((left, right) =>
+    right.record.bars.length - left.record.bars.length
+    || right.record.lastBarDate.localeCompare(left.record.lastBarDate),
+  )[0];
+}
+
+/**
+ * After close, every warm complete cache must be refreshed through one source,
+ * even when its history is below the active minBars. Select the first complete
+ * same-source cache that satisfies the active periods; when none does, select
+ * the deepest complete cache so the row can still be reported honestly as
+ * insufficient. Only that candidate is updated, with at most one controlled
+ * alternative after a failed increment. No multi-provider race and no full
+ * history refetch is allowed, and a stale series never fabricates the quote date.
+ */
+async function refreshWarmCacheAfterClose(input: {
+  item: ScanUniverseItem;
+  quote: ScanQuote;
+  signal: AbortSignal;
+  dependencies: ManualEtfScanDependencies;
+  repository: HistoryCacheRepository;
+  counters: { cacheHits: number; cacheMisses: number; cacheErrors: number };
+  requirements?: HistoryDepthRequirements;
+  cached?: HistoryCacheValidation & { valid: true };
+  preloadedCaches?: PreloadedHistoryCaches;
+  identity: HistoryCacheIdentity;
+  now: () => string;
+}): Promise<ScanInputRow | undefined> {
+  const { item, quote, signal, dependencies, repository, counters, requirements, cached, preloadedCaches, identity, now } = input;
+  const limit = (bars: readonly DailyBar[]) => bars.slice(-MAX_CACHED_DAILY_BARS);
+
+  const persist = async (recordIdentity: HistoryCacheIdentity, bars: readonly DailyBar[]) => {
+    try {
+      await repository.save(createHistoryCacheRecord({
+        identity: recordIdentity,
+        fetchedAt: now(),
+        bars: limit(bars),
+      }));
+    } catch {
+      counters.cacheErrors += 1;
+    }
+  };
+
+  const candidates: WarmHistoryCandidate[] = [];
+  if (cached) {
+    candidates.push({
+      source: '东方财富',
+      identity,
+      record: cached.record,
+    });
+  }
+  for (const provider of noAdjustHistoryProviderOrder(requirements)) {
+    const providerIdentity = cacheIdentity(item, provider, FALLBACK_PARSER_VERSION[provider]);
+    try {
+      const providerCache = await loadCachedRecord(repository, preloadedCaches, providerIdentity);
+      if (providerCache.valid && providerCache.record.historyComplete) {
+        candidates.push({
+          source: provider,
+          identity: providerIdentity,
+          record: providerCache.record,
+          provider,
+        });
+      }
+    } catch {
+      counters.cacheErrors += 1;
+    }
+  }
+
+  const updateCandidate = async (candidate: WarmHistoryCandidate): Promise<DailyBar[] | undefined> => {
+    try {
+      const incoming = candidate.provider
+        ? await fetchProviderDaily(item, quote, candidate.provider, signal, candidate.record.lastBarDate)
+        : await dependencies.loadDailyHistory!(item, signal, candidate.record.lastBarDate);
+      if (signal.aborted) throw new Error('ETF 扫描已取消');
+      const update = updateHistoryCacheRecord({
+        existing: candidate.record,
+        identity: candidate.identity,
+        fetchedAt: now(),
+        incoming,
+      });
+      if (update.status !== 'updated') {
+        counters.cacheMisses += 1;
+        return undefined;
+      }
+      const daily = limit(update.record.bars);
+      await persist(candidate.identity, daily);
+      counters.cacheHits += 1;
+      return daily;
+    } catch (error) {
+      if (signal.aborted) throw new Error('ETF 扫描已取消');
+      counters.cacheMisses += 1;
+      return undefined;
+    }
+  };
+
+  const sufficientCandidates = candidates.filter((candidate) =>
+    hasSufficientTechnicalHistory(candidate.record.bars, quote, requirements),
+  );
+  const freshSufficient = sufficientCandidates.find((candidate) =>
+    isHistoryCacheFreshForQuote(candidate.record, quote),
+  );
+  if (freshSufficient) {
+    counters.cacheHits += 1;
+    return buildScanInput(item, quote, freshSufficient.record.bars, freshSufficient.source);
+  }
+  if (sufficientCandidates.length === 0) {
+    const freshAny = candidates.find((candidate) =>
+      isHistoryCacheFreshForQuote(candidate.record, quote),
+    );
+    if (freshAny) {
+      counters.cacheHits += 1;
+      return buildScanInput(item, quote, freshAny.record.bars, freshAny.source);
+    }
+  }
+
+  if (candidates.length === 0) return undefined;
+
+  const selected = rankWarmHistoryCandidates(candidates, quote, requirements)!;
+  let bestBars = limit(selected.record.bars);
+  let bestSource = selected.source;
+
+  const selectedDaily = await updateCandidate(selected);
+  if (selectedDaily) {
+    if (includesQuoteTradingDate(selectedDaily, quote)) {
+      return buildScanInput(item, quote, selectedDaily, selected.source);
+    }
+    bestBars = selectedDaily;
+    bestSource = selected.source;
+  }
+
+  const alternative = candidates.find((candidate) => candidate !== selected
+    && hasSufficientTechnicalHistory(candidate.record.bars, quote, requirements))
+    ?? candidates.find((candidate) => candidate !== selected);
+  if (alternative) {
+    const alternativeDaily = await updateCandidate(alternative);
+    if (alternativeDaily) {
+      if (includesQuoteTradingDate(alternativeDaily, quote)) {
+        return buildScanInput(item, quote, alternativeDaily, alternative.source);
+      }
+      if ((alternativeDaily.at(-1)?.date ?? '') >= (bestBars.at(-1)?.date ?? '')) {
+        bestBars = alternativeDaily;
+        bestSource = alternative.source;
+      }
+    }
+  }
+
+  return buildScanInput(item, quote, bestBars, bestSource);
+}
+
 async function loadWithHistoryCache(
   item: ScanUniverseItem,
   signal: AbortSignal,
@@ -524,11 +824,13 @@ async function loadWithHistoryCache(
   counters: { cacheHits: number; cacheMisses: number; cacheErrors: number },
   requirements?: HistoryDepthRequirements,
   prefetchedQuote?: EastmoneyEtfScanQuote,
+  preloadedCaches?: PreloadedHistoryCaches,
+  coldProvider?: ColdHistoryProvider,
 ): Promise<ScanInputRow> {
   const identity = cacheIdentity(item);
   let cached: HistoryCacheValidation;
   try {
-    cached = await repository.load(identity);
+    cached = await loadCachedRecord(repository, preloadedCaches, identity);
   } catch {
     counters.cacheErrors += 1;
     if (signal.aborted) throw new Error('ETF 扫描已取消');
@@ -622,21 +924,52 @@ async function loadWithHistoryCache(
     return buildScanInput(item, quote, daily, '东方财富');
   };
 
+  // A cold item was assigned exactly one first-round provider by the scan-level
+  // planner. Never start a sibling provider for the same ETF here.
+  if (coldProvider) {
+    if (coldProvider === '东方财富') return await loadEastmoney(signal);
+    return loadColdProviderHistory(item, quote, coldProvider, signal, repository, counters, now);
+  }
+
   // Warm caches should not trigger the old three-provider race on every refresh.
-  // Select one complete, sufficient, same-provider cache in the established provider order,
-  // then refresh only that source once. Cold/incomplete caches retain the existing race path.
-  if (cached.valid && cached.record.historyComplete
-    && hasSufficientTechnicalHistory(cached.record.bars, quote, requirements)) {
-    if (isHistoryCacheFreshForQuote(cached.record, quote)) {
+  // After close, every complete warm cache in any provider is eligible: the primary
+  // cache may be missing or incomplete while a fallback provider already holds the
+  // confirmed same-day series. Only when no provider has a complete cache do we keep
+  // the cold/incomplete checkpoint/resume and race path.
+  if (isAfterCloseQuote(quote)) {
+    if (cached.valid && cached.record.historyComplete
+      && isHistoryCacheFreshForQuote(cached.record, quote)
+      && hasSufficientTechnicalHistory(cached.record.bars, quote, requirements)) {
       counters.cacheHits += 1;
       return buildScanInput(item, quote, cached.record.bars, '东方财富');
     }
-    try {
-      return await loadEastmoney(signal);
-    } catch (error) {
-      if (signal.aborted) throw new Error('ETF 扫描已取消');
-      // If the primary cache cannot be incrementally validated, continue with the
-      // existing single-provider fallback identities rather than mixing any bars.
+    const refreshed = await refreshWarmCacheAfterClose({
+      item,
+      quote,
+      signal,
+      dependencies,
+      repository,
+      counters,
+      requirements,
+      ...(cached.valid && cached.record.historyComplete ? { cached } : {}),
+      preloadedCaches,
+      identity,
+      now,
+    });
+    if (refreshed) return refreshed;
+  } else if (cached.valid && cached.record.historyComplete) {
+    if (hasSufficientTechnicalHistory(cached.record.bars, quote, requirements)) {
+      if (isHistoryCacheFreshForQuote(cached.record, quote)) {
+        counters.cacheHits += 1;
+        return buildScanInput(item, quote, cached.record.bars, '东方财富');
+      }
+      try {
+        return await loadEastmoney(signal);
+      } catch (error) {
+        if (signal.aborted) throw new Error('ETF 扫描已取消');
+        // If the primary cache cannot be incrementally validated, continue with the
+        // existing single-provider fallback identities rather than mixing any bars.
+      }
     }
   }
 
@@ -666,7 +999,7 @@ async function loadWithHistoryCache(
     const providerIdentity = cacheIdentity(item, provider, FALLBACK_PARSER_VERSION[provider]);
     let providerCache: HistoryCacheValidation;
     try {
-      providerCache = await repository.load(providerIdentity);
+      providerCache = await loadCachedRecord(repository, preloadedCaches, providerIdentity);
     } catch {
       if (signal.aborted) throw new Error('ETF 扫描已取消');
       precedingCacheErrors += 1;
@@ -741,6 +1074,22 @@ async function loadWithHistoryCache(
       if (signal.aborted) throw new Error('ETF 扫描已取消');
       // A failed incremental proof must not publish stale cache data.
     }
+  }
+
+  // Before close, a complete cache fetched for the current session is already the
+  // best confirmed series even when it is shallower than the enabled minBars.
+  // Reuse the deepest such single-source cache instead of requesting providers
+  // that cannot offer fresher confirmed data. Cross-provider splicing stays banned.
+  const freshComplete = completeCandidates.filter((candidate) =>
+    isHistoryCacheFreshForQuote(candidate.record, quote),
+  );
+  if (freshComplete.length > 0) {
+    freshComplete.sort((left, right) => right.record.bars.length - left.record.bars.length);
+    const best = freshComplete[0];
+    counters.cacheMisses += precedingCacheMisses;
+    counters.cacheErrors += precedingCacheErrors;
+    counters.cacheHits += 1;
+    return buildScanInput(item, quote, best.record.bars, best.source);
   }
 
   // Same-day complete caches keep the existing no-network fast path, including
@@ -865,10 +1214,6 @@ export async function runManualEtfScan(
   if (signal.aborted) throw new Error('ETF 扫描已取消');
   const requirements = requirementsFromFilterConfig(filterConfig);
 
-  const universe = await dependencies.loadUniverse(signal);
-  const total = universe.rows.length;
-  if (total === 0) throw new Error('沪深交易所官方 ETF 池为空，拒绝生成空扫描结果');
-
   let completed = 0;
   let failed = 0;
   let cacheHits = 0;
@@ -882,6 +1227,12 @@ export async function runManualEtfScan(
       cacheErrors += 1;
     }
   }
+  // Start the one-shot warm-cache read while the official pool and quotes load.
+  const preloadedCachesPromise = repository?.loadAll?.().catch(() => undefined);
+
+  const universe = await dependencies.loadUniverse(signal);
+  const total = universe.rows.length;
+  if (total === 0) throw new Error('沪深交易所官方 ETF 池为空，拒绝生成空扫描结果');
   const progress = () => onProgress({
     completed, total, failed, cacheHits, cacheMisses, cacheErrors,
   });
@@ -898,9 +1249,13 @@ export async function runManualEtfScan(
     }
   }
 
+  const preloadedCaches = await preloadedCachesPromise;
+  if (signal.aborted) throw new Error('ETF 扫描已取消');
+  const coldCohorts = planColdHistoryCohorts(universe.rows, preloadedCaches);
+
   // Compact each ETF to its three-period result inside the bounded worker.
   // Never retain every symbol's full daily array until the slowest symbol finishes.
-  const results = await mapLimit(
+  let results = await mapLimit(
     universe.rows,
     DEFAULT_CONCURRENCY,
     async (item, _index, workerSignal) => {
@@ -915,7 +1270,8 @@ export async function runManualEtfScan(
               set cacheMisses(value: number) { cacheMisses = value; },
               get cacheErrors() { return cacheErrors; },
               set cacheErrors(value: number) { cacheErrors = value; },
-            }, requirements, prefetchedQuote)
+            }, requirements, prefetchedQuote, preloadedCaches,
+              coldCohorts?.get(`${item.exchange}:${item.code}`))
           : prefetchedQuote
             ? await (async () => {
                 const quote = eastmoneyQuoteContext(prefetchedQuote);
@@ -933,16 +1289,7 @@ export async function runManualEtfScan(
               })()
             : await dependencies.loadInput(item, itemSignal, requirements);
 
-        const enrichedInput: ScanInputRow = {
-          ...input,
-          assetClass: item.assetClass,
-          marketScope: item.marketScope,
-          instrumentStatus: item.instrumentStatus,
-          ...(item.listingDate === 'unknown' ? {} : { listingDate: item.listingDate }),
-          ...(item.benchmark ? { benchmark: item.benchmark } : {}),
-          ...(item.classificationSource && typeof item.classificationSource !== 'string' ? { classificationSource: item.classificationSource } : {}),
-          ...(item.sourceEvidence ? { sourceEvidence: item.sourceEvidence } : {}),
-        };
+        const enrichedInput = enrichScanInput(item, input);
 
         // The quote's own date is sufficient for a provisional compact row.
         // A later finalization pass invalidates rows whose date differs from global asOf.
@@ -959,6 +1306,103 @@ export async function runManualEtfScan(
   );
 
   if (signal.aborted) throw new Error('ETF 扫描已取消');
+
+  // Phase 2: only cold rows that failed or stayed below minBars are retried, one
+  // provider at a time, ordered by measured first-round coverage. A successful or
+  // sufficient first round is never requested again.
+  if (coldCohorts && coldCohorts.size > 0 && repository) {
+    const coverage = new Map<ColdHistoryProvider, ProviderCoverage>(
+      COLD_HISTORY_PROVIDERS.map((provider) => [provider, {
+        provider, assigned: 0, valid: 0, sufficient: 0,
+      }]),
+    );
+    const recordCoverage = (provider: ColdHistoryProvider, row: EtfScanRow | undefined) => {
+      const entry = coverage.get(provider);
+      if (!entry) return;
+      entry.assigned += 1;
+      if (row && row.periods.daily.status !== 'unavailable') entry.valid += 1;
+      if (row && rowIsSufficient(row, requirements)) entry.sufficient += 1;
+    };
+
+    let pending: Array<{ index: number; item: ScanUniverseItem; tried: ColdHistoryProvider[] }> = [];
+    for (const [index, item] of universe.rows.entries()) {
+      const provider = coldCohorts.get(`${item.exchange}:${item.code}`);
+      if (!provider) continue;
+      const result = results[index];
+      const row = result?.ok ? result.value : undefined;
+      recordCoverage(provider, row);
+      if (!row || !rowIsSufficient(row, requirements)) {
+        pending.push({ index, item, tried: [provider] });
+      }
+    }
+
+    for (let round = 0; round < COLD_HISTORY_PROVIDERS.length - 1 && pending.length > 0; round += 1) {
+      const ordered = [...coverage.values()];
+      const retries: Array<{
+        index: number; item: ScanUniverseItem; provider: ColdHistoryProvider;
+      }> = [];
+      for (const entry of pending) {
+        const next = rankFallbackProviders(ordered, entry.tried, COLD_HISTORY_PROVIDERS)[0];
+        if (!next) continue;
+        entry.tried.push(next);
+        retries.push({ index: entry.index, item: entry.item, provider: next });
+      }
+      if (retries.length === 0) break;
+
+      const retryResults = await mapLimit(
+        retries,
+        DEFAULT_CONCURRENCY,
+        async (entry, _index, workerSignal) => {
+          try {
+            const input = await loadWithHistoryCache(
+              entry.item,
+              workerSignal ?? signal,
+              dependencies,
+              repository,
+              {
+                get cacheHits() { return cacheHits; },
+                set cacheHits(value: number) { cacheHits = value; },
+                get cacheMisses() { return cacheMisses; },
+                set cacheMisses(value: number) { cacheMisses = value; },
+                get cacheErrors() { return cacheErrors; },
+                set cacheErrors(value: number) { cacheErrors = value; },
+              },
+              requirements,
+              prefetchedQuotes?.get(eastmoneyEtfScanQuoteKey(entry.item)),
+              preloadedCaches,
+              entry.provider,
+            );
+            const enriched = enrichScanInput(entry.item, input);
+            return {
+              index: entry.index,
+              provider: entry.provider,
+              row: buildEtfScanRow(enriched, enriched.tradingDate),
+            };
+          } catch {
+            return { index: entry.index, provider: entry.provider, row: undefined };
+          }
+        },
+        signal,
+      );
+
+      for (const result of retryResults) {
+        if (!result.ok) continue;
+        const retry = result.value;
+        recordCoverage(retry.provider, retry.row);
+        const current = results[retry.index];
+        const currentRow = current?.ok ? current.value : undefined;
+        if (retry.row && rowIsBetter(retry.row, currentRow, requirements)) {
+          if (!current?.ok) failed = Math.max(0, failed - 1);
+          results[retry.index] = { ok: true, value: retry.row };
+        }
+      }
+      pending = pending.filter((entry) => {
+        const result = results[entry.index];
+        return !result.ok || !rowIsSufficient(result.value, requirements);
+      });
+    }
+    progress();
+  }
 
   const sourceDates = results.flatMap((result) =>
     result.ok && result.value.tradingDate ? [result.value.tradingDate] : [],
