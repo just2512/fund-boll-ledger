@@ -5278,3 +5278,74 @@ main 最新 SHA 为 `ec8f067ced27bbba291d8685a2afe3075833a3d1`。#220 代码合�
 - 当前 main SHA 的 Android debug-only smoke artifact：ID `16853615181`，名称 `fund-boll-ledger-android-arm64-debug-only`，大小 7,800,705 bytes，SHA256 `41dff913fa8fb0558c23577252b748e79e2b1b256aa28a6722dddf8207e21686`。该临时签名 APK 不具备升级兼容性，不作为正式 Android 更新包。
 - 因此合并后 main 的代码级构建 / 单测 / E2E 门禁均 PASS；仍未取得本地原 Tauri profile 的安装后全池实测数据，不能将 P2/P8 改为 PASS。
 - 后续运行门槛仍为：在原 Windows 用户安装和原 WebView / IndexedDB profile 上安装本 artifact，保留 `fund-boll-ledger-etf-history` 与 FilterConfig，执行完整官方 ETF 池手动刷新和同日第二次刷新；记录真实行数、请求计数、来源、历史深度、各周期状态、耗时及账本 / 配置隔离。未获得这些数据前 P2 / P8 维持 REJECT。
+
+
+## 2026-12-15：main e6319764 原 Tauri profile 双轮全池实测（P2/P8 未通过）
+
+### 测试基线与数据安全
+
+- 安装来源：main `e6319764496c7cfb0518067d98a1c3a2efb834d7`，Windows artifact ID `16851239530`，artifact SHA256 `f068f0243d77864c5cef47d81344b05f09407f7af16e105f6c6b9c64cadd9b86`；应用版本 0.3.0。
+- 在原 Tauri/WebView2 profile、原 IndexedDB 和原 FilterConfig 下完成两轮手动扫描。未卸载应用、未清理缓存、未切换 profile、未删除 unavailable。
+- ETF 历史缓存记录数 `5,036 → 5,037`，仅增加一条新官方 ETF 的腾讯缓存；无清空或重置。
+- 账本 digest `1dc3437c…` 前后不变；Fund / Trade / PriceSnapshot 数量保持 `4 / 3 / 1`；FilterConfig 保持月线启用 minBars=100、周线/日线禁用。
+- 本次实际官方池为 **1,722 行 / 1,722 个唯一代码**。先前文档中的 1,721 是旧实测基线；后续必须以每次官方名单合并、去重后的实时总数验收，禁止写死 1,721。
+
+### 第一轮全池扫描
+
+| 指标 | 实测 |
+|---|---:|
+| 总行数 / 唯一代码 / 失败 | 1,722 / 1,722 / 0 |
+| 耗时 | 669.861 s |
+| 日线 ready / insufficient_history / unavailable | 654 / 16 / 1,052 |
+| 最终 historySource | BaoStock 1,052 / 腾讯 669 / 东方财富 1 |
+| 东方财富历史请求 | 1,073 |
+| BaoStock 历史请求 | 1,236 |
+| 腾讯历史请求 | 0 |
+| 报价批次 | 35 |
+| 官方名单请求 | SSE 1 / SZSE 119 |
+| cache hit / miss / error | 1,904 / 1,072 / 0 |
+
+### 第二轮同进程、同交易日全池扫描
+
+| 指标 | 实测 |
+|---|---:|
+| 总行数 / 唯一代码 / 失败 | 1,722 / 1,722 / 0 |
+| 耗时 | 700.851 s |
+| 日线 ready / insufficient_history / unavailable | 655 / 16 / 1,051 |
+| 最终 historySource | 腾讯 669 / BaoStock 437 / 东方财富 616 |
+| 东方财富历史请求 | 1,052 |
+| BaoStock 历史请求 | 1,081 |
+| 腾讯历史请求 | 0 |
+| 报价批次 | 35 |
+| 官方名单请求 | SSE 0 / SZSE 0 |
+| cache hit / miss / error | 1,040 / 1,763 / 0 |
+
+### 结论与代码定位
+
+- 官方名单同日缓存：**PASS**，第二轮 SSE / SZSE 请求均为 0。
+- 全池覆盖：**PASS**，两轮均处理 1,722 / 1,722，唯一代码无重复，失败 0。
+- 历史来源隔离与不复权契约：**PASS**，单只 ETF 只发布一个完整 Provider 序列；百度前复权历史未进入 ETF MACD。
+- 当日数据诚实性：**PASS**。扫描 asOf 为 2026-12-15，但行情源没有返回 2026-12-15 确认日线，最新日线仍为 2026-12-14；系统没有伪造 12-15 K 线，仍将无当日确认数据的项目标为 unavailable。
+- 热刷新性能：**FAIL**。第二轮 700.851 s，目标 33.67 s，约为目标耗时的 20.8 倍。
+- 第二轮仍请求东方财富 1,052 次 + BaoStock 1,081 次，共 **2,133 次历史请求**；缓存 miss 从第一轮 1,072 增至 1,763。问题不是官方名单缓存未命中，而是盘后暖缓存路径在源端尚未发布当日新 K 线时，下一次手动刷新仍重复探测同一来源。
+- 源码定位：`src/etf-screener/manual-scan.ts` 的 `refreshWarmCacheAfterClose.updateCandidate` 在每次刷新对选中来源执行增量查询；成功的同源尾部重叠校验会写回缓存 `fetchedAt`，但原逻辑没有利用该时间判断同一交易日近期已经完成的有效查询，因此第二次刷新重复发请求。
+
+### 最小修复批次状态
+
+- PR #250：[`perf(scanner): reuse validated no-new-bar probes during same-session refresh`](https://github.com/just2512/fund-boll-ledger/pull/250)，head `92fd64208e73b9d6b4eade6f96bb8fd2c06274f5`，base `e6319764496c7cfb0518067d98a1c3a2efb834d7`。
+- 修复方案：复用现有缓存 `fetchedAt`，当缓存完整、最新 K 线早于可信报价交易日、且缓存是在同一上海交易日 15:00 收盘后写入时，在 15 分钟窗口内复用已验证的缓存结果；过期后下一次用户手动刷新重新探测。
+- 该短路不新增 IndexedDB 字段或版本、不迁移/清理原缓存；网络错误、取消、空响应、重叠缺失/变化和写缓存失败不推进时间戳，仍允许重试。旧日期 K 线继续 unavailable，不伪造当日 bar，不混接 Provider，不放宽 minBars。
+- PR #250 当前精确 HEAD 的 Frontend Checks run `49493926655` 已终态 SUCCESS（单测、类型检查、生产构建、Browser E2E）；Native run `49493927110` 在记录本条台账时仍 IN_PROGRESS。Android signed release 按现有工作流签名条件 SKIPPED。
+- PR 未合并、Native 未终态前，不得将修复写成 main 已交付。即使 PR 合并，仍需在原 profile 安装新 main artifact，重复双轮 1,722 行真实全池验收，才能判断 33.67 s 是否达成。
+
+### 本轮最终状态
+
+| 验收项 | 状态 |
+|---|---|
+| 原 profile / IndexedDB / FilterConfig 保留 | PASS |
+| 1,722 / 1,722 全池覆盖（两轮） | PASS |
+| 账本与用户数据隔离 | PASS |
+| 官方名单同日复用 | PASS |
+| 当日无确认 K 线时不伪造数据 | PASS |
+| 第二轮 33.67 s | REJECT（700.851 s） |
+| P2 / P8 | **REJECT**，等待 PR #250 CI、合并及原 profile 复测 |
