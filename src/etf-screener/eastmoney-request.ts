@@ -128,22 +128,25 @@ function waitForRetry(delayMs: number, signal?: AbortSignal): Promise<void> {
 
 /**
  * Retry only transient transport failures and explicitly retryable HTTP statuses.
- * Retry-After is respected; each request is capped at three total attempts.
+ * Retry-After is respected; callers may lower the attempt budget for bounded
+ * incremental requests, while the default remains three total attempts.
  */
 export async function fetchWithTransientRetry(
   input: RequestInfo | URL,
   init: RequestInit,
   sourceLabel: string,
+  maxAttempts = MAX_ATTEMPTS,
 ): Promise<Response> {
   const signal = init.signal ?? undefined;
-  for (let attempt = 0; attempt < MAX_ATTEMPTS; attempt += 1) {
+  const attempts = Math.max(1, Math.floor(maxAttempts));
+  for (let attempt = 0; attempt < attempts; attempt += 1) {
     if (signal?.aborted) throw new DOMException('请求已取消', 'AbortError');
 
     let response: Response;
     try {
       response = await requestFetch(input, init);
     } catch (error) {
-      if (signal?.aborted || attempt === MAX_ATTEMPTS - 1) throw error;
+      if (signal?.aborted || attempt === attempts - 1) throw error;
       await waitForRetry(BASE_RETRY_DELAY_MS * (2 ** attempt), signal);
       continue;
     }
@@ -151,7 +154,7 @@ export async function fetchWithTransientRetry(
     if (response.ok) return response;
     // Discard non-success bodies before retrying or throwing to release the response stream.
     try { await response.body?.cancel(); } catch { /* Preserve the HTTP status as the primary error. */ }
-    if (!RETRYABLE_STATUS.has(response.status) || attempt === MAX_ATTEMPTS - 1) {
+    if (!RETRYABLE_STATUS.has(response.status) || attempt === attempts - 1) {
       throw new Error(`${sourceLabel} HTTP ${response.status}`);
     }
 
