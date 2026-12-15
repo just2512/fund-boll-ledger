@@ -212,7 +212,7 @@ fn live_szse_http1_returns_official_page_one_over_pinned_ipv4() {
         &pool,
     )).expect("SZSE pinned IPv4 + Schannel HTTP/1.1 request must succeed");
 
-    assert_eq!(response.status, 200, "body prefix: {}", &response.body[..response.body.len().min(300)]);
+    assert_eq!(response.status, 200, "body prefix: {}", response.body.chars().take(300).collect::<String>());
     let payload: serde_json::Value = serde_json::from_str(&response.body)
         .expect("SZSE page 1 must return JSON");
     let page = payload.as_array()
