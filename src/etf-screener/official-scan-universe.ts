@@ -102,7 +102,14 @@ export async function fetchOfficialEtfScanUniverse(
 
   const includeCurrencyEtfs = options.includeCurrencyEtfs === true;
   const usesProductionSupplementCache = options.szseIndexSupplementCache === undefined;
-  const todayInShanghai = shanghaiCalendarDate.format(new Date());
+  const dateParts = new Map(
+    shanghaiCalendarDate.formatToParts(new Date()).map((part) => [part.type, part.value]),
+  );
+  const todayInShanghai = [
+    dateParts.get('year'),
+    dateParts.get('month'),
+    dateParts.get('day'),
+  ].join('-');
 
   if (usesProductionSupplementCache) {
     const cached = sameDayUniverseCache.get(includeCurrencyEtfs);
