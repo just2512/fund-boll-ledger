@@ -232,4 +232,58 @@ fn live_szse_curl_returns_official_page_one_over_pinned_ipv4() {
         started.elapsed().as_millis(),
         response.resolved_ipv4,
     );
+
+    // Re-run the proven transport adapter against the exact IPv4 that failed
+    // with reqwest. The normal production route above continues to use live DNS.
+    let failed_address: std::net::SocketAddr = "113.108.107.138:443"
+        .parse()
+        .expect("valid diagnostic IPv4");
+    let pinned_started = std::time::Instant::now();
+    let (pinned_response, attempted) = tauri::async_runtime::block_on(
+        crate::szse_curl::request_over_ipv4(
+            "https://fund.szse.cn/api/report/ShowReport/data?SHOWTYPE=JSON&CATALOGID=1000_lf&TABKEY=tab1&selectJjlb=ETF&PAGENO=1",
+            "fund.szse.cn",
+            &["Referer: https://fund.szse.cn/marketdata/etf/".to_string()],
+            &[failed_address],
+            &CancellationToken::new(),
+        ),
+    )
+    .expect("production SZSE curl adapter must succeed on the previously failing IPv4");
+
+    assert_eq!(attempted, vec![failed_address]);
+    assert_eq!(pinned_response.status, 200);
+    let pinned_payload: serde_json::Value = serde_json::from_str(&pinned_response.body)
+        .expect("pinned SZSE page 1 must return JSON");
+    let pinned_page = pinned_payload
+        .as_array()
+        .and_then(|page_rows| page_rows.first())
+        .unwrap_or(&pinned_payload);
+    let pinned_metadata = pinned_page
+        .get("metadata")
+        .expect("pinned SZSE page 1 must contain metadata");
+    let pinned_record_count = pinned_metadata
+        .get("recordcount")
+        .and_then(serde_json::Value::as_u64)
+        .or_else(|| {
+            pinned_metadata
+                .get("recordcount")
+                .and_then(serde_json::Value::as_str)
+                .and_then(|value| value.parse::<u64>().ok())
+        })
+        .expect("pinned SZSE page 1 must contain a valid recordcount");
+    let pinned_rows = pinned_page
+        .get("data")
+        .and_then(serde_json::Value::as_array)
+        .expect("pinned SZSE page 1 must contain a data array");
+    assert!(!pinned_rows.is_empty());
+    assert!(pinned_record_count >= pinned_rows.len() as u64);
+
+    println!(
+        "provider=SZSE transport=WindowsCurl endpoint=1000_lf page=1 diagnosticPinnedIpv4={} httpStatus={} responseRows={} recordCount={} elapsedMs={}",
+        failed_address,
+        pinned_response.status,
+        pinned_rows.len(),
+        pinned_record_count,
+        pinned_started.elapsed().as_millis(),
+    );
 }
