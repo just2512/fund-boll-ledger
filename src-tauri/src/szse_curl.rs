@@ -26,7 +26,10 @@ const META_MARKER: &str = "__FUND_BOLL_MARKET_CURL_META__";
 static TEMP_SEQUENCE: AtomicU64 = AtomicU64::new(1);
 
 pub(crate) fn uses_curl_for_host(host: &str) -> bool {
-    matches!(host, "fund.szse.cn" | "push2.eastmoney.com" | "push2his.eastmoney.com")
+    matches!(
+        host,
+        "fund.szse.cn" | "push2.eastmoney.com" | "push2his.eastmoney.com"
+    )
 }
 
 fn system_curl_executable() -> Result<PathBuf, String> {
