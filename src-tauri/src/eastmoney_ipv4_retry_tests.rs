@@ -187,8 +187,12 @@ fn error_message_keeps_the_underlying_source_chain() {
 fn approved_market_hosts_use_the_windows_curl_transport() {
     assert!(crate::szse_curl::uses_curl_for_host("fund.szse.cn"));
     assert!(crate::szse_curl::uses_curl_for_host("push2.eastmoney.com"));
-    assert!(crate::szse_curl::uses_curl_for_host("push2his.eastmoney.com"));
-    assert!(!crate::szse_curl::uses_curl_for_host("push2.eastmoney.com.evil.example"));
+    assert!(crate::szse_curl::uses_curl_for_host(
+        "push2his.eastmoney.com"
+    ));
+    assert!(!crate::szse_curl::uses_curl_for_host(
+        "push2.eastmoney.com.evil.example"
+    ));
     assert!(!crate::szse_curl::uses_curl_for_host("example.com"));
 }
 
