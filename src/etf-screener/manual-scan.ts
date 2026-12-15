@@ -664,18 +664,20 @@ type WarmHistoryCandidate = {
   provider?: NoAdjustHistoryProvider;
 };
 
-function hasRecentIncrementalCheck(
+function hasRecentHistoryProbe(
   record: HistoryCacheRecord,
   quote: ScanQuote,
   now: string,
 ): boolean {
-  if (!quote.tradingDate || record.lastIncrementalCheckTradingDate !== quote.tradingDate) {
-    return false;
-  }
-  const checkedAt = Date.parse(record.lastIncrementalCheckAt ?? '');
+  if (!quote.tradingDate || record.lastBarDate >= quote.tradingDate) return false;
+  // fetchedAt already means a complete, validated cache write. Reuse it for a
+  // short same-session window, including records written by the previous build.
+  const fetched = shanghaiDateTime(record.fetchedAt);
+  if (!fetched || fetched.date !== quote.tradingDate || fetched.time < '15:00:00') return false;
+  const fetchedAt = Date.parse(record.fetchedAt);
   const currentAt = Date.parse(now);
-  const age = currentAt - checkedAt;
-  return Number.isFinite(checkedAt)
+  const age = currentAt - fetchedAt;
+  return Number.isFinite(fetchedAt)
     && Number.isFinite(currentAt)
     && age >= 0
     && age < WARM_HISTORY_INCREMENTAL_CHECK_COOLDOWN_MS;
@@ -721,17 +723,12 @@ async function refreshWarmCacheAfterClose(input: {
   const { item, quote, signal, dependencies, repository, counters, requirements, cached, preloadedCaches, identity, now } = input;
   const limit = (bars: readonly DailyBar[]) => bars.slice(-MAX_CACHED_DAILY_BARS);
 
-  const persist = async (
-    recordIdentity: HistoryCacheIdentity,
-    bars: readonly DailyBar[],
-    lastIncrementalCheck?: { tradingDate: string; checkedAt: string },
-  ) => {
+  const persist = async (recordIdentity: HistoryCacheIdentity, bars: readonly DailyBar[]) => {
     try {
       await repository.save(createHistoryCacheRecord({
         identity: recordIdentity,
-        fetchedAt: lastIncrementalCheck?.checkedAt ?? now(),
+        fetchedAt: now(),
         bars: limit(bars),
-        ...(lastIncrementalCheck ? { lastIncrementalCheck } : {}),
       }));
     } catch {
       counters.cacheErrors += 1;
@@ -764,7 +761,7 @@ async function refreshWarmCacheAfterClose(input: {
   }
 
   const updateCandidate = async (candidate: WarmHistoryCandidate): Promise<DailyBar[] | undefined> => {
-    if (hasRecentIncrementalCheck(candidate.record, quote, now())) {
+    if (hasRecentHistoryProbe(candidate.record, quote, now())) {
       counters.cacheHits += 1;
       return limit(candidate.record.bars);
     }
@@ -784,14 +781,7 @@ async function refreshWarmCacheAfterClose(input: {
         return undefined;
       }
       const daily = limit(update.record.bars);
-      if (quote.tradingDate) {
-        await persist(candidate.identity, daily, {
-          tradingDate: quote.tradingDate,
-          checkedAt: now(),
-        });
-      } else {
-        await persist(candidate.identity, daily);
-      }
+      await persist(candidate.identity, daily);
       counters.cacheHits += 1;
       return daily;
     } catch (error) {
