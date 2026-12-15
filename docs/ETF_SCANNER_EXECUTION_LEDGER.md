@@ -5349,3 +5349,14 @@ main 最新 SHA 为 `ec8f067ced27bbba291d8685a2afe3075833a3d1`。#220 代码合�
 | 当日无确认 K 线时不伪造数据 | PASS |
 | 第二轮 33.67 s | REJECT（700.851 s） |
 | P2 / P8 | **REJECT**，等待 PR #250 CI、合并及原 profile 复测 |
+
+
+## 2026-12-15：盘后无新日线短期复用修复已合并
+
+- 代码 PR #250 已合并到 main，merge commit / main SHA：`f1f7c4b93b88f23ae154a1fa150f55deec81dd88`。
+- PR #250 精确 HEAD `92fd64208e73b9d6b4eade6f96bb8fd2c06274f5`：Frontend run `49493926655` terminal SUCCESS（unit / typecheck / production build / Browser E2E）；Native run `49493927110` terminal SUCCESS（Windows Rust fmt / Rust unit tests / Tauri desktop build + installer，Android ARM64 smoke）。Android signed release 按现有签名条件 SKIPPED。
+- 合并后 main 的 Frontend run `49495849146` 已 terminal SUCCESS；main Native run `49495849172` 在本条台账记录时仍 IN_PROGRESS，必须再按主线 SHA 确认 Windows installer 与 Android smoke 终态。
+- 变更文件严格限定为 `src/etf-screener/manual-scan.ts`、`src/etf-screener/manual-scan.test.ts`、`src/etf-screener/manual-scan.post-close-cache.test.ts`。没有改 IndexedDB schema、数据层、FilterConfig、MACD 公式或 UI。
+- 现有缓存 `fetchedAt` 被用于同交易日盘后短期探测结果复用；成功的数据获取与校验后才会写入，失败和取消不推进该时间。旧日期 K 线仍按真实日期判定，不会被升级成当日 ready。
+- 新规则已补入本手册 §5.4。它是手动刷新时的缓存策略，不是定时扫描、后台轮询或消息推送。
+- 代码合并与 CI 通过仍不代表 P2/P8 PASS。必须安装该 main SHA 的 Windows artifact，在原 Tauri/WebView2 profile、原 IndexedDB 与原 FilterConfig 下复测完整官方池；以每次实时官方名单去重数为准，本轮基线为 1,722。只有同日第二轮 wall-clock ≤33.67 s，且原数据隔离检查继续通过，才可调整 P2/P8 状态。
