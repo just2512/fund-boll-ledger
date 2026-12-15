@@ -62,7 +62,10 @@ fn live_eastmoney_curl_keeps_cached_tail_overlap() {
         assert_eq!(response.status, 200, "{kind} response: {}", response.body);
         let payload: Value = serde_json::from_str(&response.body)
             .unwrap_or_else(|error| panic!("{kind} response JSON invalid: {error}"));
-        assert!(validates(&payload), "{kind} did not return the requested 510300 row");
+        assert!(
+            validates(&payload),
+            "{kind} did not return the requested 510300 row"
+        );
         println!(
             "provider=Eastmoney transport=WindowsSystemCurl endpoint={kind} httpStatus={} elapsedMs={} ipv4Attempts={:?}",
             response.status,
@@ -91,8 +94,7 @@ fn live_eastmoney_curl_keeps_cached_tail_overlap() {
         .unwrap_or_else(|error| panic!("{code} incremental Windows curl request failed: {error}"));
 
         assert_eq!(
-            response.status,
-            200,
+            response.status, 200,
             "{code} HTTP error with beg={beg}: {}",
             response.body
         );
