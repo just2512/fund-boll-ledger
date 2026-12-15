@@ -90,7 +90,7 @@ interface InMemoryUniverseSnapshot {
 const sameDayUniverseCache = new Map<boolean, InMemoryUniverseSnapshot>();
 
 function cloneUniverseRows(rows: readonly ScanUniverseItem[]): ScanUniverseItem[] {
-  return structuredClone(rows);
+  return rows.map((row) => structuredClone(row));
 }
 
 /** Manual-refresh-only official ETF pool; no timers, persistence, or ledger writes. */
