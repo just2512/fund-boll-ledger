@@ -231,7 +231,7 @@ impl EastmoneyIpv4Registry {
 #[cfg(windows)]
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 enum Ipv4TlsBackend {
-    /// SZSE's endpoint is only reliable over the Windows system TLS stack with HTTP/1.1.
+    /// Limit the production SZSE connection-close workaround to HTTP/1.1 on Windows.
     SchannelHttp1Only,
     Rustls,
 }
