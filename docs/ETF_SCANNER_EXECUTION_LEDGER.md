@@ -5416,3 +5416,16 @@ main 最新 SHA 为 `ec8f067ced27bbba291d8685a2afe3075833a3d1`。#220 代码合�
 - main `f1f7c4b9` 的 Frontend run `49495849146`、Native run `49495849172` 均 SUCCESS；Windows artifact / Android ARM64 smoke PASS，Android signed release 按既有签名条件 SKIPPED。构建 CI 不替代设备端性能验收。
 - 已在 PR #250 讨论区追加本次运行的 REJECT 记录：<https://github.com/just2512/fund-boll-ledger/pull/250#issuecomment-7732149299>。
 
+
+
+## 2026-12-15：PR #254 独立成功探测检查点修正与 CI 复核
+
+- 代码 PR：<https://github.com/just2512/fund-boll-ledger/pull/254>；目标 main 基线 `f1f7c4b93b88f23ae154a1fa150f55deec81dd88`；当前集成分支 `work/p2-probe-checkpoint-integration-20261215`。
+- 生产独立分支初始 HEAD：`ac21c30291e33fabb554f13cae6949a7115f3d5a`；测试独立分支初始 HEAD：`840ca90c2e0212691117f19b72082a2dd79410b1`；集成初始 HEAD：`1bd68fade290865ad85172b9e5d082493e11158c`。
+- 本次远端复核发现初始集成代码存在一处验收矛盾：无新增 K 线的 `updateHistoryCacheRecord` 路径仍以当前时间覆盖历史数据 `fetchedAt`，且首条回归断言错误地要求其更新。该实现不符合独立行情时间 / 探测时间的契约，故未批准原集成 HEAD 合并。
+- 已直接在集成分支修复六条增量更新入口：将更新后 bars 与更新前 bars 按日期 / 收盘值逐项比较；完全相同时恢复原 `fetchedAt`，仅保存独立探测检查点；bars 实际改变时才保留新的数据获取时间。原始缓存 bars、lastBarDate 与由其派生的 cacheKey 在无新增数据时保持不变。
+- 修复提交：`5dab297af0afc968b422050af300706a5e6498b5`；修正后的测试提交：`fb91244c57e91dd4e92d763fdb5bfc8aed6d5b05`。该提交是 PR #254 当前 exact HEAD，PR 仍 OPEN / 未合并。
+- 当前 head 的 Frontend run `49541557508` terminal SUCCESS：Unit / typecheck / production build SUCCESS（73 test files passed / 9 skipped；701 tests passed / 10 skipped）；Browser E2E SUCCESS。
+- 当前 head 的 Native run `49541557511` 查询时仍 IN_PROGRESS：Windows installer 与 Android ARM64 smoke 正在运行；Android upgrade-compatible signed release 按既有签名条件 SKIPPED。必须等待该准确 head 的 Native workflow terminal status，不得沿用更早 head 的 CI。
+- 原 profile 安装与双轮全池运行尚未执行：冷却实机命中 UNKNOWN；第二轮 33.67 秒目标 UNKNOWN；P2 / P8 继续 REJECT。必须在 PR 合并、main 新 SHA 的必需 CI 与 Windows artifact 产生后，使用原 profile / IndexedDB / FilterConfig 完成真实双轮扫描，才能验收。
+- 本 PR 未改变 Provider 名单、复权口径、MACD、minBars、UI、账本 schema 或后台调度；百度前复权历史仍不得加入 ETF 不复权序列。
