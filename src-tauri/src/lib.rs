@@ -3,6 +3,10 @@ mod eastmoney_ipv4;
 #[cfg(windows)]
 mod szse_curl;
 
+#[cfg(all(test, windows))]
+#[path = "windows_market_transport_tests.rs"]
+mod windows_market_transport_tests;
+
 #[cfg_attr(mobile, tauri::mobile_entry_point)]
 pub fn run() {
     tauri::Builder::default()
