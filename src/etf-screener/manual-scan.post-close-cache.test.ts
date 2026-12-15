@@ -338,4 +338,57 @@ describe('post-close warm history cache refresh', () => {
     expect(snapshot.rows[0].periods.daily.status).toBe('ready');
     expect(snapshot.rows[0].periods.daily.lastBarDate).toBe(TRADING_DATE);
   });
+  it('reuses a validated no-new-bar probe on the same-day repeat and retries after the cooldown', async () => {
+    const { repository } = repositoryFixture();
+    const target = item();
+    const oldBars = weekdaysEnding(PREVIOUS_DATE, 70);
+    const oldLast = oldBars[oldBars.length - 1];
+    await saveCache(repository, target, 'eastmoney', oldBars, `${PREVIOUS_DATE}T08:00:00.000Z`);
+    await saveCache(repository, target, 'BaoStock', oldBars, `${PREVIOUS_DATE}T08:00:00.000Z`);
+
+    const providerCalls: string[] = [];
+    vi.mocked(fetchNoAdjustTechnicalHistoryFromProvider).mockImplementation(
+      async (_request, _quote, provider) => {
+        providerCalls.push(provider);
+        return {
+          validity: 'VALID',
+          series: {
+            interval: 'daily',
+            asOfDate: PREVIOUS_DATE,
+            bars: [oldLast],
+            excludedInProgressBar: false,
+            source: provider,
+          },
+        } as never;
+      },
+    );
+
+    let now = '2026-12-14T08:00:00.000Z';
+    const loadDailyHistory = vi.fn(async () => [oldLast]);
+    const deps = dependencies(target, repository, loadDailyHistory);
+    deps.now = () => now;
+
+    const first = await runManualEtfScan(
+      new AbortController().signal, () => undefined, deps, emptyFilterConfig(),
+    );
+    expect(loadDailyHistory).toHaveBeenCalledTimes(1);
+    expect(providerCalls).toEqual(['BaoStock']);
+    expect(first.rows[0].periods.daily.status).toBe('unavailable');
+
+    const second = await runManualEtfScan(
+      new AbortController().signal, () => undefined, deps, emptyFilterConfig(),
+    );
+    expect(loadDailyHistory).toHaveBeenCalledTimes(1);
+    expect(providerCalls).toEqual(['BaoStock']);
+    expect(second.rows[0].periods.daily.status).toBe('unavailable');
+    expect(second.rows[0].periods.daily.lastBarDate).toBeUndefined();
+
+    now = '2026-12-14T08:16:00.000Z';
+    await runManualEtfScan(
+      new AbortController().signal, () => undefined, deps, emptyFilterConfig(),
+    );
+    expect(loadDailyHistory).toHaveBeenCalledTimes(2);
+    expect(providerCalls).toEqual(['BaoStock', 'BaoStock']);
+  });
+
 });
