@@ -195,6 +195,8 @@ fn non_windows_targets_keep_rustls_for_every_approved_host() {
 }
 
 
+/// Run from the repository root on Windows:
+/// `cargo test --manifest-path src-tauri/Cargo.toml --lib live_szse_http1_returns_official_page_one_over_pinned_ipv4 -- --ignored --nocapture`
 #[cfg(windows)]
 #[test]
 #[ignore = "requires live SZSE access; run explicitly on the target Windows machine"]
