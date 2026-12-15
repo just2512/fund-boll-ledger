@@ -481,7 +481,7 @@ async function loadFallbackHistory(
           incoming,
         });
         if (update.status === 'updated') {
-          saveRecord = recordSuccessfulProbe(update.record, quote, now());
+          saveRecord = recordSuccessfulProbe(update.record, quote, now(), cached.record);
           daily = saveRecord.bars.slice(-MAX_CACHED_DAILY_BARS);
         } else {
           daily = (await fetchProviderDaily(item, quote, provider, controller.signal)).slice(-MAX_CACHED_DAILY_BARS);
@@ -598,7 +598,7 @@ async function loadColdProviderHistory(
       incoming,
     });
     if (update.status === 'updated') {
-      const probed = recordSuccessfulProbe(update.record, quote, now());
+      const probed = recordSuccessfulProbe(update.record, quote, now(), cached.record);
       daily = probed.bars.slice(-MAX_CACHED_DAILY_BARS);
       try { await repository.save(probed); } catch { counters.cacheErrors += 1; }
       return buildScanInput(item, quote, daily, provider);
@@ -753,11 +753,35 @@ function recordSuccessfulProbe(
   record: HistoryCacheRecord,
   quote: ScanQuote,
   now: string,
+  previous?: HistoryCacheRecord,
 ): HistoryCacheRecord {
   if (!quote.tradingDate || record.historyComplete === false || record.lastBarDate >= quote.tradingDate) {
     return record;
   }
-  return withSuccessfulHistoryProbe(record, now, quote.tradingDate);
+
+  const sameBars = previous !== undefined
+    && record.bars.length === previous.bars.length
+    && record.bars.every((bar, index) =>
+      bar.date === previous.bars[index].date && bar.close === previous.bars[index].close,
+    );
+  const previousProbeIsCompatible = previous?.lastSuccessfulProbeAt !== undefined
+    && previous.lastSuccessfulProbeTradingDate !== undefined
+    && previous.lastSuccessfulProbeTradingDate >= record.lastBarDate;
+
+  // A no-new-bar overlap check updates only the probe checkpoint. The history
+  // fetchedAt remains the time the bar data itself was last acquired and written.
+  // Retain an existing newer probe so an older concurrent completion cannot regress it.
+  const checkpointBase: HistoryCacheRecord = {
+    ...record,
+    ...(sameBars && previous ? { fetchedAt: previous.fetchedAt } : {}),
+    ...(previousProbeIsCompatible && previous
+      ? {
+          lastSuccessfulProbeAt: previous.lastSuccessfulProbeAt,
+          lastSuccessfulProbeTradingDate: previous.lastSuccessfulProbeTradingDate,
+        }
+      : {}),
+  };
+  return withSuccessfulHistoryProbe(checkpointBase, now, quote.tradingDate);
 }
 
 function rankWarmHistoryCandidates(
@@ -845,7 +869,7 @@ async function refreshWarmCacheAfterClose(input: {
         counters.cacheMisses += 1;
         return undefined;
       }
-      const probed = recordSuccessfulProbe(update.record, quote, now());
+      const probed = recordSuccessfulProbe(update.record, quote, now(), candidate.record);
       const daily = limit(probed.bars);
       try { await repository.save(probed); } catch { counters.cacheErrors += 1; }
       counters.cacheHits += 1;
@@ -993,7 +1017,7 @@ async function loadWithHistoryCache(
         incoming,
       });
       if (update.status === 'updated') {
-        record = recordSuccessfulProbe(update.record, quote, now());
+        record = recordSuccessfulProbe(update.record, quote, now(), cached.record);
         daily = record.bars.slice(-MAX_CACHED_DAILY_BARS);
         counters.cacheHits += 1;
       } else {
@@ -1170,7 +1194,7 @@ async function loadWithHistoryCache(
         incoming,
       });
       const probed = updated.status === 'updated'
-        ? recordSuccessfulProbe(updated.record, quote, now())
+        ? recordSuccessfulProbe(updated.record, quote, now(), providerCache.record)
         : recordSuccessfulProbe(createHistoryCacheRecord({
             identity: providerIdentity,
             fetchedAt: now(),
@@ -1276,7 +1300,7 @@ async function loadWithHistoryCache(
           incoming,
         });
         const probed = update.status === 'updated'
-          ? recordSuccessfulProbe(update.record, quote, now())
+          ? recordSuccessfulProbe(update.record, quote, now(), best.record)
           : recordSuccessfulProbe(createHistoryCacheRecord({
               identity: best.identity,
               fetchedAt: now(),
