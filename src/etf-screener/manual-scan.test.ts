@@ -122,8 +122,9 @@ describe('manual ETF scan orchestration', () => {
       loadQuote: quote,
       loadDailyHistory: daily,
       getHistoryCacheRepository: () => repository,
-      now: () => '2026-12-07T10:00:00.000Z',
+      now: () => now,
     };
+    let now = '2026-12-04T10:00:00.000Z';
 
     const firstProgress = vi.fn();
     await runManualEtfScan(new AbortController().signal, firstProgress, deps);
@@ -137,6 +138,7 @@ describe('manual ETF scan orchestration', () => {
     quote.mockResolvedValue({
       code: item.code, name: item.name, tradingDate: '2026-12-07', quoteTime: '2026-12-07 15:00:00（北京时间）',
     });
+    now = '2026-12-07T10:00:00.000Z';
     const secondProgress = vi.fn();
     const second = await runManualEtfScan(new AbortController().signal, secondProgress, deps);
     expect(daily).toHaveBeenLastCalledWith(item, expect.any(AbortSignal), '2026-12-04');
@@ -336,8 +338,9 @@ describe('manual ETF scan orchestration', () => {
       loadQuote: quote,
       loadDailyHistory: daily,
       getHistoryCacheRepository: () => repository,
-      now: () => '2026-12-07T10:00:00.000Z',
+      now: () => now,
     };
+    let now = '2026-12-04T10:00:00.000Z';
     const controller = new AbortController();
 
     await expect(runManualEtfScan(controller.signal, (progress) => {
@@ -348,6 +351,7 @@ describe('manual ETF scan orchestration', () => {
     quote.mockResolvedValue({
       code: item.code, name: item.name, tradingDate: '2026-12-07', quoteTime: '2026-12-07 15:00:00（北京时间）',
     });
+    now = '2026-12-07T10:00:00.000Z';
     const resumed = await runManualEtfScan(new AbortController().signal, () => undefined, deps);
 
     expect(daily).toHaveBeenLastCalledWith(item, expect.any(AbortSignal), '2026-12-04');
