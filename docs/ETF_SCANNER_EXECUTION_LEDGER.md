@@ -5611,3 +5611,13 @@ main 最新 SHA 为 `ec8f067ced27bbba291d8685a2afe3075833a3d1`。#220 代码合�
 - main push Native run `49677434352` 查询时仍 IN_PROGRESS：Windows job `153017457145` 仍在 `Test and build`；Android smoke job `153017456679` 仍在 `Build ARM64 APK`；Android upgrade-compatible signed release job `153017458926` 按既有签名条件 SKIPPED。main artifact 尚未产生。
 - PR #257 的 ignored Windows live test 不由 CI 自动执行。必须在目标 Windows 主机用 main artifact / 原 profile 完成真实 HTTP、remote IPv4、JSON parser 和缓存尾日重叠验证，再执行 1,722 ETF 原 profile 双轮。当前 P2/P8 仍 REJECT，33.67 秒门槛没有新设备证据。
 
+### main `220ffa1` 的合并后 Frontend / Native CI 与 Windows artifact
+
+- GitHub main ref 已核验指向 `220ffa1be727505f568692228fc495f13ab8d2fa`（PR #257 squash merge）。
+- Frontend run `49677434499` terminal SUCCESS：Unit / typecheck / benchmark / production build 与 Browser E2E 全部 SUCCESS；73 test files passed / 9 skipped，705 tests passed / 10 skipped。
+- Native run `49677434352` terminal SUCCESS：Windows Rust fmt / `cargo test --lib` / Windows installer / artifact upload SUCCESS；Android ARM64 debug smoke SUCCESS；upgrade-compatible signed release 按既有签名条件 SKIPPED。
+- main Windows artifact：ID `16944033092`，名称 `fund-boll-ledger-windows-x64`，大小 9,997,097 bytes，archive SHA256 `0bb7c02fae655ce22d06b26814fcdea7fd746e430efe992f4533f0428eb0e111`。
+- main Android debug-only smoke artifact：ID `16944387599`，大小 7,801,268 bytes，SHA256 `d6bc15bc143a2e629f5b07fb6c57116aeefad83fde9a8a58f828a34aa6579e92`；非升级兼容正式包。
+- PR #257 live Windows curl 测试是 ignored，CI 只验证其编译、Rust 单测和 installer 构建；它仍需在目标 Windows 主机运行后才能证明 Eastmoney 两个 IPv4 节点的实际可达性、HTTP/JSON 解析与缓存尾部重叠。
+- 原 profile 用户数据保护仍沿用本轮设备报告：不得清缓存、切换 WebView2 profile、删除 unavailable、改变 FilterConfig 或基金账本。main 新 artifact 尚未在原 profile 安装并完成新的 1,722 ETF 双轮，因此成功 probe / cooldown 与 33.67 秒目标继续 REJECT/MISSING，P2/P8 不升级 PASS。
+
