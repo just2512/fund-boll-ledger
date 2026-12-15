@@ -1,6 +1,6 @@
 use super::{
     bounded_ipv4_attempts, error_chain_message, request_over_ipv4, send_with_ipv4_fallback,
-    tls_backend_for_host, EastmoneyIpv4ClientPool, EastmoneyIpv4Request, Ipv4TlsBackend,
+    EastmoneyIpv4ClientPool, EastmoneyIpv4Request,
 };
 use std::error::Error;
 use std::fmt::{Display, Formatter};
@@ -180,27 +180,19 @@ fn error_message_keeps_the_underlying_source_chain() {
 
 #[cfg(windows)]
 #[test]
-fn only_szse_uses_the_windows_system_tls_backend() {
-    assert_eq!(tls_backend_for_host("fund.szse.cn"), Ipv4TlsBackend::SchannelHttp1Only);
-    assert_eq!(tls_backend_for_host("push2.eastmoney.com"), Ipv4TlsBackend::Rustls);
-    assert_eq!(tls_backend_for_host("push2his.eastmoney.com"), Ipv4TlsBackend::Rustls);
-}
-
-#[cfg(not(windows))]
-#[test]
-fn non_windows_targets_keep_rustls_for_every_approved_host() {
-    assert_eq!(tls_backend_for_host("fund.szse.cn"), Ipv4TlsBackend::Rustls);
-    assert_eq!(tls_backend_for_host("push2.eastmoney.com"), Ipv4TlsBackend::Rustls);
-    assert_eq!(tls_backend_for_host("push2his.eastmoney.com"), Ipv4TlsBackend::Rustls);
+fn only_szse_uses_the_windows_curl_transport() {
+    assert!(crate::szse_curl::uses_curl_for_host("fund.szse.cn"));
+    assert!(!crate::szse_curl::uses_curl_for_host("push2.eastmoney.com"));
+    assert!(!crate::szse_curl::uses_curl_for_host("push2his.eastmoney.com"));
 }
 
 
 /// Run from the repository root on Windows:
-/// `cargo test --manifest-path src-tauri/Cargo.toml --lib live_szse_http1_returns_official_page_one_over_pinned_ipv4 -- --ignored --nocapture`
+/// `cargo test --manifest-path src-tauri/Cargo.toml --lib live_szse_curl_returns_official_page_one_over_pinned_ipv4 -- --ignored --nocapture`
 #[cfg(windows)]
 #[test]
 #[ignore = "requires live SZSE access; run explicitly on the target Windows machine"]
-fn live_szse_http1_returns_official_page_one_over_pinned_ipv4() {
+fn live_szse_curl_returns_official_page_one_over_pinned_ipv4() {
     let request = EastmoneyIpv4Request {
         url: "https://fund.szse.cn/api/report/ShowReport/data?SHOWTYPE=JSON&CATALOGID=1000_lf&TABKEY=tab1&selectJjlb=ETF&PAGENO=1".to_string(),
         headers: vec!["Referer: https://fund.szse.cn/marketdata/etf/".to_string()],
@@ -212,7 +204,7 @@ fn live_szse_http1_returns_official_page_one_over_pinned_ipv4() {
         request,
         CancellationToken::new(),
         &pool,
-    )).expect("SZSE pinned IPv4 + Schannel HTTP/1.1 request must succeed");
+    )).expect("SZSE pinned IPv4 + Windows curl.exe request must succeed");
 
     assert_eq!(response.status, 200, "body prefix: {}", response.body.chars().take(300).collect::<String>());
     let payload: serde_json::Value = serde_json::from_str(&response.body)
@@ -233,7 +225,7 @@ fn live_szse_http1_returns_official_page_one_over_pinned_ipv4() {
     assert!(record_count >= rows.len() as u64, "recordcount cannot be smaller than page rows");
 
     println!(
-        "provider=SZSE endpoint=1000_lf page=1 httpStatus={} responseRows={} recordCount={} elapsedMs={} resolvedIpv4={:?}",
+        "provider=SZSE transport=WindowsCurl endpoint=1000_lf page=1 httpStatus={} responseRows={} recordCount={} elapsedMs={} resolvedIpv4={:?}",
         response.status,
         rows.len(),
         record_count,
