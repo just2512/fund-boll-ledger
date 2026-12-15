@@ -1033,11 +1033,11 @@ async function loadWithHistoryCache(
     } else {
       counters.cacheMisses += 1;
       daily = await loadFullHistory();
-      record = recordSuccessfulProbe(createHistoryCacheRecord({
+      record = createHistoryCacheRecord({
         identity,
         fetchedAt: now(),
         bars: daily.slice(-MAX_CACHED_DAILY_BARS),
-      }), quote, now());
+      });
     }
 
     if (historySignal.aborted) throw new Error('ETF 扫描已取消');
