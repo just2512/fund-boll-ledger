@@ -184,12 +184,128 @@ fn error_message_keeps_the_underlying_source_chain() {
 
 #[cfg(windows)]
 #[test]
-fn only_szse_uses_the_windows_curl_transport() {
-    assert!(crate::szse_curl::uses_curl_for_host("fund.szse.cn"));
-    assert!(!crate::szse_curl::uses_curl_for_host("push2.eastmoney.com"));
-    assert!(!crate::szse_curl::uses_curl_for_host(
-        "push2his.eastmoney.com"
-    ));
+fn windows_curl_uses_only_the_explicit_market_hosts() {
+    assert!(crate::windows_curl::uses_curl_for_host("fund.szse.cn"));
+    assert!(crate::windows_curl::uses_curl_for_host("push2.eastmoney.com"));
+    assert!(crate::windows_curl::uses_curl_for_host("push2his.eastmoney.com"));
+    assert!(!crate::windows_curl::uses_curl_for_host("fund.szse.cn.evil.example"));
+    assert!(!crate::windows_curl::uses_curl_for_host("example.com"));
+}
+
+/// Run on the target Windows machine after the app is closed:
+/// `cargo test --manifest-path src-tauri/Cargo.toml --lib live_eastmoney_windows_curl -- --ignored --nocapture`
+#[cfg(windows)]
+#[test]
+#[ignore = "requires live Eastmoney access; run explicitly on the target Windows machine"]
+fn live_eastmoney_windows_curl_returns_quotes_and_inclusive_overlap_bars() {
+    use serde_json::Value;
+
+    let pool = EastmoneyIpv4ClientPool::default();
+    let token = CancellationToken::new();
+
+    let requests = [
+        (
+            "quote",
+            "https://push2.eastmoney.com/api/qt/stock/get?secid=1.510300&fields=f57%2Cf58%2Cf86",
+        ),
+        (
+            "batch_quote",
+            "https://push2.eastmoney.com/api/qt/ulist.np/get?secids=1.510300&fields=f12%2Cf13%2Cf14%2Cf124&fltt=2&invt=2&ut=bd1d9ddb04089700cf9c27f6f7426281",
+        ),
+    ];
+
+    for (kind, url) in requests {
+        let started = std::time::Instant::now();
+        let response = tauri::async_runtime::block_on(request_over_ipv4(
+            EastmoneyIpv4Request {
+                url: url.to_string(),
+                headers: Vec::new(),
+                request_id: format!("live-eastmoney-{kind}"),
+            },
+            token.clone(),
+            &pool,
+        ))
+        .unwrap_or_else(|error| panic!("{kind} Windows curl request failed: {error}"));
+
+        assert_eq!(response.status, 200, "{kind}: {}", response.body);
+        let payload: Value = serde_json::from_str(&response.body)
+            .unwrap_or_else(|error| panic!("{kind} returned invalid JSON: {error}"));
+
+        match kind {
+            "quote" => assert_eq!(
+                payload["data"]["f57"].as_str(),
+                Some("510300"),
+                "quote response must identify the requested ETF"
+            ),
+            "batch_quote" => {
+                let rows = payload["data"]["diff"]
+                    .as_array()
+                    .expect("batch quote response must contain data.diff");
+                assert!(rows.iter().any(|row| row["f12"].as_str() == Some("510300")));
+            }
+            _ => unreachable!(),
+        }
+
+        println!(
+            "provider=Eastmoney transport=WindowsCurl endpoint={kind} httpStatus={} elapsedMs={} resolvedIpv4={:?}",
+            response.status,
+            started.elapsed().as_millis(),
+            response.resolved_ipv4,
+        );
+    }
+
+    // These two tail dates and beg values are from the latest main-profile
+    // runtime evidence. Each response must include the existing cached tail.
+    for (code, beg, expected_tail) in [
+        ("510100", "20261213", "2026-12-14"),
+        ("510020", "20261210", "2026-12-11"),
+    ] {
+        let url = format!(
+            "https://push2his.eastmoney.com/api/qt/stock/kline/get?secid=1.{code}&fields1=f1%2Cf2%2Cf3%2Cf4%2Cf5%2Cf6&fields2=f51%2Cf52%2Cf53%2Cf54%2Cf55%2Cf56%2Cf57%2Cf58%2Cf59%2Cf60%2Cf61&ut=fa5fd1943c7b386f172d6893dbbd1d0c&klt=101&fqt=0&beg={beg}&end=20500101&lmt=1000"
+        );
+        let started = std::time::Instant::now();
+        let response = tauri::async_runtime::block_on(request_over_ipv4(
+            EastmoneyIpv4Request {
+                url,
+                headers: Vec::new(),
+                request_id: format!("live-eastmoney-kline-{code}"),
+            },
+            token.clone(),
+            &pool,
+        ))
+        .unwrap_or_else(|error| panic!("{code} incremental Windows curl request failed: {error}"));
+
+        assert_eq!(
+            response.status,
+            200,
+            "{code} incremental response: {}",
+            response.body
+        );
+        let payload: Value = serde_json::from_str(&response.body)
+            .unwrap_or_else(|error| panic!("{code} returned invalid JSON: {error}"));
+        assert_eq!(payload["data"]["code"].as_str(), Some(code));
+        let bars = payload["data"]["klines"]
+            .as_array()
+            .expect("K-line response must include data.klines");
+        assert!(
+            bars.iter().any(|bar| {
+                bar.as_str()
+                    .map(|value| value.starts_with(expected_tail))
+                    .unwrap_or(false)
+            }),
+            "{code} response did not contain cached tail {expected_tail}; beg={beg}, resolvedIpv4={:?}, body={}",
+            response.resolved_ipv4,
+            response.body
+        );
+
+        println!(
+            "provider=Eastmoney transport=WindowsCurl endpoint=kline code={code} beg={beg} requiredTail={expected_tail} responseBars={} httpStatus={} elapsedMs={} resolvedIpv4={:?}",
+            bars.len(),
+            response.status,
+            started.elapsed().as_millis(),
+            response.resolved_ipv4,
+        );
+    }
 }
 
 /// Run from the repository root on Windows:
