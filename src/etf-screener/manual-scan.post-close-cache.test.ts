@@ -338,6 +338,30 @@ describe('post-close warm history cache refresh', () => {
     expect(snapshot.rows[0].periods.daily.status).toBe('ready');
     expect(snapshot.rows[0].periods.daily.lastBarDate).toBe(TRADING_DATE);
   });
+  it('reuses a complete cache fetched after the same-day close by the previous build', async () => {
+    const { repository } = repositoryFixture();
+    const target = item();
+    const oldBars = weekdaysEnding(PREVIOUS_DATE, 70);
+    await saveCache(repository, target, 'eastmoney', oldBars, `${TRADING_DATE}T08:00:00.000Z`);
+    await saveCache(repository, target, 'BaoStock', oldBars, `${TRADING_DATE}T08:00:00.000Z`);
+    const loadDailyHistory = vi.fn(async () => { throw new Error('recent legacy cache must be reused'); });
+    vi.mocked(fetchNoAdjustTechnicalHistoryFromProvider).mockImplementation(
+      async () => { throw new Error('recent legacy fallback cache must be reused'); },
+    );
+
+    const snapshot = await runManualEtfScan(
+      new AbortController().signal,
+      () => undefined,
+      dependencies(target, repository, loadDailyHistory),
+      emptyFilterConfig(),
+    );
+
+    expect(loadDailyHistory).not.toHaveBeenCalled();
+    expect(fetchNoAdjustTechnicalHistoryFromProvider).not.toHaveBeenCalled();
+    expect(snapshot.rows[0].periods.daily.status).toBe('unavailable');
+    expect(snapshot.rows[0].periods.daily.lastBarDate).toBeUndefined();
+  });
+
   it('reuses a validated no-new-bar probe on the same-day repeat and retries after the cooldown', async () => {
     const { repository } = repositoryFixture();
     const target = item();
