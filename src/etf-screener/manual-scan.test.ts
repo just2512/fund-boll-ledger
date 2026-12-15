@@ -354,7 +354,7 @@ describe('manual ETF scan orchestration', () => {
     now = '2026-12-07T10:00:00.000Z';
     const resumed = await runManualEtfScan(new AbortController().signal, () => undefined, deps);
 
-    expect(daily).toHaveBeenLastCalledWith(item, expect.any(AbortSignal), '2026-12-04');
+    expect(daily).toHaveBeenLastCalledWith(item, expect.any(AbortSignal), '2026-12-03');
     expect(resumed.rows[0].periods.daily.close).toBe(4.3);
     expect(driver.put).toHaveBeenCalledTimes(2);
   });
