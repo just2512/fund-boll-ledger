@@ -253,6 +253,67 @@ describe('independent successful-probe checkpoint', () => {
     expect(loadDailyHistory.mock.calls.length).toBeGreaterThanOrEqual(2);
   });
 
+  it('persists the cold BaoStock cohort probe and reuses it on the second same-session scan', async () => {
+    const { values, repository } = repositoryFixture();
+    const firstItem: ScanUniverseItem = {
+      ...ITEM,
+      code: '510000',
+      name: '冷缓存首轮东方财富 ETF',
+    };
+    const items = [ITEM, firstItem];
+    const oldBars = weekdaysEnding(PREVIOUS_DATE, 2400);
+    const loadDailyHistory = vi.fn(async () => oldBars);
+    const providerCalls: string[] = [];
+    vi.mocked(fetchNoAdjustTechnicalHistoryFromProvider).mockImplementation(
+      async (request, _quote, provider) => {
+        providerCalls.push(`${request.code}:${provider}`);
+        return {
+          validity: 'VALID',
+          series: {
+            interval: 'daily',
+            asOfDate: PREVIOUS_DATE,
+            bars: oldBars,
+            excludedInProgressBar: false,
+            source: provider,
+          },
+        } as never;
+      },
+    );
+    const quotes = new Map(items.map((item) => [
+      `${item.exchange}:${item.code}`,
+      quote(item),
+    ]));
+    const deps: ManualEtfScanDependencies = {
+      loadUniverse: vi.fn(async () => ({ rows: items })),
+      loadInput: vi.fn(async () => { throw new Error('cache path is expected'); }),
+      loadQuote: vi.fn(async () => { throw new Error('batch quote path is expected'); }),
+      loadQuotes: vi.fn(async () => quotes),
+      loadDailyHistory,
+      getHistoryCacheRepository: () => repository,
+      now: () => `${TRADING_DATE}T08:00:00.000Z`,
+    };
+
+    await runManualEtfScan(
+      new AbortController().signal, () => undefined, deps, defaultFilterConfig(),
+    );
+    expect(loadDailyHistory).toHaveBeenCalledTimes(1);
+    expect(providerCalls).toEqual([`${ITEM.code}:BaoStock`]);
+
+    const storedBaoStock = [...values.values()].find((value: any) =>
+      value.code === ITEM.code && value.provider === 'BaoStock',
+    ) as any;
+    expect(storedBaoStock.lastSuccessfulProbeAt).toBe(`${TRADING_DATE}T08:00:00.000Z`);
+    expect(storedBaoStock.lastSuccessfulProbeTradingDate).toBe(TRADING_DATE);
+    expect(storedBaoStock.lastBarDate).toBe(PREVIOUS_DATE);
+
+    deps.now = () => `${TRADING_DATE}T08:05:00.000Z`;
+    await runManualEtfScan(
+      new AbortController().signal, () => undefined, deps, defaultFilterConfig(),
+    );
+    expect(loadDailyHistory).toHaveBeenCalledTimes(1);
+    expect(providerCalls).toEqual([`${ITEM.code}:BaoStock`]);
+  });
+
   it('keeps probe fields independent for different providers', async () => {
     const oldBars = weekdaysEnding(PREVIOUS_DATE, 70);
     const first = createHistoryCacheRecord({
