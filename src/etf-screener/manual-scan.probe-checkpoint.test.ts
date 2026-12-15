@@ -254,7 +254,7 @@ describe('independent successful-probe checkpoint', () => {
     expect(loadDailyHistory.mock.calls.length).toBeGreaterThanOrEqual(2);
   });
 
-  it('does not mark a cold full history fetch as a successful probe; the next incremental check is reusable', async () => {
+  it('does not mark cold full-history fetches as incremental probes and reuses the same-day cache', async () => {
     const { values, repository } = repositoryFixture();
     const firstItem: ScanUniverseItem = {
       ...ITEM,
@@ -298,39 +298,24 @@ describe('independent successful-probe checkpoint', () => {
       new AbortController().signal, () => undefined, deps, defaultFilterConfig(),
     );
     const firstScanHistoryRequestCount = loadDailyHistory.mock.calls.length;
-    const firstScanProviderCalls = providerCalls.length;
+    const firstScanProviderCalls = [...providerCalls];
     expect(firstScanHistoryRequestCount).toBeGreaterThan(0);
-    expect(providerCalls).toContain(`${ITEM.code}:BaoStock`);
+    expect(firstScanProviderCalls).toContain(`${ITEM.code}:BaoStock`);
 
-    let storedBaoStock = [...values.values()].find((value: any) =>
+    const storedBaoStock = [...values.values()].find((value: any) =>
       value.code === ITEM.code && value.provider === 'BaoStock',
     ) as any;
     expect(storedBaoStock).toBeDefined();
     expect(storedBaoStock.lastSuccessfulProbeAt).toBeUndefined();
     expect(storedBaoStock.lastSuccessfulProbeTradingDate).toBeUndefined();
+    expect(storedBaoStock.lastBarDate).toBe(PREVIOUS_DATE);
 
     deps.now = () => `${TRADING_DATE}T08:05:00.000Z`;
     await runManualEtfScan(
       new AbortController().signal, () => undefined, deps, defaultFilterConfig(),
     );
-    const secondScanHistoryRequestCount = loadDailyHistory.mock.calls.length;
-    const secondScanProviderCalls = providerCalls.length;
-    expect(secondScanHistoryRequestCount + secondScanProviderCalls)
-      .toBeGreaterThan(firstScanHistoryRequestCount + firstScanProviderCalls);
-
-    storedBaoStock = [...values.values()].find((value: any) =>
-      value.code === ITEM.code && value.provider === 'BaoStock',
-    ) as any;
-    expect(storedBaoStock.lastSuccessfulProbeAt).toBe(`${TRADING_DATE}T08:05:00.000Z`);
-    expect(storedBaoStock.lastSuccessfulProbeTradingDate).toBe(TRADING_DATE);
-    expect(storedBaoStock.lastBarDate).toBe(PREVIOUS_DATE);
-
-    deps.now = () => `${TRADING_DATE}T08:10:00.000Z`;
-    await runManualEtfScan(
-      new AbortController().signal, () => undefined, deps, defaultFilterConfig(),
-    );
-    expect(loadDailyHistory).toHaveBeenCalledTimes(secondScanHistoryRequestCount);
-    expect(providerCalls).toHaveLength(secondScanProviderCalls);
+    expect(loadDailyHistory).toHaveBeenCalledTimes(firstScanHistoryRequestCount);
+    expect(providerCalls).toEqual(firstScanProviderCalls);
   });
 
   it('keeps probe fields independent for different providers', async () => {
