@@ -16,9 +16,7 @@ use std::time::{Duration, Instant};
 
 use tokio_util::sync::CancellationToken;
 
-use crate::eastmoney_ipv4::{
-    send_with_ipv4_fallback, EastmoneyIpv4Response,
-};
+use crate::eastmoney_ipv4::{send_with_ipv4_fallback, EastmoneyIpv4Response};
 
 const CURL_CONNECT_TIMEOUT_SECONDS: &str = "3";
 const CURL_MAX_TIME_SECONDS: &str = "3";
@@ -280,8 +278,8 @@ async fn request_one_ipv4(
     };
 
     if !exit_status.success() {
-        let stderr = read_utf8_file(&files.stderr, "curl.exe 错误输出")
-            .unwrap_or_else(|error| error);
+        let stderr =
+            read_utf8_file(&files.stderr, "curl.exe 错误输出").unwrap_or_else(|error| error);
         return Err(format!(
             "curl.exe 退出码 {:?}：{}",
             exit_status.code(),
@@ -318,19 +316,13 @@ pub(crate) async fn request_over_ipv4(
     let host = host.to_string();
     let headers = headers.to_vec();
     let token_for_attempt = token.clone();
-    let (response, attempted) = send_with_ipv4_fallback(
-        addresses,
-        &token_for_attempt,
-        |address| {
-            let url = url.clone();
-            let host = host.clone();
-            let headers = headers.clone();
-            let token = token_for_attempt.clone();
-            async move {
-                request_one_ipv4(&url, &host, &headers, address, &token).await
-            }
-        },
-    )
+    let (response, attempted) = send_with_ipv4_fallback(addresses, &token_for_attempt, |address| {
+        let url = url.clone();
+        let host = host.clone();
+        let headers = headers.clone();
+        let token = token_for_attempt.clone();
+        async move { request_one_ipv4(&url, &host, &headers, address, &token).await }
+    })
     .await
     .map_err(|error| error.to_string())?;
 
