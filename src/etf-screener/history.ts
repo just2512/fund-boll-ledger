@@ -132,6 +132,10 @@ export interface HistoryCacheRecord extends HistoryCacheIdentity {
   historyComplete: boolean;
   /** YYYYMMDD exclusive end cursor for the next older page; only present while incomplete. */
   nextPageEnd?: string;
+  /** Last successful same-source overlap validation, even when no newer bar was returned. */
+  lastSuccessfulProbeAt?: string;
+  /** Trading date whose no-newer-bar state was successfully verified. */
+  lastSuccessfulProbeTradingDate?: string;
 }
 export type HistoryCacheValidation =
   | { valid: true; record: HistoryCacheRecord }
@@ -170,8 +174,12 @@ function cacheManifestKey(identity: HistoryCacheIdentity, lastBarDate: string): 
 export function createHistoryCacheRecord(args: {
   identity: HistoryCacheIdentity; fetchedAt: string; bars: readonly CachedDailyBar[];
   historyComplete?: boolean; nextPageEnd?: string;
+  lastSuccessfulProbeAt?: string; lastSuccessfulProbeTradingDate?: string;
 }): HistoryCacheRecord {
-  const { identity, fetchedAt, bars, historyComplete = true, nextPageEnd } = args;
+  const {
+    identity, fetchedAt, bars, historyComplete = true, nextPageEnd,
+    lastSuccessfulProbeAt, lastSuccessfulProbeTradingDate,
+  } = args;
   assertCacheIdentity(identity);
   const fetched = new Date(fetchedAt);
   if (!Number.isFinite(fetched.getTime()) || fetched.toISOString() !== fetchedAt) throw new Error('缓存 fetchedAt 必须是有效 ISO 8601 时间');
@@ -192,10 +200,26 @@ export function createHistoryCacheRecord(args: {
   } else if (nextPageEnd !== undefined) {
     throw new Error('已完成历史缓存不得保留分页游标');
   }
+  if ((lastSuccessfulProbeAt === undefined) !== (lastSuccessfulProbeTradingDate === undefined)) {
+    throw new Error('成功探测时间与探测交易日必须同时存在');
+  }
+  if (lastSuccessfulProbeAt !== undefined) {
+    const probe = new Date(lastSuccessfulProbeAt);
+    if (!Number.isFinite(probe.getTime()) || probe.toISOString() !== lastSuccessfulProbeAt) {
+      throw new Error('成功探测时间必须是有效 ISO 8601 时间');
+    }
+    if (!isCacheDate(lastSuccessfulProbeTradingDate)
+      || lastSuccessfulProbeTradingDate < lastBarDate) {
+      throw new Error('成功探测交易日必须是有效日期且不得早于最新 K 线日期');
+    }
+  }
   return {
     ...identity, cacheKey: cacheManifestKey(identity, lastBarDate), fetchedAt,
     barCount: bars.length, firstBarDate, lastBarDate, bars: bars.map((bar) => ({ ...bar })),
     historyComplete, ...(nextPageEnd ? { nextPageEnd } : {}),
+    ...(lastSuccessfulProbeAt !== undefined
+      ? { lastSuccessfulProbeAt, lastSuccessfulProbeTradingDate }
+      : {}),
   };
 }
 export function validateHistoryCacheRecord(value: unknown, expected: HistoryCacheIdentity): HistoryCacheValidation {
@@ -234,6 +258,53 @@ export function validateHistoryCacheRecord(value: unknown, expected: HistoryCach
   } else if (value.nextPageEnd !== undefined) {
     return { valid: false, reason: 'completed_cache_has_page_cursor' };
   }
+  const probeAt = value.lastSuccessfulProbeAt;
+  const probeDate = value.lastSuccessfulProbeTradingDate;
+  if ((probeAt === undefined) !== (probeDate === undefined)) {
+    return { valid: false, reason: 'probe_fields_incomplete' };
+  }
+  if (probeAt !== undefined) {
+    if (typeof probeAt !== 'string') return { valid: false, reason: 'probe_at_invalid' };
+    const probe = new Date(probeAt);
+    if (!Number.isFinite(probe.getTime()) || probe.toISOString() !== probeAt) {
+      return { valid: false, reason: 'probe_at_invalid' };
+    }
+    if (!isCacheDate(probeDate) || probeDate < last) {
+      return { valid: false, reason: 'probe_date_invalid' };
+    }
+    const normalizedProbeDate: string = probeDate;
+    if (value.cacheKey !== cacheManifestKey(expected, last)) return { valid: false, reason: 'cache_key_mismatch' };
+    return {
+      valid: true,
+      record: {
+        ...(value as unknown as HistoryCacheRecord), historyComplete,
+        lastSuccessfulProbeAt: probeAt,
+        lastSuccessfulProbeTradingDate: normalizedProbeDate,
+      },
+    };
+  }
   if (value.cacheKey !== cacheManifestKey(expected, last)) return { valid: false, reason: 'cache_key_mismatch' };
-  return { valid: true, record: { ...(value as unknown as HistoryCacheRecord), historyComplete } };
+  return {
+    valid: true,
+    record: { ...(value as unknown as HistoryCacheRecord), historyComplete },
+  };
+}
+
+/** Persist a successful no-newer-bar probe without touching bars, lastBarDate or fetchedAt. */
+export function withSuccessfulHistoryProbe(
+  record: HistoryCacheRecord,
+  probeAt: string,
+  probeTradingDate: string,
+): HistoryCacheRecord {
+  if (record.lastSuccessfulProbeAt
+    && Date.parse(record.lastSuccessfulProbeAt) >= Date.parse(probeAt)) {
+    return record;
+  }
+  const validation = validateHistoryCacheRecord({
+    ...record,
+    lastSuccessfulProbeAt: probeAt,
+    lastSuccessfulProbeTradingDate: probeTradingDate,
+  }, record);
+  if (!validation.valid) throw new Error(`拒绝写入无效成功探测：${validation.reason}`);
+  return validation.record;
 }
