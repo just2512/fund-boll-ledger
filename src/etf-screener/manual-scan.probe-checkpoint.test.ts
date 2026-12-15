@@ -128,7 +128,7 @@ describe('independent successful-probe checkpoint', () => {
     expect(stored.lastSuccessfulProbeAt).toBe(`${TRADING_DATE}T08:00:00.000Z`);
     expect(stored.lastSuccessfulProbeTradingDate).toBe(TRADING_DATE);
     expect(stored.lastBarDate).toBe(oldLast.date);
-    expect(stored.fetchedAt).toBe(`${TRADING_DATE}T08:00:00.000Z`);
+    expect(stored.fetchedAt).toBe(`${PREVIOUS_DATE}T08:00:00.000Z`);
 
     const second = await scan(repository, loadDailyHistory, `${TRADING_DATE}T08:05:00.000Z`);
     expect(loadDailyHistory).toHaveBeenCalledTimes(1);
