@@ -220,14 +220,23 @@ fn live_szse_http1_returns_official_page_one_over_pinned_ipv4() {
     let page = payload.as_array()
         .and_then(|rows| rows.first())
         .unwrap_or(&payload);
+    let metadata = page.get("metadata").expect("SZSE page 1 must contain metadata");
+    let record_count = metadata.get("recordcount")
+        .and_then(serde_json::Value::as_u64)
+        .or_else(|| metadata.get("recordcount")
+            .and_then(serde_json::Value::as_str)
+            .and_then(|value| value.parse::<u64>().ok()))
+        .expect("SZSE page 1 must contain a valid recordcount");
     let rows = page.get("data").and_then(serde_json::Value::as_array)
         .expect("SZSE page 1 must contain a data array");
     assert!(!rows.is_empty(), "SZSE page 1 returned no ETF rows");
+    assert!(record_count >= rows.len() as u64, "recordcount cannot be smaller than page rows");
 
     println!(
-        "provider=SZSE endpoint=1000_lf page=1 httpStatus={} responseRows={} elapsedMs={} resolvedIpv4={:?}",
+        "provider=SZSE endpoint=1000_lf page=1 httpStatus={} responseRows={} recordCount={} elapsedMs={} resolvedIpv4={:?}",
         response.status,
         rows.len(),
+        record_count,
         started.elapsed().as_millis(),
         response.resolved_ipv4,
     );
