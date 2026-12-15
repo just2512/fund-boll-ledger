@@ -118,6 +118,7 @@ describe('Eastmoney native IPv4 request path', () => {
     vi.mocked(isTauri).mockReturnValue(true);
     for (const url of [
       'https://push2.eastmoney.com/api/qt/stock/get?secid=1.510300',
+      'https://push2.eastmoney.com/api/qt/ulist.np/get?secids=1.510300',
       'https://push2his.eastmoney.com/api/qt/stock/kline/get?secid=1.510300',
     ]) {
       vi.mocked(invoke).mockReset();

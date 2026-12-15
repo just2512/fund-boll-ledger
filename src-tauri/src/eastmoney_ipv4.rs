@@ -82,7 +82,13 @@ pub fn assert_allowed_host(url: &reqwest::Url) -> Result<String, EastmoneyIpv4Er
     if !ALLOWED_NATIVE_IPV4_HOSTS.contains(&host) {
         return Err(EastmoneyIpv4Error::HostNotAllowed(host.to_string()));
     }
-    if host == "fund.szse.cn" && url.path() != "/api/report/ShowReport/data" {
+    let allowed_path = match host {
+        "fund.szse.cn" => url.path() == "/api/report/ShowReport/data",
+        "push2.eastmoney.com" => matches!(url.path(), "/api/qt/stock/get" | "/api/qt/ulist.np/get"),
+        "push2his.eastmoney.com" => url.path() == "/api/qt/stock/kline/get",
+        _ => false,
+    };
+    if !allowed_path {
         return Err(EastmoneyIpv4Error::InvalidUrl(url.to_string()));
     }
     Ok(host.to_string())
@@ -474,6 +480,46 @@ mod tests {
             .expect("push2his allowed"),
             "push2his.eastmoney.com"
         );
+    }
+
+    #[test]
+    fn accepts_only_the_existing_eastmoney_quote_batch_and_kline_paths() {
+        for (raw, expected_host) in [
+            (
+                "https://push2.eastmoney.com/api/qt/stock/get?x=1",
+                "push2.eastmoney.com",
+            ),
+            (
+                "https://push2.eastmoney.com/api/qt/ulist.np/get?x=1",
+                "push2.eastmoney.com",
+            ),
+            (
+                "https://push2his.eastmoney.com/api/qt/stock/kline/get?x=1",
+                "push2his.eastmoney.com",
+            ),
+        ] {
+            assert_eq!(
+                assert_allowed_host(&url(raw)).expect("production endpoint path is allowed"),
+                expected_host
+            );
+        }
+    }
+
+    #[test]
+    fn rejects_unapproved_paths_on_eastmoney_hosts() {
+        for raw in [
+            "https://push2.eastmoney.com/",
+            "https://push2.eastmoney.com/api/qt/other/get",
+            "https://push2his.eastmoney.com/api/qt/other/get",
+        ] {
+            assert!(
+                matches!(
+                    assert_allowed_host(&url(raw)),
+                    Err(EastmoneyIpv4Error::InvalidUrl(_))
+                ),
+                "unapproved endpoint path must be rejected: {raw}"
+            );
+        }
     }
 
     #[test]
