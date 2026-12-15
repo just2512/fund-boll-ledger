@@ -1,5 +1,5 @@
 import { describe, expect, it, vi } from 'vitest';
-import { createHistoryCacheRecord } from './history';
+import { createHistoryCacheRecord, historyIncrementalStartDate } from './history';
 import { isHistoryCacheFreshForQuote, runManualEtfScan, type ManualEtfScanDependencies } from './manual-scan';
 import * as scanEngine from './scan-engine';
 import type { EastmoneyEtfDailyHistoryRequest } from './eastmoney-scan-source';
@@ -141,7 +141,7 @@ describe('manual ETF scan orchestration', () => {
     now = '2026-12-07T10:00:00.000Z';
     const secondProgress = vi.fn();
     const second = await runManualEtfScan(new AbortController().signal, secondProgress, deps);
-    expect(daily).toHaveBeenLastCalledWith(item, expect.any(AbortSignal), '2026-12-04');
+    expect(daily).toHaveBeenLastCalledWith(item, expect.any(AbortSignal), '2026-12-03');
     expect(second.rows[0].periods.daily.close).toBe(4.3);
     expect(secondProgress).toHaveBeenLastCalledWith(expect.objectContaining({
       completed: 1, total: 1, failed: 0, cacheHits: expect.any(Number), cacheErrors: 0,
@@ -236,7 +236,7 @@ describe('manual ETF scan orchestration', () => {
       quoteTime: `${currentDate} 15:00:00（北京时间）`,
     };
     const loadDailyHistory = vi.fn(async (_item: ScanUniverseItem, _signal: AbortSignal, request?: EastmoneyEtfDailyHistoryRequest) => {
-      expect(request).toBe(oldLast.date);
+      expect(request).toBe(historyIncrementalStartDate(oldLast.date));
       return [oldLast, { date: currentDate, close: oldLast.close + 0.1 }];
     });
     const deps: ManualEtfScanDependencies = {
