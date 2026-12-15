@@ -272,7 +272,7 @@ async fn request_one_ipv4(
             }
         }
         tokio::select! {
-            _ = token.cancelled() => return Err("SZSE 请求已取消".to_string()),
+            _ = token.cancelled() => return Err("行情请求已取消".to_string()),
             _ = tokio::time::sleep(Duration::from_millis(PROCESS_POLL_MS)) => {}
         }
     };
