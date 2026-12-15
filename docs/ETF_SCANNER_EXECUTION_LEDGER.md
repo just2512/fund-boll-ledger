@@ -5371,3 +5371,48 @@ main 最新 SHA 为 `ec8f067ced27bbba291d8685a2afe3075833a3d1`。#220 代码合�
 - 对应 main SHA 的 Android debug-only smoke artifact：ID `16858495486`，名称 `fund-boll-ledger-android-arm64-debug-only`，大小 `7,800,794` bytes，SHA256 `497783c6ae727bdc79a68dd78005a94650b971db61c53ddc781d84dc05747a43`。该临时签名 APK 不具备升级兼容性，不作为正式 Android 更新包。
 - 至此，PR #250 exact-head CI 和合并后 main f1f7c4b9 的 Frontend / Windows / Android smoke 构建门禁均 PASS。
 - **仍未验收：** 尚无新 main f1f7c4b9 artifact 在原 Tauri/WebView2 profile 上的双轮真实全池运行证据。P2 / P8 仍 REJECT；必须保留现有 `fund-boll-ledger-etf-history`、FilterConfig、Fund / Trade / PriceSnapshot，按实时官方名单扫描全部证券，并证明同日第二次刷新 wall-clock ≤ 33.67 s，才可转 PASS。
+
+
+## 2026-12-15：main f1f7c4b9 原 profile 双轮实测纠正（P2/P8 继续 REJECT）
+
+本节为 PR #250 合并后的真实设备运行补充；覆盖 PR #250 的 fixture 与 CI 证据，但不删除历史记录、不改变既有门槛。
+
+### 环境与数据保护
+
+- 安装包：main `f1f7c4b93b88f23ae154a1fa150f55deec81dd88` 对应 Windows artifact `16857189302`，原位置覆盖安装 0.3.0。
+- 原 Tauri / WebView2 profile 与 IndexedDB 保留；历史缓存记录数 5,037 → 5,037；FilterConfig 前后相同（月线 minBars=100，周/日禁用）；账本 digest 前后一致；Fund / Trade / PriceSnapshot 分别为 4 / 3 / 1 且前后不变。
+- 没有清缓存、切换 profile、删除 unavailable、重置数据库或改动用户数据。
+- 生产扫描池：两轮均为 1,722 行 / 1,722 唯一代码 / 0 扫描失败。数量以本轮实时官方名单为准，不沿用历史 1,721 基线。
+
+### 双轮真实运行
+
+| 指标 | 第一轮 | 第二轮（同进程、同交易日） |
+|---|---:|---:|
+| 全池行数 / 唯一代码 / 失败 | 1,722 / 1,722 / 0 | 1,722 / 1,722 / 0 |
+| wall-clock | 474.032 s | 523.032 s |
+| daily ready / insufficient / unavailable | 660 / 16 / 1,046 | 660 / 16 / 1,046 |
+| 最终 historySource：腾讯 / 东方财富 / BaoStock | 669 / 910 / 143 | 669 / 910 / 143 |
+| 东方财富历史请求 | 1,051 | 1,045 |
+| BaoStock 历史请求 | 1,077 | 1,076 |
+| 腾讯历史请求 | 0 | 0 |
+| 报价批次 | 35 | 35 |
+| 官方名单请求 SSE / SZSE | 1 / 40 | 0 / 0 |
+| cache hit / miss / error | 677 / 2,122 / 0 | 677 / 2,121 / 0 |
+
+### 冷却失败的运行证据
+
+- 第二轮开始时，1,046 条缺少当日确认 K 线的证券均再次发出历史请求；这些证券共消耗 2,091 次历史请求，未命中冷却的证券数为 1,046 / 1,046，cooldown hit = 0。
+- 代码路径复核发现，`hasRecentHistoryProbe` 只读取历史缓存记录的 `fetchedAt`；冷缓存分片首轮路径在 `coldProvider` 分支提前返回，未经过盘后暖缓存的 cooldown；其他 fallback / segmented 路径也未统一经过该门禁。因此 #250 的 warm-cache fixture 不能代表生产完整调用链。
+- 此次运行进一步证明：将历史数据写入时间 `fetchedAt` 同时当作独立的“最近成功探测时间”不足以覆盖所有路径。下一批修复应保留真实行情记录时间，并单独持久化同源成功探测时间与对应交易日；所有可增量探测的完整缓存入口共享门禁。历史未完成的分页 / 断点续传必须继续，不得被冷却阻断。
+- 只有非空、格式有效且同源重叠校验通过的探测可以推进成功探测时间；请求异常、超时、取消、空响应、解析失败、缺少 / 冲突重叠、缓存写入失败不能推进。无新增 K 线时保留原 bars 与原 lastBarDate，不生成当日 K 线。
+- 不延长 15 分钟窗口，不改变 minBars，不跨 Provider 拼接，不将百度前复权历史加入 ETF 不复权序列。
+
+### 运行终态
+
+- 全池处理、数据隔离、官方名单同日缓存：PASS。
+- 15 分钟 cooldown：REJECT（0 次命中）。
+- 第二轮 33.67 s 目标：REJECT（523.032 s，约为目标耗时的 15.5 倍）。
+- P2 / P8 热刷新性能验收：REJECT；不得因 PR #250 CI 或 fixture 测试通过而升级。
+- main `f1f7c4b9` 的 Frontend run `49495849146`、Native run `49495849172` 均 SUCCESS；Windows artifact / Android ARM64 smoke PASS，Android signed release 按既有签名条件 SKIPPED。构建 CI 不替代设备端性能验收。
+- 已在 PR #250 讨论区追加本次运行的 REJECT 记录：<https://github.com/just2512/fund-boll-ledger/pull/250#issuecomment-7732149299>。
+
