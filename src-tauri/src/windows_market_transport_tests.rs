@@ -31,7 +31,7 @@ fn live_eastmoney_curl_keeps_cached_tail_overlap() {
 
     let pool = crate::eastmoney_ipv4::EastmoneyIpv4ClientPool::default();
 
-    let quote_requests = [
+    let quote_requests: [(&str, &str, &str, fn(&Value) -> bool); 2] = [
         (
             "quote",
             "push2.eastmoney.com",
