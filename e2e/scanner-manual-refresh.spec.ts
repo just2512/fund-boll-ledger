@@ -206,17 +206,42 @@ test('取消手动刷新后显示取消状态并恢复刷新入口', async ({ pa
 test('手动刷新失败时保留上次成功快照并标记过期，禁止继续加入基金', async ({ page }) => {
   const tradingDate = '2026-12-07';
   const quoteTimestamp = String(Math.floor(Date.parse('2026-12-07T07:00:00.000Z') / 1000));
-  await mockOfficialUniverse(page, { failSseFromCall: 2 });
+  let failQuotes = false;
+  const universe = await mockOfficialUniverse(page);
 
+  // Fail the batch quote request so the first pass uses the same per-symbol
+  // fallback path as the original regression. On the second manual refresh,
+  // fail all quote sources after the same-day official-universe cache is hit.
+  await page.route('**/api/qt/ulist.np/get**', async (route) => {
+    await route.fulfill({ status: 503, body: 'temporary Eastmoney batch quote failure' });
+  });
+  await page.route('**/qt.gtimg.cn/**', async (route) => {
+    await route.fulfill({ status: 503, body: 'temporary Tencent quote failure' });
+  });
+  await page.route('**/finance.pae.baidu.com/**', async (route) => {
+    await route.fulfill({ status: 503, body: 'temporary Baidu quote failure' });
+  });
+  await page.route('**/sp0.baidu.com/**', async (route) => {
+    await route.fulfill({ status: 503, body: 'temporary Baidu proxy quote failure' });
+  });
   await page.route('**/api/qt/stock/get**', async (route) => {
+    if (failQuotes) {
+      await route.fulfill({ status: 503, body: 'temporary Eastmoney quote failure' });
+      return;
+    }
+    const secid = new URL(route.request().url()).searchParams.get('secid') ?? '';
+    const code = secid.split('.').at(-1) ?? '510300';
+    const name = code === '510300' ? '沪深300ETF' : '创业板ETF';
     await route.fulfill({
-      json: { data: { f57: '510300', f58: '沪深300ETF', f86: quoteTimestamp } },
+      json: { data: { f57: code, f58: name, f86: quoteTimestamp } },
     });
   });
   await page.route('**/api/qt/stock/kline/get**', async (route) => {
-    const end = new URL(route.request().url()).searchParams.get('end');
+    const url = new URL(route.request().url());
+    const end = url.searchParams.get('end');
+    const code = (url.searchParams.get('secid') ?? '').split('.').at(-1) ?? '510300';
     await route.fulfill({
-      json: { data: { code: '510300', klines: end === '20500101' ? dailyKlines(2500, tradingDate) : [] } },
+      json: { data: { code, klines: end === '20500101' ? dailyKlines(2500, tradingDate) : [] } },
     });
   });
 
@@ -230,9 +255,13 @@ test('手动刷新失败时保留上次成功快照并标记过期，禁止继�
   await expect(row.getByText('沪深300ETF')).toBeVisible();
   await expect(row.getByRole('button', { name: '加入' }).first()).toBeEnabled();
 
+  failQuotes = true;
   await page.getByRole('button', { name: '手动刷新扫描' }).click();
   await expect(page.getByTestId('scanner-stale')).toBeVisible({ timeout: 20000 });
-  await expect(page.getByText(/扫描失败：SSE ETF 列表 HTTP 503/)).toBeVisible();
+  await expect(page.getByText(/扫描失败：ETF 行情全部不可用/)).toBeVisible();
   await expect(row.getByText('沪深300ETF')).toBeVisible();
   await expect(row.getByRole('button', { name: '数据过期' }).first()).toBeDisabled();
+  // The official membership was reused; the second refresh failed later in
+  // quote acquisition instead of relying on a refetch of the exchange list.
+  expect(universe.sseCalls()).toBe(1);
 });
