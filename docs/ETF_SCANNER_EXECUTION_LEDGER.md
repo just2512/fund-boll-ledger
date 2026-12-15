@@ -5487,7 +5487,7 @@ main 最新 SHA 为 `ec8f067ced27bbba291d8685a2afe3075833a3d1`。#220 代码合�
 - 原因不是 15 分钟窗口过短，也不是 `fetchedAt` 语义，而是增量请求把缓存 `lastBarDate` 原样作为起点；当 Provider 将 startDate 作为排他边界，响应不包含缓存最后一根 K 线，`updateHistoryCacheRecord` 按契约拒绝 `tail_overlap_missing`，于是不能合法写入探测检查点。
 - PR #255 修复：增量请求统一从缓存尾日前一个自然日开始，确保响应有机会带回尾日；原有同源日期、收盘价与尾部重叠校验仍是唯一接受门槛。无重叠 / 空响应 / 冲突 / 网络错误继续不写 checkpoint。
 - 同批修正 BaoStock 超时条件：所有缓存增量请求仍受 15 秒上限约束；首次全量历史请求保持原有全量请求路径。并移除初次全量拉取 / 整只全量回补时伪写成功探测时间的行为；只有增量校验通过并持久化后才能记录 probe。
-- PR #255：`https://github.com/just2512/fund-boll-ledger/pull/255`；当前 exact HEAD `1a352de297dd78675de42b446829ccbdcb248b57`。Frontend run `49558650159`、Native run `49558650408` 查询时 IN_PROGRESS；不得沿用更早失败 head 或旧 SHA CI。
+- PR #255：`https://github.com/just2512/fund-boll-ledger/pull/255`；当前 exact HEAD `418db17b6efd9ee21221503bc2bef612910f872d`。Frontend run `49559069577` 的 Unit / typecheck / benchmark / production build 全部 SUCCESS（73 files passed / 9 skipped；705 tests passed / 10 skipped），Browser E2E SUCCESS；Native run `49559069720` 的 Windows installer 与 Android ARM64 smoke 查询时 IN_PROGRESS，Android upgrade-compatible signed release 按既有签名条件 SKIPPED。不得沿用更早失败 head 或旧 SHA CI。
 
 ### 当前门禁
 - 全池完整处理、profile / 用户数据隔离、数据真实性：PASS。
