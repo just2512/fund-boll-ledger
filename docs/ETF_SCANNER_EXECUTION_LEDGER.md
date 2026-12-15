@@ -5429,3 +5429,11 @@ main 最新 SHA 为 `ec8f067ced27bbba291d8685a2afe3075833a3d1`。#220 代码合�
 - 当前 head 的 Native run `49541557511` 查询时仍 IN_PROGRESS：Windows installer 与 Android ARM64 smoke 正在运行；Android upgrade-compatible signed release 按既有签名条件 SKIPPED。必须等待该准确 head 的 Native workflow terminal status，不得沿用更早 head 的 CI。
 - 原 profile 安装与双轮全池运行尚未执行：冷却实机命中 UNKNOWN；第二轮 33.67 秒目标 UNKNOWN；P2 / P8 继续 REJECT。必须在 PR 合并、main 新 SHA 的必需 CI 与 Windows artifact 产生后，使用原 profile / IndexedDB / FilterConfig 完成真实双轮扫描，才能验收。
 - 本 PR 未改变 Provider 名单、复权口径、MACD、minBars、UI、账本 schema 或后台调度；百度前复权历史仍不得加入 ETF 不复权序列。
+
+
+### PR #254 冷缓存分片根因回归补充
+
+- 对 #254 的进一步复核发现，虽然生产代码已覆盖冷 Provider 分片路径，但此前新增测试没有直接执行“首轮冷缓存分配至 BaoStock、成功取得旧日期完整历史并持久化探测、同日第二轮复用”的真实扫描编排路径。
+- 已新增该场景回归：两只同交易所 / 同类别冷 ETF 首轮分别分配东方财富与 BaoStock；BaoStock 标的首轮成功后写入探测检查点；第二轮仍保持旧 K 线 unavailable 且不重复请求 BaoStock。
+- 新测试提交：`39e81f60e50a305a78aad164680166d5d19c4e50`；PR #254 当前 exact HEAD 已更新至该 SHA。此前 `fb91244c57e91dd4e92d763fdb5bfc8aed6d5b05` 的 CI 不覆盖新增用例，不能沿用。
+- 新 exact-head Frontend run `49542476337` 与 Native run `49542476283` 查询时均 IN_PROGRESS；必须等待终态。PR 仍 OPEN / 未合并，P2/P8 原 profile 双轮实机验收仍 MISSING / REJECT。
