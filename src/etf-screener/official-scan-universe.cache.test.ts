@@ -1,6 +1,7 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import type { OfficialEtfListing } from './official-universe';
 import type { SzseIndexSupplementCacheAdapter } from './szse-index-supplement';
+import { fetchOfficialEtfScanUniverse } from './official-scan-universe';
 
 const { fetchOfficialEtfUniverseMock } = vi.hoisted(() => ({
   fetchOfficialEtfUniverseMock: vi.fn(),
@@ -14,8 +15,6 @@ vi.mock('../storage', () => ({
   loadSzseIndexSupplementCache: vi.fn(async () => null),
   saveSzseIndexSupplementCache: vi.fn(async () => undefined),
 }));
-
-import { fetchOfficialEtfScanUniverse } from './official-scan-universe';
 
 function listing(code = '510300'): OfficialEtfListing {
   return {
