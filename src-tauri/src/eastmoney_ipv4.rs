@@ -84,10 +84,7 @@ pub fn assert_allowed_host(url: &reqwest::Url) -> Result<String, EastmoneyIpv4Er
     }
     let allowed_path = match host {
         "fund.szse.cn" => url.path() == "/api/report/ShowReport/data",
-        "push2.eastmoney.com" => matches!(
-            url.path(),
-            "/api/qt/stock/get" | "/api/qt/ulist.np/get"
-        ),
+        "push2.eastmoney.com" => matches!(url.path(), "/api/qt/stock/get" | "/api/qt/ulist.np/get"),
         "push2his.eastmoney.com" => url.path() == "/api/qt/stock/kline/get",
         _ => false,
     };
@@ -488,9 +485,18 @@ mod tests {
     #[test]
     fn accepts_only_the_existing_eastmoney_quote_batch_and_kline_paths() {
         for (raw, expected_host) in [
-            ("https://push2.eastmoney.com/api/qt/stock/get?x=1", "push2.eastmoney.com"),
-            ("https://push2.eastmoney.com/api/qt/ulist.np/get?x=1", "push2.eastmoney.com"),
-            ("https://push2his.eastmoney.com/api/qt/stock/kline/get?x=1", "push2his.eastmoney.com"),
+            (
+                "https://push2.eastmoney.com/api/qt/stock/get?x=1",
+                "push2.eastmoney.com",
+            ),
+            (
+                "https://push2.eastmoney.com/api/qt/ulist.np/get?x=1",
+                "push2.eastmoney.com",
+            ),
+            (
+                "https://push2his.eastmoney.com/api/qt/stock/kline/get?x=1",
+                "push2his.eastmoney.com",
+            ),
         ] {
             assert_eq!(
                 assert_allowed_host(&url(raw)).expect("production endpoint path is allowed"),
