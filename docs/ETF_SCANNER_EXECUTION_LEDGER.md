@@ -5499,8 +5499,9 @@ main 最新 SHA 为 `ec8f067ced27bbba291d8685a2afe3075833a3d1`。#220 代码合�
 - PR #255 <https://github.com/just2512/fund-boll-ledger/pull/255> 已以 exact head `418db17b6efd9ee21221503bc2bef612910f872d` 合并，squash merge commit 为 `343222c4ef48db8aa8c6ebcf0210119333107605`；GitHub main ref 已核实指向同一 SHA。
 - PR exact-head Frontend run `49559069577`：Unit / typecheck / benchmark / production build SUCCESS（73 test files passed / 9 skipped；705 tests passed / 10 skipped），Browser E2E SUCCESS。
 - PR exact-head Native run `49559069720`：Windows installer SUCCESS；Android ARM64 ephemeral-signed smoke SUCCESS；Android upgrade-compatible signed release 按既有签名条件 SKIPPED。PR artifact 不用于生产安装验收。
-- main push Frontend run `49560636380`：Unit / typecheck / benchmark / production build job `152599062001` SUCCESS；Browser E2E job `152599062575` 查询时 IN_PROGRESS。
-- main push Native run `49560636140`：Windows job `152599061598`、Android smoke job `152599061242` 查询时 IN_PROGRESS；signed release job `152599064892` SKIPPED。
+- main push Frontend run `49560636380` terminal SUCCESS：Unit / typecheck / benchmark / production build job `152599062001` SUCCESS；Browser E2E job `152599062575` SUCCESS。
+- main push Native run `49560636140` terminal SUCCESS：Windows installer job `152599061598` SUCCESS；Android ARM64 ephemeral-signed smoke job `152599061242` SUCCESS；upgrade-compatible signed release job `152599064892` 按既有签名条件 SKIPPED。
+- main Windows artifact：ID `16889272533`，名称 `fund-boll-ledger-windows-x64`，大小 `9,996,023` bytes，archive SHA256 `fab1e07dde9636162358f24e89a348e5bdd87d5ff297586bcfd31f14e508e3d7`。Android debug-only smoke artifact ID `16891276407`，大小 `7,801,281` bytes，不作为升级包。
 - main Live Technical Acceptance run `49560636513` 首次执行：510300 真实数据验收 PASS；多 ETF calibration 失败，错误为东方财富 HTTP 503、腾讯 HTTP 503，百度历史因已验证为前复权而被正确拒绝。该失败是当次外部数据源不可用，不得改变不复权数据源准入规则或用百度前复权替代。
 - 已仅重跑失败的多 ETF calibration job；重试 job `152600440442` 再次以完全相同错误终止：东方财富 HTTP 503、腾讯 HTTP 503，百度前复权继续被正确拒绝。Live multi-ETF calibration 最终 REJECT（外部行情源 503），不改数据口径、不加百度前复权回退；510300 单 ETF 真实数据验收两次均 SUCCESS。
 - main PR 修复范围仍是 7 个文件，未改 Provider 列表、来源分片策略、MACD/minBars、UI、数据库 schema/version、后台刷新或用户账本。
