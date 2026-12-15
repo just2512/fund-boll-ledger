@@ -5360,3 +5360,14 @@ main 最新 SHA 为 `ec8f067ced27bbba291d8685a2afe3075833a3d1`。#220 代码合�
 - 现有缓存 `fetchedAt` 被用于同交易日盘后短期探测结果复用；成功的数据获取与校验后才会写入，失败和取消不推进该时间。旧日期 K 线仍按真实日期判定，不会被升级成当日 ready。
 - 新规则已补入本手册 §5.4。它是手动刷新时的缓存策略，不是定时扫描、后台轮询或消息推送。
 - 代码合并与 CI 通过仍不代表 P2/P8 PASS。必须安装该 main SHA 的 Windows artifact，在原 Tauri/WebView2 profile、原 IndexedDB 与原 FilterConfig 下复测完整官方池；以每次实时官方名单去重数为准，本轮基线为 1,722。只有同日第二轮 wall-clock ≤33.67 s，且原数据隔离检查继续通过，才可调整 P2/P8 状态。
+
+
+## 2026-12-15：main f1f7c4b9 合并后 CI 与 Windows artifact 终态
+
+- main HEAD：`f1f7c4b93b88f23ae154a1fa150f55deec81dd88`（PR #250 squash merge）。
+- Frontend run `49495849146`：terminal SUCCESS；Unit tests / typecheck / production build SUCCESS，Browser E2E SUCCESS。
+- Native run `49495849172`：terminal SUCCESS；Windows desktop installer SUCCESS（包括 Rust fmt、Rust unit tests、Tauri desktop test/build 与 artifact 上传），Android ARM64 ephemeral-signed smoke SUCCESS；Android signed release 按既有 signing 条件 SKIPPED。
+- 对应 main SHA 的 Windows artifact：ID `16857189302`，名称 `fund-boll-ledger-windows-x64`，大小 `9,993,881` bytes，SHA256 `16218b3adc38ad291466234c9f1318a22be5cfc60e8c576c6c49bb524a4a8067`，Native run `49495849172`。
+- 对应 main SHA 的 Android debug-only smoke artifact：ID `16858495486`，名称 `fund-boll-ledger-android-arm64-debug-only`，大小 `7,800,794` bytes，SHA256 `497783c6ae727bdc79a68dd78005a94650b971db61c53ddc781d84dc05747a43`。该临时签名 APK 不具备升级兼容性，不作为正式 Android 更新包。
+- 至此，PR #250 exact-head CI 和合并后 main f1f7c4b9 的 Frontend / Windows / Android smoke 构建门禁均 PASS。
+- **仍未验收：** 尚无新 main f1f7c4b9 artifact 在原 Tauri/WebView2 profile 上的双轮真实全池运行证据。P2 / P8 仍 REJECT；必须保留现有 `fund-boll-ledger-etf-history`、FilterConfig、Fund / Trade / PriceSnapshot，按实时官方名单扫描全部证券，并证明同日第二次刷新 wall-clock ≤ 33.67 s，才可转 PASS。
