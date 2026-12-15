@@ -5238,3 +5238,32 @@ main 最新 SHA 为 `ec8f067ced27bbba291d8685a2afe3075833a3d1`。#220 代码合�
 - 全池成功 / 历史不足 / unavailable 的逐代码分布和三源请求计数：MISSING。
 - 同日第二次完整手动刷新耗时：UNKNOWN；33.67 秒目标尚无运行证据。
 - P2 / P8 总结论：仍为 REJECT，直至合并后的 main artifact 在原 profile 完成真实完整池验收。不得清空历史缓存、切换 profile 或用测试样本替代全池。
+
+## 2026-12-15：P2 传输修复合并、热路径收尾优化及当前门槛
+
+### PR #242：收盘后增量与 SZSE Windows 传输修复
+
+- PR #242 已于 2026-12-15 合并，head e8a72061dbc4586fafa707f2c9df8d0285dd0ac6，merge/main SHA 1fb3da3a10cdf4228250b6965ec08cbfcb765f4b。
+- Windows 生产适配器探针在动态 DNS 与固定地址两段均实际命中 113.108.107.138:443；均为 HTTP 200、20 行、recordCount 781、有效 JSON，耗时分别 360ms / 351ms。设备端 cargo fmt --check 退出码 0；Rust 单测 25 passed / 0 failed / 2 ignored。
+- PR exact-head Frontend run 49465309147 SUCCESS；Native run 49465309171 SUCCESS（Windows Rust fmt / 单测 / Installer，Android ARM64 Smoke；Android signed release 按现有条件 SKIPPED）。
+- 合并后的 main 1fb3da3a10cdf4228250b6965ec08cbfcb765f4b Frontend run 49476941425 SUCCESS，Native run 49476941396 SUCCESS。Windows artifact 16850256709 对应该 SHA，artifact ZIP SHA256 ba33637a469e8e54f558fd55e7e982d6bece81f500ca245dccdc4433b556aaa1。
+- 同次 push 触发的 Live Technical Acceptance / Multi-ETF Calibration run 49476941394 因东方财富与腾讯历史接口均返回 HTTP 503 失败；百度历史此前确认是前复权，按不复权契约被拒绝。这是独立技术状态校准流程的外部行情源失败，不是 ETF 扫描构建或单测失败；不得改变复权口径以使该工作流通过。
+
+### PR #247：同日官方 ETF 名单缓存
+
+- PR #247 已于 2026-12-15 合并，head 3c2bb15ebc9dbe9131f33f5ae5d3fd889f417184，merge/main SHA e6319764496c7cfb0518067d98a1c3a2efb834d7。
+- 仅修改 src/etf-screener/official-scan-universe.ts、对应缓存单测与手动刷新 E2E。同一进程、同一上海自然日和同一货币 ETF 纳入配置复用官方成员清单；应用重启或跨上海自然日重新读取；调用方获得深拷贝；取消信号优先；自定义补充缓存适配器不走该生产缓存。
+- 不缓存行情、历史 K 线、技术指标和扫描结果；不跳过逐只 ETF 扫描，不改用户配置、IndexedDB 历史缓存、MACD、FilterConfig 或账本。
+- PR #247 exact-head 3c2bb15e Frontend run 49479966155 SUCCESS，Native run 49479966193 SUCCESS。合并后 main e6319764 的 Frontend / Native CI 已启动，待精确 SHA 终态记录后补充。
+- 该优化只减少同日重复拉取沪深官方 ETF 成员列表的网络请求，不能替代 ETF 行情、历史增量和指标处理，也不能据此声称达到 33.67 秒目标。
+
+### 当前真实运行验收
+
+- 生产 SZSE 传输探针：PASS。
+- main 1fb3da3a 的前端 / Windows / Android 构建门禁：PASS。
+- main e6319764 合并 PR #247 后的全量 CI：当前仍需以该 SHA 的最新 run 终态为准。
+- 将合并后 main 构建安装到原 Windows Tauri 应用并保留原 WebView / IndexedDB profile：MISSING。
+- 使用原历史缓存 fund-boll-ledger-etf-history 和 FilterConfig 完整扫描官方 1,721 / 1,722 ETF 池：MISSING。
+- 新运行的逐 Provider history request、报价批次、cache hit/miss/error、逐代码来源 / barCount / lastBarDate / 周月日状态和耗时：MISSING。
+- 同日第二次完整手动刷新 wall-clock：UNKNOWN；33.67 秒目标尚无新 main 运行证据。
+- P2 / P8 继续 REJECT。不得清空缓存、切换 profile、缩小官方池、放宽历史不足判断或用 fixture / CI 代替真实全池验收。
