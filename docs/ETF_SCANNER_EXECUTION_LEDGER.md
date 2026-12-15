@@ -5559,3 +5559,11 @@ main 最新 SHA 为 `ec8f067ced27bbba291d8685a2afe3075833a3d1`。#220 代码合�
 - 第二轮 33.67 秒：REJECT（706.662 s）。
 - P2 / P8：REJECT；PR #256 CI 与原机 live 复验未完成。
 
+### PR #256 exact-head CI 修复记录（截至 HEAD `6237bda5c24c5180d556c3515f4e44b0776586d1`）
+- PR #256 当前 exact HEAD：`6237bda5c24c5180d556c3515f4e44b0776586d1`，仍 OPEN，base 为 main `343222c4ef48db8aa8c6ebcf0210119333107605`。
+- Frontend run `49580563664` terminal SUCCESS：Unit / production build 与 Browser E2E 均 SUCCESS。
+- Native run `49580563703` 查询时仍 IN_PROGRESS：Windows job `152670487016`（Rust fmt / unit tests / Windows installer）与 Android smoke job `152670487736` 尚未终态；Android upgrade-compatible signed release job `152670490805` SKIPPED（既有签名条件）。
+- 此 PR 的 exact-head Native 修复过程：`c66e557` 首次 Windows Rust gate 因 rustfmt 格式失败；`da20a9c` 更新过时的 `only_szse_uses_the_windows_curl_transport` 测试后，第二轮 Rust gate 又因该测试新断言的行宽格式失败；`6237bda` 已按 rustfmt 给出的格式调整。两个旧失败 head 的结果保留，当前 head 必须重新终态验收。
+- 新 head 目标是验证 27 项左右的 Windows Rust library tests（此前 `c66e557` 日志为 26 pass / 1 fail / 2 ignored；唯一失败为旧断言，且没有生产代码编译错误）。不得仅因新测试文件通过而忽略原有测试。
+- PR 未合并、未生成新 main artifact；即使 CI PASS，仍需使用原 profile 做两个 Eastmoney host 的真实 curl 请求验证和全池双轮实测。当前 P2/P8 继续 REJECT。
+
