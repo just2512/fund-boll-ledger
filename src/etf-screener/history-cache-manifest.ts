@@ -26,9 +26,6 @@ export interface HistoryCacheRecord extends HistoryCacheIdentity {
   firstBarDate: string;
   lastBarDate: string;
   bars: CachedDailyBar[];
-  /** Last successfully overlap-validated incremental probe for a trading date. */
-  lastIncrementalCheckTradingDate?: string;
-  lastIncrementalCheckAt?: string;
 }
 
 export type HistoryCacheValidation =
@@ -76,7 +73,6 @@ export function createHistoryCacheRecord(args: {
   identity: HistoryCacheIdentity;
   fetchedAt: string;
   bars: readonly CachedDailyBar[];
-  lastIncrementalCheck?: { tradingDate: string; checkedAt: string };
 }): HistoryCacheRecord {
   const { identity, fetchedAt, bars } = args;
   assertIdentity(identity);
@@ -96,16 +92,6 @@ export function createHistoryCacheRecord(args: {
 
   const firstBarDate = bars[0].date;
   const lastBarDate = bars[bars.length - 1].date;
-  if (args.lastIncrementalCheck) {
-    const { tradingDate, checkedAt } = args.lastIncrementalCheck;
-    const checkedTime = new Date(checkedAt);
-    if (!isValidDate(tradingDate) || tradingDate < lastBarDate) {
-      throw new Error('缓存增量检查交易日无效或早于最新日线');
-    }
-    if (!Number.isFinite(checkedTime.getTime()) || checkedTime.toISOString() !== checkedAt) {
-      throw new Error('缓存增量检查时间必须是有效 ISO 8601 时间');
-    }
-  }
   return {
     ...identity,
     cacheKey: serializeCacheKey(identity, lastBarDate),
@@ -114,10 +100,6 @@ export function createHistoryCacheRecord(args: {
     firstBarDate,
     lastBarDate,
     bars: bars.map((bar) => ({ date: bar.date, close: bar.close })),
-    ...(args.lastIncrementalCheck ? {
-      lastIncrementalCheckTradingDate: args.lastIncrementalCheck.tradingDate,
-      lastIncrementalCheckAt: args.lastIncrementalCheck.checkedAt,
-    } : {}),
   };
 }
 
@@ -169,23 +151,6 @@ export function validateHistoryCacheRecord(
   }
   if (value.cacheKey !== serializeCacheKey(expected, lastBarDate)) {
     return { valid: false, reason: 'cache_key_mismatch' };
-  }
-  const checkTradingDate = value.lastIncrementalCheckTradingDate;
-  const checkAt = value.lastIncrementalCheckAt;
-  if ((checkTradingDate === undefined) !== (checkAt === undefined)) {
-    return { valid: false, reason: 'incremental_check_metadata_incomplete' };
-  }
-  if (checkTradingDate !== undefined) {
-    if (!isValidDate(checkTradingDate) || checkTradingDate < lastBarDate) {
-      return { valid: false, reason: 'incremental_check_trading_date_invalid' };
-    }
-    if (typeof checkAt !== 'string') {
-      return { valid: false, reason: 'incremental_check_time_missing' };
-    }
-    const checkedTime = new Date(checkAt);
-    if (!Number.isFinite(checkedTime.getTime()) || checkedTime.toISOString() !== checkAt) {
-      return { valid: false, reason: 'incremental_check_time_invalid' };
-    }
   }
 
   return { valid: true, record: value as unknown as HistoryCacheRecord };
