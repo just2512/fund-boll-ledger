@@ -181,7 +181,7 @@ fn error_message_keeps_the_underlying_source_chain() {
 #[cfg(windows)]
 #[test]
 fn only_szse_uses_the_windows_system_tls_backend() {
-    assert_eq!(tls_backend_for_host("fund.szse.cn"), Ipv4TlsBackend::Schannel);
+    assert_eq!(tls_backend_for_host("fund.szse.cn"), Ipv4TlsBackend::SchannelHttp1Only);
     assert_eq!(tls_backend_for_host("push2.eastmoney.com"), Ipv4TlsBackend::Rustls);
     assert_eq!(tls_backend_for_host("push2his.eastmoney.com"), Ipv4TlsBackend::Rustls);
 }
