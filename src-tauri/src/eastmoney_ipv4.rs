@@ -2,10 +2,10 @@
 //!
 //! The JavaScript API of `tauri-plugin-http` does not expose address-family
 //! selection. Eastmoney endpoints use reqwest with per-address IPv4 pinning.
-//! On Windows, the exact SZSE official ETF report endpoint uses the system
-//! curl.exe transport because same-IP live testing proved curl succeeds where
-//! reqwest is closed by the peer. The strict host/path allowlist still applies;
-//! this is not a general fetch API.
+//! On Windows, the approved Eastmoney and SZSE endpoints use the system
+//! curl.exe transport where the production Rustls path encountered peer-closed
+//! TLS connections. The strict host/path allowlist still applies; this is not a
+//! general fetch API.
 
 use std::collections::HashMap;
 use std::net::{SocketAddr, ToSocketAddrs};
