@@ -290,7 +290,6 @@ export function validateHistoryCacheRecord(value: unknown, expected: HistoryCach
   };
 }
 
-/** Persist a successful no-newer-bar probe without touching bars, lastBarDate or fetchedAt. */
 /**
  * Ask incremental providers for one calendar day before the cached tail.
  * Some APIs treat their start date as exclusive; requesting the previous day
@@ -303,6 +302,7 @@ export function historyIncrementalStartDate(lastBarDate: string): string {
   return start.toISOString().slice(0, 10);
 }
 
+/** Persist a successful no-newer-bar probe without touching bars, lastBarDate or fetchedAt. */
 export function withSuccessfulHistoryProbe(
   record: HistoryCacheRecord,
   probeAt: string,
