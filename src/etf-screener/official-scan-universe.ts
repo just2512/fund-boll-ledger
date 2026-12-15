@@ -102,14 +102,12 @@ export async function fetchOfficialEtfScanUniverse(
 
   const includeCurrencyEtfs = options.includeCurrencyEtfs === true;
   const usesProductionSupplementCache = options.szseIndexSupplementCache === undefined;
-  const dateParts = new Map(
-    shanghaiCalendarDate.formatToParts(new Date()).map((part) => [part.type, part.value]),
-  );
-  const todayInShanghai = [
-    dateParts.get('year'),
-    dateParts.get('month'),
-    dateParts.get('day'),
-  ].join('-');
+  const dateParts = shanghaiCalendarDate.formatToParts(new Date());
+  const year = dateParts.find((part) => part.type === 'year')?.value;
+  const month = dateParts.find((part) => part.type === 'month')?.value;
+  const day = dateParts.find((part) => part.type === 'day')?.value;
+  if (!year || !month || !day) throw new Error('无法读取上海交易日日期');
+  const todayInShanghai = `${year}-${month}-${day}`;
 
   if (usesProductionSupplementCache) {
     const cached = sameDayUniverseCache.get(includeCurrencyEtfs);
