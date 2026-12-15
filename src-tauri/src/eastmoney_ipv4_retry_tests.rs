@@ -376,7 +376,7 @@ fn live_szse_curl_returns_official_page_one_over_pinned_ipv4() {
         .expect("valid diagnostic IPv4");
     let pinned_started = std::time::Instant::now();
     let (pinned_response, attempted) = tauri::async_runtime::block_on(
-        crate::szse_curl::request_over_ipv4(
+        crate::windows_curl::request_over_ipv4(
             "https://fund.szse.cn/api/report/ShowReport/data?SHOWTYPE=JSON&CATALOGID=1000_lf&TABKEY=tab1&selectJjlb=ETF&PAGENO=1",
             "fund.szse.cn",
             &["Referer: https://fund.szse.cn/marketdata/etf/".to_string()],
