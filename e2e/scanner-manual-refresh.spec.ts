@@ -221,19 +221,27 @@ test('手动刷新失败时保留上次成功快照并标记过期，禁止继�
   await page.route('**/finance.pae.baidu.com/**', async (route) => {
     await route.fulfill({ status: 503, body: 'temporary Baidu quote failure' });
   });
+  await page.route('**/sp0.baidu.com/**', async (route) => {
+    await route.fulfill({ status: 503, body: 'temporary Baidu proxy quote failure' });
+  });
   await page.route('**/api/qt/stock/get**', async (route) => {
     if (failQuotes) {
       await route.fulfill({ status: 503, body: 'temporary Eastmoney quote failure' });
       return;
     }
+    const secid = new URL(route.request().url()).searchParams.get('secid') ?? '';
+    const code = secid.split('.').at(-1) ?? '510300';
+    const name = code === '510300' ? '沪深300ETF' : '创业板ETF';
     await route.fulfill({
-      json: { data: { f57: '510300', f58: '沪深300ETF', f86: quoteTimestamp } },
+      json: { data: { f57: code, f58: name, f86: quoteTimestamp } },
     });
   });
   await page.route('**/api/qt/stock/kline/get**', async (route) => {
-    const end = new URL(route.request().url()).searchParams.get('end');
+    const url = new URL(route.request().url());
+    const end = url.searchParams.get('end');
+    const code = (url.searchParams.get('secid') ?? '').split('.').at(-1) ?? '510300';
     await route.fulfill({
-      json: { data: { code: '510300', klines: end === '20500101' ? dailyKlines(2500, tradingDate) : [] } },
+      json: { data: { code, klines: end === '20500101' ? dailyKlines(2500, tradingDate) : [] } },
     });
   });
 
