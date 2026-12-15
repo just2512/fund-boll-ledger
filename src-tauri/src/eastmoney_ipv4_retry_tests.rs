@@ -272,8 +272,8 @@ fn live_szse_curl_returns_official_page_one_over_pinned_ipv4() {
 
     assert_eq!(attempted, vec![failed_address]);
     assert_eq!(pinned_response.status, 200);
-    let pinned_payload: serde_json::Value = serde_json::from_str(&pinned_response.body)
-        .expect("pinned SZSE page 1 must return JSON");
+    let pinned_payload: serde_json::Value =
+        serde_json::from_str(&pinned_response.body).expect("pinned SZSE page 1 must return JSON");
     let pinned_page = pinned_payload
         .as_array()
         .and_then(|page_rows| page_rows.first())
