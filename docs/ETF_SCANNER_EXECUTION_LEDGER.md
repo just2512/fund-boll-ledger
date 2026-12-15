@@ -5437,3 +5437,14 @@ main 最新 SHA 为 `ec8f067ced27bbba291d8685a2afe3075833a3d1`。#220 代码合�
 - 已新增该场景回归：两只同交易所 / 同类别冷 ETF 首轮分别分配东方财富与 BaoStock；BaoStock 标的首轮成功后写入探测检查点；第二轮仍保持旧 K 线 unavailable 且不重复请求 BaoStock。
 - 新测试提交：`39e81f60e50a305a78aad164680166d5d19c4e50`；PR #254 当前 exact HEAD 已更新至该 SHA。此前 `fb91244c57e91dd4e92d763fdb5bfc8aed6d5b05` 的 CI 不覆盖新增用例，不能沿用。
 - 新 exact-head Frontend run `49542476337` 与 Native run `49542476283` 查询时均 IN_PROGRESS；必须等待终态。PR 仍 OPEN / 未合并，P2/P8 原 profile 双轮实机验收仍 MISSING / REJECT。
+
+
+### PR #254 exact HEAD 更新：冷分片测试断言修正
+
+- 当前集成 PR #254 exact HEAD：`41e5ed2fc07588439a7468dca513964333287598`；生产 `manual-scan.ts` 保持在已审核的 `5dab297af0afc968b422050af300706a5e6498b5`，新增测试提交为 `39e81f60e50a305a78aad164680166d5d19c4e50`，随后只修正了测试首轮请求次数断言并提交 `41e5ed2fc07588439a7468dca513964333287598`。
+- 新增冷 Provider cohort 用例首次 CI 运行中，测试错误地要求首轮只调用一次历史接口；生产调度允许对失败 / 历史不足的证券按既有覆盖率执行后备 Provider，因此首轮请求数允许超过一次。该失败是测试期望错误，不代表可以减少后备源尝试。
+- 修正后测试记录首轮实际全部请求总数和 Provider 调用序列，并要求同日第二轮不再增加任何请求；未改变生产调度、Provider 分配或回退次数。
+- 最新 exact-head Frontend Unit / build job `152535985425`：73 test files passed / 9 skipped；702 tests passed / 10 skipped；benchmark、typecheck、production build 均 SUCCESS。
+- 最新 Frontend Browser E2E job `152535985930` 查询时 IN_PROGRESS；Native Windows job `152535984010` 的 Rust format / unit step IN_PROGRESS；Android ARM64 smoke job `152535983433` 正在 Build ARM64 APK；upgrade-compatible signed release 按既有条件 SKIPPED。
+- Frontend run `49542750608`、Native run `49542750004` 均在当前 exact HEAD 上，尚未终态；不得合并或宣布 CI PASS。
+- P2/P8 原 profile 双轮实机验收仍 MISSING / REJECT；原 profile、缓存、FilterConfig 和基金账本数据必须原样保留。
