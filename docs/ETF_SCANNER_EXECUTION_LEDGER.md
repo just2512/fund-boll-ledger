@@ -5567,3 +5567,15 @@ main 最新 SHA 为 `ec8f067ced27bbba291d8685a2afe3075833a3d1`。#220 代码合�
 - 新 head 目标是验证 27 项左右的 Windows Rust library tests（此前 `c66e557` 日志为 26 pass / 1 fail / 2 ignored；唯一失败为旧断言，且没有生产代码编译错误）。不得仅因新测试文件通过而忽略原有测试。
 - PR 未合并、未生成新 main artifact；即使 CI PASS，仍需使用原 profile 做两个 Eastmoney host 的真实 curl 请求验证和全池双轮实测。当前 P2/P8 继续 REJECT。
 
+### PR #256 已合并与 main exact-head 验收（main `9afcd1d0f5bb20d4819a3fcaaae87bd48974930b`）
+
+- PR #256 <https://github.com/just2512/fund-boll-ledger/pull/256> 已以 exact head `6237bda5c24c5180d556c3515f4e44b0776586d1` squash 合并，merge commit 为 `9afcd1d0f5bb20d4819a3fcaaae87bd48974930b`；GitHub main ref 已核实指向该 SHA。
+- PR exact-head Frontend run `49580563664` terminal SUCCESS：Unit / production build 与 Browser E2E 全部 SUCCESS。
+- PR exact-head Native run `49580563703` terminal SUCCESS：Windows Rust fmt / `cargo test --lib` / installer SUCCESS；Android ARM64 ephemeral-signed smoke SUCCESS；Android upgrade-compatible signed release 按既有签名条件 SKIPPED。
+- PR main 代码变化 6 个文件：Windows allowlist curl host、Tauri module test registration、旧测试断言更新、新 Windows 路由测试、Cargo/transport 注释。无新增依赖、服务、数据库结构、数据源或产品功能。
+- Windows PR artifact：ID `16902000355`，`fund-boll-ledger-windows-x64`，9,995,277 bytes，archive SHA256 `490ef03049761fb82f0422fc57e67b8681e8d0f83ac784392c725287311d14fb`；仅为 PR 验证产物，不作为 main 安装验收包。Android debug-only artifact ID `16901635314`，不具升级兼容性。
+- main push Frontend run `49582381991` terminal SUCCESS：Unit / production build 与 Browser E2E 均 SUCCESS。
+- main push Native run `49582382044` 查询时 IN_PROGRESS：Windows installer job `152677040605`、Android ARM64 smoke job `152677041051` 仍在构建；Android upgrade-compatible signed release job `152677043204` SKIPPED。main Windows artifact 尚未产生。
+- PR #256 只证明 Windows 路由选择和编译/单测正确，不证明 Windows 系统 curl 对 Eastmoney 实际连通。必须等待 main Native artifact，覆盖安装原位置并复用原 profile，再验证 `push2.eastmoney.com` 与 `push2his.eastmoney.com` 的真实 HTTP 状态、remote IPv4、JSON/日线解析、同源尾部重叠和成功 probe 写入。
+- 在上述 live 请求通过并完成同日全池双轮前，cooldown 命中与第二轮 33.67 秒继续为 REJECT；P2/P8 不得因 PR merge 或 CI 通过而标记 PASS。
+
