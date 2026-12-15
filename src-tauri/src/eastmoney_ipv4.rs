@@ -1,11 +1,11 @@
 //! Native market-data HTTP with IPv4-pinned DNS resolution for approved endpoints.
 //!
 //! The JavaScript API of `tauri-plugin-http` does not expose address-family
-//! selection. This command reuses the same reqwest version and resolves only
-//! IPv4 addresses for a strict host allowlist, while preserving each original
-//! hostname for SNI and certificate verification. It covers the two existing
-//! Eastmoney hosts and the existing SZSE official ETF report endpoint; the
-//! SZSE host is restricted to that exact path. It is not a general fetch API.
+//! selection. Eastmoney endpoints use reqwest with per-address IPv4 pinning.
+//! On Windows, the exact SZSE official ETF report endpoint uses the system
+//! curl.exe transport because same-IP live testing proved curl succeeds where
+//! reqwest is closed by the peer. The strict host/path allowlist still applies;
+//! this is not a general fetch API.
 
 use std::collections::HashMap;
 use std::net::{SocketAddr, ToSocketAddrs};
@@ -226,55 +226,14 @@ impl EastmoneyIpv4Registry {
     }
 }
 
-/// TLS backend is deliberately scoped to the failing SZSE endpoint on Windows.
-/// Schannel uses the Windows system TLS stack; existing Eastmoney hosts retain Rustls.
-#[cfg(windows)]
-#[derive(Clone, Copy, Debug, PartialEq, Eq)]
-enum Ipv4TlsBackend {
-    /// Limit the production SZSE connection-close workaround to HTTP/1.1 on Windows.
-    SchannelHttp1Only,
-    Rustls,
-}
-
-/// Android and other non-Windows builds keep the existing Rustls-only transport.
-#[cfg(not(windows))]
-#[derive(Clone, Copy, Debug, PartialEq, Eq)]
-enum Ipv4TlsBackend {
-    Rustls,
-}
-
-#[cfg(windows)]
-fn tls_backend_for_host(host: &str) -> Ipv4TlsBackend {
-    if host == "fund.szse.cn" {
-        Ipv4TlsBackend::SchannelHttp1Only
-    } else {
-        Ipv4TlsBackend::Rustls
-    }
-}
-
-#[cfg(not(windows))]
-fn tls_backend_for_host(_host: &str) -> Ipv4TlsBackend {
-    Ipv4TlsBackend::Rustls
-}
-
 fn build_pinned_client(
     host: &str,
     address: SocketAddr,
 ) -> Result<reqwest::Client, EastmoneyIpv4Error> {
-    let builder = reqwest::Client::builder()
+    reqwest::Client::builder()
         .connect_timeout(Duration::from_millis(IPV4_ATTEMPT_TIMEOUT_MS))
-        .resolve_to_addrs(host, &[address]);
-
-    #[cfg(windows)]
-    let builder = match tls_backend_for_host(host) {
-        Ipv4TlsBackend::SchannelHttp1Only => builder.use_native_tls().http1_only(),
-        Ipv4TlsBackend::Rustls => builder.use_rustls_tls(),
-    };
-
-    #[cfg(not(windows))]
-    let builder = builder.use_rustls_tls();
-
-    builder
+        .resolve_to_addrs(host, &[address])
+        .use_rustls_tls()
         .build()
         .map_err(|error| EastmoneyIpv4Error::RequestFailed(error_chain_message(&error)))
 }
@@ -350,6 +309,27 @@ pub async fn request_over_ipv4(
     let headers: reqwest::header::HeaderMap = parse_headers(&request.headers)?
         .into_iter()
         .collect();
+
+    // Windows curl.exe is the only transport currently proven against the
+    // exact SZSE IPv4 endpoint. Keep this branch host-scoped; Eastmoney and
+    // non-Windows targets retain the established reqwest implementation.
+    #[cfg(windows)]
+    if crate::szse_curl::uses_curl_for_host(&host) {
+        let (mut response, attempted) = crate::szse_curl::request_over_ipv4(
+            &request.url,
+            &host,
+            &request.headers,
+            &resolved,
+            &token,
+        )
+        .await
+        .map_err(EastmoneyIpv4Error::RequestFailed)?;
+        if token.is_cancelled() {
+            return Err(EastmoneyIpv4Error::Cancelled);
+        }
+        response.resolved_ipv4 = attempted.iter().map(|address| address.to_string()).collect();
+        return Ok(response);
+    }
 
     // Each reqwest client is pinned to one resolved address, so a failed
     // first edge cannot hide another working edge. GET is idempotent and safe
