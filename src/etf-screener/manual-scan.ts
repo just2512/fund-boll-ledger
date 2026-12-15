@@ -16,6 +16,7 @@ import {
   type HistoryCacheIdentity,
   type HistoryCacheRecord,
   type HistoryCacheValidation,
+  withSuccessfulHistoryProbe,
 } from './history';
 import { updateHistoryCacheRecord } from './history-cache-update';
 import {
@@ -453,7 +454,20 @@ async function loadFallbackHistory(
       }
       if (controller.signal.aborted) throw new Error('ETF 扫描已取消');
 
+      if (cached.valid && cached.record.historyComplete
+        && hasRecentSuccessfulProbe(cached.record, quote, now())) {
+        if (counters) counters.cacheHits += 1;
+        const reused = { source: provider, bars: [...cached.record.bars] };
+        candidates.push(reused);
+        if (hasSufficientTechnicalHistory(reused.bars, quote, requirements) && !firstSufficientResolved) {
+          firstSufficientResolved = true;
+          resolveFirstSufficient(reused);
+        }
+        return reused;
+      }
+
       let daily: DailyBar[];
+      let saveRecord: HistoryCacheRecord | undefined;
       if (cached.valid && cached.record.historyComplete) {
         if (counters) counters.cacheHits += 1;
         const incoming = await fetchProviderDaily(
@@ -466,9 +480,17 @@ async function loadFallbackHistory(
           fetchedAt: now(),
           incoming,
         });
-        daily = update.status === 'updated'
-          ? update.record.bars.slice(-MAX_CACHED_DAILY_BARS)
-          : (await fetchProviderDaily(item, quote, provider, controller.signal)).slice(-MAX_CACHED_DAILY_BARS);
+        if (update.status === 'updated') {
+          saveRecord = recordSuccessfulProbe(update.record, quote, now());
+          daily = saveRecord.bars.slice(-MAX_CACHED_DAILY_BARS);
+        } else {
+          daily = (await fetchProviderDaily(item, quote, provider, controller.signal)).slice(-MAX_CACHED_DAILY_BARS);
+          saveRecord = recordSuccessfulProbe(createHistoryCacheRecord({
+            identity,
+            fetchedAt: now(),
+            bars: daily,
+          }), quote, now());
+        }
       } else {
         if (counters) {
           if (!cached.valid && cached.reason === 'cache_read_error') counters.cacheErrors += 1;
@@ -476,16 +498,17 @@ async function loadFallbackHistory(
         }
         daily = (await fetchProviderDaily(item, quote, provider, controller.signal))
           .slice(-MAX_CACHED_DAILY_BARS);
+        saveRecord = recordSuccessfulProbe(createHistoryCacheRecord({
+          identity,
+          fetchedAt: now(),
+          bars: daily,
+        }), quote, now());
       }
 
       if (controller.signal.aborted) throw new Error('ETF 扫描已取消');
-      if (repository && daily.length) {
+      if (repository && saveRecord) {
         try {
-          await repository.save(createHistoryCacheRecord({
-            identity,
-            fetchedAt: now(),
-            bars: daily,
-          }));
+          await repository.save(saveRecord);
         } catch (error) {
           if (counters) counters.cacheErrors += 1;
           failures.push(provider + '缓存写入失败：' + errorMessage(error));
@@ -550,17 +573,50 @@ async function loadColdProviderHistory(
   counters: { cacheHits: number; cacheMisses: number; cacheErrors: number },
   now: () => string,
 ): Promise<ScanInputRow> {
-  counters.cacheMisses += 1;
   const identity = cacheIdentity(item, provider, FALLBACK_PARSER_VERSION[provider]);
-  const daily = (await fetchProviderDaily(item, quote, provider, signal))
-    .slice(-MAX_CACHED_DAILY_BARS);
+  let cached: HistoryCacheValidation = { valid: false, reason: 'cache_missing' };
+  try {
+    cached = await repository.load(identity);
+  } catch {
+    counters.cacheErrors += 1;
+  }
+  if (cached.valid && cached.record.historyComplete
+    && hasRecentSuccessfulProbe(cached.record, quote, now())) {
+    counters.cacheHits += 1;
+    return buildScanInput(item, quote, cached.record.bars, provider);
+  }
+
+  let daily: DailyBar[];
+  if (cached.valid && cached.record.historyComplete) {
+    counters.cacheHits += 1;
+    const incoming = await fetchProviderDaily(item, quote, provider, signal, cached.record.lastBarDate);
+    if (signal.aborted) throw new Error('ETF 扫描已取消');
+    const update = updateHistoryCacheRecord({
+      existing: cached.record,
+      identity,
+      fetchedAt: now(),
+      incoming,
+    });
+    if (update.status === 'updated') {
+      const probed = recordSuccessfulProbe(update.record, quote, now());
+      daily = probed.bars.slice(-MAX_CACHED_DAILY_BARS);
+      try { await repository.save(probed); } catch { counters.cacheErrors += 1; }
+      return buildScanInput(item, quote, daily, provider);
+    }
+    daily = (await fetchProviderDaily(item, quote, provider, signal))
+      .slice(-MAX_CACHED_DAILY_BARS);
+  } else {
+    counters.cacheMisses += 1;
+    daily = (await fetchProviderDaily(item, quote, provider, signal))
+      .slice(-MAX_CACHED_DAILY_BARS);
+  }
   if (signal.aborted) throw new Error('ETF 扫描已取消');
   try {
-    await repository.save(createHistoryCacheRecord({
+    await repository.save(recordSuccessfulProbe(createHistoryCacheRecord({
       identity,
       fetchedAt: now(),
       bars: daily,
-    }));
+    }), quote, now()));
   } catch {
     counters.cacheErrors += 1;
   }
@@ -664,23 +720,44 @@ type WarmHistoryCandidate = {
   provider?: NoAdjustHistoryProvider;
 };
 
-function hasRecentHistoryProbe(
+/**
+ * A successful probe is independent from the bar-data timestamp. It means the
+ * same provider returned a non-empty, overlap-validated series for this ETF on
+ * this trading date, even when no newer bar was published yet.
+ */
+function hasRecentSuccessfulProbe(
   record: HistoryCacheRecord,
   quote: ScanQuote,
   now: string,
 ): boolean {
-  if (!quote.tradingDate || record.lastBarDate >= quote.tradingDate) return false;
-  // fetchedAt already means a complete, validated cache write. Reuse it for a
-  // short same-session window, including records written by the previous build.
-  const fetched = shanghaiDateTime(record.fetchedAt);
-  if (!fetched || fetched.date !== quote.tradingDate || fetched.time < '15:00:00') return false;
-  const fetchedAt = Date.parse(record.fetchedAt);
+  if (!quote.tradingDate || record.historyComplete === false || record.lastBarDate >= quote.tradingDate) {
+    return false;
+  }
+  // Legacy records written by the previous build have no probe fields. Their
+  // same-day post-close fetchedAt remains a valid migration fallback.
+  const probeAt = record.lastSuccessfulProbeAt ?? record.fetchedAt;
+  const probeTradingDate = record.lastSuccessfulProbeTradingDate ?? quote.tradingDate;
+  if (probeTradingDate !== quote.tradingDate) return false;
+  const probed = shanghaiDateTime(probeAt);
+  if (!probed || probed.date !== quote.tradingDate || probed.time < '15:00:00') return false;
+  const probedAt = Date.parse(probeAt);
   const currentAt = Date.parse(now);
-  const age = currentAt - fetchedAt;
-  return Number.isFinite(fetchedAt)
+  const age = currentAt - probedAt;
+  return Number.isFinite(probedAt)
     && Number.isFinite(currentAt)
     && age >= 0
     && age < WARM_HISTORY_INCREMENTAL_CHECK_COOLDOWN_MS;
+}
+
+function recordSuccessfulProbe(
+  record: HistoryCacheRecord,
+  quote: ScanQuote,
+  now: string,
+): HistoryCacheRecord {
+  if (!quote.tradingDate || record.historyComplete === false || record.lastBarDate >= quote.tradingDate) {
+    return record;
+  }
+  return withSuccessfulHistoryProbe(record, now, quote.tradingDate);
 }
 
 function rankWarmHistoryCandidates(
@@ -723,18 +800,6 @@ async function refreshWarmCacheAfterClose(input: {
   const { item, quote, signal, dependencies, repository, counters, requirements, cached, preloadedCaches, identity, now } = input;
   const limit = (bars: readonly DailyBar[]) => bars.slice(-MAX_CACHED_DAILY_BARS);
 
-  const persist = async (recordIdentity: HistoryCacheIdentity, bars: readonly DailyBar[]) => {
-    try {
-      await repository.save(createHistoryCacheRecord({
-        identity: recordIdentity,
-        fetchedAt: now(),
-        bars: limit(bars),
-      }));
-    } catch {
-      counters.cacheErrors += 1;
-    }
-  };
-
   const candidates: WarmHistoryCandidate[] = [];
   if (cached) {
     candidates.push({
@@ -761,7 +826,7 @@ async function refreshWarmCacheAfterClose(input: {
   }
 
   const updateCandidate = async (candidate: WarmHistoryCandidate): Promise<DailyBar[] | undefined> => {
-    if (hasRecentHistoryProbe(candidate.record, quote, now())) {
+    if (hasRecentSuccessfulProbe(candidate.record, quote, now())) {
       counters.cacheHits += 1;
       return limit(candidate.record.bars);
     }
@@ -780,8 +845,9 @@ async function refreshWarmCacheAfterClose(input: {
         counters.cacheMisses += 1;
         return undefined;
       }
-      const daily = limit(update.record.bars);
-      await persist(candidate.identity, daily);
+      const probed = recordSuccessfulProbe(update.record, quote, now());
+      const daily = limit(probed.bars);
+      try { await repository.save(probed); } catch { counters.cacheErrors += 1; }
       counters.cacheHits += 1;
       return daily;
     } catch (error) {
@@ -881,6 +947,11 @@ async function loadWithHistoryCache(
 
   const now = dependencies.now ?? (() => new Date().toISOString());
   const loadEastmoney = async (historySignal: AbortSignal): Promise<ScanInputRow> => {
+    if (cached.valid && cached.record.historyComplete
+      && hasRecentSuccessfulProbe(cached.record, quote, now())) {
+      counters.cacheHits += 1;
+      return buildScanInput(item, quote, cached.record.bars, '东方财富');
+    }
     const persistCheckpoint = async (checkpoint: EastmoneyEtfDailyHistoryCheckpoint) => {
       if (!checkpoint.bars.length) return;
       try {
@@ -907,11 +978,11 @@ async function loadWithHistoryCache(
     if (cached.valid && !cached.record.historyComplete) {
       counters.cacheHits += 1;
       daily = await loadFullHistory({ bars: cached.record.bars, nextPageEnd: cached.record.nextPageEnd! });
-      record = createHistoryCacheRecord({
+      record = recordSuccessfulProbe(createHistoryCacheRecord({
         identity,
         fetchedAt: now(),
         bars: daily.slice(-MAX_CACHED_DAILY_BARS),
-      });
+      }), quote, now());
     } else if (cached.valid) {
       const incoming = await dependencies.loadDailyHistory!(item, historySignal, cached.record.lastBarDate);
       if (historySignal.aborted) throw new Error('ETF 扫描已取消');
@@ -922,30 +993,26 @@ async function loadWithHistoryCache(
         incoming,
       });
       if (update.status === 'updated') {
-        daily = update.record.bars.slice(-MAX_CACHED_DAILY_BARS);
-        record = createHistoryCacheRecord({
-          identity,
-          fetchedAt: now(),
-          bars: daily,
-        });
+        record = recordSuccessfulProbe(update.record, quote, now());
+        daily = record.bars.slice(-MAX_CACHED_DAILY_BARS);
         counters.cacheHits += 1;
       } else {
         counters.cacheMisses += 1;
         daily = await loadFullHistory();
-        record = createHistoryCacheRecord({
+        record = recordSuccessfulProbe(createHistoryCacheRecord({
           identity,
           fetchedAt: now(),
           bars: daily.slice(-MAX_CACHED_DAILY_BARS),
-        });
+        }), quote, now());
       }
     } else {
       counters.cacheMisses += 1;
       daily = await loadFullHistory();
-      record = createHistoryCacheRecord({
+      record = recordSuccessfulProbe(createHistoryCacheRecord({
         identity,
         fetchedAt: now(),
         bars: daily.slice(-MAX_CACHED_DAILY_BARS),
-      });
+      }), quote, now());
     }
 
     if (historySignal.aborted) throw new Error('ETF 扫描已取消');
@@ -1024,6 +1091,7 @@ async function loadWithHistoryCache(
   }
 
   const fallbackProviders = noAdjustHistoryProviderOrder(requirements);
+  const fallbackCaches = new Map<NoAdjustHistoryProvider, HistoryCacheValidation>();
   for (const provider of fallbackProviders) {
     const providerIdentity = cacheIdentity(item, provider, FALLBACK_PARSER_VERSION[provider]);
     let providerCache: HistoryCacheValidation;
@@ -1038,6 +1106,7 @@ async function loadWithHistoryCache(
       continue;
     }
 
+    fallbackCaches.set(provider, providerCache);
     preloadedFallbackCaches.set(provider, providerCache);
     if (!providerCache.valid) {
       precedingCacheMisses += 1;
@@ -1060,11 +1129,29 @@ async function loadWithHistoryCache(
     const providerCacheFresh = providerCache.record.historyComplete
       && isHistoryCacheFreshForQuote(providerCache.record, quote);
     if (!providerCacheFresh) allProviderCachesFresh = false;
+  }
 
-    if (!providerCache.record.historyComplete
+  // A recent successful probe is reused before any provider request, including
+  // complete but below-minBars caches and fallback cohorts.
+  const recentProbed = completeCandidates.filter((candidate) =>
+    hasRecentSuccessfulProbe(candidate.record, quote, now()),
+  );
+  if (recentProbed.length > 0) {
+    recentProbed.sort((left, right) => right.record.bars.length - left.record.bars.length);
+    const best = recentProbed[0];
+    counters.cacheMisses += precedingCacheMisses;
+    counters.cacheErrors += precedingCacheErrors;
+    counters.cacheHits += 1;
+    return buildScanInput(item, quote, best.record.bars, best.source);
+  }
+
+  for (const provider of fallbackProviders) {
+    const providerCache = fallbackCaches.get(provider);
+    if (!providerCache?.valid || !providerCache.record.historyComplete
       || !hasSufficientTechnicalHistory(providerCache.record.bars, quote, requirements)) continue;
+    const providerIdentity = cacheIdentity(item, provider, FALLBACK_PARSER_VERSION[provider]);
 
-    if (providerCacheFresh) {
+    if (isHistoryCacheFreshForQuote(providerCache.record, quote)) {
       counters.cacheMisses += precedingCacheMisses;
       counters.cacheErrors += precedingCacheErrors;
       counters.cacheHits += 1;
@@ -1082,16 +1169,17 @@ async function loadWithHistoryCache(
         fetchedAt: now(),
         incoming,
       });
-      const daily = updated.status === 'updated'
-        ? updated.record.bars.slice(-MAX_CACHED_DAILY_BARS)
-        : (await fetchProviderDaily(item, quote, provider, signal)).slice(-MAX_CACHED_DAILY_BARS);
+      const probed = updated.status === 'updated'
+        ? recordSuccessfulProbe(updated.record, quote, now())
+        : recordSuccessfulProbe(createHistoryCacheRecord({
+            identity: providerIdentity,
+            fetchedAt: now(),
+            bars: (await fetchProviderDaily(item, quote, provider, signal)).slice(-MAX_CACHED_DAILY_BARS),
+          }), quote, now());
+      const daily = probed.bars.slice(-MAX_CACHED_DAILY_BARS);
       if (signal.aborted) throw new Error('ETF 扫描已取消');
       try {
-        await repository.save(createHistoryCacheRecord({
-          identity: providerIdentity,
-          fetchedAt: now(),
-          bars: daily,
-        }));
+        await repository.save(probed);
       } catch {
         counters.cacheErrors += 1;
       }
@@ -1163,7 +1251,8 @@ async function loadWithHistoryCache(
     );
 
     if (dominates) {
-      if (isHistoryCacheFreshForQuote(best.record, quote)) {
+      if (isHistoryCacheFreshForQuote(best.record, quote)
+        || hasRecentSuccessfulProbe(best.record, quote, now())) {
         counters.cacheMisses += precedingCacheMisses;
         counters.cacheErrors += precedingCacheErrors;
         counters.cacheHits += 1;
@@ -1186,17 +1275,18 @@ async function loadWithHistoryCache(
           fetchedAt: now(),
           incoming,
         });
-        const daily = update.status === 'updated'
-          ? update.record.bars.slice(-MAX_CACHED_DAILY_BARS)
-          : (await fetchProviderDaily(item, quote, best.provider, signal))
-            .slice(-MAX_CACHED_DAILY_BARS);
+        const probed = update.status === 'updated'
+          ? recordSuccessfulProbe(update.record, quote, now())
+          : recordSuccessfulProbe(createHistoryCacheRecord({
+              identity: best.identity,
+              fetchedAt: now(),
+              bars: (await fetchProviderDaily(item, quote, best.provider, signal))
+                .slice(-MAX_CACHED_DAILY_BARS),
+            }), quote, now());
+        const daily = probed.bars.slice(-MAX_CACHED_DAILY_BARS);
         if (signal.aborted) throw new Error('ETF 扫描已取消');
         try {
-          await repository.save(createHistoryCacheRecord({
-            identity: best.identity,
-            fetchedAt: now(),
-            bars: daily,
-          }));
+          await repository.save(probed);
         } catch {
           // The fetched series is still overlap-validated and usable for this scan.
           counters.cacheErrors += 1;
