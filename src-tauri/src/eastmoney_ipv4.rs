@@ -487,6 +487,28 @@ mod tests {
     }
 
     #[test]
+    fn accepts_only_the_existing_eastmoney_quote_batch_and_kline_paths() {
+        for (raw, expected_host) in [
+            ("https://push2.eastmoney.com/api/qt/stock/get?x=1", "push2.eastmoney.com"),
+            ("https://push2.eastmoney.com/api/qt/ulist.np/get?x=1", "push2.eastmoney.com"),
+            ("https://push2his.eastmoney.com/api/qt/stock/kline/get?x=1", "push2his.eastmoney.com"),
+        ] {
+            assert_eq!(assert_allowed_host(&url(raw)).expect("path allowed"), expected_host);
+        }
+    }
+
+    #[test]
+    fn rejects_unapproved_paths_on_eastmoney_hosts() {
+        for raw in [
+            "https://push2.eastmoney.com/",
+            "https://push2.eastmoney.com/api/qt/other/get",
+            "https://push2his.eastmoney.com/api/qt/other/get",
+        ] {
+            assert!(matches!(assert_allowed_host(&url(raw)), Err(EastmoneyIpv4Error::InvalidUrl(_))));
+        }
+    }
+
+    #[test]
     fn accepts_the_existing_szse_official_report_endpoint() {
         assert_eq!(
             assert_allowed_host(&url(
