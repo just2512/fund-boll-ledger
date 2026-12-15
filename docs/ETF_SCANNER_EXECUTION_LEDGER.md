@@ -5601,3 +5601,13 @@ main 最新 SHA 为 `ec8f067ced27bbba291d8685a2afe3075833a3d1`。#220 代码合�
 - ignored live test 不由 GitHub CI 自动执行；必须在原 Windows 机器上手动运行，确认真实 HTTP 200、请求 JSON parser、实际 IPv4、K 线尾部重叠。即便 live test 通过，仍须在原 profile 对 1,722 只 ETF 双轮扫描，才能验收实际 probe/cooldown 和 33.67 秒目标。
 - PR 未合并、未生成新的 main artifact；P2/P8 原 profile 实测仍 REJECT。不得将 #256 的 main artifact 或 CI 通过等同于 #257 的 live transport 已验收。
 
+### PR #257 已合并与 main push CI（main `220ffa1be727505f568692228fc495f13ab8d2fa`）
+
+- PR #257 <https://github.com/just2512/fund-boll-ledger/pull/257> 已以 exact head `df0740eb3b7f75b9bfea9c5198e59ac3eb77cfb9` 合并，squash merge commit 为 `220ffa1be727505f568692228fc495f13ab8d2fa`；GitHub main ref 已核验指向该 SHA。
+- PR exact-head Frontend run `49676279763` terminal SUCCESS：73 test files passed / 9 skipped；705 tests passed / 10 skipped；Browser E2E SUCCESS。
+- PR exact-head Native run `49676279744` terminal SUCCESS：Windows Rust fmt / `cargo test --lib` / Windows installer SUCCESS；Android ARM64 debug smoke SUCCESS；upgrade-compatible Android signed release 按既有签名条件 SKIPPED。
+- PR Windows artifact：ID `16944013130`，`fund-boll-ledger-windows-x64`，9,997,792 bytes，archive SHA256 `d6822eacf2cb06872339749fd6817e3e0d1b2bd9502bdecf25c1d69d62f238e6`。Android debug-only smoke artifact ID `16942424306`，7,801,270 bytes，不作为可升级正式包。
+- main push Frontend run `49677434499` terminal SUCCESS：Unit / typecheck / benchmark / production build 与 Browser E2E 全部成功（705 tests PASS / 10 SKIPPED）。
+- main push Native run `49677434352` 查询时仍 IN_PROGRESS：Windows job `153017457145` 仍在 `Test and build`；Android smoke job `153017456679` 仍在 `Build ARM64 APK`；Android upgrade-compatible signed release job `153017458926` 按既有签名条件 SKIPPED。main artifact 尚未产生。
+- PR #257 的 ignored Windows live test 不由 CI 自动执行。必须在目标 Windows 主机用 main artifact / 原 profile 完成真实 HTTP、remote IPv4、JSON parser 和缓存尾日重叠验证，再执行 1,722 ETF 原 profile 双轮。当前 P2/P8 仍 REJECT，33.67 秒门槛没有新设备证据。
+
