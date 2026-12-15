@@ -5466,3 +5466,31 @@ main 最新 SHA 为 `ec8f067ced27bbba291d8685a2afe3075833a3d1`。#220 代码合�
 - Windows desktop installer job `152535984010` 仍 IN_PROGRESS，当前处于 `Test and build`；Windows artifact 尚未产生。
 - Frontend run `49542750608` 已 terminal SUCCESS（Unit/build 与 Browser E2E 全部成功）。
 - Native workflow 整体仍 IN_PROGRESS；Windows job 未终态前 PR #254 不合并。P2/P8 原 profile 双轮真实扫描仍 MISSING / REJECT。
+
+## 2026-12-15：PR #254 原 profile 验收与增量重叠边界修复（P2/P8 继续 REJECT）
+
+### main 与安装 / 数据隔离
+- PR #254 已合并；main 为 `f1765e3e95aafb1c84f78a0a2d991b0e18222624`。合并后 Frontend run `49545293049`、Native run `49545293052` 均 SUCCESS。
+- Windows artifact：ID `16881869026`，`fund-boll-ledger-windows-x64`，9,994,169 bytes，SHA256 `a6ac0358711120149aecbb134bff265fefa32a5f473fa903e64ac7aba4e7063a`；原位置覆盖安装 0.3.0 PASS。
+- 原 Tauri / WebView2 profile 复用；历史缓存 5,037 → 5,037；FilterConfig（月线 minBars=100，周/日禁用）前后一致；账本 digest `1dc3437c…` 一致；Fund / Trade / PriceSnapshot 为 4 / 3 / 1，前后未变。未清缓存、未切换 profile、未删除 unavailable、未重置数据库。
+
+### 两轮全池真实运行
+- 两轮均处理官方池 1,722 行 / 1,722 唯一代码 / 0 扫描失败，asOf = `2026-12-15`。
+- 第一轮 473.237 s；第二轮（同进程、同交易日）576.267 s。目标 33.67 s，第二轮 REJECT（约 17.1 倍目标耗时）。
+- daily ready / insufficient / unavailable 两轮均为 660 / 16 / 1,046。
+- 最终 historySource：腾讯 669 / 东方财富 910 / BaoStock 143；历史请求：东方财富 1,046、BaoStock 1,076、腾讯 0；报价请求 36 / 35；缓存 hit / miss / error 两轮均为 676 / 2,122 / 0。
+- 官方名单请求：首轮 SSE / SZSE = 1 / 40；第二轮 = 0 / 0，PR #247 同日名单缓存 PASS。
+- 1,046 条未取得 12 月 15 日确认日线的 ETF 继续保持 unavailable，未伪造当日 K 线、未放宽 minBars、未使用百度前复权历史、未跨 Provider 拼接。
+
+### PR #254 探测命中失败与代码根因
+- 第一轮后带成功探测字段的缓存记录为 0 / 5,037；1,046 条缺当日线 ETF 在第二轮全部再次请求，合计 2,091 次历史请求，cooldown hit = 0。
+- 原因不是 15 分钟窗口过短，也不是 `fetchedAt` 语义，而是增量请求把缓存 `lastBarDate` 原样作为起点；当 Provider 将 startDate 作为排他边界，响应不包含缓存最后一根 K 线，`updateHistoryCacheRecord` 按契约拒绝 `tail_overlap_missing`，于是不能合法写入探测检查点。
+- PR #255 修复：增量请求统一从缓存尾日前一个自然日开始，确保响应有机会带回尾日；原有同源日期、收盘价与尾部重叠校验仍是唯一接受门槛。无重叠 / 空响应 / 冲突 / 网络错误继续不写 checkpoint。
+- 同批修正 BaoStock 超时条件：所有缓存增量请求仍受 15 秒上限约束；首次全量历史请求保持原有全量请求路径。并移除初次全量拉取 / 整只全量回补时伪写成功探测时间的行为；只有增量校验通过并持久化后才能记录 probe。
+- PR #255：`https://github.com/just2512/fund-boll-ledger/pull/255`；当前 exact HEAD `1a352de297dd78675de42b446829ccbdcb248b57`。Frontend run `49558650159`、Native run `49558650408` 查询时 IN_PROGRESS；不得沿用更早失败 head 或旧 SHA CI。
+
+### 当前门禁
+- 全池完整处理、profile / 用户数据隔离、数据真实性：PASS。
+- PR #254 独立探测字段实现与原 profile 实测 cooldown：REJECT（成功探测 0）；第二轮 33.67 s：REJECT（576.267 s）。
+- PR #255 代码修复：CI 尚未终态；即使 CI 通过，也必须在 main 新 SHA 安装后使用原 profile 重新执行全池两轮，确认成功探测字段确实写入且第二轮不再重复历史请求，才可重判 P2 / P8。
+
