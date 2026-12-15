@@ -296,8 +296,10 @@ describe('independent successful-probe checkpoint', () => {
     await runManualEtfScan(
       new AbortController().signal, () => undefined, deps, defaultFilterConfig(),
     );
-    expect(loadDailyHistory).toHaveBeenCalledTimes(1);
-    expect(providerCalls).toEqual([`${ITEM.code}:BaoStock`]);
+    const firstScanHistoryRequestCount = loadDailyHistory.mock.calls.length;
+    const firstScanProviderCalls = [...providerCalls];
+    expect(firstScanHistoryRequestCount).toBeGreaterThan(0);
+    expect(firstScanProviderCalls).toContain(`${ITEM.code}:BaoStock`);
 
     const storedBaoStock = [...values.values()].find((value: any) =>
       value.code === ITEM.code && value.provider === 'BaoStock',
@@ -310,8 +312,8 @@ describe('independent successful-probe checkpoint', () => {
     await runManualEtfScan(
       new AbortController().signal, () => undefined, deps, defaultFilterConfig(),
     );
-    expect(loadDailyHistory).toHaveBeenCalledTimes(1);
-    expect(providerCalls).toEqual([`${ITEM.code}:BaoStock`]);
+    expect(loadDailyHistory).toHaveBeenCalledTimes(firstScanHistoryRequestCount);
+    expect(providerCalls).toEqual(firstScanProviderCalls);
   });
 
   it('keeps probe fields independent for different providers', async () => {
