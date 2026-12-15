@@ -1,0 +1,271 @@
+import { beforeEach, describe, expect, it, vi } from 'vitest';
+import { createHistoryCacheRecord, withSuccessfulHistoryProbe } from './history';
+import { runManualEtfScan, type ManualEtfScanDependencies } from './manual-scan';
+import { createHistoryCacheRepository, type HistoryCacheDriver } from './history-cache-storage';
+import type { EastmoneyEtfDailyHistoryRequest } from './eastmoney-scan-source';
+import type { ScanUniverseItem } from './official-scan-universe';
+import { defaultFilterConfig } from './presets';
+import { fetchNoAdjustTechnicalHistoryFromProvider } from '../market-data';
+
+vi.mock('../market-data', async (importOriginal) => {
+  const actual = await importOriginal<typeof import('../market-data')>();
+  return { ...actual, fetchNoAdjustTechnicalHistoryFromProvider: vi.fn() };
+});
+
+const TRADING_DATE = '2026-12-14';
+const PREVIOUS_DATE = '2026-12-11';
+
+function weekdaysEnding(endDate: string, count: number): Array<{ date: string; close: number }> {
+  const cursor = new Date(`${endDate}T00:00:00.000Z`);
+  const bars: Array<{ date: string; close: number }> = [];
+  while (bars.length < count) {
+    const day = cursor.getUTCDay();
+    if (day !== 0 && day !== 6) bars.unshift({ date: cursor.toISOString().slice(0, 10), close: 3 + bars.length * 0.001 });
+    cursor.setUTCDate(cursor.getUTCDate() - 1);
+  }
+  return bars;
+}
+
+const ITEM: ScanUniverseItem = {
+  code: '510300', name: '沪深300ETF', exchange: 'SH', assetClass: 'unknown',
+  marketScope: 'unknown', listingDate: 'unknown', instrumentStatus: 'unknown',
+};
+
+function quote(target = ITEM, time = '15:00:00') {
+  return {
+    code: target.code, name: target.name, tradingDate: TRADING_DATE,
+    quoteTime: `${TRADING_DATE} ${time}（北京时间）`, source: '东方财富' as const,
+  };
+}
+
+function identity(provider: 'eastmoney' | 'BaoStock' | '腾讯行情') {
+  return {
+    assetType: 'etf' as const, code: ITEM.code, exchange: ITEM.exchange, provider,
+    adjustment: 'none' as const, timeframe: '1d' as const, schemaVersion: 1,
+    parserVersion: provider === 'eastmoney' ? 'eastmoney-kline-v1'
+      : provider === 'BaoStock' ? 'baostock-rust-v1' : 'tencent-kline-v1',
+  };
+}
+
+function repositoryFixture() {
+  const values = new Map<string, unknown>();
+  let failPut = false;
+  const driver: HistoryCacheDriver = {
+    get: vi.fn(async (key: string) => values.get(key)),
+    put: vi.fn(async (key: string, value: any) => {
+      if (failPut) throw new Error('IndexedDB write failed');
+      values.set(key, value);
+    }),
+    getAll: vi.fn(async () => [...values.entries()].map(([key, value]) => ({ key, value }))),
+  };
+  return { values, driver, failWrites: () => { failPut = true; }, repository: createHistoryCacheRepository(driver) };
+}
+
+async function saveCache(
+  repository: ReturnType<typeof createHistoryCacheRepository>,
+  provider: 'eastmoney' | 'BaoStock' | '腾讯行情',
+  bars: Array<{ date: string; close: number }>,
+  options: {
+    fetchedAt?: string;
+    historyComplete?: boolean;
+    nextPageEnd?: string;
+    probeAt?: string;
+    probeDate?: string;
+  } = {},
+): Promise<void> {
+  await repository.save(createHistoryCacheRecord({
+    identity: identity(provider),
+    fetchedAt: options.fetchedAt ?? `${PREVIOUS_DATE}T08:00:00.000Z`,
+    bars,
+    historyComplete: options.historyComplete ?? true,
+    ...(options.nextPageEnd ? { nextPageEnd: options.nextPageEnd } : {}),
+    ...(options.probeAt ? { lastSuccessfulProbeAt: options.probeAt } : {}),
+    ...(options.probeDate ? { lastSuccessfulProbeTradingDate: options.probeDate } : {}),
+  }));
+}
+
+function dependencies(
+  repository: ReturnType<typeof createHistoryCacheRepository>,
+  loadDailyHistory: ManualEtfScanDependencies['loadDailyHistory'],
+  now: string,
+): ManualEtfScanDependencies {
+  return {
+    loadUniverse: vi.fn(async () => ({ rows: [ITEM] })),
+    loadInput: vi.fn(async () => { throw new Error('warm cache must not use cold path'); }),
+    loadQuote: vi.fn(async () => { throw new Error('batch quote should be used'); }),
+    loadQuotes: vi.fn(async () => new Map([[`${ITEM.exchange}:${ITEM.code}`, quote()]])),
+    loadDailyHistory,
+    getHistoryCacheRepository: () => repository,
+    now: () => now,
+  };
+}
+
+async function scan(
+  repository: ReturnType<typeof createHistoryCacheRepository>,
+  loadDailyHistory: any,
+  now: string,
+) {
+  return runManualEtfScan(
+    new AbortController().signal,
+    () => undefined,
+    dependencies(repository, loadDailyHistory, now),
+    defaultFilterConfig(),
+  );
+}
+
+describe('independent successful-probe checkpoint', () => {
+  beforeEach(() => { vi.mocked(fetchNoAdjustTechnicalHistoryFromProvider).mockReset(); });
+
+  it('persists a successful no-new-bar probe without changing bars and reuses it on the next scan', async () => {
+    const { values, repository } = repositoryFixture();
+    const oldBars = weekdaysEnding(PREVIOUS_DATE, 70);
+    const oldLast = oldBars[oldBars.length - 1];
+    await saveCache(repository, 'eastmoney', oldBars);
+    const loadDailyHistory = vi.fn(async () => [oldLast]);
+    const first = await scan(repository, loadDailyHistory, `${TRADING_DATE}T08:00:00.000Z`);
+    expect(loadDailyHistory).toHaveBeenCalledTimes(1);
+    const stored = [...values.values()].find((value: any) => value.provider === 'eastmoney') as any;
+    expect(stored.lastSuccessfulProbeAt).toBe(`${TRADING_DATE}T08:00:00.000Z`);
+    expect(stored.lastSuccessfulProbeTradingDate).toBe(TRADING_DATE);
+    expect(stored.lastBarDate).toBe(oldLast.date);
+    expect(stored.fetchedAt).toBe(`${TRADING_DATE}T08:00:00.000Z`);
+
+    const second = await scan(repository, loadDailyHistory, `${TRADING_DATE}T08:05:00.000Z`);
+    expect(loadDailyHistory).toHaveBeenCalledTimes(1);
+    expect(second.rows[0].historySource).toBe('东方财富');
+    expect(first.rows[0].periods.daily.status).toBe('unavailable');
+    expect(second.rows[0].periods.daily.status).toBe('unavailable');
+    expect(second.rows[0].periods.daily.lastBarDate).toBeUndefined();
+  });
+
+  it('reuses the persisted probe after reloading the repository', async () => {
+    const { values, repository } = repositoryFixture();
+    const oldBars = weekdaysEnding(PREVIOUS_DATE, 70);
+    const oldLast = oldBars[oldBars.length - 1];
+    await saveCache(repository, 'eastmoney', oldBars);
+    const loadDailyHistory = vi.fn(async () => [oldLast]);
+    await scan(repository, loadDailyHistory, `${TRADING_DATE}T08:00:00.000Z`);
+
+    const reloadedValues = new Map(values);
+    const reloaded = createHistoryCacheRepository({
+      get: async (key) => reloadedValues.get(key),
+      put: async (key, value) => { reloadedValues.set(key, value); },
+    });
+    await scan(reloaded, loadDailyHistory, `${TRADING_DATE}T08:05:00.000Z`);
+    expect(loadDailyHistory).toHaveBeenCalledTimes(1);
+  });
+
+  it('expires at the exact 15-minute boundary and retries', async () => {
+    const { repository } = repositoryFixture();
+    const oldBars = weekdaysEnding(PREVIOUS_DATE, 70);
+    const oldLast = oldBars[oldBars.length - 1];
+    await saveCache(repository, 'eastmoney', oldBars);
+    const loadDailyHistory = vi.fn(async () => [oldLast]);
+    await scan(repository, loadDailyHistory, `${TRADING_DATE}T08:00:00.000Z`);
+    await scan(repository, loadDailyHistory, `${TRADING_DATE}T08:14:59.000Z`);
+    expect(loadDailyHistory).toHaveBeenCalledTimes(1);
+    await scan(repository, loadDailyHistory, `${TRADING_DATE}T08:15:00.000Z`);
+    expect(loadDailyHistory).toHaveBeenCalledTimes(2);
+  });
+
+  it('reuses a recent BaoStock probe without requesting the primary provider', async () => {
+    const { repository } = repositoryFixture();
+    const baoStockBars = weekdaysEnding(PREVIOUS_DATE, 100);
+    await saveCache(repository, 'BaoStock', baoStockBars, {
+      probeAt: `${TRADING_DATE}T08:00:00.000Z`, probeDate: TRADING_DATE,
+    });
+    const loadDailyHistory = vi.fn(async () => { throw new Error('primary must not be called'); });
+    vi.mocked(fetchNoAdjustTechnicalHistoryFromProvider).mockImplementation(
+      async () => { throw new Error('fallback must not be called'); },
+    );
+    const snapshot = await scan(repository, loadDailyHistory, `${TRADING_DATE}T08:05:00.000Z`);
+    expect(loadDailyHistory).not.toHaveBeenCalled();
+    expect(fetchNoAdjustTechnicalHistoryFromProvider).not.toHaveBeenCalled();
+    expect(snapshot.rows[0].historySource).toBe('BaoStock');
+  });
+
+  it('reuses a recent Tencent probe without requesting another provider', async () => {
+    const { repository } = repositoryFixture();
+    const tencentBars = weekdaysEnding(PREVIOUS_DATE, 100);
+    await saveCache(repository, '腾讯行情', tencentBars, {
+      probeAt: `${TRADING_DATE}T08:00:00.000Z`, probeDate: TRADING_DATE,
+    });
+    const loadDailyHistory = vi.fn(async () => { throw new Error('primary must not be called'); });
+    vi.mocked(fetchNoAdjustTechnicalHistoryFromProvider).mockImplementation(
+      async () => { throw new Error('provider must not be called'); },
+    );
+    const snapshot = await scan(repository, loadDailyHistory, `${TRADING_DATE}T08:05:00.000Z`);
+    expect(loadDailyHistory).not.toHaveBeenCalled();
+    expect(fetchNoAdjustTechnicalHistoryFromProvider).not.toHaveBeenCalled();
+    expect(snapshot.rows[0].historySource).toBe('腾讯行情');
+  });
+
+  it('does not block incomplete history checkpoint/resume', async () => {
+    const { repository } = repositoryFixture();
+    const firstPage = weekdaysEnding(PREVIOUS_DATE, 20);
+    await saveCache(repository, 'eastmoney', firstPage, {
+      historyComplete: false, nextPageEnd: '20200101',
+      probeAt: `${TRADING_DATE}T08:00:00.000Z`, probeDate: TRADING_DATE,
+    });
+    const deep = weekdaysEnding(TRADING_DATE, 2400);
+    const loadDailyHistory = vi.fn(async (
+      _item: ScanUniverseItem,
+      _signal: AbortSignal,
+      request?: EastmoneyEtfDailyHistoryRequest,
+    ) => {
+      if (typeof request !== 'object' || !request) throw new Error('expected resume request');
+      expect(request.resume?.nextPageEnd).toBe('20200101');
+      return deep;
+    });
+    const snapshot = await scan(repository, loadDailyHistory, `${TRADING_DATE}T08:05:00.000Z`);
+    expect(loadDailyHistory).toHaveBeenCalledTimes(1);
+    expect(snapshot.rows[0].periods.monthly.status).toBe('ready');
+  });
+
+  it.each([
+    ['empty response', async () => []],
+    ['network error', async () => { throw new Error('network failed'); }],
+    ['missing tail overlap', async () => [{ date: TRADING_DATE, close: 4.5 }]],
+    ['overlap conflict', async () => [{ date: PREVIOUS_DATE, close: 9.9 }]],
+    ['abort', async () => { throw new DOMException('请求已取消', 'AbortError'); }],
+    ['timeout', async () => { throw new Error('request timeout'); }],
+    ['parse error', async () => { throw new Error('invalid history payload'); }],
+  ])('does not persist a successful probe on %s', async (_name, load) => {
+    const { values, repository } = repositoryFixture();
+    const oldBars = weekdaysEnding(PREVIOUS_DATE, 70);
+    await saveCache(repository, 'eastmoney', oldBars);
+    const loadDailyHistory = vi.fn(load as any);
+    await scan(repository, loadDailyHistory, `${TRADING_DATE}T08:00:00.000Z`);
+    const stored = [...values.values()].find((value: any) => value.provider === 'eastmoney') as any;
+    expect(stored.lastSuccessfulProbeAt).toBeUndefined();
+    await scan(repository, loadDailyHistory, `${TRADING_DATE}T08:05:00.000Z`);
+    expect(loadDailyHistory.mock.calls.length).toBeGreaterThanOrEqual(2);
+  });
+
+  it('does not persist a probe when the cache write fails', async () => {
+    const { repository, failWrites } = repositoryFixture();
+    const oldBars = weekdaysEnding(PREVIOUS_DATE, 70);
+    await saveCache(repository, 'eastmoney', oldBars);
+    failWrites();
+    const loadDailyHistory = vi.fn(async () => [oldBars[oldBars.length - 1]]);
+    await scan(repository, loadDailyHistory, `${TRADING_DATE}T08:00:00.000Z`);
+    await scan(repository, loadDailyHistory, `${TRADING_DATE}T08:05:00.000Z`);
+    expect(loadDailyHistory.mock.calls.length).toBeGreaterThanOrEqual(2);
+  });
+
+  it('keeps probe fields independent for different providers', async () => {
+    const oldBars = weekdaysEnding(PREVIOUS_DATE, 70);
+    const first = createHistoryCacheRecord({
+      identity: identity('eastmoney'), fetchedAt: `${PREVIOUS_DATE}T08:00:00.000Z`, bars: oldBars,
+    });
+    const probed = withSuccessfulHistoryProbe(first, `${TRADING_DATE}T08:00:00.000Z`, TRADING_DATE);
+    const other = createHistoryCacheRecord({
+      identity: identity('BaoStock'), fetchedAt: `${PREVIOUS_DATE}T08:00:00.000Z`, bars: oldBars,
+    });
+    expect(probed.lastSuccessfulProbeAt).toBe(`${TRADING_DATE}T08:00:00.000Z`);
+    expect(other.lastSuccessfulProbeAt).toBeUndefined();
+    expect(probed.lastBarDate).toBe(first.lastBarDate);
+    expect(probed.fetchedAt).toBe(first.fetchedAt);
+    expect(probed.bars).toEqual(first.bars);
+  });
+});
