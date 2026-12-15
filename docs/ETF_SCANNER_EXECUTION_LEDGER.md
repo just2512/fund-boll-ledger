@@ -5212,3 +5212,29 @@ main 最新 SHA 为 `ec8f067ced27bbba291d8685a2afe3075833a3d1`。#220 代码合�
 - 结论：**P2 热刷新专项 REJECT**。`EtfScanSnapshot` 未包含 MATCH/NO_MATCH/UNJUDGEABLE，筛选判定仍 MISSING。P2 不得标记 PASS，P3 及以后继续 HOLD。
 - 待实施最小修复：收盘后暖缓存只对选定同源执行一次有界增量；增量失败时最多尝试一个已批准 Provider 的受控增量；不得重新进入三源竞速或完整历史回补；仍无当日确认 K 线则保留 unavailable。冷缓存、不完整缓存、checkpoint/resume、四并发、不复权、MACD、FilterConfig、IndexedDB 与账本隔离不变。
 - 下一轮真实运行门槛：修复合并后的新 main Windows artifact，在相同 WebView/IndexedDB profile 与 FilterConfig 下再次执行 1721 只扫描，记录每类历史请求数、耗时、逐只来源/barCount/lastBarDate/周期状态、缓存计数、snapshot digest 与账本隔离；只有真实运行通过才能解除 P2 热刷新 REJECT。
+
+
+## 2026-12-15：P2 传输门槛关闭，源分片规则与实测对齐
+
+### Provider 调度规则校正
+
+- 最新明确执行目标是不同 ETF 首轮分配给不同的不复权历史源并行获取，而不是为每只 ETF 同时向三家 Provider 重复抓取完整历史。
+- v1.2 第 11.8 节 E.3 已同步为“不同证券分源并行、失败证券交叉补位”：初始按交易所 / 资产类别分层形成互斥 cohort；同一证券首轮只走一个来源；全局并发上限 4；首轮统计 Provider 的 assigned / valid / sufficient 覆盖；失败或历史不足项再按首轮实测覆盖率逐轮补位；同一证券同一时刻不并发请求多个来源。
+- 此规则保留单一 Provider 完整 K 线、不复权口径、启用周期 minBars、历史不足三值判断和单证券失败隔离；不新增用户功能或运行时依赖。百度前复权历史仍不进入 ETF MACD。
+
+### PR #242 最新候选实测
+
+- 当前候选 SHA：`e8a72061dbc4586fafa707f2c9df8d0285dd0ac6`；PR #242 指向 `main`，状态 OPEN，精确 head 可合并。
+- 目标 Windows 实机：`cargo fmt --manifest-path src-tauri/Cargo.toml -- --check` 退出码 0；`cargo test --manifest-path src-tauri/Cargo.toml --lib` 退出码 0，25 passed / 0 failed / 2 ignored。
+- 生产 SZSE curl 探针退出码 0，1 passed。动态 DNS 请求与固定诊断请求均命中 `113.108.107.138:443`，均返回 HTTP 200、20 行、recordCount 781；耗时分别 360 ms / 351 ms。
+- PR #242 exact-head Frontend run `49465309147` SUCCESS：unit / typecheck / production build、Browser E2E 均 PASS。
+- PR #242 exact-head Native run `49465309171` SUCCESS：Windows fmt + Rust unit tests + installer、Android ARM64 smoke 均 PASS；Android signed release 按现有工作流条件 SKIPPED。
+- Windows 的格式检查门禁已经修复为显式检查 `$LASTEXITCODE`，fmt 或 Rust 单测失败都会立即使 job 失败，不再被后续命令覆盖。
+
+### 尚未验收
+
+- 新版 artifact 安装：MISSING。
+- 保留原用户 Tauri WebView / IndexedDB profile 的完整官方 ETF 池刷新：MISSING。
+- 全池成功 / 历史不足 / unavailable 的逐代码分布和三源请求计数：MISSING。
+- 同日第二次完整手动刷新耗时：UNKNOWN；33.67 秒目标尚无运行证据。
+- P2 / P8 总结论：仍为 REJECT，直至合并后的 main artifact 在原 profile 完成真实完整池验收。不得清空历史缓存、切换 profile 或用测试样本替代全池。
