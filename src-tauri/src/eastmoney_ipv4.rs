@@ -82,7 +82,16 @@ pub fn assert_allowed_host(url: &reqwest::Url) -> Result<String, EastmoneyIpv4Er
     if !ALLOWED_NATIVE_IPV4_HOSTS.contains(&host) {
         return Err(EastmoneyIpv4Error::HostNotAllowed(host.to_string()));
     }
-    if host == "fund.szse.cn" && url.path() != "/api/report/ShowReport/data" {
+    let allowed_path = match host {
+        "fund.szse.cn" => url.path() == "/api/report/ShowReport/data",
+        "push2.eastmoney.com" => matches!(
+            url.path(),
+            "/api/qt/stock/get" | "/api/qt/ulist.np/get"
+        ),
+        "push2his.eastmoney.com" => url.path() == "/api/qt/stock/kline/get",
+        _ => false,
+    };
+    if !allowed_path {
         return Err(EastmoneyIpv4Error::InvalidUrl(url.to_string()));
     }
     Ok(host.to_string())
@@ -307,12 +316,13 @@ pub async fn request_over_ipv4(
     let headers: reqwest::header::HeaderMap =
         parse_headers(&request.headers)?.into_iter().collect();
 
-    // Windows curl.exe is the only transport currently proven against the
-    // exact SZSE IPv4 endpoint. Keep this branch host-scoped; Eastmoney and
-    // non-Windows targets retain the established reqwest implementation.
+    // Windows curl.exe is used for the explicitly allowlisted SZSE and Eastmoney
+    // hosts. The target Windows runtime has shown reqwest TLS peer-close failures;
+    // curl pins each resolved IPv4 while preserving the hostname for SNI/cert checks.
+    // Non-Windows targets keep the established reqwest implementation.
     #[cfg(windows)]
-    if crate::szse_curl::uses_curl_for_host(&host) {
-        let (mut response, attempted) = crate::szse_curl::request_over_ipv4(
+    if crate::windows_curl::uses_curl_for_host(&host) {
+        let (mut response, attempted) = crate::windows_curl::request_over_ipv4(
             &request.url,
             &host,
             &request.headers,
