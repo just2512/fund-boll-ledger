@@ -1,10 +1,10 @@
-//! Windows-only SZSE transport through the system curl.exe.
+//! Windows-only market-data transport through the system curl.exe.
 //!
-//! The target Windows machine has demonstrated that curl.exe can fetch the
-//! exact pinned SZSE IPv4 endpoint while reqwest cannot. Keep this transport
-//! scoped to fund.szse.cn; other market-data hosts continue to use reqwest.
-//! Every attempt pins the resolved IP, verifies curl's actual remote IP and
-//! HTTP version, and cleans its temporary response files on every exit path.
+//! Windows production runs demonstrated peer-closed TLS connections through
+//! Rustls for approved market-data hosts. The system curl.exe uses the Windows
+//! TLS stack while retaining the original hostname/SNI and a pinned IPv4.
+//! Keep this transport limited to the explicit host allowlist. Every attempt
+//! verifies curl's actual remote IP and HTTP version and removes temporary files.
 
 use std::fs::{self, File, OpenOptions};
 use std::io;
@@ -22,11 +22,11 @@ const CURL_CONNECT_TIMEOUT_SECONDS: &str = "3";
 const CURL_MAX_TIME_SECONDS: &str = "3";
 const PROCESS_WATCHDOG_MS: u64 = 4_000;
 const PROCESS_POLL_MS: u64 = 25;
-const META_MARKER: &str = "__FUND_BOLL_SZSE_CURL_META__";
+const META_MARKER: &str = "__FUND_BOLL_MARKET_CURL_META__";
 static TEMP_SEQUENCE: AtomicU64 = AtomicU64::new(1);
 
 pub(crate) fn uses_curl_for_host(host: &str) -> bool {
-    host == "fund.szse.cn"
+    matches!(host, "fund.szse.cn" | "push2.eastmoney.com" | "push2his.eastmoney.com")
 }
 
 fn system_curl_executable() -> Result<PathBuf, String> {
@@ -47,7 +47,7 @@ fn reserve_temp_file(kind: &str) -> Result<PathBuf, String> {
     for _ in 0..32 {
         let sequence = TEMP_SEQUENCE.fetch_add(1, Ordering::Relaxed);
         let path = std::env::temp_dir().join(format!(
-            "fund-boll-ledger-szse-{}-{sequence}-{kind}.tmp",
+            "fund-boll-ledger-market-{}-{sequence}-{kind}.tmp",
             std::process::id()
         ));
         match OpenOptions::new().write(true).create_new(true).open(&path) {
@@ -57,11 +57,11 @@ fn reserve_temp_file(kind: &str) -> Result<PathBuf, String> {
             }
             Err(error) if error.kind() == io::ErrorKind::AlreadyExists => continue,
             Err(error) => {
-                return Err(format!("创建 SZSE 临时响应文件失败：{error}"));
+                return Err(format!("创建行情临时响应文件失败：{error}"));
             }
         }
     }
-    Err("无法分配唯一的 SZSE 临时响应文件".to_string())
+    Err("无法分配唯一的行情临时响应文件".to_string())
 }
 
 struct CurlTempFiles {
@@ -152,7 +152,7 @@ fn parse_curl_metadata(output: &str, expected_ip: &str) -> Result<u16, String> {
     }
     if fields[2] != "1.1" {
         return Err(format!(
-            "SZSE 传输协议校验失败：期望 HTTP/1.1，实际 {}",
+            "行情传输协议校验失败：期望 HTTP/1.1，实际 {}",
             fields[2]
         ));
     }
@@ -193,7 +193,7 @@ async fn request_one_ipv4(
     token: &CancellationToken,
 ) -> Result<EastmoneyIpv4Response, String> {
     if !address.is_ipv4() {
-        return Err(format!("拒绝非 IPv4 SZSE 地址：{address}"));
+        return Err(format!("拒绝非 IPv4 行情地址：{address}"));
     }
     let files = CurlTempFiles::new()?;
     let executable = system_curl_executable()?;
@@ -252,7 +252,7 @@ async fn request_one_ipv4(
 
     let exit_status = loop {
         if token.is_cancelled() {
-            return Err("SZSE 请求已取消".to_string());
+            return Err("行情请求已取消".to_string());
         }
         match child.child.try_wait() {
             Ok(Some(status)) => {
@@ -289,8 +289,8 @@ async fn request_one_ipv4(
 
     let metadata = read_utf8_file(&files.metadata, "curl.exe 请求元数据")?;
     let status = parse_curl_metadata(&metadata, &ip)?;
-    let response_headers = read_utf8_file(&files.headers, "SZSE HTTP 响应头")?;
-    let body = read_utf8_file(&files.body, "SZSE HTTP 响应体")?;
+    let response_headers = read_utf8_file(&files.headers, "行情 HTTP 响应头")?;
+    let body = read_utf8_file(&files.body, "行情 HTTP 响应体")?;
     let response_headers = parse_response_headers(&response_headers)?;
 
     Ok(EastmoneyIpv4Response {
@@ -334,11 +334,14 @@ mod tests {
     use super::*;
 
     #[test]
-    fn curl_transport_is_scoped_to_the_exact_szse_hostname() {
+    fn curl_transport_is_scoped_to_the_exact_approved_market_hosts() {
         assert!(uses_curl_for_host("fund.szse.cn"));
-        assert!(!uses_curl_for_host("push2.eastmoney.com"));
-        assert!(!uses_curl_for_host("push2his.eastmoney.com"));
+        assert!(uses_curl_for_host("push2.eastmoney.com"));
+        assert!(uses_curl_for_host("push2his.eastmoney.com"));
         assert!(!uses_curl_for_host("fund.szse.cn.evil.example"));
+        assert!(!uses_curl_for_host("push2.eastmoney.com.evil.example"));
+        assert!(!uses_curl_for_host("push2his.eastmoney.com.evil.example"));
+        assert!(!uses_curl_for_host("example.com"));
     }
 
     #[test]
