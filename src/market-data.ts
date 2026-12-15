@@ -592,14 +592,14 @@ async function fetchBaoStockCloses(
       startDate,
       endDate,
     });
-    // A same-day increment is a small bounded request. A hung provider must not
-    // hold the whole scan open; the row stays honestly unavailable. Full-history
-    // requests keep their original unbounded behavior.
-    const bars = startDate === endDate
+    // Any cache-tail increment is a small bounded request, even when its start
+    // date is moved back one day to prove overlap. A hung provider must not hold
+    // the full scan open; first-time full-history backfills retain their existing path.
+    const bars = startDate !== '2000-01-01'
       ? await new Promise<BaoStockDailyBar[]>((resolve, reject) => {
           const timer = setTimeout(() => {
             cancelRequest();
-            reject(new Error('BaoStock 当日增量请求超时'));
+            reject(new Error('BaoStock 增量请求超时'));
           }, BAOSTOCK_SINGLE_DAY_TIMEOUT_MS);
           invocation.then(
             (value) => { clearTimeout(timer); resolve(value); },
