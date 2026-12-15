@@ -1,5 +1,5 @@
 import { beforeEach, describe, expect, it, vi } from 'vitest';
-import { createHistoryCacheRecord, withSuccessfulHistoryProbe } from './history';
+import { createHistoryCacheRecord, historyIncrementalStartDate, withSuccessfulHistoryProbe } from './history';
 import { runManualEtfScan, type ManualEtfScanDependencies } from './manual-scan';
 import { createHistoryCacheRepository, type HistoryCacheDriver } from './history-cache-storage';
 import type { EastmoneyEtfDailyHistoryRequest } from './eastmoney-scan-source';
@@ -124,6 +124,7 @@ describe('independent successful-probe checkpoint', () => {
     const loadDailyHistory = vi.fn(async () => [oldLast]);
     const first = await scan(repository, loadDailyHistory, `${TRADING_DATE}T08:00:00.000Z`);
     expect(loadDailyHistory).toHaveBeenCalledTimes(1);
+    expect(loadDailyHistory).toHaveBeenCalledWith(ITEM, expect.anything(), '2026-12-10');
     const stored = [...values.values()].find((value: any) => value.provider === 'eastmoney') as any;
     expect(stored.lastSuccessfulProbeAt).toBe(`${TRADING_DATE}T08:00:00.000Z`);
     expect(stored.lastSuccessfulProbeTradingDate).toBe(TRADING_DATE);
@@ -331,4 +332,47 @@ describe('independent successful-probe checkpoint', () => {
     expect(probed.fetchedAt).toBe(first.fetchedAt);
     expect(probed.bars).toEqual(first.bars);
   });
+
+  it('requests a BaoStock overlap window that includes the cached tail', async () => {
+    const { values, repository } = repositoryFixture();
+    const oldBars = weekdaysEnding(PREVIOUS_DATE, 70);
+    const oldLast = oldBars[oldBars.length - 1];
+    await saveCache(repository, 'BaoStock', oldBars);
+
+    const providerStartDates: string[] = [];
+    vi.mocked(fetchNoAdjustTechnicalHistoryFromProvider).mockImplementation(
+      async (_request, _quote, provider, _signal, startDate) => {
+        expect(provider).toBe('BaoStock');
+        if (startDate) providerStartDates.push(startDate);
+        return {
+          validity: 'VALID',
+          series: {
+            interval: 'daily',
+            asOfDate: PREVIOUS_DATE,
+            bars: [oldLast],
+            excludedInProgressBar: false,
+            source: provider,
+          },
+        } as never;
+      },
+    );
+    const loadDailyHistory = vi.fn(async () => {
+      throw new Error('Eastmoney cache is not present');
+    });
+
+    await scan(repository, loadDailyHistory, `${TRADING_DATE}T08:00:00.000Z`);
+
+    expect(providerStartDates).toEqual(['2026-12-10']);
+    const stored = [...values.values()].find((value: any) => value.provider === 'BaoStock') as any;
+    expect(stored.lastSuccessfulProbeTradingDate).toBe(TRADING_DATE);
+    expect(stored.lastBarDate).toBe(PREVIOUS_DATE);
+    expect(stored.fetchedAt).toBe(`${PREVIOUS_DATE}T08:00:00.000Z`);
+  });
+
+  it('derives an overlap-safe request start date and rejects invalid dates', () => {
+    expect(historyIncrementalStartDate('2026-12-11')).toBe('2026-12-10');
+    expect(historyIncrementalStartDate('2026-12-14')).toBe('2026-12-13');
+    expect(() => historyIncrementalStartDate('2026-02-30')).toThrow('缓存尾日无效');
+  });
+
 });
