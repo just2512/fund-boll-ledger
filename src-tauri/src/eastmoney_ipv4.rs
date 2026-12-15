@@ -150,7 +150,9 @@ where
 {
     let candidates = bounded_ipv4_attempts(addresses);
     if candidates.is_empty() {
-        return Err(EastmoneyIpv4Error::NoIpv4Address("resolved host".to_string()));
+        return Err(EastmoneyIpv4Error::NoIpv4Address(
+            "resolved host".to_string(),
+        ));
     }
 
     let mut attempted = Vec::with_capacity(candidates.len());
@@ -177,7 +179,6 @@ where
         failures.join("；"),
     )))
 }
-
 
 /// Parse `"Name: value"` lines into typed headers.
 pub fn parse_headers(
@@ -257,12 +258,9 @@ impl EastmoneyIpv4ClientPool {
             return Err(EastmoneyIpv4Error::NoIpv4Address(host.to_string()));
         }
 
-        let mut clients = self
-            .clients
-            .lock()
-            .map_err(|_| {
-                EastmoneyIpv4Error::RequestFailed("原生 HTTP 客户端池锁已损坏".to_string())
-            })?;
+        let mut clients = self.clients.lock().map_err(|_| {
+            EastmoneyIpv4Error::RequestFailed("原生 HTTP 客户端池锁已损坏".to_string())
+        })?;
 
         if let Some((known_addresses, address_clients)) = clients.get(host) {
             if known_addresses == resolved {
@@ -306,9 +304,8 @@ pub async fn request_over_ipv4(
     if candidates.is_empty() {
         return Err(EastmoneyIpv4Error::NoIpv4Address(host));
     }
-    let headers: reqwest::header::HeaderMap = parse_headers(&request.headers)?
-        .into_iter()
-        .collect();
+    let headers: reqwest::header::HeaderMap =
+        parse_headers(&request.headers)?.into_iter().collect();
 
     // Windows curl.exe is the only transport currently proven against the
     // exact SZSE IPv4 endpoint. Keep this branch host-scoped; Eastmoney and
@@ -327,7 +324,10 @@ pub async fn request_over_ipv4(
         if token.is_cancelled() {
             return Err(EastmoneyIpv4Error::Cancelled);
         }
-        response.resolved_ipv4 = attempted.iter().map(|address| address.to_string()).collect();
+        response.resolved_ipv4 = attempted
+            .iter()
+            .map(|address| address.to_string())
+            .collect();
         return Ok(response);
     }
 
