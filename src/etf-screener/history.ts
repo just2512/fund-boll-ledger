@@ -291,6 +291,18 @@ export function validateHistoryCacheRecord(value: unknown, expected: HistoryCach
 }
 
 /** Persist a successful no-newer-bar probe without touching bars, lastBarDate or fetchedAt. */
+/**
+ * Ask incremental providers for one calendar day before the cached tail.
+ * Some APIs treat their start date as exclusive; requesting the previous day
+ * guarantees the cached last bar can be returned and overlap-validated.
+ */
+export function historyIncrementalStartDate(lastBarDate: string): string {
+  if (!isCacheDate(lastBarDate)) throw new Error('增量历史缓存尾日无效');
+  const start = new Date(`${lastBarDate}T00:00:00.000Z`);
+  start.setUTCDate(start.getUTCDate() - 1);
+  return start.toISOString().slice(0, 10);
+}
+
 export function withSuccessfulHistoryProbe(
   record: HistoryCacheRecord,
   probeAt: string,
