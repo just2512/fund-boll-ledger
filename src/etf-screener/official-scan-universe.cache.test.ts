@@ -105,10 +105,10 @@ describe('same-day official ETF universe cache', () => {
 
   it('refreshes the official list when the Shanghai calendar date changes', async () => {
     const signal = new AbortController().signal;
-    vi.setSystemTime(new Date('2026-12-15T15:59:59.000Z')); // 2026-12-15 23:59:59 Shanghai
+    vi.setSystemTime(new Date('2026-12-16T15:59:59.000Z')); // 2026-12-16 23:59:59 Shanghai
     await fetchOfficialEtfScanUniverse(signal);
 
-    vi.setSystemTime(new Date('2026-12-15T16:00:00.000Z')); // 2026-12-16 00:00 Shanghai
+    vi.setSystemTime(new Date('2026-12-16T16:00:00.000Z')); // 2026-12-17 00:00 Shanghai
     await fetchOfficialEtfScanUniverse(signal);
 
     expect(fetchOfficialEtfUniverseMock).toHaveBeenCalledTimes(2);
