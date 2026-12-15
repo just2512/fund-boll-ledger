@@ -17,6 +17,7 @@ import {
   type HistoryCacheRecord,
   type HistoryCacheValidation,
   withSuccessfulHistoryProbe,
+  historyIncrementalStartDate,
 } from './history';
 import { updateHistoryCacheRecord } from './history-cache-update';
 import {
@@ -471,7 +472,7 @@ async function loadFallbackHistory(
       if (cached.valid && cached.record.historyComplete) {
         if (counters) counters.cacheHits += 1;
         const incoming = await fetchProviderDaily(
-          item, quote, provider, controller.signal, cached.record.lastBarDate,
+          item, quote, provider, controller.signal, historyIncrementalStartDate(cached.record.lastBarDate),
         );
         if (controller.signal.aborted) throw new Error('ETF 扫描已取消');
         const update = updateHistoryCacheRecord({
@@ -485,11 +486,11 @@ async function loadFallbackHistory(
           daily = saveRecord.bars.slice(-MAX_CACHED_DAILY_BARS);
         } else {
           daily = (await fetchProviderDaily(item, quote, provider, controller.signal)).slice(-MAX_CACHED_DAILY_BARS);
-          saveRecord = recordSuccessfulProbe(createHistoryCacheRecord({
+          saveRecord = createHistoryCacheRecord({
             identity,
             fetchedAt: now(),
             bars: daily,
-          }), quote, now());
+          });
         }
       } else {
         if (counters) {
@@ -498,11 +499,11 @@ async function loadFallbackHistory(
         }
         daily = (await fetchProviderDaily(item, quote, provider, controller.signal))
           .slice(-MAX_CACHED_DAILY_BARS);
-        saveRecord = recordSuccessfulProbe(createHistoryCacheRecord({
+        saveRecord = createHistoryCacheRecord({
           identity,
           fetchedAt: now(),
           bars: daily,
-        }), quote, now());
+        });
       }
 
       if (controller.signal.aborted) throw new Error('ETF 扫描已取消');
@@ -589,7 +590,7 @@ async function loadColdProviderHistory(
   let daily: DailyBar[];
   if (cached.valid && cached.record.historyComplete) {
     counters.cacheHits += 1;
-    const incoming = await fetchProviderDaily(item, quote, provider, signal, cached.record.lastBarDate);
+    const incoming = await fetchProviderDaily(item, quote, provider, signal, historyIncrementalStartDate(cached.record.lastBarDate));
     if (signal.aborted) throw new Error('ETF 扫描已取消');
     const update = updateHistoryCacheRecord({
       existing: cached.record,
@@ -612,11 +613,11 @@ async function loadColdProviderHistory(
   }
   if (signal.aborted) throw new Error('ETF 扫描已取消');
   try {
-    await repository.save(recordSuccessfulProbe(createHistoryCacheRecord({
+    await repository.save(createHistoryCacheRecord({
       identity,
       fetchedAt: now(),
       bars: daily,
-    }), quote, now()));
+    }));
   } catch {
     counters.cacheErrors += 1;
   }
@@ -856,8 +857,8 @@ async function refreshWarmCacheAfterClose(input: {
     }
     try {
       const incoming = candidate.provider
-        ? await fetchProviderDaily(item, quote, candidate.provider, signal, candidate.record.lastBarDate)
-        : await dependencies.loadDailyHistory!(item, signal, candidate.record.lastBarDate);
+        ? await fetchProviderDaily(item, quote, candidate.provider, signal, historyIncrementalStartDate(candidate.record.lastBarDate))
+        : await dependencies.loadDailyHistory!(item, signal, historyIncrementalStartDate(candidate.record.lastBarDate));
       if (signal.aborted) throw new Error('ETF 扫描已取消');
       const update = updateHistoryCacheRecord({
         existing: candidate.record,
@@ -1002,13 +1003,13 @@ async function loadWithHistoryCache(
     if (cached.valid && !cached.record.historyComplete) {
       counters.cacheHits += 1;
       daily = await loadFullHistory({ bars: cached.record.bars, nextPageEnd: cached.record.nextPageEnd! });
-      record = recordSuccessfulProbe(createHistoryCacheRecord({
+      record = createHistoryCacheRecord({
         identity,
         fetchedAt: now(),
         bars: daily.slice(-MAX_CACHED_DAILY_BARS),
-      }), quote, now());
+      });
     } else if (cached.valid) {
-      const incoming = await dependencies.loadDailyHistory!(item, historySignal, cached.record.lastBarDate);
+      const incoming = await dependencies.loadDailyHistory!(item, historySignal, historyIncrementalStartDate(cached.record.lastBarDate));
       if (historySignal.aborted) throw new Error('ETF 扫描已取消');
       const update = updateHistoryCacheRecord({
         existing: cached.record,
@@ -1023,11 +1024,11 @@ async function loadWithHistoryCache(
       } else {
         counters.cacheMisses += 1;
         daily = await loadFullHistory();
-        record = recordSuccessfulProbe(createHistoryCacheRecord({
+        record = createHistoryCacheRecord({
           identity,
           fetchedAt: now(),
           bars: daily.slice(-MAX_CACHED_DAILY_BARS),
-        }), quote, now());
+        });
       }
     } else {
       counters.cacheMisses += 1;
@@ -1184,7 +1185,7 @@ async function loadWithHistoryCache(
 
     try {
       const incoming = await fetchProviderDaily(
-        item, quote, provider, signal, providerCache.record.lastBarDate,
+        item, quote, provider, signal, historyIncrementalStartDate(providerCache.record.lastBarDate),
       );
       if (signal.aborted) throw new Error('ETF 扫描已取消');
       const updated = updateHistoryCacheRecord({
@@ -1195,11 +1196,11 @@ async function loadWithHistoryCache(
       });
       const probed = updated.status === 'updated'
         ? recordSuccessfulProbe(updated.record, quote, now(), providerCache.record)
-        : recordSuccessfulProbe(createHistoryCacheRecord({
+        : createHistoryCacheRecord({
             identity: providerIdentity,
             fetchedAt: now(),
             bars: (await fetchProviderDaily(item, quote, provider, signal)).slice(-MAX_CACHED_DAILY_BARS),
-          }), quote, now());
+          });
       const daily = probed.bars.slice(-MAX_CACHED_DAILY_BARS);
       if (signal.aborted) throw new Error('ETF 扫描已取消');
       try {
@@ -1290,7 +1291,7 @@ async function loadWithHistoryCache(
         }
 
         const incoming = await fetchProviderDaily(
-          item, quote, best.provider, signal, best.record.lastBarDate,
+          item, quote, best.provider, signal, historyIncrementalStartDate(best.record.lastBarDate),
         );
         if (signal.aborted) throw new Error('ETF 扫描已取消');
         const update = updateHistoryCacheRecord({
@@ -1301,12 +1302,12 @@ async function loadWithHistoryCache(
         });
         const probed = update.status === 'updated'
           ? recordSuccessfulProbe(update.record, quote, now(), best.record)
-          : recordSuccessfulProbe(createHistoryCacheRecord({
+          : createHistoryCacheRecord({
               identity: best.identity,
               fetchedAt: now(),
               bars: (await fetchProviderDaily(item, quote, best.provider, signal))
                 .slice(-MAX_CACHED_DAILY_BARS),
-            }), quote, now());
+            });
         const daily = probed.bars.slice(-MAX_CACHED_DAILY_BARS);
         if (signal.aborted) throw new Error('ETF 扫描已取消');
         try {
