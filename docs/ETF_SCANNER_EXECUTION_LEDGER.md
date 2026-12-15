@@ -5448,3 +5448,12 @@ main 最新 SHA 为 `ec8f067ced27bbba291d8685a2afe3075833a3d1`。#220 代码合�
 - 最新 Frontend Browser E2E job `152535985930` 查询时 IN_PROGRESS；Native Windows job `152535984010` 的 Rust format / unit step IN_PROGRESS；Android ARM64 smoke job `152535983433` 正在 Build ARM64 APK；upgrade-compatible signed release 按既有条件 SKIPPED。
 - Frontend run `49542750608`、Native run `49542750004` 均在当前 exact HEAD 上，尚未终态；不得合并或宣布 CI PASS。
 - P2/P8 原 profile 双轮实机验收仍 MISSING / REJECT；原 profile、缓存、FilterConfig 和基金账本数据必须原样保留。
+
+
+### PR #254 当前 exact-head CI 校正（HEAD `41e5ed2fc07588439a7468dca513964333287598`）
+
+- Frontend run `49542750608` terminal SUCCESS：Unit / typecheck / benchmark / production build SUCCESS；Browser E2E SUCCESS。全量测试为 73 files passed / 9 skipped，702 tests passed / 10 skipped。
+- Native run `49542750004` 查询时仍 IN_PROGRESS：Windows desktop installer job `152535984010` 与 Android ARM64 smoke job `152535983433` 尚未终态；Android upgrade-compatible signed release job `152535986093` SKIPPED（既有签名条件）。
+- PR #254 仍 OPEN / 未合并；不得用 Frontend SUCCESS 覆盖 Native IN_PROGRESS。main 仍是 `f1f7c4b9...`。
+- 新冷 Provider cohort 回归已包含在该 exact head 的 702 项测试中；上一 head `39e81f60...` 的失败是测试错误要求首轮只调用一次历史 Provider，已改为比较第二轮是否新增请求；该历史失败记录保留。
+- 原 profile 双轮扫描、15 分钟实机 cooldown 命中数与 33.67 秒目标仍 MISSING / UNKNOWN；P2/P8 继续 REJECT。
