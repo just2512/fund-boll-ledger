@@ -49,6 +49,12 @@ const CACHE_IDENTITY_SCHEMA_VERSION = 1;
 const EASTMONEY_CACHE_PARSER_VERSION = 'eastmoney-kline-v1';
 const EASTMONEY_CACHE_PROVIDER = 'eastmoney';
 const MAX_CACHED_DAILY_BARS = 2500;
+/**
+ * Debounce repeated post-close probes for the same ETF/provider/session.
+ * The 15-minute window covers the measured 669.861-second full-pool pass,
+ * while allowing a later manual refresh to discover delayed source publication.
+ */
+const WARM_HISTORY_INCREMENTAL_CHECK_COOLDOWN_MS = 15 * 60 * 1000;
 
 export interface ManualEtfScanProgress {
   completed: number;
@@ -658,6 +664,25 @@ type WarmHistoryCandidate = {
   provider?: NoAdjustHistoryProvider;
 };
 
+function hasRecentHistoryProbe(
+  record: HistoryCacheRecord,
+  quote: ScanQuote,
+  now: string,
+): boolean {
+  if (!quote.tradingDate || record.lastBarDate >= quote.tradingDate) return false;
+  // fetchedAt already means a complete, validated cache write. Reuse it for a
+  // short same-session window, including records written by the previous build.
+  const fetched = shanghaiDateTime(record.fetchedAt);
+  if (!fetched || fetched.date !== quote.tradingDate || fetched.time < '15:00:00') return false;
+  const fetchedAt = Date.parse(record.fetchedAt);
+  const currentAt = Date.parse(now);
+  const age = currentAt - fetchedAt;
+  return Number.isFinite(fetchedAt)
+    && Number.isFinite(currentAt)
+    && age >= 0
+    && age < WARM_HISTORY_INCREMENTAL_CHECK_COOLDOWN_MS;
+}
+
 function rankWarmHistoryCandidates(
   candidates: readonly WarmHistoryCandidate[],
   quote: ScanQuote,
@@ -736,6 +761,10 @@ async function refreshWarmCacheAfterClose(input: {
   }
 
   const updateCandidate = async (candidate: WarmHistoryCandidate): Promise<DailyBar[] | undefined> => {
+    if (hasRecentHistoryProbe(candidate.record, quote, now())) {
+      counters.cacheHits += 1;
+      return limit(candidate.record.bars);
+    }
     try {
       const incoming = candidate.provider
         ? await fetchProviderDaily(item, quote, candidate.provider, signal, candidate.record.lastBarDate)
