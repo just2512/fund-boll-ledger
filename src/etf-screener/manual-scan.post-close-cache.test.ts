@@ -119,7 +119,7 @@ describe('post-close warm history cache refresh', () => {
       _signal: AbortSignal,
       request?: EastmoneyEtfDailyHistoryRequest,
     ) => {
-      expect(request).toBe(PREVIOUS_DATE);
+      expect(request).toBe('2026-12-10');
       return [oldLast, { date: TRADING_DATE, close: oldLast.close + 0.1 }];
     });
     const progress = vi.fn();
