@@ -5494,3 +5494,15 @@ main 最新 SHA 为 `ec8f067ced27bbba291d8685a2afe3075833a3d1`。#220 代码合�
 - PR #254 独立探测字段实现与原 profile 实测 cooldown：REJECT（成功探测 0）；第二轮 33.67 s：REJECT（576.267 s）。
 - PR #255 代码修复：CI 尚未终态；即使 CI 通过，也必须在 main 新 SHA 安装后使用原 profile 重新执行全池两轮，确认成功探测字段确实写入且第二轮不再重复历史请求，才可重判 P2 / P8。
 
+### PR #255 已合并与 main exact-SHA CI（main `343222c4ef48db8aa8c6ebcf0210119333107605`）
+
+- PR #255 <https://github.com/just2512/fund-boll-ledger/pull/255> 已以 exact head `418db17b6efd9ee21221503bc2bef612910f872d` 合并，squash merge commit 为 `343222c4ef48db8aa8c6ebcf0210119333107605`；GitHub main ref 已核实指向同一 SHA。
+- PR exact-head Frontend run `49559069577`：Unit / typecheck / benchmark / production build SUCCESS（73 test files passed / 9 skipped；705 tests passed / 10 skipped），Browser E2E SUCCESS。
+- PR exact-head Native run `49559069720`：Windows installer SUCCESS；Android ARM64 ephemeral-signed smoke SUCCESS；Android upgrade-compatible signed release 按既有签名条件 SKIPPED。PR artifact 不用于生产安装验收。
+- main push Frontend run `49560636380`：Unit / typecheck / benchmark / production build job `152599062001` SUCCESS；Browser E2E job `152599062575` 查询时 IN_PROGRESS。
+- main push Native run `49560636140`：Windows job `152599061598`、Android smoke job `152599061242` 查询时 IN_PROGRESS；signed release job `152599064892` SKIPPED。
+- main Live Technical Acceptance run `49560636513` 首次执行：510300 真实数据验收 PASS；多 ETF calibration 失败，错误为东方财富 HTTP 503、腾讯 HTTP 503，百度历史因已验证为前复权而被正确拒绝。该失败是当次外部数据源不可用，不得改变不复权数据源准入规则或用百度前复权替代。
+- 已仅重跑失败的多 ETF calibration job；重试 job `152600440442` 查询时 IN_PROGRESS，必须记录重试终态，不能把首次失败覆盖为成功。
+- main PR 修复范围仍是 7 个文件，未改 Provider 列表、来源分片策略、MACD/minBars、UI、数据库 schema/version、后台刷新或用户账本。
+- 原 profile 安装后的同日双轮真实运行尚未执行：cooldown 命中与 33.67 秒目标仍 MISSING / REJECT；PR CI / main push CI 不能替代这项设备验收。
+
