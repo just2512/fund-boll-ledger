@@ -5507,3 +5507,55 @@ main 最新 SHA 为 `ec8f067ced27bbba291d8685a2afe3075833a3d1`。#220 代码合�
 - main PR 修复范围仍是 7 个文件，未改 Provider 列表、来源分片策略、MACD/minBars、UI、数据库 schema/version、后台刷新或用户账本。
 - 原 profile 安装后的同日双轮真实运行尚未执行：cooldown 命中与 33.67 秒目标仍 MISSING / REJECT；PR CI / main push CI 不能替代这项设备验收。
 
+## 2026-12-15：main 343222c 原 profile 再测与 Windows Eastmoney TLS 阻塞
+
+### 安装和数据保护
+- main SHA：`343222c4ef48db8aa8c6ebcf0210119333107605`；Windows main artifact `16889272533`，原安装位置覆盖安装：`C:\\Users\\Jerry\\AppData\\Local\\基金阶梯账本\\fund-boll-ledger.exe`。
+- 原 WebView2 profile：`C:\\Users\\Jerry\\AppData\\Local\\com.just2512.fundbollledger\\EBWebView`；未清缓存、未切换 profile、未卸载重装、未删除 unavailable。
+- 历史缓存记录 5,037 → 5,037；Fund / Trade / PriceSnapshot = 4 / 3 / 1；账本 digest `1dc3437c…` 前后一致；FilterConfig（月线 minBars=100，周/日禁用）不变。
+
+### 两轮结果
+| 指标 | 第一轮 | 第二轮（同进程、同交易日） |
+|---|---:|---:|
+| 官方池行数 / 唯一代码 / 失败 | 1,722 / 1,722 / 0 | 1,722 / 1,722 / 0 |
+| asOf | 2026-12-15 | 2026-12-15 |
+| ready / insufficient / unavailable | 665 / 16 / 1,041 | 669 / 18 / 1,035 |
+| wall-clock | 444.695 s | 706.662 s |
+| historySource：腾讯 / 东方财富 / BaoStock | 669 / 911 / 142 | 669 / 911 / 142 |
+| Eastmoney K 线请求 | 1,046 | 1,041 |
+| BaoStock 请求 | 1,072 | 1,065 |
+| Tencent 历史请求 | 0 | 0 |
+| 报价请求 | 35 | 35 |
+| cache hit / miss / error | 682 / 2,112 / 0 | 687 / 2,100 / 0 |
+| 官方名单 SSE / SZSE | 1 / 40 | 0 / 0 |
+
+### 成功探测和请求失败
+- scan1 后成功探测记录 1 / 5,037；scan2 后仍为 1 / 5,037。
+- scan2 时缺当日线 ETF 1,035 只，全部再次请求历史；重复历史请求合计 2,070；cooldown 命中 0。
+- inclusive 起点已生效：510100 缓存尾日 2026-12-14 → Eastmoney 请求 beg=20261213；510020 缓存尾日 2026-12-11 → beg=20261210。
+- 定向复核显示生产 Windows/Tauri 原生 IPC 对 `push2.eastmoney.com` / `push2his.eastmoney.com` 的 reqwest+Rustls 传输在两个 IPv4 节点均返回 `peer closed connection without sending TLS close_notify`。请求边界已修复，但由于没有取得有效同源响应，不能写入成功探测检查点。
+- Provider 响应分类和每节点成功/失败明细没有进入持久证据，记为 UNKNOWN；progress 的 error=0 不代表 Provider 请求成功。
+- 33.67 秒：REJECT（706.662 s，约为目标的 21.0 倍）；P2/P8 继续 REJECT。
+
+### 下一批修复：PR #256 Windows Eastmoney TLS transport
+- 根因已定位：Tauri 前端原本已经通过 `eastmoney_ipv4_fetch` 原生 IPC；Windows 原生请求仍强制 `reqwest + rustls`。现有 Windows `curl.exe` 受限传输此前只用于 `fund.szse.cn`，而两个 Eastmoney host 未纳入。
+- PR #256：<https://github.com/just2512/fund-boll-ledger/pull/256>；将 Windows curl IPv4 固定传输扩展到精确 host `push2.eastmoney.com` 和 `push2his.eastmoney.com`。保持 `--resolve` 固定 IPv4、原 hostname/SNI、remote_ip 校验、HTTP/1.1、3 秒节点超时、4 秒进程 watchdog、取消终止和临时文件 RAII 清理；其他 host 拒绝走 curl。
+- Android / 非 Windows 仍使用原 Rustls 路径。未更改数据源名单、复权口径、请求 URL/parser、全局限流、缓存检查点、cooldown、MACD、minBars、UI、数据库或用户账本。
+- 当前集成分支 `work/p2-win-eastmoney-curl-integration-20261215`，PR exact head 以 GitHub 最新返回 SHA 为准；Frontend 与 Native CI 已触发，等待终态。CI 通过不证明 curl 可从原机真实获取 Eastmoney 数据。
+- 原机 live 验收必须先确认两个 Eastmoney host 至少一个节点成功取得非空响应、remote_ip 等于固定目标、HTTP 200、JSON/日线 parser 正确；然后再次运行同源尾部重叠验证和同日双轮。只有真实写入 probe 后 cooldown 才有可验收基础。
+
+### 清理
+- 原 profile、账本、FilterConfig 和历史缓存保持。
+- 应用已关闭；临时 ZIP / NSIS / probe 脚本 / 快照目录已清理。
+- 已合并本地分支清理、worktree prune、36 项既有未跟踪证据保留均由本机报告；没有执行 `git clean`。
+- 主仓本地 HEAD `044f5d6`，status 36 项未跟踪；本轮远端操作未访问或修改用户本地文件。
+
+### 当前最终状态
+- 全池处理：PASS。
+- 用户数据隔离：PASS。
+- inclusive overlap 请求边界：PASS。
+- 成功探测 / cooldown 实际命中：REJECT（1 条历史 probe、0 次本轮 cooldown hit）。
+- Eastmoney Windows IPC 请求：REJECT（两个 IPv4 节点 Rustls peer closed）。
+- 第二轮 33.67 秒：REJECT（706.662 s）。
+- P2 / P8：REJECT；PR #256 CI 与原机 live 复验未完成。
+
