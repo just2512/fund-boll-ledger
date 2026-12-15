@@ -1076,6 +1076,22 @@ async function loadWithHistoryCache(
     }
   }
 
+  // Before close, a complete cache fetched for the current session is already the
+  // best confirmed series even when it is shallower than the enabled minBars.
+  // Reuse the deepest such single-source cache instead of requesting providers
+  // that cannot offer fresher confirmed data. Cross-provider splicing stays banned.
+  const freshComplete = completeCandidates.filter((candidate) =>
+    isHistoryCacheFreshForQuote(candidate.record, quote),
+  );
+  if (freshComplete.length > 0) {
+    freshComplete.sort((left, right) => right.record.bars.length - left.record.bars.length);
+    const best = freshComplete[0];
+    counters.cacheMisses += precedingCacheMisses;
+    counters.cacheErrors += precedingCacheErrors;
+    counters.cacheHits += 1;
+    return buildScanInput(item, quote, best.record.bars, best.source);
+  }
+
   // Same-day complete caches keep the existing no-network fast path, including
   // cases where every source is shallower than the enabled minBars requirement.
   if (allProviderCachesFresh && completeCandidates.length > 0) {
