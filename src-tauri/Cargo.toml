@@ -18,9 +18,9 @@ tauri = { version = "=2.11.5", features = [] }
 tauri-plugin-dialog = "=2.6.0"
 tauri-plugin-fs = "=2.5.2"
 tauri-plugin-http = { version = "=2.2.0", features = ["unsafe-headers"] }
-# Direct dep for IPv4-pinned market-data requests. Eastmoney uses reqwest;
-# Windows SZSE official ETF requests use the verified system curl.exe transport.
-# Android and other non-Windows targets retain the existing Rustls request path.
+# Direct dep for IPv4-pinned market-data requests. Windows routes the affected
+# Eastmoney and SZSE endpoints through the system curl.exe TLS stack; other
+# platforms retain the existing Rustls request path.
 tokio = { version = "1", features = ["sync", "time"] }
 tokio-util = { version = "0.7", features = ["rt"] }
 crc32fast = "=1.5.2"
