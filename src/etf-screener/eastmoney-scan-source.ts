@@ -204,8 +204,13 @@ export function parseEastmoneyScanDailyPage(payload: unknown, expectedCode: stri
   });
 }
 
-async function eastmoneyJson(url: string, signal: AbortSignal): Promise<unknown> {
-  const response = await fetchWithTransientRetry(url, { cache: 'no-store', signal }, '东方财富行情');
+async function eastmoneyJson(url: string, signal: AbortSignal, maxAttempts?: number): Promise<unknown> {
+  const response = await fetchWithTransientRetry(
+    url,
+    { cache: 'no-store', signal },
+    '东方财富行情',
+    maxAttempts,
+  );
   if (!response.ok) throw new Error(`东方财富行情 HTTP ${response.status}`);
   try { return await response.json(); } catch { throw new Error('东方财富返回内容不是有效 JSON'); }
 }
@@ -324,7 +329,12 @@ export async function fetchEastmoneyEtfDailyHistory(
       end: pageEnd, lmt: String(Math.min(PAGE_SIZE, MAX_BARS - bars.size)), _: String(Date.now()),
     });
     const url = 'https://push2his.eastmoney.com/api/qt/stock/kline/get?' + params;
-    const payload = await withEastmoneyRequest(signal, (requestSignal) => eastmoneyJson(url, requestSignal));
+    // A one-page increment is already the smallest retry unit; a failure hands the
+    // symbol to the next approved provider instead of repeating the same page.
+    const payload = await withEastmoneyRequest(
+      signal,
+      (requestSignal) => eastmoneyJson(url, requestSignal, incremental ? 1 : undefined),
+    );
     const pageBars = parseEastmoneyScanDailyPage(payload, normalizedCode);
 
     for (const bar of pageBars) {
