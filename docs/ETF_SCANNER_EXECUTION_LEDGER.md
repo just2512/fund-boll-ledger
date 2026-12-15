@@ -5502,7 +5502,7 @@ main 最新 SHA 为 `ec8f067ced27bbba291d8685a2afe3075833a3d1`。#220 代码合�
 - main push Frontend run `49560636380`：Unit / typecheck / benchmark / production build job `152599062001` SUCCESS；Browser E2E job `152599062575` 查询时 IN_PROGRESS。
 - main push Native run `49560636140`：Windows job `152599061598`、Android smoke job `152599061242` 查询时 IN_PROGRESS；signed release job `152599064892` SKIPPED。
 - main Live Technical Acceptance run `49560636513` 首次执行：510300 真实数据验收 PASS；多 ETF calibration 失败，错误为东方财富 HTTP 503、腾讯 HTTP 503，百度历史因已验证为前复权而被正确拒绝。该失败是当次外部数据源不可用，不得改变不复权数据源准入规则或用百度前复权替代。
-- 已仅重跑失败的多 ETF calibration job；重试 job `152600440442` 查询时 IN_PROGRESS，必须记录重试终态，不能把首次失败覆盖为成功。
+- 已仅重跑失败的多 ETF calibration job；重试 job `152600440442` 再次以完全相同错误终止：东方财富 HTTP 503、腾讯 HTTP 503，百度前复权继续被正确拒绝。Live multi-ETF calibration 最终 REJECT（外部行情源 503），不改数据口径、不加百度前复权回退；510300 单 ETF 真实数据验收两次均 SUCCESS。
 - main PR 修复范围仍是 7 个文件，未改 Provider 列表、来源分片策略、MACD/minBars、UI、数据库 schema/version、后台刷新或用户账本。
 - 原 profile 安装后的同日双轮真实运行尚未执行：cooldown 命中与 33.67 秒目标仍 MISSING / REJECT；PR CI / main push CI 不能替代这项设备验收。
 
