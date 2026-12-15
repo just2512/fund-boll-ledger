@@ -1,7 +1,7 @@
 //! Native market-data HTTP with IPv4-pinned DNS resolution for approved endpoints.
 //!
 //! The JavaScript API of `tauri-plugin-http` does not expose address-family
-//! selection. Eastmoney endpoints use reqwest with per-address IPv4 pinning.
+//! selection. Non-Windows targets use reqwest with per-address IPv4 pinning.
 //! On Windows, the approved Eastmoney and SZSE endpoints use the system
 //! curl.exe transport where the production Rustls path encountered peer-closed
 //! TLS connections. The strict host/path allowlist still applies; this is not a
