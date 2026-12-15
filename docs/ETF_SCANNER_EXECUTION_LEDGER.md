@@ -5267,3 +5267,14 @@ main 最新 SHA 为 `ec8f067ced27bbba291d8685a2afe3075833a3d1`。#220 代码合�
 - 新运行的逐 Provider history request、报价批次、cache hit/miss/error、逐代码来源 / barCount / lastBarDate / 周月日状态和耗时：MISSING。
 - 同日第二次完整手动刷新 wall-clock：UNKNOWN；33.67 秒目标尚无新 main 运行证据。
 - P2 / P8 继续 REJECT。不得清空缓存、切换 profile、缩小官方池、放宽历史不足判断或用 fixture / CI 代替真实全池验收。
+
+
+### PR #247 合并后 main e6319764 精确 CI 与 Windows 构建产物
+
+- main SHA：`e6319764496c7cfb0518067d98a1c3a2efb834d7`（PR #247 same-day official universe memory cache merge）。
+- Frontend run `49482924727` terminal SUCCESS：Unit tests / typecheck / production build SUCCESS，Browser E2E SUCCESS。
+- Native run `49482924687` terminal SUCCESS：Windows desktop installer SUCCESS（Rust fmt + Rust unit tests + frontend desktop build），Android ARM64 ephemeral-signed smoke SUCCESS；Android signed release 按既有 signing flag 条件 SKIPPED。
+- 当前 main SHA 的 Windows artifact：ID `16851239530`，名称 `fund-boll-ledger-windows-x64`，大小 9,994,991 bytes，SHA256 `f068f0243d77864c5cef47d81344b05f09407f7af16e105f6c6b9c64cadd9b86`，workflow run `49482924687`，artifact 期限至 2026-12-29。
+- 当前 main SHA 的 Android debug-only smoke artifact：ID `16853615181`，名称 `fund-boll-ledger-android-arm64-debug-only`，大小 7,800,705 bytes，SHA256 `41dff913fa8fb0558c23577252b748e79e2b1b256aa28a6722dddf8207e21686`。该临时签名 APK 不具备升级兼容性，不作为正式 Android 更新包。
+- 因此合并后 main 的代码级构建 / 单测 / E2E 门禁均 PASS；仍未取得本地原 Tauri profile 的安装后全池实测数据，不能将 P2/P8 改为 PASS。
+- 后续运行门槛仍为：在原 Windows 用户安装和原 WebView / IndexedDB profile 上安装本 artifact，保留 `fund-boll-ledger-etf-history` 与 FilterConfig，执行完整官方 ETF 池手动刷新和同日第二次刷新；记录真实行数、请求计数、来源、历史深度、各周期状态、耗时及账本 / 配置隔离。未获得这些数据前 P2 / P8 维持 REJECT。
