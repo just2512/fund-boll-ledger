@@ -5457,3 +5457,12 @@ main 最新 SHA 为 `ec8f067ced27bbba291d8685a2afe3075833a3d1`。#220 代码合�
 - PR #254 仍 OPEN / 未合并；不得用 Frontend SUCCESS 覆盖 Native IN_PROGRESS。main 仍是 `f1f7c4b9...`。
 - 新冷 Provider cohort 回归已包含在该 exact head 的 702 项测试中；上一 head `39e81f60...` 的失败是测试错误要求首轮只调用一次历史 Provider，已改为比较第二轮是否新增请求；该历史失败记录保留。
 - 原 profile 双轮扫描、15 分钟实机 cooldown 命中数与 33.67 秒目标仍 MISSING / UNKNOWN；P2/P8 继续 REJECT。
+
+
+### PR #254 Native 子任务进展补充（exact HEAD `41e5ed2fc07588439a7468dca513964333287598`）
+
+- Native run `49542750004` 的 Android ARM64 ephemeral-signed smoke job `152535983433` 已 terminal SUCCESS；ARM64 APK build、debug signing、artifact upload 均 SUCCESS。
+- Android 临时 artifact：ID `16881611110`，名称 `fund-boll-ledger-android-arm64-debug-only`，大小 `7,801,278` bytes。仅是 debug-only smoke APK，不具升级兼容性，不作为 Android 正式更新包或原 profile 数据迁移验收。
+- Windows desktop installer job `152535984010` 仍 IN_PROGRESS，当前处于 `Test and build`；Windows artifact 尚未产生。
+- Frontend run `49542750608` 已 terminal SUCCESS（Unit/build 与 Browser E2E 全部成功）。
+- Native workflow 整体仍 IN_PROGRESS；Windows job 未终态前 PR #254 不合并。P2/P8 原 profile 双轮真实扫描仍 MISSING / REJECT。
