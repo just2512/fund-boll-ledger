@@ -49,6 +49,12 @@ const CACHE_IDENTITY_SCHEMA_VERSION = 1;
 const EASTMONEY_CACHE_PARSER_VERSION = 'eastmoney-kline-v1';
 const EASTMONEY_CACHE_PROVIDER = 'eastmoney';
 const MAX_CACHED_DAILY_BARS = 2500;
+/**
+ * Debounce repeated post-close probes for the same ETF/provider/session.
+ * The 15-minute window covers the measured 669.861-second full-pool pass,
+ * while allowing a later manual refresh to discover delayed source publication.
+ */
+const WARM_HISTORY_INCREMENTAL_CHECK_COOLDOWN_MS = 15 * 60 * 1000;
 
 export interface ManualEtfScanProgress {
   completed: number;
@@ -658,6 +664,23 @@ type WarmHistoryCandidate = {
   provider?: NoAdjustHistoryProvider;
 };
 
+function hasRecentIncrementalCheck(
+  record: HistoryCacheRecord,
+  quote: ScanQuote,
+  now: string,
+): boolean {
+  if (!quote.tradingDate || record.lastIncrementalCheckTradingDate !== quote.tradingDate) {
+    return false;
+  }
+  const checkedAt = Date.parse(record.lastIncrementalCheckAt ?? '');
+  const currentAt = Date.parse(now);
+  const age = currentAt - checkedAt;
+  return Number.isFinite(checkedAt)
+    && Number.isFinite(currentAt)
+    && age >= 0
+    && age < WARM_HISTORY_INCREMENTAL_CHECK_COOLDOWN_MS;
+}
+
 function rankWarmHistoryCandidates(
   candidates: readonly WarmHistoryCandidate[],
   quote: ScanQuote,
@@ -698,12 +721,17 @@ async function refreshWarmCacheAfterClose(input: {
   const { item, quote, signal, dependencies, repository, counters, requirements, cached, preloadedCaches, identity, now } = input;
   const limit = (bars: readonly DailyBar[]) => bars.slice(-MAX_CACHED_DAILY_BARS);
 
-  const persist = async (recordIdentity: HistoryCacheIdentity, bars: readonly DailyBar[]) => {
+  const persist = async (
+    recordIdentity: HistoryCacheIdentity,
+    bars: readonly DailyBar[],
+    lastIncrementalCheck?: { tradingDate: string; checkedAt: string },
+  ) => {
     try {
       await repository.save(createHistoryCacheRecord({
         identity: recordIdentity,
-        fetchedAt: now(),
+        fetchedAt: lastIncrementalCheck?.checkedAt ?? now(),
         bars: limit(bars),
+        ...(lastIncrementalCheck ? { lastIncrementalCheck } : {}),
       }));
     } catch {
       counters.cacheErrors += 1;
@@ -736,6 +764,10 @@ async function refreshWarmCacheAfterClose(input: {
   }
 
   const updateCandidate = async (candidate: WarmHistoryCandidate): Promise<DailyBar[] | undefined> => {
+    if (hasRecentIncrementalCheck(candidate.record, quote, now())) {
+      counters.cacheHits += 1;
+      return limit(candidate.record.bars);
+    }
     try {
       const incoming = candidate.provider
         ? await fetchProviderDaily(item, quote, candidate.provider, signal, candidate.record.lastBarDate)
@@ -752,7 +784,14 @@ async function refreshWarmCacheAfterClose(input: {
         return undefined;
       }
       const daily = limit(update.record.bars);
-      await persist(candidate.identity, daily);
+      if (quote.tradingDate) {
+        await persist(candidate.identity, daily, {
+          tradingDate: quote.tradingDate,
+          checkedAt: now(),
+        });
+      } else {
+        await persist(candidate.identity, daily);
+      }
       counters.cacheHits += 1;
       return daily;
     } catch (error) {
