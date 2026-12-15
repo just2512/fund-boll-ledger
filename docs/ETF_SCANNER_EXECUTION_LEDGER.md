@@ -5579,3 +5579,13 @@ main 最新 SHA 为 `ec8f067ced27bbba291d8685a2afe3075833a3d1`。#220 代码合�
 - PR #256 只证明 Windows 路由选择和编译/单测正确，不证明 Windows 系统 curl 对 Eastmoney 实际连通。必须等待 main Native artifact，覆盖安装原位置并复用原 profile，再验证 `push2.eastmoney.com` 与 `push2his.eastmoney.com` 的真实 HTTP 状态、remote IPv4、JSON/日线解析、同源尾部重叠和成功 probe 写入。
 - 在上述 live 请求通过并完成同日全池双轮前，cooldown 命中与第二轮 33.67 秒继续为 REJECT；P2/P8 不得因 PR merge 或 CI 通过而标记 PASS。
 
+### main `9afcd1d` 合并后 CI 与 Windows artifact 终态
+
+- main SHA：`9afcd1d0f5bb20d4819a3fcaaae87bd48974930b`，由 PR #256 squash merge。
+- Frontend run `49582381991` terminal SUCCESS：Unit / production build 与 Browser E2E 均 SUCCESS。
+- Native run `49582382044` terminal SUCCESS：Windows Rust fmt / `cargo test --lib` / upgrade contract / installer build / artifact upload SUCCESS；Android ARM64 smoke SUCCESS；upgrade-compatible Android signed release 按既有签名条件 SKIPPED。
+- main Windows artifact：ID `16901117846`，名称 `fund-boll-ledger-windows-x64`，大小 9,994,635 bytes，archive SHA256 `cad5b7525850a47294265e06c38b9bfd94f5c0882502f9b0202c02ad724b5cdf`。
+- main Android debug-only smoke artifact：ID `16901087802`，大小 7,801,070 bytes，SHA256 `ff693dd2de27812484516c4a2c82c8c4029f81fbf52eae61e9221ab448476495`；不作为升级兼容正式包。
+- PR #256 与 main 两套 CI 均通过，但这只证明 Windows route tests、Rust library tests 和 installer build 正确；不能替代原 Windows 机器的 Eastmoney live HTTP/JSON/尾部重叠验收。
+- 下一项是使用 main artifact 覆盖安装原位置并复用原 WebView2 profile，不清缓存、不切换 profile、不删除 unavailable；先对 `push2.eastmoney.com` / `push2his.eastmoney.com` 做真实请求，核验 HTTP status、curl 实际 remote IPv4 与 parser，再执行 1,722 只 ETF 同日双轮。只有成功持久化 probe 和第二轮 cooldown 命中后才重判 P2/P8；33.67 秒门槛仍由实测判定。
+
