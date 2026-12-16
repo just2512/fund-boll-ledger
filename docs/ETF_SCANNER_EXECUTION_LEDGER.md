@@ -5621,3 +5621,42 @@ main 最新 SHA 为 `ec8f067ced27bbba291d8685a2afe3075833a3d1`。#220 代码合�
 - PR #257 live Windows curl 测试是 ignored，CI 只验证其编译、Rust 单测和 installer 构建；它仍需在目标 Windows 主机运行后才能证明 Eastmoney 两个 IPv4 节点的实际可达性、HTTP/JSON 解析与缓存尾部重叠。
 - 原 profile 用户数据保护仍沿用本轮设备报告：不得清缓存、切换 WebView2 profile、删除 unavailable、改变 FilterConfig 或基金账本。main 新 artifact 尚未在原 profile 安装并完成新的 1,722 ETF 双轮，因此成功 probe / cooldown 与 33.67 秒目标继续 REJECT/MISSING，P2/P8 不升级 PASS。
 
+
+
+## 2026-12-16：Windows Eastmoney history Schannel 实测 REJECT 与 TLS 隔离批次
+
+### 目标设备真实传输探针（基线 main `220ffa1be727505f568692228fc495f13ab8d2fa`）
+
+- 用户在原 Windows/Tauri 机器运行生产原生 IPv4 curl 探针。单只 quote：HTTP 200，remote IPv4 `43.144.251.121:443`，413 ms；batch quote：HTTP 200，286 ms。
+- history host `push2his.eastmoney.com` 解析并尝试 `120.79.243.12:443`、`120.79.123.125:443`；两个节点均为 curl exit code 56：`schannel: server closed abruptly (missing close_notify)`。history 无 HTTP 响应，K 线解析未开始。
+- 结论：quote / batch quote transport PASS；Windows Schannel history transport REJECT；缓存尾部 overlap UNKNOWN（无 K 线响应，不能证明 510100 / 510020 重叠）；本次未启动全池扫描。原 WebView profile、5,037 条历史缓存、FilterConfig、Fund / Trade / PriceSnapshot 未触碰。
+- 用户本机保留的原始证据路径：`docs/ETF_SCANNER_P2_EASTMONEY_CURL_PROBE_20261216_220ffa1.md`。该文件本次未在 GitHub main 上找到，不将其描述为已提交仓库证据。
+- 失败定位：DNS 解析与 TCP 连接已达；TLS Schannel 被对端异常关闭；HTTP / JSON / K 线 / overlap 均未到达。不得用 quote HTTP 200 推断 history 可用，也不得清缓存、改 cooldown 或放宽 overlap。
+
+### PR #258 Provider 诊断已合并
+
+- PR #258 exact head `c273ee8ec112c232fe4ba00847d3a79abfe01d0a` 的 Frontend 与 Native exact-head CI 均 SUCCESS；Windows installer 与 Android ARM64 smoke SUCCESS，Android upgrade-compatible signed release 按既有签名条件 SKIPPED。
+- PR #258 已 squash 合并，main merge commit：`03fa8f86de56206bf337118627b66a8f435f48d2`。
+- 变更在既有扫描进度中暴露 Provider attempts、非空 / 空响应、超时、传输错误、无效响应、重叠拒绝、探测持久化、检查点写入失败与 cooldown 命中；不改变 Provider 选择、缓存 schema、MACD、minBars 或用户数据。
+- main Frontend run `49693378161` terminal SUCCESS；main Native run `49693378115` 当时仍 IN_PROGRESS，后续终态需按 exact main SHA 追加，不从 PR CI 外推。
+
+### PR #259：仅隔离 push2his TLS 后端
+
+- PR：<https://github.com/just2512/fund-boll-ledger/pull/259>；base main `03fa8f86de56206bf337118627b66a8f435f48d2`。
+- 当前提交：`f0590bc21b2ee6984a399a7f24523d6c1bccb615`；独立分支 `fix/p2-eastmoney-openssl-history-transport-20261216`。
+- Windows quote `push2.eastmoney.com` 与 SZSE `fund.szse.cn` 保持原 System32 curl / Schannel 路径；只有 `push2his.eastmoney.com` 要求本机已存在并经 `curl.exe --version` 识别为 OpenSSL / LibreSSL / BoringSSL 的 curl。
+- 只检查已有 Git for Windows / MSYS2 常见安装位置和 PATH；不下载、不捆绑、不新增 runtime dependency。若不存在替代 TLS 栈，返回 `EASTMONEY_TLS_BACKEND_UNAVAILABLE`，跳过同一确定性配置错误的通用重试，让现有 Tencent / BaoStock 补位流程接手。
+- 保持原 host/path allowlist、HTTPS hostname/SNI、证书验证、IPv4 pin、HTTP/1.1、请求 URL 与 K 线参数、响应 remote IP 校验、超时、取消和临时文件 RAII。
+- 新增 Windows ignored live test：同一 push2his IPv4 / URL / `beg` / `end` 对比 Schannel 与 OpenSSL-compatible curl，并验证 510100 `beg=20261213` 包含缓存尾日 2026-12-14、510020 `beg=20261210` 包含缓存尾日 2026-12-11。
+- 运行命令：`cargo test --manifest-path src-tauri/Cargo.toml --lib live_compare_eastmoney_kline_schannel_and_openssl_tls -- --ignored --nocapture`。
+- 旧 PR head `05bc0cecf57f4730fd6a0dce4c897ff0e9f581f7` 的 Windows Native job 因 10 处 rustfmt 格式差异失败；未进入 Cargo 单测 / Windows installer 步骤。已按 CI rustfmt diff 修正并生成新 exact head `f0590bc`，新 head Frontend / Native CI 已触发，终态待补。
+- CI 通过不等于 OpenSSL history 实际连通。只有目标 Windows 设备的替代 TLS 请求取得 HTTP 200、正确代码与非空 K 线，并通过两只 ETF overlap，才允许进入原 profile 的全池双轮验收。
+
+### 当前门禁
+
+- 原始 Schannel quote / batch quote：PASS。
+- 原始 Schannel push2his history：REJECT。
+- 原始 history K 线与 overlap：UNKNOWN。
+- PR #258 Provider 诊断：已合并；PR #259 TLS 隔离：IN_PROGRESS，等待新 exact-head CI 与目标 Windows live comparison。
+- P2 / P8：继续 REJECT。不得因 PR #258 合并、PR #259 CI 通过或单只 TLS 探针通过就标记 P2/P8 PASS。
+- 下一次生产验收必须在 PR #259 合并及新 main artifact 生成后，复用原安装位置 / 原 WebView2 profile / 原 IndexedDB / 原 FilterConfig；先运行单只 history + overlap live gate，再运行 1,722 只双轮全池。不得清缓存、切换 profile、删除 unavailable、改变 FilterConfig 或基金账本。
