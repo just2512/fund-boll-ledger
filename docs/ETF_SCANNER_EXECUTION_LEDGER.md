@@ -5784,3 +5784,9 @@ main 最新 SHA 为 `ec8f067ced27bbba291d8685a2afe3075833a3d1`。#220 代码合�
 - Native run `49738889074` 更新本条时仍 IN_PROGRESS。Windows desktop installer job `153222545590`：`Verify Rust formatting and unit tests` terminal SUCCESS，`Test and build` IN_PROGRESS；Android ARM64 ephemeral-signed smoke job `153222545276`：`Build ARM64 APK` IN_PROGRESS；upgrade-compatible signed release job `153222548061` 按既有签名条件 SKIPPED。
 - 未产生本 SHA 的 Windows installer artifact；不得在其产出并验证 SHA256 前覆盖安装，也不得开始本轮原 profile 双轮扫描。
 
+### main `d8c20c4` CI 与 Windows artifact 终态
+
+- main `d8c20c4d21ba9ab33c20c6d39295551cbdfe4379` 的 Frontend run `49738173413` terminal SUCCESS；Native run `49738173340` terminal SUCCESS：Windows desktop installer / Rust fmt + unit tests / Android ARM64 smoke PASS；upgrade-compatible Android signed release 按现有仓库条件 SKIPPED。
+- Windows artifact ID `16971212533`，`fund-boll-ledger-windows-x64`，大小 10,025,679 bytes；Android debug-only smoke artifact ID `16972005384`，7,801,352 bytes（不可升级）。
+- main 随后因 PR #262 合并更新至 `1628d582ac6c25af7c30b796690a873a9f43c7ab`；该 SHA Frontend run `49738889013` terminal SUCCESS；Native run `49738889074` 更新本条时仍 IN_PROGRESS（Windows `Test and build`、Android `Build ARM64 APK`）。不得把 `d8c20c4` 的 artifact 当作 `1628d582` 的 Windows artifact。
+
