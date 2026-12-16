@@ -5702,3 +5702,10 @@ main 最新 SHA 为 `ec8f067ced27bbba291d8685a2afe3075833a3d1`。#220 代码合�
 - PR #260 Frontend run `49701839793` terminal SUCCESS：单测 / build / browser E2E 均 SUCCESS；新增测试已进入通过的单测任务。Native run `49701839745` 的 Rust fmt / unit test SUCCESS、Android ARM64 smoke SUCCESS；Windows installer `Test and build` 在本记录更新时 IN_PROGRESS；Android upgrade-compatible release SKIPPED。必须待 Native 整体终态后再决定是否合并。
 - 合并后 main `dbd0b3cade9276ebe970a9fbb806146a87a64466` 的 Frontend run `49701620639` terminal SUCCESS；Native run `49701620697` 的 Rust fmt / unit test SUCCESS、Android ARM64 smoke SUCCESS；Windows installer `Test and build` 更新时仍 IN_PROGRESS；upgrade-compatible release SKIPPED。main Windows artifact 尚未产出。
 
+### PR #260 合并及第二次 main exact-SHA 重验
+
+- PR #260 exact-head Frontend run `49701839793` terminal SUCCESS；Native run `49701839745` terminal SUCCESS。Windows desktop installer / Rust fmt + unit tests / Android ARM64 ephemeral-signed smoke 均 SUCCESS；Android upgrade-compatible signed release 按现有仓库签名条件 SKIPPED。
+- PR #260 squash merge SHA：`4ed4be02099966d55ef21ec53b7d0a07d47ee75f`；已核验 main ref 指向该 SHA。PR 只增加 `manual-scan.provider-cohorts.test.ts` 一条确定性 TLS MISSING → 不重复请求 Eastmoney → 单个 coverage-ranked BaoStock fallback 的回归测试，不改生产代码。
+- 新 main exact-SHA Frontend run `49703102956`、Native run `49703102945` 已触发；写入本条记录时均 QUEUED。必须继续核验该 SHA 的终态 CI。较早 main `dbd0b3c` 的 Frontend run `49701620639` 已 SUCCESS；其 Native run `49701620697` 当时仍处于 Windows installer Test and build，不可代替新 main run。
+- PR #260 / main CI 通过仅证明 MISSING 快速失败和扫描层回退逻辑有自动化回归保护；真实 Provider 覆盖、原 profile 双轮 33.67 s 仍未验证，P2 / P8 保持 REJECT。
+
