@@ -58,6 +58,20 @@ const MAX_CACHED_DAILY_BARS = 2500;
  */
 const WARM_HISTORY_INCREMENTAL_CHECK_COOLDOWN_MS = 15 * 60 * 1000;
 
+export interface ManualEtfProviderDiagnostic {
+  attempts: number;
+  nonEmptyResponses: number;
+  emptyResponses: number;
+  timeoutErrors: number;
+  transportErrors: number;
+  invalidResponses: number;
+  otherErrors: number;
+  overlapRejected: number;
+  probePersisted: number;
+  checkpointWriteFailures: number;
+  cooldownHits: number;
+}
+export type ManualEtfProviderDiagnostics = Record<ColdHistoryProvider, ManualEtfProviderDiagnostic>;
 export interface ManualEtfScanProgress {
   completed: number;
   total: number;
@@ -65,7 +79,14 @@ export interface ManualEtfScanProgress {
   cacheHits: number;
   cacheMisses: number;
   cacheErrors: number;
+  providerDiagnostics?: ManualEtfProviderDiagnostics;
 }
+type ManualEtfScanCounters = {
+  cacheHits: number;
+  cacheMisses: number;
+  cacheErrors: number;
+  providerDiagnostics?: ManualEtfProviderDiagnostics;
+};
 
 export interface ManualEtfScanDependencies {
   loadUniverse: (signal: AbortSignal) => Promise<{ rows: ScanUniverseItem[] }>;
@@ -155,6 +176,104 @@ const defaultDependencies: ManualEtfScanDependencies = {
 
 function errorMessage(error: unknown): string {
   return error instanceof Error ? error.message : String(error);
+}
+
+function createProviderDiagnostics(): ManualEtfProviderDiagnostics {
+  const zero = (): ManualEtfProviderDiagnostic => ({
+    attempts: 0, nonEmptyResponses: 0, emptyResponses: 0, timeoutErrors: 0,
+    transportErrors: 0, invalidResponses: 0, otherErrors: 0, overlapRejected: 0,
+    probePersisted: 0, checkpointWriteFailures: 0, cooldownHits: 0,
+  });
+  return Object.fromEntries(COLD_HISTORY_PROVIDERS.map((provider) => [provider, zero()]))
+    as ManualEtfProviderDiagnostics;
+}
+
+function cloneProviderDiagnostics(value: ManualEtfProviderDiagnostics): ManualEtfProviderDiagnostics {
+  return Object.fromEntries(COLD_HISTORY_PROVIDERS.map((provider) => [provider, { ...value[provider] }]))
+    as ManualEtfProviderDiagnostics;
+}
+
+function recordProviderRequestFailure(diagnostic: ManualEtfProviderDiagnostic, error: unknown): void {
+  const message = errorMessage(error).toLowerCase();
+  if (/timeout|timed out|deadline|超时/.test(message)) diagnostic.timeoutErrors += 1;
+  else if (/abort|cancel|取消/.test(message)) {
+    // A user cancellation is not a Provider failure.
+  } else if (/fetch|network|connection|socket|tls|peer closed|econn|dns|reset|refused|unreachable/.test(message)) {
+    diagnostic.transportErrors += 1;
+  } else if (/invalid|parse|json|schema|格式|无效|解析/.test(message)) {
+    diagnostic.invalidResponses += 1;
+  } else diagnostic.otherErrors += 1;
+}
+
+async function observeProviderHistory(
+  provider: ColdHistoryProvider,
+  diagnostics: ManualEtfProviderDiagnostics | undefined,
+  load: () => Promise<DailyBar[]>,
+): Promise<DailyBar[]> {
+  const diagnostic = diagnostics?.[provider];
+  if (diagnostic) diagnostic.attempts += 1;
+  try {
+    const bars = await load();
+    if (diagnostic) {
+      if (bars.length === 0) diagnostic.emptyResponses += 1;
+      else diagnostic.nonEmptyResponses += 1;
+    }
+    return bars;
+  } catch (error) {
+    if (diagnostic) recordProviderRequestFailure(diagnostic, error);
+    throw error;
+  }
+}
+
+function updateHistoryCacheRecordWithDiagnostics(
+  input: Parameters<typeof updateHistoryCacheRecord>[0],
+  provider: ColdHistoryProvider,
+  diagnostics?: ManualEtfProviderDiagnostics,
+): ReturnType<typeof updateHistoryCacheRecord> {
+  const update = updateHistoryCacheRecord(input);
+  if (update.status === 'full_refresh_required' && /overlap/i.test(update.reason) && diagnostics) {
+    diagnostics[provider].overlapRejected += 1;
+  }
+  return update;
+}
+
+function hasRecentSuccessfulProbeWithDiagnostics(
+  record: HistoryCacheRecord,
+  quote: ScanQuote,
+  now: string,
+  provider: ColdHistoryProvider,
+  diagnostics?: ManualEtfProviderDiagnostics,
+): boolean {
+  const hit = hasRecentSuccessfulProbe(record, quote, now);
+  if (hit && diagnostics) diagnostics[provider].cooldownHits += 1;
+  return hit;
+}
+
+function providerForCacheRecord(provider: string): ColdHistoryProvider | undefined {
+  if (provider === 'eastmoney') return '东方财富';
+  if (provider === 'BaoStock' || provider === '腾讯行情') return provider;
+  return undefined;
+}
+
+function createObservedHistoryCacheRepository(
+  repository: HistoryCacheRepository,
+  diagnostics: ManualEtfProviderDiagnostics,
+): HistoryCacheRepository {
+  const observed: HistoryCacheRepository = {
+    load: (identity) => repository.load(identity),
+    async save(record) {
+      const provider = providerForCacheRecord(record.provider);
+      try {
+        await repository.save(record);
+        if (record.lastSuccessfulProbeAt && provider) diagnostics[provider].probePersisted += 1;
+      } catch (error) {
+        if (record.lastSuccessfulProbeAt && provider) diagnostics[provider].checkpointWriteFailures += 1;
+        throw error;
+      }
+    },
+  };
+  if (repository.loadAll) observed.loadAll = () => repository.loadAll!();
+  return observed;
 }
 
 type PreloadedHistoryCaches = ReadonlyMap<string, HistoryCacheValidation> | undefined;
@@ -396,13 +515,17 @@ async function fetchProviderDaily(
   provider: NoAdjustHistoryProvider,
   signal: AbortSignal,
   startDate = '2000-01-01',
+  diagnostics?: ManualEtfProviderDiagnostics,
 ): Promise<DailyBar[]> {
-  const result = await fetchNoAdjustTechnicalHistoryFromProvider(
-    marketRequest(item), quote, provider, signal, startDate,
-  );
-  if (result.validity !== 'VALID') throw new Error(provider + '历史无效：' + result.reason);
-  if (result.series.bars.length === 0) throw new Error(provider + '未返回已确认日线');
-  return result.series.bars.map((bar) => ({ date: bar.date, close: bar.close }));
+  const bars = await observeProviderHistory(provider, diagnostics, async () => {
+    const result = await fetchNoAdjustTechnicalHistoryFromProvider(
+      marketRequest(item), quote, provider, signal, startDate,
+    );
+    if (result.validity !== 'VALID') throw new Error(provider + '历史无效：' + result.reason);
+    return result.series.bars.map((bar) => ({ date: bar.date, close: bar.close }));
+  });
+  if (bars.length === 0) throw new Error(provider + '未返回已确认日线');
+  return bars;
 }
 
 async function loadFallbackHistory(
@@ -411,7 +534,7 @@ async function loadFallbackHistory(
   requirements: HistoryDepthRequirements | undefined,
   signal: AbortSignal,
   repository?: HistoryCacheRepository,
-  counters?: { cacheHits: number; cacheMisses: number; cacheErrors: number },
+  counters?: ManualEtfScanCounters,
   primaryCandidate?: { source: string; bars: readonly DailyBar[] },
   now: () => string = () => new Date().toISOString(),
   preloadedFallbackCaches?: ReadonlyMap<NoAdjustHistoryProvider, HistoryCacheValidation>,
@@ -456,7 +579,7 @@ async function loadFallbackHistory(
       if (controller.signal.aborted) throw new Error('ETF 扫描已取消');
 
       if (cached.valid && cached.record.historyComplete
-        && hasRecentSuccessfulProbe(cached.record, quote, now())) {
+        && hasRecentSuccessfulProbeWithDiagnostics(cached.record, quote, now(), provider, counters?.providerDiagnostics)) {
         if (counters) counters.cacheHits += 1;
         const reused = { source: provider, bars: [...cached.record.bars] };
         candidates.push(reused);
@@ -473,19 +596,19 @@ async function loadFallbackHistory(
         if (counters) counters.cacheHits += 1;
         const incoming = await fetchProviderDaily(
           item, quote, provider, controller.signal, historyIncrementalStartDate(cached.record.lastBarDate),
-        );
+        , counters?.providerDiagnostics);
         if (controller.signal.aborted) throw new Error('ETF 扫描已取消');
-        const update = updateHistoryCacheRecord({
+        const update = updateHistoryCacheRecordWithDiagnostics({
           existing: cached.record,
           identity,
           fetchedAt: now(),
           incoming,
-        });
+        }, provider, counters?.providerDiagnostics);
         if (update.status === 'updated') {
           saveRecord = recordSuccessfulProbe(update.record, quote, now(), cached.record);
           daily = saveRecord.bars.slice(-MAX_CACHED_DAILY_BARS);
         } else {
-          daily = (await fetchProviderDaily(item, quote, provider, controller.signal)).slice(-MAX_CACHED_DAILY_BARS);
+          daily = (await fetchProviderDaily(item, quote, provider, controller.signal, counters?.providerDiagnostics)).slice(-MAX_CACHED_DAILY_BARS);
           saveRecord = createHistoryCacheRecord({
             identity,
             fetchedAt: now(),
@@ -497,7 +620,7 @@ async function loadFallbackHistory(
           if (!cached.valid && cached.reason === 'cache_read_error') counters.cacheErrors += 1;
           else counters.cacheMisses += 1;
         }
-        daily = (await fetchProviderDaily(item, quote, provider, controller.signal))
+        daily = (await fetchProviderDaily(item, quote, provider, controller.signal, counters?.providerDiagnostics))
           .slice(-MAX_CACHED_DAILY_BARS);
         saveRecord = createHistoryCacheRecord({
           identity,
@@ -571,7 +694,7 @@ async function loadColdProviderHistory(
   provider: NoAdjustHistoryProvider,
   signal: AbortSignal,
   repository: HistoryCacheRepository,
-  counters: { cacheHits: number; cacheMisses: number; cacheErrors: number },
+  counters: ManualEtfScanCounters,
   now: () => string,
 ): Promise<ScanInputRow> {
   const identity = cacheIdentity(item, provider, FALLBACK_PARSER_VERSION[provider]);
@@ -582,7 +705,7 @@ async function loadColdProviderHistory(
     counters.cacheErrors += 1;
   }
   if (cached.valid && cached.record.historyComplete
-    && hasRecentSuccessfulProbe(cached.record, quote, now())) {
+    && hasRecentSuccessfulProbeWithDiagnostics(cached.record, quote, now(), provider, counters.providerDiagnostics)) {
     counters.cacheHits += 1;
     return buildScanInput(item, quote, cached.record.bars, provider);
   }
@@ -590,25 +713,25 @@ async function loadColdProviderHistory(
   let daily: DailyBar[];
   if (cached.valid && cached.record.historyComplete) {
     counters.cacheHits += 1;
-    const incoming = await fetchProviderDaily(item, quote, provider, signal, historyIncrementalStartDate(cached.record.lastBarDate));
+    const incoming = await fetchProviderDaily(item, quote, provider, signal, historyIncrementalStartDate(cached.record.lastBarDate), counters.providerDiagnostics);
     if (signal.aborted) throw new Error('ETF 扫描已取消');
-    const update = updateHistoryCacheRecord({
+    const update = updateHistoryCacheRecordWithDiagnostics({
       existing: cached.record,
       identity,
       fetchedAt: now(),
       incoming,
-    });
+    }, provider, counters.providerDiagnostics);
     if (update.status === 'updated') {
       const probed = recordSuccessfulProbe(update.record, quote, now(), cached.record);
       daily = probed.bars.slice(-MAX_CACHED_DAILY_BARS);
       try { await repository.save(probed); } catch { counters.cacheErrors += 1; }
       return buildScanInput(item, quote, daily, provider);
     }
-    daily = (await fetchProviderDaily(item, quote, provider, signal))
+    daily = (await fetchProviderDaily(item, quote, provider, signal, counters.providerDiagnostics))
       .slice(-MAX_CACHED_DAILY_BARS);
   } else {
     counters.cacheMisses += 1;
-    daily = (await fetchProviderDaily(item, quote, provider, signal))
+    daily = (await fetchProviderDaily(item, quote, provider, signal, counters.providerDiagnostics))
       .slice(-MAX_CACHED_DAILY_BARS);
   }
   if (signal.aborted) throw new Error('ETF 扫描已取消');
@@ -815,7 +938,7 @@ async function refreshWarmCacheAfterClose(input: {
   signal: AbortSignal;
   dependencies: ManualEtfScanDependencies;
   repository: HistoryCacheRepository;
-  counters: { cacheHits: number; cacheMisses: number; cacheErrors: number };
+  counters: ManualEtfScanCounters;
   requirements?: HistoryDepthRequirements;
   cached?: HistoryCacheValidation & { valid: true };
   preloadedCaches?: PreloadedHistoryCaches;
@@ -851,21 +974,22 @@ async function refreshWarmCacheAfterClose(input: {
   }
 
   const updateCandidate = async (candidate: WarmHistoryCandidate): Promise<DailyBar[] | undefined> => {
-    if (hasRecentSuccessfulProbe(candidate.record, quote, now())) {
+    if (hasRecentSuccessfulProbeWithDiagnostics(candidate.record, quote, now(), candidate.provider ?? '东方财富', counters.providerDiagnostics)) {
       counters.cacheHits += 1;
       return limit(candidate.record.bars);
     }
     try {
       const incoming = candidate.provider
-        ? await fetchProviderDaily(item, quote, candidate.provider, signal, historyIncrementalStartDate(candidate.record.lastBarDate))
-        : await dependencies.loadDailyHistory!(item, signal, historyIncrementalStartDate(candidate.record.lastBarDate));
+        ? await fetchProviderDaily(item, quote, candidate.provider, signal, historyIncrementalStartDate(candidate.record.lastBarDate), counters.providerDiagnostics)
+        : await observeProviderHistory('东方财富', counters.providerDiagnostics, () =>
+            dependencies.loadDailyHistory!(item, signal, historyIncrementalStartDate(candidate.record.lastBarDate)));
       if (signal.aborted) throw new Error('ETF 扫描已取消');
-      const update = updateHistoryCacheRecord({
+      const update = updateHistoryCacheRecordWithDiagnostics({
         existing: candidate.record,
         identity: candidate.identity,
         fetchedAt: now(),
         incoming,
-      });
+      }, candidate.provider ?? '东方财富', counters.providerDiagnostics);
       if (update.status !== 'updated') {
         counters.cacheMisses += 1;
         return undefined;
@@ -941,7 +1065,7 @@ async function loadWithHistoryCache(
   signal: AbortSignal,
   dependencies: ManualEtfScanDependencies,
   repository: HistoryCacheRepository,
-  counters: { cacheHits: number; cacheMisses: number; cacheErrors: number },
+  counters: ManualEtfScanCounters,
   requirements?: HistoryDepthRequirements,
   prefetchedQuote?: EastmoneyEtfScanQuote,
   preloadedCaches?: PreloadedHistoryCaches,
@@ -973,7 +1097,7 @@ async function loadWithHistoryCache(
   const now = dependencies.now ?? (() => new Date().toISOString());
   const loadEastmoney = async (historySignal: AbortSignal): Promise<ScanInputRow> => {
     if (cached.valid && cached.record.historyComplete
-      && hasRecentSuccessfulProbe(cached.record, quote, now())) {
+      && hasRecentSuccessfulProbeWithDiagnostics(cached.record, quote, now(), '东方财富', counters.providerDiagnostics)) {
       counters.cacheHits += 1;
       return buildScanInput(item, quote, cached.record.bars, '东方财富');
     }
@@ -992,10 +1116,11 @@ async function loadWithHistoryCache(
       }
     };
     const loadFullHistory = (resume?: { bars: readonly DailyBar[]; nextPageEnd: string }) =>
-      dependencies.loadDailyHistory!(item, historySignal, {
-        ...(resume ? { resume } : {}),
-        onCheckpoint: persistCheckpoint,
-      });
+      observeProviderHistory('东方财富', counters.providerDiagnostics, () =>
+        dependencies.loadDailyHistory!(item, historySignal, {
+          ...(resume ? { resume } : {}),
+          onCheckpoint: persistCheckpoint,
+        }));
 
     let daily: DailyBar[];
     let record: HistoryCacheRecord;
@@ -1009,14 +1134,15 @@ async function loadWithHistoryCache(
         bars: daily.slice(-MAX_CACHED_DAILY_BARS),
       });
     } else if (cached.valid) {
-      const incoming = await dependencies.loadDailyHistory!(item, historySignal, historyIncrementalStartDate(cached.record.lastBarDate));
+      const incoming = await observeProviderHistory('东方财富', counters.providerDiagnostics, () =>
+        dependencies.loadDailyHistory!(item, historySignal, historyIncrementalStartDate(cached.record.lastBarDate)));
       if (historySignal.aborted) throw new Error('ETF 扫描已取消');
-      const update = updateHistoryCacheRecord({
+      const update = updateHistoryCacheRecordWithDiagnostics({
         existing: cached.record,
         identity,
         fetchedAt: now(),
         incoming,
-      });
+      }, '东方财富', counters.providerDiagnostics);
       if (update.status === 'updated') {
         record = recordSuccessfulProbe(update.record, quote, now(), cached.record);
         daily = record.bars.slice(-MAX_CACHED_DAILY_BARS);
@@ -1159,7 +1285,7 @@ async function loadWithHistoryCache(
   // A recent successful probe is reused before any provider request, including
   // complete but below-minBars caches and fallback cohorts.
   const recentProbed = completeCandidates.filter((candidate) =>
-    hasRecentSuccessfulProbe(candidate.record, quote, now()),
+    hasRecentSuccessfulProbeWithDiagnostics(candidate.record, quote, now(), candidate.provider ?? '东方财富', counters.providerDiagnostics),
   );
   if (recentProbed.length > 0) {
     recentProbed.sort((left, right) => right.record.bars.length - left.record.bars.length);
@@ -1186,20 +1312,20 @@ async function loadWithHistoryCache(
     try {
       const incoming = await fetchProviderDaily(
         item, quote, provider, signal, historyIncrementalStartDate(providerCache.record.lastBarDate),
-      );
+      , counters.providerDiagnostics);
       if (signal.aborted) throw new Error('ETF 扫描已取消');
-      const updated = updateHistoryCacheRecord({
+      const updated = updateHistoryCacheRecordWithDiagnostics({
         existing: providerCache.record,
         identity: providerIdentity,
         fetchedAt: now(),
         incoming,
-      });
+      }, provider, counters.providerDiagnostics);
       const probed = updated.status === 'updated'
         ? recordSuccessfulProbe(updated.record, quote, now(), providerCache.record)
         : createHistoryCacheRecord({
             identity: providerIdentity,
             fetchedAt: now(),
-            bars: (await fetchProviderDaily(item, quote, provider, signal)).slice(-MAX_CACHED_DAILY_BARS),
+            bars: (await fetchProviderDaily(item, quote, provider, signal, counters.providerDiagnostics)).slice(-MAX_CACHED_DAILY_BARS),
           });
       const daily = probed.bars.slice(-MAX_CACHED_DAILY_BARS);
       if (signal.aborted) throw new Error('ETF 扫描已取消');
@@ -1277,7 +1403,7 @@ async function loadWithHistoryCache(
 
     if (dominates) {
       if (isHistoryCacheFreshForQuote(best.record, quote)
-        || hasRecentSuccessfulProbe(best.record, quote, now())) {
+        || hasRecentSuccessfulProbeWithDiagnostics(best.record, quote, now(), best.provider ?? '东方财富', counters.providerDiagnostics)) {
         counters.cacheMisses += precedingCacheMisses;
         counters.cacheErrors += precedingCacheErrors;
         counters.cacheHits += 1;
@@ -1292,20 +1418,20 @@ async function loadWithHistoryCache(
 
         const incoming = await fetchProviderDaily(
           item, quote, best.provider, signal, historyIncrementalStartDate(best.record.lastBarDate),
-        );
+        , counters.providerDiagnostics);
         if (signal.aborted) throw new Error('ETF 扫描已取消');
-        const update = updateHistoryCacheRecord({
+        const update = updateHistoryCacheRecordWithDiagnostics({
           existing: best.record,
           identity: best.identity,
           fetchedAt: now(),
           incoming,
-        });
+        }, best.provider ?? '东方财富', counters.providerDiagnostics);
         const probed = update.status === 'updated'
           ? recordSuccessfulProbe(update.record, quote, now(), best.record)
           : createHistoryCacheRecord({
               identity: best.identity,
               fetchedAt: now(),
-              bars: (await fetchProviderDaily(item, quote, best.provider, signal))
+              bars: (await fetchProviderDaily(item, quote, best.provider, signal, counters.providerDiagnostics))
                 .slice(-MAX_CACHED_DAILY_BARS),
             });
         const daily = probed.bars.slice(-MAX_CACHED_DAILY_BARS);
@@ -1363,10 +1489,14 @@ export async function runManualEtfScan(
   let cacheHits = 0;
   let cacheMisses = 0;
   let cacheErrors = 0;
+  const providerDiagnostics = createProviderDiagnostics();
   let repository: HistoryCacheRepository | undefined;
   if (dependencies.getHistoryCacheRepository) {
     try {
-      repository = dependencies.getHistoryCacheRepository();
+      repository = createObservedHistoryCacheRepository(
+        dependencies.getHistoryCacheRepository(),
+        providerDiagnostics,
+      );
     } catch {
       cacheErrors += 1;
     }
@@ -1379,6 +1509,7 @@ export async function runManualEtfScan(
   if (total === 0) throw new Error('沪深交易所官方 ETF 池为空，拒绝生成空扫描结果');
   const progress = () => onProgress({
     completed, total, failed, cacheHits, cacheMisses, cacheErrors,
+    providerDiagnostics: cloneProviderDiagnostics(providerDiagnostics),
   });
   progress();
 
@@ -1414,6 +1545,7 @@ export async function runManualEtfScan(
               set cacheMisses(value: number) { cacheMisses = value; },
               get cacheErrors() { return cacheErrors; },
               set cacheErrors(value: number) { cacheErrors = value; },
+              providerDiagnostics,
             }, requirements, prefetchedQuote, preloadedCaches,
               coldCohorts?.get(`${item.exchange}:${item.code}`))
           : prefetchedQuote
@@ -1510,6 +1642,7 @@ export async function runManualEtfScan(
                 set cacheMisses(value: number) { cacheMisses = value; },
                 get cacheErrors() { return cacheErrors; },
                 set cacheErrors(value: number) { cacheErrors = value; },
+              providerDiagnostics,
               },
               requirements,
               prefetchedQuotes?.get(eastmoneyEtfScanQuoteKey(entry.item)),
