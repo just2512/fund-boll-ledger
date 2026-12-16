@@ -59,6 +59,9 @@ const MAX_CACHED_DAILY_BARS = 2500;
 const WARM_HISTORY_INCREMENTAL_CHECK_COOLDOWN_MS = 15 * 60 * 1000;
 
 export interface ManualEtfProviderDiagnostic {
+  firstRoundAssigned: number;
+  firstRoundValid: number;
+  firstRoundSufficient: number;
   attempts: number;
   nonEmptyResponses: number;
   emptyResponses: number;
@@ -180,6 +183,7 @@ function errorMessage(error: unknown): string {
 
 function createProviderDiagnostics(): ManualEtfProviderDiagnostics {
   const zero = (): ManualEtfProviderDiagnostic => ({
+    firstRoundAssigned: 0, firstRoundValid: 0, firstRoundSufficient: 0,
     attempts: 0, nonEmptyResponses: 0, emptyResponses: 0, timeoutErrors: 0,
     transportErrors: 0, invalidResponses: 0, otherErrors: 0, overlapRejected: 0,
     probePersisted: 0, checkpointWriteFailures: 0, cooldownHits: 0,
@@ -1610,13 +1614,23 @@ export async function runManualEtfScan(
       }
     }
 
+    // Freeze first-round coverage before any fallback attempt. The execution handbook
+    // requires every fallback round to be ranked by first-round measured coverage,
+    // not by outcomes from earlier fallback rounds.
+    const firstRoundCoverage = [...coverage.values()].map((entry) => ({ ...entry }));
+    for (const entry of firstRoundCoverage) {
+      const diagnostic = providerDiagnostics[entry.provider];
+      diagnostic.firstRoundAssigned = entry.assigned;
+      diagnostic.firstRoundValid = entry.valid;
+      diagnostic.firstRoundSufficient = entry.sufficient;
+    }
+
     for (let round = 0; round < COLD_HISTORY_PROVIDERS.length - 1 && pending.length > 0; round += 1) {
-      const ordered = [...coverage.values()];
       const retries: Array<{
         index: number; item: ScanUniverseItem; provider: ColdHistoryProvider;
       }> = [];
       for (const entry of pending) {
-        const next = rankFallbackProviders(ordered, entry.tried, COLD_HISTORY_PROVIDERS)[0];
+        const next = rankFallbackProviders(firstRoundCoverage, entry.tried, COLD_HISTORY_PROVIDERS)[0];
         if (!next) continue;
         entry.tried.push(next);
         retries.push({ index: entry.index, item: entry.item, provider: next });
@@ -1663,7 +1677,6 @@ export async function runManualEtfScan(
       for (const result of retryResults) {
         if (!result.ok) continue;
         const retry = result.value;
-        recordCoverage(retry.provider, retry.row);
         const current = results[retry.index];
         const currentRow = current?.ok ? current.value : undefined;
         if (retry.row && rowIsBetter(retry.row, currentRow, requirements)) {
