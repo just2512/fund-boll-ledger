@@ -100,6 +100,20 @@ describe('Eastmoney transient request retry', () => {
     expect(fetchMock).toHaveBeenCalledTimes(1);
   });
 
+  it('does not repeat a request when the required history TLS backend is unavailable', async () => {
+    vi.mocked(isTauri).mockReturnValue(true);
+    vi.mocked(invoke).mockRejectedValue(new Error(
+      'EASTMONEY_TLS_BACKEND_UNAVAILABLE: no OpenSSL-compatible curl.exe installed',
+    ));
+
+    await expect(fetchWithTransientRetry(
+      'https://push2his.eastmoney.com/api/qt/stock/kline/get',
+      {},
+      '东方财富行情',
+    )).rejects.toThrow('EASTMONEY_TLS_BACKEND_UNAVAILABLE');
+    expect(vi.mocked(invoke)).toHaveBeenCalledTimes(1);
+  });
+
   it('does not issue a request after cancellation', async () => {
     const fetchMock = vi.fn();
     vi.stubGlobal('fetch', fetchMock);
