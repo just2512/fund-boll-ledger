@@ -104,10 +104,11 @@ async function scan(
   repository: ReturnType<typeof createHistoryCacheRepository>,
   loadDailyHistory: any,
   now: string,
+  onProgress: (progress: any) => void = () => undefined,
 ) {
   return runManualEtfScan(
     new AbortController().signal,
-    () => undefined,
+    onProgress,
     dependencies(repository, loadDailyHistory, now),
     defaultFilterConfig(),
   );
@@ -122,7 +123,8 @@ describe('independent successful-probe checkpoint', () => {
     const oldLast = oldBars[oldBars.length - 1];
     await saveCache(repository, 'eastmoney', oldBars);
     const loadDailyHistory = vi.fn(async () => [oldLast]);
-    const first = await scan(repository, loadDailyHistory, `${TRADING_DATE}T08:00:00.000Z`);
+    const firstProgress: any[] = [];
+    const first = await scan(repository, loadDailyHistory, `${TRADING_DATE}T08:00:00.000Z`, (progress) => firstProgress.push(progress));
     expect(loadDailyHistory).toHaveBeenCalledTimes(1);
     expect(loadDailyHistory).toHaveBeenCalledWith(ITEM, expect.anything(), '2026-12-10');
     const stored = [...values.values()].find((value: any) => value.provider === 'eastmoney') as any;
@@ -131,12 +133,54 @@ describe('independent successful-probe checkpoint', () => {
     expect(stored.lastBarDate).toBe(oldLast.date);
     expect(stored.fetchedAt).toBe(`${PREVIOUS_DATE}T08:00:00.000Z`);
 
-    const second = await scan(repository, loadDailyHistory, `${TRADING_DATE}T08:05:00.000Z`);
+    const secondProgress: any[] = [];
+    const second = await scan(repository, loadDailyHistory, `${TRADING_DATE}T08:05:00.000Z`, (progress) => secondProgress.push(progress));
+    expect(firstProgress.at(-1).providerDiagnostics['东方财富']).toMatchObject({
+      attempts: 1, nonEmptyResponses: 1, probePersisted: 1,
+    });
+    expect(secondProgress.at(-1).providerDiagnostics['东方财富'].cooldownHits).toBe(1);
     expect(loadDailyHistory).toHaveBeenCalledTimes(1);
     expect(second.rows[0].historySource).toBe('东方财富');
     expect(first.rows[0].periods.daily.status).toBe('unavailable');
     expect(second.rows[0].periods.daily.status).toBe('unavailable');
     expect(second.rows[0].periods.daily.lastBarDate).toBeUndefined();
+  });
+
+  it('reports native TLS transport failures separately from cacheErrors', async () => {
+    const { repository } = repositoryFixture();
+    await saveCache(repository, 'eastmoney', weekdaysEnding(PREVIOUS_DATE, 70));
+    const loadDailyHistory = vi.fn(async () => {
+      throw new Error('peer closed connection without sending TLS close_notify');
+    });
+    const progress: any[] = [];
+
+    await scan(repository, loadDailyHistory, `${TRADING_DATE}T08:00:00.000Z`, (value) => progress.push(value));
+
+    expect(progress.at(-1).providerDiagnostics['东方财富']).toMatchObject({
+      attempts: 1, nonEmptyResponses: 0, emptyResponses: 0,
+      transportErrors: 1, invalidResponses: 0, probePersisted: 0, cooldownHits: 0,
+    });
+    expect(progress.at(-1).cacheErrors).toBe(0);
+  });
+
+  it('reports a failed probe checkpoint without incrementing successful persistence', async () => {
+    const { repository, failWrites } = repositoryFixture();
+    const oldBars = weekdaysEnding(PREVIOUS_DATE, 70);
+    const oldLast = oldBars[oldBars.length - 1];
+    await saveCache(repository, 'eastmoney', oldBars);
+    failWrites();
+    const loadDailyHistory = vi.fn(async () => [oldLast]);
+    const progress: any[] = [];
+
+    await scan(repository, loadDailyHistory, `${TRADING_DATE}T08:00:00.000Z`, (value) => progress.push(value));
+
+    expect(progress.at(-1).providerDiagnostics['东方财富']).toMatchObject({
+      attempts: 1,
+      nonEmptyResponses: 1,
+      probePersisted: 0,
+      checkpointWriteFailures: 1,
+    });
+    expect(progress.at(-1).cacheErrors).toBe(1);
   });
 
   it('reuses the persisted probe after reloading the repository', async () => {

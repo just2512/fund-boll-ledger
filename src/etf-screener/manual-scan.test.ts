@@ -71,7 +71,7 @@ describe('manual ETF scan orchestration', () => {
     expect(snapshot.adjustment).toBe('none');
     expect(snapshot.rows.map((row) => row.code)).toEqual(['510300', '159915']);
     expect(snapshot.rows.every((row) => row.periods.daily.status === 'ready')).toBe(true);
-    expect(onProgress).toHaveBeenLastCalledWith({ completed: 2, total: 2, failed: 0, cacheHits: 0, cacheMisses: 0, cacheErrors: 0 });
+    expect(onProgress).toHaveBeenLastCalledWith(expect.objectContaining({ completed: 2, total: 2, failed: 0, cacheHits: 0, cacheMisses: 0, cacheErrors: 0 }));
   });
 
   it('keeps a failed ETF visible as an unavailable row with its error reason', async () => {
@@ -85,7 +85,7 @@ describe('manual ETF scan orchestration', () => {
     expect(snapshot.rows).toHaveLength(2);
     expect(snapshot.rows[1].periods.daily.status).toBe('unavailable');
     expect(snapshot.rows[1].issues).toEqual(['HTTP 503']);
-    expect(onProgress).toHaveBeenLastCalledWith({ completed: 2, total: 2, failed: 1, cacheHits: 0, cacheMisses: 0, cacheErrors: 0 });
+    expect(onProgress).toHaveBeenLastCalledWith(expect.objectContaining({ completed: 2, total: 2, failed: 1, cacheHits: 0, cacheMisses: 0, cacheErrors: 0 }));
   });
 
   it('does not turn an all-failed pool into an empty successful scan', async () => {
@@ -131,9 +131,9 @@ describe('manual ETF scan orchestration', () => {
     expect(daily).toHaveBeenLastCalledWith(
       item, expect.any(AbortSignal), expect.objectContaining({ onCheckpoint: expect.any(Function) }),
     );
-    expect(firstProgress).toHaveBeenLastCalledWith({
+    expect(firstProgress).toHaveBeenLastCalledWith(expect.objectContaining({
       completed: 1, total: 1, failed: 0, cacheHits: 0, cacheMisses: 3, cacheErrors: 0,
-    });
+    }));
 
     quote.mockResolvedValue({
       code: item.code, name: item.name, tradingDate: '2026-12-07', quoteTime: '2026-12-07 15:00:00（北京时间）',
@@ -200,9 +200,9 @@ describe('manual ETF scan orchestration', () => {
     expect(loadQuote).not.toHaveBeenCalled();
     expect(loadDailyHistory).not.toHaveBeenCalled();
     expect(deps.loadQuotes).toHaveBeenCalledTimes(1);
-    expect(progress).toHaveBeenLastCalledWith({
+    expect(progress).toHaveBeenLastCalledWith(expect.objectContaining({
       completed: 1, total: 1, failed: 0, cacheHits: 1, cacheMisses: 0, cacheErrors: 0,
-    });
+    }));
   });
 
   it('forces one after-close history refresh until the cache contains the same-day confirmed bar', async () => {
@@ -263,9 +263,9 @@ describe('manual ETF scan orchestration', () => {
     };
     await runManualEtfScan(new AbortController().signal, onProgress, deps);
     expect(loadInput).toHaveBeenCalledTimes(2);
-    expect(onProgress).toHaveBeenLastCalledWith({
+    expect(onProgress).toHaveBeenLastCalledWith(expect.objectContaining({
       completed: 2, total: 2, failed: 0, cacheHits: 0, cacheMisses: 0, cacheErrors: 1,
-    });
+    }));
   });
 
   it('does not start the live fallback when cache loading fails after cancellation', async () => {
@@ -561,9 +561,9 @@ describe('manual ETF scan orchestration', () => {
     expect(loadDailyHistory).not.toHaveBeenCalled();
     expect(loadInput).not.toHaveBeenCalled();
     expect(fetchNoAdjustTechnicalHistoryFromProvider).not.toHaveBeenCalled();
-    expect(progress).toHaveBeenLastCalledWith({
+    expect(progress).toHaveBeenLastCalledWith(expect.objectContaining({
       completed: 1, total: 1, failed: 0, cacheHits: 1, cacheMisses: 0, cacheErrors: 0,
-    });
+    }));
   });
 
   it('refreshes only the dominant complete stale provider when every source remains below minBars', async () => {
@@ -671,9 +671,9 @@ describe('manual ETF scan orchestration', () => {
     // Snapshot readiness uses the MACD formula floor; the user's 100-month
     // FilterConfig qualification is evaluated separately and must stay insufficient.
     expect(snapshot.rows[0].periods.monthly.status).toBe('ready');
-    expect(progress).toHaveBeenLastCalledWith({
+    expect(progress).toHaveBeenLastCalledWith(expect.objectContaining({
       completed: 1, total: 1, failed: 0, cacheHits: 1, cacheMisses: 0, cacheErrors: 0,
-    });
+    }));
 
     const updated = await repository.load({
       assetType: 'etf',
