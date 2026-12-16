@@ -5777,3 +5777,10 @@ main 最新 SHA 为 `ec8f067ced27bbba291d8685a2afe3075833a3d1`。#220 代码合�
 - PR #261 / PR #262 的 PR-level CI 均通过；PR #261 exact Native run `49736675224` terminal SUCCESS；PR #262 exact Native run `49737703039` terminal SUCCESS。合并后 main SHA 的验收必须另用 `49738889013` / `49738889074`，不得沿用 PR 或旧 main 的 CI。
 - 当前原机性能数据仍是 main `4ed4be0` 第二轮 `45.861 s`，P2/P8 REJECT。批量报价单次失败切换和首轮覆盖率修复尚无合并后新 artifact 的原 profile 双轮结果，不得先升 PASS。
 
+### main `1628d582` 合并后 exact-SHA CI（终态待 Native）
+
+- Main SHA：`1628d582ac6c25af7c30b796690a873a9f43c7ab`（PR #262 squash merge）。
+- Frontend run `49738889013` terminal SUCCESS：Unit / production build / Browser E2E 全部 PASS。
+- Native run `49738889074` 更新本条时仍 IN_PROGRESS。Windows desktop installer job `153222545590`：`Verify Rust formatting and unit tests` terminal SUCCESS，`Test and build` IN_PROGRESS；Android ARM64 ephemeral-signed smoke job `153222545276`：`Build ARM64 APK` IN_PROGRESS；upgrade-compatible signed release job `153222548061` 按既有签名条件 SKIPPED。
+- 未产生本 SHA 的 Windows installer artifact；不得在其产出并验证 SHA256 前覆盖安装，也不得开始本轮原 profile 双轮扫描。
+
