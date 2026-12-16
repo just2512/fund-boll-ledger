@@ -579,3 +579,63 @@ describe('scan-level Eastmoney history capability circuit', () => {
   });
 });
 
+describe('streaming quote batch coordination', () => {
+  it('starts processing a validated quote batch before the remaining quote load completes', async () => {
+    const target = item('510300', 'SH');
+    const { repository } = repositoryFixture();
+    const previousBars = weekdaysEnding('2026-12-11', 120);
+    const previousTail = previousBars.at(-1)!;
+    await repository.save(createHistoryCacheRecord({
+      identity: {
+        assetType: 'etf', code: target.code, exchange: target.exchange,
+        provider: 'eastmoney', adjustment: 'none', timeframe: '1d',
+        schemaVersion: 1, parserVersion: 'eastmoney-kline-v1',
+      },
+      fetchedAt: '2026-12-11T08:00:00.000Z',
+      bars: previousBars,
+    }));
+
+    let releaseQuotes!: () => void;
+    const quoteGate = new Promise<void>((resolve) => { releaseQuotes = resolve; });
+    let notifyHistoryStarted!: () => void;
+    const historyStarted = new Promise<void>((resolve) => { notifyHistoryStarted = resolve; });
+    let quotesFinished = false;
+    const quotes = new Map([[eastmoneyEtfScanQuoteKey(target), quote(target)]]);
+    const loadQuotes: NonNullable<ManualEtfScanDependencies['loadQuotes']> = vi.fn(
+      async (_items, _signal, onBatch) => {
+        onBatch?.(quotes, false);
+        await quoteGate;
+        quotesFinished = true;
+        return quotes;
+      },
+    );
+    const loadDailyHistory = vi.fn(async () => {
+      notifyHistoryStarted();
+      return [
+        previousTail,
+        { date: TRADING_DATE, close: previousTail.close + 0.01 },
+      ];
+    });
+    const deps = {
+      ...dependencies(repository, [target], loadDailyHistory),
+      loadQuotes,
+    };
+    const config = defaultFilterConfig();
+    config.daily.enabled = true;
+    config.daily.minBars = 100;
+    config.weekly.enabled = false;
+    config.monthly.enabled = false;
+
+    const scan = runManualEtfScan(new AbortController().signal, () => undefined, deps, config);
+    try {
+      await historyStarted;
+      expect(quotesFinished).toBe(false);
+      expect(loadDailyHistory).toHaveBeenCalledTimes(1);
+    } finally {
+      releaseQuotes();
+    }
+    const snapshot = await scan;
+    expect(snapshot.rows).toHaveLength(1);
+    expect(snapshot.rows[0].periods.daily.status).toBe('ready');
+  });
+});
