@@ -439,6 +439,22 @@ describe('Eastmoney ETF scan response parsing', () => {
     }
   });
 
+  it('does not repeat a failed bulk quote request because the scanner has a Tencent batch fallback', async () => {
+    const requests = vi.fn(async () => new Response('temporary unavailable', { status: 503 }));
+    vi.stubGlobal('fetch', requests);
+    try {
+      const quotes = await fetchEastmoneyEtfScanQuotes([
+        { code: '510300', exchange: 'SH' },
+        { code: '159915', exchange: 'SZ' },
+      ]);
+
+      expect(requests).toHaveBeenCalledTimes(1);
+      expect(quotes.size).toBe(0);
+    } finally {
+      vi.unstubAllGlobals();
+    }
+  });
+
   it('propagates cancellation during quote batching instead of treating it as a partial batch', async () => {
     const controller = new AbortController();
     vi.stubGlobal('fetch', vi.fn((_url: string | URL | Request, init?: RequestInit) =>
