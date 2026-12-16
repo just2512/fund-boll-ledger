@@ -5768,3 +5768,12 @@ main 最新 SHA 为 `ec8f067ced27bbba291d8685a2afe3075833a3d1`。#220 代码合�
 - Native run `49737703039` 的 Windows Rust fmt / unit tests PASS，Windows installer `Test and build` 与 Android ARM64 APK build 本记录时仍 IN_PROGRESS；upgrade-compatible signed release 按原仓库条件 SKIPPED。未终态前不合并。
 - PR #262 保持独立于 PR #261 的文件范围；首轮覆盖率诊断和 fallback rank 修正未改变扫描池、Provider 名单、并发、历史缓存、数据深度或用户数据。
 
+### PR #262 已合并：首轮覆盖率冻结与可观测
+
+- PR #262 exact head `6fa1779d54bea7f194b9a8758e3232d0031a9169` 的 Frontend run `49737703043` terminal SUCCESS；Native run `49737703039` terminal SUCCESS：Windows Rust fmt / tests / installer 与 Android ARM64 smoke 均 PASS；Android upgrade-compatible signed release 按仓库既有签名条件 SKIPPED。
+- PR #262 squash merge SHA：`1628d582ac6c25af7c30b796690a873a9f43c7ab`；已核验 main ref 指向该 SHA。
+- PR #262 变更范围仅为 `manual-scan.ts`、`ScannerPage.tsx`、`manual-scan.provider-cohorts.test.ts`。冻结首轮 `assigned / valid / sufficient` 统计，所有 fallback 排序轮使用首轮快照；补位结果不再写回首轮覆盖率；现有 Provider 诊断展示这三项首轮冷标的计数。
+- 新 main exact SHA `1628d582ac6c25af7c30b796690a873a9f43c7ab` 已触发 Frontend run `49738889013`（QUEUED）与 Native run `49738889074`（IN_PROGRESS）。必须等待两条终态。
+- PR #261 / PR #262 的 PR-level CI 均通过；PR #261 exact Native run `49736675224` terminal SUCCESS；PR #262 exact Native run `49737703039` terminal SUCCESS。合并后 main SHA 的验收必须另用 `49738889013` / `49738889074`，不得沿用 PR 或旧 main 的 CI。
+- 当前原机性能数据仍是 main `4ed4be0` 第二轮 `45.861 s`，P2/P8 REJECT。批量报价单次失败切换和首轮覆盖率修复尚无合并后新 artifact 的原 profile 双轮结果，不得先升 PASS。
+
