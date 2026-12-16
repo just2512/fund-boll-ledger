@@ -3,9 +3,9 @@
 > 权威实施依据：[ETF 多周期指标扫描执行手册](ETF_SCANNER_EXECUTION_HANDBOOK.md)  
 > 历史源码核验基线 SHA：14ea2a0059cb542839665d8c66cf9e4af7c39bb8  
 > v1.1 文档分支起点 main SHA：607e603b080e0e52243b6bec76c5601769fde580  
-> 当前状态：v1.2 按依赖阶段持续推进；2026-12-11 PR #208 已将官方 SSE/SZSE ETF 池、原生行情访问、FilterConfig 深度选择、BaoStock 和三源同轮历史竞速接入整合为 main 基线候选；PR #209、PR #211 的独立代码以及 PR #212 的测试修复均已快进集成至 PR #208 分支并关闭冗余 PR。当前未合并 main 的功能保持 IN_PROGRESS，完整全池覆盖未 PASS。  
+> 当前状态：v1.2 按依赖阶段持续推进；2026-12-16 当前 main 为 `9c104194ff91e0615fcd9f34baaf7aaf8f4ac581`。P2/P8 最新原 profile 双轮运行验收仍 REJECT（第二轮 179.763s，门槛 33.67s）；BaoStock 黑名单熔断已验证，Eastmoney history TLS 扫描级熔断由 PR #265 修复中。未完成真实 Windows 原 profile 重测前，不得将 P2/P8 标记 PASS。历史 PR #208 等实施记录保留在下文。  
 > v1.2 基线 main SHA：c48cbac4434230d3f444cc4d13d73d76f337d2c9  
-> 更新时间：2026-12-14 UTC+8（追加 1,721 只生产全池首轮扫描证据及 PR #235/#236/#239/#240 性能优化集成；记录主线 CI 与外部实时数据源 503；旧失败与历史记录保留）
+> 更新时间：2026-12-16 UTC+8（追加 main 9c10419 原 profile 双轮证据、Eastmoney history TLS 根因与 PR #265 修复状态；P2/P8 仍 REJECT；旧失败与历史记录保留）
 
 本文件跟踪 A 股股票与沪深场内 ETF 扫描器。状态不能仅凭文档或口头报告更新；PASS 必须有准确 commit SHA、GitHub Actions / 专项验收 URL 和测试范围。
 
@@ -34,13 +34,13 @@ NOT_STARTED / IN_PROGRESS / PASS / FAIL / BLOCKED / MISSING / UNKNOWN。
 |---|---|---|---|
 | P0 数据契约与条件模型 | PASS（ETF 公式 / 规范化 / 简单条件 / 快照 / 迁移；v1.2 assetType、结果状态及股票复权启用门禁均有契约与测试；真实行情数值敏感性完成；`1e-4 / tolerance-v1` 保留为当前候选） | 保留 MACD v2 条件模型；预留 assetType；冻结 ETF 不复权口径与股票后续启用边界 | 以 main `8be447f79628a54dfc22fa5e33b5b33e991752a2`、P0 专项测试、真实行情敏感性记录和合并后 CI 为证据；股票真实复权研究属于 ETF P0-P4 后的股票扩展前置，不阻塞 ETF P0 |
 | P1 证券池 | IN_PROGRESS（2026-12-14：官方 SSE/SZSE 名单接口与分类映射代码已接入现有扫描池；本次生产全池 snapshot 为 1,721 行 / 1,721 唯一代码，说明运行时池已实际遍历完成。SSE 原始条数本轮 UNKNOWN；listingStatus 仍全部 UNKNOWN，assetClass/marketScope 仍有 UNKNOWN；不得把全池运行结果误写成上市状态和分类字段全部验收） | 先完成沪深 ETF 池；ETF P0-P4 验收后再扩展 A 股股票池及过滤配置 | 官方 ETF 名单、分类/状态语义、全池行情成功率与单只失败隔离均有可追溯证据；股票池单独验收 |
-| P2 历史数据与缓存 | IN_PROGRESS（2026-12-14：PR #241 已合入 main `bf2c32a314b8dfaf23686fc2b8609c1d136eff61`，修正预收盘缓存跨交易日误判；PR #241 exact-head Frontend `49226631604` / Native `49226631433` 均 SUCCESS，合并后 main Frontend `49227837967` / Native `49227838008` 均 SUCCESS。此前 #235–#240 已接入 IndexedDB 连接复用、批量报价、完整历史缓存优先与主导缓存增量更新。2026-12-13 首次 1,721 池扫描执行完成，耗时 2,253 秒（37m33s），是上述性能优化合并前基线；新 main 的保缓存热刷新实测仍 MISSING。1,721 行行数/唯一代码 PASS，daily ready 1,685、失败/不可用/历史不足按原样保留；筛选 MATCH/NO_MATCH/UNJUDGEABLE 仍 MISSING） | 当前 ETF 手动扫描所需日线、缓存、限流、取消/恢复、失败隔离；仅用启用周期的 minBars 判断当前快照是否够用 | 生产热刷新在同一 IndexedDB profile 下复测：历史请求数、批量报价请求数、缓存统计、耗时、逐只周期状态、asOf 与 EtfScanSnapshot；必须保留原缓存与 FilterConfig，不得清库或改门槛 |
+| P2 历史数据与缓存 | IN_PROGRESS（main `9c10419` 原 profile 双轮为 193.168s / 179.763s；BaoStock 熔断有效；Eastmoney history TLS 仍重复发起请求；最新运行验收 REJECT；PR #265 修复中） | 当前 ETF 手动扫描所需日线、缓存、限流、取消/恢复、失败隔离；仅用启用周期的 minBars 判断当前快照是否够用 | 生产热刷新在同一 IndexedDB profile 下复测：历史请求数、批量报价请求数、缓存统计、耗时、逐只周期状态、asOf 与 EtfScanSnapshot；必须保留原缓存与 FilterConfig，不得清库或改门槛 |
 | P3 周月聚合与指标 | HOLD（不得越过 P2；既有局部实现证据保留） | 先完成 ETF 同源日线聚合、MACD、historyTail；股票启用需先冻结复权 | 真实数据逐根对照、周期确认、历史深度与数据质量测试 |
 | P4 条件与策略配置 | HOLD（不得越过 P0–P3 依赖） | 保留 ETF MACD 条件 UI；后续增加策略注册表、资产适用性及股票/ETF 独立参数 | 条件本地重算；策略算法版本、所需字段/指标/历史长度和逐根测试 |
 | P5 统一入口、结果视图与 ETF 同指数分组 | HOLD（依赖阶段未完成） | 单页股票/ETF 多选、单次刷新、双池独立进度与统一 SecurityScanRow；同指数分组仍仅 ETF | 空选择阻止；资产池与策略隔离；双池共用限流器；ETF 分组不排名 |
 | P6 用户自主加入我的基金 | HOLD（依赖阶段未完成） | 仅用户主动将 ETF 加入基金账本；股票结果只展示 | 股票不调用 newFund；ETF 不覆盖既有 Fund；账本 CRUD / 备份回归 |
 | P7 可选手动盘中预览 | HOLD（依赖阶段未完成） | 仅用户主动刷新临时行情；不轮询 | provisional 隔离、不覆盖确认数据、可信时间与三周期同源 |
-| P8 手动刷新完整性验收 | HOLD（依赖阶段未完成） | 手动刷新、进度、取消/恢复、失败隔离、性能和数据一致性 | 不含定时扫描、后台调度、飞书推送或市场扫描 Actions schedule |
+| P8 手动刷新完整性验收 | IN_PROGRESS（main `9c10419` 第二轮 179.763s > 33.67s；数据隔离 PASS；P8 运行验收 REJECT；PR #265 合并后仍须原 profile 双轮重测） | 手动刷新、进度、取消/恢复、失败隔离、性能和数据一致性 | 不含定时扫描、后台调度、飞书推送或市场扫描 Actions schedule |
 | P9 同指数 ETF 产品质量比较 | 独立后续阶段（不阻塞 P0–P8；当前未启动） | 独立 ETF 产品质量比较 | 仅 ETF；产品数据源与算法口径核验；不使用 MACD 排名，不阻塞 P0-P8 |
 
 ## 阶段证据
@@ -5789,4 +5789,40 @@ main 最新 SHA 为 `ec8f067ced27bbba291d8685a2afe3075833a3d1`。#220 代码合�
 - main `d8c20c4d21ba9ab33c20c6d39295551cbdfe4379` 的 Frontend run `49738173413` terminal SUCCESS；Native run `49738173340` terminal SUCCESS：Windows desktop installer / Rust fmt + unit tests / Android ARM64 smoke PASS；upgrade-compatible Android signed release 按现有仓库条件 SKIPPED。
 - Windows artifact ID `16971212533`，`fund-boll-ledger-windows-x64`，大小 10,025,679 bytes；Android debug-only smoke artifact ID `16972005384`，7,801,352 bytes（不可升级）。
 - main 随后因 PR #262 合并更新至 `1628d582ac6c25af7c30b796690a873a9f43c7ab`；该 SHA Frontend run `49738889013` terminal SUCCESS；Native run `49738889074` 更新本条时仍 IN_PROGRESS（Windows `Test and build`、Android `Build ARM64 APK`）。不得把 `d8c20c4` 的 artifact 当作 `1628d582` 的 Windows artifact。
+
+## 2026-12-16: main 9c10419 runtime result and Eastmoney history TLS circuit
+
+### Exact main runtime evidence (user-device original profile)
+
+- Runtime main SHA: \`9c104194ff91e0615fcd9f34baaf7aaf8f4ac581\`; installed artifact SHA matched this main SHA.
+- Frontend exact-main run \`49778431991\` and Native exact-main run \`49778432234\`: PASS.
+- The live official ETF universe contained \`1,723 / 1,723\` unique codes in both runs; no scan issues and failed rows were 0.
+- Scan 1: \`193.168 s\`; scan 2: \`179.763 s\`, same process and same trading day, with only \`6.25 s\` between runs. This is a valid immediate second-run sample.
+- Eastmoney bulk quotes: \`35\` requests per run for 1,723 symbols; per-symbol Eastmoney quote requests: \`0\`. Tencent batch quotes: \`35\` requests per run and \`1,723 / 1,723\` valid quotes.
+- BaoStock blacklist circuit: attempts fell from \`1,089\` to \`4\`; invalid responses fell from \`1,089\` to \`0\`. The four remaining attempts were the first already-in-flight requests when the circuit tripped; later securities did not log in again.
+- History cache counters on both runs: \`670 / 2,136 / 0\` (hit / miss / error). Cache records remained \`5,038 → 5,038\`; only 30 \`fetchedAt\` values changed, with no bar or \`lastBarDate\` changes. Probe count stayed \`3 → 3\`; no new successful probe was persisted.
+- FilterConfig remained byte-for-byte semantically identical (monthly only, \`minBars=100\`). Fund / Trade / PriceSnapshot remained \`4 / 3 / 1\`. Original profile and user evidence were preserved.
+- P2 and P8 remain **REJECT**. The second run \`179.763 s\` is still above the \`33.67 s\` acceptance ceiling.
+
+### Remaining measured bottleneck
+
+- Eastmoney history started \`1,053\` requests in the second run. Together with \`35\` Eastmoney bulk quote requests, this is \`1,088\` request starts.
+- The existing shared Eastmoney scheduler remains at four in-flight requests and a \`150 ms\` minimum start interval. The corresponding start-spacing lower bound is \`1,088 × 150 ms = 163.2 s\`; observed wall-clock was \`179.763 s\`.
+- The BaoStock account-level blacklist is no longer the dominant repeated cost. The remaining redundant requests are caused by deterministic \`EASTMONEY_TLS_BACKEND_UNAVAILABLE\` from the Eastmoney **history transport** not being represented in the scan-local Provider health map.
+- Eastmoney bulk quote requests are a separate working path and must remain enabled. A history TLS circuit must not disable the healthy batch quote prefetch.
+
+### PR #265: scan-local Eastmoney history capability circuit
+
+- PR: https://github.com/just2512/fund-boll-ledger/pull/265
+- Base: \`9c104194ff91e0615fcd9f34baaf7aaf8f4ac581\`; current implementation head at this ledger update: \`3a5d8cf7b1a614dc884b6d7cf57b9d6c4d0d681f\`.
+- Branch: \`fix/etf-eastmoney-history-circuit-20261216\`.
+- Exclusive file ownership: \`src/etf-screener/manual-scan.ts\` and \`src/etf-screener/manual-scan.provider-cohorts.test.ts\`; no overlap with another code branch.
+- The existing scan-scoped health map now recognises \`EASTMONEY_TLS_BACKEND_UNAVAILABLE\` for Eastmoney history, alongside the existing \`BAOSTOCK_BLACKLISTED\` condition. Only the explicit deterministic capability marker trips the Eastmoney circuit; HTTP 503, ordinary timeouts, transport errors and per-security data failures do not.
+- The gate is applied to cold/full history, incremental history, warm-cache refresh, fallback race, and non-cache input paths. The healthy Eastmoney bulk quote prefetch is untouched.
+- If an Eastmoney warm-cache refresh trips the history circuit, the scan continues through the existing admitted no-adjust history providers instead of treating the stale Eastmoney cache as a successful current refresh. Each resulting history series remains single-provider; adjustment, overlap, date confirmation, period depth and MACD validation are unchanged.
+- A first exact-head regression run exposed an invalid test fixture: the test expected \`ready\` with fallback bars ending before the trusted quote date. The fixture was corrected so the cached Eastmoney series ends on the prior trading day while the fallback series reaches the quote trading date. No production validation was weakened.
+- Exact-head CI for \`3a5d8cf7...\` at this update: Frontend Unit / production build **PASS**; Browser E2E **IN_PROGRESS**; Windows installer and Android ARM64 smoke **IN_PROGRESS**; upgrade-compatible signed release **SKIPPED** under the repository's existing signing condition. PR CI is not yet terminal and the PR is not merged.
+- Real Windows original-profile double-run is still required after merge and installation. Revalidate all 1,723 live symbols, source attempts, response validity, confirmed history depth, single-provider provenance, cache and ledger isolation, and second-run wall-clock. Do not clear cache, change profiles, change FilterConfig, modify minBars, or remove unavailable results.
+- P2 / P8 remain **REJECT** until the exact merged-main artifact passes the original-profile runtime acceptance, including second-run wall-clock \`≤ 33.67 s\`.
+
 
