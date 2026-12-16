@@ -184,13 +184,11 @@ function createProviderDiagnostics(): ManualEtfProviderDiagnostics {
     transportErrors: 0, invalidResponses: 0, otherErrors: 0, overlapRejected: 0,
     probePersisted: 0, checkpointWriteFailures: 0, cooldownHits: 0,
   });
-  return Object.fromEntries(COLD_HISTORY_PROVIDERS.map((provider) => [provider, zero()]))
-    as ManualEtfProviderDiagnostics;
+  return Object.fromEntries(COLD_HISTORY_PROVIDERS.map((provider) => [provider, zero()])) as ManualEtfProviderDiagnostics;
 }
 
 function cloneProviderDiagnostics(value: ManualEtfProviderDiagnostics): ManualEtfProviderDiagnostics {
-  return Object.fromEntries(COLD_HISTORY_PROVIDERS.map((provider) => [provider, { ...value[provider] }]))
-    as ManualEtfProviderDiagnostics;
+  return Object.fromEntries(COLD_HISTORY_PROVIDERS.map((provider) => [provider, { ...value[provider] }])) as ManualEtfProviderDiagnostics;
 }
 
 function recordProviderRequestFailure(diagnostic: ManualEtfProviderDiagnostic, error: unknown): void {
