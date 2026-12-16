@@ -163,6 +163,26 @@ describe('independent successful-probe checkpoint', () => {
     expect(progress.at(-1).cacheErrors).toBe(0);
   });
 
+  it('reports a failed probe checkpoint without incrementing successful persistence', async () => {
+    const { repository, failWrites } = repositoryFixture();
+    const oldBars = weekdaysEnding(PREVIOUS_DATE, 70);
+    const oldLast = oldBars[oldBars.length - 1];
+    await saveCache(repository, 'eastmoney', oldBars);
+    failWrites();
+    const loadDailyHistory = vi.fn(async () => [oldLast]);
+    const progress: any[] = [];
+
+    await scan(repository, loadDailyHistory, `${TRADING_DATE}T08:00:00.000Z`, (value) => progress.push(value));
+
+    expect(progress.at(-1).providerDiagnostics['东方财富']).toMatchObject({
+      attempts: 1,
+      nonEmptyResponses: 1,
+      probePersisted: 0,
+      checkpointWriteFailures: 1,
+    });
+    expect(progress.at(-1).cacheErrors).toBe(1);
+  });
+
   it('reuses the persisted probe after reloading the repository', async () => {
     const { values, repository } = repositoryFixture();
     const oldBars = weekdaysEnding(PREVIOUS_DATE, 70);
