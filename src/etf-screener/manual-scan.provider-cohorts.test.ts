@@ -497,8 +497,9 @@ describe('scan-level Eastmoney history capability circuit', () => {
   it('opens one scan-local TLS circuit for warm Eastmoney caches and fills the pool from admitted fallback history', async () => {
     const items = coldStratum();
     const { values, repository } = repositoryFixture();
-    const deep = weekdaysEnding('2026-12-11', 2_100);
-    await seedWarmEastmoneyCaches(repository, items, deep);
+    const deep = weekdaysEnding(TRADING_DATE, 2_100);
+    const staleCachedBars = weekdaysEnding('2026-12-11', 2_100);
+    await seedWarmEastmoneyCaches(repository, items, staleCachedBars);
 
     const eastmoneyAttempts: string[] = [];
     const tencentAttempts: string[] = [];
