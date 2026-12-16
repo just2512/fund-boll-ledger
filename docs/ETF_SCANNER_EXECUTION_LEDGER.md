@@ -5753,3 +5753,18 @@ main 最新 SHA 为 `ec8f067ced27bbba291d8685a2afe3075833a3d1`。#220 代码合�
 - 增加两类回归断言：首轮全成功时每个 Provider 的三项计数与互斥 cohort 分配完全一致；Eastmoney 首轮 MISSING、BaoStock 补位成功时，BaoStock 的首轮 assigned/valid/sufficient 仍为 0，不把补位成功误计为首轮覆盖。
 - Frontend run `49737297283`、Native run `49737297339` 已对 exact head 触发，写入时均 QUEUED；必须终态后才可集成。此 PR 不改变 provider priority、cohort assignment、4 并发、history/cache/minBars/MACD、用户数据或 P2/P8 门槛。
 
+### PR #261 已合并：Eastmoney 批量报价单次尝试
+
+- PR #261 exact head `b08d4e97809139fbe7568fce8e4b12744cb97230` 的 Frontend run `49736675261` terminal SUCCESS；Native run `49736675224` terminal SUCCESS：Windows fmt / Rust tests / installer 与 Android ARM64 smoke PASS；upgrade-compatible Android signed release 按现有仓库条件 SKIPPED。
+- PR #261 squash merge SHA：`d8c20c4d21ba9ab33c20c6d39295551cbdfe4379`；已核验 GitHub main ref 指向该 SHA。
+- Main exact-SHA Frontend run `49738173413` 与 Native run `49738173340` 已触发；记录本条时 Unit / production build SUCCESS，Browser E2E IN_PROGRESS；Native Windows Rust fmt / tests IN_PROGRESS，Android smoke IN_PROGRESS，signed-upgrade SKIPPED。仍须等待两条主线工作流终态。
+- 该批次只把可选 Eastmoney `ulist.np/get` 每 50 只 ETF 的批量报价预取重试预算从通用 3 次调整为 1 次；失败/部分响应继续转入现有腾讯批量报价回退。单证券报价、Eastmoney history、BaoStock / 腾讯历史、共享 4 并发 / 150 ms 限流、验证规则、数据契约均不变。
+- 运行证据中 `104` 次 `push2` 请求接近 35 批 × 3 次重试，是减少重复请求的依据；真实节省量仍须在下一个原 profile 双轮运行中测得，不能从代码变更或 CI 推断 P2/P8 PASS。
+
+### PR #262 exact-head 验收（head `6fa1779d54bea7f194b9a8758e3232d0031a9169`）
+
+- 最新 Head 已加入“首轮冷标的”标签澄清，旧 Head `4bc6da...` 的 CI 不再作为当前验收。
+- Frontend run `49737703043` terminal SUCCESS：Unit / production build / Browser E2E 均 PASS。
+- Native run `49737703039` 的 Windows Rust fmt / unit tests PASS，Windows installer `Test and build` 与 Android ARM64 APK build 本记录时仍 IN_PROGRESS；upgrade-compatible signed release 按原仓库条件 SKIPPED。未终态前不合并。
+- PR #262 保持独立于 PR #261 的文件范围；首轮覆盖率诊断和 fallback rank 修正未改变扫描池、Provider 名单、并发、历史缓存、数据深度或用户数据。
+
