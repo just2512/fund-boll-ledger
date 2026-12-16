@@ -138,7 +138,28 @@ function parseSnapshot(text: string): EtfScanSnapshot {
   return value as EtfScanSnapshot;
 }
 
-export interface ScannerProgress { completed: number; total: number; failed: number; cacheHits?: number; cacheMisses?: number; cacheErrors?: number; }
+export interface ScannerProviderDiagnostic {
+  attempts: number;
+  nonEmptyResponses: number;
+  emptyResponses: number;
+  timeoutErrors: number;
+  transportErrors: number;
+  invalidResponses: number;
+  otherErrors: number;
+  overlapRejected: number;
+  probePersisted: number;
+  checkpointWriteFailures: number;
+  cooldownHits: number;
+}
+export interface ScannerProgress {
+  completed: number;
+  total: number;
+  failed: number;
+  cacheHits?: number;
+  cacheMisses?: number;
+  cacheErrors?: number;
+  providerDiagnostics?: Record<'东方财富' | 'BaoStock' | '腾讯行情', ScannerProviderDiagnostic>;
+}
 
 
 export default function ScannerPage({ funds, onAddFunds, onRefreshScan, onRefreshOfficialUniverse }: {
@@ -455,6 +476,20 @@ export default function ScannerPage({ funds, onAddFunds, onRefreshScan, onRefres
         )}
         {snapshotStale && snapshot && <p className="scanner-notice" role="status" data-testid="scanner-stale">上次成功扫描结果已过期，仅保留查看；请重新刷新后再加入基金。</p>}
         {scanProgress && <p className="scanner-notice" role="status">{scanning ? '扫描进度' : '上次扫描'}：{scanProgress.completed}/{scanProgress.total || '…'}，失败 {scanProgress.failed}{typeof scanProgress.cacheHits === 'number' && <>，缓存命中 {scanProgress.cacheHits}、未命中 {scanProgress.cacheMisses ?? 0}、缓存异常 {scanProgress.cacheErrors ?? 0}</>}</p>}
+        {scanProgress?.providerDiagnostics && <details className="scanner-notice" data-testid="provider-history-diagnostics">
+          <summary>历史数据源诊断</summary>
+          <ul>
+            {(['东方财富', 'BaoStock', '腾讯行情'] as const).map((provider) => {
+              const item = scanProgress.providerDiagnostics![provider];
+              return <li key={provider}>
+                {provider}：尝试 {item.attempts}，非空响应 {item.nonEmptyResponses}，空响应 {item.emptyResponses}，
+                超时 {item.timeoutErrors}，传输错误 {item.transportErrors}，无效响应 {item.invalidResponses}，
+                其他错误 {item.otherErrors}，重叠拒绝 {item.overlapRejected}，
+                探测持久化 {item.probePersisted}，持久化失败 {item.checkpointWriteFailures}，冷却命中 {item.cooldownHits}
+              </li>;
+            })}
+          </ul>
+        </details>}
         {snapshot?.rows.some((row) => row.issues.length > 0) && (
           <section className="scanner-issues" aria-label="扫描失败和数据异常标的">
             <h3>失败 / 数据异常标的</h3>
