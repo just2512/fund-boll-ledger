@@ -222,9 +222,10 @@ describe('cold provider cohorts', () => {
       },
     );
 
+    const progress: ManualEtfScanProgress[] = [];
     const snapshot = await runManualEtfScan(
       new AbortController().signal,
-      () => undefined,
+      (value) => progress.push(value),
       dependencies(repository, [target], loadDailyHistory),
       defaultFilterConfig(),
     );
@@ -235,6 +236,13 @@ describe('cold provider cohorts', () => {
     expect(fallbackProviders).toEqual(['BaoStock']);
     expect(snapshot.rows[0].historySource).toBe('BaoStock');
     expect(snapshot.rows[0].periods.daily.status).toBe('ready');
+    // These are first-round metrics: the later BaoStock success must not inflate
+    // BaoStock's firstRoundAssigned / valid / sufficient counters.
+    expect(progress.at(-1)?.providerDiagnostics).toMatchObject({
+      '东方财富': { firstRoundAssigned: 1, firstRoundValid: 0, firstRoundSufficient: 0 },
+      BaoStock: { firstRoundAssigned: 0, firstRoundValid: 0, firstRoundSufficient: 0 },
+      '腾讯行情': { firstRoundAssigned: 0, firstRoundValid: 0, firstRoundSufficient: 0 },
+    });
   });
 
   it('keeps the deepest single-provider series when every provider is insufficient', async () => {
