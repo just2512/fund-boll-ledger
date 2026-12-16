@@ -1,6 +1,6 @@
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 import type { HistoryCacheRecord } from './history';
-import { runManualEtfScan, type ManualEtfScanDependencies } from './manual-scan';
+import { runManualEtfScan, type ManualEtfScanDependencies, type ManualEtfScanProgress } from './manual-scan';
 import { createHistoryCacheRepository, type HistoryCacheDriver } from './history-cache-storage';
 import type { ScanUniverseItem } from './official-scan-universe';
 import { defaultFilterConfig } from './presets';
@@ -146,14 +146,25 @@ describe('cold provider cohorts', () => {
         return providerResult(provider, deep);
       },
     );
+    const progress: ManualEtfScanProgress[] = [];
     const snapshot = await runManualEtfScan(
       new AbortController().signal,
-      () => undefined,
+      (value) => progress.push(value),
       dependencies(repository, items, loadDailyHistory),
       defaultFilterConfig(),
     );
 
     expect(snapshot.rows).toHaveLength(items.length);
+    const lastDiagnostics = progress.at(-1)?.providerDiagnostics;
+    expect(lastDiagnostics).toBeDefined();
+    for (const provider of COLD_HISTORY_PROVIDERS) {
+      const assigned = [...assignment.values()].filter((value) => value === provider).length;
+      expect(lastDiagnostics?.[provider]).toMatchObject({
+        firstRoundAssigned: assigned,
+        firstRoundValid: assigned,
+        firstRoundSufficient: assigned,
+      });
+    }
     for (const target of items) {
       const calls = callsByCode.get(target.code) ?? [];
       expect(calls).toHaveLength(1);
