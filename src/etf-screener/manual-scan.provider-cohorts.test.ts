@@ -213,7 +213,7 @@ describe('cold provider cohorts', () => {
     const deep = weekdaysEnding(TRADING_DATE, 2400);
     const fallbackProviders: string[] = [];
     const loadDailyHistory = vi.fn(async () => {
-      throw new Error('EASTMONEY_TLS_BACKEND_UNAVAILABLE: no OpenSSL-compatible curl.exe installed');
+      throw new Error('请求失败：EASTMONEY_TLS_BACKEND_UNAVAILABLE: no OpenSSL-compatible curl.exe installed');
     });
     vi.mocked(fetchNoAdjustTechnicalHistoryFromProvider).mockImplementation(
       async (_request, _quote, provider) => {
@@ -506,7 +506,7 @@ describe('scan-level Eastmoney history capability circuit', () => {
     const baostockAttempts: string[] = [];
     const loadDailyHistory = vi.fn(async (target: ScanUniverseItem) => {
       eastmoneyAttempts.push(target.code);
-      throw new Error('EASTMONEY_TLS_BACKEND_UNAVAILABLE: no OpenSSL-compatible curl.exe installed');
+      throw new Error('请求失败：EASTMONEY_TLS_BACKEND_UNAVAILABLE: no OpenSSL-compatible curl.exe installed');
     });
 
     vi.mocked(fetchNoAdjustTechnicalHistoryFromProvider).mockImplementation(

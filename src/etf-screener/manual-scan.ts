@@ -335,7 +335,10 @@ function providerAccountOutageReason(
   const prefix = PROVIDER_ACCOUNT_OUTAGE_PREFIXES[provider];
   if (!prefix) return undefined;
   const message = errorMessage(error);
-  return message.startsWith(prefix) ? message : undefined;
+  // Transport helpers wrap provider errors with a leading context (for example
+  // "请求失败：EASTMONEY_TLS_BACKEND_UNAVAILABLE: ..."). Match the explicit
+  // machine marker wherever it appears, never a generic message fragment.
+  return message.includes(prefix) ? message : undefined;
 }
 
 /**
