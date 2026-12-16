@@ -5745,3 +5745,11 @@ main 最新 SHA 为 `ec8f067ced27bbba291d8685a2afe3075833a3d1`。#220 代码合�
 - 增加 HTTP 503 批量请求只发起一次且返回空可信报价映射的回归测试；Frontend / Native exact-head CI run `49736675261` / `49736675224` 已触发，创建时 QUEUED，须等待终态。
 - PR #261 不得因 CI PASS 就合并后宣布性能目标达成。目标设备下一轮须记录 Eastmoney quote batch requests 是否由 104 降至不超过 35 个批次请求（成功批次每批最多 1 次；失败也最多 1 次），Tencent fallback 请求数与耗时、全池第二轮 wall-clock 及数据源可信日期。只有原 profile 第二轮 ≤33.67 s 且所有原数据隔离 / 深度 / overlap 门槛 PASS，P2/P8 才可升级。
 
+### PR #262：首轮 Provider 覆盖率冻结与可观测
+
+- PR：`https://github.com/just2512/fund-boll-ledger/pull/262`；base main `4ed4be02099966d55ef21ec53b7d0a07d47ee75f`；branch `diag/etf-first-round-coverage-20261216`；exact head `4bc6da189c7a6d0a0edfbaecff770021a8f96fa7`。
+- 主线已有 `ProviderCoverage` 汇总与首轮 cohort 统计，但原来只在局部 Map 中用于 fallback 排序，没有出现在 `ManualEtfProviderDiagnostic` / `ScannerPage`。本 PR 将 `firstRoundAssigned / firstRoundValid / firstRoundSufficient` 接入原有诊断，不创建新页面或新扫描能力。
+- 原 fallback 代码在每轮后调用 `recordCoverage`，把补位结果回写同一 Map；手册要求每一轮都按首轮实测 rates 排序。本 PR 在首轮结束时冻结 `firstRoundCoverage`，所有补位轮次使用该快照，后续请求结果不再改写首轮指标。
+- 增加两类回归断言：首轮全成功时每个 Provider 的三项计数与互斥 cohort 分配完全一致；Eastmoney 首轮 MISSING、BaoStock 补位成功时，BaoStock 的首轮 assigned/valid/sufficient 仍为 0，不把补位成功误计为首轮覆盖。
+- Frontend run `49737297283`、Native run `49737297339` 已对 exact head 触发，写入时均 QUEUED；必须终态后才可集成。此 PR 不改变 provider priority、cohort assignment、4 并发、history/cache/minBars/MACD、用户数据或 P2/P8 门槛。
+
