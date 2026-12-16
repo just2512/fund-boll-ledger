@@ -121,6 +121,7 @@ export function parseEastmoneyScanQuoteBatch(
 export async function fetchEastmoneyEtfScanQuotes(
   targets: readonly EastmoneyEtfScanQuoteTarget[],
   signal?: AbortSignal,
+  onBatch?: (quotes: ReadonlyMap<string, EastmoneyEtfScanQuote>) => void,
 ): Promise<Map<string, EastmoneyEtfScanQuote>> {
   const BATCH_SIZE = 50;
   const quotes = new Map<string, EastmoneyEtfScanQuote>();
@@ -156,7 +157,9 @@ export async function fetchEastmoneyEtfScanQuotes(
         // fall back to the trusted Tencent quote batch in the scan coordinator.
         // Retrying each 50-symbol chunk holds an Eastmoney permit and delays failover
         // without improving coverage; single-symbol quotes and history keep normal retries.
-        return parseEastmoneyScanQuoteBatch(await eastmoneyJson(url, requestSignal, 1), chunk);
+        const batch = parseEastmoneyScanQuoteBatch(await eastmoneyJson(url, requestSignal, 1), chunk);
+        onBatch?.(batch);
+        return batch;
       });
     } catch (error) {
       if (signal?.aborted) throw new Error('ETF 扫描已取消');
