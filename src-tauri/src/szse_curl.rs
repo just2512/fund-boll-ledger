@@ -60,14 +60,22 @@ fn classify_curl_tls_backend(version_output: &str) -> CurlTlsBackend {
 
 fn inspect_curl_tls_backend(executable: &PathBuf) -> Result<(CurlTlsBackend, String), String> {
     let mut command = Command::new(executable);
-    command.arg("--version").stdin(Stdio::null()).stdout(Stdio::piped()).stderr(Stdio::piped());
+    command
+        .arg("--version")
+        .stdin(Stdio::null())
+        .stdout(Stdio::piped())
+        .stderr(Stdio::piped());
     use std::os::windows::process::CommandExt;
     command.creation_flags(0x0800_0000);
     let output = command
         .output()
         .map_err(|error| format!("读取 curl TLS 后端失败 {}：{error}", executable.display()))?;
     if !output.status.success() {
-        return Err(format!("curl --version 失败 {}：{}", executable.display(), output.status));
+        return Err(format!(
+            "curl --version 失败 {}：{}",
+            executable.display(),
+            output.status
+        ));
     }
     let stdout = String::from_utf8_lossy(&output.stdout).into_owned();
     let stderr = String::from_utf8_lossy(&output.stderr);
@@ -129,7 +137,10 @@ fn find_openssl_curl_executable() -> Result<PathBuf, String> {
         push_curl_candidate(&mut candidates, root.join("usr/bin/curl.exe"));
         push_curl_candidate(&mut candidates, root.join("mingw64/bin/curl.exe"));
     }
-    for root in [PathBuf::from(r"C:\msys64"), PathBuf::from(r"C:\tools\msys64")] {
+    for root in [
+        PathBuf::from(r"C:\msys64"),
+        PathBuf::from(r"C:\tools\msys64"),
+    ] {
         push_curl_candidate(&mut candidates, root.join("usr/bin/curl.exe"));
         push_curl_candidate(&mut candidates, root.join("mingw64/bin/curl.exe"));
     }
@@ -395,9 +406,12 @@ async fn request_one_ipv4(
     use std::os::windows::process::CommandExt;
     command.creation_flags(0x0800_0000);
 
-    let child = command
-        .spawn()
-        .map_err(|error| format!("启动行情 curl.exe 失败（{}）：{error}", executable.display()))?;
+    let child = command.spawn().map_err(|error| {
+        format!(
+            "启动行情 curl.exe 失败（{}）：{error}",
+            executable.display()
+        )
+    })?;
     let mut child = KillOnDropChild {
         child,
         finished: false,
@@ -502,18 +516,42 @@ mod tests {
 
     #[test]
     fn recognizes_schannel_and_openssl_compatible_curl_builds() {
-        assert_eq!(classify_curl_tls_backend("curl 8.12.0 Schannel"), CurlTlsBackend::Schannel);
-        assert_eq!(classify_curl_tls_backend("curl 8.12.0 OpenSSL/3.4.1"), CurlTlsBackend::OpenSsl);
-        assert_eq!(classify_curl_tls_backend("curl 8.12.0 LibreSSL/4.0.0"), CurlTlsBackend::LibreSsl);
-        assert_eq!(classify_curl_tls_backend("curl 8.12.0 BoringSSL"), CurlTlsBackend::BoringSsl);
-        assert_eq!(classify_curl_tls_backend("curl 8.12.0"), CurlTlsBackend::Other);
+        assert_eq!(
+            classify_curl_tls_backend("curl 8.12.0 Schannel"),
+            CurlTlsBackend::Schannel
+        );
+        assert_eq!(
+            classify_curl_tls_backend("curl 8.12.0 OpenSSL/3.4.1"),
+            CurlTlsBackend::OpenSsl
+        );
+        assert_eq!(
+            classify_curl_tls_backend("curl 8.12.0 LibreSSL/4.0.0"),
+            CurlTlsBackend::LibreSsl
+        );
+        assert_eq!(
+            classify_curl_tls_backend("curl 8.12.0 BoringSSL"),
+            CurlTlsBackend::BoringSsl
+        );
+        assert_eq!(
+            classify_curl_tls_backend("curl 8.12.0"),
+            CurlTlsBackend::Other
+        );
     }
 
     #[test]
     fn host_backend_policy_is_scoped_to_the_history_endpoint_only() {
-        assert_eq!(curl_backend_requirement("push2his.eastmoney.com"), Some(CurlBackendRequirement::OpenSslCompatible));
-        assert_eq!(curl_backend_requirement("push2.eastmoney.com"), Some(CurlBackendRequirement::System));
-        assert_eq!(curl_backend_requirement("fund.szse.cn"), Some(CurlBackendRequirement::System));
+        assert_eq!(
+            curl_backend_requirement("push2his.eastmoney.com"),
+            Some(CurlBackendRequirement::OpenSslCompatible)
+        );
+        assert_eq!(
+            curl_backend_requirement("push2.eastmoney.com"),
+            Some(CurlBackendRequirement::System)
+        );
+        assert_eq!(
+            curl_backend_requirement("fund.szse.cn"),
+            Some(CurlBackendRequirement::System)
+        );
         assert_eq!(curl_backend_requirement("example.com"), None);
     }
 
@@ -571,17 +609,35 @@ mod tests {
         let schannel = system_curl_executable().expect("Windows system curl.exe");
         let (schannel_backend, schannel_version) =
             inspect_curl_tls_backend(&schannel).expect("inspect system curl TLS backend");
-        println!("transport=system path={} backend={:?} version={}", schannel.display(), schannel_backend, schannel_version.lines().next().unwrap_or(""));
+        println!(
+            "transport=system path={} backend={:?} version={}",
+            schannel.display(),
+            schannel_backend,
+            schannel_version.lines().next().unwrap_or("")
+        );
         let openssl = openssl_curl_executable().unwrap_or_else(|error| {
             panic!("no OpenSSL-compatible curl found; Schannel probe recorded above: {error}")
         });
         let (openssl_backend, openssl_version) =
             inspect_curl_tls_backend(&openssl).expect("inspect alternative curl TLS backend");
-        println!("transport=alternate path={} backend={:?} version={}", openssl.display(), openssl_backend, openssl_version.lines().next().unwrap_or(""));
-        assert_eq!(schannel_backend, CurlTlsBackend::Schannel, "system curl backend must be identified, not assumed");
-        assert!(matches!(openssl_backend, CurlTlsBackend::OpenSsl | CurlTlsBackend::LibreSsl | CurlTlsBackend::BoringSsl));
+        println!(
+            "transport=alternate path={} backend={:?} version={}",
+            openssl.display(),
+            openssl_backend,
+            openssl_version.lines().next().unwrap_or("")
+        );
+        assert_eq!(
+            schannel_backend,
+            CurlTlsBackend::Schannel,
+            "system curl backend must be identified, not assumed"
+        );
+        assert!(matches!(
+            openssl_backend,
+            CurlTlsBackend::OpenSsl | CurlTlsBackend::LibreSsl | CurlTlsBackend::BoringSsl
+        ));
 
-        let addresses = resolve_ipv4("push2his.eastmoney.com").expect("resolve Eastmoney history IPv4");
+        let addresses =
+            resolve_ipv4("push2his.eastmoney.com").expect("resolve Eastmoney history IPv4");
         let addresses = addresses.into_iter().take(2).collect::<Vec<_>>();
         assert!(!addresses.is_empty(), "history host must resolve to IPv4");
 
@@ -600,7 +656,12 @@ mod tests {
             for address in &addresses {
                 let schannel_started = Instant::now();
                 let schannel_result = tauri::async_runtime::block_on(request_one_ipv4(
-                    &schannel, &url, "push2his.eastmoney.com", &headers, *address, &token,
+                    &schannel,
+                    &url,
+                    "push2his.eastmoney.com",
+                    &headers,
+                    *address,
+                    &token,
                 ));
                 match schannel_result {
                     Ok(response) => println!(
@@ -615,7 +676,12 @@ mod tests {
 
                 let openssl_started = Instant::now();
                 let response = tauri::async_runtime::block_on(request_one_ipv4(
-                    &openssl, &url, "push2his.eastmoney.com", &headers, *address, &token,
+                    &openssl,
+                    &url,
+                    "push2his.eastmoney.com",
+                    &headers,
+                    *address,
+                    &token,
                 ));
                 match response {
                     Ok(response) => {
