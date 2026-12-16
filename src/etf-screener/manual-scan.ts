@@ -870,7 +870,23 @@ export function isHistoryCacheFreshForQuote(record: HistoryCacheRecord, quote: P
   if (!quoted || quoted[1] !== quote.tradingDate || record.historyComplete === false) return false;
 
   const fetched = shanghaiDateTime(record.fetchedAt);
-  if (!fetched || fetched.date > quote.tradingDate || record.lastBarDate > quote.tradingDate) return false;
+  if (!fetched || record.lastBarDate > quote.tradingDate) return false;
+
+  // A quote can keep the previous session's close timestamp into the next
+  // morning before the market opens. A cache fetched that morning still covers
+  // exactly the quoted confirmed session (lastBarDate === tradingDate), so it is
+  // valid even though its fetched date is later. Keep the bound strict: only
+  // pre-open, at most the same three-day window, and never a cache whose tail is
+  // newer than the quoted trading date.
+  const fetchedDay = Date.parse(fetched.date + 'T00:00:00.000Z');
+  const tradingDay = Date.parse(quote.tradingDate + 'T00:00:00.000Z');
+  const fetchedDayAge = (fetchedDay - tradingDay) / 86_400_000;
+  const overnightPreOpen = Number.isInteger(fetchedDayAge)
+    && fetchedDayAge > 0
+    && fetchedDayAge <= MAX_PRE_CLOSE_CACHE_AGE_DAYS
+    && fetched.time < '09:30:00'
+    && record.lastBarDate === quote.tradingDate;
+  if (fetched.date > quote.tradingDate && !overnightPreOpen) return false;
 
   // Before close, the confirmed cache from the preceding session is still valid:
   // buildPeriodSnapshot excludes today's unfinished daily bar. Allow Friday -> Monday,
@@ -885,10 +901,11 @@ export function isHistoryCacheFreshForQuote(record: HistoryCacheRecord, quote: P
   }
 
   // After close, only a cache fetched after today's close and containing today's
-  // confirmed bar can be reused.
-  return fetched.date === quote.tradingDate
+  // confirmed bar can be reused; the next morning's pre-open fetch of that same
+  // confirmed bar is equivalent.
+  return overnightPreOpen || (fetched.date === quote.tradingDate
     && fetched.time >= '15:00:00'
-    && record.lastBarDate === quote.tradingDate;
+    && record.lastBarDate === quote.tradingDate);
 }
 
 function isAfterCloseQuote(quote: ScanQuote): boolean {

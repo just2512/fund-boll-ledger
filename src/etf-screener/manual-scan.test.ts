@@ -935,3 +935,47 @@ describe('manual ETF scan orchestration', () => {
   });
 
 });
+
+describe('overnight pre-open cache freshness', () => {
+  function recordEnding(lastBarDate: string, fetchedAt: string): HistoryCacheRecord {
+    return createHistoryCacheRecord({
+      identity: {
+        assetType: 'etf', code: '510300', exchange: 'SH',
+        provider: '腾讯行情', adjustment: 'none', timeframe: '1d',
+        schemaVersion: 1, parserVersion: 'tencent-kline-v1',
+      },
+      fetchedAt,
+      bars: [
+        { date: lastBarDate === '2026-12-16' ? '2026-12-15' : '2026-12-14', close: 3 },
+        { date: lastBarDate, close: 3.1 },
+      ],
+    });
+  }
+
+  const previousCloseQuote = {
+    tradingDate: '2026-12-16',
+    quotedAt: '2026-12-16 16:14:41（北京时间）',
+  };
+
+  it('accepts the next morning pre-open fetch of the quoted confirmed session', () => {
+    expect(isHistoryCacheFreshForQuote(
+      recordEnding('2026-12-16', '2026-12-16T23:37:00.000Z'),
+      previousCloseQuote,
+    )).toBe(true);
+  });
+
+  it('rejects a later-morning fetch, a stale tail, and a mismatched quoted date', () => {
+    expect(isHistoryCacheFreshForQuote(
+      recordEnding('2026-12-16', '2026-12-17T02:00:00.000Z'),
+      previousCloseQuote,
+    )).toBe(false);
+    expect(isHistoryCacheFreshForQuote(
+      recordEnding('2026-12-15', '2026-12-16T23:37:00.000Z'),
+      previousCloseQuote,
+    )).toBe(false);
+    expect(isHistoryCacheFreshForQuote(
+      recordEnding('2026-12-16', '2026-12-16T23:37:00.000Z'),
+      { tradingDate: '2026-12-16', quotedAt: '2026-12-17 07:37:00（北京时间）' },
+    )).toBe(false);
+  });
+});
