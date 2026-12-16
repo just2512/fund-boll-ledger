@@ -152,6 +152,10 @@ export async function fetchEastmoneyEtfScanQuotes(
           _: String(Date.now()),
         });
         const url = 'https://push2.eastmoney.com/api/qt/ulist.np/get?' + params;
+        // This is an optional bulk prefetch: failed/partial batches immediately
+        // fall back to the trusted Tencent quote batch in the scan coordinator.
+        // Retrying each 50-symbol chunk holds an Eastmoney permit and delays failover
+        // without improving coverage; single-symbol quotes and history keep normal retries.
         return parseEastmoneyScanQuoteBatch(await eastmoneyJson(url, requestSignal, 1), chunk);
       });
     } catch (error) {
