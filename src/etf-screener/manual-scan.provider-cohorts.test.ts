@@ -4,6 +4,7 @@ import { runManualEtfScan, type ManualEtfScanDependencies, type ManualEtfScanPro
 import { createHistoryCacheRepository, type HistoryCacheDriver } from './history-cache-storage';
 import type { ScanUniverseItem } from './official-scan-universe';
 import { defaultFilterConfig } from './presets';
+import { eastmoneyEtfScanQuoteKey } from './eastmoney-scan-source';
 import { fetchNoAdjustTechnicalHistoryFromProvider } from '../market-data';
 import {
   COLD_HISTORY_PROVIDERS,
