@@ -1105,6 +1105,20 @@ async function refreshWarmCacheAfterClose(input: {
   return buildScanInput(item, quote, bestBars, bestSource);
 }
 
+function loadInputWithProviderHealth(
+  dependencies: ManualEtfScanDependencies,
+  item: ScanUniverseItem,
+  signal: AbortSignal,
+  requirements: HistoryDepthRequirements | undefined,
+  providerHealth: ProviderHealthState | undefined,
+): Promise<ScanInputRow> {
+  // Keep the historical three-argument call unless an outage was actually
+  // observed; this preserves the dependency contract for custom callers.
+  return providerHealth && providerHealth.size > 0
+    ? dependencies.loadInput(item, signal, requirements, providerHealth)
+    : dependencies.loadInput(item, signal, requirements);
+}
+
 async function loadWithHistoryCache(
   item: ScanUniverseItem,
   signal: AbortSignal,
@@ -1124,7 +1138,7 @@ async function loadWithHistoryCache(
   } catch {
     counters.cacheErrors += 1;
     if (signal.aborted) throw new Error('ETF 扫描已取消');
-    return dependencies.loadInput(item, signal, requirements, providerHealth);
+    return loadInputWithProviderHealth(dependencies, item, signal, requirements, providerHealth);
   }
   if (signal.aborted) throw new Error('ETF 扫描已取消');
 
@@ -1614,7 +1628,7 @@ export async function runManualEtfScan(
                 );
                 return row;
               })()
-            : await dependencies.loadInput(item, itemSignal, requirements, providerHealth);
+            : await loadInputWithProviderHealth(dependencies, item, itemSignal, requirements, providerHealth);
 
         const enrichedInput = enrichScanInput(item, input);
 
