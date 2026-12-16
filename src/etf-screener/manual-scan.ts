@@ -265,7 +265,7 @@ function createObservedHistoryCacheRepository(
         await repository.save(record);
         if (record.lastSuccessfulProbeAt && provider) diagnostics[provider].probePersisted += 1;
       } catch (error) {
-        if (record.lastSuccessfulProbeAt && provider) diagnostics[provider].checkpointWriteFailures += 1;
+        if (provider) diagnostics[provider].checkpointWriteFailures += 1;
         throw error;
       }
     },
