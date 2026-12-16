@@ -5790,3 +5790,39 @@ main 最新 SHA 为 `ec8f067ced27bbba291d8685a2afe3075833a3d1`。#220 代码合�
 - Windows artifact ID `16971212533`，`fund-boll-ledger-windows-x64`，大小 10,025,679 bytes；Android debug-only smoke artifact ID `16972005384`，7,801,352 bytes（不可升级）。
 - main 随后因 PR #262 合并更新至 `1628d582ac6c25af7c30b796690a873a9f43c7ab`；该 SHA Frontend run `49738889013` terminal SUCCESS；Native run `49738889074` 更新本条时仍 IN_PROGRESS（Windows `Test and build`、Android `Build ARM64 APK`）。不得把 `d8c20c4` 的 artifact 当作 `1628d582` 的 Windows artifact。
 
+## 2026-12-16: main 9c10419 runtime result and Eastmoney history TLS circuit
+
+### Exact main runtime evidence (user-device original profile)
+
+- Runtime main SHA: \`9c104194ff91e0615fcd9f34baaf7aaf8f4ac581\`; installed artifact SHA matched this main SHA.
+- Frontend exact-main run \`49778431991\` and Native exact-main run \`49778432234\`: PASS.
+- The live official ETF universe contained \`1,723 / 1,723\` unique codes in both runs; no scan issues and failed rows were 0.
+- Scan 1: \`193.168 s\`; scan 2: \`179.763 s\`, same process and same trading day, with only \`6.25 s\` between runs. This is a valid immediate second-run sample.
+- Eastmoney bulk quotes: \`35\` requests per run for 1,723 symbols; per-symbol Eastmoney quote requests: \`0\`. Tencent batch quotes: \`35\` requests per run and \`1,723 / 1,723\` valid quotes.
+- BaoStock blacklist circuit: attempts fell from \`1,089\` to \`4\`; invalid responses fell from \`1,089\` to \`0\`. The four remaining attempts were the first already-in-flight requests when the circuit tripped; later securities did not log in again.
+- History cache counters on both runs: \`670 / 2,136 / 0\` (hit / miss / error). Cache records remained \`5,038 → 5,038\`; only 30 \`fetchedAt\` values changed, with no bar or \`lastBarDate\` changes. Probe count stayed \`3 → 3\`; no new successful probe was persisted.
+- FilterConfig remained byte-for-byte semantically identical (monthly only, \`minBars=100\`). Fund / Trade / PriceSnapshot remained \`4 / 3 / 1\`. Original profile and user evidence were preserved.
+- P2 and P8 remain **REJECT**. The second run \`179.763 s\` is still above the \`33.67 s\` acceptance ceiling.
+
+### Remaining measured bottleneck
+
+- Eastmoney history started \`1,053\` requests in the second run. Together with \`35\` Eastmoney bulk quote requests, this is \`1,088\` request starts.
+- The existing shared Eastmoney scheduler remains at four in-flight requests and a \`150 ms\` minimum start interval. The corresponding start-spacing lower bound is \`1,088 × 150 ms = 163.2 s\`; observed wall-clock was \`179.763 s\`.
+- The BaoStock account-level blacklist is no longer the dominant repeated cost. The remaining redundant requests are caused by deterministic \`EASTMONEY_TLS_BACKEND_UNAVAILABLE\` from the Eastmoney **history transport** not being represented in the scan-local Provider health map.
+- Eastmoney bulk quote requests are a separate working path and must remain enabled. A history TLS circuit must not disable the healthy batch quote prefetch.
+
+### PR #265: scan-local Eastmoney history capability circuit
+
+- PR: https://github.com/just2512/fund-boll-ledger/pull/265
+- Base: \`9c104194ff91e0615fcd9f34baaf7aaf8f4ac581\`; current implementation head at this ledger update: \`3a5d8cf7b1a614dc884b6d7cf57b9d6c4d0d681f\`.
+- Branch: \`fix/etf-eastmoney-history-circuit-20261216\`.
+- Exclusive file ownership: \`src/etf-screener/manual-scan.ts\` and \`src/etf-screener/manual-scan.provider-cohorts.test.ts\`; no overlap with another code branch.
+- The existing scan-scoped health map now recognises \`EASTMONEY_TLS_BACKEND_UNAVAILABLE\` for Eastmoney history, alongside the existing \`BAOSTOCK_BLACKLISTED\` condition. Only the explicit deterministic capability marker trips the Eastmoney circuit; HTTP 503, ordinary timeouts, transport errors and per-security data failures do not.
+- The gate is applied to cold/full history, incremental history, warm-cache refresh, fallback race, and non-cache input paths. The healthy Eastmoney bulk quote prefetch is untouched.
+- If an Eastmoney warm-cache refresh trips the history circuit, the scan continues through the existing admitted no-adjust history providers instead of treating the stale Eastmoney cache as a successful current refresh. Each resulting history series remains single-provider; adjustment, overlap, date confirmation, period depth and MACD validation are unchanged.
+- A first exact-head regression run exposed an invalid test fixture: the test expected \`ready\` with fallback bars ending before the trusted quote date. The fixture was corrected so the cached Eastmoney series ends on the prior trading day while the fallback series reaches the quote trading date. No production validation was weakened.
+- Exact-head CI for \`3a5d8cf7...\` at this update: Frontend Unit / production build **PASS**; Browser E2E **IN_PROGRESS**; Windows installer and Android ARM64 smoke **IN_PROGRESS**; upgrade-compatible signed release **SKIPPED** under the repository's existing signing condition. PR CI is not yet terminal and the PR is not merged.
+- Real Windows original-profile double-run is still required after merge and installation. Revalidate all 1,723 live symbols, source attempts, response validity, confirmed history depth, single-provider provenance, cache and ledger isolation, and second-run wall-clock. Do not clear cache, change profiles, change FilterConfig, modify minBars, or remove unavailable results.
+- P2 / P8 remain **REJECT** until the exact merged-main artifact passes the original-profile runtime acceptance, including second-run wall-clock \`≤ 33.67 s\`.
+
+
