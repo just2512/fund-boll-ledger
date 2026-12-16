@@ -91,11 +91,16 @@ type ManualEtfScanCounters = {
   providerDiagnostics?: ManualEtfProviderDiagnostics;
 };
 
+type ManualEtfQuoteBatchObserver = (
+  quotes: ReadonlyMap<string, EastmoneyEtfScanQuote>,
+  complete?: boolean,
+) => void;
+
 export interface ManualEtfScanDependencies {
   loadUniverse: (signal: AbortSignal) => Promise<{ rows: ScanUniverseItem[] }>;
   loadInput: (item: ScanUniverseItem, signal: AbortSignal, requirements?: HistoryDepthRequirements, providerHealth?: ProviderHealthState) => Promise<ScanInputRow>;
   loadQuote?: (item: ScanUniverseItem, signal: AbortSignal) => Promise<EastmoneyEtfScanQuote>;
-  loadQuotes?: (items: readonly ScanUniverseItem[], signal: AbortSignal) => Promise<ReadonlyMap<string, EastmoneyEtfScanQuote>>;
+  loadQuotes?: (items: readonly ScanUniverseItem[], signal: AbortSignal, onBatch?: ManualEtfQuoteBatchObserver) => Promise<ReadonlyMap<string, EastmoneyEtfScanQuote>>;
   loadDailyHistory?: (item: ScanUniverseItem, signal: AbortSignal, request?: EastmoneyEtfDailyHistoryRequest) => Promise<DailyBar[]>;
   getHistoryCacheRepository?: () => HistoryCacheRepository;
   now?: () => string;
@@ -147,30 +152,31 @@ const defaultDependencies: ManualEtfScanDependencies = {
   loadUniverse: (signal) => fetchOfficialEtfScanUniverse(signal),
   loadInput: (item, signal, requirements, providerHealth) => fetchPrimaryOrFallbackScanInput(item, signal, requirements, providerHealth),
   loadQuote: (item, signal) => fetchEastmoneyEtfScanQuote(item.code, item.exchange, signal),
-  loadQuotes: async (items, signal) => {
+  loadQuotes: async (items, signal, onBatch) => {
     let quotes = new Map<string, EastmoneyEtfScanQuote>();
     try {
-      quotes = await fetchEastmoneyEtfScanQuotes(items, signal);
+      quotes = await fetchEastmoneyEtfScanQuotes(items, signal, (batch) => onBatch?.(batch));
     } catch {
       if (signal.aborted) throw new Error('ETF 扫描已取消');
       // A failed Eastmoney batch is not a data verdict; Tencent can still supply trusted quotes.
     }
 
     const missing = items.filter((item) => !quotes.has(eastmoneyEtfScanQuoteKey(item)));
-    if (missing.length === 0) return quotes;
-
-    const tencentQuotes = await fetchTencentQuoteBatch(missing.map(marketRequest), signal);
-    for (const item of missing) {
-      const quote = tencentQuotes.get(marketQuoteRequestKey(marketRequest(item)));
-      if (!quote?.tradingDate || !quote.quotedAt) continue;
-      quotes.set(eastmoneyEtfScanQuoteKey(item), {
-        code: quote.code,
-        ...(quote.name ? { name: quote.name } : {}),
-        tradingDate: quote.tradingDate,
-        quoteTime: quote.quotedAt,
-        source: '腾讯行情',
-      });
+    if (missing.length > 0) {
+      const tencentQuotes = await fetchTencentQuoteBatch(missing.map(marketRequest), signal);
+      for (const item of missing) {
+        const quote = tencentQuotes.get(marketQuoteRequestKey(marketRequest(item)));
+        if (!quote?.tradingDate || !quote.quotedAt) continue;
+        quotes.set(eastmoneyEtfScanQuoteKey(item), {
+          code: quote.code,
+          ...(quote.name ? { name: quote.name } : {}),
+          tradingDate: quote.tradingDate,
+          quoteTime: quote.quotedAt,
+          source: '腾讯行情',
+        });
+      }
     }
+    onBatch?.(quotes, true);
     return quotes;
   },
   loadDailyHistory: (item, signal, request) => fetchEastmoneyEtfDailyHistory(item.code, item.exchange, signal, request),
@@ -1617,15 +1623,38 @@ export async function runManualEtfScan(
   });
   progress();
 
-  let prefetchedQuotes: ReadonlyMap<string, EastmoneyEtfScanQuote> | undefined;
+  // Quote batches publish trusted rows as soon as each 50-symbol response is
+  // validated. Workers can overlap quote acquisition with cache refresh and row
+  // calculation instead of waiting for all 1,723 quotes to finish first.
+  const prefetchedQuotes = new Map<string, EastmoneyEtfScanQuote>();
+  const quoteResolvers = new Map<string, (quote: EastmoneyEtfScanQuote | undefined) => void>();
+  const quoteReady = new Map<string, Promise<EastmoneyEtfScanQuote | undefined>>();
+  let quoteLoadPromise: Promise<void> | undefined;
   if (dependencies.loadQuotes) {
-    try {
-      prefetchedQuotes = await dependencies.loadQuotes(universe.rows, signal);
-    } catch {
-      if (signal.aborted) throw new Error('ETF 扫描已取消');
-      // Batch failure is not a data verdict. Missing quotes fall back to the
-      // existing per-security source path, preserving the original validation.
+    for (const item of universe.rows) {
+      const key = eastmoneyEtfScanQuoteKey(item);
+      if (quoteReady.has(key)) continue;
+      quoteReady.set(key, new Promise((resolve) => quoteResolvers.set(key, resolve)));
     }
+    const publishQuotes: ManualEtfQuoteBatchObserver = (batch, complete = false) => {
+      for (const [key, quote] of batch) {
+        prefetchedQuotes.set(key, quote);
+        quoteResolvers.get(key)?.(quote);
+        quoteResolvers.delete(key);
+      }
+      if (complete) {
+        for (const [key, resolve] of quoteResolvers) {
+          resolve(prefetchedQuotes.get(key));
+          quoteResolvers.delete(key);
+        }
+      }
+    };
+    quoteLoadPromise = dependencies.loadQuotes(universe.rows, signal, publishQuotes)
+      .then((quotes) => { publishQuotes(quotes, true); })
+      .catch(() => {
+        // Preserve the previous per-security quote fallback when batch prefetch fails.
+        publishQuotes(new Map(), true);
+      });
   }
 
   const preloadedCaches = await preloadedCachesPromise;
@@ -1640,7 +1669,10 @@ export async function runManualEtfScan(
     async (item, _index, workerSignal) => {
       const itemSignal = workerSignal ?? signal;
       try {
-        const prefetchedQuote = prefetchedQuotes?.get(eastmoneyEtfScanQuoteKey(item));
+        const quoteKey = eastmoneyEtfScanQuoteKey(item);
+        const prefetchedQuote = dependencies.loadQuotes
+          ? await quoteReady.get(quoteKey)
+          : prefetchedQuotes.get(quoteKey);
         const input = repository && (dependencies.loadQuote || prefetchedQuote) && dependencies.loadDailyHistory
           ? await loadWithHistoryCache(item, itemSignal, dependencies, repository, {
               get cacheHits() { return cacheHits; },
@@ -1686,6 +1718,7 @@ export async function runManualEtfScan(
     signal,
   );
 
+  if (quoteLoadPromise) await quoteLoadPromise;
   if (signal.aborted) throw new Error('ETF 扫描已取消');
 
   // Phase 2: only cold rows that failed or stayed below minBars are retried, one
