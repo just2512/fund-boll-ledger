@@ -321,20 +321,42 @@ const FALLBACK_PARSER_VERSION: Record<NoAdjustHistoryProvider, string> = {
  * lands here only when it returns an explicit account-level rejection, never for
  * timeouts, transport errors or per-security invalid series.
  */
-type ProviderHealthState = Map<NoAdjustHistoryProvider, string>;
+type ProviderHealthState = Map<ColdHistoryProvider, string>;
 
-const PROVIDER_ACCOUNT_OUTAGE_PREFIXES: Partial<Record<NoAdjustHistoryProvider, string>> = {
+const PROVIDER_ACCOUNT_OUTAGE_PREFIXES: Partial<Record<ColdHistoryProvider, string>> = {
+  '东方财富': 'EASTMONEY_TLS_BACKEND_UNAVAILABLE',
   BaoStock: 'BAOSTOCK_BLACKLISTED',
 };
 
 function providerAccountOutageReason(
-  provider: NoAdjustHistoryProvider,
+  provider: ColdHistoryProvider,
   error: unknown,
 ): string | undefined {
   const prefix = PROVIDER_ACCOUNT_OUTAGE_PREFIXES[provider];
   if (!prefix) return undefined;
   const message = errorMessage(error);
   return message.startsWith(prefix) ? message : undefined;
+}
+
+/**
+ * Apply a scan-local capability circuit to one history Provider. Only explicit
+ * provider-wide capability/account errors trip it; timeouts, HTTP failures and
+ * per-security data errors retain their existing per-item behavior.
+ */
+async function runProviderWithHealth<T>(
+  provider: ColdHistoryProvider,
+  providerHealth: ProviderHealthState | undefined,
+  load: () => Promise<T>,
+): Promise<T> {
+  const outage = providerHealth?.get(provider);
+  if (outage) throw new Error(provider + '已熔断：' + outage);
+  try {
+    return await load();
+  } catch (error) {
+    const reason = providerAccountOutageReason(provider, error);
+    if (reason) providerHealth?.set(provider, reason);
+    throw error;
+  }
 }
 
 function marketRequest(item: ScanUniverseItem) {
@@ -466,6 +488,7 @@ async function loadFastestSufficientHistory(
   parentSignal: AbortSignal,
   loadEastmoney: (signal: AbortSignal) => Promise<ScanInputRow>,
   loadAlternatives: (signal: AbortSignal) => Promise<ScanInputRow>,
+  providerHealth?: ProviderHealthState,
 ): Promise<ScanInputRow> {
   if (parentSignal.aborted) throw new Error('ETF 扫描已取消');
   const controller = new AbortController();
@@ -485,7 +508,9 @@ async function loadFastestSufficientHistory(
     load: (signal: AbortSignal) => Promise<ScanInputRow>,
   ): Promise<HistorySourceAttempt> => {
     try {
-      const row = await load(controller.signal);
+      const row = source === '东方财富'
+        ? await runProviderWithHealth('东方财富', providerHealth, () => load(controller.signal))
+        : await load(controller.signal);
       if (hasSufficientTechnicalHistory(row.daily, quote, requirements) && !winnerResolved) {
         winnerResolved = true;
         resolveWinner(row);
@@ -548,23 +573,14 @@ async function fetchProviderDaily(
   const outage = providerHealth?.get(provider);
   if (outage) throw new Error(provider + '已熔断：' + outage);
 
-  let bars: DailyBar[];
-  try {
-    bars = await observeProviderHistory(provider, diagnostics, async () => {
+  const bars = await runProviderWithHealth(provider, providerHealth, () =>
+    observeProviderHistory(provider, diagnostics, async () => {
       const result = await fetchNoAdjustTechnicalHistoryFromProvider(
         marketRequest(item), quote, provider, signal, startDate,
       );
       if (result.validity !== 'VALID') throw new Error(provider + '历史无效：' + result.reason);
       return result.series.bars.map((bar) => ({ date: bar.date, close: bar.close }));
-    });
-  } catch (error) {
-    // Only an explicit account-level rejection trips the circuit. Timeouts,
-    // transport errors and single-security invalid series keep the original
-    // bounded retry/failure semantics.
-    const reason = providerAccountOutageReason(provider, error);
-    if (reason) providerHealth?.set(provider, reason);
-    throw error;
-  }
+    }));
   if (bars.length === 0) throw new Error(provider + '未返回已确认日线');
   return bars;
 }
@@ -808,6 +824,7 @@ async function fetchPrimaryOrFallbackScanInput(
     (historySignal) => loadFallbackHistory(
       item, quote, requirements, historySignal, undefined, undefined, undefined, undefined, undefined, providerHealth,
     ),
+    providerHealth,
   );
 }
 
@@ -1026,8 +1043,9 @@ async function refreshWarmCacheAfterClose(input: {
     try {
       const incoming = candidate.provider
         ? await fetchProviderDaily(item, quote, candidate.provider, signal, historyIncrementalStartDate(candidate.record.lastBarDate), counters.providerDiagnostics, providerHealth)
-        : await observeProviderHistory('东方财富', counters.providerDiagnostics, () =>
-            dependencies.loadDailyHistory!(item, signal, historyIncrementalStartDate(candidate.record.lastBarDate)));
+        : await runProviderWithHealth('东方财富', providerHealth, () =>
+            observeProviderHistory('东方财富', counters.providerDiagnostics, () =>
+              dependencies.loadDailyHistory!(item, signal, historyIncrementalStartDate(candidate.record.lastBarDate))));
       if (signal.aborted) throw new Error('ETF 扫描已取消');
       const update = updateHistoryCacheRecordWithDiagnostics({
         existing: candidate.record,
@@ -1099,6 +1117,21 @@ async function refreshWarmCacheAfterClose(input: {
         bestBars = alternativeDaily;
         bestSource = alternative.source;
       }
+    }
+  }
+
+  // A warm Eastmoney cache may be the only completed source for this ETF. Once
+  // the scan proves the Eastmoney history transport is unavailable, do not return
+  // that stale cache as the only candidate: run the existing whole-provider
+  // fallback against Tencent / BaoStock, preserving their single-source caches.
+  if (providerHealth?.has('东方财富')) {
+    try {
+      return await loadFallbackHistory(
+        item, quote, requirements, signal, repository, counters, undefined, now, undefined, providerHealth,
+      );
+    } catch (error) {
+      if (signal.aborted) throw new Error('ETF 扫描已取消');
+      // Preserve the original stale row if every admitted fallback is unavailable.
     }
   }
 
@@ -1176,11 +1209,12 @@ async function loadWithHistoryCache(
       }
     };
     const loadFullHistory = (resume?: { bars: readonly DailyBar[]; nextPageEnd: string }) =>
-      observeProviderHistory('东方财富', counters.providerDiagnostics, () =>
-        dependencies.loadDailyHistory!(item, historySignal, {
-          ...(resume ? { resume } : {}),
-          onCheckpoint: persistCheckpoint,
-        }));
+      runProviderWithHealth('东方财富', providerHealth, () =>
+        observeProviderHistory('东方财富', counters.providerDiagnostics, () =>
+          dependencies.loadDailyHistory!(item, historySignal, {
+            ...(resume ? { resume } : {}),
+            onCheckpoint: persistCheckpoint,
+          })));
 
     let daily: DailyBar[];
     let record: HistoryCacheRecord;
@@ -1194,8 +1228,9 @@ async function loadWithHistoryCache(
         bars: daily.slice(-MAX_CACHED_DAILY_BARS),
       });
     } else if (cached.valid) {
-      const incoming = await observeProviderHistory('东方财富', counters.providerDiagnostics, () =>
-        dependencies.loadDailyHistory!(item, historySignal, historyIncrementalStartDate(cached.record.lastBarDate)));
+      const incoming = await runProviderWithHealth('东方财富', providerHealth, () =>
+        observeProviderHistory('东方财富', counters.providerDiagnostics, () =>
+          dependencies.loadDailyHistory!(item, historySignal, historyIncrementalStartDate(cached.record.lastBarDate))));
       if (historySignal.aborted) throw new Error('ETF 扫描已取消');
       const update = updateHistoryCacheRecordWithDiagnostics({
         existing: cached.record,
@@ -1523,6 +1558,7 @@ async function loadWithHistoryCache(
       item, quote, requirements, historySignal, repository, counters, undefined, now, preloadedFallbackCaches,
       providerHealth,
     ),
+    providerHealth,
   );
 }
 
@@ -1625,6 +1661,7 @@ export async function runManualEtfScan(
                     return buildScanInput(item, quote, daily, '东方财富');
                   },
                   (historySignal) => loadFallbackHistory(item, quote, requirements, historySignal, undefined, undefined, undefined, undefined, undefined, providerHealth),
+                  providerHealth,
                 );
                 return row;
               })()
