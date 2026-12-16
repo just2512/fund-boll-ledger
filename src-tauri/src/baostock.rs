@@ -179,17 +179,7 @@ fn fetch_etf_daily_history(
     let login = "login\u{1}anonymous\u{1}123456\u{1}0";
     let login_response = exchange(&mut stream, "00", login.as_bytes(), &cancel)?;
     let login_body = response_body(&login_response)?;
-    let login_fields = split_protocol_fields(&login_body);
-    if login_fields.len() < 4 {
-        return Err("BaoStock 登录响应格式无效".to_string());
-    }
-    if login_fields[0] != "0" {
-        return Err(format!(
-            "BaoStock 登录失败：{}",
-            login_fields.get(1).copied().unwrap_or("未知错误")
-        ));
-    }
-    let user_id = login_fields[3];
+    let user_id = interpret_login_response(&login_body)?;
 
     let field_list = "date,code,open,high,low,close,volume,amount,adjustflag";
     let mut output = Vec::new();
@@ -371,6 +361,35 @@ fn split_protocol_fields(body: &[u8]) -> Vec<&str> {
         .collect()
 }
 
+const BLACKLIST_LOGIN_ERROR_CODE: &str = "10001011";
+const BLACKLIST_LOGIN_ERROR_PREFIX: &str = "BAOSTOCK_BLACKLISTED";
+
+/// Classifies the login reply before enforcing the success-shape field count.
+/// A rejected login carries only `code<sep>message`, so the server error must be
+/// read before the four-field success check, otherwise it is reported as malformed.
+fn interpret_login_response(body: &[u8]) -> Result<String, String> {
+    let fields = split_protocol_fields(body);
+    let code = fields.first().copied().unwrap_or("");
+    if code.is_empty() {
+        return Err("BaoStock 登录响应格式无效".to_string());
+    }
+    if code != "0" {
+        let message = fields
+            .get(1)
+            .copied()
+            .filter(|value| !value.is_empty())
+            .unwrap_or("未知错误");
+        if code == BLACKLIST_LOGIN_ERROR_CODE {
+            return Err(format!("{BLACKLIST_LOGIN_ERROR_PREFIX}: {code} {message}"));
+        }
+        return Err(format!("BaoStock 登录失败：{message}"));
+    }
+    if fields.len() < 4 {
+        return Err("BaoStock 登录响应格式无效".to_string());
+    }
+    Ok(fields[3].to_string())
+}
+
 fn parse_history_page(
     body: &[u8],
     expected_symbol: &str,
@@ -526,6 +545,61 @@ mod tests {
             std::str::from_utf8(&request[checksum_separator + 1..request.len() - 1]).unwrap(),
             expected
         );
+    }
+
+    #[test]
+    fn blacklist_login_rejection_is_classified_from_type_04_packet() {
+        // Real server reply: header 00.9.10<sep>04<sep>0000000022, body
+        // 10001011<sep>黑名单用户，请与管理员联系 (no compression on type 04).
+        let mut packet = format!(
+            "{version}\x01{message_type}\x01{length:010}",
+            version = CLIENT_VERSION,
+            message_type = "04",
+            length = 22,
+        )
+        .into_bytes();
+        assert_eq!(packet.len(), HEADER_LENGTH);
+        packet.extend_from_slice("10001011\x01黑名单用户，请与管理员联系".as_bytes());
+        packet.push(MESSAGE_SEPARATOR);
+        packet.extend_from_slice(b"12345");
+        packet.extend_from_slice(RESPONSE_END);
+
+        let body = response_body(&packet).unwrap();
+        let error = interpret_login_response(&body).unwrap_err();
+        assert_eq!(
+            error,
+            "BAOSTOCK_BLACKLISTED: 10001011 黑名单用户，请与管理员联系"
+        );
+    }
+
+    #[test]
+    fn blacklist_login_rejection_is_classified_from_two_field_body() {
+        let error = interpret_login_response("10001011\x01黑名单用户，请与管理员联系".as_bytes())
+            .unwrap_err();
+        assert!(error.starts_with("BAOSTOCK_BLACKLISTED"));
+    }
+
+    #[test]
+    fn regular_login_rejection_keeps_login_failure_wording() {
+        let error = interpret_login_response("10001012\x01账号不存在".as_bytes()).unwrap_err();
+        assert_eq!(error, "BaoStock 登录失败：账号不存在");
+    }
+
+    #[test]
+    fn successful_login_returns_user_id() {
+        let user_id =
+            interpret_login_response("0\x01anonymous\x01123456\x01user-42".as_bytes()).unwrap();
+        assert_eq!(user_id, "user-42");
+    }
+
+    #[test]
+    fn malformed_login_reply_is_a_format_error() {
+        assert!(interpret_login_response(b"")
+            .unwrap_err()
+            .contains("格式无效"));
+        assert!(interpret_login_response("0\x01only-two".as_bytes())
+            .unwrap_err()
+            .contains("格式无效"));
     }
 
     #[test]
