@@ -424,7 +424,10 @@ describe('Eastmoney ETF scan response parsing', () => {
     });
     vi.stubGlobal('fetch', requests);
     try {
-      const quotes = await fetchEastmoneyEtfScanQuotes(targets);
+      const published: ReadonlyMap<string, unknown>[] = [];
+      const quotes = await fetchEastmoneyEtfScanQuotes(targets, undefined, (batch) => published.push(batch));
+      expect(published).toHaveLength(2);
+      expect(published.reduce((sum, batch) => sum + batch.size, 0)).toBe(50);
       expect(urls).toHaveLength(2);
       expect(maxConcurrentRequests).toBeGreaterThan(1);
       expect(maxConcurrentRequests).toBeLessThanOrEqual(4);
