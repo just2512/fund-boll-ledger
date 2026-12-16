@@ -485,7 +485,7 @@ export default function ScannerPage({ funds, onAddFunds, onRefreshScan, onRefres
             {(['东方财富', 'BaoStock', '腾讯行情'] as const).map((provider) => {
               const item = scanProgress.providerDiagnostics![provider];
               return <li key={provider}>
-                {provider}：首轮分配 / 有效 / 深度满足 {item.firstRoundAssigned} / {item.firstRoundValid} / {item.firstRoundSufficient}；
+                {provider}：首轮冷标的分配 / 有效 / 深度满足 {item.firstRoundAssigned} / {item.firstRoundValid} / {item.firstRoundSufficient}；
                 尝试 {item.attempts}，非空响应 {item.nonEmptyResponses}，空响应 {item.emptyResponses}，
                 超时 {item.timeoutErrors}，传输错误 {item.transportErrors}，无效响应 {item.invalidResponses}，
                 其他错误 {item.otherErrors}，重叠拒绝 {item.overlapRejected}，
