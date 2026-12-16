@@ -1088,6 +1088,22 @@ async function refreshWarmCacheAfterClose(input: {
     counters.cacheHits += 1;
     return buildScanInput(item, quote, freshSufficient.record.bars, freshSufficient.source);
   }
+
+  // If every sufficiently deep candidate belongs to a provider that this scan
+  // has already tripped (Eastmoney TLS / BaoStock blacklist), its incremental
+  // update cannot succeed. Prefer an already-fresh candidate from a healthy
+  // provider instead of issuing a doomed request and a no-op cache write.
+  const healthySufficient = sufficientCandidates.filter((candidate) =>
+    !providerHealth?.has(candidate.provider ?? '东方财富'));
+  if (healthySufficient.length === 0) {
+    const freshAny = candidates.find((candidate) =>
+      isHistoryCacheFreshForQuote(candidate.record, quote),
+    );
+    if (freshAny) {
+      counters.cacheHits += 1;
+      return buildScanInput(item, quote, freshAny.record.bars, freshAny.source);
+    }
+  }
   if (sufficientCandidates.length === 0) {
     const freshAny = candidates.find((candidate) =>
       isHistoryCacheFreshForQuote(candidate.record, quote),

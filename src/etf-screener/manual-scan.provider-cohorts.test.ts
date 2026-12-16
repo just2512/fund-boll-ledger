@@ -640,3 +640,67 @@ describe('streaming quote batch coordination', () => {
     expect(snapshot.rows[0].periods.daily.status).toBe('ready');
   });
 });
+
+describe('warm cache provider outage shortcut', () => {
+  beforeEach(() => { vi.mocked(fetchNoAdjustTechnicalHistoryFromProvider).mockReset(); });
+
+  it('reuses a fresh shallow fallback cache instead of updating deep caches whose providers tripped', async () => {
+    const items = ['510300', '510500', '510700', '510900', '511100', '511300', '511500', '511700', '511900']
+      .map((code) => item(code, 'SH'));
+    const { repository } = repositoryFixture();
+    const deepStale = weekdaysEnding('2026-12-11', 2500);
+    const freshShallow = weekdaysEnding(TRADING_DATE, 1900);
+
+    for (const target of items) {
+      await repository.save(createHistoryCacheRecord({
+        identity: {
+          assetType: 'etf', code: target.code, exchange: target.exchange,
+          provider: 'eastmoney', adjustment: 'none', timeframe: '1d',
+          schemaVersion: 1, parserVersion: 'eastmoney-kline-v1',
+        },
+        fetchedAt: '2026-12-11T08:00:00.000Z',
+        bars: deepStale,
+      }));
+      await repository.save(createHistoryCacheRecord({
+        identity: {
+          assetType: 'etf', code: target.code, exchange: target.exchange,
+          provider: '腾讯行情', adjustment: 'none', timeframe: '1d',
+          schemaVersion: 1, parserVersion: 'tencent-kline-v1',
+        },
+        fetchedAt: '2026-12-14T07:00:00.000Z',
+        bars: freshShallow,
+      }));
+    }
+
+    const tencentHistoryCalls: string[] = [];
+    const loadDailyHistory = vi.fn(async () => {
+      throw new Error('请求失败：EASTMONEY_TLS_BACKEND_UNAVAILABLE: no OpenSSL-compatible curl.exe installed');
+    });
+    vi.mocked(fetchNoAdjustTechnicalHistoryFromProvider).mockImplementation(
+      async (request, _quote, provider) => {
+        if (provider === 'BaoStock') throw new Error('BAOSTOCK_BLACKLISTED: 10001011 黑名单用户');
+        tencentHistoryCalls.push(request.code);
+        return providerResult('腾讯行情', freshShallow);
+      },
+    );
+
+    const snapshot = await runManualEtfScan(
+      new AbortController().signal,
+      () => undefined,
+      dependencies(repository, items, loadDailyHistory),
+      defaultFilterConfig(),
+    );
+
+    // Only the first concurrent batch may still try the deep stale cache. Once the
+    // scan-level Eastmoney circuit is open, fresh shallow Tencent caches are reused
+    // without another history request or a no-op write of identical bars.
+    expect(tencentHistoryCalls.length).toBeGreaterThanOrEqual(0);
+    expect(tencentHistoryCalls.length).toBeLessThanOrEqual(4);
+    expect(tencentHistoryCalls.length).toBeLessThan(items.length);
+    expect(snapshot.rows).toHaveLength(items.length);
+    for (const row of snapshot.rows) {
+      expect(row.historySource).toBe('腾讯行情');
+      expect(row.periods.monthly.barCount).toBeLessThan(100);
+    }
+  });
+});
