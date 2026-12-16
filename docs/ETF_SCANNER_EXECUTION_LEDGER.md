@@ -5695,3 +5695,10 @@ main 最新 SHA 为 `ec8f067ced27bbba291d8685a2afe3075833a3d1`。#220 代码合�
 - 最近有台账证据的完整原 profile 测试仍显示 1,722 只双轮第二轮 576.267 s（2026-12-15，main `f1765e3e...`），以及历史运行 706.662 s；均未达到 33.67 s。当前 `dbd0b3c` 尚无原 profile 生产 fallback smoke 或全池双轮数据。
 - 因此全池数据覆盖、源隔离和旧数据保护的历史 PASS 不代表本次合并后通过；P2 / P8 继续 **REJECT**。必须先在新 main artifact / 原 profile 验证 Eastmoney 缺少后端时立即走已准入 Tencent / BaoStock 补位，检查 Provider attempts、非空响应、历史深度、失败原因、cache hit/miss、checkpoint 与数据隔离，再运行官方实时池双轮；第二轮 wall-clock 必须 ≤ 33.67 s。禁止清缓存、切换 profile、重置数据库、删除 unavailable、放宽 minBars 或修改 FilterConfig。
 
+### 2026-12-16 文档边界澄清与独立回归测试
+
+- README 旧基金 BOLL 行情回退描述仍保留；在“证券扫描器执行标准”中明确区分 ETF 扫描历史 Provider：仅东方财富、BaoStock、腾讯三个不复权来源；百度前复权不进入 ETF MACD，也不作为第四个准入 Provider。提交：`5dd4276ba10637a96f6f81f33f4042cdc70560b2`（docs branch）。
+- PR #260：`https://github.com/just2512/fund-boll-ledger/pull/260`；base `dbd0b3cade9276ebe970a9fbb806146a87a64466`；head `b9835e9d0b94f84235fb94b022d66c81c40c45a4`。只修改 `src/etf-screener/manual-scan.provider-cohorts.test.ts`，新增确定性 TLS backend MISSING 后不重试 Eastmoney、按现有覆盖率排名由单个备用 Provider 补位的回归测试；不改生产代码。
+- PR #260 Frontend run `49701839793` terminal SUCCESS：单测 / build / browser E2E 均 SUCCESS；新增测试已进入通过的单测任务。Native run `49701839745` 的 Rust fmt / unit test SUCCESS、Android ARM64 smoke SUCCESS；Windows installer `Test and build` 在本记录更新时 IN_PROGRESS；Android upgrade-compatible release SKIPPED。必须待 Native 整体终态后再决定是否合并。
+- 合并后 main `dbd0b3cade9276ebe970a9fbb806146a87a64466` 的 Frontend run `49701620639` terminal SUCCESS；Native run `49701620697` 的 Rust fmt / unit test SUCCESS、Android ARM64 smoke SUCCESS；Windows installer `Test and build` 更新时仍 IN_PROGRESS；upgrade-compatible release SKIPPED。main Windows artifact 尚未产出。
+
