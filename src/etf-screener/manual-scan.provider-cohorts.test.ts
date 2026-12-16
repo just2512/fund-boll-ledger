@@ -1,5 +1,5 @@
 import { beforeEach, describe, expect, it, vi } from 'vitest';
-import type { HistoryCacheRecord } from './history';
+import { createHistoryCacheRecord, type HistoryCacheRecord } from './history';
 import { runManualEtfScan, type ManualEtfScanDependencies, type ManualEtfScanProgress } from './manual-scan';
 import { createHistoryCacheRepository, type HistoryCacheDriver } from './history-cache-storage';
 import type { ScanUniverseItem } from './official-scan-universe';
@@ -458,3 +458,124 @@ describe('scan-level provider circuit breaker', () => {
     expect(snapshot.rows[1].periods.daily.status).toBe('ready');
   });
 });
+
+describe('scan-level Eastmoney history capability circuit', () => {
+  beforeEach(() => { vi.mocked(fetchNoAdjustTechnicalHistoryFromProvider).mockReset(); });
+
+  async function seedWarmEastmoneyCaches(
+    repository: ReturnType<typeof createHistoryCacheRepository>,
+    items: ScanUniverseItem[],
+    bars: Array<{ date: string; close: number }>,
+  ): Promise<void> {
+    for (const target of items) {
+      await repository.save(createHistoryCacheRecord({
+        identity: {
+          assetType: 'etf',
+          code: target.code,
+          exchange: target.exchange,
+          provider: 'eastmoney',
+          adjustment: 'none',
+          timeframe: '1d',
+          schemaVersion: 1,
+          parserVersion: 'eastmoney-kline-v1',
+        },
+        fetchedAt: '2026-12-11T08:00:00.000Z',
+        bars,
+      }));
+    }
+  }
+
+  function dailyOnlyConfig() {
+    const config = defaultFilterConfig();
+    config.monthly.enabled = false;
+    config.weekly.enabled = false;
+    config.daily.enabled = true;
+    config.daily.minBars = 100;
+    return config;
+  }
+
+  it('opens one scan-local TLS circuit for warm Eastmoney caches and fills the pool from admitted fallback history', async () => {
+    const items = coldStratum();
+    const { values, repository } = repositoryFixture();
+    const deep = weekdaysEnding(TRADING_DATE, 2_100);
+    const staleCachedBars = weekdaysEnding('2026-12-11', 2_100);
+    await seedWarmEastmoneyCaches(repository, items, staleCachedBars);
+
+    const eastmoneyAttempts: string[] = [];
+    const tencentAttempts: string[] = [];
+    const baostockAttempts: string[] = [];
+    const loadDailyHistory = vi.fn(async (target: ScanUniverseItem) => {
+      eastmoneyAttempts.push(target.code);
+      throw new Error('EASTMONEY_TLS_BACKEND_UNAVAILABLE: no OpenSSL-compatible curl.exe installed');
+    });
+
+    vi.mocked(fetchNoAdjustTechnicalHistoryFromProvider).mockImplementation(
+      async (request, _quote, provider) => {
+        if (provider === 'BaoStock') {
+          baostockAttempts.push(request.code);
+          throw new Error(BLACKLIST_MESSAGE);
+        }
+        tencentAttempts.push(request.code);
+        return providerResult('腾讯行情', deep);
+      },
+    );
+
+    const config = dailyOnlyConfig();
+    const configBefore = structuredClone(config);
+    const progress: ManualEtfScanProgress[] = [];
+    const snapshot = await runManualEtfScan(
+      new AbortController().signal,
+      (value) => progress.push(value),
+      dependencies(repository, items, loadDailyHistory),
+      config,
+    );
+
+    // The four scan workers may already have entered the shared Eastmoney
+    // limiter when the first TLS failure arrives. No later worker may enqueue
+    // another Eastmoney history request after the account/capability circuit trips.
+    expect(eastmoneyAttempts.length).toBeGreaterThanOrEqual(1);
+    expect(eastmoneyAttempts.length).toBeLessThanOrEqual(4);
+    expect(tencentAttempts).toHaveLength(items.length);
+    expect(baostockAttempts.length).toBeLessThanOrEqual(4);
+
+    expect(snapshot.rows).toHaveLength(items.length);
+    for (const row of snapshot.rows) {
+      expect(row.historySource).toBe('腾讯行情');
+      expect(row.periods.daily.status).toBe('ready');
+      expect(row.periods.daily.barCount).toBe(deep.length);
+    }
+    expect(config).toEqual(configBefore);
+
+    const records = [...values.values()] as HistoryCacheRecord[];
+    expect(records.filter((record) => record.provider === 'eastmoney')).toHaveLength(items.length);
+    expect(records.filter((record) => record.provider === '腾讯行情')).toHaveLength(items.length);
+    expect(records.some((record) => record.provider === 'BaoStock')).toBe(false);
+    expect(progress.at(-1)?.providerDiagnostics?.BaoStock.attempts).toBeLessThanOrEqual(4);
+  });
+
+  it('does not open the scan-level circuit for an ordinary Eastmoney HTTP failure', async () => {
+    const items = [item('510300', 'SH'), item('510500', 'SH')];
+    const { repository } = repositoryFixture();
+    const deep = weekdaysEnding('2026-12-11', 2_100);
+    await seedWarmEastmoneyCaches(repository, items, deep);
+
+    const loadDailyHistory = vi.fn(async () => {
+      throw new Error('东方财富行情 HTTP 503');
+    });
+    vi.mocked(fetchNoAdjustTechnicalHistoryFromProvider).mockImplementation(
+      async (_request, _quote, provider) => providerResult(provider, deep),
+    );
+
+    await runManualEtfScan(
+      new AbortController().signal,
+      () => undefined,
+      dependencies(repository, items, loadDailyHistory),
+      dailyOnlyConfig(),
+    );
+
+    // HTTP/service failures are not proof that the local TLS capability is absent.
+    // Every symbol keeps its own bounded failure/fallback behavior.
+    expect(loadDailyHistory).toHaveBeenCalledTimes(items.length);
+  });
+});
+
