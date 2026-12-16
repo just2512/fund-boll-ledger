@@ -3,9 +3,9 @@
 > 权威实施依据：[ETF 多周期指标扫描执行手册](ETF_SCANNER_EXECUTION_HANDBOOK.md)  
 > 历史源码核验基线 SHA：14ea2a0059cb542839665d8c66cf9e4af7c39bb8  
 > v1.1 文档分支起点 main SHA：607e603b080e0e52243b6bec76c5601769fde580  
-> 当前状态：v1.2 按依赖阶段持续推进；2026-12-16 当前 main 为 `9c104194ff91e0615fcd9f34baaf7aaf8f4ac581`。P2/P8 最新原 profile 双轮运行验收仍 REJECT（第二轮 179.763s，门槛 33.67s）；BaoStock 黑名单熔断已验证，Eastmoney history TLS 扫描级熔断由 PR #265 修复中。未完成真实 Windows 原 profile 重测前，不得将 P2/P8 标记 PASS。历史 PR #208 等实施记录保留在下文。  
+> 当前状态：v1.2 按依赖阶段持续推进；2026-12-16 当前 main 为 `c4f19c8703cf01884cac074d40944659cd81dbb9`。P2/P8 最新原 profile 双轮运行验收仍 REJECT（第二轮 39.433s，门槛 33.67s）；BaoStock 黑名单与 Eastmoney history TLS 扫描级熔断均已在真实环境验证。当前剩余瓶颈转为批量报价完成后才启动逐只处理的串行屏障及少量腾讯历史回补；不得降低数据校验或性能门槛。历史失败记录保留在下文。  
 > v1.2 基线 main SHA：c48cbac4434230d3f444cc4d13d73d76f337d2c9  
-> 更新时间：2026-12-16 UTC+8（追加 main 9c10419 原 profile 双轮证据、Eastmoney history TLS 根因与 PR #265 修复状态；P2/P8 仍 REJECT；旧失败与历史记录保留）
+> 更新时间：2026-12-16 UTC+8（追加 main c4f19c8 原 profile 双轮证据；Eastmoney history 1053→4 次/轮、全池腾讯单一来源覆盖通过；P2/P8 因第二轮 39.433s > 33.67s 仍 REJECT；追加 PR #268 流式批量报价并行处理修复状态）
 
 本文件跟踪 A 股股票与沪深场内 ETF 扫描器。状态不能仅凭文档或口头报告更新；PASS 必须有准确 commit SHA、GitHub Actions / 专项验收 URL 和测试范围。
 
@@ -34,13 +34,13 @@ NOT_STARTED / IN_PROGRESS / PASS / FAIL / BLOCKED / MISSING / UNKNOWN。
 |---|---|---|---|
 | P0 数据契约与条件模型 | PASS（ETF 公式 / 规范化 / 简单条件 / 快照 / 迁移；v1.2 assetType、结果状态及股票复权启用门禁均有契约与测试；真实行情数值敏感性完成；`1e-4 / tolerance-v1` 保留为当前候选） | 保留 MACD v2 条件模型；预留 assetType；冻结 ETF 不复权口径与股票后续启用边界 | 以 main `8be447f79628a54dfc22fa5e33b5b33e991752a2`、P0 专项测试、真实行情敏感性记录和合并后 CI 为证据；股票真实复权研究属于 ETF P0-P4 后的股票扩展前置，不阻塞 ETF P0 |
 | P1 证券池 | IN_PROGRESS（2026-12-14：官方 SSE/SZSE 名单接口与分类映射代码已接入现有扫描池；本次生产全池 snapshot 为 1,721 行 / 1,721 唯一代码，说明运行时池已实际遍历完成。SSE 原始条数本轮 UNKNOWN；listingStatus 仍全部 UNKNOWN，assetClass/marketScope 仍有 UNKNOWN；不得把全池运行结果误写成上市状态和分类字段全部验收） | 先完成沪深 ETF 池；ETF P0-P4 验收后再扩展 A 股股票池及过滤配置 | 官方 ETF 名单、分类/状态语义、全池行情成功率与单只失败隔离均有可追溯证据；股票池单独验收 |
-| P2 历史数据与缓存 | IN_PROGRESS（main `9c10419` 原 profile 双轮为 193.168s / 179.763s；BaoStock 熔断有效；Eastmoney history TLS 仍重复发起请求；最新运行验收 REJECT；PR #265 修复中） | 当前 ETF 手动扫描所需日线、缓存、限流、取消/恢复、失败隔离；仅用启用周期的 minBars 判断当前快照是否够用 | 生产热刷新在同一 IndexedDB profile 下复测：历史请求数、批量报价请求数、缓存统计、耗时、逐只周期状态、asOf 与 EtfScanSnapshot；必须保留原缓存与 FilterConfig，不得清库或改门槛 |
+| P2 历史数据与缓存 | IN_PROGRESS（main `c4f19c8` 原 profile 双轮为 74.923s / 39.433s；BaoStock 黑名单熔断与 Eastmoney history TLS 熔断均验证；全池历史最终单一来源腾讯 1723/1723；第二轮仍超 33.67s，P2 REJECT；PR #268 正在消除批量报价全量完成屏障） | 当前 ETF 手动扫描所需日线、缓存、限流、取消/恢复、失败隔离；仅用启用周期的 minBars 判断当前快照是否够用 | 生产热刷新在同一 IndexedDB profile 下复测：历史请求数、批量报价请求数、缓存统计、耗时、逐只周期状态、asOf 与 EtfScanSnapshot；必须保留原缓存与 FilterConfig，不得清库或改门槛 |
 | P3 周月聚合与指标 | HOLD（不得越过 P2；既有局部实现证据保留） | 先完成 ETF 同源日线聚合、MACD、historyTail；股票启用需先冻结复权 | 真实数据逐根对照、周期确认、历史深度与数据质量测试 |
 | P4 条件与策略配置 | HOLD（不得越过 P0–P3 依赖） | 保留 ETF MACD 条件 UI；后续增加策略注册表、资产适用性及股票/ETF 独立参数 | 条件本地重算；策略算法版本、所需字段/指标/历史长度和逐根测试 |
 | P5 统一入口、结果视图与 ETF 同指数分组 | HOLD（依赖阶段未完成） | 单页股票/ETF 多选、单次刷新、双池独立进度与统一 SecurityScanRow；同指数分组仍仅 ETF | 空选择阻止；资产池与策略隔离；双池共用限流器；ETF 分组不排名 |
 | P6 用户自主加入我的基金 | HOLD（依赖阶段未完成） | 仅用户主动将 ETF 加入基金账本；股票结果只展示 | 股票不调用 newFund；ETF 不覆盖既有 Fund；账本 CRUD / 备份回归 |
 | P7 可选手动盘中预览 | HOLD（依赖阶段未完成） | 仅用户主动刷新临时行情；不轮询 | provisional 隔离、不覆盖确认数据、可信时间与三周期同源 |
-| P8 手动刷新完整性验收 | IN_PROGRESS（main `9c10419` 第二轮 179.763s > 33.67s；数据隔离 PASS；P8 运行验收 REJECT；PR #265 合并后仍须原 profile 双轮重测） | 手动刷新、进度、取消/恢复、失败隔离、性能和数据一致性 | 不含定时扫描、后台调度、飞书推送或市场扫描 Actions schedule |
+| P8 手动刷新完整性验收 | IN_PROGRESS（main `c4f19c8` 第二轮 39.433s > 33.67s；全池覆盖与数据隔离 PASS；P8 运行验收 REJECT；PR #268 合并后仍须精确 main 安装包原 profile 双轮重测） | 手动刷新、进度、取消/恢复、失败隔离、性能和数据一致性 | 不含定时扫描、后台调度、飞书推送或市场扫描 Actions schedule |
 | P9 同指数 ETF 产品质量比较 | 独立后续阶段（不阻塞 P0–P8；当前未启动） | 独立 ETF 产品质量比较 | 仅 ETF；产品数据源与算法口径核验；不使用 MACD 排名，不阻塞 P0-P8 |
 
 ## 阶段证据
@@ -5825,4 +5825,38 @@ main 最新 SHA 为 `ec8f067ced27bbba291d8685a2afe3075833a3d1`。#220 代码合�
 - Real Windows original-profile double-run is still required after merge and installation. Revalidate all 1,723 live symbols, source attempts, response validity, confirmed history depth, single-provider provenance, cache and ledger isolation, and second-run wall-clock. Do not clear cache, change profiles, change FilterConfig, modify minBars, or remove unavailable results.
 - P2 / P8 remain **REJECT** until the exact merged-main artifact passes the original-profile runtime acceptance, including second-run wall-clock \`≤ 33.67 s\`.
 
+## 2026-12-16: main c4f19c8 original-profile runtime result
+
+### Exact main runtime evidence (user-device original profile)
+
+- Runtime main SHA: `c4f19c8703cf01884cac074d40944659cd81dbb9`; installed Windows artifact matched this exact SHA.
+- Frontend exact-main run `49801093850` and Native exact-main run `49801094050`: terminal SUCCESS.
+- Windows artifact SHA256: `3f5dc2f5cf8bb7271d8325cf43c1c1822fc17a11ffe63ad4153a1a27ceeef37e`.
+- Official ETF universe: `1,723 / 1,723` unique codes; both scans had zero issues and zero failed rows.
+- Scan 1: `74.923 s`; scan 2: `39.433 s`; same process and same trading day; only `7.654 s` between scans.
+- Original profile preserved. History cache records `5,038 → 5,038`; probe records `3 → 5`; 1,049 records were updated with the 2026-12-16 K line. FilterConfig remained unchanged (monthly only, `minBars=100`). Fund / Trade / PriceSnapshot remained `4 / 3 / 1`.
+- Eastmoney history requests fell from `1,053 / 1,053` to `4 / 4` (only already-in-flight requests); Eastmoney batch quote requests remained `35 / 35`; single-security Eastmoney quote requests remained `0 / 0`.
+- Tencent batch quotes: `35 / 35`, with `1,723 / 1,723` valid quotes. Tencent history requests: `1,083 / 101`. BaoStock attempts: `4 / 2`; its account blacklist circuit remains effective.
+- Final history source: Tencent for all `1,723` ETFs, without cross-Provider bar splicing. Daily states: ready `1,683`, insufficient `36`, unavailable `4`.
+- Cache hit / miss / error: scan 1 `2,776 / 2,136 / 0`; scan 2 `1,798 / 180 / 0`. Checkpoint write failures `0`; overlap rejections `0`. Scan 1 successful probes persisted `4`; scan 2 cooldown hits `4`.
+- P2 / P8 remain **REJECT** because scan 2 `39.433 s` exceeds the unchanged `33.67 s` ceiling by `5.763 s`.
+
+### Measured remaining performance gap
+
+- Eastmoney history transport is no longer the wall-clock bottleneck: only four already-in-flight history requests were observed, with approximately `92 ms` history-side elapsed time.
+- The runtime trace identified approximately `21 s` from click to first completed row, while the 35 Eastmoney batch quote requests were still being completed. The current coordinator awaited the entire `loadQuotes()` promise before starting its bounded row worker pool.
+- After row processing began, 101 Tencent history requests and processing/finalizing 1,723 rows consumed approximately another `18 s`.
+- Do not increase the Eastmoney four-in-flight / 150 ms scheduler, loosen validation, or change the 33.67 s gate to address this gap.
+
+### PR #268: stream quote batches into the existing bounded worker pool
+
+- PR: https://github.com/just2512/fund-boll-ledger/pull/268
+- Base SHA: `c4f19c8703cf01884cac074d40944659cd81dbb9`.
+- Branch: `perf/etf-stream-quote-processing-20261216`.
+- Owned files: `src/etf-screener/manual-scan.ts`, `src/etf-screener/eastmoney-scan-source.ts`, and their focused tests.
+- The validated 50-symbol quote batches now publish independently. The existing four-worker pool can begin processing rows from a completed batch while the remaining batch requests continue. The full quote result remains awaited before snapshot completion.
+- Missing or invalid quote rows remain unresolved until the existing Tencent batch fallback completes; any remaining missing rows retain the per-security quote fallback.
+- Provider request concurrency, 150 ms Eastmoney start spacing, data source priority, same-provider history cache keys, overlap validation, history depth, adjustment policy, confirmed-date rules, and single-provider history provenance are unchanged.
+- Exact-head Frontend / Native CI and regression results are required before merge. The PR is not evidence of P2/P8 PASS.
+- After merge, install only the exact merged-main Windows artifact and repeat the original-profile immediate double scan. Keep P2/P8 REJECT unless scan 2 is `≤ 33.67 s` and every existing data-integrity gate passes.
 
