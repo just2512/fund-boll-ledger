@@ -283,3 +283,178 @@ describe('cold provider cohorts', () => {
     expect(snapshot.rows[0].historySource).not.toBe('百度行情');
   });
 });
+
+const BLACKLIST_MESSAGE = 'BAOSTOCK_BLACKLISTED: 10001011 黑名单用户，请与管理员联系';
+
+/** One SH/stock stratum, so cold cohorts rotate Eastmoney -> BaoStock -> Tencent. */
+function coldStratum(): ScanUniverseItem[] {
+  return ['510300', '510500', '510700', '510900', '511100', '511300', '511500', '511700', '511900']
+    .map((code) => item(code, 'SH'));
+}
+
+function delay(ms: number): Promise<void> {
+  return new Promise((resolve) => setTimeout(resolve, ms));
+}
+
+describe('scan-level provider circuit breaker', () => {
+  beforeEach(() => { vi.mocked(fetchNoAdjustTechnicalHistoryFromProvider).mockReset(); });
+
+  it('trips one scan-level BaoStock circuit on BAOSTOCK_BLACKLISTED and keeps Tencent filling gaps', async () => {
+    const items = coldStratum();
+    const { values, repository } = repositoryFixture();
+    const deep = weekdaysEnding(TRADING_DATE, 2400);
+    const baostockCalls: string[] = [];
+    const loadDailyHistory = vi.fn(async () => { throw new Error('Eastmoney cold failure'); });
+    vi.mocked(fetchNoAdjustTechnicalHistoryFromProvider).mockImplementation(
+      async (request, _quote, provider) => {
+        if (provider === 'BaoStock') {
+          baostockCalls.push(request.code);
+          throw new Error(BLACKLIST_MESSAGE);
+        }
+        return providerResult(provider, deep);
+      },
+    );
+    const config = defaultFilterConfig();
+    const configBefore = structuredClone(config);
+
+    const snapshot = await runManualEtfScan(
+      new AbortController().signal,
+      () => undefined,
+      dependencies(repository, items, loadDailyHistory),
+      config,
+    );
+
+    // Only the first concurrent batch may reach BaoStock; later securities are
+    // blocked by the shared circuit instead of logging in again.
+    expect(baostockCalls.length).toBeGreaterThanOrEqual(1);
+    expect(baostockCalls.length).toBeLessThanOrEqual(2);
+    expect(baostockCalls).not.toContain('511500');
+
+    // Tencent still fills every gap, one provider per series, no splicing.
+    expect(snapshot.rows).toHaveLength(items.length);
+    for (const row of snapshot.rows) {
+      expect(row.historySource).toBe('腾讯行情');
+      expect(row.periods.daily.barCount).toBe(deep.length);
+    }
+
+    // Runtime-only: FilterConfig and persisted history caches stay untouched,
+    // and no partial BaoStock series is written.
+    expect(config).toEqual(configBefore);
+    const records = [...values.values()] as HistoryCacheRecord[];
+    expect(records.length).toBeGreaterThan(0);
+    expect(records.some((record) => record.provider === 'BaoStock')).toBe(false);
+  });
+
+  it('lets in-flight BaoStock requests finish and skips every queued one once the circuit trips', async () => {
+    const items = coldStratum();
+    const { repository } = repositoryFixture();
+    const deep = weekdaysEnding(TRADING_DATE, 2400);
+    let release!: () => void;
+    const gate = new Promise<void>((resolve) => { release = resolve; });
+    let notifyBaoStock!: () => void;
+    const firstBaoStockCall = new Promise<void>((resolve) => { notifyBaoStock = resolve; });
+    const baostockCalls: string[] = [];
+    const loadDailyHistory = vi.fn(async () => {
+      await gate;
+      await delay(5);
+      throw new Error('Eastmoney cold failure');
+    });
+    vi.mocked(fetchNoAdjustTechnicalHistoryFromProvider).mockImplementation(
+      async (request, _quote, provider) => {
+        if (provider === 'BaoStock') {
+          baostockCalls.push(request.code);
+          notifyBaoStock();
+          await gate;
+          // The trip lands while this request is in flight; it must end safely.
+          throw new Error(BLACKLIST_MESSAGE);
+        }
+        await gate;
+        await delay(5);
+        return providerResult(provider, deep);
+      },
+    );
+
+    const progress: ManualEtfScanProgress[] = [];
+    const scan = runManualEtfScan(
+      new AbortController().signal,
+      (value) => progress.push(value),
+      dependencies(repository, items, loadDailyHistory),
+      defaultFilterConfig(),
+    );
+    await firstBaoStockCall;
+    release();
+    const snapshot = await scan;
+
+    // The gated request finished; every later BaoStock-assigned security was
+    // rejected by the circuit before reaching the provider.
+    expect(baostockCalls).toHaveLength(1);
+    expect(snapshot.rows).toHaveLength(items.length);
+    for (const row of snapshot.rows) expect(row.historySource).toBe('腾讯行情');
+    expect(progress.at(-1)?.providerDiagnostics?.BaoStock.attempts).toBe(1);
+  });
+
+  it('keeps normal retry semantics when BaoStock times out instead of tripping the circuit', async () => {
+    const items = [item('510300', 'SH'), item('510500', 'SH')];
+    const { repository } = repositoryFixture();
+    const deep = weekdaysEnding(TRADING_DATE, 2400);
+    let baostockCalls = 0;
+    const loadDailyHistory = vi.fn(async () => { throw new Error('Eastmoney cold failure'); });
+    vi.mocked(fetchNoAdjustTechnicalHistoryFromProvider).mockImplementation(
+      async (_request, _quote, provider) => {
+        if (provider === 'BaoStock') {
+          baostockCalls += 1;
+          if (baostockCalls === 1) throw new Error('BaoStock 增量请求超时');
+          return providerResult('BaoStock', deep);
+        }
+        return providerResult(provider, deep);
+      },
+    );
+
+    const snapshot = await runManualEtfScan(
+      new AbortController().signal,
+      () => undefined,
+      dependencies(repository, items, loadDailyHistory),
+      defaultFilterConfig(),
+    );
+
+    // The timed-out first attempt did not open the account circuit: the later
+    // fallback round was still allowed to ask BaoStock again.
+    expect(baostockCalls).toBe(2);
+    expect(snapshot.rows[0].historySource).toBe('BaoStock');
+    expect(snapshot.rows[0].periods.daily.status).toBe('ready');
+  });
+
+  it('does not trip the circuit when one security series is invalid', async () => {
+    const items = [item('510300', 'SH'), item('510500', 'SH')];
+    const { repository } = repositoryFixture();
+    const deep = weekdaysEnding(TRADING_DATE, 2400);
+    let baostockCalls = 0;
+    const loadDailyHistory = vi.fn(async () => { throw new Error('Eastmoney cold failure'); });
+    vi.mocked(fetchNoAdjustTechnicalHistoryFromProvider).mockImplementation(
+      async (_request, _quote, provider) => {
+        if (provider === 'BaoStock') {
+          baostockCalls += 1;
+          if (baostockCalls === 1) {
+            return { validity: 'INVALID', reason: 'BaoStock 未返回可用的 ETF 日线历史' } as never;
+          }
+          return providerResult('BaoStock', deep);
+        }
+        return providerResult(provider, deep);
+      },
+    );
+
+    const snapshot = await runManualEtfScan(
+      new AbortController().signal,
+      () => undefined,
+      dependencies(repository, items, loadDailyHistory),
+      defaultFilterConfig(),
+    );
+
+    // A single invalid series is a per-security failure, not an account outage:
+    // the sibling security still recovered through BaoStock on a later round.
+    expect(baostockCalls).toBe(2);
+    expect(snapshot.rows[0].historySource).toBe('BaoStock');
+    expect(snapshot.rows[0].periods.daily.status).toBe('ready');
+    expect(snapshot.rows[1].periods.daily.status).toBe('ready');
+  });
+});
