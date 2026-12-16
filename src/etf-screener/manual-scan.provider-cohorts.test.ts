@@ -196,6 +196,36 @@ describe('cold provider cohorts', () => {
     expect(snapshot.rows[0].historySource).toBe(calls[1]);
   });
 
+  it('fails fast on an unavailable Eastmoney TLS backend and falls back to one measured provider', async () => {
+    const target = item('510300', 'SH');
+    const { repository } = repositoryFixture();
+    const deep = weekdaysEnding(TRADING_DATE, 2400);
+    const fallbackProviders: string[] = [];
+    const loadDailyHistory = vi.fn(async () => {
+      throw new Error('EASTMONEY_TLS_BACKEND_UNAVAILABLE: no OpenSSL-compatible curl.exe installed');
+    });
+    vi.mocked(fetchNoAdjustTechnicalHistoryFromProvider).mockImplementation(
+      async (_request, _quote, provider) => {
+        fallbackProviders.push(provider);
+        return providerResult(provider, deep);
+      },
+    );
+
+    const snapshot = await runManualEtfScan(
+      new AbortController().signal,
+      () => undefined,
+      dependencies(repository, [target], loadDailyHistory),
+      defaultFilterConfig(),
+    );
+
+    // The cold cohort starts with Eastmoney; deterministic TLS capability failure
+    // is not retried. Coverage ranking then selects BaoStock before Tencent on a tie.
+    expect(loadDailyHistory).toHaveBeenCalledTimes(1);
+    expect(fallbackProviders).toEqual(['BaoStock']);
+    expect(snapshot.rows[0].historySource).toBe('BaoStock');
+    expect(snapshot.rows[0].periods.daily.status).toBe('ready');
+  });
+
   it('keeps the deepest single-provider series when every provider is insufficient', async () => {
     const target = item('510300', 'SH');
     const { repository } = repositoryFixture();
