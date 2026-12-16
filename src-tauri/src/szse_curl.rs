@@ -176,7 +176,8 @@ fn openssl_curl_executable() -> Result<PathBuf, String> {
 
 fn curl_executable_for_host(host: &str) -> Result<PathBuf, String> {
     match curl_backend_requirement(host) {
-        Some(CurlBackendRequirement::OpenSslCompatible) => openssl_curl_executable(),
+        Some(CurlBackendRequirement::OpenSslCompatible) => openssl_curl_executable()
+            .map_err(|error| format!("EASTMONEY_TLS_BACKEND_UNAVAILABLE: {error}")),
         Some(CurlBackendRequirement::System) => system_curl_executable(),
         None => Err(format!("curl.exe 传输不允许目标主机：{host}")),
     }
@@ -568,12 +569,14 @@ mod tests {
         use crate::eastmoney_ipv4::resolve_ipv4;
 
         let schannel = system_curl_executable().expect("Windows system curl.exe");
-        let openssl = openssl_curl_executable().expect("installed OpenSSL/LibreSSL/BoringSSL curl.exe");
         let (schannel_backend, schannel_version) =
             inspect_curl_tls_backend(&schannel).expect("inspect system curl TLS backend");
+        println!("transport=system path={} backend={:?} version={}", schannel.display(), schannel_backend, schannel_version.lines().next().unwrap_or(""));
+        let openssl = openssl_curl_executable().unwrap_or_else(|error| {
+            panic!("no OpenSSL-compatible curl found; Schannel probe recorded above: {error}")
+        });
         let (openssl_backend, openssl_version) =
             inspect_curl_tls_backend(&openssl).expect("inspect alternative curl TLS backend");
-        println!("transport=system path={} backend={:?} version={}", schannel.display(), schannel_backend, schannel_version.lines().next().unwrap_or(""));
         println!("transport=alternate path={} backend={:?} version={}", openssl.display(), openssl_backend, openssl_version.lines().next().unwrap_or(""));
         assert_eq!(schannel_backend, CurlTlsBackend::Schannel, "system curl backend must be identified, not assumed");
         assert!(matches!(openssl_backend, CurlTlsBackend::OpenSsl | CurlTlsBackend::LibreSsl | CurlTlsBackend::BoringSsl));
