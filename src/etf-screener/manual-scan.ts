@@ -93,7 +93,7 @@ type ManualEtfScanCounters = {
 
 export interface ManualEtfScanDependencies {
   loadUniverse: (signal: AbortSignal) => Promise<{ rows: ScanUniverseItem[] }>;
-  loadInput: (item: ScanUniverseItem, signal: AbortSignal, requirements?: HistoryDepthRequirements) => Promise<ScanInputRow>;
+  loadInput: (item: ScanUniverseItem, signal: AbortSignal, requirements?: HistoryDepthRequirements, providerHealth?: ProviderHealthState) => Promise<ScanInputRow>;
   loadQuote?: (item: ScanUniverseItem, signal: AbortSignal) => Promise<EastmoneyEtfScanQuote>;
   loadQuotes?: (items: readonly ScanUniverseItem[], signal: AbortSignal) => Promise<ReadonlyMap<string, EastmoneyEtfScanQuote>>;
   loadDailyHistory?: (item: ScanUniverseItem, signal: AbortSignal, request?: EastmoneyEtfDailyHistoryRequest) => Promise<DailyBar[]>;
@@ -145,7 +145,7 @@ function getDefaultHistoryCacheRepository(): HistoryCacheRepository {
 
 const defaultDependencies: ManualEtfScanDependencies = {
   loadUniverse: (signal) => fetchOfficialEtfScanUniverse(signal),
-  loadInput: (item, signal, requirements) => fetchPrimaryOrFallbackScanInput(item, signal, requirements),
+  loadInput: (item, signal, requirements, providerHealth) => fetchPrimaryOrFallbackScanInput(item, signal, requirements, providerHealth),
   loadQuote: (item, signal) => fetchEastmoneyEtfScanQuote(item.code, item.exchange, signal),
   loadQuotes: async (items, signal) => {
     let quotes = new Map<string, EastmoneyEtfScanQuote>();
@@ -794,6 +794,7 @@ async function fetchPrimaryOrFallbackScanInput(
   item: ScanUniverseItem,
   signal: AbortSignal,
   requirements?: HistoryDepthRequirements,
+  providerHealth?: ProviderHealthState,
 ): Promise<ScanInputRow> {
   const quote = await loadTrustedScanQuote(item, signal);
   return loadFastestSufficientHistory(
@@ -805,7 +806,7 @@ async function fetchPrimaryOrFallbackScanInput(
       return buildScanInput(item, quote, daily, '东方财富');
     },
     (historySignal) => loadFallbackHistory(
-      item, quote, requirements, historySignal,
+      item, quote, requirements, historySignal, undefined, undefined, undefined, undefined, undefined, providerHealth,
     ),
   );
 }
@@ -1123,7 +1124,7 @@ async function loadWithHistoryCache(
   } catch {
     counters.cacheErrors += 1;
     if (signal.aborted) throw new Error('ETF 扫描已取消');
-    return dependencies.loadInput(item, signal, requirements);
+    return dependencies.loadInput(item, signal, requirements, providerHealth);
   }
   if (signal.aborted) throw new Error('ETF 扫描已取消');
 
@@ -1613,7 +1614,7 @@ export async function runManualEtfScan(
                 );
                 return row;
               })()
-            : await dependencies.loadInput(item, itemSignal, requirements);
+            : await dependencies.loadInput(item, itemSignal, requirements, providerHealth);
 
         const enrichedInput = enrichScanInput(item, input);
 
