@@ -152,7 +152,7 @@ export async function fetchEastmoneyEtfScanQuotes(
           _: String(Date.now()),
         });
         const url = 'https://push2.eastmoney.com/api/qt/ulist.np/get?' + params;
-        return parseEastmoneyScanQuoteBatch(await eastmoneyJson(url, requestSignal), chunk);
+        return parseEastmoneyScanQuoteBatch(await eastmoneyJson(url, requestSignal, 1), chunk);
       });
     } catch (error) {
       if (signal?.aborted) throw new Error('ETF 扫描已取消');
