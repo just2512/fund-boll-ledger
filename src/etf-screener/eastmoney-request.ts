@@ -146,7 +146,12 @@ export async function fetchWithTransientRetry(
     try {
       response = await requestFetch(input, init);
     } catch (error) {
-      if (signal?.aborted || attempt === attempts - 1) throw error;
+      const message = error instanceof Error ? error.message : String(error);
+      if (
+        signal?.aborted
+        || attempt === attempts - 1
+        || message.includes('EASTMONEY_TLS_BACKEND_UNAVAILABLE')
+      ) throw error;
       await waitForRetry(BASE_RETRY_DELAY_MS * (2 ** attempt), signal);
       continue;
     }
