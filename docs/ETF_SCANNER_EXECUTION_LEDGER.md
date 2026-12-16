@@ -5709,3 +5709,39 @@ main 最新 SHA 为 `ec8f067ced27bbba291d8685a2afe3075833a3d1`。#220 代码合�
 - 新 main exact-SHA Frontend run `49703102956`、Native run `49703102945` 已触发；写入本条记录时均 QUEUED。必须继续核验该 SHA 的终态 CI。较早 main `dbd0b3c` 的 Frontend run `49701620639` 已 SUCCESS；其 Native run `49701620697` 当时仍处于 Windows installer Test and build，不可代替新 main run。
 - PR #260 / main CI 通过仅证明 MISSING 快速失败和扫描层回退逻辑有自动化回归保护；真实 Provider 覆盖、原 profile 双轮 33.67 s 仍未验证，P2 / P8 保持 REJECT。
 
+## 2026-12-16：main 4ed4be0 原 profile 双轮复测与下一轮报价重试优化
+
+### main exact-SHA CI / 安装
+
+- 本轮生产验收精确 main SHA：`4ed4be02099966d55ef21ec53b7d0a07d47ee75f`。
+- Frontend run `49703102956` terminal SUCCESS：Unit / production build / Browser E2E 全部 PASS。
+- Native run `49703102945` terminal SUCCESS：Windows fmt / Rust unit tests / Windows installer / Android ARM64 debug smoke PASS；Android upgrade-compatible signed release 按仓库现有签名条件 SKIPPED。
+- Windows artifact ID `16956018142`，`fund-boll-ledger-windows-x64`，大小 10,030,334 bytes；用户报告原安装路径覆盖安装成功，artifact SHA256：`2057ce660a87c6267872148e404cd097101120d77e87b7f2841491179c52d75d`。
+
+### 原 profile 真实双轮扫描结果（用户设备证据）
+
+- 两轮实时官方 ETF 池：`1,723 行 / 1,723 唯一代码`；相对前一次 1,722 基线新增 1 只。本轮以及以后验收都以实时官方名单去重数为准，不固定写死 1,721 / 1,722。
+- 第一轮 `87.183 s`；第二轮（同进程、同日）`45.861 s`。相对 `33.67 s` 门槛，第二轮 REJECT，超过门槛 `12.191 s`（约 36.2%）。P2 / P8 继续 **REJECT**。
+- 月 / 周 / 日周期结果（两轮相同）：月线 `ready / insufficient / unavailable = 844 / 871 / 8`；周线 `1450 / 268 / 5`；日线 `1685 / 36 / 2`。
+- 最终历史来源：东方财富 `867`（日 ready `847`）、BaoStock `227`、腾讯 `627`（日 ready `611`、日 insufficient `16`）、无可用来源 `2`。两只无法取得有效数据的证券：`563280`（A50 增强 ETF）、`158060`（创业板金融科技 ETF 长城）；不得因全池逐项处理完成而将两只数据失败改成 PASS。
+- Provider history attempts / responses：东方财富 `64 attempts / 0 non-empty / 0 empty / 0 timeout / 64 transport errors`；BaoStock `7 attempts / 0 non-empty / 0 empty / 0 timeout / 0 transport errors / 7 invalid`；腾讯 `4 attempts / 2 non-empty / 0 empty / 1 timeout / 0 transport errors / 1 invalid`。
+- Eastmoney TLS 快速失败生效：两轮 Eastmoney history 请求分别约 `449 ms` / `316 ms`，返回 `EASTMONEY_TLS_BACKEND_UNAVAILABLE`；旧版对 1,046 只反复进行 Eastmoney 无效请求的路径没有重现。TLS 不可用已不再主导本轮耗时。
+- 缓存：`hit / miss / error = 1725 / 26 / 0`；IndexedDB history record 数 `5,037 → 5,037`，probe 记录 `1 → 3`。成功 probe 持久化 2 次，cooldown hit 0；两条腾讯 probe（`512970`、`530080`，probeDate `2026-12-16`）。Eastmoney 因能力 MISSING 没有有效同源 overlap；checkpoint 写失败 0、overlap 拒绝 0。
+- 数据保护：原 profile 保留；FilterConfig 前后完全一致（仅月线启用，minBars=100）；Fund / Trade / PriceSnapshot 保持 `4 / 3 / 1`；未清缓存、未切换 profile、未修改账本。两轮快照差异只出现在易变报价时间 / 报价来源 / fetchedAt 字段；bar / period 变化 0，无伪造当日 K 线、无跨 Provider 拼接。
+- 本轮设备报告：`D:\\fund-boll-ledger\\docs\\ETF_SCANNER_P2_MAIN_4ED4BE0_RUNTIME_EVIDENCE.md` 与对应 JSON；原始 scan1 / scan2 meta、snapshot、probe、pre/postflight、cache snapshots 位于 `C:\\Users\\Jerry\\.claude\\jobs\\e17c4833\\tmp\\acc-4ed4be0\\`。这些是用户本机证据，未自动等同为 Git-tracked 文件。
+- 本机清理报告：已合并本地分支 `0`（当前仅 main，按规则保留）；本轮临时 worktree `0`；临时文件清理 `0`（安装包、原始快照作为验收证据保留）；`git clean` 未使用。未删除任何用户证据。
+
+### 45.861 秒第二轮的实测耗时定位
+
+- 主要可优化项 A：Eastmoney bulk quote `push2` 本轮 `104 requests / 22.9 s cumulative`。主线 `src/etf-screener/eastmoney-scan-source.ts` 将全池拆成每批 50 只，1,723 只理论首轮为 `ceil(1723 / 50) = 35` 批；每批目前走通用 3-attempt transient retry。104 与 `35 × 3 = 105` 极接近，推测重复瞬态重试占主要请求量。注意这是基于批次数的强线索，不在没有 HTTP status / request correlation 的情况下把推测写成已证实根因。
+- 主要可优化项 B：BaoStock `7 attempts / 9.77 s cumulative / 7 invalid`。该指标说明是响应内容被判为 invalid，不是 timeout 或 transport error；在获得每只 ETF 对应的原始 BaoStock 返回错误前，不得调小 timeout、跳过校验或降低历史深度。
+- 本轮第二轮 `45.861 s` 中，Eastmoney history TLS 仅 `316 ms`，不应再围绕 TLS 做并发或重试改动。先减少报价批次重复请求，再用原 profile 双轮实测决定是否已达到 `33.67 s`；剩余 BaoStock invalid 需按代码及原始错误定位。
+  
+### PR #261：Eastmoney 可回退批量报价单次尝试（待 exact-head CI）
+
+- PR：`https://github.com/just2512/fund-boll-ledger/pull/261`；base main `4ed4be02099966d55ef21ec53b7d0a07d47ee75f`；branch `perf/etf-bulk-quote-failover-20261216`；exact head `b08d4e97809139fbe7568fce8e4b12744cb97230`。
+- 仅修改 `src/etf-screener/eastmoney-scan-source.ts` 与对应测试：批量 `ulist.np/get` 报价预取使用 `maxAttempts=1`；失败或部分结果仍被视为不可信，并进入现有腾讯批量报价回退。只改变这个可替代的批量预取请求预算。
+- 保留单证券报价 3 次重试、Eastmoney 所有历史请求重试策略、4 并发 / 150 ms 启动间隔、数据解析、源可信时间、市场代码校验、腾讯 fallback、全池范围、MACD / minBars、历史数据、用户 profile / cache / ledger。
+- 增加 HTTP 503 批量请求只发起一次且返回空可信报价映射的回归测试；Frontend / Native exact-head CI run `49736675261` / `49736675224` 已触发，创建时 QUEUED，须等待终态。
+- PR #261 不得因 CI PASS 就合并后宣布性能目标达成。目标设备下一轮须记录 Eastmoney quote batch requests 是否由 104 降至不超过 35 个批次请求（成功批次每批最多 1 次；失败也最多 1 次），Tencent fallback 请求数与耗时、全池第二轮 wall-clock 及数据源可信日期。只有原 profile 第二轮 ≤33.67 s 且所有原数据隔离 / 深度 / overlap 门槛 PASS，P2/P8 才可升级。
+
