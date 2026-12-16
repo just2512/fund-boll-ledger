@@ -3,9 +3,9 @@
 > 权威实施依据：[ETF 多周期指标扫描执行手册](ETF_SCANNER_EXECUTION_HANDBOOK.md)  
 > 历史源码核验基线 SHA：14ea2a0059cb542839665d8c66cf9e4af7c39bb8  
 > v1.1 文档分支起点 main SHA：607e603b080e0e52243b6bec76c5601769fde580  
-> 当前状态：v1.2 按依赖阶段持续推进；2026-12-11 PR #208 已将官方 SSE/SZSE ETF 池、原生行情访问、FilterConfig 深度选择、BaoStock 和三源同轮历史竞速接入整合为 main 基线候选；PR #209、PR #211 的独立代码以及 PR #212 的测试修复均已快进集成至 PR #208 分支并关闭冗余 PR。当前未合并 main 的功能保持 IN_PROGRESS，完整全池覆盖未 PASS。  
+> 当前状态：v1.2 按依赖阶段持续推进；2026-12-16 当前 main 为 `9c104194ff91e0615fcd9f34baaf7aaf8f4ac581`。P2/P8 最新原 profile 双轮运行验收仍 REJECT（第二轮 179.763s，门槛 33.67s）；BaoStock 黑名单熔断已验证，Eastmoney history TLS 扫描级熔断由 PR #265 修复中。未完成真实 Windows 原 profile 重测前，不得将 P2/P8 标记 PASS。历史 PR #208 等实施记录保留在下文。  
 > v1.2 基线 main SHA：c48cbac4434230d3f444cc4d13d73d76f337d2c9  
-> 更新时间：2026-12-14 UTC+8（追加 1,721 只生产全池首轮扫描证据及 PR #235/#236/#239/#240 性能优化集成；记录主线 CI 与外部实时数据源 503；旧失败与历史记录保留）
+> 更新时间：2026-12-16 UTC+8（追加 main 9c10419 原 profile 双轮证据、Eastmoney history TLS 根因与 PR #265 修复状态；P2/P8 仍 REJECT；旧失败与历史记录保留）
 
 本文件跟踪 A 股股票与沪深场内 ETF 扫描器。状态不能仅凭文档或口头报告更新；PASS 必须有准确 commit SHA、GitHub Actions / 专项验收 URL 和测试范围。
 
@@ -34,13 +34,13 @@ NOT_STARTED / IN_PROGRESS / PASS / FAIL / BLOCKED / MISSING / UNKNOWN。
 |---|---|---|---|
 | P0 数据契约与条件模型 | PASS（ETF 公式 / 规范化 / 简单条件 / 快照 / 迁移；v1.2 assetType、结果状态及股票复权启用门禁均有契约与测试；真实行情数值敏感性完成；`1e-4 / tolerance-v1` 保留为当前候选） | 保留 MACD v2 条件模型；预留 assetType；冻结 ETF 不复权口径与股票后续启用边界 | 以 main `8be447f79628a54dfc22fa5e33b5b33e991752a2`、P0 专项测试、真实行情敏感性记录和合并后 CI 为证据；股票真实复权研究属于 ETF P0-P4 后的股票扩展前置，不阻塞 ETF P0 |
 | P1 证券池 | IN_PROGRESS（2026-12-14：官方 SSE/SZSE 名单接口与分类映射代码已接入现有扫描池；本次生产全池 snapshot 为 1,721 行 / 1,721 唯一代码，说明运行时池已实际遍历完成。SSE 原始条数本轮 UNKNOWN；listingStatus 仍全部 UNKNOWN，assetClass/marketScope 仍有 UNKNOWN；不得把全池运行结果误写成上市状态和分类字段全部验收） | 先完成沪深 ETF 池；ETF P0-P4 验收后再扩展 A 股股票池及过滤配置 | 官方 ETF 名单、分类/状态语义、全池行情成功率与单只失败隔离均有可追溯证据；股票池单独验收 |
-| P2 历史数据与缓存 | IN_PROGRESS（2026-12-14：PR #241 已合入 main `bf2c32a314b8dfaf23686fc2b8609c1d136eff61`，修正预收盘缓存跨交易日误判；PR #241 exact-head Frontend `49226631604` / Native `49226631433` 均 SUCCESS，合并后 main Frontend `49227837967` / Native `49227838008` 均 SUCCESS。此前 #235–#240 已接入 IndexedDB 连接复用、批量报价、完整历史缓存优先与主导缓存增量更新。2026-12-13 首次 1,721 池扫描执行完成，耗时 2,253 秒（37m33s），是上述性能优化合并前基线；新 main 的保缓存热刷新实测仍 MISSING。1,721 行行数/唯一代码 PASS，daily ready 1,685、失败/不可用/历史不足按原样保留；筛选 MATCH/NO_MATCH/UNJUDGEABLE 仍 MISSING） | 当前 ETF 手动扫描所需日线、缓存、限流、取消/恢复、失败隔离；仅用启用周期的 minBars 判断当前快照是否够用 | 生产热刷新在同一 IndexedDB profile 下复测：历史请求数、批量报价请求数、缓存统计、耗时、逐只周期状态、asOf 与 EtfScanSnapshot；必须保留原缓存与 FilterConfig，不得清库或改门槛 |
+| P2 历史数据与缓存 | IN_PROGRESS（main `9c10419` 原 profile 双轮为 193.168s / 179.763s；BaoStock 熔断有效；Eastmoney history TLS 仍重复发起请求；最新运行验收 REJECT；PR #265 修复中） | 当前 ETF 手动扫描所需日线、缓存、限流、取消/恢复、失败隔离；仅用启用周期的 minBars 判断当前快照是否够用 | 生产热刷新在同一 IndexedDB profile 下复测：历史请求数、批量报价请求数、缓存统计、耗时、逐只周期状态、asOf 与 EtfScanSnapshot；必须保留原缓存与 FilterConfig，不得清库或改门槛 |
 | P3 周月聚合与指标 | HOLD（不得越过 P2；既有局部实现证据保留） | 先完成 ETF 同源日线聚合、MACD、historyTail；股票启用需先冻结复权 | 真实数据逐根对照、周期确认、历史深度与数据质量测试 |
 | P4 条件与策略配置 | HOLD（不得越过 P0–P3 依赖） | 保留 ETF MACD 条件 UI；后续增加策略注册表、资产适用性及股票/ETF 独立参数 | 条件本地重算；策略算法版本、所需字段/指标/历史长度和逐根测试 |
 | P5 统一入口、结果视图与 ETF 同指数分组 | HOLD（依赖阶段未完成） | 单页股票/ETF 多选、单次刷新、双池独立进度与统一 SecurityScanRow；同指数分组仍仅 ETF | 空选择阻止；资产池与策略隔离；双池共用限流器；ETF 分组不排名 |
 | P6 用户自主加入我的基金 | HOLD（依赖阶段未完成） | 仅用户主动将 ETF 加入基金账本；股票结果只展示 | 股票不调用 newFund；ETF 不覆盖既有 Fund；账本 CRUD / 备份回归 |
 | P7 可选手动盘中预览 | HOLD（依赖阶段未完成） | 仅用户主动刷新临时行情；不轮询 | provisional 隔离、不覆盖确认数据、可信时间与三周期同源 |
-| P8 手动刷新完整性验收 | HOLD（依赖阶段未完成） | 手动刷新、进度、取消/恢复、失败隔离、性能和数据一致性 | 不含定时扫描、后台调度、飞书推送或市场扫描 Actions schedule |
+| P8 手动刷新完整性验收 | IN_PROGRESS（main `9c10419` 第二轮 179.763s > 33.67s；数据隔离 PASS；P8 运行验收 REJECT；PR #265 合并后仍须原 profile 双轮重测） | 手动刷新、进度、取消/恢复、失败隔离、性能和数据一致性 | 不含定时扫描、后台调度、飞书推送或市场扫描 Actions schedule |
 | P9 同指数 ETF 产品质量比较 | 独立后续阶段（不阻塞 P0–P8；当前未启动） | 独立 ETF 产品质量比较 | 仅 ETF；产品数据源与算法口径核验；不使用 MACD 排名，不阻塞 P0-P8 |
 
 ## 阶段证据
