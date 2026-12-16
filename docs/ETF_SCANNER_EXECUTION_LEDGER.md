@@ -5660,3 +5660,38 @@ main 最新 SHA 为 `ec8f067ced27bbba291d8685a2afe3075833a3d1`。#220 代码合�
 - PR #258 Provider 诊断：已合并；PR #259 TLS 隔离：IN_PROGRESS，等待新 exact-head CI 与目标 Windows live comparison。
 - P2 / P8：继续 REJECT。不得因 PR #258 合并、PR #259 CI 通过或单只 TLS 探针通过就标记 P2/P8 PASS。
 - 下一次生产验收必须在 PR #259 合并及新 main artifact 生成后，复用原安装位置 / 原 WebView2 profile / 原 IndexedDB / 原 FilterConfig；先运行单只 history + overlap live gate，再运行 1,722 只双轮全池。不得清缓存、切换 profile、删除 unavailable、改变 FilterConfig 或基金账本。
+
+## 2026-12-16：Eastmoney history TLS 能力缺失分类、快速失败集成与主线重验
+
+### 目标 Windows 主机 OpenSSL-compatible curl live test
+
+- 测试基线 main：`220ffa1be727505f568692228fc495f13ab8d2fa`；测试工作树对应 PR #259 exact head：`f0590bc21b2ee6984a399a7f24523d6c1bccb615`。
+- 真实检查识别到 `C:\\WINDOWS\\System32\\curl.exe` 为 Schannel；本机另一个 Git mingw64 `curl.exe` 也为 Schannel。扫描到的 curl 可执行文件仅有这两份，没有 OpenSSL / LibreSSL / BoringSSL 后端。
+- ignored comparison 在替代 TLS 后端前置条件检查处停止，耗时 0.24 s；未解析 IPv4、未发出 quote / history HTTP 请求、未读取 K 线、未执行 overlap。结论严格记为 **MISSING（目标机缺少被要求的传输能力）**，不是本轮传输 REJECT，也不是 PASS。
+- 上一轮 main `220ffa1` 的 Schannel 实测仍保留独立结论：quote / batch quote HTTP 200；history 两 IPv4 的 TLS 连接被对端关闭，无 HTTP 响应；K 线 / overlap UNKNOWN。不得合并两轮证据，将本轮 MISSING 误写成再次 TLS 失败。
+- 目标机证据文件由用户本地保存：`docs/ETF_SCANNER_P2_OPENSSL_TLS_LIVE_20261216.md` 与同名 `.raw.txt`；SHA256 前缀分别为 `f2b3c9f6` / `a7ab8aac`。文件尚未证明已提交仓库，不将它们标记为 main tracked artifact。
+- 本轮不安装、不下载、不捆绑任何新工具；没有发起全池扫描；没有更改原 WebView2 profile、5,037 条历史缓存、FilterConfig、Fund / Trade / PriceSnapshot。用户报告本轮临时 detached worktree 已移除并 prune（11 → 10），本机可安全删除的已合并分支为 0；没有执行 `git clean`。
+
+### PR #259 exact-head CI 与合并范围
+
+- PR #259：`https://github.com/just2512/fund-boll-ledger/pull/259`；base main `03fa8f86de56206bf337118627b66a8f435f48d2`；exact head `f0590bc21b2ee6984a399a7f24523d6c1bccb615`。
+- Exact-head Frontend run `49694004110` terminal SUCCESS：Unit / production build 与 Browser E2E 全部 SUCCESS。
+- Exact-head Native run `49694004096` terminal SUCCESS：Windows Rust tests / installer 与 Android ARM64 ephemeral-signed smoke SUCCESS；Android upgrade-compatible signed release 按既有签名条件 SKIPPED。
+- 由于目标机没有 OpenSSL-compatible curl，本 PR 不可解释为 Eastmoney history TLS 已修复。经 PR 描述补充并按此范围 squash 合并：只合入已存在的传输能力识别、缺少后端时返回 `EASTMONEY_TLS_BACKEND_UNAVAILABLE`、跳过该确定性错误的重复 transient retry，让既有分源队列与 BaoStock / 腾讯补位继续执行；同时保留本机以后已有兼容 TLS 后端时的隔离传输路径。
+- PR #259 merge SHA：`dbd0b3cade9276ebe970a9fbb806146a87a64466`；合并后 GitHub main ref 已核验指向该 SHA。
+- 本次没有改 Provider 名单、cohort 分配/覆盖率排序、单证券单 Provider 序列、不复权约束、缓存 schema / probe / overlap、minBars、MACD、全池范围、用户数据或后台调度。
+
+### 合并后 main exact-SHA CI（仍待终态）
+
+- Main SHA：`dbd0b3cade9276ebe970a9fbb806146a87a64466`。
+- Main push Frontend run `49701620639` 与 Native run `49701620697` 均已按该精确 SHA 触发；本条记录写入时两者均 IN_PROGRESS。不得引用 PR #259 exact-head CI 替代合并后 main CI；终态必须另行追加。
+- main Native 的 Android upgrade-compatible signed release 按既有签名条件 SKIPPED；不能将其描述为可升级 Android 正式包已构建。
+
+### P2 / P8 当前判断与后续门禁
+
+- Eastmoney history transport：本机兼容后端 **MISSING**；历史服务实际 TLS 可用性仍未恢复证明。百度 ETF 前复权历史继续拒绝，不作为第四个不复权 Provider。
+- 合规历史源仍为东方财富、BaoStock、腾讯三个。v1.2 §11.3 的互斥 cohort 并行 + 失败标的按首轮实测 sufficient / valid 覆盖率补位规则，在 main 已有生产实现；不得把设计误写成待新建功能，也不得改成“每只 ETF 同时请求所有源”。
+- main 当前已有 IndexedDB 独立历史缓存、批量预加载、来源身份校验、同源增量及尾部 overlap、Eastmoney 分页 checkpoint / resume、15 分钟成功 probe cooldown。已有机制不等于性能 PASS；不得仅因 cache 模块、单测或 CI 存在而判定热刷新已优化到位。
+- 最近有台账证据的完整原 profile 测试仍显示 1,722 只双轮第二轮 576.267 s（2026-12-15，main `f1765e3e...`），以及历史运行 706.662 s；均未达到 33.67 s。当前 `dbd0b3c` 尚无原 profile 生产 fallback smoke 或全池双轮数据。
+- 因此全池数据覆盖、源隔离和旧数据保护的历史 PASS 不代表本次合并后通过；P2 / P8 继续 **REJECT**。必须先在新 main artifact / 原 profile 验证 Eastmoney 缺少后端时立即走已准入 Tencent / BaoStock 补位，检查 Provider attempts、非空响应、历史深度、失败原因、cache hit/miss、checkpoint 与数据隔离，再运行官方实时池双轮；第二轮 wall-clock 必须 ≤ 33.67 s。禁止清缓存、切换 profile、重置数据库、删除 unavailable、放宽 minBars 或修改 FilterConfig。
+
