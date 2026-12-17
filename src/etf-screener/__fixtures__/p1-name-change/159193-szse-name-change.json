@@ -1,0 +1,49 @@
+{
+  "code": "159193",
+  "exchange": "SZSE",
+  "changeType": "fund_name_change",
+  "before": {
+    "shortName": "新能源电池ETF银华",
+    "fullName": "银华国证新能源电池交易型开放式指数证券投资基金",
+    "date": "2026-05-06",
+    "title": "关于银华国证新能源电池交易型开放式指数证券投资基金上市交易提示性公告",
+    "url": "http://static.cninfo.com.cn/finalpage/2026-05-06/1225274713.PDF",
+    "sourceField": "CNINFO announcement metadata secName; PDF 场内简称",
+    "sourceQuote": "场内简称：新能源电池 ETF 银华，代码：159193",
+    "rowSampleKind": "announcement-name-on-current-2026-12-17-szse-row-shell"
+  },
+  "after": {
+    "shortName": "储能电池ETF银华",
+    "fullName": "银华国证储能电池交易型开放式指数证券投资基金",
+    "date": "2026-09-21",
+    "title": "银华基金管理股份有限公司关于旗下部分基金变更基金名称并修订基金合同等法律文件的公告",
+    "url": "http://static.cninfo.com.cn/finalpage/2026-09-21/1225572013.PDF",
+    "sourceField": "PDF 场内简称变更条款; SZSE 1000_lf jjjcurl 2026-12-17",
+    "sourceQuote": "场内简称由“新能源电池 ETF 银华”变更为“储能电池 ETF 银华”，基金代码保持不变",
+    "rowSampleKind": "official-announcement-name-confirmed-by-current-2026-12-17-szse-row"
+  },
+  "currentOfficialRow": {
+    "sys_key": "<a href='http://fund.szse.cn/marketdata/trade/index.html?code=159193' target='_blank'><u>159193</u></a>",
+    "jjjcurl": "<a href='http://fund.szse.cn/disclosurelist/index.html?stock=159193&name=储能电池ETF银华' target='_blank' title=点击简称查询基金公告><u>储能电池ETF银华</u></a>",
+    "jjlb": "ETF",
+    "tzlb": "股票基金",
+    "ssrq": "2026-05-06",
+    "dqgm": "<a href='javascript:void(0);' a-back=1 a-param='/ShowReport/data?SHOWTYPE=JSON&CATALOGID=fund_jjgm&TABKEY=tab1&loading=first&txtDm=159193'>26,108.03</a>",
+    "glrmc": "银华基金管理股份有限公司",
+    "zxjjjz": "<a href='javascript:void(0);' a-back=1 a-param='/ShowReport/data?SHOWTYPE=JSON&CATALOGID=fund_jjjz&TABKEY=tab1&loading=first&txtDm=159193'>查看</a>"
+  },
+  "currentOfficialRowSource": {
+    "endpoint": "https://fund.szse.cn/api/report/ShowReport/data",
+    "requestParams": {
+      "SHOWTYPE": "JSON",
+      "CATALOGID": "1000_lf",
+      "TABKEY": "tab1",
+      "selectJjlb": "ETF",
+      "PAGENO": "12"
+    },
+    "snapshotDate": "2026-12-17",
+    "page": 12,
+    "recordCount": 784
+  },
+  "snapshotCaveat": "No historical SZSE 1000_lf snapshot exists locally for 2026-05-06/2026-09-21; the pre-change row shell is the current official row with the announcement name substituted. Names/dates/URLs are official announcement text, not synthesized."
+}
