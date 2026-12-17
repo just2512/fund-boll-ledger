@@ -6000,3 +6000,34 @@ main 最新 SHA 为 `ec8f067ced27bbba291d8685a2afe3075833a3d1`。#220 代码合�
 - MISSING：简单条件映射的专门 UI 回归；扫描器自身窄屏测试；Tauri WebView 实际容器回归。既有 `foldable.spec.ts` 仅覆盖通用主页面，不能替代扫描器窄屏验收；Playwright 未启动 Tauri 外壳 / WebView2。
 - 目标机报告：`D:/fund-boll-ledger-p4-preaubit-evidence/20261217/P4_READONLY_AUDIT.md`，保留于目标机证据目录。
 - P4 最小文件责任边界：`ScannerPage.tsx`（配置门禁 / 迁移锁 / 详情接入）、新增 `ScanResultDetails.tsx`、必要时 `styles.css`、`e2e/scanner.spec.ts`、`e2e/scanner-legacy-condition.spec.ts`、新增 `e2e/scanner-narrow.spec.ts`；`filter.ts` 仅在确需纯函数 explainPeriod 时修改。不得新增 MACD 算法、配置 DSL、Provider、数据源、DB schema 或其它产品功能。
+
+## 2026-12-17 P3 最终 main 验收关闭 / P4 并行批次启动（main 8f7f7051）
+
+### P3 最终门禁结论：PASS
+
+- 验收基线：GitHub main 精确指向 8f7f7051ac9569a869838e1c886c5524bbd54e9c。
+- 最终 main Frontend workflow [run 50068431435](https://github.com/just2512/fund-boll-ledger/actions/runs/50068431435)：Unit tests and production build job 154357232737 = SUCCESS；Browser end-to-end regression job 154357232265 = SUCCESS。
+- 最终 main Native workflow [run 50068431442](https://github.com/just2512/fund-boll-ledger/actions/runs/50068431442)：Windows desktop installer job 154357231715 = SUCCESS；Android ARM64 ephemeral-signed smoke APK (not upgradeable) job 154357231216 = SUCCESS；Android ARM64 signed release (upgrade-compatible) job 154357234927 = SKIPPED（签名条件未启用，不计作升级包验收）。
+- P3-A PR #281 已合并，官方日历及缺 K 生产门禁证据见上文；P3-C PR #283 已合并，腾讯同源周/月真实对照证据见上文。P3-C 集成 head e46b5416876a92bbc6e2c3378e83913c51b7b250 与最终 main 合并提交的 Git tree 一致。
+- P3-A、P3-C 子项和最终 main 的必要 CI 均满足。P3 总体状态更新为 PASS。Android 可升级 release 仍为 SKIPPED，未将其包装为通过。
+
+### P4 启动裁决与范围冻结
+
+- P4 起点固定为 main 8f7f7051ac9569a869838e1c886c5524bbd54e9c。
+- 依据手册 §9、路线图 2026-12-08 P4 交互纠偏及既有实现，产品交互限定为简单 MACD 条件：月/周/日独立启停，启用周期与周期条件固定 AND；内部 Rule DSL 只作兼容，不向普通用户开放。禁止重新引入 OR 配置编辑器、通用表达式编辑器或新增条件类型。
+- P4 本批只关闭既有审计发现：①旧 OR 配置必须显式确认后才能转换，任何普通编辑不得暗中覆盖；②损坏 / 未知版本 / 无法读取的持久化配置必须保留，只有用户明确清空配置才允许替换；③结果行可展开查看三个周期的原始 DIF / DEA / histogram、DIF−DEA / H/2、historyTail、barCount / 当前 minBars、lastBarDate、source、状态及 reason。
+- 已有 ScannerPage.tsx 仍是本批唯一配置状态与详情接入文件；已有 PeriodMetricSnapshot、EtfScanRow 和 FilterConfig 不改 schema、不改指标计算、不改 Provider / 行情 / 缓存 / DB / 账本调用链。缺少某项数据时显示缺失，不合成数据。
+- 先前 P4 只读审计以 main 05ec1ad9 为基线；P3-C 合入只新增真实周/月对照 live test。当前 main 的 ScannerPage blob 1b702f3f834d1606d74dc79aaa2227d2dc2f6b64，上述风险仍在；故按当前 main 重新进入执行，不把旧审计直接当作当前验收证据。
+
+### P4 三条互不重叠工作流（同一 main 基线）
+
+| 分支 | 唯一文件所有权 | 最小交付 |
+|---|---|---|
+| fix/p4-config-preservation-20261217 | src/etf-screener/ScannerPage.tsx | 读取状态 / OR 显式转换 / 错误配置保全 / 防止普通编辑写穿；集成 PeriodDetails 组件 |
+| feat/p4-period-details-20261217 | 新增 src/etf-screener/ScanResultDetails.tsx | 纯展示三个周期原始值、规范化值、历史尾部和来源 / 状态 / 原因；不得修改现有页面或样式文件 |
+| test/p4-scanner-regression-20261217 | e2e/scanner.spec.ts、e2e/scanner-legacy-condition.spec.ts、新增 e2e/scanner-narrow.spec.ts | 覆盖 OR / 损坏配置保全、显式重置、详情字段、条件只重算、窄屏布局与简单条件映射 |
+
+- 三分支统一 base SHA：8f7f7051ac9569a869838e1c886c5524bbd54e9c。允许在独立 worktree 并行修改；禁止重叠写入。A 依赖 B 的固定组件 Props：row: EtfScanRow、requiredBars: Record<PeriodKey, number>、mode: ScanMode、asOf: string。B 对组件提供 data-testid="scanner-period-detail-{monthly|weekly|daily}" 和 history-tail 稳定标识；A 在集成分支中 cherry-pick B 后再构建。C 按此测试契约编写，不增加依赖。
+- 小批量集成顺序：B 组件提交 → A 页面保护与接入提交 → C 回归提交 → 集成候选分支定向测试 / 全量测试 / build / Playwright → PR 指向 main → 精确 PR head CI → 合入后精确 main CI。PR 分支若无 workflow run，不计为 CI PASS。
+- 浏览器窄屏自动化可由 Playwright 验证；真实 Tauri WebView2 壳层未运行前保持 UNKNOWN，不得用普通 Chromium E2E 替代。
+- P4 当前状态：IN_PROGRESS。除以上文件及其必要测试外，不做 CSS 全局重构、无关格式化、DB/schema/Provider/行情/缓存改造，不启动 P5/P6。
