@@ -6,6 +6,7 @@ import { evaluateEtfRowWithStrategyPipeline } from './etf-strategy-adapter';
 import { migrateFilterConfig } from './migration';
 import { groupByIndex } from './group-by-index';
 import { DEFAULT_MIN_BARS, emptyFilterConfig } from './presets';
+import { MIN_MACD_BARS } from '../macd';
 import { loadScannerFilterConfig, saveScannerFilterConfig } from '../storage';
 import { knownMarketFundKeys, dedupKey } from './import-plan';
 import { compileHistogramChange, identifyHistogramChange, type HistogramChangeKind } from './histogram-change';
@@ -21,6 +22,138 @@ const INSTRUMENT_STATUS_LABEL: Record<import('./types').EtfScanRow['instrumentSt
 };
 function emptyCompareRule(): Rule {
   return { kind: 'compare', left: { kind: 'metric', metric: 'dif', lagBars: 0 }, op: 'gt', right: { kind: 'constant', value: 0, unit: 'canonical-price-difference' } };
+}
+
+type ConfigLoadStatus = 'loading' | 'ready' | 'or-pending' | 'migration-failed' | 'corrupted' | 'read-failed';
+
+function errorMessage(error: unknown): string {
+  return error instanceof Error ? error.message : String(error);
+}
+
+function isPlainRecord(value: unknown): value is Record<string, unknown> {
+  return typeof value === 'object' && value !== null && !Array.isArray(value);
+}
+
+function validateStoredOperandShape(value: unknown): string | undefined {
+  if (!isPlainRecord(value)) return '操作数必须为对象';
+  if (value.kind === 'constant') {
+    if (typeof value.value !== 'number' || !Number.isFinite(value.value)) return '常量必须为有限数';
+    if (value.unit !== 'canonical-price-difference') return '常量单位无效';
+    return undefined;
+  }
+  if (value.kind === 'metric') {
+    if (!['dif', 'dea', 'histogram'].includes(String(value.metric))) return '指标无效';
+    if (typeof value.lagBars !== 'number' || !Number.isInteger(value.lagBars) || value.lagBars < 0 || value.lagBars > 5) {
+      return 'lagBars 必须为 0 到 5 的整数';
+    }
+    if (value.transform !== undefined && value.transform !== 'identity' && value.transform !== 'abs') {
+      return 'transform 必须为 identity 或 abs';
+    }
+    return undefined;
+  }
+  return 'kind 必须为 metric 或 constant';
+}
+
+function validateStoredRuleShape(value: unknown): string | undefined {
+  if (!isPlainRecord(value)) return '规则必须为对象';
+  if (value.kind === 'compare') {
+    if (!['gt', 'gte', 'eq', 'lte', 'lt'].includes(String(value.op))) return '比较符无效';
+    const leftError = validateStoredOperandShape(value.left);
+    if (leftError) return `左操作数：${leftError}`;
+    const rightError = validateStoredOperandShape(value.right);
+    if (rightError) return `右操作数：${rightError}`;
+    return undefined;
+  }
+  if (value.kind === 'cross') {
+    if (value.metric !== 'dif' && value.metric !== 'histogram') return 'cross 指标必须为 dif 或 histogram';
+    if (value.direction !== 'up' && value.direction !== 'down') return 'cross direction 必须为 up 或 down';
+    if (typeof value.withinBars !== 'number' || !Number.isInteger(value.withinBars) || value.withinBars < 1 || value.withinBars > 5) {
+      return 'cross withinBars 必须为 1 到 5 的整数';
+    }
+    return undefined;
+  }
+  return 'kind 必须为 compare 或 cross';
+}
+
+/** 存储配置的严格结构校验：字段类型、枚举、规则形状。语义不完整（如未启用周期）留给正常编辑流程处理。 */
+function validateStoredV2Config(value: Record<string, unknown>): string[] {
+  const errors: string[] = [];
+  if (value.schemaVersion !== 2) errors.push('schemaVersion 必须为 2');
+  if (value.periodCombine !== 'and' && value.periodCombine !== 'or') errors.push('periodCombine 必须为 and 或 or');
+
+  const tolerance = isPlainRecord(value.tolerance) ? value.tolerance : undefined;
+  if (!tolerance) {
+    errors.push('tolerance 必须为对象');
+  } else {
+    if (tolerance.mode !== 'relative-to-close') errors.push('容差模式必须为 relative-to-close');
+    if (typeof tolerance.version !== 'string' || tolerance.version.trim().length === 0) errors.push('容差版本必须为非空字符串');
+    if (typeof tolerance.value !== 'number' || !Number.isFinite(tolerance.value) || tolerance.value < 0) {
+      errors.push('容差值必须为非负的有限数');
+    }
+  }
+
+  for (const key of ['monthly', 'weekly', 'daily'] as const) {
+    const condition = isPlainRecord(value[key]) ? value[key] : undefined;
+    if (!condition) {
+      errors.push(`${key} 必须为对象`);
+      continue;
+    }
+    if (typeof condition.enabled !== 'boolean') errors.push(`${key}.enabled 必须为布尔值`);
+    if (condition.combine !== 'and' && condition.combine !== 'or') errors.push(`${key}.combine 必须为 and 或 or`);
+    if (typeof condition.minBars !== 'number' || !Number.isInteger(condition.minBars) || condition.minBars < 0) {
+      errors.push(`${key}.minBars 必须为非负整数`);
+    } else if (condition.enabled === true && condition.minBars < MIN_MACD_BARS) {
+      errors.push(`${key}.minBars 不得低于公式最低 ${MIN_MACD_BARS} 根`);
+    }
+    if (!Array.isArray(condition.rules)) {
+      errors.push(`${key}.rules 必须为数组`);
+      continue;
+    }
+    condition.rules.forEach((rule, index) => {
+      const reason = validateStoredRuleShape(rule);
+      if (reason) errors.push(`${key} 第 ${index + 1} 条规则无效：${reason}`);
+    });
+  }
+  return errors;
+}
+
+function hasLegacyOrCombine(config: FilterConfig): boolean {
+  return config.periodCombine !== 'and' || config.monthly.combine !== 'and' || config.weekly.combine !== 'and' || config.daily.combine !== 'and';
+}
+
+function normalizeConfigToAnd(config: FilterConfig): FilterConfig {
+  return {
+    ...config,
+    periodCombine: 'and',
+    monthly: { ...config.monthly, combine: 'and' },
+    weekly: { ...config.weekly, combine: 'and' },
+    daily: { ...config.daily, combine: 'and' },
+  };
+}
+
+type StoredConfigResolution =
+  | { status: 'ready'; config: FilterConfig }
+  | { status: 'or-pending'; config: FilterConfig }
+  | { status: 'migration-failed'; error: string }
+  | { status: 'corrupted'; error: string };
+
+function resolveStoredConfig(stored: unknown): StoredConfigResolution {
+  if (stored === undefined) return { status: 'ready', config: emptyFilterConfig() };
+  if (!isPlainRecord(stored)) return { status: 'corrupted', error: '配置不是对象' };
+  if (stored.schemaVersion === 1) {
+    const migrated = migrateFilterConfig(stored);
+    if (!migrated.ok) return { status: 'migration-failed', error: migrated.error };
+    const shapeErrors = validateStoredV2Config(migrated.config as unknown as Record<string, unknown>);
+    if (shapeErrors.length > 0) return { status: 'migration-failed', error: `迁移结果结构无效：${shapeErrors.join('；')}` };
+    return hasLegacyOrCombine(migrated.config) ? { status: 'or-pending', config: migrated.config } : { status: 'ready', config: migrated.config };
+  }
+  if (stored.schemaVersion === 2) {
+    const shapeErrors = validateStoredV2Config(stored);
+    if (shapeErrors.length > 0) return { status: 'corrupted', error: shapeErrors.join('；') };
+    const config = stored as unknown as FilterConfig;
+    return hasLegacyOrCombine(config) ? { status: 'or-pending', config } : { status: 'ready', config };
+  }
+  return { status: 'corrupted', error: `未知或不支持的 schemaVersion：${String(stored.schemaVersion)}` };
 }
 
 type SimpleCondition =
@@ -109,26 +242,26 @@ function groupRuleRows(rules: Rule[]): RuleGroup[] {
   return groups;
 }
 
-function RuleEditor({ rules, onChange, onRemove }: { rules: Rule[]; onChange: (rules: Rule[]) => void; onRemove: () => void }) {
+function RuleEditor({ rules, onChange, onRemove, disabled = false }: { rules: Rule[]; onChange: (rules: Rule[]) => void; onRemove: () => void; disabled?: boolean }) {
   const histogramGroup = identifyHistogramChange(rules, 0);
   const selected = histogramGroup ? CONDITION_BY_HISTOGRAM_KIND[histogramGroup.kind] : simpleConditionFor(rules[0]);
   const count = histogramGroup?.count ?? 1;
   const histogramKind = HISTOGRAM_KIND_BY_CONDITION[selected];
   return (
     <div className="scanner-rule">
-      <select aria-label="MACD 筛选条件" value={selected} onChange={(e) => onChange(rulesForSimpleCondition(e.target.value as SimpleCondition, count))}>
+      <select aria-label="MACD 筛选条件" value={selected} disabled={disabled} onChange={(e) => onChange(rulesForSimpleCondition(e.target.value as SimpleCondition, count))}>
         {(Object.keys(SIMPLE_LABEL) as SimpleCondition[]).map((key) => <option key={key} value={key} disabled={key === 'legacy' && selected !== 'legacy'}>{SIMPLE_LABEL[key]}</option>)}
       </select>
       {selected === 'legacy' && <span className="scanner-rule-summary">旧条件仍按原规则执行；选择新条件后才会替换。</span>}
       {histogramKind && (
         <label className="scanner-rule-count">
           连续变化次数
-          <select aria-label="连续变化次数" value={String(count)} onChange={(e) => onChange(compileHistogramChange(histogramKind, Number(e.target.value)))}>
+          <select aria-label="连续变化次数" value={String(count)} disabled={disabled} onChange={(e) => onChange(compileHistogramChange(histogramKind, Number(e.target.value)))}>
             {[1, 2, 3, 4, 5].map((value) => <option key={value} value={value}>{value} 次</option>)}
           </select>
         </label>
       )}
-      <button type="button" className="text-button" onClick={onRemove}>删除</button>
+      <button type="button" className="text-button" disabled={disabled} onClick={onRemove}>删除</button>
     </div>
   );
 }
@@ -172,13 +305,19 @@ export default function ScannerPage({ funds, onAddFunds, onRefreshScan, onRefres
   onRefreshOfficialUniverse?: (signal: AbortSignal) => Promise<OfficialUniverseReconciliation>;
 }) {
   const [config, setConfig] = useState<FilterConfig>(emptyFilterConfig());
+  const [loadStatus, setLoadStatus] = useState<ConfigLoadStatus>('loading');
+  const [loadError, setLoadError] = useState('');
+  const [configSaveError, setConfigSaveError] = useState('');
+  const [configSaving, setConfigSaving] = useState(false);
+  const saveQueueRef = useRef<Promise<void>>(Promise.resolve());
+  const lastPersistedConfigRef = useRef<FilterConfig>(emptyFilterConfig());
+  const saveSeqRef = useRef(0);
   const [snapshot, setSnapshot] = useState<EtfScanSnapshot | null>(null);
   const [snapshotStale, setSnapshotStale] = useState(false);
   const [search, setSearch] = useState('');
   const [overallFilter, setOverallFilter] = useState<'all' | OverallVerdict>('all');
   const [viewMode, setViewMode] = useState<'flat' | 'grouped'>('flat');
   const [notice, setNotice] = useState('');
-  const [needsAndConfirmation, setNeedsAndConfirmation] = useState(false);
   const fileRef = useRef<HTMLInputElement | null>(null);
   const scanControllerRef = useRef<AbortController | null>(null);
   const officialControllerRef = useRef<AbortController | null>(null);
@@ -189,19 +328,116 @@ export default function ScannerPage({ funds, onAddFunds, onRefreshScan, onRefres
   const [scanProgress, setScanProgress] = useState<ScannerProgress | null>(null);
 
   useEffect(() => {
+    let cancelled = false;
     loadScannerFilterConfig()
       .then((stored: unknown) => {
-        if (!stored || typeof stored !== 'object') return;
-        const migrated = migrateFilterConfig(stored);
-        if (migrated.ok) { setConfig(migrated.config); const needsConfirm = migrated.config.periodCombine !== 'and' || migrated.config.monthly.combine !== 'and' || migrated.config.weekly.combine !== 'and' || migrated.config.daily.combine !== 'and'; if (needsConfirm) { setNeedsAndConfirmation(true); setNotice('检测到旧配置使用 OR。为遵守固定 AND 规则，请确认转换；确认前不会执行筛选。'); } }
+        if (cancelled) return;
+        const resolved = resolveStoredConfig(stored);
+        if (resolved.status === 'ready' || resolved.status === 'or-pending') {
+          setConfig(resolved.config);
+          lastPersistedConfigRef.current = resolved.config;
+        } else {
+          setConfig(emptyFilterConfig());
+        }
+        setLoadError(resolved.status === 'migration-failed' || resolved.status === 'corrupted' ? resolved.error : '');
+        setLoadStatus(resolved.status);
+        setConfigSaveError('');
       })
-      .catch(() => undefined);
+      .catch((error: unknown) => {
+        if (cancelled) return;
+        setConfig(emptyFilterConfig());
+        setLoadError(errorMessage(error));
+        setLoadStatus('read-failed');
+        setConfigSaveError('');
+      });
+    return () => { cancelled = true; };
   }, []);
 
-  const updateConfig = (next: FilterConfig) => { const fixed = { ...next, periodCombine: 'and' as const, monthly: { ...next.monthly, combine: 'and' as const }, weekly: { ...next.weekly, combine: 'and' as const }, daily: { ...next.daily, combine: 'and' as const } }; setConfig(fixed); setNeedsAndConfirmation(false); void saveScannerFilterConfig(fixed); setNotice(''); };
+  const enqueuePersist = (next: FilterConfig): Promise<void> => {
+    const task = saveQueueRef.current.then(() => undefined, () => undefined).then(() => saveScannerFilterConfig(next));
+    saveQueueRef.current = task.then(() => undefined, () => undefined);
+    return task;
+  };
 
-  const configErrors = useMemo(() => [...validateFilterConfig(config), ...(needsAndConfirmation ? ['旧配置的 OR 组合尚未确认转换为 AND'] : [])], [config, needsAndConfirmation]);
-  const isConfigValid = configErrors.length === 0;
+  const updateConfig = (next: FilterConfig) => {
+    if (loadStatus !== 'ready' || configSaving || hasLegacyOrCombine(next)) return;
+    setConfig(next);
+    setConfigSaveError('');
+    setNotice('');
+    const seq = ++saveSeqRef.current;
+    void enqueuePersist(next).then(() => {
+      lastPersistedConfigRef.current = next;
+      if (seq === saveSeqRef.current) setConfigSaveError('');
+    }).catch((error: unknown) => {
+      if (seq === saveSeqRef.current) {
+        setConfig(lastPersistedConfigRef.current);
+        setConfigSaveError(`保存配置失败：${errorMessage(error)}；当前修改未写入本地，已恢复上次保存的配置。`);
+      }
+    });
+  };
+
+  const handleConfirmAnd = async () => {
+    if (loadStatus !== 'or-pending' || configSaving) return;
+    const fixed = normalizeConfigToAnd(config);
+    setConfigSaving(true);
+    setConfigSaveError('');
+    setNotice('');
+    const seq = ++saveSeqRef.current;
+    try {
+      await enqueuePersist(fixed);
+      lastPersistedConfigRef.current = fixed;
+      if (seq === saveSeqRef.current) {
+        setConfig(fixed);
+        setLoadError('');
+        setLoadStatus('ready');
+        setNotice('旧配置已统一为 AND 并保存。');
+      }
+    } catch (error) {
+      if (seq === saveSeqRef.current) {
+        setConfig(lastPersistedConfigRef.current);
+        setConfigSaveError(`保存配置失败：${errorMessage(error)}；旧 OR 配置仍保留，未转换为 AND。`);
+      }
+    } finally {
+      setConfigSaving(false);
+    }
+  };
+
+  const handleClearConfig = async () => {
+    if (loadStatus === 'loading' || configSaving) return;
+    const empty = emptyFilterConfig();
+    setConfigSaving(true);
+    setConfigSaveError('');
+    setNotice('');
+    const seq = ++saveSeqRef.current;
+    try {
+      await enqueuePersist(empty);
+      lastPersistedConfigRef.current = empty;
+      if (seq === saveSeqRef.current) {
+        setConfig(empty);
+        setLoadError('');
+        setLoadStatus('ready');
+        setNotice('配置已清空。');
+      }
+    } catch (error) {
+      if (seq === saveSeqRef.current) {
+        setConfig(lastPersistedConfigRef.current);
+        setConfigSaveError(`清空配置失败：${errorMessage(error)}；原始配置未被替换。`);
+      }
+    } finally {
+      setConfigSaving(false);
+    }
+  };
+
+  const configErrors = useMemo(() => {
+    if (loadStatus === 'loading') return ['配置仍在读取中，尚未可编辑或扫描'];
+    if (loadStatus === 'or-pending') return ['旧配置的 OR 组合尚未确认转换为 AND'];
+    if (loadStatus === 'migration-failed') return [`旧配置迁移失败：${loadError}`];
+    if (loadStatus === 'corrupted') return [`配置损坏：${loadError}`];
+    if (loadStatus === 'read-failed') return [`读取筛选配置失败：${loadError}`];
+    return validateFilterConfig(config);
+  }, [loadStatus, loadError, config]);
+  const isConfigValid = loadStatus === 'ready' && configErrors.length === 0;
+  const configEditingDisabled = loadStatus !== 'ready' || configSaving;
   const rows = snapshot?.rows ?? [];
 
   const evaluated = useMemo(() => rows.map((row) => ({
@@ -317,7 +553,7 @@ export default function ScannerPage({ funds, onAddFunds, onRefreshScan, onRefres
 
   const handleRefreshScan = async () => {
     if (!onRefreshScan || scanning) return;
-    if (!isConfigValid) {
+    if (loadStatus !== 'ready' || !isConfigValid) {
       setNotice(`配置无效：${configErrors.join('；')}`);
       return;
     }
@@ -401,16 +637,22 @@ export default function ScannerPage({ funds, onAddFunds, onRefreshScan, onRefres
       <section className="panel scanner-config">
         <div className="section-title-row"><div><h2>筛选条件</h2><p>月线、周线、日线分别设置；启用的周期和条件均须同时满足。改变条件只重新计算，不重新抓取行情。</p></div>
           </div>
-        {!isConfigValid && <p className="scanner-config-error">配置无效：{configErrors.join('；')}</p>}
-        {needsAndConfirmation && <button type="button" className="button primary" onClick={() => updateConfig(config)}>确认将旧配置统一为 AND</button>}
+        {loadStatus === 'loading' && <p className="scanner-notice" role="status" data-testid="scanner-config-status">正在读取筛选配置…</p>}
+        {loadStatus === 'or-pending' && <p className="scanner-notice" role="alert" data-testid="scanner-config-status">检测到旧配置使用 OR。为遵守固定 AND 规则，请确认转换；确认前不会执行筛选。</p>}
+        {loadStatus === 'migration-failed' && <p className="scanner-config-error" role="alert" data-testid="scanner-config-status">旧配置迁移失败：{loadError}；原始配置已保留，不会被自动覆盖。请明确点击“清空配置”后重新设置。</p>}
+        {loadStatus === 'corrupted' && <p className="scanner-config-error" role="alert" data-testid="scanner-config-status">配置损坏：{loadError}；原始配置已保留，不会被自动覆盖。请明确点击“清空配置”后重新设置。</p>}
+        {loadStatus === 'read-failed' && <p className="scanner-config-error" role="alert" data-testid="scanner-config-status">读取筛选配置失败：{loadError}；原始配置未被修改。如需重置，请明确点击“清空配置”。</p>}
+        {loadStatus === 'ready' && configErrors.length > 0 && <p className="scanner-config-error">配置无效：{configErrors.join('；')}</p>}
+        {configSaveError && <p className="scanner-config-error" role="alert" data-testid="scanner-config-save-error">{configSaveError}</p>}
+        {loadStatus === 'or-pending' && <button type="button" className="button primary" disabled={configSaving} onClick={() => void handleConfirmAnd()}>确认将旧配置统一为 AND</button>}
         <div className="scanner-config-actions">
-          <button type="button" className="button ghost" onClick={() => updateConfig(emptyFilterConfig())}>清空配置</button>
+          <button type="button" className="button ghost" disabled={loadStatus === 'loading' || configSaving} onClick={() => void handleClearConfig()}>清空配置</button>
         </div>
         <div className="scanner-periods">
           {(['monthly', 'weekly', 'daily'] as PeriodKey[]).map((period) => (
             <div className="scanner-period" key={period}>
               <label className="scanner-period-head">
-                <input type="checkbox" checked={config[period].enabled} onChange={(e) => setPeriod(period, { enabled: e.target.checked })} />
+                <input type="checkbox" checked={config[period].enabled} disabled={configEditingDisabled} onChange={(e) => setPeriod(period, { enabled: e.target.checked })} />
                 <strong>{PERIOD_LABEL[period]}</strong>
                 <span className="scanner-minbars-label">历史数据门槛由系统检查</span>
               </label>
@@ -419,11 +661,12 @@ export default function ScannerPage({ funds, onAddFunds, onRefreshScan, onRefres
                   <RuleEditor
                     key={group.startIndex}
                     rules={group.rules}
+                    disabled={configEditingDisabled}
                     onChange={(nextRules) => patchRuleGroup(period, group.startIndex, group.ruleCount, nextRules)}
                     onRemove={() => removeRuleGroup(period, group.startIndex, group.ruleCount)}
                   />
                 ))}
-                <button type="button" className="text-button" onClick={() => addRule(period)} disabled={!config[period].enabled}>＋ 加规则</button>
+                <button type="button" className="text-button" onClick={() => addRule(period)} disabled={configEditingDisabled || !config[period].enabled}>＋ 加规则</button>
               </div>
             </div>
           ))}
