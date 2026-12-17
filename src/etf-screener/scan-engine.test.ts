@@ -1,6 +1,7 @@
 import { describe, it, expect } from 'vitest';
 import { buildEtfScanRow, buildEtfScanSnapshot, type ScanInputRow } from './scan-engine';
 import type { DailyBar } from './history';
+import { SSE_TRADING_CALENDAR, SZSE_TRADING_CALENDAR } from './trading-calendar';
 
 function genTradingBars(count: number): DailyBar[] {
   const bars: DailyBar[] = [];
@@ -164,5 +165,91 @@ describe('buildEtfScanSnapshot（§7）', () => {
     expect(snap.aggregationVersion).toBe('aggregation-v1');
     expect(snap.rows).toHaveLength(2);
     expect(new Set(snap.rows.map((r) => r.code))).toEqual(new Set(['510300', '159915']));
+  });
+});
+
+describe('交易日历接入生产链（P3 §6.2）', () => {
+  /** 2024-01-01 起按工作日生成到指定日期。 */
+  function barsThrough(endDate: string, count = 900): DailyBar[] {
+    return genTradingBars(count).filter((bar) => bar.date <= endDate);
+  }
+
+  it('已核验开市日缺少 K 线 → 三周期 data_error，不发布 ready 指标', () => {
+    const daily = barsThrough('2024-12-30');
+    const row = buildEtfScanRow(inputRow({
+      daily,
+      tradingDate: '2024-12-31', // 周二，2024 公告已核验开市
+      quoteTime: '2024-12-31 15:00:00（北京时间）',
+      calendar: SZSE_TRADING_CALENDAR,
+    }));
+    for (const period of ['daily', 'weekly', 'monthly'] as const) {
+      expect(row.periods[period].status, period).toBe('data_error');
+      expect(row.periods[period].dif, period).toBeUndefined();
+      expect(row.periods[period].historyTail, period).toHaveLength(0);
+    }
+    expect(row.periods.daily.reason).toContain('交易日历确认 2024-12-31');
+  });
+
+  it('已核验开市日 K 线齐全 → 日历接入不改变 ready 结果', () => {
+    const daily = barsThrough('2024-12-30');
+    const row = buildEtfScanRow(inputRow({
+      daily,
+      tradingDate: '2024-12-30',
+      quoteTime: '2024-12-30 15:00:00（北京时间）',
+      calendar: SZSE_TRADING_CALENDAR,
+    }));
+    expect(row.periods.daily.status).toBe('ready');
+    expect(row.periods.daily.lastBarDate).toBe('2024-12-30');
+  });
+
+  it('收盘前（14:59）不把当日缺失当作已核验缺 K', () => {
+    const daily = barsThrough('2024-12-30');
+    const row = buildEtfScanRow(inputRow({
+      daily,
+      tradingDate: '2024-12-31',
+      quoteTime: '2024-12-31 14:59:59（北京时间）',
+      calendar: SZSE_TRADING_CALENDAR,
+    }));
+    expect(row.periods.daily.status).toBe('ready');
+    expect(row.periods.daily.lastBarDate).toBe('2024-12-30');
+  });
+
+  it('日历覆盖外缺 K 不宣称 data_error，保留既有 unavailable 语义', () => {
+    const daily = barsThrough('2026-12-31');
+    const row = buildEtfScanRow(inputRow({
+      daily,
+      tradingDate: '2027-01-04',
+      quoteTime: '2027-01-04 15:00:00（北京时间）',
+      calendar: SSE_TRADING_CALENDAR, // SSE 覆盖止于 2025-12-31
+    }));
+    expect(row.periods.daily.status).toBe('unavailable');
+    expect(row.periods.daily.status).not.toBe('data_error');
+    expect(row.periods.daily.reason).toContain('收盘后报价日期');
+  });
+
+  it('缺 K 不推断停牌：instrumentStatus 原样保留 UNKNOWN', () => {
+    const daily = barsThrough('2024-12-30');
+    const row = buildEtfScanRow(inputRow({
+      daily,
+      tradingDate: '2024-12-31',
+      quoteTime: '2024-12-31 15:00:00（北京时间）',
+      calendar: SZSE_TRADING_CALENDAR,
+      instrumentStatus: 'unknown',
+    }));
+    expect(row.instrumentStatus).toBe('unknown');
+    expect(row.periods.daily.status).toBe('data_error');
+  });
+
+  it('日历接入不改变周/月确认规则：当前周/月仍排除', () => {
+    const daily = barsThrough('2024-12-30');
+    const row = buildEtfScanRow(inputRow({
+      daily,
+      tradingDate: '2024-12-30',
+      quoteTime: '2024-12-30 15:00:00（北京时间）',
+      calendar: SZSE_TRADING_CALENDAR,
+    }));
+    expect(row.periods.daily.status).toBe('ready');
+    expect(row.periods.weekly.lastBarDate! < '2024-12-30').toBe(true);
+    expect(row.periods.monthly.lastBarDate?.slice(0, 7)).not.toBe('2024-12');
   });
 });

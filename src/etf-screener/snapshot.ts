@@ -23,7 +23,20 @@ export function buildPeriodSnapshot(
   daily: readonly DailyBar[],
   quoteContext?: MacdQuoteContext,
   unavailableReason?: string,
+  dataErrorReason?: string,
 ): PeriodMetricSnapshot {
+  // Calendar-verified open day with a missing bar: keep the existing `data_error`
+  // semantics and refuse to publish ready indicators.
+  if (dataErrorReason) {
+    return {
+      period,
+      status: 'data_error',
+      barCount: 0,
+      provisional: false,
+      historyTail: [],
+      reason: dataErrorReason,
+    };
+  }
   if (!quoteContext?.tradingDate) {
     return {
       period,
