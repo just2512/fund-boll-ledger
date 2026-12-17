@@ -3,7 +3,8 @@ import { isTradingDay, previousNonTradingDay } from './trading-calendar';
 
 const CAL = {
   holidays: new Set(['2026-10-01', '2026-10-02', '2026-10-05', '2026-10-06', '2026-10-07']), // 国庆
-  makeupDays: new Set(['2026-10-10']), // 调休补班周六
+  // A 股交易所周末始终休市；国务院调休上班日不是交易所交易日，makeupDays 必须来自交易所安排。
+  makeupDays: new Set<string>(),
 };
 
 describe('A 股交易日历（§6.2 确认 / §13 P8 调度）', () => {
@@ -13,9 +14,10 @@ describe('A 股交易日历（§6.2 确认 / §13 P8 调度）', () => {
     expect(isTradingDay('2026-11-27', CAL)).toBe(true); // 周五
   });
 
-  it('法定假期工作日休市；调休补班周末开市', () => {
+  it('法定假期工作日休市；社会调休周六不得当作交易所交易日', () => {
     expect(isTradingDay('2026-10-01', CAL)).toBe(false); // 国庆
-    expect(isTradingDay('2026-10-10', CAL)).toBe(true); // 调休周六
+    // 2026-10-10 是周六；上交所/深交所官方安排均为周末休市，即使国务院调休上班。
+    expect(isTradingDay('2026-10-10', CAL)).toBe(false);
   });
 
   it('非法日期 → false', () => {
