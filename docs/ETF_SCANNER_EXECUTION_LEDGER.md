@@ -5956,3 +5956,47 @@ main 最新 SHA 为 `ec8f067ced27bbba291d8685a2afe3075833a3d1`。#220 代码合�
 - 任何真实接口失败均记录 BLOCKED / MISSING，不得将 `ETF_LIVE` 测试跳过、重试后无原始记录或手工样本当作 PASS。不得新增第三方依赖、常驻服务、行情源、扫描功能或调度；不得放宽 confirmed 周 / 月规则和 MACD 公式。
 - 在 P3 PASS 之前，P4 正式条件 UI、P5 指数分组、P6 加入基金及其旧 OPEN PR 均保持 HOLD；不得因 PR 已有代码或 CI 绿灯跳过依赖。
 
+
+
+## 2026-12-17 P3-A / P3-C 集成与合并检查点（main `8f7f7051`）
+
+### 已合入生产 main
+
+- P3-A PR #281：https://github.com/just2512/fund-boll-ledger/pull/281；squash merge SHA `05ec1ad9ecf89f0a3f0bf71d3bad5e222d29b832`。
+- P3-C PR #283：https://github.com/just2512/fund-boll-ledger/pull/283；squash merge SHA `8f7f7051ac9569a869838e1c886c5524bbd54e9c`。
+- 当前 GitHub `main` ref 已核验指向 `8f7f7051ac9569a869838e1c886c5524bbd54e9c`。
+- P3-C 的集成分支 head `e46b5416876a92bbc6e2c3378e83913c51b7b250` 是原腾讯 live 测试提交 `8aa2af5` 与 P3-A main `05ec1ad9` 的正常双父合并。其 Git tree `b93eae813ffe50bcdaf22f628a974492d2cfacf3` 与最终 squash merge commit 的 Git tree 完全相同；合并未改写被 live 测试的代码内容。
+- 两个 PR 的生产变更边界：#281 负责官方交易日历来源、日历缺口生产校验与回归；#283 只新增 `tencent-period-parity.live.test.ts`，不改生产 Provider / MACD / UI / DB / 账本。
+
+### P3-A 官方日历与生产缺 K 校验
+
+- 两所覆盖：SSE / SZSE 均为 2018-01-01 至 2026-12-31；`provenance.json` 22/22 VERIFIED、MISSING=0。
+- SSE 2026 主公告：<https://www.sse.com.cn/disclosure/announcement/general/c/c_20251222_10802507.shtml>；2025-12-22 发布，上证公告〔2025〕45号；raw fixture 29,180 bytes，SHA256 `8adf4e5e2c283c886c169bc95f89b23a25c82f8e74bb94520d7e308a5723959d`。
+- 生产规则：SH → SSE，SZ → SZSE；覆盖外工作日 UNKNOWN；盘后可信报价日期落在已核验开市日而最新日线缺失时，复用现有 `data_error` 阻断三周期 ready 指标；不推断停牌、不更改 `instrumentStatus`。
+- 本地交付记录：日历 / snapshot / scan-engine 定向 39 passed；4 个 manual-scan 回归文件 40 passed；全量 `npm test` 753 passed / 10 skipped；`npm run build` exit 0。
+- PR #281 exact head `b6f236a3bcba394a8f26e9b9f0b9b220e00aa276`：Frontend Unit/Build、Browser E2E SUCCESS；Native Windows installer、Android ARM64 smoke SUCCESS；Android upgrade-compatible release 按既定签名条件 SKIPPED。
+
+### P3-C 腾讯同源真实周 / 月对照
+
+- 集成 head：`e46b5416876a92bbc6e2c3378e83913c51b7b250`；其最终合并 tree 与 main `8f7f7051` 一致。
+- 集成后目标机真实复测：`ETF_LIVE=1 npx --no-install vitest run src/etf-screener/tencent-period-parity.live.test.ts --silent=false --reporter=verbose`；Test Files 1 passed / Tests 1 passed；Duration 5.94s；exit 0；无 mock、无 skip、无 MISSING、无重试。
+- 六只 ETF（510300、159915、512880、511010、518880、513100）：周线 overlap 均 319、diff 均 0；月线 overlap 均 120、diff 均 0；日线生产数据 2,000 根，扩展重叠 15–17 根、OHLC diff 均 0。门槛 weekly ≥160、monthly ≥100 未降低。
+- 510300 除息样本：2024-01-17 close 3.292；2024-01-18 close 3.268；cashPerUnit 0.069；除息周期周/月计算与直连源一致。
+- 588000：confirmed 月线 73 根，小于 minBars=100；最终 overall `unjudgeable`，没有误报 MATCH。
+- 本地日志路径：`D:/fund-boll-ledger-p3-integrated-evidence/20261217/Tencent-live-e46b5416.log`；27,758 bytes；SHA256 `5b7b25a8c42cc57263852e140ae62ad61d79cff626d58b42a4a18ee34225e4a4`。该文件为目标机正式证据，不是仓库已跟踪文件。
+
+### PR / 合并后 CI
+
+- PR #283 exact head `e46b5416876a92bbc6e2c3378e83913c51b7b250`：Frontend run [50050326818](https://github.com/just2512/fund-boll-ledger/actions/runs/50050326818) SUCCESS；Native run [50050326828](https://github.com/just2512/fund-boll-ledger/actions/runs/50050326828) SUCCESS。Android upgrade-compatible release SKIPPED（条件性跳过，不计为升级包验收）。
+- PR #281 合并后 main `05ec1ad9`：Frontend run [50050149821](https://github.com/just2512/fund-boll-ledger/actions/runs/50050149821) SUCCESS；Native run [50050149850](https://github.com/just2512/fund-boll-ledger/actions/runs/50050149850) SUCCESS。Android upgrade-compatible release SKIPPED。
+- 最终 main `8f7f7051ac9569a869838e1c886c5524bbd54e9c` 的合并后验收正在执行：Frontend run [50068431435](https://github.com/just2512/fund-boll-ledger/actions/runs/50068431435)；Native run [50068431442](https://github.com/just2512/fund-boll-ledger/actions/runs/50068431442)。本节追加时两条 run 均未终态，故不把最终 main CI 标为 PASS。
+- 阶段裁决：P3-A 子项 PASS；P3-C 真实数据与 PR 精确 head CI PASS；P3 总体暂维持 IN_PROGRESS，待最终 main `8f7f7051` 的 Frontend / Native 必需 job 全部终态 SUCCESS 后再更新 PASS。P4 保持 HOLD，不越过 P3 门禁。
+
+### P4 只读预审（不得提前修改生产代码）
+
+- 目标机审计基线为 main `05ec1ad9`，未修改源码、未创建 PR。
+- REJECT：OR 配置可通过任意 `updateConfig` 编辑路径静默强制 AND 并覆盖原配置；迁移失败 / 损坏 / 未知配置缺少保留与显式处理，空配置可能覆盖原存储配置；结果视图缺逐周期 histogram、H/2、historyTail、barCount、minBars、lastBarDate、来源与状态原因。
+- PASS：confirmed 生产路径下交叉判断使用已确认历史；柱体数值变化与绝对长度变化使用不同映射；连续 N 展开为 N 条相邻比较（需要 N+1 根）。
+- MISSING：简单条件映射的专门 UI 回归；扫描器自身窄屏测试；Tauri WebView 实际容器回归。既有 `foldable.spec.ts` 仅覆盖通用主页面，不能替代扫描器窄屏验收；Playwright 未启动 Tauri 外壳 / WebView2。
+- 目标机报告：`D:/fund-boll-ledger-p4-preaubit-evidence/20261217/P4_READONLY_AUDIT.md`，保留于目标机证据目录。
+- P4 最小文件责任边界：`ScannerPage.tsx`（配置门禁 / 迁移锁 / 详情接入）、新增 `ScanResultDetails.tsx`、必要时 `styles.css`、`e2e/scanner.spec.ts`、`e2e/scanner-legacy-condition.spec.ts`、新增 `e2e/scanner-narrow.spec.ts`；`filter.ts` 仅在确需纯函数 explainPeriod 时修改。不得新增 MACD 算法、配置 DSL、Provider、数据源、DB schema 或其它产品功能。
