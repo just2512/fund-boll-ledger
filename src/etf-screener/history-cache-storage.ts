@@ -136,11 +136,35 @@ export function createIndexedDbHistoryCacheDriver(
 
 /** Manifest validation is mandatory on both reads and writes; invalid legacy data is never reused. */
 export function createHistoryCacheRepository(driver: HistoryCacheDriver): HistoryCacheRepository {
+  // Cache records are immutable once written: every update gets a new fetchedAt
+  // (or a new barCount/date/probe manifest). Reuse a completed validation across
+  // loadAll calls only while that manifest fingerprint is unchanged, so repeat
+  // scans do not re-validate millions of already-checked bars on the main thread.
+  const validationMemo = new Map<string, { fingerprint: string; validation: HistoryCacheValidation }>();
+  const fingerprintOf = (record: Partial<HistoryCacheRecord> | null | undefined): string => JSON.stringify([
+    record?.fetchedAt, record?.barCount, record?.firstBarDate, record?.lastBarDate,
+    record?.historyComplete, record?.nextPageEnd, record?.lastSuccessfulProbeAt,
+    record?.lastSuccessfulProbeTradingDate, record?.cacheKey,
+  ]);
+  const validateWithMemo = (
+    key: string,
+    raw: unknown,
+    expected: HistoryCacheIdentity,
+  ): HistoryCacheValidation => {
+    const fingerprint = fingerprintOf(raw as Partial<HistoryCacheRecord> | null | undefined);
+    const memoized = validationMemo.get(key);
+    if (memoized && memoized.fingerprint === fingerprint) return memoized.validation;
+    const validation = validateHistoryCacheRecord(raw, expected);
+    validationMemo.set(key, { fingerprint, validation });
+    return validation;
+  };
+
   return {
     async load(identity) {
-      const raw = await driver.get(historyCacheIdentityKey(identity));
+      const key = historyCacheIdentityKey(identity);
+      const raw = await driver.get(key);
       if (raw === undefined) return { valid: false, reason: 'cache_missing' };
-      return validateHistoryCacheRecord(raw, identity);
+      return validateWithMemo(key, raw, identity);
     },
     async save(record) {
       const validation = validateHistoryCacheRecord(record, record);
@@ -167,7 +191,7 @@ export function createHistoryCacheRepository(driver: HistoryCacheDriver): Histor
           schemaVersion: Number(record.schemaVersion),
           parserVersion: String(record.parserVersion ?? ''),
         };
-        loaded.set(entry.key, validateHistoryCacheRecord(entry.value, identity));
+        loaded.set(entry.key, validateWithMemo(entry.key, entry.value, identity));
       }
       return loaded;
     },
