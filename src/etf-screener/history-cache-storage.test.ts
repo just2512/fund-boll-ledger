@@ -18,6 +18,7 @@ function memoryDriver(): HistoryCacheDriver & { values: Map<string, unknown> } {
     values,
     get: vi.fn(async (key: string) => values.get(key)),
     put: vi.fn(async (key: string, value: HistoryCacheRecord) => { values.set(key, value); }),
+    getAll: vi.fn(async () => [...values.entries()].map(([key, value]) => ({ key, value }))),
   };
 }
 
@@ -137,5 +138,29 @@ describe('scanner history cache repository', () => {
     // The request can still complete after onblocked; its connection must be closed.
     request.onsuccess?.(new Event('success'));
     expect(db.close).toHaveBeenCalledTimes(1);
+  });
+});
+
+describe('manifest validation memo', () => {
+  it('reuses a validated manifest across loadAll and invalidates on fingerprint change', async () => {
+    const driver = memoryDriver();
+    const repository = createHistoryCacheRepository(driver);
+    await repository.save(record());
+    const key = [...driver.values.keys()][0];
+
+    const first = await repository.loadAll!();
+    const firstValidation = first!.get(key);
+    expect(firstValidation).toMatchObject({ valid: true });
+
+    const second = await repository.loadAll!();
+    expect(second!.get(key)).toBe(firstValidation);
+
+    driver.values.set(key, {
+      ...(driver.values.get(key) as HistoryCacheRecord),
+      fetchedAt: '2026-12-08T00:00:00.000Z',
+      barCount: 99,
+    });
+    const third = await repository.loadAll!();
+    expect(third!.get(key)).toMatchObject({ valid: false, reason: 'bar_count_mismatch' });
   });
 });

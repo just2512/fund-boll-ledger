@@ -147,3 +147,18 @@ describe('P2 历史缓存元数据与来源隔离', () => {
     expect(first.cacheKey).not.toBe(later.cacheKey);
   });
 });
+
+describe('fast calendar date validation', () => {
+  it('rejects impossible calendar dates with the same bar_invalid reason', () => {
+    const saved = record();
+    for (const date of ['2023-02-29', '2026-04-31', '2026-00-10', '2026-12-00', '2026-1a-01']) {
+      expect(validateHistoryCacheRecord({
+        ...saved,
+        bars: [{ date, close: 1 }],
+        barCount: 1,
+        firstBarDate: date,
+        lastBarDate: date,
+      }, identity())).toMatchObject({ valid: false, reason: 'bar_invalid:0' });
+    }
+  });
+});
