@@ -1,7 +1,8 @@
-import { useEffect, useMemo, useRef, useState } from 'react';
+import { Fragment, useEffect, useMemo, useRef, useState } from 'react';
 import type { Fund } from '../types';
 import type { EtfScanSnapshot, FilterConfig, Operand, PeriodKey, Rule } from './types';
 import { validateFilterConfig, type OverallVerdict, type PeriodVerdict } from './filter';
+import { ScanResultDetails } from './ScanResultDetails';
 import { evaluateEtfRowWithStrategyPipeline } from './etf-strategy-adapter';
 import { migrateFilterConfig } from './migration';
 import { groupByIndex } from './group-by-index';
@@ -326,6 +327,7 @@ export default function ScannerPage({ funds, onAddFunds, onRefreshScan, onRefres
   const [officialResult, setOfficialResult] = useState<OfficialUniverseReconciliation | null>(null);
   const [scanning, setScanning] = useState(false);
   const [scanProgress, setScanProgress] = useState<ScannerProgress | null>(null);
+  const [expandedRowKeys, setExpandedRowKeys] = useState<Set<string>>(() => new Set());
 
   useEffect(() => {
     let cancelled = false;
@@ -438,6 +440,19 @@ export default function ScannerPage({ funds, onAddFunds, onRefreshScan, onRefres
   }, [loadStatus, loadError, config]);
   const isConfigValid = loadStatus === 'ready' && configErrors.length === 0;
   const configEditingDisabled = loadStatus !== 'ready' || configSaving;
+  const requiredBars = useMemo<Record<PeriodKey, number>>(() => ({
+    monthly: config.monthly.minBars,
+    weekly: config.weekly.minBars,
+    daily: config.daily.minBars,
+  }), [config]);
+  const toggleRowDetails = (key: string) => {
+    setExpandedRowKeys((current) => {
+      const next = new Set(current);
+      if (next.has(key)) next.delete(key);
+      else next.add(key);
+      return next;
+    });
+  };
   const rows = snapshot?.rows ?? [];
 
   const evaluated = useMemo(() => rows.map((row) => ({
@@ -487,6 +502,8 @@ export default function ScannerPage({ funds, onAddFunds, onRefreshScan, onRefres
   }) => {
     const already = existingKeys.has(dedupKey(row.exchange, row.code));
     const addDisabled = already || snapshotStale;
+    const rowKey = `${row.exchange}:${row.code}`;
+    const detailsExpanded = expandedRowKeys.has(rowKey);
     const issueReasons = [
       ...(row.instrumentStatus === 'unknown' ? ['证券状态尚未核验'] : []),
       ...row.issues,
@@ -495,29 +512,48 @@ export default function ScannerPage({ funds, onAddFunds, onRefreshScan, onRefres
     ];
     const issueText = [...new Set(issueReasons)].join('；');
     return (
-      <tr key={`${row.exchange}:${row.code}`}>
-        <td><strong>{row.code}</strong>{already ? '（已加入）' : ''}</td>
-        <td>{row.name}</td>
-        <td><span data-testid="instrument-status" title={row.instrumentStatus === 'unknown' ? '数据源尚未提供可核验的在市/退市状态；UNKNOWN 不表示在市。' : undefined}>{INSTRUMENT_STATUS_LABEL[row.instrumentStatus]}</span></td>
-        <td className="note-cell" data-testid="issue-reason" title={issueText}>{issueText || '—'}</td>
-        <td className={`scanner-verdict scanner-verdict-${ev.overall}`}>{statusLabel(ev.overall)}</td>
-        {(['monthly', 'weekly', 'daily'] as PeriodKey[]).map((p) => (
-          <td key={p}><span className={`scanner-period-verdict-${ev.periods[p]}`}>{PERIOD_LABEL[p]} {ev.periods[p]}</span></td>
-        ))}
-        <td>{num(row.periods.daily.dif)}/{num(row.periods.daily.dea)}</td>
-        <td>{row.periods.daily.barCount}</td>
-        <td>{row.historySource ?? '—'}</td>
-        {showProductAttributes && (
-          <>
-            <td data-testid="grouped-strategy-type">{attributeText(row.benchmark?.strategyType, ATTRIBUTE_LABEL)}</td>
-            <td data-testid="grouped-replication-method">{attributeText(row.benchmark?.replicationMethod, REPLICATION_LABEL)}</td>
-          </>
+      <Fragment key={rowKey}>
+        <tr>
+          <td><strong>{row.code}</strong>{already ? '（已加入）' : ''}</td>
+          <td>{row.name}</td>
+          <td><span data-testid="instrument-status" title={row.instrumentStatus === 'unknown' ? '数据源尚未提供可核验的在市/退市状态；UNKNOWN 不表示在市。' : undefined}>{INSTRUMENT_STATUS_LABEL[row.instrumentStatus]}</span></td>
+          <td className="note-cell" data-testid="issue-reason" title={issueText}>{issueText || '—'}</td>
+          <td className={`scanner-verdict scanner-verdict-${ev.overall}`}>{statusLabel(ev.overall)}</td>
+          {(['monthly', 'weekly', 'daily'] as PeriodKey[]).map((p) => (
+            <td key={p}><span className={`scanner-period-verdict-${ev.periods[p]}`}>{PERIOD_LABEL[p]} {ev.periods[p]}</span></td>
+          ))}
+          <td>{num(row.periods.daily.dif)}/{num(row.periods.daily.dea)}</td>
+          <td>{row.periods.daily.barCount}</td>
+          <td>{row.historySource ?? '—'}</td>
+          {showProductAttributes && (
+            <>
+              <td data-testid="grouped-strategy-type">{attributeText(row.benchmark?.strategyType, ATTRIBUTE_LABEL)}</td>
+              <td data-testid="grouped-replication-method">{attributeText(row.benchmark?.replicationMethod, REPLICATION_LABEL)}</td>
+            </>
+          )}
+          <td>
+            <div className="row-actions">
+              <button type="button" className="text-button" aria-expanded={detailsExpanded} onClick={() => toggleRowDetails(rowKey)}>{detailsExpanded ? '收起详情' : '查看详情'}</button>
+              <button type="button" className="text-button" disabled={addDisabled} onClick={() => {
+                onAddFunds([row]);
+                setNotice(`${row.code} 加入请求已提交；写入时会按最新账本去重，需确认的资料不会自动创建。`);
+              }}>{already ? '已加入' : snapshotStale ? '数据过期' : '加入'}</button>
+            </div>
+          </td>
+        </tr>
+        {detailsExpanded && (
+          <tr>
+            <td colSpan={showProductAttributes ? 14 : 12} style={{ whiteSpace: 'normal' }}>
+              <ScanResultDetails
+                row={row}
+                requiredBars={requiredBars}
+                mode={snapshot?.mode ?? 'confirmed'}
+                asOf={snapshot?.asOf ?? ''}
+              />
+            </td>
+          </tr>
         )}
-        <td><button type="button" className="text-button" disabled={addDisabled} onClick={() => {
-          onAddFunds([row]);
-          setNotice(`${row.code} 加入请求已提交；写入时会按最新账本去重，需确认的资料不会自动创建。`);
-        }}>{already ? '已加入' : snapshotStale ? '数据过期' : '加入'}</button></td>
-      </tr>
+      </Fragment>
     );
   };
 
