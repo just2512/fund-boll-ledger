@@ -2,8 +2,8 @@
  *
  * 数据来自沪深交易所官方年度休市公告（原始字节与 SHA256 见
  * `__fixtures__/p3-calendar/provenance.json`）。两所 2018-2025 的休市区间完全一致；
- * SZSE 另有已核验的 2026 年公告，SSE 2026 公告 URL 返回 HTTP 404，故 SSE 2026
- * 保持 MISSING —— 该年份的 SSE 工作日一律返回 undefined（UNKNOWN），不得默认开市。
+ * 2026 年两所各自发布年度公告，SSE 与 SZSE 使用独立常量与独立 provenance，
+ * 即使日期恰好相同也不互相引用。
  *
  * 交易所从不在周末开市：社会调休上班日不是交易日，因此不保留任何 makeupDays。
  * 周末结构性休市；工作日仅在已核验覆盖区间内按公告休市集合判定。
@@ -95,7 +95,24 @@ const BASE_CLOSED_RANGES: readonly DateRange[] = [
   ['2025-10-01', '2025-10-08'],
 ];
 
-/** SZSE 2026 年度公告（2025-12-22）休市区间；SSE 2026 公告 MISSING，不并入 SSE。 */
+/** SSE 2026 年度公告（上证公告〔2025〕45号，2025-12-22）休市区间。
+ * 逐项取自公告正文；与 SZSE 2026 日期恰好相同，但为独立常量、独立来源，
+ * 不得引用 SZSE 常量充当 SSE 证据。
+ * 元旦 1/1-1/3（1/4 周日为周末）；春节 2/15-2/23（2/14、2/28 周六为周末）；
+ * 清明 4/4-4/6；劳动 5/1-5/5（5/9 周六为周末）；端午 6/19-6/21；
+ * 中秋 9/25-9/27；国庆 10/1-10/7（9/20 周日、10/10 周六为周末）。
+ */
+const SSE_2026_CLOSED_RANGES: readonly DateRange[] = [
+  ['2026-01-01', '2026-01-03'],
+  ['2026-02-15', '2026-02-23'],
+  ['2026-04-04', '2026-04-06'],
+  ['2026-05-01', '2026-05-05'],
+  ['2026-06-19', '2026-06-21'],
+  ['2026-09-25', '2026-09-27'],
+  ['2026-10-01', '2026-10-07'],
+];
+
+/** SZSE 2026 年度公告（2025-12-22）休市区间；与 SSE 各自独立核验。 */
 const SZSE_2026_CLOSED_RANGES: readonly DateRange[] = [
   ['2026-01-01', '2026-01-03'],
   ['2026-02-15', '2026-02-23'],
@@ -106,8 +123,7 @@ const SZSE_2026_CLOSED_RANGES: readonly DateRange[] = [
   ['2026-10-01', '2026-10-07'],
 ];
 
-const BASE_COVERAGE: readonly CalendarCoverage[] = [{ start: '2018-01-01', end: '2025-12-31' }];
-const SZSE_COVERAGE: readonly CalendarCoverage[] = [{ start: '2018-01-01', end: '2026-12-31' }];
+const FULL_COVERAGE: readonly CalendarCoverage[] = [{ start: '2018-01-01', end: '2026-12-31' }];
 
 function expandClosedRanges(ranges: readonly DateRange[]): ReadonlySet<string> {
   const days = new Set<string>();
@@ -122,23 +138,23 @@ function expandClosedRanges(ranges: readonly DateRange[]): ReadonlySet<string> {
   return days;
 }
 
-/** 上交所日历：2018-2025 已核验；2026 MISSING（公告 HTTP 404）。 */
+/** 上交所日历：2018-2026 全部年度公告已核验（含 2026 上证公告〔2025〕45号）。 */
 export const SSE_TRADING_CALENDAR: TradingCalendar = {
   exchange: 'SSE',
-  holidays: expandClosedRanges(BASE_CLOSED_RANGES),
-  coverage: BASE_COVERAGE,
-  missingYears: [2026],
+  holidays: expandClosedRanges([...BASE_CLOSED_RANGES, ...SSE_2026_CLOSED_RANGES]),
+  coverage: FULL_COVERAGE,
+  missingYears: [],
 };
 
 /** 深交所日历：2018-2026 全部年度公告已核验。 */
 export const SZSE_TRADING_CALENDAR: TradingCalendar = {
   exchange: 'SZSE',
   holidays: expandClosedRanges([...BASE_CLOSED_RANGES, ...SZSE_2026_CLOSED_RANGES]),
-  coverage: SZSE_COVERAGE,
+  coverage: FULL_COVERAGE,
   missingYears: [],
 };
 
-/** 默认日历：覆盖完整 2018-2026 的深交所官方安排（两所历史区间一致）。 */
+/** 默认日历：覆盖完整 2018-2026 的深交所官方安排（沪深历史区间与 2026 安排各自独立核验）。 */
 export const DEFAULT_TRADING_CALENDAR: TradingCalendar = SZSE_TRADING_CALENDAR;
 
 export function calendarForExchange(exchange: 'SH' | 'SZ' | TradingExchange): TradingCalendar {

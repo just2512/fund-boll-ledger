@@ -162,9 +162,9 @@ describe('post-close warm history cache refresh', () => {
 
     expect(loadDailyHistory).toHaveBeenCalledTimes(1);
     expect(fetchNoAdjustTechnicalHistoryFromProvider).not.toHaveBeenCalled();
-    expect(snapshot.rows[0].periods.daily.status).toBe('unavailable');
+    expect(snapshot.rows[0].periods.daily.status).toBe('data_error');
     expect(snapshot.rows[0].periods.daily.lastBarDate).toBeUndefined();
-    expect(snapshot.rows[0].periods.daily.reason).toContain('缺少对应日线');
+    expect(snapshot.rows[0].periods.daily.reason).toContain('已核验开市日');
   });
 
   it('uses at most one approved fallback provider increment instead of a multi-provider race', async () => {
@@ -205,7 +205,7 @@ describe('post-close warm history cache refresh', () => {
     expect(snapshot.rows[0].periods.daily.lastBarDate).toBe(TRADING_DATE);
   });
 
-  it('keeps unavailable when neither the primary nor the single fallback has the same-day bar', async () => {
+  it('reports data_error when neither the primary nor the single fallback has the same-day bar', async () => {
     const { repository } = repositoryFixture();
     const target = item();
     const oldBars = weekdaysEnding(PREVIOUS_DATE, 70);
@@ -236,9 +236,9 @@ describe('post-close warm history cache refresh', () => {
     );
 
     expect(providerCalls).toHaveLength(1);
-    expect(snapshot.rows[0].periods.daily.status).toBe('unavailable');
+    expect(snapshot.rows[0].periods.daily.status).toBe('data_error');
     expect(snapshot.rows[0].periods.daily.lastBarDate).toBeUndefined();
-    expect(snapshot.rows[0].periods.daily.reason).toContain('缺少对应日线');
+    expect(snapshot.rows[0].periods.daily.reason).toContain('已核验开市日');
   });
 
   it('keeps the same-day confirmed cache path at zero history requests for all 1721 rows', async () => {
@@ -358,7 +358,7 @@ describe('post-close warm history cache refresh', () => {
 
     expect(loadDailyHistory).not.toHaveBeenCalled();
     expect(fetchNoAdjustTechnicalHistoryFromProvider).not.toHaveBeenCalled();
-    expect(snapshot.rows[0].periods.daily.status).toBe('unavailable');
+    expect(snapshot.rows[0].periods.daily.status).toBe('data_error');
     expect(snapshot.rows[0].periods.daily.lastBarDate).toBeUndefined();
   });
 
@@ -397,14 +397,14 @@ describe('post-close warm history cache refresh', () => {
     );
     expect(loadDailyHistory).toHaveBeenCalledTimes(1);
     expect(providerCalls).toEqual(['BaoStock']);
-    expect(first.rows[0].periods.daily.status).toBe('unavailable');
+    expect(first.rows[0].periods.daily.status).toBe('data_error');
 
     const second = await runManualEtfScan(
       new AbortController().signal, () => undefined, deps, emptyFilterConfig(),
     );
     expect(loadDailyHistory).toHaveBeenCalledTimes(1);
     expect(providerCalls).toEqual(['BaoStock']);
-    expect(second.rows[0].periods.daily.status).toBe('unavailable');
+    expect(second.rows[0].periods.daily.status).toBe('data_error');
     expect(second.rows[0].periods.daily.lastBarDate).toBeUndefined();
 
     now = '2026-12-14T08:16:00.000Z';

@@ -7,11 +7,9 @@
   "coverage": {
     "SSE": {
       "start": "2018-01-01",
-      "end": "2025-12-31",
-      "missingYears": [
-        2026
-      ],
-      "note": "2026 annual announcement URL returned HTTP 404; 2026 SSE dates remain UNKNOWN (MISSING)."
+      "end": "2026-12-31",
+      "missingYears": [],
+      "note": "Annual announcements fetched for every year; 2026 verified from c_20251222_10802507 (上证公告〔2025〕45号)."
     },
     "SZSE": {
       "start": "2018-01-01",
@@ -155,15 +153,14 @@
       "exchange": "SSE",
       "year": 2026,
       "kind": "annual",
-      "url": "https://www.sse.com.cn/disclosure/announcement/general/c/c_20251222_10802510.shtml",
-      "finalUrl": "https://www.sse.com.cn/disclosure/announcement/general/c/c_20251222_10802510.shtml",
-      "httpStatus": 404,
-      "publishDate": null,
-      "rawFile": null,
-      "sha256": null,
-      "bytes": 0,
-      "status": "MISSING",
-      "error": "HTTP 404 Not Found (webserver)"
+      "url": "https://www.sse.com.cn/disclosure/announcement/general/c/c_20251222_10802507.shtml",
+      "finalUrl": "https://www.sse.com.cn/disclosure/announcement/general/c/c_20251222_10802507.shtml",
+      "httpStatus": 200,
+      "publishDate": "2025-12-22",
+      "rawFile": "raw/sse-2026.html",
+      "sha256": "8adf4e5e2c283c886c169bc95f89b23a25c82f8e74bb94520d7e308a5723959d",
+      "bytes": 29180,
+      "status": "VERIFIED"
     },
     {
       "exchange": "SZSE",

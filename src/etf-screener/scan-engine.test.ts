@@ -220,11 +220,29 @@ describe('交易日历接入生产链（P3 §6.2）', () => {
       daily,
       tradingDate: '2027-01-04',
       quoteTime: '2027-01-04 15:00:00（北京时间）',
-      calendar: SSE_TRADING_CALENDAR, // SSE 覆盖止于 2025-12-31
+      calendar: SSE_TRADING_CALENDAR, // 2027-01-04 在 SSE 覆盖终点 2026-12-31 之后
     }));
     expect(row.periods.daily.status).toBe('unavailable');
     expect(row.periods.daily.status).not.toBe('data_error');
     expect(row.periods.daily.reason).toContain('收盘后报价日期');
+  });
+
+  it('SSE 2026 已核验开市日缺 K → 生产链默认 SH 日历判 data_error', () => {
+    const daily = barsThrough('2026-09-30');
+    const row = buildEtfScanRow(inputRow({
+      exchange: 'SH',
+      daily,
+      tradingDate: '2026-10-08', // 上证公告〔2025〕45号：国庆后 10/8 起照常开市
+      quoteTime: '2026-10-08 15:00:00（北京时间）',
+      // 未显式传 calendar：必须走 calendarForExchange('SH') → SSE 生产默认映射
+    }));
+    for (const period of ['daily', 'weekly', 'monthly'] as const) {
+      expect(row.periods[period].status, period).toBe('data_error');
+      expect(row.periods[period].dif, period).toBeUndefined();
+      expect(row.periods[period].historyTail, period).toHaveLength(0);
+    }
+    expect(row.periods.daily.reason).toContain('交易日历确认 2026-10-08');
+    expect(row.instrumentStatus).toBe('active'); // 缺 K 不得推断停牌
   });
 
   it('缺 K 不推断停牌：instrumentStatus 原样保留 UNKNOWN', () => {
