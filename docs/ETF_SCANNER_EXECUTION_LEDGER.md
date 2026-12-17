@@ -3,11 +3,34 @@
 > 权威实施依据：[ETF 多周期指标扫描执行手册](ETF_SCANNER_EXECUTION_HANDBOOK.md)  
 > 历史源码核验基线 SHA：14ea2a0059cb542839665d8c66cf9e4af7c39bb8  
 > v1.1 文档分支起点 main SHA：607e603b080e0e52243b6bec76c5601769fde580  
-> 当前状态：v1.2 按依赖阶段持续推进；2026-12-16 当前 main 为 `a9068df6c8bb861949bf4d92cfa1b24223e13447`。PR #268 已合并，精确 main SHA 的 Frontend / Native CI 均 PASS；原 profile 双轮实测 49.190s / 40.135s，第二轮仍超过 33.67s 门槛 6.465s，P2/P8 继续 REJECT。全池 1723/1723 唯一代码、无 issues/failed；历史来源保持腾讯单一来源；profile、缓存数量、FilterConfig、Fund/Trade/PriceSnapshot 均保持。流式重叠只改善首轮，第二轮未改善。当前待查是第二轮 102 次腾讯历史请求及 180 次缓存未命中的逐证券触发原因；不得降低校验、改变来源口径或提高并发。历史失败记录保留在下文。  
+> 当前状态：v1.2 按依赖阶段持续推进；2026-12-17 当前 main 为 `bdfbdb21ec6f1fb3384283e95b9ff44ab106012c`。P2/P8 首次达到全部运行验收条件：原 profile 双轮 76.828s / 32.726s，第二轮低于 33.67s 门槛；官方证券池 1726/1726 唯一代码，3 个真实报价失败行保留；历史来源腾讯 1723 + none 3；缓存、账本、FilterConfig 隔离均通过。精确 main SHA 的 Frontend / Native CI 均 PASS。P1 仍 IN_PROGRESS：官方来源和分页已有代码与证据，但在市状态语义、分类完整性及当前运行池与官方快照的口径仍需核实。不得将 P2/P8 PASS 扩大解释为 P1-P8 全部完成。  
 > v1.2 基线 main SHA：c48cbac4434230d3f444cc4d13d73d76f337d2c9  
 > 更新时间：2026-12-16 UTC+8（追加 main c4f19c8 原 profile 双轮证据；Eastmoney history 1053→4 次/轮、全池腾讯单一来源覆盖通过；P2/P8 因第二轮 39.433s > 33.67s 仍 REJECT；追加 PR #268 流式批量报价并行处理修复状态）
 
 本文件跟踪 A 股股票与沪深场内 ETF 扫描器。状态不能仅凭文档或口头报告更新；PASS 必须有准确 commit SHA、GitHub Actions / 专项验收 URL 和测试范围。
+
+## 2026-12-17 P2/P8 首次 PASS 检查点（main bdfbdb2）
+
+- main SHA：`bdfbdb21ec6f1fb3384283e95b9ff44ab106012c`；GitHub main ref 已核实指向该 SHA。
+- PR #271（深 Provider 熔断时复用 fresh 候选）、PR #272（严格条件下接受次日开盘前隔夜缓存）、PR #273（缓存校验 memo + 等价日期算术校验）均已合并；#273 merge SHA 即当前 main。
+- 精确 main CI：Frontend run [49943966144](https://github.com/just2512/fund-boll-ledger/actions/runs/49943966144) PASS；Native run [49943966632](https://github.com/just2512/fund-boll-ledger/actions/runs/49943966632) PASS。
+- Windows 安装产物 SHA256：`8de94dcab5eb49e9cf68447872b64e8d8e6778cea34dab3556d8b12c25454b6f`；已安装版本 SHA 与 main 一致。
+- 原 profile 保持：HistoryCache 5038→5038；probe 5→5；仅 4 条 fetchedAt 变化、bar/lastBarDate 变化 0；FilterConfig 完全一致（仅月线启用、minBars 100）；Fund/Trade/PriceSnapshot 4/3/1→4/3/1。
+- 运行池 1726 行 / 1726 唯一代码；真实报价有效 1723，失败 3 行保留；daily ready/insufficient/unavailable = 1683/36/7。最终历史来源 Tencent 1723 + none 3，无跨 Provider 拼接。
+- scan1 76.828s；scan2 32.726s，≤33.67s 门槛，距首轮完成 6.473s。两轮 Eastmoney history 4/4、bulk quote 35/35、single quote 0；Tencent history 8/8、batch quote 35/35（有效 1723）；BaoStock attempts 2/2。
+- cache hit/miss/error = 1731/16/0；checkpoint write failures 0；overlap rejects 0；scan2 cooldownHits 3。
+- 性能修复因果：#271 将深 Provider 全熔断且已有 fresh 候选时改为复用 fresh 候选，减少注定失败的深缓存更新；#272 只在次日 09:30 前、距报价交易日 ≤3 天且 lastBarDate 等于报价日时接受隔夜缓存；#273 对 manifest fingerprint 不变的缓存记录复用已完成校验，并以闰年感知算术替代逐 bar regex/Date 校验。未改变缓存键、Provider 顺序、并发、150ms 限速、历史深度或有效性规则。
+- 三个原始运行证据：`D:\\fund-boll-ledger\\docs\\ETF_SCANNER_P2_MAIN_BDFBDB2_RUNTIME_EVIDENCE.md` 及 JSON；原始 scan1/scan2、最终 scan2 snapshot、probe、pre/postflight、cache 快照位于 `C:\\Users\\Jerry\\.claude\\jobs\\e17c4833\\tmp\\acc-bdfbdb2\\`。审计明细保留于 `acc-a9068df\\audit-tencent\\` 与 `DIAG_STAGE_TIMINGS.json`。
+- P2/P8 本轮首次 PASS。P1 仍 IN_PROGRESS，不得因运行池 1726/1726 覆盖而推断官方在市状态、全部分类或两所同步快照差异已验收。
+
+## 下一阶段唯一优先事项：P1 证券池证据闭环
+
+并行核验但不修改相同文件：
+1. SSE 官方列表、SZSE 官方列表与当前 1726 运行池做代码级集合差异；保存每侧 snapshot date / requestedAt / total / unique / duplicate。
+2. 对 3 个真实报价失败行和新增代码做公告级抽样；只判定行情失败与上市状态，不以行情失败推断退市。
+3. 分类字段逐项列出来源字段、映射规则、UNKNOWN 数量；无官方证据的字段保持 UNKNOWN，不以代码前缀或名称猜测。
+4. 对货币 ETF 默认排除/显式纳入口径、跨市场归属、官方名单快照不同步分别给出可复现证据。
+5. 只有当官方来源完整性、运行时接入、状态/分类语义和差异处理均有真实证据后，才将 P1 标记 PASS。不得引入股票池、BaoStock 新范围、定时抓取或产品功能。
 
 ## 2026-12-16 最新运行检查点（main a9068df）
 
@@ -46,14 +69,14 @@ NOT_STARTED / IN_PROGRESS / PASS / FAIL / BLOCKED / MISSING / UNKNOWN。
 | 阶段 | 当前状态 | v1.2 主要交付 | 完成门槛 |
 |---|---|---|---|
 | P0 数据契约与条件模型 | PASS（ETF 公式 / 规范化 / 简单条件 / 快照 / 迁移；v1.2 assetType、结果状态及股票复权启用门禁均有契约与测试；真实行情数值敏感性完成；`1e-4 / tolerance-v1` 保留为当前候选） | 保留 MACD v2 条件模型；预留 assetType；冻结 ETF 不复权口径与股票后续启用边界 | 以 main `8be447f79628a54dfc22fa5e33b5b33e991752a2`、P0 专项测试、真实行情敏感性记录和合并后 CI 为证据；股票真实复权研究属于 ETF P0-P4 后的股票扩展前置，不阻塞 ETF P0 |
-| P1 证券池 | IN_PROGRESS（2026-12-14：官方 SSE/SZSE 名单接口与分类映射代码已接入现有扫描池；本次生产全池 snapshot 为 1,721 行 / 1,721 唯一代码，说明运行时池已实际遍历完成。SSE 原始条数本轮 UNKNOWN；listingStatus 仍全部 UNKNOWN，assetClass/marketScope 仍有 UNKNOWN；不得把全池运行结果误写成上市状态和分类字段全部验收） | 先完成沪深 ETF 池；ETF P0-P4 验收后再扩展 A 股股票池及过滤配置 | 官方 ETF 名单、分类/状态语义、全池行情成功率与单只失败隔离均有可追溯证据；股票池单独验收 |
-| P2 历史数据与缓存 | IN_PROGRESS（main `a9068df` 原 profile 双轮 49.190s / 40.135s；第二轮超门槛 6.465s，P2 REJECT；PR #268 流式重叠已合并但仅改善首轮；第二轮仍 35 次 Eastmoney bulk quote 累计 17.8s + 102 次 Tencent history 累计 21.0s；180 cache misses / 0 errors；须按证券/Provider/缓存状态/请求原因继续分类） | 当前 ETF 手动扫描所需日线、缓存、限流、取消/恢复、失败隔离；仅用启用周期的 minBars 判断当前快照是否够用 | 生产热刷新在同一 IndexedDB profile 下复测：历史请求数、批量报价请求数、缓存统计、耗时、逐只周期状态、asOf 与 EtfScanSnapshot；必须保留原缓存与 FilterConfig，不得清库或改门槛 |
+| P1 证券池 | IN_PROGRESS（main `bdfbdb2` 原 profile 运行池 1726 行 / 1726 唯一代码；报价成功 1723、真实失败 3 行保留，未用旧数据填充。P1 尚未 PASS：交易所列表在市/退市语义、分类 UNKNOWN 字段及官方同步快照与运行池 1726 条之间的差异仍须逐项核验；不得仅凭全池扫描覆盖推断证券池元数据完整） | 先完成沪深 ETF 池；ETF P0-P4 验收后再扩展 A 股股票池及过滤配置 | 官方 ETF 名单、分类/状态语义、全池行情成功率与单只失败隔离均有可追溯证据；股票池单独验收 |
+| P2 历史数据与缓存 | PASS（main `bdfbdb21ec6f1fb3384283e95b9ff44ab106012c`；原 profile 双轮 76.828s / 32.726s，第二轮 ≤33.67s；Tencent history 105→8，cache miss 180→16，error 0；同源历史、缓存隔离、完整校验、150ms 限速及 4 并发保持。PR #271/#272/#273 均已合并；详见 2026-12-17 检查点及原始运行证据） | 当前 ETF 手动扫描所需日线、缓存、限流、取消/恢复、失败隔离；仅用启用周期的 minBars 判断当前快照是否够用 | 生产热刷新在同一 IndexedDB profile 下复测：历史请求数、批量报价请求数、缓存统计、耗时、逐只周期状态、asOf 与 EtfScanSnapshot；必须保留原缓存与 FilterConfig，不得清库或改门槛 |
 | P3 周月聚合与指标 | HOLD（不得越过 P2；既有局部实现证据保留） | 先完成 ETF 同源日线聚合、MACD、historyTail；股票启用需先冻结复权 | 真实数据逐根对照、周期确认、历史深度与数据质量测试 |
 | P4 条件与策略配置 | HOLD（不得越过 P0–P3 依赖） | 保留 ETF MACD 条件 UI；后续增加策略注册表、资产适用性及股票/ETF 独立参数 | 条件本地重算；策略算法版本、所需字段/指标/历史长度和逐根测试 |
 | P5 统一入口、结果视图与 ETF 同指数分组 | HOLD（依赖阶段未完成） | 单页股票/ETF 多选、单次刷新、双池独立进度与统一 SecurityScanRow；同指数分组仍仅 ETF | 空选择阻止；资产池与策略隔离；双池共用限流器；ETF 分组不排名 |
 | P6 用户自主加入我的基金 | HOLD（依赖阶段未完成） | 仅用户主动将 ETF 加入基金账本；股票结果只展示 | 股票不调用 newFund；ETF 不覆盖既有 Fund；账本 CRUD / 备份回归 |
 | P7 可选手动盘中预览 | HOLD（依赖阶段未完成） | 仅用户主动刷新临时行情；不轮询 | provisional 隔离、不覆盖确认数据、可信时间与三周期同源 |
-| P8 手动刷新完整性验收 | IN_PROGRESS（main `a9068df` 精确 SHA CI PASS、Windows 安装产物 SHA256 `644e4a5788c5ec008181b54761f94360d1b3c25d4b5bcead3a88f85ba9f0d46b` 与安装版本一致；原 profile 双轮完成；数据隔离/全池覆盖 PASS，第二轮 40.135s > 33.67s，P8 运行验收 REJECT） | 手动刷新、进度、取消/恢复、失败隔离、性能和数据一致性 | 不含定时扫描、后台调度、飞书推送或市场扫描 Actions schedule |
+| P8 手动刷新完整性验收 | PASS（main `bdfbdb21ec6f1fb3384283e95b9ff44ab106012c`；精确 SHA Frontend / Native CI PASS；Windows 安装产物 SHA256 `8de94dcab5eb49e9cf68447872b64e8d8e6778cea34dab3556d8b12c25454b6f` 且安装 SHA 与 main 一致；原 profile 双轮 scan2=32.726s；1726/1726 唯一代码、3 个真实失败行保留、缓存/账本/FilterConfig 隔离通过） | 手动刷新、进度、取消/恢复、失败隔离、性能和数据一致性 | 不含定时扫描、后台调度、飞书推送或市场扫描 Actions schedule |
 | P9 同指数 ETF 产品质量比较 | 独立后续阶段（不阻塞 P0–P8；当前未启动） | 独立 ETF 产品质量比较 | 仅 ETF；产品数据源与算法口径核验；不使用 MACD 排名，不阻塞 P0-P8 |
 
 ## 阶段证据
