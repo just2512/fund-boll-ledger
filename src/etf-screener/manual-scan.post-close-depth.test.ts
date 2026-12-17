@@ -152,7 +152,7 @@ describe('post-close history depth selection', () => {
     expect(baoStockRecord.lastBarDate).toBe(TRADING_DATE);
   });
 
-  it('keeps unavailable when the selected sufficient source has no same-day confirmed bar', async () => {
+  it('reports data_error when the selected sufficient source has no same-day confirmed bar', async () => {
     const { repository } = repositoryFixture();
     const eastmoneyBars = weekdaysEnding(PREVIOUS_DATE, 200);
     const baoStockBars = weekdaysEnding(PREVIOUS_DATE, 2400);
@@ -176,9 +176,9 @@ describe('post-close history depth selection', () => {
 
     expect(providerCalls).toEqual(['BaoStock']);
     expect(loadDailyHistory).toHaveBeenCalledTimes(1);
-    expect(snapshot.rows[0].periods.daily.status).toBe('unavailable');
+    expect(snapshot.rows[0].periods.daily.status).toBe('data_error');
     expect(snapshot.rows[0].periods.daily.lastBarDate).toBeUndefined();
-    expect(snapshot.rows[0].periods.daily.reason).toContain('缺少对应日线');
+    expect(snapshot.rows[0].periods.daily.reason).toContain('已核验开市日');
   });
 
   it('updates the deepest complete cache when every provider is below minBars and never fakes a pass', async () => {
