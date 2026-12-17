@@ -1,0 +1,109 @@
+{
+  "capturedAt": "2026-12-17T01:01:14.610Z",
+  "capturedAtNote": "SSE 请求时间来自 target_rows.json 的 sourceEvidence.requestedAt；SZSE 请求时间为 2026-12-17T01:01:21.115Z",
+  "note": "真实交易所原始响应派生 fixture。行对象逐字段原样保留；仅 SSE 为最小子集调整了 pageHelp 计数以通过 parseSseEtfPage 的页边界校验。公告仅作选样依据，不进入生产状态。",
+  "fixtures": [
+    {
+      "file": "sse-fund-list-20261217.jsonp",
+      "exchange": "SSE",
+      "capturedAt": "2026-12-17T01:01:14.610Z",
+      "sourceUrl": "https://query.sse.com.cn/commonSoaQuery.do?sqlId=FUND_LIST&fundType=00&subClass=01,02,03,04,06,08,09,31,32,33,34,35,36,37,38&jsonCallBack=jsonpCB&pageHelp.pageSize=945&pageHelp.pageNo=1",
+      "sourceUrlNote": "端点与参数来自已实测的 FUND_LIST 查询；原始响应 pageHelp.pageSize=945 证明该次抓取为单页 945 行，原始请求串本身未落盘。",
+      "rawResponseFile": "C:/Users/Jerry/.claude/jobs/e17c4833/tmp/acc-bdfbdb2/p1-status/sse_fund_list_live.json",
+      "rawResponseSha256": "feeca54c456fa518a68960e0f2fd805c1356f31db6272ddf98c83c19a7704126",
+      "rawTotal": 945,
+      "rawPageSize": 945,
+      "fixtureTotal": 4,
+      "subsetCodes": [
+        "530080",
+        "512970",
+        "562210",
+        "563280"
+      ],
+      "subsetNote": "pageHelp.data / result 仅保留 4 行目标样本；pageHelp.pageSize/pageSizeWithOutLimit/total 945→4、pageCount 保持 1、pageNo 保持 1；行对象未改动。"
+    },
+    {
+      "file": "szse-1000lf-p3-20261217.json",
+      "exchange": "SZSE",
+      "capturedAt": "2026-12-17T01:01:21.115Z",
+      "sourceUrl": "https://fund.szse.cn/api/report/ShowReport/data?SHOWTYPE=JSON&CATALOGID=1000_lf&TABKEY=tab1&selectJjlb=ETF&PAGENO=3",
+      "rawResponseFile": "C:/Users/Jerry/.claude/jobs/e17c4833/tmp/acc-bdfbdb2/p1-status/szse_1000lf_p3.json",
+      "rawResponseSha256": "9fed2455d5edd2a9e6a1e480418cd80757d0329a70966d1456938fec97d3481f",
+      "rawTotal": 784,
+      "rawPageSize": 20,
+      "note": "原始响应整页逐字节复制，metadata 未改动。目标行 158091、158110（ssrq=2026-12-17）。"
+    },
+    {
+      "file": "szse-1000lf-p36-20261217.json",
+      "exchange": "SZSE",
+      "capturedAt": "2026-12-17T01:01:21.115Z",
+      "sourceUrl": "https://fund.szse.cn/api/report/ShowReport/data?SHOWTYPE=JSON&CATALOGID=1000_lf&TABKEY=tab1&selectJjlb=ETF&PAGENO=36",
+      "rawResponseFile": "C:/Users/Jerry/.claude/jobs/e17c4833/tmp/acc-bdfbdb2/p1-classification/szse_p36.json",
+      "rawResponseSha256": "a8cce702ad9ed8b86e8df50b2066573d40f87d71bd069127be0c7ff0ee3090df",
+      "rawTotal": 784,
+      "rawPageSize": 20,
+      "note": "原始响应整页逐字节复制，metadata 未改动。目标行 159895（ssrq=2021-10-21）。"
+    }
+  ],
+  "statusEvidence": [
+    {
+      "code": "562210",
+      "sample": "new_listing",
+      "announcementDate": "2026-12-17",
+      "listingDate": "2026-12-17",
+      "title": "华宝中证光伏产业交易型开放式指数证券投资基金上市交易提示性公告",
+      "url": "https://www.sse.com.cn/disclosure/fund/announcement/c/new/2026-12-17/562210_20261217_E358.pdf",
+      "extractedText": "C:/Users/Jerry/.claude/jobs/e17c4833/tmp/acc-bdfbdb2/p1-status/562210_listing.txt",
+      "extractedTextSha256": "c372a5e69c436d92aa6dcc2740d9641710da5b7a8d6d4d22dff0f3e900fba09a"
+    },
+    {
+      "code": "158091",
+      "sample": "new_listing",
+      "announcementDate": "2026-12-17",
+      "listingDate": "2026-12-17",
+      "title": "汇添富创业板电池交易型开放式指数证券投资基金上市交易提示性公告",
+      "url": "https://disc.szse.cn/disc/disk03/finalpage/2026-12-17/1e7e5ea6-25d9-40fa-9305-4a62dd0a9656.PDF",
+      "extractedText": "C:/Users/Jerry/.claude/jobs/e17c4833/tmp/acc-bdfbdb2/p1-status/158091_listing.txt",
+      "extractedTextSha256": "b788245150848cf83449ec76e9f520f044387aade6a81fffc37922c59dd6b14e"
+    },
+    {
+      "code": "158110",
+      "sample": "new_listing",
+      "announcementDate": "2026-12-17",
+      "listingDate": "2026-12-17",
+      "title": "天弘中证全指通信设备交易型开放式指数证券投资基金上市交易提示性公告",
+      "url": "https://disc.szse.cn/disc/disk03/finalpage/2026-12-17/bf806963-2870-490c-9cf0-dbd477b648e1.PDF",
+      "extractedText": "C:/Users/Jerry/.claude/jobs/e17c4833/tmp/acc-bdfbdb2/p1-status/158110_listing.txt",
+      "extractedTextSha256": "76f756be35184a1f304909f3d5feba816da331b20e62152feda891d18f718fbf"
+    },
+    {
+      "code": "159895",
+      "sample": "termination",
+      "announcementDate": "2026-12-17",
+      "terminationDate": "2026-12-22",
+      "title": "易方达中证物联网主题交易型开放式指数证券投资基金终止上市的公告",
+      "url": "https://disc.szse.cn/disc/disk03/finalpage/2026-12-17/9153ec36-7db7-48a4-a3ff-d1c3a8877c45.PDF",
+      "extractedText": "C:/Users/Jerry/.claude/jobs/e17c4833/tmp/acc-bdfbdb2/p1-status/159895_termination.txt",
+      "extractedTextSha256": "04fb82c92d887e0b9185a2fb300aab7620d0149f1b4d30112749b4e81166e910",
+      "note": "终止上市日 2026-12-22 仅作证据记录，生产不写入 listingStatus / instrumentStatus。"
+    },
+    {
+      "code": "530080",
+      "sample": "suspended_liquidation",
+      "title": "停牌公告（2026-11-12）/ 清算报告（2026-12-17）",
+      "url": "https://www.sse.com.cn/disclosure/fund/announcement/c/new/2026-11-12/530080_20261112_N1G8.pdf"
+    },
+    {
+      "code": "563280",
+      "sample": "suspended_liquidation",
+      "title": "停牌公告（2026-11-23）/ 决议生效及进入清算（2026-11-25）",
+      "url": "https://www.sse.com.cn/disclosure/fund/announcement/c/new/2026-11-23/563280_20261123_AL3Q.pdf"
+    },
+    {
+      "code": "512970",
+      "sample": "suspended",
+      "title": "停牌并暂停申赎（2026-12-01）/ 持有人大会决议生效（2026-12-04）",
+      "url": "https://www.sse.com.cn/disclosure/fund/announcement/c/new/2026-12-01/512970_20261201_2QI0.pdf"
+    }
+  ]
+}
