@@ -1,0 +1,63 @@
+{
+  "note": "字段级构造样本：官方字段值真实，行样本为字段级。这些 subClass 在 2026-12-17 的 SSE 945 行实时响应中为 0 行，无法抽取真实完整行；下面的 raw 仅是最小载体，fundCode/fundAbbr 为构造值，不代表任何真实基金。官方字段值来自上交所官方脚本 search_fund_2021.js 的 subClass 标注，并记录于 ETF_SCANNER_P1_AUDIT_20261217.md 与 p1-fix-pr.md。",
+  "officialSource": {
+    "exchange": "SSE",
+    "scriptUrl": "https://www.sse.com.cn/xhtml/home/2021public/querySearch/search_fund_2021.js",
+    "recordedIn": [
+      "D:/fund-boll-ledger/docs/ETF_SCANNER_P1_AUDIT_20261217.md",
+      "C:/Users/Jerry/.claude/jobs/e17c4833/tmp/acc-bdfbdb2/p1-fix-pr.md"
+    ],
+    "capturedDate": "2026-12-17"
+  },
+  "rows": [
+    {
+      "officialFieldValue": "04",
+      "officialLabel": "跨境ETF",
+      "rowSampleKind": "field-level-constructed",
+      "raw": {
+        "fundType": "00",
+        "fundCode": "000004",
+        "fundAbbr": "P1字段级构造样本04",
+        "subClass": "04"
+      }
+    },
+    {
+      "officialFieldValue": "05",
+      "officialLabel": "交易型货币基金",
+      "rowSampleKind": "field-level-constructed",
+      "raw": {
+        "fundType": "00",
+        "fundCode": "000005",
+        "fundAbbr": "P1字段级构造样本05",
+        "subClass": "05"
+      }
+    },
+    {
+      "officialFieldValue": "07",
+      "officialLabel": "交易型货币基金",
+      "rowSampleKind": "field-level-constructed",
+      "raw": {
+        "fundType": "00",
+        "fundCode": "000007",
+        "fundAbbr": "P1字段级构造样本07",
+        "subClass": "07"
+      }
+    }
+  ],
+  "szseOfficialFieldOption": {
+    "note": "官方字段值真实、行样本为字段级：混合基金是深交所 1000_lf 报表 selectTzlb 的官方选项值（见 szse_p1.json 的 metadata.conditions），但 2026-12-17 的 784 行中没有该 tzlb 行。探针行以真实行 158000 为载体，仅替换 tzlb 字段。",
+    "sourcePageFile": "szse_p1.json",
+    "sourcePageSha256": "a7f2291cd3215b81952868eb9a9da8c69d2081863e3d2619b26239f1131fa6e3",
+    "officialValue": "混合基金",
+    "carrierRow": {
+      "sys_key": "<a href='http://fund.szse.cn/marketdata/trade/index.html?code=158000' target='_blank'><u>158000</u></a>",
+      "jjjcurl": "<a href='http://fund.szse.cn/disclosurelist/index.html?stock=158000&name=港股通金融ETF鹏华' target='_blank' title=点击简称查询基金公告><u>港股通金融ETF鹏华</u></a>",
+      "jjlb": "ETF",
+      "tzlb": "混合基金",
+      "ssrq": "2026-08-26",
+      "dqgm": "<a href='javascript:void(0);' a-back=1 a-param='/ShowReport/data?SHOWTYPE=JSON&CATALOGID=fund_jjgm&TABKEY=tab1&loading=first&txtDm=158000'>2,192.58</a>",
+      "glrmc": "鹏华基金管理有限公司",
+      "zxjjjz": "<a href='javascript:void(0);' a-back=1 a-param='/ShowReport/data?SHOWTYPE=JSON&CATALOGID=fund_jjjz&TABKEY=tab1&loading=first&txtDm=158000'>查看</a>"
+    }
+  }
+}
