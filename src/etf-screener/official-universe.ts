@@ -247,7 +247,7 @@ export function normalizeSseEtfRow(
       fxHedged: null,
     },
     ...resolveOfficialEtfClassification('SSE', categoryCode, null),
-    currencyCategory: categoryCode === '05' ? 'money_market' : 'unknown',
+    currencyCategory: categoryCode === '05' || categoryCode === '07' ? 'money_market' : 'unknown',
     listingStatus: 'unknown',
     strategyType: null,
     replicationMethod: null,
