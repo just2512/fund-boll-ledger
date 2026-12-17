@@ -29,8 +29,8 @@ describe('official ETF classification evidence', () => {
     expect(classifyOfficialEtfListing(sse('36'))).toMatchObject({ assetClass: 'bond', marketScope: 'domestic' });
   });
 
-  it('keeps broad cross-border categories unknown for asset class', () => {
-    for (const code of ['33', '34', '35']) {
+  it('keeps SSE categories whose official label reveals no asset class as unknown', () => {
+    for (const code of ['04', '33', '34', '35']) {
       expect(classifyOfficialEtfListing(sse(code))).toMatchObject({
         assetClass: 'unknown',
         marketScope: 'cross_border',
@@ -39,7 +39,6 @@ describe('official ETF classification evidence', () => {
   });
 
   it('maps SSE bond, commodity and money categories only where source labels support them', () => {
-    expect(classifyOfficialEtfListing(sse('04')).assetClass).toBe('bond');
     expect(classifyOfficialEtfListing(sse('05')).assetClass).toBe('money');
     expect(classifyOfficialEtfListing(sse('07')).assetClass).toBe('money');
     expect(classifyOfficialEtfListing(sse('06')).assetClass).toBe('commodity');
