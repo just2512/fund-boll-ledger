@@ -3,7 +3,7 @@
 > 权威实施依据：[ETF 多周期指标扫描执行手册](ETF_SCANNER_EXECUTION_HANDBOOK.md)  
 > 历史源码核验基线 SHA：14ea2a0059cb542839665d8c66cf9e4af7c39bb8  
 > v1.1 文档分支起点 main SHA：607e603b080e0e52243b6bec76c5601769fde580  
-> 当前状态：v1.2 按依赖阶段持续推进；2026-12-17 当前 main 为 `bdfbdb21ec6f1fb3384283e95b9ff44ab106012c`。P2/P8 首次达到全部运行验收条件：原 profile 双轮 76.828s / 32.726s，第二轮低于 33.67s 门槛；官方证券池 1726/1726 唯一代码，3 个真实报价失败行保留；历史来源腾讯 1723 + none 3；缓存、账本、FilterConfig 隔离均通过。精确 main SHA 的 Frontend / Native CI 均 PASS。P1 仍 IN_PROGRESS：官方来源和分页已有代码与证据，但在市状态语义、分类完整性及当前运行池与官方快照的口径仍需核实。不得将 P2/P8 PASS 扩大解释为 P1-P8 全部完成。  
+> 当前状态：2026-12-17 已核验生产 main `8eee064ae63dba485950a99ce9297e256bf5fee7`；P0/P1/P2/P8 为 PASS，P1 门槛 5 的三个真实证据批次已合入（名称变更保留无历史交易所名单快照的 caveat）；P3 是当前唯一主线执行阶段，交易日历证据与生产缺口检测仍未闭环；P4 及后续阶段不得越过 P3。P2/P8 的原 profile 双轮运行证据仍绑定 `bdfbdb21`，后续 P1 提交未改动 P2/P8 执行路径。
 > v1.2 基线 main SHA：c48cbac4434230d3f444cc4d13d73d76f337d2c9  
 > 更新时间：2026-12-16 UTC+8（追加 main c4f19c8 原 profile 双轮证据；Eastmoney history 1053→4 次/轮、全池腾讯单一来源覆盖通过；P2/P8 因第二轮 39.433s > 33.67s 仍 REJECT；追加 PR #268 流式批量报价并行处理修复状态）
 
@@ -69,9 +69,9 @@ NOT_STARTED / IN_PROGRESS / PASS / FAIL / BLOCKED / MISSING / UNKNOWN。
 | 阶段 | 当前状态 | v1.2 主要交付 | 完成门槛 |
 |---|---|---|---|
 | P0 数据契约与条件模型 | PASS（ETF 公式 / 规范化 / 简单条件 / 快照 / 迁移；v1.2 assetType、结果状态及股票复权启用门禁均有契约与测试；真实行情数值敏感性完成；`1e-4 / tolerance-v1` 保留为当前候选） | 保留 MACD v2 条件模型；预留 assetType；冻结 ETF 不复权口径与股票后续启用边界 | 以 main `8be447f79628a54dfc22fa5e33b5b33e991752a2`、P0 专项测试、真实行情敏感性记录和合并后 CI 为证据；股票真实复权研究属于 ETF P0-P4 后的股票扩展前置，不阻塞 ETF P0 |
-| P1 证券池 | IN_PROGRESS（main `bdfbdb2` 原 profile 运行池 1726 行 / 1726 唯一代码；报价成功 1723、真实失败 3 行保留，未用旧数据填充。P1 尚未 PASS：交易所列表在市/退市语义、分类 UNKNOWN 字段及官方同步快照与运行池 1726 条之间的差异仍须逐项核验；不得仅凭全池扫描覆盖推断证券池元数据完整） | 先完成沪深 ETF 池；ETF P0-P4 验收后再扩展 A 股股票池及过滤配置 | 官方 ETF 名单、分类/状态语义、全池行情成功率与单只失败隔离均有可追溯证据；股票池单独验收 |
+| P1 证券池 | PASS（main `8eee064ae63dba485950a99ce9297e256bf5fee7`；P1 门槛 1-8 全部 PASS；#275 分类修复及 #277/#278/#279 真实来源回归已合入；exact-main Frontend / Native CI PASS。名称变化样本为公告+当前官方行壳，不是历史名单快照对比；SSE 04/05/07 为明确标记的字段级样本） | 先完成沪深 ETF 池；ETF P0-P4 验收后再扩展 A 股股票池及过滤配置 | 官方 ETF 名单、分类/状态语义、全池行情成功率与单只失败隔离均有可追溯证据；股票池单独验收 |
 | P2 历史数据与缓存 | PASS（main `bdfbdb21ec6f1fb3384283e95b9ff44ab106012c`；原 profile 双轮 76.828s / 32.726s，第二轮 ≤33.67s；Tencent history 105→8，cache miss 180→16，error 0；同源历史、缓存隔离、完整校验、150ms 限速及 4 并发保持。PR #271/#272/#273 均已合并；详见 2026-12-17 检查点及原始运行证据） | 当前 ETF 手动扫描所需日线、缓存、限流、取消/恢复、失败隔离；仅用启用周期的 minBars 判断当前快照是否够用 | 生产热刷新在同一 IndexedDB profile 下复测：历史请求数、批量报价请求数、缓存统计、耗时、逐只周期状态、asOf 与 EtfScanSnapshot；必须保留原缓存与 FilterConfig，不得清库或改门槛 |
-| P3 周月聚合与指标 | HOLD（不得越过 P2；既有局部实现证据保留） | 先完成 ETF 同源日线聚合、MACD、historyTail；股票启用需先冻结复权 | 真实数据逐根对照、周期确认、历史深度与数据质量测试 |
+| P3 周月聚合与指标 | IN_PROGRESS（P0/P1/P2 依赖已满足；当前缺口：交易日历 helper 尚未接入生产快照校验，节假日 / 补班语义测试存在错误样本，须修正并完成官方日历覆盖与 exact-main 真实周月逐根对照） | 先完成 ETF 同源日线聚合、MACD、historyTail；股票启用需先冻结复权 | 真实数据逐根对照、周期确认、历史深度与数据质量测试 |
 | P4 条件与策略配置 | HOLD（不得越过 P0–P3 依赖） | 保留 ETF MACD 条件 UI；后续增加策略注册表、资产适用性及股票/ETF 独立参数 | 条件本地重算；策略算法版本、所需字段/指标/历史长度和逐根测试 |
 | P5 统一入口、结果视图与 ETF 同指数分组 | HOLD（依赖阶段未完成） | 单页股票/ETF 多选、单次刷新、双池独立进度与统一 SecurityScanRow；同指数分组仍仅 ETF | 空选择阻止；资产池与策略隔离；双池共用限流器；ETF 分组不排名 |
 | P6 用户自主加入我的基金 | HOLD（依赖阶段未完成） | 仅用户主动将 ETF 加入基金账本；股票结果只展示 | 股票不调用 newFund；ETF 不覆盖既有 Fund；账本 CRUD / 备份回归 |
@@ -5928,3 +5928,31 @@ main 最新 SHA 为 `ec8f067ced27bbba291d8685a2afe3075833a3d1`。#220 代码合�
 
 - 本节的本地工作区 / 分支 / 临时文件清理仍须由目标 Windows 主机上的 Claude Code 实际执行并报告；远端 GitHub 工具不能证明本机 worktree / 分支 / 临时文件已删除。
 - 保留 P1 原始公告、官方响应、审计 JSON 和可追溯证据；不得使用 `git clean -fdx`，不得删除用户证据、安装包或未合并正式分支。
+
+
+## 2026-12-17：P1 8/8 门槛关闭与 P3 当前阻塞重定位（main `8eee064`）
+
+### P1 最终合入及精确 SHA 验收
+
+- 当前生产 main：`8eee064ae63dba485950a99ce9297e256bf5fee7`；GitHub main ref 已核验指向该 SHA。
+- PR #275：`60b5de0`，SSE 官方分类修正，已合入。
+- PR #277：`48262c15b1e93b295c915c997714186fe16fc3e1`，新增 / 终止上市 / 停牌样本真实原始行回归，已合入。
+- PR #278：`d2edbe654ac85dd613a78bcb7668ecaa4043d74b`，SSE / SZSE 分类真实来源回归，已合入。
+- PR #279：`8eee064ae63dba485950a99ce9297e256bf5fee7`，同代码名称变更回归，已合入。
+- exact-main Frontend run [49979732776](https://github.com/just2512/fund-boll-ledger/actions/runs/49979732776) 与 Native run [49979732774](https://github.com/just2512/fund-boll-ledger/actions/runs/49979732774) 均 completed / success，且 head SHA 与 main 完全一致。
+- PR #277 / #278 / #279 均只增加真实来源 fixture 和回归测试（#275 为既有分类映射的最小生产修复），没有修改报价、历史数据、缓存、MACD、扫描调度、数据库或账本路径。
+- 用户目标机提供的实时名单对账：SSE 945/945、SZSE 784/784、官方合计 1,729；运行池 1,726，common 1,726 / official-only 0 / runtime-only 0；货币 ETF 默认池 1,726，显式纳入 1,753（差异 27）。Eastmoney 对照 UNKNOWN，不参与官方成员资格裁决。实时原始审计资料由目标机路径 `docs/ETF_SCANNER_P1_AUDIT_20261217.md` 和对应本地证据目录保留；未把本机路径描述为仓库已跟踪文件。
+- 门槛 5 真实样本：562210 / 158091 / 158110 新上市，159895 终止上市公告，530080 / 563280 / 512970 停牌 / 清算相关公告；公告不直接覆盖生产状态，未证实状态继续 UNKNOWN。分类 fixture 中 SSE 04/05/07 及 SZSE 无真实完整行的样本明确标为字段级构造，不冒充真实完整证券行。
+- 名称变化样本 159193 的新旧法律名称、公告日期和 URL 可追溯，并经生产 `normalizeSzseEtfRow`；**限制：没有 2026-05/09 历史 SZSE 名单快照，变更前行壳来自当前官方行并替换公告所载旧名称。因此这是官方公告支持的名称变更回归，不是两份历史交易所名单逐代码差异回归。**
+- 基于上述门槛证据，P1 记录为 8/8 PASS；不能把名称快照限制、字段级分类样本或 UNKNOWN 状态擦除。
+- P2/P8 最近一次原 profile 双轮实测仍为 main `bdfbdb21ec6f1fb3384283e95b9ff44ab106012c`，scan1 76.828s / scan2 32.726s，≤33.67s；P2/P8 保持 PASS。比较 `bdfbdb2..8eee064` 为 4 个提交，生产代码改动仅限 P1 分类映射文件，其余均为 P1 测试 / fixture；没有触及 P2/P8 执行链。此记录不声称在 `8eee064` 上重新执行了原 profile 全池双轮。
+
+### P3 当前真实 blocker（不得跳到 P4）
+
+- 当前实现已有 `aggregate.ts`、`snapshot.ts`、`scan-engine.ts`、`trading-calendar.ts`，并有合成边界测试与 `ETF_LIVE=1` 真实数据对照测试；真实对照测试覆盖 510300、159915、512880、511010、518880、513100，使用同源不复权日线聚合与直连周 / 月线，比较收盘价、MACD 与 historyTail，并覆盖 510300 除息日期。
+- 当前 `trading-calendar.ts` 的单测把 2026-10-10 填入 `makeupDays`，但上交所 2026-09-17 正式公告明确 2026-10-10 是周末休市；交易所交易日历不能直接继承国家机关 / 社会单位调休上班日。官方依据：[上交所 2026 年中秋节、国庆节休市公告](https://www.sse.com.cn/disclosure/announcement/general/c/c_20260915_10832273.shtml)、[上交所 2026 年年度休市安排](https://www.sse.com.cn/disclosure/dealinstruc/closed/)、[深交所 2026 年中秋节、国庆节休市通知](https://www.sse.org.cn/www/disclosure/notice/general/t20260917_622911.html)。
+- 当前已读生产调用链中，`snapshot.ts` → `buildPeriodSnapshot` 与 `scan-engine.ts` → `buildEtfScanRow` 没有消费 `TradingCalendar`；仅有一个纯函数 helper 不能证明“缺少应有交易日 K 线时返回 stale/data_error”已在生产链落地。须在代码库全局核实所有 calendar 调用点。
+- P3 下一批只处理：修正 2026-10-10 错误交易日 fixture；基于交易所正式通知核验日历语义（周末不开市，只有交易所明确公告才允许周末开市）；为已具备来源覆盖的日期构建可追溯日历输入；将应有交易日缺口检查接入现有 P3 快照生产链，未知日历覆盖范围不得当作完整日历；运行现有六只 ETF 周 / 月对照与五只 ETF confirmed snapshot live tests。
+- 任何真实接口失败均记录 BLOCKED / MISSING，不得将 `ETF_LIVE` 测试跳过、重试后无原始记录或手工样本当作 PASS。不得新增第三方依赖、常驻服务、行情源、扫描功能或调度；不得放宽 confirmed 周 / 月规则和 MACD 公式。
+- 在 P3 PASS 之前，P4 正式条件 UI、P5 指数分组、P6 加入基金及其旧 OPEN PR 均保持 HOLD；不得因 PR 已有代码或 CI 绿灯跳过依赖。
+
