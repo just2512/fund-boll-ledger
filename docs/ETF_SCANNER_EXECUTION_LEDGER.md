@@ -5896,3 +5896,35 @@ main 最新 SHA 为 `ec8f067ced27bbba291d8685a2afe3075833a3d1`。#220 代码合�
 - Exact-head Frontend / Native CI and regression results are required before merge. The PR is not evidence of P2/P8 PASS.
 - After merge, install only the exact merged-main Windows artifact and repeat the original-profile immediate double scan. Keep P2/P8 REJECT unless scan 2 is `≤ 33.67 s` and every existing data-integrity gate passes.
 
+
+
+## 2026-12-17：P1 三方审计与门槛 5 自动化回归收尾
+
+### main 与合并证据
+
+- 当前生产 main 基线：`60b5de050c66a26b01942c9c844f893f5f30be1b`。
+- PR #275 已合并，merge SHA 与上述 main SHA 一致；改动仅涉及 SSE 官方分类映射及其测试。
+- Frontend CI run `49962931814`、Native CI run `49962931872` 均对精确 main SHA 终态 SUCCESS。
+- P2 / P8 沿用 `bdfbdb21ec6f1fb3384283e95b9ff44ab106012c` 原 profile 双轮实测 PASS；本次分类 / 货币映射变更未触及其运行链路，不把本次 CI 作为重新执行 P2/P8 实测的替代。
+
+### P1 三方审计状态
+
+- 官方名单实时对账：SSE 945/945；SZSE 40 页、784/784；合并默认官方集合 1,729，跨所重复 0。运行池 1,726 与默认官方集合 common 1,726、official-only 0、runtime-only 0；生产 `fetchOfficialEtfScanUniverse` 映射与运行池一致。
+- 货币 ETF 边界：SSE 默认排除 24、显式纳入 24；SZSE 源内 3；默认运行池 1,726，显式纳入 1,753，差 27。Eastmoney 本轮对照为 UNKNOWN，不参与官方成员资格裁决。
+- 状态公告：562210、158091、158110 的上市日期为 2026-12-17；扫描 asOf 为 2026-12-16，因此当日运行池未包含它们不构成漏项。159895 有 2026-12-22 终止上市及 2026-12-15 起停牌证据。530080、563280、512970 仅保留停牌 / 清算证据，未命中终止日期；510300 无状态公告。没有明确证据的状态保持 UNKNOWN，不从报价失败推断退市。
+- 分类：SSE subClass 01/02/03/04/05/06/07/08/09/31/32/33/34/35/36/37/38 与官方标签逐项对应；SZSE tzlb 四类有来源，混合 / 未知值保持 unknown。PR #275 修正 SSE 04 为 unknown/cross_border、07 为 money_market；etfStyle 仅 SSE etfApType 可赋值，SZSE 保持 unknown。benchmark 的 provider、methodologyVersion、returnType、currency、fxHedged 缺少字段级证据时保持 null。
+- P1 门槛 1、2、3、4、6、7、8：PASS；门槛 5：PARTIAL。P1 整体继续 IN_PROGRESS（7/8 门槛 PASS），不得虚报 PASS。
+
+### 门槛 5 唯一剩余工作与受限执行方案
+
+- 真实样本现状：新增 ETF 样本已有（562210、158091、158110）；退市 / 停牌样本已有（159895、530080、563280、512970）；分类映射已具备逐类官方来源，但 SSE subClass 04 本轮 live 行数为 0；尚未发现可验证的真实名称变化前后样本；现有自动化测试主要验证合成对象 / 映射函数，未把上述原始真实公告与交易所原始记录固定为回归夹具。
+- 先从本机保留的 P1 原始官方响应、公告 PDF/TXT、历史快照和审计 JSON 中检索真实名称变更前后记录；仅当同一证券代码的两个官方来源快照 / 公告均可追溯时，才建立名称变化 fixture。若历史证据中不存在真实名称变化，继续记录 MISSING，不得编造名称或用模拟数据冒充真实样本。
+- 将已有真实新增、终止上市 / 停牌公告与分类来源样本转成最小、脱敏且可追溯的 fixture；自动化测试必须经过生产解析 / 归一化 / 映射函数，断言代码、名称、上市日期、分类及状态 UNKNOWN / 已证实状态的边界。不得只测试手写的最终对象。
+- 文件所有权拆分：新增 / 退市公告 fixture 与解析回归；分类真实来源 fixture 与分类映射回归；名称历史快照检索及真实样本回归。每个工作区只允许一个 Agent 修改其拥有的文件；测试共享入口 / 汇总文档由集成批次单独修改，避免同文件冲突。
+- 验收必须同时具备：fixture 来源 URL / 抓取日期 / 原始文件 SHA256 / 原始字段片段；生产函数调用链测试；新增 / 退市 / 分类边界断言；若找到真实名称变化，再增加名称前后快照断言；全量单测、build、精确 head Frontend / Native CI。缺少名称变化真实样本时，门槛 5 仍 PARTIAL，P1 仍 IN_PROGRESS。
+- 禁止新增生产功能、数据源、UI、状态枚举、后台任务或审计产品；仅补齐既有 P1 规则的证据夹具和回归测试。P1 未 PASS 前不得越过手册阶段依赖启动后续正式阶段。
+
+### 设备端清理与能力边界
+
+- 本节的本地工作区 / 分支 / 临时文件清理仍须由目标 Windows 主机上的 Claude Code 实际执行并报告；远端 GitHub 工具不能证明本机 worktree / 分支 / 临时文件已删除。
+- 保留 P1 原始公告、官方响应、审计 JSON 和可追溯证据；不得使用 `git clean -fdx`，不得删除用户证据、安装包或未合并正式分支。
