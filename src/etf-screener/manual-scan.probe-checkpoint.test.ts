@@ -141,8 +141,8 @@ describe('independent successful-probe checkpoint', () => {
     expect(secondProgress.at(-1).providerDiagnostics['东方财富'].cooldownHits).toBe(1);
     expect(loadDailyHistory).toHaveBeenCalledTimes(1);
     expect(second.rows[0].historySource).toBe('东方财富');
-    expect(first.rows[0].periods.daily.status).toBe('unavailable');
-    expect(second.rows[0].periods.daily.status).toBe('unavailable');
+    expect(first.rows[0].periods.daily.status).toBe('data_error');
+    expect(second.rows[0].periods.daily.status).toBe('data_error');
     expect(second.rows[0].periods.daily.lastBarDate).toBeUndefined();
   });
 

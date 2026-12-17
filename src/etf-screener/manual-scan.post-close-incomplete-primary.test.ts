@@ -176,7 +176,7 @@ describe('post-close fallback cache without a complete primary', () => {
     expect(snapshot.rows[0].periods.daily.lastBarDate).toBe(TRADING_DATE);
   });
 
-  it('keeps unavailable when the fallback has no same-day confirmed bar', async () => {
+  it('reports data_error when the fallback has no same-day confirmed bar', async () => {
     const { repository } = repositoryFixture();
     const oldBars = weekdaysEnding(PREVIOUS_DATE, 500);
     const oldLast = oldBars[oldBars.length - 1];
@@ -198,8 +198,8 @@ describe('post-close fallback cache without a complete primary', () => {
 
     expect(providerCalls).toEqual(['BaoStock']);
     expect(loadDailyHistory).not.toHaveBeenCalled();
-    expect(snapshot.rows[0].periods.daily.status).toBe('unavailable');
-    expect(snapshot.rows[0].periods.daily.reason).toContain('缺少对应日线');
+    expect(snapshot.rows[0].periods.daily.status).toBe('data_error');
+    expect(snapshot.rows[0].periods.daily.reason).toContain('已核验开市日');
   });
 
   it('keeps the incomplete checkpoint/resume path when no provider cache is complete', async () => {
