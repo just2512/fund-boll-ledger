@@ -8,7 +8,7 @@
     "cni_json": "docs/evidence/p5-index-provider/raw/cnindex_indexList_all_1483.json"
   },
   "rules": {
-    "provider": "official catalogue membership only",
+    "provider": "official publisher catalogue, per-index API, or official page exact code match with official name; no code prefix/suffix/name similarity/fund issuer inference; CSI 3 candidates require exact official indexCode plus raw response SHA256 and official full name",
     "currency": "CSI 指数币种 column only; CNI has no such field",
     "returnType": "official per-index structured return-type field or explicit official full-name marker; no suffix or absence inference; CNI master-list 价格收益=价格指数 accepted with source URL, raw SHA256, official code, full name, field and value",
     "methodologyVersion": "official methodology PDF body only; no fetch date",
@@ -17,8 +17,8 @@
   "summary": {
     "denominator_unique_index_codes": 498,
     "checked": 498,
-    "provider_resolved": 432,
-    "provider_unresolved": 66,
+    "provider_resolved": 435,
+    "provider_unresolved": 63,
     "currency": 342,
     "returnType": 127,
     "methodologyVersion": 70,
@@ -2623,14 +2623,29 @@
     },
     "930915": {
       "indexCode": "930915",
-      "indexProvider": null,
-      "indexFullName": null,
+      "indexProvider": "CSI",
+      "indexFullName": "中证港股通高股息投资人民币指数",
       "returnType": null,
       "returnTypeEvidence": null,
       "fxHedged": null,
       "fxHedgedEvidence": "no official boolean field; not inferred from CNH/LN/NY names",
       "methodologyVersion": null,
-      "methodology": null
+      "methodology": null,
+      "providerEvidence": {
+        "provider": "CSI",
+        "role": "Official index compiler / publisher",
+        "providerEvidenceUrl": "https://www.csindex.com.cn/csindex-home/indexInfo/index-basic-info/930915",
+        "identityEvidenceUrl": "https://www.csindex.com.cn/csindex-home/indexInfo/index-basic-info/930915",
+        "publisherCode": "930915",
+        "codeMapping": "official CSI index-basic-info API returns exact indexCode matching canonical code; official Chinese/English full names come from the same response",
+        "providerExcerpt": "code=200; msg=Success; indexCode=930915; success=true",
+        "identityExcerpt": "indexCode=930915; indexFullNameCn=中证港股通高股息投资人民币指数; indexFullNameEn=CSI Hong Kong Connect High Dividend Yield Investment Index(CNY)",
+        "officialPublisherProbeStatus": 200,
+        "sourceRawPath": "docs/evidence/p5-index-provider/unresolved-provider-66-audit-20261218/raw/csi_basic_info_930915.json",
+        "sourceSha256": "727c30c8d3c2a0d56292fd11ae983dad0c3bd2a6a39c9d794a3073098f57c8a6",
+        "reviewedAt": "2026-12-18",
+        "sourceReviewPath": "docs/evidence/p5-index-provider/unresolved-provider-66-audit-20261218/audit.json"
+      }
     },
     "930931": {
       "indexCode": "930931",
@@ -2730,14 +2745,29 @@
     },
     "930975": {
       "indexCode": "930975",
-      "indexProvider": null,
-      "indexFullName": null,
+      "indexProvider": "CSI",
+      "indexFullName": "中证港股通医药卫生综合人民币指数",
       "returnType": null,
       "returnTypeEvidence": null,
       "fxHedged": null,
       "fxHedgedEvidence": "no official boolean field; not inferred from CNH/LN/NY names",
       "methodologyVersion": null,
-      "methodology": null
+      "methodology": null,
+      "providerEvidence": {
+        "provider": "CSI",
+        "role": "Official index compiler / publisher",
+        "providerEvidenceUrl": "https://www.csindex.com.cn/csindex-home/indexInfo/index-basic-info/930975",
+        "identityEvidenceUrl": "https://www.csindex.com.cn/csindex-home/indexInfo/index-basic-info/930975",
+        "publisherCode": "930975",
+        "codeMapping": "official CSI index-basic-info API returns exact indexCode matching canonical code; official Chinese/English full names come from the same response",
+        "providerExcerpt": "code=200; msg=Success; indexCode=930975; success=true",
+        "identityExcerpt": "indexCode=930975; indexFullNameCn=中证港股通医药卫生综合人民币指数; indexFullNameEn=CSI HK Connect Health Care Composite Index(CNY)",
+        "officialPublisherProbeStatus": 200,
+        "sourceRawPath": "docs/evidence/p5-index-provider/unresolved-provider-66-audit-20261218/raw/csi_basic_info_930975.json",
+        "sourceSha256": "b3c678679dee34727431195c52f0318106f6bfa7b96b71d07c75659694c74ecf",
+        "reviewedAt": "2026-12-18",
+        "sourceReviewPath": "docs/evidence/p5-index-provider/unresolved-provider-66-audit-20261218/audit.json"
+      }
     },
     "930986": {
       "indexCode": "930986",
@@ -3637,14 +3667,29 @@
     },
     "931455": {
       "indexCode": "931455",
-      "indexProvider": null,
-      "indexFullName": null,
+      "indexProvider": "CSI",
+      "indexFullName": "中证港股通消费主题人民币指数",
       "returnType": null,
       "returnTypeEvidence": null,
       "fxHedged": null,
       "fxHedgedEvidence": "no official boolean field; not inferred from CNH/LN/NY names",
       "methodologyVersion": null,
-      "methodology": null
+      "methodology": null,
+      "providerEvidence": {
+        "provider": "CSI",
+        "role": "Official index compiler / publisher",
+        "providerEvidenceUrl": "https://www.csindex.com.cn/csindex-home/indexInfo/index-basic-info/931455",
+        "identityEvidenceUrl": "https://www.csindex.com.cn/csindex-home/indexInfo/index-basic-info/931455",
+        "publisherCode": "931455",
+        "codeMapping": "official CSI index-basic-info API returns exact indexCode matching canonical code; official Chinese/English full names come from the same response",
+        "providerExcerpt": "code=200; msg=Success; indexCode=931455; success=true",
+        "identityExcerpt": "indexCode=931455; indexFullNameCn=中证港股通消费主题人民币指数; indexFullNameEn=CSI HK Stock Connect Consumer Thematic Index(CNY)",
+        "officialPublisherProbeStatus": 200,
+        "sourceRawPath": "docs/evidence/p5-index-provider/unresolved-provider-66-audit-20261218/raw/csi_basic_info_931455.json",
+        "sourceSha256": "9883dabc593241ad0323fa37b3906921bc22224565275b899fb65fd13aa61009",
+        "reviewedAt": "2026-12-18",
+        "sourceReviewPath": "docs/evidence/p5-index-provider/unresolved-provider-66-audit-20261218/audit.json"
+      }
     },
     "931456": {
       "indexCode": "931456",

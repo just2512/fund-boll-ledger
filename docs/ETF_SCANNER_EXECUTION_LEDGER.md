@@ -323,3 +323,10 @@ NOT_STARTED / IN_PROGRESS / PASS / FAIL / BLOCKED / MISSING / UNKNOWN。
 4. 同一交易日立即再次手动刷新，核实仅执行必要增量、缓存命中和目标耗时。未取得真实 1,721/1,722 行完整证据前，P2 和 P8 不得标记 PASS。
 
 当前结论：P2 继续 IN_PROGRESS；SZSE 传输候选修复尚待设备端生产调用链探针；全池和性能验收仍 MISSING。不得将本节代码变更或 CI 绿灯解释为真实运行完成。
+
+## 2026-12-18：PR #294 / #295 合并与 CSI 3 条 provider 证据集成
+
+- PR #294（`feat/p5-cni-returntype-pricefield-20261218`，head `b1881fec8e1eb09e5ce631e9b6d98ec91518ff40`）已合并：CNI 官方主档 `价格收益=价格指数` 67 条写入 canonical，returnType 从 60/498 提升至 127/498（price_return 126、total_return 1、MISSING 371）；squash 合并 SHA `dd28f6cb00f8981d76b900a71e47aaca0623e772`。
+- PR #295（`audit/p5-provider-unresolved-66-20261218`，head `943062df9fa21a27dcd957d41c4367a5d0f72060`）已合并：新增 unresolved provider 66 条逐码审计；官方 CSI API 返回 3 条精确代码及官方名称候选（930915、930975、931455），未改 canonical；squash 合并 SHA `b177afe476965ef0db0f6962d3d9aefdc36432a4`。
+- 本批分支 `feat/p5-csi-provider-3-20261218`：以 3 条 CSI 官方 `index-basic-info` 原始响应 SHA256 与官方中文全称逐条精确匹配，确定性合并写入 `indexProvider=CSI`、`indexFullName` 与 `providerEvidence`；provider 从 432/498 提升至 **435/498**（缺失 66→63）。不改 returnType/currency/methodologyVersion/fxHedged；未改 UI/DB/MACD/provider/缓存/调度/六字段 gate。
+- generated map 使用 `scripts/generate-p5-metadata-map.mjs` 重新生成：`indexCodes=435`、`fundCodes=1424`、`returnTypes=127`、`fxHedged=0`。
