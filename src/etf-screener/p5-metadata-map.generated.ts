@@ -209,6 +209,9 @@ export const P5_INDEX_METADATA: Readonly<Record<string, P5IndexMetadata>> =
     "indexProvider": "CSI",
     "currency": "人民币"
   },
+  "830009": {
+    "indexProvider": "FTSE International Limited"
+  },
   "921128": {
     "indexProvider": "CNI"
   },
@@ -1491,6 +1494,18 @@ export const P5_INDEX_METADATA: Readonly<Record<string, P5IndexMetadata>> =
     "indexProvider": "CSI",
     "currency": "人民币"
   },
+  "704843.MI": {
+    "indexProvider": "MSCI Limited"
+  },
+  "707717.MI": {
+    "indexProvider": "MSCI Limited"
+  },
+  "716567.MI": {
+    "indexProvider": "MSCI Limited"
+  },
+  "718711.MI": {
+    "indexProvider": "MSCI Limited"
+  },
   "CES100": {
     "indexProvider": "CSI",
     "currency": "港元"
@@ -1500,6 +1515,20 @@ export const P5_INDEX_METADATA: Readonly<Record<string, P5IndexMetadata>> =
   },
   "CN5082": {
     "indexProvider": "CNI"
+  },
+  "CSPSADRP": {
+    "indexProvider": "S&P Dow Jones Indices LLC",
+    "returnType": "price_return"
+  },
+  "DAX": {
+    "indexProvider": "STOXX Ltd."
+  },
+  "DJIA": {
+    "indexProvider": "S&P Dow Jones Indices LLC",
+    "returnType": "price_return"
+  },
+  "FCHI": {
+    "indexProvider": "Euronext"
   },
   "H00140": {
     "indexProvider": "CSI",
@@ -1654,6 +1683,43 @@ export const P5_INDEX_METADATA: Readonly<Record<string, P5IndexMetadata>> =
     "indexProvider": "CSI",
     "currency": "港元",
     "indexMethodologyVersion": "版本号V1.2"
+  },
+  "HSCEI": {
+    "indexProvider": "Hang Seng Indexes Company Limited"
+  },
+  "HSI": {
+    "indexProvider": "Hang Seng Indexes Company Limited"
+  },
+  "HSTECH": {
+    "indexProvider": "Hang Seng Indexes Company Limited"
+  },
+  "IBOVESPA": {
+    "indexProvider": "B3 S.A.",
+    "returnType": "total_return"
+  },
+  "N225": {
+    "indexProvider": "Nikkei Inc."
+  },
+  "NBI": {
+    "indexProvider": "Nasdaq, Inc."
+  },
+  "NDX": {
+    "indexProvider": "Nasdaq, Inc.",
+    "returnType": "price_return"
+  },
+  "NDXTMC": {
+    "indexProvider": "Nasdaq, Inc."
+  },
+  "SPSIOP": {
+    "indexProvider": "S&P Dow Jones Indices LLC"
+  },
+  "SPX": {
+    "indexProvider": "S&P Dow Jones Indices LLC",
+    "returnType": "price_return"
+  },
+  "TPX": {
+    "indexProvider": "JPX Market Innovation & Research, Inc.",
+    "returnType": "price_return"
   },
   "h30590": {
     "indexProvider": "CSI",
