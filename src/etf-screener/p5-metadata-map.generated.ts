@@ -964,17 +964,20 @@ export const P5_INDEX_METADATA: Readonly<Record<string, P5IndexMetadata>> =
   },
   "950041": {
     "indexProvider": "CSI",
-    "currency": "人民币"
+    "currency": "人民币",
+    "returnType": "price_return"
   },
   "950045": {
     "indexProvider": "CSI",
     "currency": "人民币",
-    "indexMethodologyVersion": "版本号V1.1"
+    "indexMethodologyVersion": "版本号V1.1",
+    "returnType": "price_return"
   },
   "950049": {
     "indexProvider": "CSI",
     "currency": "人民币",
-    "indexMethodologyVersion": "版本号V1.1"
+    "indexMethodologyVersion": "版本号V1.1",
+    "returnType": "price_return"
   },
   "950096": {
     "indexProvider": "CSI",
@@ -983,67 +986,80 @@ export const P5_INDEX_METADATA: Readonly<Record<string, P5IndexMetadata>> =
   "950105": {
     "indexProvider": "CSI",
     "currency": "人民币",
-    "indexMethodologyVersion": "版本号V1.1"
+    "indexMethodologyVersion": "版本号V1.1",
+    "returnType": "price_return"
   },
   "950109": {
     "indexProvider": "CSI",
     "currency": "人民币",
-    "indexMethodologyVersion": "版本号V1.1"
+    "indexMethodologyVersion": "版本号V1.1",
+    "returnType": "price_return"
   },
   "950125": {
     "indexProvider": "CSI",
     "currency": "人民币",
-    "indexMethodologyVersion": "版本号V1.0"
+    "indexMethodologyVersion": "版本号V1.0",
+    "returnType": "price_return"
   },
   "950161": {
     "indexProvider": "CSI",
     "currency": "人民币",
-    "indexMethodologyVersion": "版本号V1.0"
+    "indexMethodologyVersion": "版本号V1.0",
+    "returnType": "price_return"
   },
   "950162": {
     "indexProvider": "CSI",
     "currency": "人民币",
-    "indexMethodologyVersion": "版本号V1.0"
+    "indexMethodologyVersion": "版本号V1.0",
+    "returnType": "price_return"
   },
   "950167": {
     "indexProvider": "CSI",
     "currency": "人民币",
-    "indexMethodologyVersion": "版本号V1.0"
+    "indexMethodologyVersion": "版本号V1.0",
+    "returnType": "price_return"
   },
   "950175": {
     "indexProvider": "CSI",
     "currency": "人民币",
-    "indexMethodologyVersion": "版本号V1.0"
+    "indexMethodologyVersion": "版本号V1.0",
+    "returnType": "price_return"
   },
   "950180": {
     "indexProvider": "CSI",
     "currency": "人民币",
-    "indexMethodologyVersion": "版本号V1.0"
+    "indexMethodologyVersion": "版本号V1.0",
+    "returnType": "price_return"
   },
   "950228": {
     "indexProvider": "CSI",
     "currency": "人民币",
-    "indexMethodologyVersion": "版本号V1.0"
+    "indexMethodologyVersion": "版本号V1.0",
+    "returnType": "price_return"
   },
   "950243": {
     "indexProvider": "CSI",
     "currency": "人民币",
-    "indexMethodologyVersion": "版本号V1.1"
+    "indexMethodologyVersion": "版本号V1.1",
+    "returnType": "price_return"
   },
   "950245": {
     "indexProvider": "CSI",
     "currency": "人民币",
-    "indexMethodologyVersion": "版本号V1.1"
+    "indexMethodologyVersion": "版本号V1.1",
+    "returnType": "price_return"
   },
   "950333": {
     "indexProvider": "CSI",
     "currency": "人民币",
-    "indexMethodologyVersion": "版本号V1.0"
+    "indexMethodologyVersion": "版本号V1.0",
+    "returnType": "price_return"
   },
   "950580": {
     "indexProvider": "CSI",
     "currency": "人民币",
-    "indexMethodologyVersion": "版本号V1.0"
+    "indexMethodologyVersion": "版本号V1.0",
+    "returnType": "price_return"
   },
   "970070": {
     "indexProvider": "CNI"
@@ -1123,112 +1139,134 @@ export const P5_INDEX_METADATA: Readonly<Record<string, P5IndexMetadata>> =
   },
   "000001": {
     "indexProvider": "CSI",
-    "currency": "人民币"
+    "currency": "人民币",
+    "returnType": "price_return"
   },
   "000009": {
     "indexProvider": "CSI",
     "currency": "人民币",
-    "indexMethodologyVersion": "版本号V1.2"
+    "indexMethodologyVersion": "版本号V1.2",
+    "returnType": "price_return"
   },
   "000010": {
     "indexProvider": "CSI",
     "currency": "人民币",
-    "indexMethodologyVersion": "版本号V1.2"
+    "indexMethodologyVersion": "版本号V1.2",
+    "returnType": "price_return"
   },
   "000015": {
     "indexProvider": "CSI",
     "currency": "人民币",
-    "indexMethodologyVersion": "版本号V1.2"
+    "indexMethodologyVersion": "版本号V1.2",
+    "returnType": "price_return"
   },
   "000016": {
     "indexProvider": "CSI",
     "currency": "人民币",
-    "indexMethodologyVersion": "版本号V1.1"
+    "indexMethodologyVersion": "版本号V1.1",
+    "returnType": "price_return"
   },
   "000018": {
     "indexProvider": "CSI",
     "currency": "人民币",
-    "indexMethodologyVersion": "版本号V1.1"
+    "indexMethodologyVersion": "版本号V1.1",
+    "returnType": "price_return"
   },
   "000021": {
     "indexProvider": "CSI",
     "currency": "人民币",
-    "indexMethodologyVersion": "版本号V1.1"
+    "indexMethodologyVersion": "版本号V1.1",
+    "returnType": "price_return"
   },
   "000029": {
     "indexProvider": "CSI",
     "currency": "人民币",
-    "indexMethodologyVersion": "版本号V1.1"
+    "indexMethodologyVersion": "版本号V1.1",
+    "returnType": "price_return"
   },
   "000036": {
     "indexProvider": "CSI",
     "currency": "人民币",
-    "indexMethodologyVersion": "版本号V1.2"
+    "indexMethodologyVersion": "版本号V1.2",
+    "returnType": "price_return"
   },
   "000037": {
     "indexProvider": "CSI",
     "currency": "人民币",
-    "indexMethodologyVersion": "版本号V1.2"
+    "indexMethodologyVersion": "版本号V1.2",
+    "returnType": "price_return"
   },
   "000038": {
     "indexProvider": "CSI",
     "currency": "人民币",
-    "indexMethodologyVersion": "版本号V1.01"
+    "indexMethodologyVersion": "版本号V1.01",
+    "returnType": "price_return"
   },
   "000042": {
     "indexProvider": "CSI",
     "currency": "人民币",
-    "indexMethodologyVersion": "版本号V1.1"
+    "indexMethodologyVersion": "版本号V1.1",
+    "returnType": "price_return"
   },
   "000043": {
     "indexProvider": "CSI",
     "currency": "人民币",
-    "indexMethodologyVersion": "版本号V1.1"
+    "indexMethodologyVersion": "版本号V1.1",
+    "returnType": "price_return"
   },
   "000044": {
     "indexProvider": "CSI",
     "currency": "人民币",
-    "indexMethodologyVersion": "版本号V1.1"
+    "indexMethodologyVersion": "版本号V1.1",
+    "returnType": "price_return"
   },
   "000048": {
     "indexProvider": "CSI",
     "currency": "人民币",
-    "indexMethodologyVersion": "版本号V1.1"
+    "indexMethodologyVersion": "版本号V1.1",
+    "returnType": "price_return"
   },
   "000056": {
     "indexProvider": "CSI",
     "currency": "人民币",
-    "indexMethodologyVersion": "版本号V1.2"
+    "indexMethodologyVersion": "版本号V1.2",
+    "returnType": "price_return"
   },
   "000065": {
     "indexProvider": "CSI",
     "currency": "人民币",
-    "indexMethodologyVersion": "版本号V1.1"
+    "indexMethodologyVersion": "版本号V1.1",
+    "returnType": "price_return"
   },
   "000066": {
     "indexProvider": "CSI",
     "currency": "人民币",
-    "indexMethodologyVersion": "版本号V1.1"
+    "indexMethodologyVersion": "版本号V1.1",
+    "returnType": "price_return"
   },
   "000068": {
     "indexProvider": "CSI",
     "currency": "人民币",
-    "indexMethodologyVersion": "版本号V1.21"
+    "indexMethodologyVersion": "版本号V1.21",
+    "returnType": "price_return"
   },
   "000069": {
     "indexProvider": "CSI",
     "currency": "人民币",
-    "indexMethodologyVersion": "版本号V1.1"
+    "indexMethodologyVersion": "版本号V1.1",
+    "returnType": "price_return"
   },
   "000151": {
     "indexProvider": "CSI",
     "currency": "人民币",
-    "indexMethodologyVersion": "版本号V1.21"
+    "indexMethodologyVersion": "版本号V1.21",
+    "returnType": "price_return"
   },
   "000171": {
     "indexProvider": "CSI",
     "currency": "人民币",
-    "indexMethodologyVersion": "版本号V2.2"
+    "indexMethodologyVersion": "版本号V2.2",
+    "returnType": "price_return"
   },
   "000300": {
     "indexProvider": "CSI",
@@ -1242,62 +1280,74 @@ export const P5_INDEX_METADATA: Readonly<Record<string, P5IndexMetadata>> =
   "000680": {
     "indexProvider": "CSI",
     "currency": "人民币",
-    "indexMethodologyVersion": "版本号V1.1"
+    "indexMethodologyVersion": "版本号V1.1",
+    "returnType": "price_return"
   },
   "000681": {
     "indexProvider": "CSI",
     "currency": "人民币",
-    "indexMethodologyVersion": "版本号V1.1"
+    "indexMethodologyVersion": "版本号V1.1",
+    "returnType": "price_return"
   },
   "000682": {
     "indexProvider": "CSI",
     "currency": "人民币",
-    "indexMethodologyVersion": "版本号V1.0"
+    "indexMethodologyVersion": "版本号V1.0",
+    "returnType": "price_return"
   },
   "000683": {
     "indexProvider": "CSI",
     "currency": "人民币",
-    "indexMethodologyVersion": "版本号V1.0"
+    "indexMethodologyVersion": "版本号V1.0",
+    "returnType": "price_return"
   },
   "000685": {
     "indexProvider": "CSI",
     "currency": "人民币",
-    "indexMethodologyVersion": "版本号V1.0"
+    "indexMethodologyVersion": "版本号V1.0",
+    "returnType": "price_return"
   },
   "000688": {
     "indexProvider": "CSI",
     "currency": "人民币",
-    "indexMethodologyVersion": "版本号V1.1"
+    "indexMethodologyVersion": "版本号V1.1",
+    "returnType": "price_return"
   },
   "000689": {
     "indexProvider": "CSI",
     "currency": "人民币",
-    "indexMethodologyVersion": "版本号V1.0"
+    "indexMethodologyVersion": "版本号V1.0",
+    "returnType": "price_return"
   },
   "000690": {
     "indexProvider": "CSI",
     "currency": "人民币",
-    "indexMethodologyVersion": "版本号V1.0"
+    "indexMethodologyVersion": "版本号V1.0",
+    "returnType": "price_return"
   },
   "000692": {
     "indexProvider": "CSI",
     "currency": "人民币",
-    "indexMethodologyVersion": "版本号V1.0"
+    "indexMethodologyVersion": "版本号V1.0",
+    "returnType": "price_return"
   },
   "000693": {
     "indexProvider": "CSI",
     "currency": "人民币",
-    "indexMethodologyVersion": "版本号V1.0"
+    "indexMethodologyVersion": "版本号V1.0",
+    "returnType": "price_return"
   },
   "000698": {
     "indexProvider": "CSI",
     "currency": "人民币",
-    "indexMethodologyVersion": "版本号V1.1"
+    "indexMethodologyVersion": "版本号V1.1",
+    "returnType": "price_return"
   },
   "000699": {
     "indexProvider": "CSI",
     "currency": "人民币",
-    "indexMethodologyVersion": "版本号V1.1"
+    "indexMethodologyVersion": "版本号V1.1",
+    "returnType": "price_return"
   },
   "000806": {
     "indexProvider": "CSI",
@@ -1532,7 +1582,8 @@ export const P5_INDEX_METADATA: Readonly<Record<string, P5IndexMetadata>> =
   },
   "H00140": {
     "indexProvider": "CSI",
-    "currency": "人民币"
+    "currency": "人民币",
+    "returnType": "price_return"
   },
   "H11014": {
     "indexProvider": "CSI",
@@ -1556,12 +1607,14 @@ export const P5_INDEX_METADATA: Readonly<Record<string, P5IndexMetadata>> =
   },
   "H11077": {
     "indexProvider": "CSI",
-    "currency": "人民币"
+    "currency": "人民币",
+    "returnType": "price_return"
   },
   "H11098": {
     "indexProvider": "CSI",
     "currency": "人民币",
-    "indexMethodologyVersion": "版本号V1.1"
+    "indexMethodologyVersion": "版本号V1.1",
+    "returnType": "price_return"
   },
   "H11146": {
     "indexProvider": "CSI",
@@ -1682,7 +1735,8 @@ export const P5_INDEX_METADATA: Readonly<Record<string, P5IndexMetadata>> =
   "H50069": {
     "indexProvider": "CSI",
     "currency": "港元",
-    "indexMethodologyVersion": "版本号V1.2"
+    "indexMethodologyVersion": "版本号V1.2",
+    "returnType": "price_return"
   },
   "HSCEI": {
     "indexProvider": "Hang Seng Indexes Company Limited"
