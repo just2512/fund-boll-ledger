@@ -6102,3 +6102,32 @@ main 最新 SHA 为 `ec8f067ced27bbba291d8685a2afe3075833a3d1`。#220 代码合�
 - P5 的核心纯函数与基础单测已经存在；当前缺口是 canonical evidence → runtime metadata 的可追溯映射及最终视图接入，不是重新实现分组算法。先修复证据和映射，不能复制第二套分组算法，也不能先做会把全部产品放入空 unresolved 列表的表面 UI。
 - 本轮仅做源码只读核验，没有修改生产代码或宣称 P5 完成。
 
+
+
+## 2026-12-18 P5 证据集成批次：PR #226 已合并，#227 堆叠差异待重建
+
+### PR #226 合并结果
+
+- PR #226 `audit/p5-thirdparty-index-provider-20261213` head `d4ca47d384da5ebe68accca42f921be8135e28cc` 已按 squash 合并。
+- 当前 main：`6a7b4d87710004be9c20d6f3c03bd28f0e174362`；merge commit `6a7b4d87710004be9c20d6f3c03bd28f0e174362`。
+- 合并前 compare 证明 head 相对 `0cab808e` 为 9 commits ahead / 0 behind，9 个文件全部在 `docs/evidence/p5-index-provider/**`；无生产代码变更。
+- Exact-head PR run `50209124623` Frontend Unit/Build 与 Browser E2E SUCCESS；合并器本地 `--check` 两项 PASS（结果由本地 Claude Code 报告）。
+- canonical 结果：provider 432/498（20 条第三方正式来源新增，3 条 ChinaBond 继续 MISSING，另 63 unresolved）；显式 returnType 6/498；methodologyVersion 70/498；currency 342/498；fxHedged 0/498。撤销 412 条仅凭指数名称缺少“全收益/净收益”标记推断的 price_return。
+- PR #226 的合并不代表 P5 完成；不提升 verification，不改变六字段分组门槛。
+
+### PR #227 当前状态及阻塞
+
+- PR #227 head 仍为 `87cc220100f25f62156f73bebb0d0ee8c4e0e19b`，原始分支含一个 #226 的 merge/replay commit 和一个 metadata-map commit。
+- PR #226 squash 后，PR #227 与新 main 的 compare 显示 diverged，12 commits ahead / 1 behind，差异仍显示 13 个文件（9 个已合并 evidence 文件 + 4 个映射文件）。这是 squash merge 与堆叠分支历史造成的重复差异，不能直接合并。
+- 必须从当前 main `6a7b4d87710004be9c20d6f3c03bd28f0e174362` 建立新分支，只重放 PR #227 的映射提交 `87cc220100f25f62156f73bebb0d0ee8c4e0e19b`（其父提交为 #226 replay merge），让新 PR diff 精确收敛为 4 个映射文件：生成器、生成 map、official-scan-universe.ts、对应测试。不得 force-push 覆盖旧分支；新 PR exact-head CI 通过后再关闭旧 #227。
+- PR #227 旧 exact-head run `50213701969` Frontend Unit/Build + Browser E2E SUCCESS；run `50213702067` Windows installer + Android smoke SUCCESS，Android upgrade-compatible release SKIPPED。上述结果不覆盖重建后的新 SHA。
+- 合并 #226 后 main Frontend run `50216312324` 已启动；Unit/Build 与 Browser E2E 当前 IN_PROGRESS，必须等待终态。
+
+### P5 gate 与不变约束
+
+- 运行时映射只补入有来源的字段；`verification` 必须保持 pending，直到六字段完整、同一指数 identity 的来源与冲突核验均满足手册要求。
+- 当前六字段覆盖仍不足：provider 432/498、methodologyVersion 70/498、returnType 6/498、currency 342/498、fxHedged 0/498。P5 分组视图仍 HOLD；不能仅因 metadata map 生成成功而开放分组 UI。
+- 不增加数据字段、数据源、DB schema、缓存语义、MACD 逻辑、自动扫描或推送。strategyType / replicationMethod 仅为 ETF 产品属性，不进入六字段分组键。
+- 当前本地证据工作流报告：B `1b04064eb078039574d8b22d4dfa5704b4ae25f2`；C `7eaae64c75797df74fffce2988733b40dd8260d1`。B/C 的审计结论只作为缺口证据，不得把无官方来源字段升级为已核验值。
+- P4 B/C 本地分支和 worktree 已按本地报告正常删除；`D:/worktrees/fund-p4-c-tests` 空目录仍因进程占用无法普通删除，保留到占用释放后重试，不强制删除。54 个未跟踪用户证据文件未触碰。
+
