@@ -6320,3 +6320,12 @@ main 最新 SHA 为 `ec8f067ced27bbba291d8685a2afe3075833a3d1`。#220 代码合�
 - Unit tests and production build：SUCCESS。
 - Browser end-to-end regression：最近一次轮询仍 IN_PROGRESS；因此 main post-merge CI 总体状态暂记 UNKNOWN / IN_PROGRESS，不能以 PR #293 exact-head CI SUCCESS 替代。
 - 后续必须继续轮询 run `50279461484` 至 Browser E2E 终态，再追加记录。
+
+
+## 2026-12-18 个人使用方案修订说明
+
+本次修订只调整后续实施优先级和执行方式，不修改任何既有阶段状态、数据证据或验收结论：
+- 项目定位为个人 ETF / A 股股票辅助筛选工具，不以商业级工程规范为目标。
+- Sequoia-X 的策略源码纳入正式评估范围；共用策略可在 ETF 数据条件满足时先用于 ETF，股票专属策略只用于股票。
+- 既有 PASS / REJECT / MISSING / UNKNOWN 状态及历史证据保持原样；文档修订本身不代表任何功能新增或阶段 PASS。
+- 具体约束以本手册为准。
