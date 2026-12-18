@@ -1,0 +1,633 @@
+{
+  "task": "p5-domestic-provider-audit",
+  "auditedAt": "2026-12-18",
+  "baseMain": "b177afe476965ef0db0f6962d3d9aefdc36432a4",
+  "summary": {
+    "total": 15,
+    "directCsiCandidateCodes": [],
+    "directCsiCandidates": 0,
+    "compositeCodes": 2,
+    "stillMissing": 15,
+    "sseFundBenchmarkReferenceRows": 5,
+    "chinabondTreeNodes": 519
+  },
+  "officialProbes": {
+    "sge_home": {
+      "url": "https://www.sge.com.cn/",
+      "http": 200,
+      "bytes": 71964,
+      "sha256": "34337cc0faec2c2bd8675fce46e03c01a2dfdcd07593b4ae56749d18a99ff30e",
+      "contains_target_codes": false,
+      "error": ""
+    },
+    "dce_http_home": {
+      "url": "http://www.dce.com.cn/",
+      "http": 412,
+      "bytes": 2624,
+      "sha256": "8915dec6f36a44241b336509e8189844fa8ecd84b35f40e4d16f42b169ae7233",
+      "contains_target_codes": false,
+      "error": ""
+    },
+    "dce_https_home": {
+      "url": "https://www.dce.com.cn/",
+      "http": null,
+      "bytes": 0,
+      "sha256": null,
+      "contains_target_codes": false,
+      "error": "URLError: <urlopen error _ssl.c:993: The handshake operation timed out>"
+    },
+    "chinabond_queryTree": {
+      "url": "https://indices.chinabond.com.cn/cbweb-mn/indices/queryTree?locale=zh_CN",
+      "http": 200,
+      "bytes": 105361,
+      "sha256": "5861d2c0e902c77f83b850b4fccc8859cb7d45c0096d3b7d2d61e9251a1f522e",
+      "contains_target_codes": false,
+      "error": ""
+    }
+  },
+  "officialArtifacts": {
+    "chinabondQueryTree": {
+      "url": "https://indices.chinabond.com.cn/cbweb-mn/indices/queryTree?locale=zh_CN",
+      "http": 200,
+      "bytes": 105361,
+      "sha256": "5861d2c0e902c77f83b850b4fccc8859cb7d45c0096d3b7d2d61e9251a1f522e",
+      "nodeCount": 519
+    }
+  },
+  "rules": {
+    "provider": "only exact code+name official publisher catalogue/API/page match; composite codes individually marked; no homepage/name/prefix inference; no WAF bypass"
+  },
+  "supplementalCandidates": [],
+  "codes": [
+    {
+      "indexCode": "000201",
+      "canonicalIndexProvider": null,
+      "canonicalIndexFullName": null,
+      "codeShape": "STANDARD",
+      "officialApiChecks": {
+        "000201": {
+          "csi": {
+            "url": "https://www.csindex.com.cn/csindex-home/indexInfo/index-basic-info/000201",
+            "http": 200,
+            "bytes": 637,
+            "sha256": "38dbe39b0f3719e98c1e36d24dff52b4140f8cb1b5fd2037af745e4e025da643",
+            "officialCode": null,
+            "name": null,
+            "error": ""
+          },
+          "cni": {
+            "url": "https://www.cnindex.com.cn/index/selectIndexByCode?codeValue=000201",
+            "http": 200,
+            "bytes": 326,
+            "sha256": "032ce81511eeca7b2d933f7b9c4edadf84ffd3a84921d6a74f7fcdfb421a6297",
+            "officialCode": null,
+            "name": null,
+            "error": ""
+          }
+        }
+      },
+      "officialFundBenchmarkReference": {
+        "sourceArtifact": "docs/evidence/p5-index-provider/raw/sse_fund_list_page1_20261212.json",
+        "sourceSha256": "fc65b72b71fa2992609da7f96c8b35d27c545ede2b0f36f32f6b83a97ccb8489",
+        "rows": []
+      },
+      "candidateProvider": null,
+      "status": "MISSING",
+      "reason": "no exact official publisher catalogue/page match; prefix/similarity not used"
+    },
+    {
+      "indexCode": "399300",
+      "canonicalIndexProvider": null,
+      "canonicalIndexFullName": null,
+      "codeShape": "STANDARD",
+      "officialApiChecks": {
+        "399300": {
+          "csi": {
+            "url": "https://www.csindex.com.cn/csindex-home/indexInfo/index-basic-info/399300",
+            "http": 200,
+            "bytes": 637,
+            "sha256": "38dbe39b0f3719e98c1e36d24dff52b4140f8cb1b5fd2037af745e4e025da643",
+            "officialCode": null,
+            "name": null,
+            "error": ""
+          },
+          "cni": {
+            "url": "https://www.cnindex.com.cn/index/selectIndexByCode?codeValue=399300",
+            "http": 200,
+            "bytes": 326,
+            "sha256": "032ce81511eeca7b2d933f7b9c4edadf84ffd3a84921d6a74f7fcdfb421a6297",
+            "officialCode": null,
+            "name": null,
+            "error": ""
+          }
+        }
+      },
+      "officialFundBenchmarkReference": {
+        "sourceArtifact": "docs/evidence/p5-index-provider/raw/sse_fund_list_page1_20261212.json",
+        "sourceSha256": "fc65b72b71fa2992609da7f96c8b35d27c545ede2b0f36f32f6b83a97ccb8489",
+        "rows": []
+      },
+      "candidateProvider": null,
+      "status": "MISSING",
+      "reason": "no exact official publisher catalogue/page match; prefix/similarity not used"
+    },
+    {
+      "indexCode": "399903",
+      "canonicalIndexProvider": null,
+      "canonicalIndexFullName": null,
+      "codeShape": "STANDARD",
+      "officialApiChecks": {
+        "399903": {
+          "csi": {
+            "url": "https://www.csindex.com.cn/csindex-home/indexInfo/index-basic-info/399903",
+            "http": 200,
+            "bytes": 637,
+            "sha256": "38dbe39b0f3719e98c1e36d24dff52b4140f8cb1b5fd2037af745e4e025da643",
+            "officialCode": null,
+            "name": null,
+            "error": ""
+          },
+          "cni": {
+            "url": "https://www.cnindex.com.cn/index/selectIndexByCode?codeValue=399903",
+            "http": 200,
+            "bytes": 326,
+            "sha256": "032ce81511eeca7b2d933f7b9c4edadf84ffd3a84921d6a74f7fcdfb421a6297",
+            "officialCode": null,
+            "name": null,
+            "error": ""
+          }
+        }
+      },
+      "officialFundBenchmarkReference": {
+        "sourceArtifact": "docs/evidence/p5-index-provider/raw/sse_fund_list_page1_20261212.json",
+        "sourceSha256": "fc65b72b71fa2992609da7f96c8b35d27c545ede2b0f36f32f6b83a97ccb8489",
+        "rows": []
+      },
+      "candidateProvider": null,
+      "status": "MISSING",
+      "reason": "no exact official publisher catalogue/page match; prefix/similarity not used"
+    },
+    {
+      "indexCode": "399905",
+      "canonicalIndexProvider": null,
+      "canonicalIndexFullName": null,
+      "codeShape": "STANDARD",
+      "officialApiChecks": {
+        "399905": {
+          "csi": {
+            "url": "https://www.csindex.com.cn/csindex-home/indexInfo/index-basic-info/399905",
+            "http": 200,
+            "bytes": 637,
+            "sha256": "38dbe39b0f3719e98c1e36d24dff52b4140f8cb1b5fd2037af745e4e025da643",
+            "officialCode": null,
+            "name": null,
+            "error": ""
+          },
+          "cni": {
+            "url": "https://www.cnindex.com.cn/index/selectIndexByCode?codeValue=399905",
+            "http": 200,
+            "bytes": 326,
+            "sha256": "032ce81511eeca7b2d933f7b9c4edadf84ffd3a84921d6a74f7fcdfb421a6297",
+            "officialCode": null,
+            "name": null,
+            "error": ""
+          }
+        }
+      },
+      "officialFundBenchmarkReference": {
+        "sourceArtifact": "docs/evidence/p5-index-provider/raw/sse_fund_list_page1_20261212.json",
+        "sourceSha256": "fc65b72b71fa2992609da7f96c8b35d27c545ede2b0f36f32f6b83a97ccb8489",
+        "rows": []
+      },
+      "candidateProvider": null,
+      "status": "MISSING",
+      "reason": "no exact official publisher catalogue/page match; prefix/similarity not used"
+    },
+    {
+      "indexCode": "721638",
+      "canonicalIndexProvider": null,
+      "canonicalIndexFullName": null,
+      "codeShape": "STANDARD",
+      "officialApiChecks": {
+        "721638": {
+          "csi": {
+            "url": "https://www.csindex.com.cn/csindex-home/indexInfo/index-basic-info/721638",
+            "http": 200,
+            "bytes": 637,
+            "sha256": "38dbe39b0f3719e98c1e36d24dff52b4140f8cb1b5fd2037af745e4e025da643",
+            "officialCode": null,
+            "name": null,
+            "error": ""
+          },
+          "cni": {
+            "url": "https://www.cnindex.com.cn/index/selectIndexByCode?codeValue=721638",
+            "http": 200,
+            "bytes": 326,
+            "sha256": "032ce81511eeca7b2d933f7b9c4edadf84ffd3a84921d6a74f7fcdfb421a6297",
+            "officialCode": null,
+            "name": null,
+            "error": ""
+          }
+        }
+      },
+      "officialFundBenchmarkReference": {
+        "sourceArtifact": "docs/evidence/p5-index-provider/raw/sse_fund_list_page1_20261212.json",
+        "sourceSha256": "fc65b72b71fa2992609da7f96c8b35d27c545ede2b0f36f32f6b83a97ccb8489",
+        "rows": []
+      },
+      "candidateProvider": null,
+      "status": "MISSING",
+      "reason": "no exact official publisher catalogue/page match; prefix/similarity not used"
+    },
+    {
+      "indexCode": "000903/399903",
+      "canonicalIndexProvider": null,
+      "canonicalIndexFullName": null,
+      "codeShape": "COMPOSITE",
+      "officialApiChecks": {
+        "000903/399903": {
+          "csi": {
+            "url": "https://www.csindex.com.cn/csindex-home/indexInfo/index-basic-info/000903%2F399903",
+            "http": 400,
+            "bytes": 435,
+            "sha256": "141d0eee920f04eae74509434b49e8c473014166b90ec31e6f03596a782bf89f",
+            "officialCode": null,
+            "name": null,
+            "error": ""
+          },
+          "cni": {
+            "url": "https://www.cnindex.com.cn/index/selectIndexByCode?codeValue=000903%2F399903",
+            "http": 200,
+            "bytes": 326,
+            "sha256": "032ce81511eeca7b2d933f7b9c4edadf84ffd3a84921d6a74f7fcdfb421a6297",
+            "officialCode": null,
+            "name": null,
+            "error": ""
+          }
+        }
+      },
+      "officialFundBenchmarkReference": {
+        "sourceArtifact": "docs/evidence/p5-index-provider/raw/sse_fund_list_page1_20261212.json",
+        "sourceSha256": "fc65b72b71fa2992609da7f96c8b35d27c545ede2b0f36f32f6b83a97ccb8489",
+        "rows": [
+          {
+            "indexName": "中证100指数",
+            "fundCode": "561200",
+            "fundAbbr": "A100基金"
+          }
+        ]
+      },
+      "candidateProvider": null,
+      "status": "COMPOSITE_PARTIAL_CSI_COMPONENT_ONLY",
+      "reason": "composite union code; only component 000903 has exact official CSI API match, 399903 does not; cannot assign provider to composite code"
+    },
+    {
+      "indexCode": "931024（港元）/931028（人民币）",
+      "canonicalIndexProvider": null,
+      "canonicalIndexFullName": null,
+      "codeShape": "COMPOSITE",
+      "officialApiChecks": {
+        "931024（港元）/931028（人民币）": {
+          "csi": {
+            "url": "https://www.csindex.com.cn/csindex-home/indexInfo/index-basic-info/931024%EF%BC%88%E6%B8%AF%E5%85%83%EF%BC%89%2F931028%EF%BC%88%E4%BA%BA%E6%B0%91%E5%B8%81%EF%BC%89",
+            "http": 400,
+            "bytes": 435,
+            "sha256": "141d0eee920f04eae74509434b49e8c473014166b90ec31e6f03596a782bf89f",
+            "officialCode": null,
+            "name": null,
+            "error": ""
+          },
+          "cni": {
+            "url": "https://www.cnindex.com.cn/index/selectIndexByCode?codeValue=931024%EF%BC%88%E6%B8%AF%E5%85%83%EF%BC%89%2F931028%EF%BC%88%E4%BA%BA%E6%B0%91%E5%B8%81%EF%BC%89",
+            "http": 200,
+            "bytes": 326,
+            "sha256": "032ce81511eeca7b2d933f7b9c4edadf84ffd3a84921d6a74f7fcdfb421a6297",
+            "officialCode": null,
+            "name": null,
+            "error": ""
+          }
+        }
+      },
+      "officialFundBenchmarkReference": {
+        "sourceArtifact": "docs/evidence/p5-index-provider/raw/sse_fund_list_page1_20261212.json",
+        "sourceSha256": "fc65b72b71fa2992609da7f96c8b35d27c545ede2b0f36f32f6b83a97ccb8489",
+        "rows": [
+          {
+            "indexName": "中证港股通非银行金融主题指数",
+            "fundCode": "513750",
+            "fundAbbr": "港股非银"
+          }
+        ]
+      },
+      "candidateProvider": null,
+      "status": "COMPOSITE_BOTH_COMPONENTS_CSI_NEEDS_ADJUDICATION",
+      "reason": "composite union code; both components 931024 and 931028 have exact official CSI API matches, but composite code itself is not an official code; retain MISSING pending adjudication"
+    },
+    {
+      "indexCode": "CBA08201",
+      "canonicalIndexProvider": null,
+      "canonicalIndexFullName": null,
+      "codeShape": "STANDARD",
+      "officialApiChecks": {
+        "CBA08201": {
+          "csi": {
+            "url": "https://www.csindex.com.cn/csindex-home/indexInfo/index-basic-info/CBA08201",
+            "http": 200,
+            "bytes": 637,
+            "sha256": "38dbe39b0f3719e98c1e36d24dff52b4140f8cb1b5fd2037af745e4e025da643",
+            "officialCode": null,
+            "name": null,
+            "error": ""
+          },
+          "cni": {
+            "url": "https://www.cnindex.com.cn/index/selectIndexByCode?codeValue=CBA08201",
+            "http": 200,
+            "bytes": 326,
+            "sha256": "032ce81511eeca7b2d933f7b9c4edadf84ffd3a84921d6a74f7fcdfb421a6297",
+            "officialCode": null,
+            "name": null,
+            "error": ""
+          }
+        }
+      },
+      "officialFundBenchmarkReference": {
+        "sourceArtifact": "docs/evidence/p5-index-provider/raw/sse_fund_list_page1_20261212.json",
+        "sourceSha256": "fc65b72b71fa2992609da7f96c8b35d27c545ede2b0f36f32f6b83a97ccb8489",
+        "rows": [
+          {
+            "indexName": "中债-7-10年政策性金融债指数",
+            "fundCode": "511520",
+            "fundAbbr": "政金债"
+          }
+        ]
+      },
+      "candidateProvider": null,
+      "status": "MISSING",
+      "reason": "ChinaBond official queryTree returns names/ids only (no CBA/CBC code column); no exact code match; platform homepage not code evidence"
+    },
+    {
+      "indexCode": "CBA08303",
+      "canonicalIndexProvider": null,
+      "canonicalIndexFullName": null,
+      "codeShape": "STANDARD",
+      "officialApiChecks": {
+        "CBA08303": {
+          "csi": {
+            "url": "https://www.csindex.com.cn/csindex-home/indexInfo/index-basic-info/CBA08303",
+            "http": 200,
+            "bytes": 637,
+            "sha256": "38dbe39b0f3719e98c1e36d24dff52b4140f8cb1b5fd2037af745e4e025da643",
+            "officialCode": null,
+            "name": null,
+            "error": ""
+          },
+          "cni": {
+            "url": "https://www.cnindex.com.cn/index/selectIndexByCode?codeValue=CBA08303",
+            "http": 200,
+            "bytes": 326,
+            "sha256": "032ce81511eeca7b2d933f7b9c4edadf84ffd3a84921d6a74f7fcdfb421a6297",
+            "officialCode": null,
+            "name": null,
+            "error": ""
+          }
+        }
+      },
+      "officialFundBenchmarkReference": {
+        "sourceArtifact": "docs/evidence/p5-index-provider/raw/sse_fund_list_page1_20261212.json",
+        "sourceSha256": "fc65b72b71fa2992609da7f96c8b35d27c545ede2b0f36f32f6b83a97ccb8489",
+        "rows": []
+      },
+      "candidateProvider": null,
+      "status": "MISSING",
+      "reason": "ChinaBond official queryTree returns names/ids only (no CBA/CBC code column); no exact code match; platform homepage not code evidence"
+    },
+    {
+      "indexCode": "CBA11901",
+      "canonicalIndexProvider": null,
+      "canonicalIndexFullName": null,
+      "codeShape": "STANDARD",
+      "officialApiChecks": {
+        "CBA11901": {
+          "csi": {
+            "url": "https://www.csindex.com.cn/csindex-home/indexInfo/index-basic-info/CBA11901",
+            "http": 200,
+            "bytes": 637,
+            "sha256": "38dbe39b0f3719e98c1e36d24dff52b4140f8cb1b5fd2037af745e4e025da643",
+            "officialCode": null,
+            "name": null,
+            "error": ""
+          },
+          "cni": {
+            "url": "https://www.cnindex.com.cn/index/selectIndexByCode?codeValue=CBA11901",
+            "http": 200,
+            "bytes": 326,
+            "sha256": "032ce81511eeca7b2d933f7b9c4edadf84ffd3a84921d6a74f7fcdfb421a6297",
+            "officialCode": null,
+            "name": null,
+            "error": ""
+          }
+        }
+      },
+      "officialFundBenchmarkReference": {
+        "sourceArtifact": "docs/evidence/p5-index-provider/raw/sse_fund_list_page1_20261212.json",
+        "sourceSha256": "fc65b72b71fa2992609da7f96c8b35d27c545ede2b0f36f32f6b83a97ccb8489",
+        "rows": []
+      },
+      "candidateProvider": null,
+      "status": "MISSING",
+      "reason": "ChinaBond official queryTree returns names/ids only (no CBA/CBC code column); no exact code match; platform homepage not code evidence"
+    },
+    {
+      "indexCode": "CBA21801",
+      "canonicalIndexProvider": null,
+      "canonicalIndexFullName": null,
+      "codeShape": "STANDARD",
+      "officialApiChecks": {
+        "CBA21801": {
+          "csi": {
+            "url": "https://www.csindex.com.cn/csindex-home/indexInfo/index-basic-info/CBA21801",
+            "http": 200,
+            "bytes": 637,
+            "sha256": "38dbe39b0f3719e98c1e36d24dff52b4140f8cb1b5fd2037af745e4e025da643",
+            "officialCode": null,
+            "name": null,
+            "error": ""
+          },
+          "cni": {
+            "url": "https://www.cnindex.com.cn/index/selectIndexByCode?codeValue=CBA21801",
+            "http": 200,
+            "bytes": 326,
+            "sha256": "032ce81511eeca7b2d933f7b9c4edadf84ffd3a84921d6a74f7fcdfb421a6297",
+            "officialCode": null,
+            "name": null,
+            "error": ""
+          }
+        }
+      },
+      "officialFundBenchmarkReference": {
+        "sourceArtifact": "docs/evidence/p5-index-provider/raw/sse_fund_list_page1_20261212.json",
+        "sourceSha256": "fc65b72b71fa2992609da7f96c8b35d27c545ede2b0f36f32f6b83a97ccb8489",
+        "rows": [
+          {
+            "indexName": "中债-30年期国债指数",
+            "fundCode": "511090",
+            "fundAbbr": "30年国债"
+          }
+        ]
+      },
+      "candidateProvider": null,
+      "status": "MISSING",
+      "reason": "ChinaBond official queryTree returns names/ids only (no CBA/CBC code column); no exact code match; platform homepage not code evidence"
+    },
+    {
+      "indexCode": "CBC00702",
+      "canonicalIndexProvider": null,
+      "canonicalIndexFullName": null,
+      "codeShape": "STANDARD",
+      "officialApiChecks": {
+        "CBC00702": {
+          "csi": {
+            "url": "https://www.csindex.com.cn/csindex-home/indexInfo/index-basic-info/CBC00702",
+            "http": 200,
+            "bytes": 637,
+            "sha256": "38dbe39b0f3719e98c1e36d24dff52b4140f8cb1b5fd2037af745e4e025da643",
+            "officialCode": null,
+            "name": null,
+            "error": ""
+          },
+          "cni": {
+            "url": "https://www.cnindex.com.cn/index/selectIndexByCode?codeValue=CBC00702",
+            "http": 200,
+            "bytes": 326,
+            "sha256": "032ce81511eeca7b2d933f7b9c4edadf84ffd3a84921d6a74f7fcdfb421a6297",
+            "officialCode": null,
+            "name": null,
+            "error": ""
+          }
+        }
+      },
+      "officialFundBenchmarkReference": {
+        "sourceArtifact": "docs/evidence/p5-index-provider/raw/sse_fund_list_page1_20261212.json",
+        "sourceSha256": "fc65b72b71fa2992609da7f96c8b35d27c545ede2b0f36f32f6b83a97ccb8489",
+        "rows": [
+          {
+            "indexName": "中债-中高等级公司债利差因子指数",
+            "fundCode": "511030",
+            "fundAbbr": "公司债"
+          }
+        ]
+      },
+      "candidateProvider": null,
+      "status": "MISSING",
+      "reason": "ChinaBond official queryTree returns names/ids only (no CBA/CBC code column); no exact code match; platform homepage not code evidence"
+    },
+    {
+      "indexCode": "DCESMFI",
+      "canonicalIndexProvider": null,
+      "canonicalIndexFullName": null,
+      "codeShape": "STANDARD",
+      "officialApiChecks": {
+        "DCESMFI": {
+          "csi": {
+            "url": "https://www.csindex.com.cn/csindex-home/indexInfo/index-basic-info/DCESMFI",
+            "http": 200,
+            "bytes": 637,
+            "sha256": "38dbe39b0f3719e98c1e36d24dff52b4140f8cb1b5fd2037af745e4e025da643",
+            "officialCode": null,
+            "name": null,
+            "error": ""
+          },
+          "cni": {
+            "url": "https://www.cnindex.com.cn/index/selectIndexByCode?codeValue=DCESMFI",
+            "http": 200,
+            "bytes": 326,
+            "sha256": "032ce81511eeca7b2d933f7b9c4edadf84ffd3a84921d6a74f7fcdfb421a6297",
+            "officialCode": null,
+            "name": null,
+            "error": ""
+          }
+        }
+      },
+      "officialFundBenchmarkReference": {
+        "sourceArtifact": "docs/evidence/p5-index-provider/raw/sse_fund_list_page1_20261212.json",
+        "sourceSha256": "fc65b72b71fa2992609da7f96c8b35d27c545ede2b0f36f32f6b83a97ccb8489",
+        "rows": []
+      },
+      "candidateProvider": null,
+      "status": "MISSING",
+      "reason": "DCE official endpoints HTTP 412/timeout; no exact code evidence"
+    },
+    {
+      "indexCode": "AU9999",
+      "canonicalIndexProvider": null,
+      "canonicalIndexFullName": null,
+      "codeShape": "STANDARD",
+      "officialApiChecks": {
+        "AU9999": {
+          "csi": {
+            "url": "https://www.csindex.com.cn/csindex-home/indexInfo/index-basic-info/AU9999",
+            "http": 200,
+            "bytes": 637,
+            "sha256": "38dbe39b0f3719e98c1e36d24dff52b4140f8cb1b5fd2037af745e4e025da643",
+            "officialCode": null,
+            "name": null,
+            "error": ""
+          },
+          "cni": {
+            "url": "https://www.cnindex.com.cn/index/selectIndexByCode?codeValue=AU9999",
+            "http": 200,
+            "bytes": 326,
+            "sha256": "032ce81511eeca7b2d933f7b9c4edadf84ffd3a84921d6a74f7fcdfb421a6297",
+            "officialCode": null,
+            "name": null,
+            "error": ""
+          }
+        }
+      },
+      "officialFundBenchmarkReference": {
+        "sourceArtifact": "docs/evidence/p5-index-provider/raw/sse_fund_list_page1_20261212.json",
+        "sourceSha256": "fc65b72b71fa2992609da7f96c8b35d27c545ede2b0f36f32f6b83a97ccb8489",
+        "rows": []
+      },
+      "candidateProvider": null,
+      "status": "MISSING",
+      "reason": "SGE official homepage reachable but does not expose AU9999 code mapping; no exact code-level evidence"
+    },
+    {
+      "indexCode": "SHAU",
+      "canonicalIndexProvider": null,
+      "canonicalIndexFullName": null,
+      "codeShape": "STANDARD",
+      "officialApiChecks": {
+        "SHAU": {
+          "csi": {
+            "url": "https://www.csindex.com.cn/csindex-home/indexInfo/index-basic-info/SHAU",
+            "http": 200,
+            "bytes": 637,
+            "sha256": "38dbe39b0f3719e98c1e36d24dff52b4140f8cb1b5fd2037af745e4e025da643",
+            "officialCode": null,
+            "name": null,
+            "error": ""
+          },
+          "cni": {
+            "url": "https://www.cnindex.com.cn/index/selectIndexByCode?codeValue=SHAU",
+            "http": 200,
+            "bytes": 326,
+            "sha256": "032ce81511eeca7b2d933f7b9c4edadf84ffd3a84921d6a74f7fcdfb421a6297",
+            "officialCode": null,
+            "name": null,
+            "error": ""
+          }
+        }
+      },
+      "officialFundBenchmarkReference": {
+        "sourceArtifact": "docs/evidence/p5-index-provider/raw/sse_fund_list_page1_20261212.json",
+        "sourceSha256": "fc65b72b71fa2992609da7f96c8b35d27c545ede2b0f36f32f6b83a97ccb8489",
+        "rows": []
+      },
+      "candidateProvider": null,
+      "status": "MISSING",
+      "reason": "no actual official publisher code mapping found; no SHA prefix/SGE inference"
+    }
+  ]
+}
