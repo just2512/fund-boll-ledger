@@ -273,7 +273,7 @@ describe('P5 canonical evidence mapping', () => {
     expect(row.benchmark?.fxHedged).toBeUndefined();
   });
 
-  it('maps 159915 / 399006: CNI provider and replication only', () => {
+  it('maps 159915 / 399006: CNI provider, replication and explicit price return', () => {
     const [row] = mapOfficialEtfListingsToScanUniverse([
       listing({
         code: '159915',
@@ -286,11 +286,11 @@ describe('P5 canonical evidence mapping', () => {
       indexCode: '399006',
       indexProvider: 'CNI',
       replicationMethod: 'full',
+      returnType: 'price_return',
     });
     expect(row.benchmark?.currency).toBeUndefined();
     expect(row.benchmark?.indexMethodologyVersion).toBeUndefined();
     expect(row.benchmark?.strategyType).toBeUndefined();
-    expect(row.benchmark?.returnType).toBeUndefined();
     expect(row.benchmark?.fxHedged).toBeUndefined();
   });
 
