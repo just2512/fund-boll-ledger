@@ -6042,3 +6042,41 @@ main 最新 SHA 为 `ec8f067ced27bbba291d8685a2afe3075833a3d1`。#220 代码合�
 - Tauri WebView2：UNKNOWN。真实 Windows WebView2 shell 启动并渲染已验证，但没有在 WebView2 中实际操作扫描器控件；Chromium Playwright 不替代该验证。
 - PR #284 精确 head 已触发 CI：Frontend run [50190179543](https://github.com/just2512/fund-boll-ledger/actions/runs/50190179543)，Native run [50190179741](https://github.com/just2512/fund-boll-ledger/actions/runs/50190179741)。截至本记录时 Unit/Build、Browser E2E、Windows installer、Android smoke 均 IN_PROGRESS；Android upgrade-compatible release 为 SKIPPED（签名条件未启用）。
 - P4 状态保持 IN_PROGRESS；不得合并或宣告 PASS，直至精确 PR head 必需 CI 终态成功、差异复核通过，且 Tauri WebView2 的 UNKNOWN 被如实保留为未验收项。若需要完整端到端产品 PASS，须补齐 WebView2 扫描器实际交互证据；本轮不擅自扩展为新增自动化基础设施。
+
+
+## 2026-12-18 P4 合并后纠偏与 P5 接续门禁（main `0cab808e`）
+
+### P4 合并后状态（本节覆盖此前 P4 IN_PROGRESS / HOLD 的旧状态，不删除历史记录）
+
+- 当前 GitHub main ref：`0cab808e4d88ec9d44caa9a51c583a9811126a0c`。
+- PR #284 已 MERGED（squash）；PR head `871dee70cd2a84c12d06cd37d8a5da8c632aabee` 与合并后 main tree 一致，差异为空；范围仅五个文件：`ScannerPage.tsx`、新增 `ScanResultDetails.tsx`、三个扫描器 E2E 文件。
+- PR #284 exact-head Frontend / Browser E2E / Windows installer / Android smoke 均 SUCCESS；Android upgrade-compatible release 因签名条件 SKIPPED，不计为升级包验收。
+- 合并后 main exact SHA 的 Frontend run `50192831559`、Native run `50192831653` 均 completed / success；Native 中 Windows installer 与 Android smoke SUCCESS，Android upgrade-compatible release SKIPPED。
+- 配置保护路径（旧 OR 显式确认、损坏 / 未知 schema / migration failed 保留、显式清空、保存失败恢复）已有 E2E / 代码审查证据。IndexedDB 写入失败注入仍缺专门回归，记录为测试覆盖缺口，不推断生产路径失败。
+- Tauri WebView2 扫描器真实交互仍 UNKNOWN：只验证真实 shell 启动与渲染，没有在 WebView2 内实际点击扫描器控件；Chromium Playwright 不替代该验证。
+- P4 代码批次与必要 CI：PASS。完整产品级 WebView2 交互验收：UNKNOWN。Android 可升级安装验收：SKIPPED。
+- 本次清理证据由目标机 Claude Code 报告：A 分支已删除；B/C 分支虽已集成进 #284，但尚未删除，worktree 干净且保留。后续本地清理应先验证 B/C 的全部提交均已进入当前 main、worktree 干净且无用户文件，再正常移除 worktree 和使用 `git branch -d`；不得强制删除。54 个未跟踪用户证据文件和证据目录必须保留。
+
+### 阶段状态纠偏
+
+- P3：PASS，沿用 main `8f7f7051ac9569a869838e1c886c5524bbd54e9c` 的 P3-A / P3-C 专项证据及精确 main CI；P4 合并没有改动 P3 数据链。
+- P4：PASS（代码批次与必要 CI）；WebView2 实际扫描器交互 UNKNOWN，不能扩大为整套原生交互 PASS。
+- P0 / P1 / P2 / P8：沿用各自原始 SHA 与证据，不因 main 前进而声称重新执行全量 live 验收。
+- P5：MISSING / HOLD，不能因为 P4 已完成就直接把分组 UI 合入。P5 必须先满足手册要求的六字段权威分组键与缺失 / 冲突隔离。
+
+### P5 现有远端证据与阻塞
+
+- P5 规范：按 `indexProvider`、`indexCode`、`indexMethodologyVersion`、`returnType`、`currency`、`fxHedged` 分组；任何关键字段缺失 / 冲突必须进入“指数信息待核实”，不得按名称或代码前缀猜测。strategyType / replicationMethod 只作为产品属性，不加入六字段分组键；不得排名、打分或自动推荐。
+- 现有 PR #226 的证据批次：第三方 provider 已从 412/498 增至 432/498，仍有 66 条 unresolved（其中 3 条 ChinaBond 缺代码级来源）；明确 returnType 仅 6/498，其余 492 缺失；methodologyVersion 70/498；currency 342/498；fxHedged 0/498。PR #226 仍 OPEN，且其验证记录基于旧 main `0fe194e`，不能直接合入当前 main。
+- 现有 PR #227 的生成映射基于旧 main `0fe194e` 和旧证据快照；其说明中的 map coverage 与 #226 更新后的 canonical evidence 不一致。必须在当前 main 上重放证据生成器、重新生成 map 并运行 `--check`，不得直接合并旧 map。
+- 当前 P5 的真实 blocker 是六字段证据覆盖与 verification gate 尚未满足，而不是缺少分组 UI。先并行补齐可追溯官方证据、确定性合并器和生产映射回归；没有来源的值保持 null / pending。只有分组字段语义和缺失隔离通过验收后，才允许 P5 UI 接入。
+- 本批不新增数据源、产品功能、字段、数据库 schema、UI 或新的分组规则；不降低六字段 gate，不从名称推断 returnType / fxHedged / methodologyVersion。
+
+### 下一批并行任务边界（P5 证据闭环，不提前开发 UI）
+
+1. 第三方 provider 证据：复核现有 `audit/p5-thirdparty-index-provider-20261213` 与 PR #226；只处理尚未有官方发布机构来源的代码，保留 3 条 ChinaBond MISSING，避免重复抓取已核验 20 条。
+2. 六字段覆盖盘点：复核 `audit/p5-index-field-coverage-20261213`、`audit/p5-index-provider-20261212`、`audit/p5-exchange-metadata-20261212`、`audit/p5-fund-field-extraction-20261213` 等既有分支；按字段建立缺口清单和来源证据，不修改生产 UI。
+3. 证据到运行时映射：复核 PR #227 与 `scripts/generate-p5-metadata-map.mjs`；以当前 main 和最新 canonical evidence 重放生成，验证幂等、来源校验、缺失值不填补、六字段 grouping gate 不变。
+4. 并行验收：各分支只拥有互不重叠的 evidence 文件 / 测试文件；共享生成器、汇总入口和台账由单一集成批次修改。CI 绿灯不能替代官方来源证据。
+5. P5 UI 继续 HOLD，直至六字段验证状态和 grouping gate 达到手册验收条件；不得为制造进度先做 UI 再补数据。
+
