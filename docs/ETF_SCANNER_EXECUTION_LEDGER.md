@@ -6197,3 +6197,10 @@ main 最新 SHA 为 `ec8f067ced27bbba291d8685a2afe3075833a3d1`。#220 代码合�
 - 已完成：PR #285 runtime mapping 合并；SSE 54 条候选证据确定性合并 PR 已提交但未验收。
 - 仍 MISSING/HOLD：provider 66、methodologyVersion 428、returnType 438、currency 156、fxHedged 498（按 498 个指数分母；字段缺失之间可能重叠，不能相加当作不同指数数量）。
 - P5 分组 UI / verified 状态继续 HOLD；verification 不升级；不改变六字段 gate。无证据项继续 MISSING。
+
+
+### PR #287 exact-head CI 轮询记录（head `f0f0de37`）
+- Frontend run `50233242711`：Unit/Build SUCCESS；Browser E2E 当前 IN_PROGRESS（尚未取得最终结论）。
+- Native run `50233242628`：Windows installer 当前 IN_PROGRESS；Android ARM64 smoke 当前 IN_PROGRESS；Android upgrade-compatible release SKIPPED（签名条件）。
+- 静态差异复核：runtime map 相对 main 恰好 54 个指数代码发生变化，变化字段仅 `returnType`；canonical 同样仅 54 个代码的 `returnType` 与证据对象由 null 变更。未改变其他 metadata 字段、verification 或分组键。
+- 当前 head 的本地确定性脚本、全量测试与 Playwright 结果仍待目标机 Claude Code 实际执行；未将未执行项标记 PASS。
