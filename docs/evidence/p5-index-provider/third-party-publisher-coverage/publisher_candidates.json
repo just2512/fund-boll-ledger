@@ -1,0 +1,250 @@
+{
+ "candidates": [
+  {
+   "indexCode": "704843.MI",
+   "provider": "MSCI Limited",
+   "publisherUrl": "https://www.msci.com/indexes/index/704843",
+   "publisherEvidenceSummary": "MSCI official page identifies code 704843 and MSCI LIMITED as administrator.",
+   "expectedExchangeNames": [
+    "MSCI中国A股国际指数"
+   ],
+   "allowBareExchangeCode": false
+  },
+  {
+   "indexCode": "707717.MI",
+   "provider": "MSCI Limited",
+   "publisherUrl": "https://www.msci.com/indexes/index/707717",
+   "publisherEvidenceSummary": "MSCI official page identifies code 707717 and MSCI LIMITED as administrator.",
+   "expectedExchangeNames": [
+    "MSCI中国A股国际质量指数"
+   ],
+   "allowBareExchangeCode": false
+  },
+  {
+   "indexCode": "716567.MI",
+   "provider": "MSCI Limited",
+   "publisherUrl": "https://www.msci.com/indexes/index/716567",
+   "publisherEvidenceSummary": "MSCI official page identifies code 716567 and MSCI LIMITED as administrator.",
+   "expectedExchangeNames": [
+    "MSCI中国A股国际通人民币指数"
+   ],
+   "allowBareExchangeCode": false
+  },
+  {
+   "indexCode": "718711.MI",
+   "provider": "MSCI Limited",
+   "publisherUrl": "https://www.msci.com/indexes/index/718711",
+   "publisherEvidenceSummary": "MSCI official page identifies code 718711 and MSCI LIMITED as administrator.",
+   "expectedExchangeNames": [
+    "MSCI中国A股人民币指数"
+   ],
+   "allowBareExchangeCode": false
+  },
+  {
+   "indexCode": "HSI",
+   "provider": "Hang Seng Indexes Company Limited",
+   "publisherUrl": "https://www.hsi.com.hk/en-hk/about-us/company-profile/",
+   "publisherEvidenceSummary": "Official profile identifies Hang Seng Indexes as calculator/manager of the Hang Seng family, including HSI.",
+   "expectedExchangeNames": [
+    "恒生指数"
+   ],
+   "allowBareExchangeCode": false
+  },
+  {
+   "indexCode": "HSCEI",
+   "provider": "Hang Seng Indexes Company Limited",
+   "publisherUrl": "https://www.hsi.com.hk/en-hk/about-us/company-profile/",
+   "publisherEvidenceSummary": "Official profile identifies Hang Seng Indexes as administrator of the Hang Seng family, including China Enterprises.",
+   "expectedExchangeNames": [
+    "恒生中国企业指数"
+   ],
+   "allowBareExchangeCode": false
+  },
+  {
+   "indexCode": "HSTECH",
+   "provider": "Hang Seng Indexes Company Limited",
+   "publisherUrl": "https://www.hsi.com.hk/api/wsit-hsi-ddoc-ea-public-website-proxy/v1/content/gcs/download?resource=%2Fpublic-website%2Fwebapp%2Ffactsheets%2Fen-hk%2Fhstech.pdf",
+   "publisherEvidenceSummary": "Official Hang Seng TECH factsheet carries HSTECH and Hang Seng Indexes branding.",
+   "expectedExchangeNames": [
+    "恒生科技指数"
+   ],
+   "allowBareExchangeCode": false
+  },
+  {
+   "indexCode": "NDX",
+   "provider": "Nasdaq, Inc.",
+   "publisherUrl": "https://indexes.nasdaq.com/Index/Overview/NDX",
+   "publisherEvidenceSummary": "Nasdaq official page identifies NASDAQ-100 and ticker NDX.",
+   "expectedExchangeNames": [
+    "纳斯达克100指数"
+   ],
+   "allowBareExchangeCode": false
+  },
+  {
+   "indexCode": "NBI",
+   "provider": "Nasdaq, Inc.",
+   "publisherUrl": "https://indexes.nasdaq.com/Index/Overview/NBI",
+   "publisherEvidenceSummary": "Nasdaq official page identifies Nasdaq Biotechnology and ticker NBI.",
+   "expectedExchangeNames": [
+    "纳斯达克生物科技指数"
+   ],
+   "allowBareExchangeCode": false
+  },
+  {
+   "indexCode": "NDXTMC",
+   "provider": "Nasdaq, Inc.",
+   "publisherUrl": "https://indexes.nasdaq.com/Index/Overview/NDXTMC",
+   "publisherEvidenceSummary": "Nasdaq official page identifies NASDAQ-100 Technology Sector Market-Cap Weighted Index and ticker NDXTMC.",
+   "expectedExchangeNames": [],
+   "allowBareExchangeCode": true
+  },
+  {
+   "indexCode": "SPX",
+   "provider": "S&P Dow Jones Indices LLC",
+   "publisherUrl": "https://www.spglobal.com/spdji/en/indices/equity/sp-500/",
+   "publisherEvidenceSummary": "S&P DJI official page identifies S&P 500; its benchmark statement names S&P DJI as administrator.",
+   "expectedExchangeNames": [
+    "标准普尔500指数",
+    "标普500指数"
+   ],
+   "allowBareExchangeCode": false
+  },
+  {
+   "indexCode": "DJIA",
+   "provider": "S&P Dow Jones Indices LLC",
+   "publisherUrl": "https://www.spglobal.com/spdji/en/indices/equity/dow-jones-industrial-average/",
+   "publisherEvidenceSummary": "S&P DJI official page identifies Dow Jones Industrial Average.",
+   "expectedExchangeNames": [
+    "道琼斯工业平均指数"
+   ],
+   "allowBareExchangeCode": false
+  },
+  {
+   "indexCode": "SPSIOP",
+   "provider": "S&P Dow Jones Indices LLC",
+   "publisherUrl": "https://www.spglobal.com/spdji/en/documents/additional-material/sp-section-871m-index-information-equity-indices.pdf",
+   "publisherEvidenceSummary": "S&P official index information PDF lists SPSIOP and the Oil & Gas Exploration & Production Select Industry Index name.",
+   "expectedExchangeNames": [
+    "标普石油天然气勘探及生产精选行业指数"
+   ],
+   "allowBareExchangeCode": false
+  },
+  {
+   "indexCode": "CSPSADRP",
+   "provider": "S&P Dow Jones Indices LLC",
+   "publisherUrl": "https://www.spglobal.com/spdji/en/indices/dividends-factors/sp-china-a-share-dividend-opportunities-index/",
+   "publisherEvidenceSummary": "S&P DJI official page identifies the S&P China A-Share Dividend Opportunities Index.",
+   "expectedExchangeNames": [
+    "标普中国A股红利机会指数"
+   ],
+   "allowBareExchangeCode": false
+  },
+  {
+   "indexCode": "DAX",
+   "provider": "STOXX Ltd.",
+   "publisherUrl": "https://stoxx.com/index/DAX/",
+   "publisherEvidenceSummary": "STOXX official DAX page identifies ticker DAX and STOXX Ltd. as administrator.",
+   "expectedExchangeNames": [],
+   "allowBareExchangeCode": true
+  },
+  {
+   "indexCode": "FCHI",
+   "provider": "Euronext",
+   "publisherUrl": "https://live.euronext.com/sites/default/files/documentation/index-fact-sheets/CAC_40_Index_Factsheet.pdf",
+   "publisherEvidenceSummary": "Official Euronext CAC 40 factsheet; exchange ETF data records CAC40.",
+   "expectedExchangeNames": [
+    "CAC40指数"
+   ],
+   "allowBareExchangeCode": false
+  },
+  {
+   "indexCode": "IBOVESPA",
+   "provider": "B3 S.A.",
+   "publisherUrl": "https://www.b3.com.br/en_us/market-data-and-indices/indices/broad-indices/ibovespa.htm",
+   "publisherEvidenceSummary": "Official B3 page identifies Ibovespa and its methodology.",
+   "expectedExchangeNames": [
+    "巴西IBOVESPA指数"
+   ],
+   "allowBareExchangeCode": false
+  },
+  {
+   "indexCode": "N225",
+   "provider": "Nikkei Indexes",
+   "publisherUrl": "https://indexes.nikkei.co.jp/en/nkave/index/profile",
+   "publisherEvidenceSummary": "Nikkei official index profile identifies Nikkei Stock Average (Nikkei 225).",
+   "expectedExchangeNames": [
+    "日经225指数"
+   ],
+   "allowBareExchangeCode": false
+  },
+  {
+   "indexCode": "TPX",
+   "provider": "JPX Market Innovation & Research, Inc.",
+   "publisherUrl": "https://www.jpx.co.jp/english/markets/indices/topix/",
+   "publisherEvidenceSummary": "JPX official TOPIX page identifies Tokyo Stock Price Index (TPX).",
+   "expectedExchangeNames": [
+    "东证指数"
+   ],
+   "allowBareExchangeCode": false
+  },
+  {
+   "indexCode": "830009",
+   "provider": "FTSE International Limited",
+   "publisherUrl": "https://cloud-qa-researchportal.ftserussell.com/products/downloads/FTSE_China_A50_Index_Ground_Rules_English.pdf",
+   "publisherEvidenceSummary": "FTSE official China A50 ground rules identify FTSE International Limited as administrator.",
+   "expectedExchangeNames": [
+    "富时中国A50指数"
+   ],
+   "allowBareExchangeCode": false
+  },
+  {
+   "indexCode": "CBA08201",
+   "provider": "China Central Depository & Clearing Co., Ltd.",
+   "publisherUrl": "https://indices.chinabond.com.cn/cbweb-mn/int/int_main?locale=zh_CN",
+   "publisherEvidenceSummary": "ChinaBond official platform identifies ChinaBond indexes as compiled/published by CCDC.",
+   "expectedExchangeNames": [
+    "中债-7-10年政策性金融债指数"
+   ],
+   "allowBareExchangeCode": false
+  },
+  {
+   "indexCode": "CBA21801",
+   "provider": "China Central Depository & Clearing Co., Ltd.",
+   "publisherUrl": "https://indices.chinabond.com.cn/cbweb-mn/int/int_main?locale=zh_CN",
+   "publisherEvidenceSummary": "ChinaBond official platform identifies ChinaBond indexes as compiled/published by CCDC.",
+   "expectedExchangeNames": [
+    "中债-30年期国债指数"
+   ],
+   "allowBareExchangeCode": false
+  },
+  {
+   "indexCode": "CBC00702",
+   "provider": "China Central Depository & Clearing Co., Ltd.",
+   "publisherUrl": "https://indices.chinabond.com.cn/cbweb-mn/int/int_main?locale=zh_CN",
+   "publisherEvidenceSummary": "ChinaBond official platform identifies ChinaBond indexes as compiled/published by CCDC.",
+   "expectedExchangeNames": [
+    "中债-中高等级公司债利差因子指数"
+   ],
+   "allowBareExchangeCode": false
+  }
+ ],
+ "sourceArtifacts": {
+  "sseFundList": {
+   "path": "docs/evidence/p5-index-provider/raw/sse_fund_list_page1_20261212.json",
+   "gitBlobSha": "938cf717ce68873ea356d2fc99f7ca8d02c437e2",
+   "rows": 941
+  },
+  "szseNhzsPairs": {
+   "path": "docs/evidence/p5-index-provider/raw/szse_etf_nhzs_pairs_20261212.json",
+   "gitBlobSha": "40dcb48a0a13193c320ea15f50c33ee438d797be",
+   "rows": 769
+  },
+  "baseProviderCoverage": {
+   "path": "docs/evidence/p5-index-provider/coverage_by_code.json",
+   "gitBlobSha": "9744600b1e820ab0ef581fd63e1f6b90b6469de0",
+   "denominator": 498,
+   "unresolved": 86
+  },
+  "reviewBaseMainSha": "25f36601cf7a0302a0f41f67d92c8333628292c6"
+ }
+}
