@@ -7,28 +7,29 @@
   "methodologyVersionMissing": 428,
   "missingBreakdown": {
     "csi_http_403": 270,
-    "cni_no_version_marker": 70,
+    "csi_no_version_marker": 2,
+    "cni_no_version_marker": 68,
     "cni_http_404": 2,
     "no_methodology_attempt": 86
   },
   "sseFallbackFourRecheck": {
-    "000001": {
-      "url": "https://www.sse.com.cn/market/sseindex/indexlist/indexdetails/indexmethods/c1/000001_000001hbook_CN.pdf",
-      "http": 200,
-      "raw": "raw/sse_000001.pdf",
-      "bytes": 183917,
-      "sha256": "8cdbcf94766f651640199be5b2f0b52b1bde55683280b4d0916dc44ee56fa47c",
-      "shaMatchesCanonical": true,
-      "pages": 2,
-      "versionMarkerHits": [],
-      "result": "full PDF text scanned; no explicit version marker; remains MISSING"
-    },
     "950041": {
       "url": "https://www.sse.com.cn/market/sseindex/indexlist/indexdetails/indexmethods/c1/950041_950041hbook_CN.pdf",
       "http": 200,
       "raw": "raw/sse_950041.pdf",
       "bytes": 210242,
       "sha256": "b5f0164eeedf6b14bf7261bbd4e3e5081e60f842372864bd8559c12e86331c00",
+      "shaMatchesCanonical": true,
+      "pages": 2,
+      "versionMarkerHits": [],
+      "result": "full PDF text scanned; no explicit version marker; remains MISSING"
+    },
+    "000001": {
+      "url": "https://www.sse.com.cn/market/sseindex/indexlist/indexdetails/indexmethods/c1/000001_000001hbook_CN.pdf",
+      "http": 200,
+      "raw": "raw/sse_000001.pdf",
+      "bytes": 183917,
+      "sha256": "8cdbcf94766f651640199be5b2f0b52b1bde55683280b4d0916dc44ee56fa47c",
       "shaMatchesCanonical": true,
       "pages": 2,
       "versionMarkerHits": [],
@@ -69,5 +70,19 @@
   "notExecuted": [
     "No re-fetch of 270 CSI HTTP 403 PDFs; WAF bypass forbidden.",
     "No new official version evidence found in the 4 SSE PDFs after full-text scan."
-  ]
+  ],
+  "missingBreakdownCodes": {
+    "csi_http_403": "270 CSI records whose primary official methodology PDF returned HTTP 403; includes 3 records whose separately recorded SSE fallback PDFs were also scanned without a version marker.",
+    "csi_no_version_marker": [
+      "000001",
+      "000300"
+    ],
+    "cni_no_version_marker": "68 CNI records whose official methodology PDFs had no version marker in the scanned first 12 pages.",
+    "cni_http_404": [
+      "CN5075",
+      "CN5082"
+    ],
+    "no_methodology_attempt": "86 records = 66 provider-unresolved + 20 resolved third-party-provider records; no official methodology attempt was made for these records."
+  },
+  "missingBreakdownTotal": 428
 }
