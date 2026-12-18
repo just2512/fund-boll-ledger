@@ -1,0 +1,1810 @@
+{
+  "task": "p5-hsi-provider-audit",
+  "auditedAt": "2026-12-18",
+  "baseMain": "b177afe476965ef0db0f6962d3d9aefdc36432a4",
+  "summary": {
+    "total": 26,
+    "officialPdfScanned": 19,
+    "exactCodeCandidates": 17,
+    "candidateCodes": [
+      "HSCAUPG",
+      "HSCGSI",
+      "HSCSOE",
+      "HSCSSE",
+      "HSHCI",
+      "HSHYLV",
+      "HSIDI",
+      "HSIII",
+      "HSISC",
+      "HSSC50",
+      "HSSCAM",
+      "HSSCHI",
+      "HSSCHKY",
+      "HSSCITI",
+      "HSSCNE",
+      "HSSCT",
+      "HSSSHID"
+    ],
+    "stillMissing": 9,
+    "http403": 5,
+    "http404": 2
+  },
+  "rules": {
+    "provider": "only official Hang Seng official factsheet PDF exact code evidence; no 403 bypass; no HS prefix inference; dotted suffix variants require exact code in document"
+  },
+  "supplementalCandidates": [
+    {
+      "indexCode": "HSCAUPG",
+      "officialName": "Hang Seng China A Power Grid Equipment Index",
+      "candidateProvider": "Hang Seng Indexes Company Limited",
+      "status": "CANDIDATE_PROVIDER_HSI",
+      "reason": "official HSI factsheet PDF contains exact index code and official index name; code present in quoted name and vendor code contexts",
+      "providerEvidence": {
+        "provider": "Hang Seng Indexes Company Limited",
+        "role": "Official index compiler / publisher",
+        "providerEvidenceUrl": "https://www.hsi.com.hk/api/wsit-hsi-ddoc-ea-public-website-proxy/v1/content/gcs/download?resource=%2Fpublic-website%2Fwebapp%2Ffactsheets%2Fen-hk%2Fhscaupg.pdf",
+        "identityEvidenceUrl": "https://www.hsi.com.hk/api/wsit-hsi-ddoc-ea-public-website-proxy/v1/content/gcs/download?resource=%2Fpublic-website%2Fwebapp%2Ffactsheets%2Fen-hk%2Fhscaupg.pdf",
+        "publisherCode": "HSCAUPG",
+        "codeMapping": "official Hang Seng factsheet PDF contains exact index code and vendor code; official index name from factsheet title/line",
+        "providerExcerpt": "quipment Index November 2026 The Hang Seng China A Power Grid Equipment Index (\"HSCAUPG\") reflects the performance of companies that are involved in power grid  equipment and are listed in Chinese Mainland. ",
+        "identityExcerpt": "Hang Seng China A Power Grid Equipment Index (\"HSCAUPG\")",
+        "officialPublisherProbeStatus": 200,
+        "sourceSha256": "de5fe2e92ec946763e451f344e329bcd653b69410a0619928957b57d29e0981f",
+        "reviewedAt": "2026-12-18",
+        "sourceReviewPath": "docs/evidence/p5-index-provider/hsi-provider-audit-20261218/audit.json"
+      }
+    },
+    {
+      "indexCode": "HSCGSI",
+      "officialName": "Hang Seng Consumption Index",
+      "candidateProvider": "Hang Seng Indexes Company Limited",
+      "status": "CANDIDATE_PROVIDER_HSI",
+      "reason": "official HSI factsheet PDF contains exact index code and official index name; code present in quoted name and vendor code contexts",
+      "providerEvidence": {
+        "provider": "Hang Seng Indexes Company Limited",
+        "role": "Official index compiler / publisher",
+        "providerEvidenceUrl": "https://www.hsi.com.hk/api/wsit-hsi-ddoc-ea-public-website-proxy/v1/content/gcs/download?resource=%2Fpublic-website%2Fwebapp%2Ffactsheets%2Fen-hk%2Fhscgsi.pdf",
+        "identityEvidenceUrl": "https://www.hsi.com.hk/api/wsit-hsi-ddoc-ea-public-website-proxy/v1/content/gcs/download?resource=%2Fpublic-website%2Fwebapp%2Ffactsheets%2Fen-hk%2Fhscgsi.pdf",
+        "publisherCode": "HSCGSI",
+        "codeMapping": "official Hang Seng factsheet PDF contains exact index code and vendor code; official index name from factsheet title/line",
+        "providerExcerpt": "Hang Seng Consumption Index November 2026 Hang Seng Consumption Index (“HSCGSI”) aims to reflect the overall performance of stocks listed in Hong Kong that provide goods and services  relating to da",
+        "identityExcerpt": "Hang Seng Consumption Index (\"HSCGSI\")",
+        "officialPublisherProbeStatus": 200,
+        "sourceSha256": "2385518527c0d8cc881f0475e1aff464d1999f71d3b22d2656b17af463ba9395",
+        "reviewedAt": "2026-12-18",
+        "sourceReviewPath": "docs/evidence/p5-index-provider/hsi-provider-audit-20261218/audit.json"
+      }
+    },
+    {
+      "indexCode": "HSCSOE",
+      "officialName": "Hang Seng China Central SOEs Index",
+      "candidateProvider": "Hang Seng Indexes Company Limited",
+      "status": "CANDIDATE_PROVIDER_HSI",
+      "reason": "official HSI factsheet PDF contains exact index code and official index name; code present in quoted name and vendor code contexts",
+      "providerEvidence": {
+        "provider": "Hang Seng Indexes Company Limited",
+        "role": "Official index compiler / publisher",
+        "providerEvidenceUrl": "https://www.hsi.com.hk/api/wsit-hsi-ddoc-ea-public-website-proxy/v1/content/gcs/download?resource=%2Fpublic-website%2Fwebapp%2Ffactsheets%2Fen-hk%2Fhscsoe.pdf",
+        "identityEvidenceUrl": "https://www.hsi.com.hk/api/wsit-hsi-ddoc-ea-public-website-proxy/v1/content/gcs/download?resource=%2Fpublic-website%2Fwebapp%2Ffactsheets%2Fen-hk%2Fhscsoe.pdf",
+        "publisherCode": "HSCSOE",
+        "codeMapping": "official Hang Seng factsheet PDF contains exact index code and vendor code; official index name from factsheet title/line",
+        "providerExcerpt": "China Central SOEs Index November 2026 The Hang Seng China Central SOEs Index (\"HSCSOE\") reflects the overall performance of stocks listed in Hong Kong with Chinese central state- owned enterprise (central ",
+        "identityExcerpt": "Hang Seng China Central SOEs Index (\"HSCSOE\")",
+        "officialPublisherProbeStatus": 200,
+        "sourceSha256": "dc85c155ad5d96a2b2b5dacfcce6bc99156a44236edab7cf97df1f03b627a0ae",
+        "reviewedAt": "2026-12-18",
+        "sourceReviewPath": "docs/evidence/p5-index-provider/hsi-provider-audit-20261218/audit.json"
+      }
+    },
+    {
+      "indexCode": "HSCSSE",
+      "officialName": "Hang Seng China A Specialised & Sophisticated Enterprises Index",
+      "candidateProvider": "Hang Seng Indexes Company Limited",
+      "status": "CANDIDATE_PROVIDER_HSI",
+      "reason": "official HSI factsheet PDF contains exact index code and official index name; code present in quoted name and vendor code contexts",
+      "providerEvidence": {
+        "provider": "Hang Seng Indexes Company Limited",
+        "role": "Official index compiler / publisher",
+        "providerEvidenceUrl": "https://www.hsi.com.hk/api/wsit-hsi-ddoc-ea-public-website-proxy/v1/content/gcs/download?resource=%2Fpublic-website%2Fwebapp%2Ffactsheets%2Fen-hk%2Fhscsse.pdf",
+        "identityEvidenceUrl": "https://www.hsi.com.hk/api/wsit-hsi-ddoc-ea-public-website-proxy/v1/content/gcs/download?resource=%2Fpublic-website%2Fwebapp%2Ffactsheets%2Fen-hk%2Fhscsse.pdf",
+        "publisherCode": "HSCSSE",
+        "codeMapping": "official Hang Seng factsheet PDF contains exact index code and vendor code; official index name from factsheet title/line",
+        "providerExcerpt": "mber 2026 The Hang Seng China A Specialised ＆ Sophisticated Enterprises Index (\"HSCSSE\") reflects the performance of specialised and sophisticated  enterprises listed in Chinese Mainland. FEATURES The index",
+        "identityExcerpt": "Hang Seng China A Specialised & Sophisticated Enterprises Index (\"HSCSSE\")",
+        "officialPublisherProbeStatus": 200,
+        "sourceSha256": "315b87fae2e251998614df8dad9ab015ab26c8c0d6b6fd929ac486c72716fa55",
+        "reviewedAt": "2026-12-18",
+        "sourceReviewPath": "docs/evidence/p5-index-provider/hsi-provider-audit-20261218/audit.json"
+      }
+    },
+    {
+      "indexCode": "HSHCI",
+      "officialName": "Hang Seng Healthcare Index",
+      "candidateProvider": "Hang Seng Indexes Company Limited",
+      "status": "CANDIDATE_PROVIDER_HSI",
+      "reason": "official HSI factsheet PDF contains exact index code and official index name; code present in quoted name and vendor code contexts",
+      "providerEvidence": {
+        "provider": "Hang Seng Indexes Company Limited",
+        "role": "Official index compiler / publisher",
+        "providerEvidenceUrl": "https://www.hsi.com.hk/api/wsit-hsi-ddoc-ea-public-website-proxy/v1/content/gcs/download?resource=%2Fpublic-website%2Fwebapp%2Ffactsheets%2Fen-hk%2Fhshci.pdf",
+        "identityEvidenceUrl": "https://www.hsi.com.hk/api/wsit-hsi-ddoc-ea-public-website-proxy/v1/content/gcs/download?resource=%2Fpublic-website%2Fwebapp%2Ffactsheets%2Fen-hk%2Fhshci.pdf",
+        "publisherCode": "HSHCI",
+        "codeMapping": "official Hang Seng factsheet PDF contains exact index code and vendor code; official index name from factsheet title/line",
+        "providerExcerpt": "Hang Seng Healthcare Index November 2026 Hang Seng Healthcare Index (\"HSHCI\") aims to reflect the overall performance of stocks listed in Hong Kong that are related to healthcare  businesses. FEA",
+        "identityExcerpt": "Hang Seng Healthcare Index (\"HSHCI\")",
+        "officialPublisherProbeStatus": 200,
+        "sourceSha256": "0f16379342620b67d06475b10f7e3873371a21ac4e2562e2157f7fd14e4fab7c",
+        "reviewedAt": "2026-12-18",
+        "sourceReviewPath": "docs/evidence/p5-index-provider/hsi-provider-audit-20261218/audit.json"
+      }
+    },
+    {
+      "indexCode": "HSHYLV",
+      "officialName": "Hang Seng SCHK High Dividend Low Volatility Index",
+      "candidateProvider": "Hang Seng Indexes Company Limited",
+      "status": "CANDIDATE_PROVIDER_HSI",
+      "reason": "official HSI factsheet PDF contains exact index code and official index name; code present in quoted name and vendor code contexts",
+      "providerEvidence": {
+        "provider": "Hang Seng Indexes Company Limited",
+        "role": "Official index compiler / publisher",
+        "providerEvidenceUrl": "https://www.hsi.com.hk/api/wsit-hsi-ddoc-ea-public-website-proxy/v1/content/gcs/download?resource=%2Fpublic-website%2Fwebapp%2Ffactsheets%2Fen-hk%2Fhshylv.pdf",
+        "identityEvidenceUrl": "https://www.hsi.com.hk/api/wsit-hsi-ddoc-ea-public-website-proxy/v1/content/gcs/download?resource=%2Fpublic-website%2Fwebapp%2Ffactsheets%2Fen-hk%2Fhshylv.pdf",
+        "publisherCode": "HSHYLV",
+        "codeMapping": "official Hang Seng factsheet PDF contains exact index code and vendor code; official index name from factsheet title/line",
+        "providerExcerpt": "atility Index November 2026 Hang Seng SCHK High Dividend Low Volatility Index (\"HSHYLV\") aims to reflect the overall performance of low volatility, high yield securities listed in  Hong Kong that are eligib",
+        "identityExcerpt": "Hang Seng SCHK High Dividend Low Volatility Index (\"HSHYLV\")",
+        "officialPublisherProbeStatus": 200,
+        "sourceSha256": "af5477e8c5400f704720b16df0e891595734ab974acb78a74f8e0f051679ea34",
+        "reviewedAt": "2026-12-18",
+        "sourceReviewPath": "docs/evidence/p5-index-provider/hsi-provider-audit-20261218/audit.json"
+      }
+    },
+    {
+      "indexCode": "HSIDI",
+      "officialName": "Hang Seng Innovative Drug Index",
+      "candidateProvider": "Hang Seng Indexes Company Limited",
+      "status": "CANDIDATE_PROVIDER_HSI",
+      "reason": "official HSI factsheet PDF contains exact index code and official index name; code present in quoted name and vendor code contexts",
+      "providerEvidence": {
+        "provider": "Hang Seng Indexes Company Limited",
+        "role": "Official index compiler / publisher",
+        "providerEvidenceUrl": "https://www.hsi.com.hk/api/wsit-hsi-ddoc-ea-public-website-proxy/v1/content/gcs/download?resource=%2Fpublic-website%2Fwebapp%2Ffactsheets%2Fen-hk%2Fhsidi.pdf",
+        "identityEvidenceUrl": "https://www.hsi.com.hk/api/wsit-hsi-ddoc-ea-public-website-proxy/v1/content/gcs/download?resource=%2Fpublic-website%2Fwebapp%2Ffactsheets%2Fen-hk%2Fhsidi.pdf",
+        "publisherCode": "HSIDI",
+        "codeMapping": "official Hang Seng factsheet PDF contains exact index code and vendor code; official index name from factsheet title/line",
+        "providerExcerpt": " Seng Innovative Drug Index November 2026 The Hang Seng Innovative Drug Index (\"HSIDI\") aims to reflect HK-listed companies engaged in the research, development and manufacture of  innovative drugs, and ar",
+        "identityExcerpt": "Hang Seng Innovative Drug Index (\"HSIDI\")",
+        "officialPublisherProbeStatus": 200,
+        "sourceSha256": "acd50d7053335ae44077e7a6465c58aed4e2a368c7318812eb23e3c58aac84b9",
+        "reviewedAt": "2026-12-18",
+        "sourceReviewPath": "docs/evidence/p5-index-provider/hsi-provider-audit-20261218/audit.json"
+      }
+    },
+    {
+      "indexCode": "HSIII",
+      "officialName": "Hang Seng Internet & Information Technology Index",
+      "candidateProvider": "Hang Seng Indexes Company Limited",
+      "status": "CANDIDATE_PROVIDER_HSI",
+      "reason": "official HSI factsheet PDF contains exact index code and official index name; code present in quoted name and vendor code contexts",
+      "providerEvidence": {
+        "provider": "Hang Seng Indexes Company Limited",
+        "role": "Official index compiler / publisher",
+        "providerEvidenceUrl": "https://www.hsi.com.hk/api/wsit-hsi-ddoc-ea-public-website-proxy/v1/content/gcs/download?resource=%2Fpublic-website%2Fwebapp%2Ffactsheets%2Fen-hk%2Fhsiii.pdf",
+        "identityEvidenceUrl": "https://www.hsi.com.hk/api/wsit-hsi-ddoc-ea-public-website-proxy/v1/content/gcs/download?resource=%2Fpublic-website%2Fwebapp%2Ffactsheets%2Fen-hk%2Fhsiii.pdf",
+        "publisherCode": "HSIII",
+        "codeMapping": "official Hang Seng factsheet PDF contains exact index code and vendor code; official index name from factsheet title/line",
+        "providerExcerpt": "hnology Index November 2026 Hang Seng Internet & Information Technology Index (\"HSIII\") aims to reflect the overall performance of stocks listed in Hong Kong that are related to  internet and information t",
+        "identityExcerpt": "Hang Seng Internet & Information Technology Index (\"HSIII\")",
+        "officialPublisherProbeStatus": 200,
+        "sourceSha256": "9ca57f518dba7b9309872477a8753c46ca75150ec879079db7b78f072f95e04d",
+        "reviewedAt": "2026-12-18",
+        "sourceReviewPath": "docs/evidence/p5-index-provider/hsi-provider-audit-20261218/audit.json"
+      }
+    },
+    {
+      "indexCode": "HSISC",
+      "officialName": "HSI SCHK Index",
+      "candidateProvider": "Hang Seng Indexes Company Limited",
+      "status": "CANDIDATE_PROVIDER_HSI",
+      "reason": "official HSI factsheet PDF contains exact index code and official index name; code present in quoted name and vendor code contexts",
+      "providerEvidence": {
+        "provider": "Hang Seng Indexes Company Limited",
+        "role": "Official index compiler / publisher",
+        "providerEvidenceUrl": "https://www.hsi.com.hk/api/wsit-hsi-ddoc-ea-public-website-proxy/v1/content/gcs/download?resource=%2Fpublic-website%2Fwebapp%2Ffactsheets%2Fen-hk%2Fhsisc.pdf",
+        "identityEvidenceUrl": "https://www.hsi.com.hk/api/wsit-hsi-ddoc-ea-public-website-proxy/v1/content/gcs/download?resource=%2Fpublic-website%2Fwebapp%2Ffactsheets%2Fen-hk%2Fhsisc.pdf",
+        "publisherCode": "HSISC",
+        "codeMapping": "official Hang Seng factsheet PDF contains exact index code and vendor code; official index name from factsheet title/line",
+        "providerExcerpt": "HSI SCHK Index November 2026 The HSI SCHK Index (\"HSISC\") aims to reflect the overall performance of Hang Seng Index (\"HSI\") constituents that are eligible for Southbound  tra",
+        "identityExcerpt": "HSI SCHK Index (\"HSISC\")",
+        "officialPublisherProbeStatus": 200,
+        "sourceSha256": "c4b71788158cb492e2e5cbc47a98999603cbfc4869f84be14ffedcae4fc8b59c",
+        "reviewedAt": "2026-12-18",
+        "sourceReviewPath": "docs/evidence/p5-index-provider/hsi-provider-audit-20261218/audit.json"
+      }
+    },
+    {
+      "indexCode": "HSSC50",
+      "officialName": "Hang Seng SCHK 50 Index",
+      "candidateProvider": "Hang Seng Indexes Company Limited",
+      "status": "CANDIDATE_PROVIDER_HSI",
+      "reason": "official HSI factsheet PDF contains exact index code and official index name; code present in quoted name and vendor code contexts",
+      "providerEvidence": {
+        "provider": "Hang Seng Indexes Company Limited",
+        "role": "Official index compiler / publisher",
+        "providerEvidenceUrl": "https://www.hsi.com.hk/api/wsit-hsi-ddoc-ea-public-website-proxy/v1/content/gcs/download?resource=%2Fpublic-website%2Fwebapp%2Ffactsheets%2Fen-hk%2Fhssc50.pdf",
+        "identityEvidenceUrl": "https://www.hsi.com.hk/api/wsit-hsi-ddoc-ea-public-website-proxy/v1/content/gcs/download?resource=%2Fpublic-website%2Fwebapp%2Ffactsheets%2Fen-hk%2Fhssc50.pdf",
+        "publisherCode": "HSSC50",
+        "codeMapping": "official Hang Seng factsheet PDF contains exact index code and vendor code; official index name from factsheet title/line",
+        "providerExcerpt": "Hang Seng SCHK 50 Index November 2026 The Hang Seng SCHK 50 Index (\"HSSC50\") aims to reflect the performance of companies that have high average daily turnover and are eligible  under the Southb",
+        "identityExcerpt": "Hang Seng SCHK 50 Index (\"HSSC50\")",
+        "officialPublisherProbeStatus": 200,
+        "sourceSha256": "1cc17d6d9eb0a557fbcb2ed62dcd8ae718490765c568191510538d1fefb93120",
+        "reviewedAt": "2026-12-18",
+        "sourceReviewPath": "docs/evidence/p5-index-provider/hsi-provider-audit-20261218/audit.json"
+      }
+    },
+    {
+      "indexCode": "HSSCAM",
+      "officialName": "Hang Seng SCHK Automobile Index",
+      "candidateProvider": "Hang Seng Indexes Company Limited",
+      "status": "CANDIDATE_PROVIDER_HSI",
+      "reason": "official HSI factsheet PDF contains exact index code and official index name; code present in quoted name and vendor code contexts",
+      "providerEvidence": {
+        "provider": "Hang Seng Indexes Company Limited",
+        "role": "Official index compiler / publisher",
+        "providerEvidenceUrl": "https://www.hsi.com.hk/api/wsit-hsi-ddoc-ea-public-website-proxy/v1/content/gcs/download?resource=%2Fpublic-website%2Fwebapp%2Ffactsheets%2Fen-hk%2Fhsscam.pdf",
+        "identityEvidenceUrl": "https://www.hsi.com.hk/api/wsit-hsi-ddoc-ea-public-website-proxy/v1/content/gcs/download?resource=%2Fpublic-website%2Fwebapp%2Ffactsheets%2Fen-hk%2Fhsscam.pdf",
+        "publisherCode": "HSSCAM",
+        "codeMapping": "official Hang Seng factsheet PDF contains exact index code and vendor code; official index name from factsheet title/line",
+        "providerExcerpt": " Seng SCHK Automobile Index November 2026 The Hang Seng SCHK Automobile Index (\"HSSCAM\") aims to reflect the performance of companies listed in Hong Kong that are engaged in the  value chain of automobile p",
+        "identityExcerpt": "Hang Seng SCHK Automobile Index (\"HSSCAM\")",
+        "officialPublisherProbeStatus": 200,
+        "sourceSha256": "97a2e937fb54c5971b7de71f1e0acedca832024186566a8701e21ffeeb9484c8",
+        "reviewedAt": "2026-12-18",
+        "sourceReviewPath": "docs/evidence/p5-index-provider/hsi-provider-audit-20261218/audit.json"
+      }
+    },
+    {
+      "indexCode": "HSSCHI",
+      "officialName": "Hang Seng SCHK Innovative Drug and Healthcare Index",
+      "candidateProvider": "Hang Seng Indexes Company Limited",
+      "status": "CANDIDATE_PROVIDER_HSI",
+      "reason": "official HSI factsheet PDF contains exact index code and official index name; code present in quoted name and vendor code contexts",
+      "providerEvidence": {
+        "provider": "Hang Seng Indexes Company Limited",
+        "role": "Official index compiler / publisher",
+        "providerEvidenceUrl": "https://www.hsi.com.hk/api/wsit-hsi-ddoc-ea-public-website-proxy/v1/content/gcs/download?resource=%2Fpublic-website%2Fwebapp%2Ffactsheets%2Fen-hk%2Fhsschi.pdf",
+        "identityEvidenceUrl": "https://www.hsi.com.hk/api/wsit-hsi-ddoc-ea-public-website-proxy/v1/content/gcs/download?resource=%2Fpublic-website%2Fwebapp%2Ffactsheets%2Fen-hk%2Fhsschi.pdf",
+        "publisherCode": "HSSCHI",
+        "codeMapping": "official Hang Seng factsheet PDF contains exact index code and vendor code; official index name from factsheet title/line",
+        "providerExcerpt": "e Index November 2026 The Hang Seng SCHK Innovative Drug and Healthcare Index (\"HSSCHI\") aims to reflect the overall performance of Southbound stock connect- eligible stocks that are engaged in innovative d",
+        "identityExcerpt": "Hang Seng SCHK Innovative Drug and Healthcare Index (\"HSSCHI\")",
+        "officialPublisherProbeStatus": 200,
+        "sourceSha256": "b96dbcc9220f075e4fb1af505f3c9d8d052f7b1ae3a540c88bcd01ceb37af54f",
+        "reviewedAt": "2026-12-18",
+        "sourceReviewPath": "docs/evidence/p5-index-provider/hsi-provider-audit-20261218/audit.json"
+      }
+    },
+    {
+      "indexCode": "HSSCHKY",
+      "officialName": "Hang Seng SCHK High Dividend Yield Index",
+      "candidateProvider": "Hang Seng Indexes Company Limited",
+      "status": "CANDIDATE_PROVIDER_HSI",
+      "reason": "official HSI factsheet PDF contains exact index code and official index name; code present in quoted name and vendor code contexts",
+      "providerEvidence": {
+        "provider": "Hang Seng Indexes Company Limited",
+        "role": "Official index compiler / publisher",
+        "providerEvidenceUrl": "https://www.hsi.com.hk/api/wsit-hsi-ddoc-ea-public-website-proxy/v1/content/gcs/download?resource=%2Fpublic-website%2Fwebapp%2Ffactsheets%2Fen-hk%2Fhsschky.pdf",
+        "identityEvidenceUrl": "https://www.hsi.com.hk/api/wsit-hsi-ddoc-ea-public-website-proxy/v1/content/gcs/download?resource=%2Fpublic-website%2Fwebapp%2Ffactsheets%2Fen-hk%2Fhsschky.pdf",
+        "publisherCode": "HSSCHKY",
+        "codeMapping": "official Hang Seng factsheet PDF contains exact index code and vendor code; official index name from factsheet title/line",
+        "providerExcerpt": "vidend Yield Index November 2026 The Hang Seng SCHK High Dividend Yield Index (\"HSSCHKY\") reflects the overall performance of high-yield securities listed in Hong Kong that are  eligible for Southbound Tradi",
+        "identityExcerpt": "Hang Seng SCHK High Dividend Yield Index (\"HSSCHKY\")",
+        "officialPublisherProbeStatus": 200,
+        "sourceSha256": "31dc190ba0d9917203add940d334a8316615a4747ce5242b9af7ac99f953c746",
+        "reviewedAt": "2026-12-18",
+        "sourceReviewPath": "docs/evidence/p5-index-provider/hsi-provider-audit-20261218/audit.json"
+      }
+    },
+    {
+      "indexCode": "HSSCITI",
+      "officialName": "Hang Seng SCHK Technology Index",
+      "candidateProvider": "Hang Seng Indexes Company Limited",
+      "status": "CANDIDATE_PROVIDER_HSI",
+      "reason": "official HSI factsheet PDF contains exact index code and official index name; code present in quoted name and vendor code contexts",
+      "providerEvidence": {
+        "provider": "Hang Seng Indexes Company Limited",
+        "role": "Official index compiler / publisher",
+        "providerEvidenceUrl": "https://www.hsi.com.hk/api/wsit-hsi-ddoc-ea-public-website-proxy/v1/content/gcs/download?resource=%2Fpublic-website%2Fwebapp%2Ffactsheets%2Fen-hk%2Fhssciti.pdf",
+        "identityEvidenceUrl": "https://www.hsi.com.hk/api/wsit-hsi-ddoc-ea-public-website-proxy/v1/content/gcs/download?resource=%2Fpublic-website%2Fwebapp%2Ffactsheets%2Fen-hk%2Fhssciti.pdf",
+        "publisherCode": "HSSCITI",
+        "codeMapping": "official Hang Seng factsheet PDF contains exact index code and vendor code; official index name from factsheet title/line",
+        "providerExcerpt": "Hang Seng SCHK Technology Index November 2026 Hang Seng SCHK Technology Index (\"HSSCITI\") aims to reflect the performance of HK-listed companies that are in the technology-related business,  and are eligible",
+        "identityExcerpt": "Hang Seng SCHK Technology Index (\"HSSCITI\")",
+        "officialPublisherProbeStatus": 200,
+        "sourceSha256": "a851e36b4a4fb6fd4fd3eb02791e38b3966a9de16c9df3046440c125ec3fd8bf",
+        "reviewedAt": "2026-12-18",
+        "sourceReviewPath": "docs/evidence/p5-index-provider/hsi-provider-audit-20261218/audit.json"
+      }
+    },
+    {
+      "indexCode": "HSSCNE",
+      "officialName": "Hang Seng SCHK New Economy Index",
+      "candidateProvider": "Hang Seng Indexes Company Limited",
+      "status": "CANDIDATE_PROVIDER_HSI",
+      "reason": "official HSI factsheet PDF contains exact index code and official index name; code present in quoted name and vendor code contexts",
+      "providerEvidence": {
+        "provider": "Hang Seng Indexes Company Limited",
+        "role": "Official index compiler / publisher",
+        "providerEvidenceUrl": "https://www.hsi.com.hk/api/wsit-hsi-ddoc-ea-public-website-proxy/v1/content/gcs/download?resource=%2Fpublic-website%2Fwebapp%2Ffactsheets%2Fen-hk%2Fhsscne.pdf",
+        "identityEvidenceUrl": "https://www.hsi.com.hk/api/wsit-hsi-ddoc-ea-public-website-proxy/v1/content/gcs/download?resource=%2Fpublic-website%2Fwebapp%2Ffactsheets%2Fen-hk%2Fhsscne.pdf",
+        "publisherCode": "HSSCNE",
+        "codeMapping": "official Hang Seng factsheet PDF contains exact index code and vendor code; official index name from factsheet title/line",
+        "providerExcerpt": "ng Seng SCHK New Economy Index November 2026 Hang Seng SCHK New Economy Index (\"HSSCNE\") aims to reflect the performance of companies available for southbound trading under the Stock  Connect scheme that op",
+        "identityExcerpt": "Hang Seng SCHK New Economy Index (\"HSSCNE\")",
+        "officialPublisherProbeStatus": 200,
+        "sourceSha256": "2664e8b2d26856d04fd88e7874503b03457a7d5d78ad8a297c4a8b6109b07d53",
+        "reviewedAt": "2026-12-18",
+        "sourceReviewPath": "docs/evidence/p5-index-provider/hsi-provider-audit-20261218/audit.json"
+      }
+    },
+    {
+      "indexCode": "HSSCT",
+      "officialName": "Hang Seng SCHK China Technology Index",
+      "candidateProvider": "Hang Seng Indexes Company Limited",
+      "status": "CANDIDATE_PROVIDER_HSI",
+      "reason": "official HSI factsheet PDF contains exact index code and official index name; code present in quoted name and vendor code contexts",
+      "providerEvidence": {
+        "provider": "Hang Seng Indexes Company Limited",
+        "role": "Official index compiler / publisher",
+        "providerEvidenceUrl": "https://www.hsi.com.hk/api/wsit-hsi-ddoc-ea-public-website-proxy/v1/content/gcs/download?resource=%2Fpublic-website%2Fwebapp%2Ffactsheets%2Fen-hk%2Fhssct.pdf",
+        "identityEvidenceUrl": "https://www.hsi.com.hk/api/wsit-hsi-ddoc-ea-public-website-proxy/v1/content/gcs/download?resource=%2Fpublic-website%2Fwebapp%2Ffactsheets%2Fen-hk%2Fhssct.pdf",
+        "publisherCode": "HSSCT",
+        "codeMapping": "official Hang Seng factsheet PDF contains exact index code and vendor code; official index name from factsheet title/line",
+        "providerExcerpt": "hina Technology Index November 2026 The Hang Seng SCHK China Technology Index (\"HSSCT\") reflects the performance of Chinese Mainland companies in the technology sector that  are listed in Hong Kong and are",
+        "identityExcerpt": "Hang Seng SCHK China Technology Index (\"HSSCT\")",
+        "officialPublisherProbeStatus": 200,
+        "sourceSha256": "0aeb3cdd297f95b7097d19db84bcfaf2b10dd59e5994ae2a3e5ec5fac10513dc",
+        "reviewedAt": "2026-12-18",
+        "sourceReviewPath": "docs/evidence/p5-index-provider/hsi-provider-audit-20261218/audit.json"
+      }
+    },
+    {
+      "indexCode": "HSSSHID",
+      "officialName": "Hang Seng Shanghai-Shenzhen-Hong Kong Innovative Drug Select 50",
+      "candidateProvider": "Hang Seng Indexes Company Limited",
+      "status": "CANDIDATE_PROVIDER_HSI",
+      "reason": "official HSI factsheet PDF contains exact index code and official index name; code present in quoted name and vendor code contexts",
+      "providerEvidence": {
+        "provider": "Hang Seng Indexes Company Limited",
+        "role": "Official index compiler / publisher",
+        "providerEvidenceUrl": "https://www.hsi.com.hk/api/wsit-hsi-ddoc-ea-public-website-proxy/v1/content/gcs/download?resource=%2Fpublic-website%2Fwebapp%2Ffactsheets%2Fen-hk%2Fhssshid.pdf",
+        "identityEvidenceUrl": "https://www.hsi.com.hk/api/wsit-hsi-ddoc-ea-public-website-proxy/v1/content/gcs/download?resource=%2Fpublic-website%2Fwebapp%2Ffactsheets%2Fen-hk%2Fhssshid.pdf",
+        "publisherCode": "HSSSHID",
+        "codeMapping": "official Hang Seng factsheet PDF contains exact index code and vendor code; official index name from factsheet title/line",
+        "providerExcerpt": "026 The Hang Seng Shanghai-Shenzhen-Hong Kong Innovative Drug Select 50 Index (\"HSSSHID\") comprises top 50 stocks in pharmaceutical and  related industries that are with relatively higher research & developm",
+        "identityExcerpt": "Hang Seng Shanghai-Shenzhen-Hong Kong Innovative Drug Select 50 (\"HSSSHID\")",
+        "officialPublisherProbeStatus": 200,
+        "sourceSha256": "e37f11547bd8e59e5955cccf44b67f1dde0f3a2a84a221947f6f38e1e341e364",
+        "reviewedAt": "2026-12-18",
+        "sourceReviewPath": "docs/evidence/p5-index-provider/hsi-provider-audit-20261218/audit.json"
+      }
+    }
+  ],
+  "codes": [
+    {
+      "indexCode": "HSBIO",
+      "canonicalIndexProvider": null,
+      "canonicalIndexFullName": null,
+      "officialChecks": {
+        "hsiFactsheet": {
+          "url": "https://www.hsi.com.hk/api/wsit-hsi-ddoc-ea-public-website-proxy/v1/content/gcs/download?resource=%2Fpublic-website%2Fwebapp%2Ffactsheets%2Fen-hk%2Fhsbio.pdf",
+          "http": 403,
+          "bytes": 919,
+          "sha256": "e91f06b50c3f158caa0a8abbfc63fe715a51e21bac66851ce42409fdbf2a1963",
+          "pages": 0,
+          "codeMentionCount": 0,
+          "codeContexts": [],
+          "title": null,
+          "firstLines": []
+        }
+      },
+      "officialName": null,
+      "candidateProvider": null,
+      "status": "MISSING",
+      "reason": "official factsheet unavailable HTTP 403; no exact official code evidence"
+    },
+    {
+      "indexCode": "HSCAUPG",
+      "canonicalIndexProvider": null,
+      "canonicalIndexFullName": null,
+      "officialChecks": {
+        "hsiFactsheet": {
+          "url": "https://www.hsi.com.hk/api/wsit-hsi-ddoc-ea-public-website-proxy/v1/content/gcs/download?resource=%2Fpublic-website%2Fwebapp%2Ffactsheets%2Fen-hk%2Fhscaupg.pdf",
+          "http": 200,
+          "bytes": 1056781,
+          "sha256": "de5fe2e92ec946763e451f344e329bcd653b69410a0619928957b57d29e0981f",
+          "pages": 2,
+          "codeMentionCount": 6,
+          "codeContexts": [
+            {
+              "page": 1,
+              "match": "HSCAUPG",
+              "excerpt": "quipment Index November 2026 The Hang Seng China A Power Grid Equipment Index (\"HSCAUPG\") reflects the performance of companies that are involved in power grid  equipment and are listed in Chinese Mainland. "
+            },
+            {
+              "page": 1,
+              "match": "HSCAUPG",
+              "excerpt": " CNY Total Return Index Available No. of Constituents 50 VENDOR CODES Bloomberg HSCAUPG Refinitiv .HSCAUPG CONTACT US Email info@hsi.com.hk Data has been rebased at 100.00. All information for an index prior"
+            },
+            {
+              "page": 1,
+              "match": "HSCAUPG",
+              "excerpt": "ndex Available No. of Constituents 50 VENDOR CODES Bloomberg HSCAUPG Refinitiv .HSCAUPG CONTACT US Email info@hsi.com.hk Data has been rebased at 100.00. All information for an index prior to its launch date"
+            },
+            {
+              "page": 1,
+              "match": "HSCAUPG",
+              "excerpt": "NCE % Change Index Index Level 1 - Mth 3 - Mth 6 - Mth 1 - Yr 3 - Yr 5 - Yr YTD HSCAUPG 9,841.76 +4.05 -18.36 -33.05 -2.57 +89.54 +38.33 -9.85 HSCAII 2,240.85 +3.45 -14.03 -18.96 -9.94 +15.10 -16.52 -12.87  "
+            }
+          ],
+          "title": "Hang Seng China A Power Grid Equipment Index November 2026 The Hang Seng China A Power Grid Equipment Index (\"HSCAUPG\") reflects the performance of companies that are involved in power grid  equipment and are listed in Chinese Mainland. FEA",
+          "firstLines": [
+            "Hang Seng China A Power Grid Equipment Index",
+            "November 2026",
+            "The Hang Seng China A Power Grid Equipment Index (\"HSCAUPG\") reflects the performance of companies that are involved in power grid",
+            "equipment and are listed in Chinese Mainland.",
+            "FEATURES",
+            "The index includes 50 largest securities",
+            "with business related to Power Grid",
+            "Equipment, and are listed in Shanghai,",
+            "Shenzhen or Beijing",
+            "■",
+            "The Index is freefloat market",
+            "capitalization weighted with 10% cap on"
+          ]
+        }
+      },
+      "officialName": "Hang Seng China A Power Grid Equipment Index",
+      "candidateProvider": "Hang Seng Indexes Company Limited",
+      "status": "CANDIDATE_PROVIDER_HSI",
+      "reason": "official HSI factsheet PDF contains exact index code and official index name; code present in quoted name and vendor code contexts",
+      "providerEvidence": {
+        "provider": "Hang Seng Indexes Company Limited",
+        "role": "Official index compiler / publisher",
+        "providerEvidenceUrl": "https://www.hsi.com.hk/api/wsit-hsi-ddoc-ea-public-website-proxy/v1/content/gcs/download?resource=%2Fpublic-website%2Fwebapp%2Ffactsheets%2Fen-hk%2Fhscaupg.pdf",
+        "identityEvidenceUrl": "https://www.hsi.com.hk/api/wsit-hsi-ddoc-ea-public-website-proxy/v1/content/gcs/download?resource=%2Fpublic-website%2Fwebapp%2Ffactsheets%2Fen-hk%2Fhscaupg.pdf",
+        "publisherCode": "HSCAUPG",
+        "codeMapping": "official Hang Seng factsheet PDF contains exact index code and vendor code; official index name from factsheet title/line",
+        "providerExcerpt": "quipment Index November 2026 The Hang Seng China A Power Grid Equipment Index (\"HSCAUPG\") reflects the performance of companies that are involved in power grid  equipment and are listed in Chinese Mainland. ",
+        "identityExcerpt": "Hang Seng China A Power Grid Equipment Index (\"HSCAUPG\")",
+        "officialPublisherProbeStatus": 200,
+        "sourceSha256": "de5fe2e92ec946763e451f344e329bcd653b69410a0619928957b57d29e0981f",
+        "reviewedAt": "2026-12-18",
+        "sourceReviewPath": "docs/evidence/p5-index-provider/hsi-provider-audit-20261218/audit.json"
+      }
+    },
+    {
+      "indexCode": "HSCGSI",
+      "canonicalIndexProvider": null,
+      "canonicalIndexFullName": null,
+      "officialChecks": {
+        "hsiFactsheet": {
+          "url": "https://www.hsi.com.hk/api/wsit-hsi-ddoc-ea-public-website-proxy/v1/content/gcs/download?resource=%2Fpublic-website%2Fwebapp%2Ffactsheets%2Fen-hk%2Fhscgsi.pdf",
+          "http": 200,
+          "bytes": 1165100,
+          "sha256": "2385518527c0d8cc881f0475e1aff464d1999f71d3b22d2656b17af463ba9395",
+          "pages": 2,
+          "codeMentionCount": 6,
+          "codeContexts": [
+            {
+              "page": 1,
+              "match": "HSCGSI",
+              "excerpt": "Hang Seng Consumption Index November 2026 Hang Seng Consumption Index (“HSCGSI”) aims to reflect the overall performance of stocks listed in Hong Kong that provide goods and services  relating to da"
+            },
+            {
+              "page": 1,
+              "match": "HSCGSI",
+              "excerpt": "HKD Total Return Index Available No. of Constituents 50 VENDOR CODES Refinitiv .HSCGSI Bloomberg HSCGSI CONTACT US Email info@hsi.com.hk Data has been rebased at 100.00. All information for an index prior t"
+            },
+            {
+              "page": 1,
+              "match": "HSCGSI",
+              "excerpt": "Index Available No. of Constituents 50 VENDOR CODES Refinitiv .HSCGSI Bloomberg HSCGSI CONTACT US Email info@hsi.com.hk Data has been rebased at 100.00. All information for an index prior to its launch date"
+            },
+            {
+              "page": 1,
+              "match": "HSCGSI",
+              "excerpt": "E % Change Index Index Level 1 - Mth 3 - Mth 6 - Mth 1 - Yr 3 - Yr* 5 - Yr* YTD HSCGSI 2,356.85 +5.52 -0.28 -3 -12.86 +1.13 -10.06 -8.7 HSCI 3,284.06 -2.55 -12.93 -12.63 -17.02 +8.39 -2.25 -15.96 *Annualise"
+            }
+          ],
+          "title": "Hang Seng Consumption Index November 2026 Hang Seng Consumption Index (“HSCGSI”) aims to reflect the overall performance of stocks listed in Hong Kong that provide goods and services  relating to daily consumption. FEATURES Includes 50 larg",
+          "firstLines": [
+            "Hang Seng Consumption Index",
+            "November 2026",
+            "Hang Seng Consumption Index (“HSCGSI”) aims to reflect the overall performance of stocks listed in Hong Kong that provide goods and services",
+            "relating to daily consumption.",
+            "FEATURES",
+            "Includes 50 largest Hang Seng",
+            "Composite Index constituents that are",
+            "classified under certain subsectors in",
+            "Consumer Discretionary and Consumer",
+            "Staples",
+            "■",
+            "Constituents are freefloat-adjusted for"
+          ]
+        }
+      },
+      "officialName": "Hang Seng Consumption Index",
+      "candidateProvider": "Hang Seng Indexes Company Limited",
+      "status": "CANDIDATE_PROVIDER_HSI",
+      "reason": "official HSI factsheet PDF contains exact index code and official index name; code present in quoted name and vendor code contexts",
+      "providerEvidence": {
+        "provider": "Hang Seng Indexes Company Limited",
+        "role": "Official index compiler / publisher",
+        "providerEvidenceUrl": "https://www.hsi.com.hk/api/wsit-hsi-ddoc-ea-public-website-proxy/v1/content/gcs/download?resource=%2Fpublic-website%2Fwebapp%2Ffactsheets%2Fen-hk%2Fhscgsi.pdf",
+        "identityEvidenceUrl": "https://www.hsi.com.hk/api/wsit-hsi-ddoc-ea-public-website-proxy/v1/content/gcs/download?resource=%2Fpublic-website%2Fwebapp%2Ffactsheets%2Fen-hk%2Fhscgsi.pdf",
+        "publisherCode": "HSCGSI",
+        "codeMapping": "official Hang Seng factsheet PDF contains exact index code and vendor code; official index name from factsheet title/line",
+        "providerExcerpt": "Hang Seng Consumption Index November 2026 Hang Seng Consumption Index (“HSCGSI”) aims to reflect the overall performance of stocks listed in Hong Kong that provide goods and services  relating to da",
+        "identityExcerpt": "Hang Seng Consumption Index (\"HSCGSI\")",
+        "officialPublisherProbeStatus": 200,
+        "sourceSha256": "2385518527c0d8cc881f0475e1aff464d1999f71d3b22d2656b17af463ba9395",
+        "reviewedAt": "2026-12-18",
+        "sourceReviewPath": "docs/evidence/p5-index-provider/hsi-provider-audit-20261218/audit.json"
+      }
+    },
+    {
+      "indexCode": "HSCSOE",
+      "canonicalIndexProvider": null,
+      "canonicalIndexFullName": null,
+      "officialChecks": {
+        "hsiFactsheet": {
+          "url": "https://www.hsi.com.hk/api/wsit-hsi-ddoc-ea-public-website-proxy/v1/content/gcs/download?resource=%2Fpublic-website%2Fwebapp%2Ffactsheets%2Fen-hk%2Fhscsoe.pdf",
+          "http": 200,
+          "bytes": 886571,
+          "sha256": "dc85c155ad5d96a2b2b5dacfcce6bc99156a44236edab7cf97df1f03b627a0ae",
+          "pages": 2,
+          "codeMentionCount": 6,
+          "codeContexts": [
+            {
+              "page": 1,
+              "match": "HSCSOE",
+              "excerpt": "China Central SOEs Index November 2026 The Hang Seng China Central SOEs Index (\"HSCSOE\") reflects the overall performance of stocks listed in Hong Kong with Chinese central state- owned enterprise (central "
+            },
+            {
+              "page": 1,
+              "match": "HSCSOE",
+              "excerpt": " HKD Total Return Index Available No. of Constituents 50 VENDOR CODES Bloomberg HSCSOE Refinitiv .HSCSOE CONTACT US Email info@hsi.com.hk Data has been rebased at 100.00. All information for an index prior "
+            },
+            {
+              "page": 1,
+              "match": "HSCSOE",
+              "excerpt": "Index Available No. of Constituents 50 VENDOR CODES Bloomberg HSCSOE Refinitiv .HSCSOE CONTACT US Email info@hsi.com.hk Data has been rebased at 100.00. All information for an index prior to its launch date"
+            },
+            {
+              "page": 1,
+              "match": "HSCSOE",
+              "excerpt": "NCE % Change Index Index Level 1 - Mth 3 - Mth 6 - Mth 1 - Yr 3 - Yr 5 - Yr YTD HSCSOE 3,647.26 -1.84 -7.68 -7.48 -0.83 +56.93 +49.95 +1.46 HSCI 3,284.06 -2.55 -12.93 -12.63 -17.02 +27.33 -10.76 -15.96   IN"
+            }
+          ],
+          "title": "Hang Seng China Central SOEs Index November 2026 The Hang Seng China Central SOEs Index (\"HSCSOE\") reflects the overall performance of stocks listed in Hong Kong with Chinese central state- owned enterprise (central SOE) as the largest shar",
+          "firstLines": [
+            "Hang Seng China Central SOEs Index",
+            "November 2026",
+            "The Hang Seng China Central SOEs Index (\"HSCSOE\") reflects the overall performance of stocks listed in Hong Kong with Chinese central state-",
+            "owned enterprise (central SOE) as the largest shareholder.",
+            "FEATURES",
+            "The index includes 50 Mainland",
+            "companies listed in Hong Kong with",
+            "themselves or their largest shareholders",
+            "being Chinese central SOEs",
+            "■",
+            "Eligible companies are classified into",
+            "Sectors under the Hang Seng Industry"
+          ]
+        }
+      },
+      "officialName": "Hang Seng China Central SOEs Index",
+      "candidateProvider": "Hang Seng Indexes Company Limited",
+      "status": "CANDIDATE_PROVIDER_HSI",
+      "reason": "official HSI factsheet PDF contains exact index code and official index name; code present in quoted name and vendor code contexts",
+      "providerEvidence": {
+        "provider": "Hang Seng Indexes Company Limited",
+        "role": "Official index compiler / publisher",
+        "providerEvidenceUrl": "https://www.hsi.com.hk/api/wsit-hsi-ddoc-ea-public-website-proxy/v1/content/gcs/download?resource=%2Fpublic-website%2Fwebapp%2Ffactsheets%2Fen-hk%2Fhscsoe.pdf",
+        "identityEvidenceUrl": "https://www.hsi.com.hk/api/wsit-hsi-ddoc-ea-public-website-proxy/v1/content/gcs/download?resource=%2Fpublic-website%2Fwebapp%2Ffactsheets%2Fen-hk%2Fhscsoe.pdf",
+        "publisherCode": "HSCSOE",
+        "codeMapping": "official Hang Seng factsheet PDF contains exact index code and vendor code; official index name from factsheet title/line",
+        "providerExcerpt": "China Central SOEs Index November 2026 The Hang Seng China Central SOEs Index (\"HSCSOE\") reflects the overall performance of stocks listed in Hong Kong with Chinese central state- owned enterprise (central ",
+        "identityExcerpt": "Hang Seng China Central SOEs Index (\"HSCSOE\")",
+        "officialPublisherProbeStatus": 200,
+        "sourceSha256": "dc85c155ad5d96a2b2b5dacfcce6bc99156a44236edab7cf97df1f03b627a0ae",
+        "reviewedAt": "2026-12-18",
+        "sourceReviewPath": "docs/evidence/p5-index-provider/hsi-provider-audit-20261218/audit.json"
+      }
+    },
+    {
+      "indexCode": "HSCSSE",
+      "canonicalIndexProvider": null,
+      "canonicalIndexFullName": null,
+      "officialChecks": {
+        "hsiFactsheet": {
+          "url": "https://www.hsi.com.hk/api/wsit-hsi-ddoc-ea-public-website-proxy/v1/content/gcs/download?resource=%2Fpublic-website%2Fwebapp%2Ffactsheets%2Fen-hk%2Fhscsse.pdf",
+          "http": 200,
+          "bytes": 1133660,
+          "sha256": "315b87fae2e251998614df8dad9ab015ab26c8c0d6b6fd929ac486c72716fa55",
+          "pages": 2,
+          "codeMentionCount": 5,
+          "codeContexts": [
+            {
+              "page": 1,
+              "match": "HSCSSE",
+              "excerpt": "mber 2026 The Hang Seng China A Specialised ＆ Sophisticated Enterprises Index (\"HSCSSE\") reflects the performance of specialised and sophisticated  enterprises listed in Chinese Mainland. FEATURES The index"
+            },
+            {
+              "page": 1,
+              "match": "HSCSSE",
+              "excerpt": "NY Total Return Index Available No. of Constituents 100 VENDOR CODES Refinitiv .HSCSSE CONTACT US Email info@hsi.com.hk Data has been rebased at 100.00. All information for an index prior to its launch date"
+            },
+            {
+              "page": 1,
+              "match": "HSCSSE",
+              "excerpt": "NCE % Change Index Index Level 1 - Mth 3 - Mth 6 - Mth 1 - Yr 3 - Yr 5 - Yr YTD HSCSSE 7,421.79 +9.51 -26.05 -29.03 +6.45 +40.11 -31.25 -0.60 HSCAII 2,240.85 +3.45 -14.03 -18.96 -9.94 +15.10 -16.52 -12.87  "
+            },
+            {
+              "page": 1,
+              "match": "HSCSSE",
+              "excerpt": "EX FUNDAMENTALS Index Dividend Yield (%) PE Ratio (Times) Annual Volatility*(%) HSCSSE 0.34 121.82 47.74 *Annual Volatility was calculated based on daily return for the past 12-month period.   All data as a"
+            }
+          ],
+          "title": "Hang Seng China A Specialised & Sophisticated Enterprises Index November 2026 The Hang Seng China A Specialised ＆ Sophisticated Enterprises Index (\"HSCSSE\") reflects the performance of specialised and sophisticated  enterprises listed in Ch",
+          "firstLines": [
+            "Hang Seng China A Specialised & Sophisticated Enterprises Index",
+            "November 2026",
+            "The Hang Seng China A Specialised ＆ Sophisticated Enterprises Index (\"HSCSSE\") reflects the performance of specialised and sophisticated",
+            "enterprises listed in Chinese Mainland.",
+            "FEATURES",
+            "The index includes 100 companies",
+            "listed in the Shanghai, Shenzhen or",
+            "Beijing Stock Exchange (excluding",
+            "REITs) and on the list of Specialised",
+            "and Sophisticated \"Little Giant\"",
+            "Enterprises by MIIT of China",
+            "■"
+          ]
+        }
+      },
+      "officialName": "Hang Seng China A Specialised & Sophisticated Enterprises Index",
+      "candidateProvider": "Hang Seng Indexes Company Limited",
+      "status": "CANDIDATE_PROVIDER_HSI",
+      "reason": "official HSI factsheet PDF contains exact index code and official index name; code present in quoted name and vendor code contexts",
+      "providerEvidence": {
+        "provider": "Hang Seng Indexes Company Limited",
+        "role": "Official index compiler / publisher",
+        "providerEvidenceUrl": "https://www.hsi.com.hk/api/wsit-hsi-ddoc-ea-public-website-proxy/v1/content/gcs/download?resource=%2Fpublic-website%2Fwebapp%2Ffactsheets%2Fen-hk%2Fhscsse.pdf",
+        "identityEvidenceUrl": "https://www.hsi.com.hk/api/wsit-hsi-ddoc-ea-public-website-proxy/v1/content/gcs/download?resource=%2Fpublic-website%2Fwebapp%2Ffactsheets%2Fen-hk%2Fhscsse.pdf",
+        "publisherCode": "HSCSSE",
+        "codeMapping": "official Hang Seng factsheet PDF contains exact index code and vendor code; official index name from factsheet title/line",
+        "providerExcerpt": "mber 2026 The Hang Seng China A Specialised ＆ Sophisticated Enterprises Index (\"HSCSSE\") reflects the performance of specialised and sophisticated  enterprises listed in Chinese Mainland. FEATURES The index",
+        "identityExcerpt": "Hang Seng China A Specialised & Sophisticated Enterprises Index (\"HSCSSE\")",
+        "officialPublisherProbeStatus": 200,
+        "sourceSha256": "315b87fae2e251998614df8dad9ab015ab26c8c0d6b6fd929ac486c72716fa55",
+        "reviewedAt": "2026-12-18",
+        "sourceReviewPath": "docs/evidence/p5-index-provider/hsi-provider-audit-20261218/audit.json"
+      }
+    },
+    {
+      "indexCode": "HSFML25",
+      "canonicalIndexProvider": null,
+      "canonicalIndexFullName": null,
+      "officialChecks": {
+        "hsiFactsheet": {
+          "url": "https://www.hsi.com.hk/api/wsit-hsi-ddoc-ea-public-website-proxy/v1/content/gcs/download?resource=%2Fpublic-website%2Fwebapp%2Ffactsheets%2Fen-hk%2Fhsfml25.pdf",
+          "http": 404,
+          "bytes": 0,
+          "sha256": null,
+          "pages": 0,
+          "codeMentionCount": 0,
+          "codeContexts": [],
+          "title": null,
+          "firstLines": []
+        }
+      },
+      "officialName": null,
+      "candidateProvider": null,
+      "status": "MISSING",
+      "reason": "official factsheet unavailable HTTP 404; no exact official code evidence"
+    },
+    {
+      "indexCode": "HSHCI",
+      "canonicalIndexProvider": null,
+      "canonicalIndexFullName": null,
+      "officialChecks": {
+        "hsiFactsheet": {
+          "url": "https://www.hsi.com.hk/api/wsit-hsi-ddoc-ea-public-website-proxy/v1/content/gcs/download?resource=%2Fpublic-website%2Fwebapp%2Ffactsheets%2Fen-hk%2Fhshci.pdf",
+          "http": 200,
+          "bytes": 813322,
+          "sha256": "0f16379342620b67d06475b10f7e3873371a21ac4e2562e2157f7fd14e4fab7c",
+          "pages": 2,
+          "codeMentionCount": 6,
+          "codeContexts": [
+            {
+              "page": 1,
+              "match": "HSHCI",
+              "excerpt": "Hang Seng Healthcare Index November 2026 Hang Seng Healthcare Index (\"HSHCI\") aims to reflect the overall performance of stocks listed in Hong Kong that are related to healthcare  businesses. FEA"
+            },
+            {
+              "page": 1,
+              "match": "HSHCI",
+              "excerpt": "ks listed in Hong Kong that are related to healthcare  businesses. FEATURES The HSHCI includes Hang Seng  Composite Index constituents that are  classified under Healthcare ■ Constituents are freefloat-adj"
+            },
+            {
+              "page": 1,
+              "match": "HSHCI",
+              "excerpt": "HKD Total Return Index Available No. of Constituents 91 VENDOR CODES Refinitiv .HSHCI CONTACT US Email info@hsi.com.hk Data has been rebased at 100.00. All information for an index prior to its launch date"
+            },
+            {
+              "page": 1,
+              "match": "HSHCI",
+              "excerpt": "E % Change Index Index Level 1 - Mth 3 - Mth 6 - Mth 1 - Yr 3 - Yr* 5 - Yr* YTD HSHCI 3,500.14 +2.82 -7.33 +3.45 -13.47 +4.27 -8.26 -4.41 HSCI 3,284.06 -2.55 -12.93 -12.63 -17.02 +8.39 -2.25 -15.96 *Annual"
+            }
+          ],
+          "title": "Hang Seng Healthcare Index November 2026 Hang Seng Healthcare Index (\"HSHCI\") aims to reflect the overall performance of stocks listed in Hong Kong that are related to healthcare  businesses. FEATURES The HSHCI includes Hang Seng  Composite",
+          "firstLines": [
+            "Hang Seng Healthcare Index",
+            "November 2026",
+            "Hang Seng Healthcare Index (\"HSHCI\") aims to reflect the overall performance of stocks listed in Hong Kong that are related to healthcare",
+            "businesses.",
+            "FEATURES",
+            "The HSHCI includes Hang Seng",
+            "Composite Index constituents that are",
+            "classified under Healthcare",
+            "■",
+            "Constituents are freefloat-adjusted for",
+            "investability representation",
+            "■"
+          ]
+        }
+      },
+      "officialName": "Hang Seng Healthcare Index",
+      "candidateProvider": "Hang Seng Indexes Company Limited",
+      "status": "CANDIDATE_PROVIDER_HSI",
+      "reason": "official HSI factsheet PDF contains exact index code and official index name; code present in quoted name and vendor code contexts",
+      "providerEvidence": {
+        "provider": "Hang Seng Indexes Company Limited",
+        "role": "Official index compiler / publisher",
+        "providerEvidenceUrl": "https://www.hsi.com.hk/api/wsit-hsi-ddoc-ea-public-website-proxy/v1/content/gcs/download?resource=%2Fpublic-website%2Fwebapp%2Ffactsheets%2Fen-hk%2Fhshci.pdf",
+        "identityEvidenceUrl": "https://www.hsi.com.hk/api/wsit-hsi-ddoc-ea-public-website-proxy/v1/content/gcs/download?resource=%2Fpublic-website%2Fwebapp%2Ffactsheets%2Fen-hk%2Fhshci.pdf",
+        "publisherCode": "HSHCI",
+        "codeMapping": "official Hang Seng factsheet PDF contains exact index code and vendor code; official index name from factsheet title/line",
+        "providerExcerpt": "Hang Seng Healthcare Index November 2026 Hang Seng Healthcare Index (\"HSHCI\") aims to reflect the overall performance of stocks listed in Hong Kong that are related to healthcare  businesses. FEA",
+        "identityExcerpt": "Hang Seng Healthcare Index (\"HSHCI\")",
+        "officialPublisherProbeStatus": 200,
+        "sourceSha256": "0f16379342620b67d06475b10f7e3873371a21ac4e2562e2157f7fd14e4fab7c",
+        "reviewedAt": "2026-12-18",
+        "sourceReviewPath": "docs/evidence/p5-index-provider/hsi-provider-audit-20261218/audit.json"
+      }
+    },
+    {
+      "indexCode": "HSHKBIO",
+      "canonicalIndexProvider": null,
+      "canonicalIndexFullName": null,
+      "officialChecks": {
+        "hsiFactsheet": {
+          "url": "https://www.hsi.com.hk/api/wsit-hsi-ddoc-ea-public-website-proxy/v1/content/gcs/download?resource=%2Fpublic-website%2Fwebapp%2Ffactsheets%2Fen-hk%2Fhshkbio.pdf",
+          "http": 404,
+          "bytes": 0,
+          "sha256": null,
+          "pages": 0,
+          "codeMentionCount": 0,
+          "codeContexts": [],
+          "title": null,
+          "firstLines": []
+        }
+      },
+      "officialName": null,
+      "candidateProvider": null,
+      "status": "MISSING",
+      "reason": "official factsheet unavailable HTTP 404; no exact official code evidence"
+    },
+    {
+      "indexCode": "HSHYLV",
+      "canonicalIndexProvider": null,
+      "canonicalIndexFullName": null,
+      "officialChecks": {
+        "hsiFactsheet": {
+          "url": "https://www.hsi.com.hk/api/wsit-hsi-ddoc-ea-public-website-proxy/v1/content/gcs/download?resource=%2Fpublic-website%2Fwebapp%2Ffactsheets%2Fen-hk%2Fhshylv.pdf",
+          "http": 200,
+          "bytes": 1128149,
+          "sha256": "af5477e8c5400f704720b16df0e891595734ab974acb78a74f8e0f051679ea34",
+          "pages": 2,
+          "codeMentionCount": 8,
+          "codeContexts": [
+            {
+              "page": 1,
+              "match": "HSHYLV",
+              "excerpt": "atility Index November 2026 Hang Seng SCHK High Dividend Low Volatility Index (\"HSHYLV\") aims to reflect the overall performance of low volatility, high yield securities listed in  Hong Kong that are eligib"
+            },
+            {
+              "page": 1,
+              "match": "HSHYLV",
+              "excerpt": "HKD Total Return Index Available No. of Constituents 50 VENDOR CODES Refinitiv .HSHYLV CONTACT US Email info@hsi.com.hk Data has been rebased at 100.00. All information for an index prior to its launch date"
+            },
+            {
+              "page": 1,
+              "match": "HSHYLV",
+              "excerpt": "E % Change Index Index Level 1 - Mth 3 - Mth 6 - Mth 1 - Yr 3 - Yr* 5 - Yr* YTD HSHYLV 4,156.24 -1.57 -3.82 -8.98 -9.4 +11.81 +3.96 -6.98 HSI 22,902.43 -1.68 -10.42 -9.05 -11.43 +10.35 -0.49 -10.64 HSCEI 7,"
+            },
+            {
+              "page": 1,
+              "match": "HSHYLV",
+              "excerpt": "l Volatility*(%) Index Dividend Yield (%) PE Ratio (Times) 1 - Yr 3 - Yr 5 - Yr HSHYLV 6.86 6.76 13.38 18.62 19.18 *Annual Volatility was calculated based on daily return for the past 12-month, 36-month and"
+            }
+          ],
+          "title": "Hang Seng SCHK High Dividend Low Volatility Index November 2026 Hang Seng SCHK High Dividend Low Volatility Index (\"HSHYLV\") aims to reflect the overall performance of low volatility, high yield securities listed in  Hong Kong that are elig",
+          "firstLines": [
+            "Hang Seng SCHK High Dividend Low Volatility Index",
+            "November 2026",
+            "Hang Seng SCHK High Dividend Low Volatility Index (\"HSHYLV\") aims to reflect the overall performance of low volatility, high yield securities listed in",
+            "Hong Kong that are eligible for Southbound Trading under Hong Kong Stock Connect.",
+            "FEATURES",
+            "Within the securities eligible for",
+            "Southbound Trading under Hong",
+            "Kong Stock Connect, 50 high-yield",
+            "securities with low volatility and cash",
+            "dividend paid record of 3 consecutive",
+            "fiscal years are selected as",
+            "constituents."
+          ]
+        }
+      },
+      "officialName": "Hang Seng SCHK High Dividend Low Volatility Index",
+      "candidateProvider": "Hang Seng Indexes Company Limited",
+      "status": "CANDIDATE_PROVIDER_HSI",
+      "reason": "official HSI factsheet PDF contains exact index code and official index name; code present in quoted name and vendor code contexts",
+      "providerEvidence": {
+        "provider": "Hang Seng Indexes Company Limited",
+        "role": "Official index compiler / publisher",
+        "providerEvidenceUrl": "https://www.hsi.com.hk/api/wsit-hsi-ddoc-ea-public-website-proxy/v1/content/gcs/download?resource=%2Fpublic-website%2Fwebapp%2Ffactsheets%2Fen-hk%2Fhshylv.pdf",
+        "identityEvidenceUrl": "https://www.hsi.com.hk/api/wsit-hsi-ddoc-ea-public-website-proxy/v1/content/gcs/download?resource=%2Fpublic-website%2Fwebapp%2Ffactsheets%2Fen-hk%2Fhshylv.pdf",
+        "publisherCode": "HSHYLV",
+        "codeMapping": "official Hang Seng factsheet PDF contains exact index code and vendor code; official index name from factsheet title/line",
+        "providerExcerpt": "atility Index November 2026 Hang Seng SCHK High Dividend Low Volatility Index (\"HSHYLV\") aims to reflect the overall performance of low volatility, high yield securities listed in  Hong Kong that are eligib",
+        "identityExcerpt": "Hang Seng SCHK High Dividend Low Volatility Index (\"HSHYLV\")",
+        "officialPublisherProbeStatus": 200,
+        "sourceSha256": "af5477e8c5400f704720b16df0e891595734ab974acb78a74f8e0f051679ea34",
+        "reviewedAt": "2026-12-18",
+        "sourceReviewPath": "docs/evidence/p5-index-provider/hsi-provider-audit-20261218/audit.json"
+      }
+    },
+    {
+      "indexCode": "HSIDI",
+      "canonicalIndexProvider": null,
+      "canonicalIndexFullName": null,
+      "officialChecks": {
+        "hsiFactsheet": {
+          "url": "https://www.hsi.com.hk/api/wsit-hsi-ddoc-ea-public-website-proxy/v1/content/gcs/download?resource=%2Fpublic-website%2Fwebapp%2Ffactsheets%2Fen-hk%2Fhsidi.pdf",
+          "http": 200,
+          "bytes": 808540,
+          "sha256": "acd50d7053335ae44077e7a6465c58aed4e2a368c7318812eb23e3c58aac84b9",
+          "pages": 2,
+          "codeMentionCount": 5,
+          "codeContexts": [
+            {
+              "page": 1,
+              "match": "HSIDI",
+              "excerpt": " Seng Innovative Drug Index November 2026 The Hang Seng Innovative Drug Index (\"HSIDI\") aims to reflect HK-listed companies engaged in the research, development and manufacture of  innovative drugs, and ar"
+            },
+            {
+              "page": 1,
+              "match": "HSIDI",
+              "excerpt": "HKD Total Return Index Available No. of Constituents 40 VENDOR CODES Refinitiv .HSIDI CONTACT US Email info@hsi.com.hk Data has been rebased at 100.00. All information for an index prior to its launch date"
+            },
+            {
+              "page": 1,
+              "match": "HSIDI",
+              "excerpt": "NCE % Change Index Index Level 1 - Mth 3 - Mth 6 - Mth 1 - Yr 3 - Yr 5 - Yr YTD HSIDI 2,262.68 +2.26 -12.47 -9.26 -26.4 +5.03 -41.32 -16 HSCI 3,284.06 -2.55 -12.93 -12.63 -17.02 +27.33 -10.76 -15.96   INDE"
+            },
+            {
+              "page": 1,
+              "match": "HSIDI",
+              "excerpt": "EX FUNDAMENTALS Index Dividend Yield (%) PE Ratio (Times) Annual Volatility*(%) HSIDI 0.74 94.47 38.82 *Annual Volatility was calculated based on daily return for the past 12-month period.   All data as at"
+            }
+          ],
+          "title": "Hang Seng Innovative Drug Index November 2026 The Hang Seng Innovative Drug Index (\"HSIDI\") aims to reflect HK-listed companies engaged in the research, development and manufacture of  innovative drugs, and are eligible under the Southbound",
+          "firstLines": [
+            "Hang Seng Innovative Drug Index",
+            "November 2026",
+            "The Hang Seng Innovative Drug Index (\"HSIDI\") aims to reflect HK-listed companies engaged in the research, development and manufacture of",
+            "innovative drugs, and are eligible under the Southbound Stock Connect.",
+            "FEATURES",
+            "The index includes the 40 largest",
+            "companies that are engaged in the",
+            "research, development and manufacture",
+            "of innovative drugs, and are listed in",
+            "Hong Kong",
+            "■",
+            "The Index is freefloat-adjusted market"
+          ]
+        }
+      },
+      "officialName": "Hang Seng Innovative Drug Index",
+      "candidateProvider": "Hang Seng Indexes Company Limited",
+      "status": "CANDIDATE_PROVIDER_HSI",
+      "reason": "official HSI factsheet PDF contains exact index code and official index name; code present in quoted name and vendor code contexts",
+      "providerEvidence": {
+        "provider": "Hang Seng Indexes Company Limited",
+        "role": "Official index compiler / publisher",
+        "providerEvidenceUrl": "https://www.hsi.com.hk/api/wsit-hsi-ddoc-ea-public-website-proxy/v1/content/gcs/download?resource=%2Fpublic-website%2Fwebapp%2Ffactsheets%2Fen-hk%2Fhsidi.pdf",
+        "identityEvidenceUrl": "https://www.hsi.com.hk/api/wsit-hsi-ddoc-ea-public-website-proxy/v1/content/gcs/download?resource=%2Fpublic-website%2Fwebapp%2Ffactsheets%2Fen-hk%2Fhsidi.pdf",
+        "publisherCode": "HSIDI",
+        "codeMapping": "official Hang Seng factsheet PDF contains exact index code and vendor code; official index name from factsheet title/line",
+        "providerExcerpt": " Seng Innovative Drug Index November 2026 The Hang Seng Innovative Drug Index (\"HSIDI\") aims to reflect HK-listed companies engaged in the research, development and manufacture of  innovative drugs, and ar",
+        "identityExcerpt": "Hang Seng Innovative Drug Index (\"HSIDI\")",
+        "officialPublisherProbeStatus": 200,
+        "sourceSha256": "acd50d7053335ae44077e7a6465c58aed4e2a368c7318812eb23e3c58aac84b9",
+        "reviewedAt": "2026-12-18",
+        "sourceReviewPath": "docs/evidence/p5-index-provider/hsi-provider-audit-20261218/audit.json"
+      }
+    },
+    {
+      "indexCode": "HSIII",
+      "canonicalIndexProvider": null,
+      "canonicalIndexFullName": null,
+      "officialChecks": {
+        "hsiFactsheet": {
+          "url": "https://www.hsi.com.hk/api/wsit-hsi-ddoc-ea-public-website-proxy/v1/content/gcs/download?resource=%2Fpublic-website%2Fwebapp%2Ffactsheets%2Fen-hk%2Fhsiii.pdf",
+          "http": 200,
+          "bytes": 800906,
+          "sha256": "9ca57f518dba7b9309872477a8753c46ca75150ec879079db7b78f072f95e04d",
+          "pages": 2,
+          "codeMentionCount": 7,
+          "codeContexts": [
+            {
+              "page": 1,
+              "match": "HSIII",
+              "excerpt": "hnology Index November 2026 Hang Seng Internet & Information Technology Index (\"HSIII\") aims to reflect the overall performance of stocks listed in Hong Kong that are related to  internet and information t"
+            },
+            {
+              "page": 1,
+              "match": "HSIII",
+              "excerpt": "at are related to  internet and information technology businesses. FEATURES The HSIII includes Hang Seng  Composite Index constituents that are  classified under Software Services  sector ■ Constituents ar"
+            },
+            {
+              "page": 1,
+              "match": "HSIII",
+              "excerpt": " HKD Total Return Index Available No. of Constituents 30 VENDOR CODES Bloomberg HSIII Refinitiv .HSIII CONTACT US Email info@hsi.com.hk Data has been rebased at 100.00. All information for an index prior t"
+            },
+            {
+              "page": 1,
+              "match": "HSIII",
+              "excerpt": " Index Available No. of Constituents 30 VENDOR CODES Bloomberg HSIII Refinitiv .HSIII CONTACT US Email info@hsi.com.hk Data has been rebased at 100.00. All information for an index prior to its launch date"
+            }
+          ],
+          "title": "Hang Seng Internet & Information Technology Index November 2026 Hang Seng Internet & Information Technology Index (\"HSIII\") aims to reflect the overall performance of stocks listed in Hong Kong that are related to  internet and information ",
+          "firstLines": [
+            "Hang Seng Internet & Information Technology Index",
+            "November 2026",
+            "Hang Seng Internet & Information Technology Index (\"HSIII\") aims to reflect the overall performance of stocks listed in Hong Kong that are related to",
+            "internet and information technology businesses.",
+            "FEATURES",
+            "The HSIII includes Hang Seng",
+            "Composite Index constituents that are",
+            "classified under Software Services",
+            "sector",
+            "■",
+            "Constituents are freefloat-adjusted for",
+            "investability representation"
+          ]
+        }
+      },
+      "officialName": "Hang Seng Internet & Information Technology Index",
+      "candidateProvider": "Hang Seng Indexes Company Limited",
+      "status": "CANDIDATE_PROVIDER_HSI",
+      "reason": "official HSI factsheet PDF contains exact index code and official index name; code present in quoted name and vendor code contexts",
+      "providerEvidence": {
+        "provider": "Hang Seng Indexes Company Limited",
+        "role": "Official index compiler / publisher",
+        "providerEvidenceUrl": "https://www.hsi.com.hk/api/wsit-hsi-ddoc-ea-public-website-proxy/v1/content/gcs/download?resource=%2Fpublic-website%2Fwebapp%2Ffactsheets%2Fen-hk%2Fhsiii.pdf",
+        "identityEvidenceUrl": "https://www.hsi.com.hk/api/wsit-hsi-ddoc-ea-public-website-proxy/v1/content/gcs/download?resource=%2Fpublic-website%2Fwebapp%2Ffactsheets%2Fen-hk%2Fhsiii.pdf",
+        "publisherCode": "HSIII",
+        "codeMapping": "official Hang Seng factsheet PDF contains exact index code and vendor code; official index name from factsheet title/line",
+        "providerExcerpt": "hnology Index November 2026 Hang Seng Internet & Information Technology Index (\"HSIII\") aims to reflect the overall performance of stocks listed in Hong Kong that are related to  internet and information t",
+        "identityExcerpt": "Hang Seng Internet & Information Technology Index (\"HSIII\")",
+        "officialPublisherProbeStatus": 200,
+        "sourceSha256": "9ca57f518dba7b9309872477a8753c46ca75150ec879079db7b78f072f95e04d",
+        "reviewedAt": "2026-12-18",
+        "sourceReviewPath": "docs/evidence/p5-index-provider/hsi-provider-audit-20261218/audit.json"
+      }
+    },
+    {
+      "indexCode": "HSISC",
+      "canonicalIndexProvider": null,
+      "canonicalIndexFullName": null,
+      "officialChecks": {
+        "hsiFactsheet": {
+          "url": "https://www.hsi.com.hk/api/wsit-hsi-ddoc-ea-public-website-proxy/v1/content/gcs/download?resource=%2Fpublic-website%2Fwebapp%2Ffactsheets%2Fen-hk%2Fhsisc.pdf",
+          "http": 200,
+          "bytes": 1081741,
+          "sha256": "c4b71788158cb492e2e5cbc47a98999603cbfc4869f84be14ffedcae4fc8b59c",
+          "pages": 2,
+          "codeMentionCount": 5,
+          "codeContexts": [
+            {
+              "page": 1,
+              "match": "HSISC",
+              "excerpt": "HSI SCHK Index November 2026 The HSI SCHK Index (\"HSISC\") aims to reflect the overall performance of Hang Seng Index (\"HSI\") constituents that are eligible for Southbound  tra"
+            },
+            {
+              "page": 1,
+              "match": "HSISC",
+              "excerpt": "HKD Total Return Index Available No. of Constituents 90 VENDOR CODES Refinitiv .HSISC CONTACT US Email info@hsi.com.hk Data has been rebased at 100.00. All information for an index prior to its launch date"
+            },
+            {
+              "page": 1,
+              "match": "HSISC",
+              "excerpt": "NCE % Change Index Index Level 1 - Mth 3 - Mth 6 - Mth 1 - Yr 3 - Yr 5 - Yr YTD HSISC 3,132.51 -1.72 -10.38 -8.84 -11.46 +36.34 +5.46 -10.42 HSI 22,902.43 -1.68 -10.42 -9.05 -11.43 +34.38 -2.44 -10.64   IN"
+            },
+            {
+              "page": 1,
+              "match": "HSISC",
+              "excerpt": "EX FUNDAMENTALS Index Dividend Yield (%) PE Ratio (Times) Annual Volatility*(%) HSISC 3.20 12.80 18.63 *Annual Volatility was calculated based on daily return for the past 12-month period.   All data as at"
+            }
+          ],
+          "title": "HSI SCHK Index November 2026 The HSI SCHK Index (\"HSISC\") aims to reflect the overall performance of Hang Seng Index (\"HSI\") constituents that are eligible for Southbound  trading under the Stock Connect scheme. FEATURES The index comprises",
+          "firstLines": [
+            "HSI SCHK Index",
+            "November 2026",
+            "The HSI SCHK Index (\"HSISC\") aims to reflect the overall performance of Hang Seng Index (\"HSI\") constituents that are eligible for Southbound",
+            "trading under the Stock Connect scheme.",
+            "FEATURES",
+            "The index comprises Hang Seng Index",
+            "(\"HSI\") constituents that are eligible for",
+            "Southbound trading under the Stock",
+            "Connect scheme",
+            "■",
+            "The weighting of each industry is",
+            "adjusted to be the same as the"
+          ]
+        }
+      },
+      "officialName": "HSI SCHK Index",
+      "candidateProvider": "Hang Seng Indexes Company Limited",
+      "status": "CANDIDATE_PROVIDER_HSI",
+      "reason": "official HSI factsheet PDF contains exact index code and official index name; code present in quoted name and vendor code contexts",
+      "providerEvidence": {
+        "provider": "Hang Seng Indexes Company Limited",
+        "role": "Official index compiler / publisher",
+        "providerEvidenceUrl": "https://www.hsi.com.hk/api/wsit-hsi-ddoc-ea-public-website-proxy/v1/content/gcs/download?resource=%2Fpublic-website%2Fwebapp%2Ffactsheets%2Fen-hk%2Fhsisc.pdf",
+        "identityEvidenceUrl": "https://www.hsi.com.hk/api/wsit-hsi-ddoc-ea-public-website-proxy/v1/content/gcs/download?resource=%2Fpublic-website%2Fwebapp%2Ffactsheets%2Fen-hk%2Fhsisc.pdf",
+        "publisherCode": "HSISC",
+        "codeMapping": "official Hang Seng factsheet PDF contains exact index code and vendor code; official index name from factsheet title/line",
+        "providerExcerpt": "HSI SCHK Index November 2026 The HSI SCHK Index (\"HSISC\") aims to reflect the overall performance of Hang Seng Index (\"HSI\") constituents that are eligible for Southbound  tra",
+        "identityExcerpt": "HSI SCHK Index (\"HSISC\")",
+        "officialPublisherProbeStatus": 200,
+        "sourceSha256": "c4b71788158cb492e2e5cbc47a98999603cbfc4869f84be14ffedcae4fc8b59c",
+        "reviewedAt": "2026-12-18",
+        "sourceReviewPath": "docs/evidence/p5-index-provider/hsi-provider-audit-20261218/audit.json"
+      }
+    },
+    {
+      "indexCode": "HSMCHYI",
+      "canonicalIndexProvider": null,
+      "canonicalIndexFullName": null,
+      "officialChecks": {
+        "hsiFactsheet": {
+          "url": "https://www.hsi.com.hk/api/wsit-hsi-ddoc-ea-public-website-proxy/v1/content/gcs/download?resource=%2Fpublic-website%2Fwebapp%2Ffactsheets%2Fen-hk%2Fhsmchyi.pdf",
+          "http": 403,
+          "bytes": 919,
+          "sha256": "444850d6b93647feb308a43bf67ce9013770ee5f8a9b9fab809f2038605c57d8",
+          "pages": 0,
+          "codeMentionCount": 0,
+          "codeContexts": [],
+          "title": null,
+          "firstLines": []
+        }
+      },
+      "officialName": null,
+      "candidateProvider": null,
+      "status": "MISSING",
+      "reason": "official factsheet unavailable HTTP 403; no exact official code evidence"
+    },
+    {
+      "indexCode": "HSSC50",
+      "canonicalIndexProvider": null,
+      "canonicalIndexFullName": null,
+      "officialChecks": {
+        "hsiFactsheet": {
+          "url": "https://www.hsi.com.hk/api/wsit-hsi-ddoc-ea-public-website-proxy/v1/content/gcs/download?resource=%2Fpublic-website%2Fwebapp%2Ffactsheets%2Fen-hk%2Fhssc50.pdf",
+          "http": 200,
+          "bytes": 1066321,
+          "sha256": "1cc17d6d9eb0a557fbcb2ed62dcd8ae718490765c568191510538d1fefb93120",
+          "pages": 2,
+          "codeMentionCount": 5,
+          "codeContexts": [
+            {
+              "page": 1,
+              "match": "HSSC50",
+              "excerpt": "Hang Seng SCHK 50 Index November 2026 The Hang Seng SCHK 50 Index (\"HSSC50\") aims to reflect the performance of companies that have high average daily turnover and are eligible  under the Southb"
+            },
+            {
+              "page": 1,
+              "match": "HSSC50",
+              "excerpt": "HKD Total Return Index Available No. of Constituents 50 VENDOR CODES Refinitiv .HSSC50 CONTACT US Email info@hsi.com.hk Data has been rebased at 100.00. All information for an index prior to its launch date"
+            },
+            {
+              "page": 1,
+              "match": "HSSC50",
+              "excerpt": "NCE % Change Index Index Level 1 - Mth 3 - Mth 6 - Mth 1 - Yr 3 - Yr 5 - Yr YTD HSSC50 2,583.96 -3.02 -12.46 -11.77 -19.77 +21.88 - -17.63 HSI 22,902.43 -1.68 -10.42 -9.05 -11.43 +34.38 -2.44 -10.64   INDEX"
+            },
+            {
+              "page": 1,
+              "match": "HSSC50",
+              "excerpt": "EX FUNDAMENTALS Index Dividend Yield (%) PE Ratio (Times) Annual Volatility*(%) HSSC50 2.69 12.88 21.28 *Annual Volatility was calculated based on daily return for the past 12-month period.   All data as at"
+            }
+          ],
+          "title": "Hang Seng SCHK 50 Index November 2026 The Hang Seng SCHK 50 Index (\"HSSC50\") aims to reflect the performance of companies that have high average daily turnover and are eligible  under the Southbound Stock Connect. FEATURES The index include",
+          "firstLines": [
+            "Hang Seng SCHK 50 Index",
+            "November 2026",
+            "The Hang Seng SCHK 50 Index (\"HSSC50\") aims to reflect the performance of companies that have high average daily turnover and are eligible",
+            "under the Southbound Stock Connect.",
+            "FEATURES",
+            "The index includes 50 highly liquid",
+            "securities listed in Hong Kong",
+            "■",
+            "High return correlation with the Hang",
+            "Seng Index, a widely recognised",
+            "benchmark of the Hong Kong stock",
+            "market"
+          ]
+        }
+      },
+      "officialName": "Hang Seng SCHK 50 Index",
+      "candidateProvider": "Hang Seng Indexes Company Limited",
+      "status": "CANDIDATE_PROVIDER_HSI",
+      "reason": "official HSI factsheet PDF contains exact index code and official index name; code present in quoted name and vendor code contexts",
+      "providerEvidence": {
+        "provider": "Hang Seng Indexes Company Limited",
+        "role": "Official index compiler / publisher",
+        "providerEvidenceUrl": "https://www.hsi.com.hk/api/wsit-hsi-ddoc-ea-public-website-proxy/v1/content/gcs/download?resource=%2Fpublic-website%2Fwebapp%2Ffactsheets%2Fen-hk%2Fhssc50.pdf",
+        "identityEvidenceUrl": "https://www.hsi.com.hk/api/wsit-hsi-ddoc-ea-public-website-proxy/v1/content/gcs/download?resource=%2Fpublic-website%2Fwebapp%2Ffactsheets%2Fen-hk%2Fhssc50.pdf",
+        "publisherCode": "HSSC50",
+        "codeMapping": "official Hang Seng factsheet PDF contains exact index code and vendor code; official index name from factsheet title/line",
+        "providerExcerpt": "Hang Seng SCHK 50 Index November 2026 The Hang Seng SCHK 50 Index (\"HSSC50\") aims to reflect the performance of companies that have high average daily turnover and are eligible  under the Southb",
+        "identityExcerpt": "Hang Seng SCHK 50 Index (\"HSSC50\")",
+        "officialPublisherProbeStatus": 200,
+        "sourceSha256": "1cc17d6d9eb0a557fbcb2ed62dcd8ae718490765c568191510538d1fefb93120",
+        "reviewedAt": "2026-12-18",
+        "sourceReviewPath": "docs/evidence/p5-index-provider/hsi-provider-audit-20261218/audit.json"
+      }
+    },
+    {
+      "indexCode": "HSSCAM",
+      "canonicalIndexProvider": null,
+      "canonicalIndexFullName": null,
+      "officialChecks": {
+        "hsiFactsheet": {
+          "url": "https://www.hsi.com.hk/api/wsit-hsi-ddoc-ea-public-website-proxy/v1/content/gcs/download?resource=%2Fpublic-website%2Fwebapp%2Ffactsheets%2Fen-hk%2Fhsscam.pdf",
+          "http": 200,
+          "bytes": 1058656,
+          "sha256": "97a2e937fb54c5971b7de71f1e0acedca832024186566a8701e21ffeeb9484c8",
+          "pages": 2,
+          "codeMentionCount": 5,
+          "codeContexts": [
+            {
+              "page": 1,
+              "match": "HSSCAM",
+              "excerpt": " Seng SCHK Automobile Index November 2026 The Hang Seng SCHK Automobile Index (\"HSSCAM\") aims to reflect the performance of companies listed in Hong Kong that are engaged in the  value chain of automobile p"
+            },
+            {
+              "page": 1,
+              "match": "HSSCAM",
+              "excerpt": "HKD Total Return Index Available No. of Constituents 40 VENDOR CODES Refinitiv .HSSCAM CONTACT US Email info@hsi.com.hk Data has been rebased at 100.00. All information for an index prior to its launch date"
+            },
+            {
+              "page": 1,
+              "match": "HSSCAM",
+              "excerpt": "NCE % Change Index Index Level 1 - Mth 3 - Mth 6 - Mth 1 - Yr 3 - Yr 5 - Yr YTD HSSCAM 1,848.42 -3.26 -22.31 -34.43 -39.89 -8.86 -41.97 -38.8 HSAMI 2,290.09 -4.48 -27.53 -40.41 -46.96 -31.15 -58.54 -46.43  "
+            },
+            {
+              "page": 1,
+              "match": "HSSCAM",
+              "excerpt": "EX FUNDAMENTALS Index Dividend Yield (%) PE Ratio (Times) Annual Volatility*(%) HSSCAM 2.74 19.74 27.94 *Annual Volatility was calculated based on daily return for the past 12-month period.   All data as at"
+            }
+          ],
+          "title": "Hang Seng SCHK Automobile Index November 2026 The Hang Seng SCHK Automobile Index (\"HSSCAM\") aims to reflect the performance of companies listed in Hong Kong that are engaged in the  value chain of automobile production and eligible for Sou",
+          "firstLines": [
+            "Hang Seng SCHK Automobile Index",
+            "November 2026",
+            "The Hang Seng SCHK Automobile Index (\"HSSCAM\") aims to reflect the performance of companies listed in Hong Kong that are engaged in the",
+            "value chain of automobile production and eligible for Southbound trading under the Stock Connect scheme.",
+            "FEATURES",
+            "The index includes the 40 largest",
+            "companies listed in Hong Kong that are",
+            "engaged in the value chain of",
+            "automobile production and eligible for",
+            "Southbound trading under the Stock",
+            "Connect scheme",
+            "■"
+          ]
+        }
+      },
+      "officialName": "Hang Seng SCHK Automobile Index",
+      "candidateProvider": "Hang Seng Indexes Company Limited",
+      "status": "CANDIDATE_PROVIDER_HSI",
+      "reason": "official HSI factsheet PDF contains exact index code and official index name; code present in quoted name and vendor code contexts",
+      "providerEvidence": {
+        "provider": "Hang Seng Indexes Company Limited",
+        "role": "Official index compiler / publisher",
+        "providerEvidenceUrl": "https://www.hsi.com.hk/api/wsit-hsi-ddoc-ea-public-website-proxy/v1/content/gcs/download?resource=%2Fpublic-website%2Fwebapp%2Ffactsheets%2Fen-hk%2Fhsscam.pdf",
+        "identityEvidenceUrl": "https://www.hsi.com.hk/api/wsit-hsi-ddoc-ea-public-website-proxy/v1/content/gcs/download?resource=%2Fpublic-website%2Fwebapp%2Ffactsheets%2Fen-hk%2Fhsscam.pdf",
+        "publisherCode": "HSSCAM",
+        "codeMapping": "official Hang Seng factsheet PDF contains exact index code and vendor code; official index name from factsheet title/line",
+        "providerExcerpt": " Seng SCHK Automobile Index November 2026 The Hang Seng SCHK Automobile Index (\"HSSCAM\") aims to reflect the performance of companies listed in Hong Kong that are engaged in the  value chain of automobile p",
+        "identityExcerpt": "Hang Seng SCHK Automobile Index (\"HSSCAM\")",
+        "officialPublisherProbeStatus": 200,
+        "sourceSha256": "97a2e937fb54c5971b7de71f1e0acedca832024186566a8701e21ffeeb9484c8",
+        "reviewedAt": "2026-12-18",
+        "sourceReviewPath": "docs/evidence/p5-index-provider/hsi-provider-audit-20261218/audit.json"
+      }
+    },
+    {
+      "indexCode": "HSSCHI",
+      "canonicalIndexProvider": null,
+      "canonicalIndexFullName": null,
+      "officialChecks": {
+        "hsiFactsheet": {
+          "url": "https://www.hsi.com.hk/api/wsit-hsi-ddoc-ea-public-website-proxy/v1/content/gcs/download?resource=%2Fpublic-website%2Fwebapp%2Ffactsheets%2Fen-hk%2Fhsschi.pdf",
+          "http": 200,
+          "bytes": 634432,
+          "sha256": "b96dbcc9220f075e4fb1af505f3c9d8d052f7b1ae3a540c88bcd01ceb37af54f",
+          "pages": 2,
+          "codeMentionCount": 8,
+          "codeContexts": [
+            {
+              "page": 1,
+              "match": "HSSCHI",
+              "excerpt": "e Index November 2026 The Hang Seng SCHK Innovative Drug and Healthcare Index (\"HSSCHI\") aims to reflect the overall performance of Southbound stock connect- eligible stocks that are engaged in innovative d"
+            },
+            {
+              "page": 1,
+              "match": "HSSCHI",
+              "excerpt": "HKD Total Return Index Available No. of Constituents 40 VENDOR CODES Refinitiv .HSSCHI CONTACT US Email info@hsi.com.hk Data has been rebased at 100.00. All information for an index prior to its launch date"
+            },
+            {
+              "page": 1,
+              "match": "HSSCHI",
+              "excerpt": "NCE % Change Index Index Level 1 - Mth 3 - Mth 6 - Mth 1 - Yr 3 - Yr 5 - Yr YTD HSSCHI 2,905.99 +4.11 -8.85 -0.55 -15.74 +21.05 -20.31 -6.1 HSCI 3,284.06 -2.55 -12.93 -12.63 -17.02 +27.33 -10.76 -15.96   IN"
+            },
+            {
+              "page": 1,
+              "match": "HSSCHI",
+              "excerpt": "EX FUNDAMENTALS Index Dividend Yield (%) PE Ratio (Times) Annual Volatility*(%) HSSCHI 0.74 106.51 36.85 *Annual Volatility was calculated based on daily return for the past 12-month period.   CORRELATION I"
+            }
+          ],
+          "title": "Hang Seng SCHK Innovative Drug and Healthcare Index November 2026 The Hang Seng SCHK Innovative Drug and Healthcare Index (\"HSSCHI\") aims to reflect the overall performance of Southbound stock connect- eligible stocks that are engaged in in",
+          "firstLines": [
+            "Hang Seng SCHK Innovative Drug and Healthcare Index",
+            "November 2026",
+            "The Hang Seng SCHK Innovative Drug and Healthcare Index (\"HSSCHI\") aims to reflect the overall performance of Southbound stock connect-",
+            "eligible stocks that are engaged in innovative drugs, biotechnology, medical devices and medical & aesthetic services business.",
+            "FEATURES",
+            "40 largest companies that are classified",
+            "under: Pharmaceuticals, Biotechnology,",
+            "Medical devices and Medical & aesthetic",
+            "services",
+            "■",
+            "All constituents are tradable under the",
+            "Southbound Stock Connect scheme"
+          ]
+        }
+      },
+      "officialName": "Hang Seng SCHK Innovative Drug and Healthcare Index",
+      "candidateProvider": "Hang Seng Indexes Company Limited",
+      "status": "CANDIDATE_PROVIDER_HSI",
+      "reason": "official HSI factsheet PDF contains exact index code and official index name; code present in quoted name and vendor code contexts",
+      "providerEvidence": {
+        "provider": "Hang Seng Indexes Company Limited",
+        "role": "Official index compiler / publisher",
+        "providerEvidenceUrl": "https://www.hsi.com.hk/api/wsit-hsi-ddoc-ea-public-website-proxy/v1/content/gcs/download?resource=%2Fpublic-website%2Fwebapp%2Ffactsheets%2Fen-hk%2Fhsschi.pdf",
+        "identityEvidenceUrl": "https://www.hsi.com.hk/api/wsit-hsi-ddoc-ea-public-website-proxy/v1/content/gcs/download?resource=%2Fpublic-website%2Fwebapp%2Ffactsheets%2Fen-hk%2Fhsschi.pdf",
+        "publisherCode": "HSSCHI",
+        "codeMapping": "official Hang Seng factsheet PDF contains exact index code and vendor code; official index name from factsheet title/line",
+        "providerExcerpt": "e Index November 2026 The Hang Seng SCHK Innovative Drug and Healthcare Index (\"HSSCHI\") aims to reflect the overall performance of Southbound stock connect- eligible stocks that are engaged in innovative d",
+        "identityExcerpt": "Hang Seng SCHK Innovative Drug and Healthcare Index (\"HSSCHI\")",
+        "officialPublisherProbeStatus": 200,
+        "sourceSha256": "b96dbcc9220f075e4fb1af505f3c9d8d052f7b1ae3a540c88bcd01ceb37af54f",
+        "reviewedAt": "2026-12-18",
+        "sourceReviewPath": "docs/evidence/p5-index-provider/hsi-provider-audit-20261218/audit.json"
+      }
+    },
+    {
+      "indexCode": "HSSCHKY",
+      "canonicalIndexProvider": null,
+      "canonicalIndexFullName": null,
+      "officialChecks": {
+        "hsiFactsheet": {
+          "url": "https://www.hsi.com.hk/api/wsit-hsi-ddoc-ea-public-website-proxy/v1/content/gcs/download?resource=%2Fpublic-website%2Fwebapp%2Ffactsheets%2Fen-hk%2Fhsschky.pdf",
+          "http": 200,
+          "bytes": 1099819,
+          "sha256": "31dc190ba0d9917203add940d334a8316615a4747ce5242b9af7ac99f953c746",
+          "pages": 2,
+          "codeMentionCount": 7,
+          "codeContexts": [
+            {
+              "page": 1,
+              "match": "HSSCHKY",
+              "excerpt": "vidend Yield Index November 2026 The Hang Seng SCHK High Dividend Yield Index (\"HSSCHKY\") reflects the overall performance of high-yield securities listed in Hong Kong that are  eligible for Southbound Tradi"
+            },
+            {
+              "page": 1,
+              "match": "HSSCHKY",
+              "excerpt": "urn Index Available No. of Constituents 50 HSIDVP 735.67 VENDOR CODES Bloomberg HSSCHKY Refinitiv .HSSCHKY CONTACT US Email info@hsi.com.hk Data has been rebased at 100.00. All information for an index prior"
+            },
+            {
+              "page": 1,
+              "match": "HSSCHKY",
+              "excerpt": " No. of Constituents 50 HSIDVP 735.67 VENDOR CODES Bloomberg HSSCHKY Refinitiv .HSSCHKY CONTACT US Email info@hsi.com.hk Data has been rebased at 100.00. All information for an index prior to its launch date"
+            },
+            {
+              "page": 1,
+              "match": "HSSCHKY",
+              "excerpt": "NCE % Change Index Index Level 1 - Mth 3 - Mth 6 - Mth 1 - Yr 3 - Yr 5 - Yr YTD HSSCHKY 2,658.19 -0.96 -3.17 -2.75 +4.75 +54.87 -3.33 +7.28 HSSCHKY TRI 5,541.58 -0.83 -1.6 +1.09 +10.6 +87.42 +35.26 +12.97   "
+            }
+          ],
+          "title": "Hang Seng SCHK High Dividend Yield Index November 2026 The Hang Seng SCHK High Dividend Yield Index (\"HSSCHKY\") reflects the overall performance of high-yield securities listed in Hong Kong that are  eligible for Southbound Trading under th",
+          "firstLines": [
+            "Hang Seng SCHK High Dividend Yield Index",
+            "November 2026",
+            "The Hang Seng SCHK High Dividend Yield Index (\"HSSCHKY\") reflects the overall performance of high-yield securities listed in Hong Kong that are",
+            "eligible for Southbound Trading under the Stock Connect schemes.",
+            "FEATURES",
+            "The index comprises the 50 highest",
+            "dividend yielding stocks among sizable",
+            "Hong Kong-listed securities that have",
+            "demonstrated relatively lower price",
+            "volatility and a persistent dividend",
+            "payment record for the latest three",
+            "fiscal years."
+          ]
+        }
+      },
+      "officialName": "Hang Seng SCHK High Dividend Yield Index",
+      "candidateProvider": "Hang Seng Indexes Company Limited",
+      "status": "CANDIDATE_PROVIDER_HSI",
+      "reason": "official HSI factsheet PDF contains exact index code and official index name; code present in quoted name and vendor code contexts",
+      "providerEvidence": {
+        "provider": "Hang Seng Indexes Company Limited",
+        "role": "Official index compiler / publisher",
+        "providerEvidenceUrl": "https://www.hsi.com.hk/api/wsit-hsi-ddoc-ea-public-website-proxy/v1/content/gcs/download?resource=%2Fpublic-website%2Fwebapp%2Ffactsheets%2Fen-hk%2Fhsschky.pdf",
+        "identityEvidenceUrl": "https://www.hsi.com.hk/api/wsit-hsi-ddoc-ea-public-website-proxy/v1/content/gcs/download?resource=%2Fpublic-website%2Fwebapp%2Ffactsheets%2Fen-hk%2Fhsschky.pdf",
+        "publisherCode": "HSSCHKY",
+        "codeMapping": "official Hang Seng factsheet PDF contains exact index code and vendor code; official index name from factsheet title/line",
+        "providerExcerpt": "vidend Yield Index November 2026 The Hang Seng SCHK High Dividend Yield Index (\"HSSCHKY\") reflects the overall performance of high-yield securities listed in Hong Kong that are  eligible for Southbound Tradi",
+        "identityExcerpt": "Hang Seng SCHK High Dividend Yield Index (\"HSSCHKY\")",
+        "officialPublisherProbeStatus": 200,
+        "sourceSha256": "31dc190ba0d9917203add940d334a8316615a4747ce5242b9af7ac99f953c746",
+        "reviewedAt": "2026-12-18",
+        "sourceReviewPath": "docs/evidence/p5-index-provider/hsi-provider-audit-20261218/audit.json"
+      }
+    },
+    {
+      "indexCode": "HSSCID",
+      "canonicalIndexProvider": null,
+      "canonicalIndexFullName": null,
+      "officialChecks": {
+        "hsiFactsheet": {
+          "url": "https://www.hsi.com.hk/api/wsit-hsi-ddoc-ea-public-website-proxy/v1/content/gcs/download?resource=%2Fpublic-website%2Fwebapp%2Ffactsheets%2Fen-hk%2Fhsscid.pdf",
+          "http": 403,
+          "bytes": 919,
+          "sha256": "1e678c5724a02a925a9636271d2230c75fbf926bb9c18ca4195c1517d2ce3613",
+          "pages": 0,
+          "codeMentionCount": 0,
+          "codeContexts": [],
+          "title": null,
+          "firstLines": []
+        }
+      },
+      "officialName": null,
+      "candidateProvider": null,
+      "status": "MISSING",
+      "reason": "official factsheet unavailable HTTP 403; no exact official code evidence"
+    },
+    {
+      "indexCode": "HSSCITI",
+      "canonicalIndexProvider": null,
+      "canonicalIndexFullName": null,
+      "officialChecks": {
+        "hsiFactsheet": {
+          "url": "https://www.hsi.com.hk/api/wsit-hsi-ddoc-ea-public-website-proxy/v1/content/gcs/download?resource=%2Fpublic-website%2Fwebapp%2Ffactsheets%2Fen-hk%2Fhssciti.pdf",
+          "http": 200,
+          "bytes": 724722,
+          "sha256": "a851e36b4a4fb6fd4fd3eb02791e38b3966a9de16c9df3046440c125ec3fd8bf",
+          "pages": 2,
+          "codeMentionCount": 5,
+          "codeContexts": [
+            {
+              "page": 1,
+              "match": "HSSCITI",
+              "excerpt": "Hang Seng SCHK Technology Index November 2026 Hang Seng SCHK Technology Index (\"HSSCITI\") aims to reflect the performance of HK-listed companies that are in the technology-related business,  and are eligible"
+            },
+            {
+              "page": 1,
+              "match": "HSSCITI",
+              "excerpt": "HKD Total Return Index Available No. of Constituents 31 VENDOR CODES Refinitiv .HSSCITI CONTACT US Email info@hsi.com.hk Data has been rebased at 100.00. All information for an index prior to its launch date"
+            },
+            {
+              "page": 1,
+              "match": "HSSCITI",
+              "excerpt": "NCE % Change Index Index Level 1 - Mth 3 - Mth 6 - Mth 1 - Yr 3 - Yr 5 - Yr YTD HSSCITI 1,922.52 -3.67 -22.56 -26.33 -35.43 +11.04 -24.98 -34.04 HSCI 3,284.06 -2.55 -12.93 -12.63 -17.02 +27.33 -10.76 -15.96 "
+            },
+            {
+              "page": 1,
+              "match": "HSSCITI",
+              "excerpt": "EX FUNDAMENTALS Index Dividend Yield (%) PE Ratio (Times) Annual Volatility*(%) HSSCITI 0.93 29.64 31.69 *Annual Volatility was calculated based on daily return for the past 12-month period.   All data as at"
+            }
+          ],
+          "title": "Hang Seng SCHK Technology Index November 2026 Hang Seng SCHK Technology Index (\"HSSCITI\") aims to reflect the performance of HK-listed companies that are in the technology-related business,  and are eligible for trading under the Southbound",
+          "firstLines": [
+            "Hang Seng SCHK Technology Index",
+            "November 2026",
+            "Hang Seng SCHK Technology Index (\"HSSCITI\") aims to reflect the performance of HK-listed companies that are in the technology-related business,",
+            "and are eligible for trading under the Southbound Stock Scheme.",
+            "FEATURES",
+            "Hang Seng SCHK Technology Index",
+            "includes HK-listed companies with high",
+            "business exposure to selective",
+            "technology themes",
+            "■",
+            "All constituents are tradable under the",
+            "Southbound Stock Connect scheme"
+          ]
+        }
+      },
+      "officialName": "Hang Seng SCHK Technology Index",
+      "candidateProvider": "Hang Seng Indexes Company Limited",
+      "status": "CANDIDATE_PROVIDER_HSI",
+      "reason": "official HSI factsheet PDF contains exact index code and official index name; code present in quoted name and vendor code contexts",
+      "providerEvidence": {
+        "provider": "Hang Seng Indexes Company Limited",
+        "role": "Official index compiler / publisher",
+        "providerEvidenceUrl": "https://www.hsi.com.hk/api/wsit-hsi-ddoc-ea-public-website-proxy/v1/content/gcs/download?resource=%2Fpublic-website%2Fwebapp%2Ffactsheets%2Fen-hk%2Fhssciti.pdf",
+        "identityEvidenceUrl": "https://www.hsi.com.hk/api/wsit-hsi-ddoc-ea-public-website-proxy/v1/content/gcs/download?resource=%2Fpublic-website%2Fwebapp%2Ffactsheets%2Fen-hk%2Fhssciti.pdf",
+        "publisherCode": "HSSCITI",
+        "codeMapping": "official Hang Seng factsheet PDF contains exact index code and vendor code; official index name from factsheet title/line",
+        "providerExcerpt": "Hang Seng SCHK Technology Index November 2026 Hang Seng SCHK Technology Index (\"HSSCITI\") aims to reflect the performance of HK-listed companies that are in the technology-related business,  and are eligible",
+        "identityExcerpt": "Hang Seng SCHK Technology Index (\"HSSCITI\")",
+        "officialPublisherProbeStatus": 200,
+        "sourceSha256": "a851e36b4a4fb6fd4fd3eb02791e38b3966a9de16c9df3046440c125ec3fd8bf",
+        "reviewedAt": "2026-12-18",
+        "sourceReviewPath": "docs/evidence/p5-index-provider/hsi-provider-audit-20261218/audit.json"
+      }
+    },
+    {
+      "indexCode": "HSSCNE",
+      "canonicalIndexProvider": null,
+      "canonicalIndexFullName": null,
+      "officialChecks": {
+        "hsiFactsheet": {
+          "url": "https://www.hsi.com.hk/api/wsit-hsi-ddoc-ea-public-website-proxy/v1/content/gcs/download?resource=%2Fpublic-website%2Fwebapp%2Ffactsheets%2Fen-hk%2Fhsscne.pdf",
+          "http": 200,
+          "bytes": 1136503,
+          "sha256": "2664e8b2d26856d04fd88e7874503b03457a7d5d78ad8a297c4a8b6109b07d53",
+          "pages": 2,
+          "codeMentionCount": 8,
+          "codeContexts": [
+            {
+              "page": 1,
+              "match": "HSSCNE",
+              "excerpt": "ng Seng SCHK New Economy Index November 2026 Hang Seng SCHK New Economy Index (\"HSSCNE\") aims to reflect the performance of companies available for southbound trading under the Stock  Connect scheme that op"
+            },
+            {
+              "page": 1,
+              "match": "HSSCNE",
+              "excerpt": "HKD Total Return Index Available No. of Constituents 31 VENDOR CODES Refinitiv .HSSCNE CONTACT US Email info@hsi.com.hk Data has been rebased at 100.00. All information for an index prior to its launch date"
+            },
+            {
+              "page": 1,
+              "match": "HSSCNE",
+              "excerpt": "NCE % Change Index Index Level 1 - Mth 3 - Mth 6 - Mth 1 - Yr 3 - Yr 5 - Yr YTD HSSCNE 3,091.24 -1.68 -17.43 -17.32 -30.63 +3.17 -40.27 -28.06 HSI 22,902.43 -1.68 -10.42 -9.05 -11.43 +34.38 -2.44 -10.64 HSC"
+            },
+            {
+              "page": 1,
+              "match": "HSSCNE",
+              "excerpt": "EX FUNDAMENTALS Index Dividend Yield (%) PE Ratio (Times) Annual Volatility*(%) HSSCNE 1.01 25.79 28.06 *Annual Volatility was calculated based on daily return for the past 12-month period.   CORRELATION In"
+            }
+          ],
+          "title": "Hang Seng SCHK New Economy Index November 2026 Hang Seng SCHK New Economy Index (\"HSSCNE\") aims to reflect the performance of companies available for southbound trading under the Stock  Connect scheme that operate in 'New Economy' industrie",
+          "firstLines": [
+            "Hang Seng SCHK New Economy Index",
+            "November 2026",
+            "Hang Seng SCHK New Economy Index (\"HSSCNE\") aims to reflect the performance of companies available for southbound trading under the Stock",
+            "Connect scheme that operate in 'New Economy' industries.",
+            "FEATURES",
+            "Securities are eligible for selection if",
+            "they are available for southbound",
+            "trading under the Stock Connect",
+            "scheme and are classified in the \"New",
+            "Economy\" sectors, given that they pass",
+            "the turnover requirement.",
+            "■"
+          ]
+        }
+      },
+      "officialName": "Hang Seng SCHK New Economy Index",
+      "candidateProvider": "Hang Seng Indexes Company Limited",
+      "status": "CANDIDATE_PROVIDER_HSI",
+      "reason": "official HSI factsheet PDF contains exact index code and official index name; code present in quoted name and vendor code contexts",
+      "providerEvidence": {
+        "provider": "Hang Seng Indexes Company Limited",
+        "role": "Official index compiler / publisher",
+        "providerEvidenceUrl": "https://www.hsi.com.hk/api/wsit-hsi-ddoc-ea-public-website-proxy/v1/content/gcs/download?resource=%2Fpublic-website%2Fwebapp%2Ffactsheets%2Fen-hk%2Fhsscne.pdf",
+        "identityEvidenceUrl": "https://www.hsi.com.hk/api/wsit-hsi-ddoc-ea-public-website-proxy/v1/content/gcs/download?resource=%2Fpublic-website%2Fwebapp%2Ffactsheets%2Fen-hk%2Fhsscne.pdf",
+        "publisherCode": "HSSCNE",
+        "codeMapping": "official Hang Seng factsheet PDF contains exact index code and vendor code; official index name from factsheet title/line",
+        "providerExcerpt": "ng Seng SCHK New Economy Index November 2026 Hang Seng SCHK New Economy Index (\"HSSCNE\") aims to reflect the performance of companies available for southbound trading under the Stock  Connect scheme that op",
+        "identityExcerpt": "Hang Seng SCHK New Economy Index (\"HSSCNE\")",
+        "officialPublisherProbeStatus": 200,
+        "sourceSha256": "2664e8b2d26856d04fd88e7874503b03457a7d5d78ad8a297c4a8b6109b07d53",
+        "reviewedAt": "2026-12-18",
+        "sourceReviewPath": "docs/evidence/p5-index-provider/hsi-provider-audit-20261218/audit.json"
+      }
+    },
+    {
+      "indexCode": "HSSCPB",
+      "canonicalIndexProvider": null,
+      "canonicalIndexFullName": null,
+      "officialChecks": {
+        "hsiFactsheet": {
+          "url": "https://www.hsi.com.hk/api/wsit-hsi-ddoc-ea-public-website-proxy/v1/content/gcs/download?resource=%2Fpublic-website%2Fwebapp%2Ffactsheets%2Fen-hk%2Fhsscpb.pdf",
+          "http": 403,
+          "bytes": 919,
+          "sha256": "6e2af8dfd0c8b2f506e91b3e653f536da146defd99fa5b677e182cb3d8c32780",
+          "pages": 0,
+          "codeMentionCount": 0,
+          "codeContexts": [],
+          "title": null,
+          "firstLines": []
+        }
+      },
+      "officialName": null,
+      "candidateProvider": null,
+      "status": "MISSING",
+      "reason": "official factsheet unavailable HTTP 403; no exact official code evidence"
+    },
+    {
+      "indexCode": "HSSCSOY",
+      "canonicalIndexProvider": null,
+      "canonicalIndexFullName": null,
+      "officialChecks": {
+        "hsiFactsheet": {
+          "url": "https://www.hsi.com.hk/api/wsit-hsi-ddoc-ea-public-website-proxy/v1/content/gcs/download?resource=%2Fpublic-website%2Fwebapp%2Ffactsheets%2Fen-hk%2Fhsscsoy.pdf",
+          "http": 403,
+          "bytes": 919,
+          "sha256": "a97c21a8b82f2326990d41ffdc523eb034ed790bc817712504ee42f1b7cff5ea",
+          "pages": 0,
+          "codeMentionCount": 0,
+          "codeContexts": [],
+          "title": null,
+          "firstLines": []
+        }
+      },
+      "officialName": null,
+      "candidateProvider": null,
+      "status": "MISSING",
+      "reason": "official factsheet unavailable HTTP 403; no exact official code evidence"
+    },
+    {
+      "indexCode": "HSSCT",
+      "canonicalIndexProvider": null,
+      "canonicalIndexFullName": null,
+      "officialChecks": {
+        "hsiFactsheet": {
+          "url": "https://www.hsi.com.hk/api/wsit-hsi-ddoc-ea-public-website-proxy/v1/content/gcs/download?resource=%2Fpublic-website%2Fwebapp%2Ffactsheets%2Fen-hk%2Fhssct.pdf",
+          "http": 200,
+          "bytes": 1081960,
+          "sha256": "0aeb3cdd297f95b7097d19db84bcfaf2b10dd59e5994ae2a3e5ec5fac10513dc",
+          "pages": 2,
+          "codeMentionCount": 7,
+          "codeContexts": [
+            {
+              "page": 1,
+              "match": "HSSCT",
+              "excerpt": "hina Technology Index November 2026 The Hang Seng SCHK China Technology Index (\"HSSCT\") reflects the performance of Chinese Mainland companies in the technology sector that  are listed in Hong Kong and are"
+            },
+            {
+              "page": 1,
+              "match": "HSSCT",
+              "excerpt": "HKD Total Return Index Available No. of Constituents 31 VENDOR CODES Refinitiv .HSSCT CONTACT US Email info@hsi.com.hk Data has been rebased at 100.00. All information for an index prior to its launch date"
+            },
+            {
+              "page": 1,
+              "match": "HSSCT",
+              "excerpt": "NCE % Change Index Index Level 1 - Mth 3 - Mth 6 - Mth 1 - Yr 3 - Yr 5 - Yr YTD HSSCT 4,919.43 -3.03 -22.06 -26.24 -35.57 +9.57 -30.63 -34.42 HSI 22,902.43 -1.68 -10.42 -9.05 -11.43 +34.38 -2.44 -10.64 HSC"
+            },
+            {
+              "page": 1,
+              "match": "HSSCT",
+              "excerpt": "EX FUNDAMENTALS Index Dividend Yield (%) PE Ratio (Times) Annual Volatility*(%) HSSCT 0.93 32.90 32.12 *Annual Volatility was calculated based on daily return for the past 12-month period.   CORRELATION In"
+            }
+          ],
+          "title": "Hang Seng SCHK China Technology Index November 2026 The Hang Seng SCHK China Technology Index (\"HSSCT\") reflects the performance of Chinese Mainland companies in the technology sector that  are listed in Hong Kong and are eligible for tradi",
+          "firstLines": [
+            "Hang Seng SCHK China Technology Index",
+            "November 2026",
+            "The Hang Seng SCHK China Technology Index (\"HSSCT\") reflects the performance of Chinese Mainland companies in the technology sector that",
+            "are listed in Hong Kong and are eligible for trading via the southbound trading link of the Stock Connect Scheme.",
+            "FEATURES",
+            "This index aims to meet the needs of",
+            "product issuers looking to create funds",
+            "targeting investors who are looking for",
+            "exposure to this sector of Mainland",
+            "companies in Hong Kong.",
+            "■",
+            "Freefloat-adjusted market-capitalisation"
+          ]
+        }
+      },
+      "officialName": "Hang Seng SCHK China Technology Index",
+      "candidateProvider": "Hang Seng Indexes Company Limited",
+      "status": "CANDIDATE_PROVIDER_HSI",
+      "reason": "official HSI factsheet PDF contains exact index code and official index name; code present in quoted name and vendor code contexts",
+      "providerEvidence": {
+        "provider": "Hang Seng Indexes Company Limited",
+        "role": "Official index compiler / publisher",
+        "providerEvidenceUrl": "https://www.hsi.com.hk/api/wsit-hsi-ddoc-ea-public-website-proxy/v1/content/gcs/download?resource=%2Fpublic-website%2Fwebapp%2Ffactsheets%2Fen-hk%2Fhssct.pdf",
+        "identityEvidenceUrl": "https://www.hsi.com.hk/api/wsit-hsi-ddoc-ea-public-website-proxy/v1/content/gcs/download?resource=%2Fpublic-website%2Fwebapp%2Ffactsheets%2Fen-hk%2Fhssct.pdf",
+        "publisherCode": "HSSCT",
+        "codeMapping": "official Hang Seng factsheet PDF contains exact index code and vendor code; official index name from factsheet title/line",
+        "providerExcerpt": "hina Technology Index November 2026 The Hang Seng SCHK China Technology Index (\"HSSCT\") reflects the performance of Chinese Mainland companies in the technology sector that  are listed in Hong Kong and are",
+        "identityExcerpt": "Hang Seng SCHK China Technology Index (\"HSSCT\")",
+        "officialPublisherProbeStatus": 200,
+        "sourceSha256": "0aeb3cdd297f95b7097d19db84bcfaf2b10dd59e5994ae2a3e5ec5fac10513dc",
+        "reviewedAt": "2026-12-18",
+        "sourceReviewPath": "docs/evidence/p5-index-provider/hsi-provider-audit-20261218/audit.json"
+      }
+    },
+    {
+      "indexCode": "HSSSHID",
+      "canonicalIndexProvider": null,
+      "canonicalIndexFullName": null,
+      "officialChecks": {
+        "hsiFactsheet": {
+          "url": "https://www.hsi.com.hk/api/wsit-hsi-ddoc-ea-public-website-proxy/v1/content/gcs/download?resource=%2Fpublic-website%2Fwebapp%2Ffactsheets%2Fen-hk%2Fhssshid.pdf",
+          "http": 200,
+          "bytes": 1146119,
+          "sha256": "e37f11547bd8e59e5955cccf44b67f1dde0f3a2a84a221947f6f38e1e341e364",
+          "pages": 2,
+          "codeMentionCount": 7,
+          "codeContexts": [
+            {
+              "page": 1,
+              "match": "HSSSHID",
+              "excerpt": "026 The Hang Seng Shanghai-Shenzhen-Hong Kong Innovative Drug Select 50 Index (\"HSSSHID\") comprises top 50 stocks in pharmaceutical and  related industries that are with relatively higher research & developm"
+            },
+            {
+              "page": 1,
+              "match": "HSSSHID",
+              "excerpt": " CNY Total Return Index Available No. of Constituents 50 VENDOR CODES Bloomberg HSSSHID Refinitiv .HSSSHID CONTACT US Email info@hsi.com.hk Data has been rebased at 100.00. All information for an index prior"
+            },
+            {
+              "page": 1,
+              "match": "HSSSHID",
+              "excerpt": "ndex Available No. of Constituents 50 VENDOR CODES Bloomberg HSSSHID Refinitiv .HSSSHID CONTACT US Email info@hsi.com.hk Data has been rebased at 100.00. All information for an index prior to its launch date"
+            },
+            {
+              "page": 1,
+              "match": "HSSSHID",
+              "excerpt": "ERFORMANCE % Change Index Index Level 1 - Mth 3 - Mth 6 - Mth 1 - Yr 3 - Yr YTD HSSSHID 8,498.52 +6.36 -1.58 +19.58 +4.79 +25.05 +13.36 HSSSHID TRI 9,515.84 +6.37 -1.31 +20.35 +5.87 +29.68 +14.53   INDEX FUN"
+            }
+          ],
+          "title": "Hang Seng Shanghai-Shenzhen-Hong Kong Innovative Drug Select 50  Index November 2026 The Hang Seng Shanghai-Shenzhen-Hong Kong Innovative Drug Select 50 Index (\"HSSSHID\") comprises top 50 stocks in pharmaceutical and  related industries tha",
+          "firstLines": [
+            "Hang Seng Shanghai-Shenzhen-Hong Kong Innovative Drug Select 50",
+            "Index",
+            "November 2026",
+            "The Hang Seng Shanghai-Shenzhen-Hong Kong Innovative Drug Select 50 Index (\"HSSSHID\") comprises top 50 stocks in pharmaceutical and",
+            "related industries that are with relatively higher research & development investment and stronger momentum performance and are listed in Shanghai,",
+            "Shenzhen or Hong Kong.",
+            "FEATURES",
+            "Select companies listed in Shanghai,",
+            "Shenzhen or Hong Kong and mainly",
+            "engaged in innovative drugs",
+            "development, pharmaceutical chemistry",
+            "and biotech industries."
+          ]
+        }
+      },
+      "officialName": "Hang Seng Shanghai-Shenzhen-Hong Kong Innovative Drug Select 50",
+      "candidateProvider": "Hang Seng Indexes Company Limited",
+      "status": "CANDIDATE_PROVIDER_HSI",
+      "reason": "official HSI factsheet PDF contains exact index code and official index name; code present in quoted name and vendor code contexts",
+      "providerEvidence": {
+        "provider": "Hang Seng Indexes Company Limited",
+        "role": "Official index compiler / publisher",
+        "providerEvidenceUrl": "https://www.hsi.com.hk/api/wsit-hsi-ddoc-ea-public-website-proxy/v1/content/gcs/download?resource=%2Fpublic-website%2Fwebapp%2Ffactsheets%2Fen-hk%2Fhssshid.pdf",
+        "identityEvidenceUrl": "https://www.hsi.com.hk/api/wsit-hsi-ddoc-ea-public-website-proxy/v1/content/gcs/download?resource=%2Fpublic-website%2Fwebapp%2Ffactsheets%2Fen-hk%2Fhssshid.pdf",
+        "publisherCode": "HSSSHID",
+        "codeMapping": "official Hang Seng factsheet PDF contains exact index code and vendor code; official index name from factsheet title/line",
+        "providerExcerpt": "026 The Hang Seng Shanghai-Shenzhen-Hong Kong Innovative Drug Select 50 Index (\"HSSSHID\") comprises top 50 stocks in pharmaceutical and  related industries that are with relatively higher research & developm",
+        "identityExcerpt": "Hang Seng Shanghai-Shenzhen-Hong Kong Innovative Drug Select 50 (\"HSSSHID\")",
+        "officialPublisherProbeStatus": 200,
+        "sourceSha256": "e37f11547bd8e59e5955cccf44b67f1dde0f3a2a84a221947f6f38e1e341e364",
+        "reviewedAt": "2026-12-18",
+        "sourceReviewPath": "docs/evidence/p5-index-provider/hsi-provider-audit-20261218/audit.json"
+      }
+    },
+    {
+      "indexCode": "HSISC.HK",
+      "canonicalIndexProvider": null,
+      "canonicalIndexFullName": null,
+      "officialChecks": {
+        "hsiFactsheet": {
+          "url": "https://www.hsi.com.hk/api/wsit-hsi-ddoc-ea-public-website-proxy/v1/content/gcs/download?resource=%2Fpublic-website%2Fwebapp%2Ffactsheets%2Fen-hk%2Fhsisc.pdf",
+          "http": 200,
+          "bytes": 1081741,
+          "sha256": "c4b71788158cb492e2e5cbc47a98999603cbfc4869f84be14ffedcae4fc8b59c",
+          "pages": 2,
+          "codeMentionCount": 0,
+          "codeContexts": [],
+          "title": "HSI SCHK Index November 2026 The HSI SCHK Index (\"HSISC\") aims to reflect the overall performance of Hang Seng Index (\"HSI\") constituents that are eligible for Southbound  trading under the Stock Connect scheme. FEATURES The index comprises",
+          "firstLines": [
+            "HSI SCHK Index",
+            "November 2026",
+            "The HSI SCHK Index (\"HSISC\") aims to reflect the overall performance of Hang Seng Index (\"HSI\") constituents that are eligible for Southbound",
+            "trading under the Stock Connect scheme.",
+            "FEATURES",
+            "The index comprises Hang Seng Index",
+            "(\"HSI\") constituents that are eligible for",
+            "Southbound trading under the Stock",
+            "Connect scheme",
+            "■",
+            "The weighting of each industry is",
+            "adjusted to be the same as the"
+          ]
+        }
+      },
+      "officialName": null,
+      "candidateProvider": null,
+      "status": "DOTTED_SUFFIX_VARIANT_NOT_EXACT_CODE",
+      "reason": "official PDF retrieved for base code only; exact canonical dotted/suffixed code not present in PDF text; no suffix inference"
+    },
+    {
+      "indexCode": "HSSCAM.HI",
+      "canonicalIndexProvider": null,
+      "canonicalIndexFullName": null,
+      "officialChecks": {
+        "hsiFactsheet": {
+          "url": "https://www.hsi.com.hk/api/wsit-hsi-ddoc-ea-public-website-proxy/v1/content/gcs/download?resource=%2Fpublic-website%2Fwebapp%2Ffactsheets%2Fen-hk%2Fhsscam.pdf",
+          "http": 200,
+          "bytes": 1058656,
+          "sha256": "97a2e937fb54c5971b7de71f1e0acedca832024186566a8701e21ffeeb9484c8",
+          "pages": 2,
+          "codeMentionCount": 0,
+          "codeContexts": [],
+          "title": "Hang Seng SCHK Automobile Index November 2026 The Hang Seng SCHK Automobile Index (\"HSSCAM\") aims to reflect the performance of companies listed in Hong Kong that are engaged in the  value chain of automobile production and eligible for Sou",
+          "firstLines": [
+            "Hang Seng SCHK Automobile Index",
+            "November 2026",
+            "The Hang Seng SCHK Automobile Index (\"HSSCAM\") aims to reflect the performance of companies listed in Hong Kong that are engaged in the",
+            "value chain of automobile production and eligible for Southbound trading under the Stock Connect scheme.",
+            "FEATURES",
+            "The index includes the 40 largest",
+            "companies listed in Hong Kong that are",
+            "engaged in the value chain of",
+            "automobile production and eligible for",
+            "Southbound trading under the Stock",
+            "Connect scheme",
+            "■"
+          ]
+        }
+      },
+      "officialName": null,
+      "candidateProvider": null,
+      "status": "DOTTED_SUFFIX_VARIANT_NOT_EXACT_CODE",
+      "reason": "official PDF retrieved for base code only; exact canonical dotted/suffixed code not present in PDF text; no suffix inference"
+    }
+  ]
+}
