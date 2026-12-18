@@ -1,4 +1,4 @@
-import { expect, test } from '@playwright/test';
+import { expect, test, type Page } from '@playwright/test';
 
 function period(dif: number, dea: number, close: number, barCount: number) {
   const histogram = 2 * (dif - dea);
@@ -240,18 +240,41 @@ test('官方名单成功但 Eastmoney 两个 host 都失败时不生成部分对
   await expect(rows).toHaveCount(rowCountBefore);
 });
 
-test('改条件只重求值，不触发行情请求', async ({ page }) => {
-  let eastmoneyRequests = 0;
-  await page.route('**/eastmoney/**', (route) => { eastmoneyRequests += 1; void route.abort(); });
+test('修改已有筛选条件只重新求值，不触发行情请求', async ({ page }) => {
+  let providerRequests = 0;
+  for (const pattern of P4_PROVIDER_ROUTES) {
+    await page.route(pattern, (route) => {
+      providerRequests += 1;
+      void route.abort();
+    });
+  }
   await openScanner(page);
   await page.locator('.scanner-actions input[type=file]').setInputFiles({
     name: 'scan.json', mimeType: 'application/json', buffer: Buffer.from(JSON.stringify(SNAPSHOT)),
   });
+  await expect(page.getByText(/已加载快照：2 只 ETF/)).toBeVisible();
   await configureMonthlyDifPositive(page);
-  const before = eastmoneyRequests;
-  await page.getByTestId('rules-monthly').getByLabel('MACD 筛选条件').last().selectOption('dif-negative');
-  expect(eastmoneyRequests).toBe(before);
-  expect(eastmoneyRequests).toBe(0);
+
+  const rowFor = (code: string) => page.getByTestId('results').locator('tbody tr').filter({ hasText: code });
+  await expect(rowFor('510300').locator('.scanner-verdict')).toHaveText('匹配');
+  await expect(rowFor('159915').locator('.scanner-verdict')).toHaveText('不匹配');
+  expect(providerRequests).toBe(0);
+
+  const monthlyRule = page.getByTestId('rules-monthly').getByLabel('MACD 筛选条件').last();
+  await monthlyRule.selectOption('dif-negative');
+  await expect(rowFor('510300').locator('.scanner-verdict')).toHaveText('不匹配');
+  await expect(rowFor('159915').locator('.scanner-verdict')).toHaveText('匹配');
+  expect(providerRequests).toBe(0);
+
+  // 单根 historyTail 不足时，柱体连续变化条件判为无法判断，而不是触发重新抓取。
+  await monthlyRule.selectOption('histogram-rising');
+  await expect(rowFor('510300').locator('.scanner-verdict')).toHaveText('无法判断');
+  await expect(rowFor('159915').locator('.scanner-verdict')).toHaveText('无法判断');
+  expect(providerRequests).toBe(0);
+
+  await monthlyRule.selectOption('dif-positive');
+  await expect(rowFor('510300').locator('.scanner-verdict')).toHaveText('匹配');
+  expect(providerRequests).toBe(0);
 });
 
 const GROUP_SNAPSHOT = {
@@ -441,4 +464,539 @@ test('分组视图：未核验 benchmark 进入待核实区域', async ({ page }
   await expect(page.locator('.scanner-group-unresolved')).toContainText('510300');
   await expect(page.locator('.scanner-group-unresolved').getByTestId('grouped-strategy-type')).toHaveText('未核实');
   await expect(page.getByTestId('grouped').locator('section.scanner-group').filter({ has: page.locator('h3 small', { hasText: '方法版本' }) })).toHaveCount(0);
+});
+
+// ---------------------------------------------------------------------------
+// P4：配置保护 / 周期详情 / 简单条件语义 E2E 回归
+// ---------------------------------------------------------------------------
+
+/** 所有可能被“手动刷新扫描”等触发的行情与名单来源；筛选条件编辑不得命中其中任何一个。 */
+const P4_PROVIDER_ROUTES = [
+  '**/push2.eastmoney.com/**',
+  '**/push2delay.eastmoney.com/**',
+  '**/qt.gtimg.cn/**',
+  '**/finance.pae.baidu.com/**',
+  '**/sp0.baidu.com/**',
+  '**/query.sse.com.cn/**',
+  '**/fund.szse.cn/**',
+  '**/api/qt/**',
+  '**/eastmoney.com/**',
+  '**/gtimg.cn/**',
+];
+
+const P4_TOLERANCE = { version: 'tolerance-v1', mode: 'relative-to-close', value: 1e-4 };
+
+const P4_RULE_DIF_POSITIVE = {
+  kind: 'compare',
+  left: { kind: 'metric', metric: 'dif', lagBars: 0 },
+  op: 'gt',
+  right: { kind: 'constant', value: 0, unit: 'canonical-price-difference' },
+};
+
+const P4_RULE_DIF_ABOVE_DEA = {
+  kind: 'compare',
+  left: { kind: 'metric', metric: 'dif', lagBars: 0 },
+  op: 'gt',
+  right: { kind: 'metric', metric: 'dea', lagBars: 0 },
+};
+
+/** 配置损坏 / 迁移失败 / 未知 schema 时必须出现的显式保护提示（不把损坏配置误当成普通空配置）。 */
+const P4_PROTECTION_TEXT = /损坏|迁移失败|无法迁移|需人工处理|不支持|无法读取|读取失败|加载失败|无法识别|配置保护|配置异常/;
+
+async function p4SeedFilterConfig(page: Page, config: unknown) {
+  await page.goto('/');
+  await expect(page.getByRole('button', { name: 'ETF 扫描' })).toBeVisible();
+  await page.evaluate(async (value) => {
+    const db = await new Promise<IDBDatabase>((resolve, reject) => {
+      const request = indexedDB.open('fund-boll-ledger', 2);
+      request.onsuccess = () => resolve(request.result);
+      request.onerror = () => reject(request.error);
+    });
+    try {
+      await new Promise<void>((resolve, reject) => {
+        const tx = db.transaction('app-meta', 'readwrite');
+        tx.objectStore('app-meta').put(value, 'etf-screener-filter-config');
+        tx.oncomplete = () => resolve();
+        tx.onerror = () => reject(tx.error);
+        tx.onabort = () => reject(tx.error);
+      });
+    } finally {
+      db.close();
+    }
+  }, config);
+}
+
+async function p4ReadStoredConfig(page: Page): Promise<unknown> {
+  return page.evaluate(async () => {
+    const db = await new Promise<IDBDatabase>((resolve, reject) => {
+      const request = indexedDB.open('fund-boll-ledger', 2);
+      request.onsuccess = () => resolve(request.result);
+      request.onerror = () => reject(request.error);
+    });
+    try {
+      return await new Promise((resolve, reject) => {
+        const request = db.transaction('app-meta', 'readonly').objectStore('app-meta').get('etf-screener-filter-config');
+        request.onsuccess = () => resolve(request.result);
+        request.onerror = () => reject(request.error);
+      });
+    } finally {
+      db.close();
+    }
+  });
+}
+
+async function p4UploadSnapshot(page: Page, snapshot: unknown, count: number) {
+  await page.locator('.scanner-actions input[type=file]').setInputFiles({
+    name: 'p4-scan.json',
+    mimeType: 'application/json',
+    buffer: Buffer.from(JSON.stringify(snapshot)),
+  });
+  await expect(page.getByText(new RegExp(`已加载快照：${count} 只 ETF`))).toBeVisible();
+}
+
+async function p4ConfigureAllPeriodsDifPositive(page: Page) {
+  const periods = ['monthly', 'weekly', 'daily'] as const;
+  for (let index = 0; index < periods.length; index += 1) {
+    await page.locator('.scanner-period-head input[type="checkbox"]').nth(index).check();
+    const rules = page.getByTestId(`rules-${periods[index]}`);
+    await rules.getByRole('button', { name: '＋ 加规则' }).click();
+    await rules.getByLabel('MACD 筛选条件').last().selectOption('dif-positive');
+  }
+}
+
+async function p4ExpandRowDetails(page: Page, code: string) {
+  const row = page.getByTestId('results').locator('tbody tr').filter({ hasText: code }).first();
+  const toggle = row.getByRole('button', { name: /详情|展开/ })
+    .or(row.locator('summary', { hasText: /详情|展开/ }))
+    .first();
+  await expect(toggle).toBeVisible();
+  await toggle.click();
+  await expect(page.getByTestId('scanner-period-detail-monthly')).toBeVisible();
+  const expanded = await toggle.getAttribute('aria-expanded');
+  if (expanded !== null) expect(expanded).toBe('true');
+}
+
+const P4_ROOT_OR_CONFIG = {
+  schemaVersion: 2,
+  periodCombine: 'or',
+  tolerance: P4_TOLERANCE,
+  monthly: { enabled: true, minBars: 100, combine: 'and', rules: [P4_RULE_DIF_POSITIVE] },
+  weekly: { enabled: true, minBars: 160, combine: 'and', rules: [P4_RULE_DIF_ABOVE_DEA] },
+  daily: { enabled: false, minBars: 160, combine: 'and', rules: [] },
+};
+
+const P4_PERIOD_OR_CONFIG = {
+  schemaVersion: 2,
+  periodCombine: 'and',
+  tolerance: P4_TOLERANCE,
+  monthly: { enabled: true, minBars: 100, combine: 'or', rules: [P4_RULE_DIF_POSITIVE, P4_RULE_DIF_ABOVE_DEA] },
+  weekly: { enabled: false, minBars: 160, combine: 'and', rules: [] },
+  daily: { enabled: false, minBars: 160, combine: 'and', rules: [] },
+};
+
+for (const scenario of [
+  { label: '根级 periodCombine=or', config: P4_ROOT_OR_CONFIG, monthlyRuleCount: 1 },
+  { label: '周期级 monthly.combine=or', config: P4_PERIOD_OR_CONFIG, monthlyRuleCount: 2 },
+]) {
+  test(`v2 OR 配置（${scenario.label}）：确认前锁定且不写回，显式确认后才保存 AND`, async ({ page }) => {
+    await p4SeedFilterConfig(page, scenario.config);
+    await openScanner(page);
+
+    const confirm = page.getByRole('button', { name: /确认.*AND/ });
+    await expect(confirm).toBeVisible();
+    const monthlyCheckbox = page.locator('.scanner-period-head input[type="checkbox"]').first();
+    const monthlyRules = page.getByTestId('rules-monthly');
+    const monthlySelect = monthlyRules.getByLabel('MACD 筛选条件').first();
+    const addRule = monthlyRules.getByRole('button', { name: '＋ 加规则' });
+    const refresh = page.getByRole('button', { name: '手动刷新扫描' });
+
+    // 原始 OR 配置原样保留；确认前编辑、扫描、保存均锁定。
+    await expect(monthlyCheckbox).toBeDisabled();
+    await expect(monthlySelect).toBeDisabled();
+    await expect(addRule).toBeDisabled();
+    await expect(refresh).toBeDisabled();
+    expect(await p4ReadStoredConfig(page)).toEqual(scenario.config);
+
+    // 主动尝试修改周期 / 条件，不得覆盖原始配置。
+    await monthlyCheckbox.click({ force: true }).catch(() => undefined);
+    await addRule.click({ force: true }).catch(() => undefined);
+    await monthlySelect.selectOption('dif-negative', { force: true }).catch(() => undefined);
+    await page.waitForTimeout(250);
+    expect(await p4ReadStoredConfig(page)).toEqual(scenario.config);
+    await expect(monthlyRules.getByLabel('MACD 筛选条件')).toHaveCount(scenario.monthlyRuleCount);
+
+    // 显式确认后一次性转换并持久化 AND，规则与容差不丢失。
+    await confirm.click();
+    const expectedAnd = {
+      ...scenario.config,
+      periodCombine: 'and',
+      monthly: { ...scenario.config.monthly, combine: 'and' },
+      weekly: { ...scenario.config.weekly, combine: 'and' },
+      daily: { ...scenario.config.daily, combine: 'and' },
+    };
+    await expect.poll(async () => p4ReadStoredConfig(page)).toEqual(expectedAnd);
+    await expect(monthlyCheckbox).toBeEnabled();
+    await expect(monthlySelect).toBeEnabled();
+    await expect(addRule).toBeEnabled();
+    await expect(refresh).toBeEnabled();
+  });
+}
+
+const P4_CORRUPT_V2_CONFIG = {
+  schemaVersion: 2,
+  periodCombine: 'and',
+  tolerance: P4_TOLERANCE,
+  monthly: {
+    enabled: true,
+    minBars: 100,
+    combine: 'and',
+    rules: [{
+      kind: 'compare',
+      left: { kind: 'metric', metric: 'dif', lagBars: 0 },
+      op: 'not-an-op',
+      right: { kind: 'constant', value: 0, unit: 'canonical-price-difference' },
+    }],
+  },
+  weekly: { enabled: false, minBars: 160, combine: 'and', rules: [] },
+  daily: { enabled: false, minBars: 160, combine: 'and', rules: [] },
+};
+
+const P4_UNKNOWN_SCHEMA_CONFIG = {
+  schemaVersion: 99,
+  periodCombine: 'and',
+  tolerance: P4_TOLERANCE,
+  monthly: { enabled: true, minBars: 100, combine: 'and', rules: [P4_RULE_DIF_POSITIVE] },
+  weekly: { enabled: false, minBars: 160, combine: 'and', rules: [] },
+  daily: { enabled: false, minBars: 160, combine: 'and', rules: [] },
+};
+
+for (const scenario of [
+  { label: 'v2 损坏规则', config: P4_CORRUPT_V2_CONFIG },
+  { label: '未知 schemaVersion', config: P4_UNKNOWN_SCHEMA_CONFIG },
+]) {
+  test(`配置保护（${scenario.label}）：阻止自动保存与编辑覆盖，保留原始 IndexedDB`, async ({ page }) => {
+    await p4SeedFilterConfig(page, scenario.config);
+    await openScanner(page);
+
+    await expect(page.getByText(P4_PROTECTION_TEXT).first()).toBeVisible();
+    await page.waitForTimeout(250);
+    expect(await p4ReadStoredConfig(page)).toEqual(scenario.config);
+
+    // 尝试走普通编辑路径，保护状态不得把原始损坏数据覆盖成空配置或 AND 配置。
+    const checkbox = page.locator('.scanner-period-head input[type="checkbox"]').first();
+    if (await checkbox.count() > 0) await checkbox.click({ force: true }).catch(() => undefined);
+    const addRule = page.getByTestId('rules-monthly').getByRole('button', { name: '＋ 加规则' });
+    if (await addRule.count() > 0) await addRule.click({ force: true }).catch(() => undefined);
+    await page.waitForTimeout(250);
+    expect(await p4ReadStoredConfig(page)).toEqual(scenario.config);
+  });
+}
+
+test('损坏配置只有在显式清空配置后才允许被替换', async ({ page }) => {
+  await p4SeedFilterConfig(page, P4_CORRUPT_V2_CONFIG);
+  await openScanner(page);
+
+  await expect(page.getByText(P4_PROTECTION_TEXT).first()).toBeVisible();
+  const checkbox = page.locator('.scanner-period-head input[type="checkbox"]').first();
+  if (await checkbox.count() > 0) await checkbox.click({ force: true }).catch(() => undefined);
+  await page.waitForTimeout(200);
+  expect(await p4ReadStoredConfig(page)).toEqual(P4_CORRUPT_V2_CONFIG);
+
+  // 只有明确点击“清空配置”才重置为干净的 v2 空配置。
+  await page.getByRole('button', { name: /清空配置/ }).click();
+  await expect.poll(async () => {
+    const stored = await p4ReadStoredConfig(page) as Record<string, any> | undefined;
+    return Boolean(stored)
+      && stored?.schemaVersion === 2
+      && stored?.periodCombine === 'and'
+      && ['monthly', 'weekly', 'daily'].every((period) =>
+        stored?.[period]?.enabled === false
+        && stored?.[period]?.combine === 'and'
+        && Array.isArray(stored?.[period]?.rules)
+        && stored[period].rules.length === 0);
+  }).toBe(true);
+
+  // 清空后原始损坏配置已被替换，普通编辑可正常保存。
+  await expect(checkbox).toBeEnabled();
+  await checkbox.check();
+  await expect.poll(async () => {
+    const stored = await p4ReadStoredConfig(page) as Record<string, any> | undefined;
+    return stored?.monthly?.enabled === true;
+  }).toBe(true);
+});
+
+function p4Tail(date: string, close: number, dif: number, dea: number, histogram: number) {
+  return { date, close, dif, dea, histogram, provisional: false };
+}
+
+function p4Period(period: 'monthly' | 'weekly' | 'daily', value: Record<string, unknown>) {
+  return { period, status: 'ready', barCount: 0, provisional: false, historyTail: [], ...value };
+}
+
+const P4_DETAIL_SNAPSHOT = {
+  schemaVersion: 1,
+  mode: 'confirmed',
+  asOf: '2026-12-05',
+  generatedAt: '2026-12-06T00:00:00Z',
+  adjustment: 'none',
+  macdFormulaVersion: 'technical-formula-v1',
+  emaSeedPolicy: 'first-close-seed',
+  aggregationVersion: 'aggregation-v1',
+  comparisonPolicyVersion: 'comparison-v2',
+  sourceUniverseVersion: 'universe-v1',
+  rows: [
+    {
+      code: '510300', name: '沪深300ETF', exchange: 'SH', assetClass: 'stock', marketScope: 'domestic', instrumentStatus: 'active',
+      periods: {
+        monthly: p4Period('monthly', {
+          dif: 0.16, dea: 0.09, difMinusDea: 0.07, histogram: 0.14, close: 4.32,
+          barCount: 120, lastBarDate: '2026-11-30', source: 'eastmoney',
+          historyTail: [
+            p4Tail('2026-10-31', 4.31, 0.14, 0.08, 0.12),
+            p4Tail('2026-11-30', 4.32, 0.16, 0.09, 0.14),
+          ],
+        }),
+        weekly: p4Period('weekly', {
+          dif: 0.23, dea: 0.11, difMinusDea: 0.12, histogram: 0.24, close: 3.21,
+          barCount: 165, lastBarDate: '2026-12-04', source: 'tencent',
+          historyTail: [
+            p4Tail('2026-11-27', 3.19, 0.17, 0.09, 0.16),
+            p4Tail('2026-12-04', 3.21, 0.23, 0.11, 0.24),
+          ],
+        }),
+        daily: p4Period('daily', {
+          dif: 0.41, dea: 0.27, difMinusDea: 0.14, histogram: 0.28, close: 2.34,
+          barCount: 210, lastBarDate: '2026-12-05', source: 'baostock',
+          historyTail: [
+            p4Tail('2026-12-04', 2.33, 0.37, 0.26, 0.22),
+            p4Tail('2026-12-05', 2.34, 0.41, 0.27, 0.28),
+          ],
+        }),
+      },
+      fetchedAt: '2026-12-06T00:00:00Z',
+      issues: [],
+    },
+    {
+      code: '159915', name: '创业板ETF', exchange: 'SZ', assetClass: 'stock', marketScope: 'domestic', instrumentStatus: 'active',
+      periods: {
+        monthly: p4Period('monthly', {
+          status: 'insufficient_history', barCount: 20, lastBarDate: '2026-11-30', source: 'eastmoney',
+          reason: '月线历史不足：需要 100 根，实际 20 根',
+        }),
+        weekly: p4Period('weekly', {
+          status: 'insufficient_history', barCount: 40, lastBarDate: '2026-12-04', source: 'tencent',
+          reason: '周线历史不足：需要 160 根，实际 40 根',
+        }),
+        daily: p4Period('daily', {
+          status: 'data_error', barCount: 0, source: 'baostock',
+          reason: '日线数据获取失败：源端无响应',
+        }),
+      },
+      fetchedAt: '2026-12-06T00:00:00Z',
+      issues: [],
+    },
+  ],
+};
+
+test('周期详情覆盖月/周/日：原始 histogram、DIF−DEA、H/2、historyTail、barCount、minBars、lastBarDate、来源', async ({ page }) => {
+  await openScanner(page);
+  await p4UploadSnapshot(page, P4_DETAIL_SNAPSHOT, 2);
+  await p4ConfigureAllPeriodsDifPositive(page);
+  await p4ExpandRowDetails(page, '510300');
+
+  const periodExpectations: Record<'monthly' | 'weekly' | 'daily', string[]> = {
+    // DIF、DEA、原始 histogram（2×DIF-DEA）、H/2（=DIF-DEA）、barCount、minBars、lastBarDate、来源
+    monthly: ['0.16', '0.09', '0.14', '0.07', '120', '100', '2026-11-30', 'eastmoney'],
+    weekly: ['0.23', '0.11', '0.24', '0.12', '165', '160', '2026-12-04', 'tencent'],
+    daily: ['0.41', '0.27', '0.28', '0.14', '210', '160', '2026-12-05', 'baostock'],
+  };
+  const tailExpectations: Record<'monthly' | 'weekly' | 'daily', string[]> = {
+    monthly: ['2026-10-31', '2026-11-30', '4.31', '4.32', '0.12', '0.14'],
+    weekly: ['2026-11-27', '2026-12-04', '3.19', '3.21', '0.16', '0.24'],
+    daily: ['2026-12-04', '2026-12-05', '2.33', '2.34', '0.22', '0.28'],
+  };
+
+  for (const period of ['monthly', 'weekly', 'daily'] as const) {
+    const detail = page.getByTestId(`scanner-period-detail-${period}`);
+    await expect(detail).toBeVisible();
+    await expect(detail, `${period} 需展示 H/2`).toContainText(/H\s*\/\s*2/);
+    await expect(detail, `${period} 需展示 DIF−DEA`).toContainText(/DIF\s*[-−–－]\s*DEA/);
+    for (const token of periodExpectations[period]) {
+      await expect(detail, `${period} 缺少 ${token}`).toContainText(token);
+    }
+
+    const tail = page.getByTestId(`scanner-history-tail-${period}`);
+    await expect(tail).toBeVisible();
+    await expect(tail, `${period} historyTail 需展示 H/2`).toContainText(/H\s*\/\s*2/);
+    for (const token of tailExpectations[period]) {
+      await expect(tail, `${period} historyTail 缺少 ${token}`).toContainText(token);
+    }
+  }
+});
+
+test('周期详情展示月/周/日 reason 与历史不足信息', async ({ page }) => {
+  await openScanner(page);
+  await p4UploadSnapshot(page, P4_DETAIL_SNAPSHOT, 2);
+  await p4ConfigureAllPeriodsDifPositive(page);
+  await p4ExpandRowDetails(page, '159915');
+
+  const monthly = page.getByTestId('scanner-period-detail-monthly');
+  await expect(monthly).toContainText('月线历史不足：需要 100 根，实际 20 根');
+  await expect(monthly).toContainText('eastmoney');
+
+  const weekly = page.getByTestId('scanner-period-detail-weekly');
+  await expect(weekly).toContainText('周线历史不足：需要 160 根，实际 40 根');
+  await expect(weekly).toContainText('40');
+  await expect(weekly).toContainText('2026-12-04');
+  await expect(weekly).toContainText('tencent');
+
+  const daily = page.getByTestId('scanner-period-detail-daily');
+  await expect(daily).toContainText('日线数据获取失败：源端无响应');
+  await expect(daily).toContainText('baostock');
+});
+
+function p4ConditionRow(code: string, name: string, tail: ReturnType<typeof p4Tail>[]) {
+  const last = tail[tail.length - 1];
+  const latestPeriod = (period: 'monthly' | 'weekly' | 'daily', historyTail: ReturnType<typeof p4Tail>[]) => p4Period(period, {
+    dif: last.dif,
+    dea: last.dea,
+    difMinusDea: Number((last.histogram / 2).toFixed(4)),
+    histogram: last.histogram,
+    close: last.close,
+    barCount: 200,
+    lastBarDate: last.date,
+    historyTail,
+  });
+  return {
+    code,
+    name,
+    exchange: code.startsWith('5') ? 'SH' : 'SZ',
+    assetClass: 'stock',
+    marketScope: 'domestic',
+    instrumentStatus: 'active',
+    periods: {
+      monthly: latestPeriod('monthly', [last]),
+      weekly: latestPeriod('weekly', [last]),
+      daily: latestPeriod('daily', tail),
+    },
+    fetchedAt: '2026-12-06T00:00:00Z',
+    issues: [],
+  };
+}
+
+const P4_CONDITION_SNAPSHOT = {
+  ...P4_DETAIL_SNAPSHOT,
+  rows: [
+    // 本根金叉：DIF 由 -0.2 上穿 DEA 0；柱体 -0.4 → 0.6（数值上升、绝对长度扩张）。
+    p4ConditionRow('510300', '金叉标的', [
+      p4Tail('2026-12-04', 4, -0.2, 0, -0.4),
+      p4Tail('2026-12-05', 4, 0.3, 0, 0.6),
+    ]),
+    // 本根死叉：DIF 由 0.3 下穿 DEA 0；柱体 0.6 → -0.4（数值下降、绝对长度收缩）。
+    p4ConditionRow('159915', '死叉标的', [
+      p4Tail('2026-12-04', 4, 0.3, 0, 0.6),
+      p4Tail('2026-12-05', 4, -0.2, 0, -0.4),
+    ]),
+    // 柱体 -0.8 → -0.5：数值上升，但绝对长度 0.8 → 0.5 收缩；无交叉。
+    p4ConditionRow('510500', '负值柱体数值上升', [
+      p4Tail('2026-12-04', 4, -0.4, 0, -0.8),
+      p4Tail('2026-12-05', 4, -0.25, 0, -0.5),
+    ]),
+    // 柱体 0.5 → 0.8：数值上升且绝对长度扩张；无交叉。
+    p4ConditionRow('512100', '正值柱体扩张', [
+      p4Tail('2026-12-04', 4, 0.25, 0, 0.5),
+      p4Tail('2026-12-05', 4, 0.4, 0, 0.8),
+    ]),
+    // 前一根金叉已过，本根未交叉：金叉只判断最新一根，不得判成“近期曾发生”。
+    p4ConditionRow('513100', '历史金叉非本根', [
+      p4Tail('2026-12-03', 4, -0.2, 0, -0.4),
+      p4Tail('2026-12-04', 4, 0.3, 0, 0.6),
+      p4Tail('2026-12-05', 4, 0.4, 0, 0.8),
+    ]),
+    // DIF 上穿零轴（-0.1 → 0.2）但始终在 DEA 上方（DEA -0.5 → 0）：不是金叉。
+    p4ConditionRow('588000', 'DIF上穿零轴但未上穿DEA', [
+      p4Tail('2026-12-04', 4, -0.1, -0.5, 0.8),
+      p4Tail('2026-12-05', 4, 0.2, 0, 0.4),
+    ]),
+  ],
+};
+
+test('简单条件语义：金叉/死叉、柱体数值变化与绝对长度变化不混淆', async ({ page }) => {
+  await openScanner(page);
+  await p4UploadSnapshot(page, P4_CONDITION_SNAPSHOT, 6);
+
+  await page.locator('.scanner-period-head input[type="checkbox"]').nth(2).check();
+  const dailyRules = page.getByTestId('rules-daily');
+  await dailyRules.getByRole('button', { name: '＋ 加规则' }).click();
+  const select = dailyRules.getByLabel('MACD 筛选条件').last();
+  await expect(select).toHaveValue('dif-positive');
+
+  const codes = ['510300', '159915', '510500', '512100', '513100', '588000'];
+  const scenarios: Array<{ condition: string; verdicts: string[] }> = [
+    { condition: 'golden-cross', verdicts: ['匹配', '不匹配', '不匹配', '不匹配', '不匹配', '不匹配'] },
+    { condition: 'death-cross', verdicts: ['不匹配', '匹配', '不匹配', '不匹配', '不匹配', '不匹配'] },
+    { condition: 'histogram-rising', verdicts: ['匹配', '不匹配', '匹配', '匹配', '匹配', '不匹配'] },
+    { condition: 'histogram-falling', verdicts: ['不匹配', '匹配', '不匹配', '不匹配', '不匹配', '匹配'] },
+    { condition: 'histogram-expanding', verdicts: ['匹配', '不匹配', '不匹配', '匹配', '匹配', '不匹配'] },
+    { condition: 'histogram-contracting', verdicts: ['不匹配', '匹配', '匹配', '不匹配', '不匹配', '匹配'] },
+  ];
+
+  for (const scenario of scenarios) {
+    await select.selectOption(scenario.condition);
+    for (let index = 0; index < codes.length; index += 1) {
+      const row = page.getByTestId('results').locator('tbody tr').filter({ hasText: codes[index] }).first();
+      await expect(row.locator('.scanner-verdict'), `${scenario.condition} / ${codes[index]}`).toHaveText(scenario.verdicts[index]);
+    }
+  }
+});
+
+test('简单条件确定性映射为既有 Rule 并持久化到配置', async ({ page }) => {
+  await openScanner(page);
+  await page.locator('.scanner-period-head input[type="checkbox"]').nth(0).check();
+  const monthlyRules = page.getByTestId('rules-monthly');
+  await monthlyRules.getByRole('button', { name: '＋ 加规则' }).click();
+  const select = monthlyRules.getByLabel('MACD 筛选条件').last();
+
+  const metric = (name: 'dif' | 'dea' | 'histogram', lagBars: 0 | 1 | 2, transform?: 'abs') => ({
+    kind: 'metric', metric: name, lagBars, ...(transform ? { transform } : {}),
+  });
+  const zero = { kind: 'constant', value: 0, unit: 'canonical-price-difference' };
+  const histCompare = (op: 'gt' | 'lt' | 'eq', transform?: 'abs') => [
+    { kind: 'compare', left: metric('histogram', 0, transform), op, right: metric('histogram', 1, transform) },
+  ];
+  const expectedRules: Array<{ condition: string; rules: unknown[] }> = [
+    { condition: 'dif-positive', rules: [{ kind: 'compare', left: metric('dif', 0), op: 'gt', right: zero }] },
+    { condition: 'dif-zero', rules: [{ kind: 'compare', left: metric('dif', 0), op: 'eq', right: zero }] },
+    { condition: 'dif-negative', rules: [{ kind: 'compare', left: metric('dif', 0), op: 'lt', right: zero }] },
+    { condition: 'dif-above-dea', rules: [{ kind: 'compare', left: metric('dif', 0), op: 'gt', right: metric('dea', 0) }] },
+    { condition: 'dif-equal-dea', rules: [{ kind: 'compare', left: metric('dif', 0), op: 'eq', right: metric('dea', 0) }] },
+    { condition: 'dif-below-dea', rules: [{ kind: 'compare', left: metric('dif', 0), op: 'lt', right: metric('dea', 0) }] },
+    { condition: 'golden-cross', rules: [{ kind: 'cross', metric: 'histogram', direction: 'up', withinBars: 1 }] },
+    { condition: 'death-cross', rules: [{ kind: 'cross', metric: 'histogram', direction: 'down', withinBars: 1 }] },
+    { condition: 'histogram-rising', rules: histCompare('gt') },
+    { condition: 'histogram-falling', rules: histCompare('lt') },
+    { condition: 'histogram-unchanged', rules: histCompare('eq') },
+    { condition: 'histogram-expanding', rules: histCompare('gt', 'abs') },
+    { condition: 'histogram-contracting', rules: histCompare('lt', 'abs') },
+    { condition: 'histogram-length-unchanged', rules: histCompare('eq', 'abs') },
+  ];
+
+  for (const expected of expectedRules) {
+    await select.selectOption(expected.condition);
+    await expect.poll(async () => {
+      const stored = await p4ReadStoredConfig(page) as Record<string, any> | undefined;
+      return stored?.monthly?.rules;
+    }, { message: expected.condition }).toEqual(expected.rules);
+  }
+
+  // 连续 N 次变化展开为相邻柱体原子规则链。
+  await select.selectOption('histogram-length-unchanged');
+  await monthlyRules.getByLabel('连续变化次数').selectOption('2');
+  await expect.poll(async () => {
+    const stored = await p4ReadStoredConfig(page) as Record<string, any> | undefined;
+    return stored?.monthly?.rules;
+  }).toEqual([
+    { kind: 'compare', left: metric('histogram', 0, 'abs'), op: 'eq', right: metric('histogram', 1, 'abs') },
+    { kind: 'compare', left: metric('histogram', 1, 'abs'), op: 'eq', right: metric('histogram', 2, 'abs') },
+  ]);
 });

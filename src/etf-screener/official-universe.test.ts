@@ -57,10 +57,12 @@ describe('official ETF source normalization', () => {
     expect(page.rows).toHaveLength(1);
   });
 
-  it('maps the verified SSE subClass 05 category to money_market and leaves other classes UNKNOWN', () => {
-    const money = normalizeSseEtfRow({ ...sseRaw, subClass: '05', fundAbbr: '货币ETF' }, '2026-12-06');
+  it('maps the verified SSE subClass 05 and 07 categories to money_market and leaves other classes UNKNOWN', () => {
+    const money05 = normalizeSseEtfRow({ ...sseRaw, subClass: '05', fundAbbr: '货币ETF' }, '2026-12-06');
+    const money07 = normalizeSseEtfRow({ ...sseRaw, subClass: '07', fundAbbr: '货币ETF' }, '2026-12-06');
     const ordinary = normalizeSseEtfRow({ ...sseRaw, subClass: '33' }, '2026-12-06');
-    expect(money.currencyCategory).toBe('money_market');
+    expect(money05.currencyCategory).toBe('money_market');
+    expect(money07.currencyCategory).toBe('money_market');
     expect(ordinary.currencyCategory).toBe('unknown');
   });
 

@@ -1,0 +1,155 @@
+{
+  "source": {
+    "exchange": "SSE",
+    "endpoint": "https://query.sse.com.cn/commonSoaQuery.do",
+    "query": {
+      "sqlId": "FUND_LIST",
+      "fundType": "00",
+      "subClass": "01,02,03,04,06,08,09,31,32,34,35,36,37,38",
+      "jsonCallBack": "jsonpCB",
+      "pageHelp.pageSize": 945,
+      "pageHelp.pageNo": 1
+    },
+    "capturedDate": "2026-12-17",
+    "capturedAtNote": "原始文件未内嵌抓取时刻；抓取日期见 P1 审计证据目录与 ETF_SCANNER_P1_AUDIT_20261217.md",
+    "originalFile": "C:/Users/Jerry/.claude/jobs/e17c4833/tmp/acc-bdfbdb2/p1-status/sse_fund_list_live.json",
+    "originalFileSha256": "feeca54c456fa518a68960e0f2fd805c1356f31db6272ddf98c83c19a7704126",
+    "originalEnvelope": {
+      "callback": "jsonpCB",
+      "pageNo": 1,
+      "pageSize": 945,
+      "pageCount": 1,
+      "total": 945,
+      "rowCount": 945
+    },
+    "rowSelection": "从 945 行原始响应逐行原样抽取；JSONP 外壳在测试中按原始 pageHelp 元数据最小重建（行字段未改动）",
+    "originalSubClassCounts": {
+      "01": 53,
+      "02": 22,
+      "03": 535,
+      "06": 8,
+      "08": 32,
+      "09": 126,
+      "31": 27,
+      "32": 8,
+      "33": 130,
+      "37": 4
+    }
+  },
+  "rows": [
+    {
+      "code": "510010",
+      "raw": {
+        "etfApType": "0",
+        "listingDate": "20091215",
+        "LAW_FIRM": "",
+        "CONTACT_MOBILE": "",
+        "subClass": "01",
+        "fundManager": "蔡铮、邵文婷",
+        "companyName": "交银施罗德基金管理有限公司",
+        "INDEX_NAME": "上证180公司治理指数",
+        "fundAbbr": "治理ETF",
+        "fundType": "00",
+        "fundCode": "510010",
+        "INDEX_CODE": "000021",
+        "secNameFull": "180治理ETF交银",
+        "TRUSTEE_NAME": "中国农业银行股份有限公司"
+      }
+    },
+    {
+      "code": "510300",
+      "raw": {
+        "etfApType": "0",
+        "listingDate": "20120528",
+        "LAW_FIRM": "",
+        "CONTACT_MOBILE": "",
+        "subClass": "03",
+        "fundManager": "柳军",
+        "companyName": "华泰柏瑞基金管理有限公司",
+        "INDEX_NAME": "沪深300指数",
+        "fundAbbr": "300ETF",
+        "fundType": "00",
+        "fundCode": "510300",
+        "INDEX_CODE": "000300",
+        "secNameFull": "沪深300ETF华泰柏瑞",
+        "TRUSTEE_NAME": "中国工商银行股份有限公司"
+      }
+    },
+    {
+      "code": "581000",
+      "raw": {
+        "etfApType": "1",
+        "listingDate": "20261123",
+        "LAW_FIRM": "",
+        "CONTACT_MOBILE": "",
+        "subClass": "03",
+        "fundManager": "李博",
+        "companyName": "摩根基金管理（中国）有限公司",
+        "INDEX_NAME": "",
+        "fundAbbr": "大盘成长",
+        "fundType": "00",
+        "fundCode": "581000",
+        "INDEX_CODE": "",
+        "secNameFull": "大盘成长主动ETF摩根",
+        "TRUSTEE_NAME": "国泰海通证券股份有限公司"
+      }
+    },
+    {
+      "code": "517000",
+      "raw": {
+        "etfApType": "0",
+        "listingDate": "20210305",
+        "LAW_FIRM": "",
+        "CONTACT_MOBILE": "",
+        "subClass": "08",
+        "fundManager": "王帅先生",
+        "companyName": "银华基金管理股份有限公司",
+        "INDEX_NAME": "中证沪港深500指数",
+        "fundAbbr": "沪港深",
+        "fundType": "00",
+        "fundCode": "517000",
+        "INDEX_CODE": "H30455",
+        "secNameFull": "沪港深500ETF银华",
+        "TRUSTEE_NAME": "招商银行股份有限公司"
+      }
+    },
+    {
+      "code": "513000",
+      "raw": {
+        "etfApType": "0",
+        "listingDate": "20190625",
+        "LAW_FIRM": "",
+        "CONTACT_MOBILE": "",
+        "subClass": "33",
+        "fundManager": "余海燕,刘依姗",
+        "companyName": "易方达基金管理有限公司",
+        "INDEX_NAME": "日经225指数",
+        "fundAbbr": "225ETF",
+        "fundType": "00",
+        "fundCode": "513000",
+        "INDEX_CODE": "N225",
+        "secNameFull": "日经225ETF易方达",
+        "TRUSTEE_NAME": "中国工商银行股份有限公司"
+      }
+    },
+    {
+      "code": "511360",
+      "raw": {
+        "etfApType": "0",
+        "listingDate": "20200925",
+        "LAW_FIRM": "",
+        "CONTACT_MOBILE": "",
+        "subClass": "37",
+        "fundManager": "陈轶平、唐灵儿、陶斐然、汪嘉琦",
+        "companyName": "海富通基金管理有限公司",
+        "INDEX_NAME": "中证短融指数",
+        "fundAbbr": "短融ETF",
+        "fundType": "00",
+        "fundCode": "511360",
+        "INDEX_CODE": "H11014",
+        "secNameFull": "短融ETF海富通",
+        "TRUSTEE_NAME": "兴业银行股份有限公司"
+      }
+    }
+  ]
+}

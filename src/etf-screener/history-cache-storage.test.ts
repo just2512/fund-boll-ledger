@@ -18,6 +18,7 @@ function memoryDriver(): HistoryCacheDriver & { values: Map<string, unknown> } {
     values,
     get: vi.fn(async (key: string) => values.get(key)),
     put: vi.fn(async (key: string, value: HistoryCacheRecord) => { values.set(key, value); }),
+    getAll: vi.fn(async () => [...values.entries()].map(([key, value]) => ({ key, value }))),
   };
 }
 
@@ -59,6 +60,65 @@ describe('scanner history cache repository', () => {
   });
 
 
+  it('reuses one open connection across cache reads and writes', async () => {
+    const values = new Map<string, unknown>();
+    const db = {
+      objectStoreNames: { contains: () => true },
+      close: vi.fn(),
+      onversionchange: null as ((event: IDBVersionChangeEvent) => void) | null,
+      transaction: vi.fn((_store: string, mode: IDBTransactionMode) => {
+        const tx: {
+          oncomplete: (() => void) | null;
+          onerror: (() => void) | null;
+          onabort: (() => void) | null;
+          objectStore: () => {
+            get: (key: string) => IDBRequest<unknown>;
+            put: (value: unknown, key: string) => void;
+          };
+        } = {
+          oncomplete: null,
+          onerror: null,
+          onabort: null,
+          objectStore: () => ({
+            get: (key) => {
+              const request = { result: values.get(key), onsuccess: null as (() => void) | null, onerror: null };
+              queueMicrotask(() => {
+                request.onsuccess?.();
+                tx.oncomplete?.();
+              });
+              return request as unknown as IDBRequest<unknown>;
+            },
+            put: (value, key) => {
+              expect(mode).toBe('readwrite');
+              values.set(key, value);
+              queueMicrotask(() => tx.oncomplete?.());
+            },
+          }),
+        };
+        return tx as unknown as IDBTransaction;
+      }),
+    } as unknown as IDBDatabase;
+    const openRequest = {
+      result: db,
+      onupgradeneeded: null,
+      onsuccess: null as ((event: Event) => void) | null,
+      onerror: null,
+      onblocked: null,
+    } as unknown as IDBOpenDBRequest;
+    const factory = { open: vi.fn(() => openRequest) } as unknown as IDBFactory;
+    const driver = createIndexedDbHistoryCacheDriver(factory);
+
+    const firstRead = driver.get('first');
+    openRequest.onsuccess?.(new Event('success'));
+    await expect(firstRead).resolves.toBeUndefined();
+    await driver.put('second', record());
+    await expect(driver.get('second')).resolves.toEqual(record());
+
+    expect(factory.open).toHaveBeenCalledTimes(1);
+    expect(db.transaction).toHaveBeenCalledTimes(3);
+    expect(db.close).not.toHaveBeenCalled();
+  });
+
   it('closes a database connection if a blocked open later succeeds', async () => {
     const db = { close: vi.fn(), onversionchange: null } as unknown as IDBDatabase;
     const request = {
@@ -78,5 +138,29 @@ describe('scanner history cache repository', () => {
     // The request can still complete after onblocked; its connection must be closed.
     request.onsuccess?.(new Event('success'));
     expect(db.close).toHaveBeenCalledTimes(1);
+  });
+});
+
+describe('manifest validation memo', () => {
+  it('reuses a validated manifest across loadAll and invalidates on fingerprint change', async () => {
+    const driver = memoryDriver();
+    const repository = createHistoryCacheRepository(driver);
+    await repository.save(record());
+    const key = [...driver.values.keys()][0];
+
+    const first = await repository.loadAll!();
+    const firstValidation = first!.get(key);
+    expect(firstValidation).toMatchObject({ valid: true });
+
+    const second = await repository.loadAll!();
+    expect(second!.get(key)).toBe(firstValidation);
+
+    driver.values.set(key, {
+      ...(driver.values.get(key) as HistoryCacheRecord),
+      fetchedAt: '2026-12-08T00:00:00.000Z',
+      barCount: 99,
+    });
+    const third = await repository.loadAll!();
+    expect(third!.get(key)).toMatchObject({ valid: false, reason: 'bar_count_mismatch' });
   });
 });

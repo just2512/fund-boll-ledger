@@ -150,4 +150,31 @@ describe('P3 前缀一致性：追加未来日线不改变既有周期指标', (
       }
     }
   });
+
+  it('daily snapshot reads a frozen source series without mutating or copying its bars', () => {
+    const daily = Object.freeze(genTradingBars(220));
+    const before = daily.map((bar) => ({ ...bar }));
+    const snapshot = buildPeriodSnapshot(
+      'daily',
+      daily,
+      afterPeriodContext(daily[daily.length - 1].date, 'daily'),
+    );
+    expect(snapshot.status).toBe('ready');
+    expect(daily).toEqual(before);
+  });
+
+  it('交易日历确认的缺 K 通过 data_error 阻断 ready 指标', () => {
+    const daily = genTradingBars(200);
+    const snapshot = buildPeriodSnapshot(
+      'daily',
+      daily,
+      afterPeriodContext(daily[daily.length - 1].date, 'daily'),
+      undefined,
+      '交易日历确认 2024-12-31 为已核验开市日，但历史 K 线缺失，拒绝发布 ready 指标',
+    );
+    expect(snapshot.status).toBe('data_error');
+    expect(snapshot.dif).toBeUndefined();
+    expect(snapshot.historyTail).toHaveLength(0);
+    expect(snapshot.reason).toContain('交易日历确认');
+  });
 });
