@@ -1,0 +1,781 @@
+{
+  "task": "p5-provider-remaining-audit-a",
+  "auditedAt": "2026-12-18",
+  "baseMain": "9dc19492e568aa09a38e52c963b83d24e6c1aa53",
+  "denominator": 498,
+  "providerResolved": 432,
+  "providerUnresolved": 66,
+  "unresolvedByCodeFormGroup": {
+    "six_digit_code": 10,
+    "malformed_or_compound_code": 4,
+    "other_alpha_code": 13,
+    "china_bond_code": 5,
+    "hs_prefix_code": 26,
+    "sp_prefix_code": 8
+  },
+  "chinaBondDeferredMissing": [
+    "CBA08201",
+    "CBA21801",
+    "CBC00702"
+  ],
+  "officialSourceChecks": {
+    "csi_catalog_live": {
+      "raw": {
+        "path": "raw/csi_catalog_live.json",
+        "bytes": 2346598,
+        "sha256": "cedcb480beff889702d36b60c54ca803eadc537ad5ab2751a0e1a31a73f7cc70"
+      },
+      "rows": 3048,
+      "exactMatchesAmongUnresolved": 0,
+      "note": "Official CSI index browser catalog (index-list/query-index-item shape); 0 exact indexCode matches for the 66 unresolved codes. No provider assigned from catalog absence/presence inference beyond exact match."
+    },
+    "csi_index_feature_probes": {
+      "csi_feature_930915.json": {
+        "requested_code": "930915",
+        "returned_indexCode": "930914",
+        "code": "200",
+        "msg": "Success"
+      },
+      "csi_feature_930975.json": {
+        "requested_code": "930975",
+        "returned_indexCode": "930965",
+        "code": "200",
+        "msg": "Success"
+      },
+      "csi_feature_931455.json": {
+        "requested_code": "931455",
+        "returned_indexCode": "931454",
+        "code": "200",
+        "msg": "Success"
+      }
+    },
+    "hsi_pages": {
+      "raw": {
+        "path": "raw/hsi_home.html",
+        "bytes": 3755,
+        "sha256": "edd4a0ac3bad9e7b6daa6c7c1ba694bbeed761b6e466264dcb4819d0be8f3784"
+      },
+      "note": "Captured HSI pages are identical HTML shell/challenge bytes; no code-level provider evidence; not used."
+    },
+    "msci_746059": {
+      "raw": {
+        "path": "raw/msci_746059.html",
+        "bytes": 1829,
+        "sha256": "6dd2971f0a8b1c79807bf7dd118d074a11eb56b3816ceee35f49f471b7bc6cbb"
+      },
+      "note": "Non-code-level page; no evidence; not used."
+    },
+    "spdji_directory": {
+      "raw": {
+        "path": "raw/spdji_index_directory.pdf",
+        "bytes": 479,
+        "sha256": "d384ec9904124622a06d0965891c17fdc4a49a4ae65a31a0d51d0a922d019eaf"
+      },
+      "note": "Access Denied response; no evidence; not used."
+    },
+    "sge_home": {
+      "path": "raw/sge_home.html",
+      "bytes": 71955,
+      "sha256": "be8d9fb941c69e92c58491f1249ada7f0ca6d9a0c2f1ccc5cc0bafd83edd646f"
+    },
+    "sgx_home": {
+      "path": "raw/sgx_home.html",
+      "bytes": 15449,
+      "sha256": "faf50958bca5d3a96e06ad1bbabb8cc1e3eea4f6b041c297012b2a66aa9b687b"
+    }
+  },
+  "supplementalCandidates": [],
+  "unresolvedCodes": [
+    {
+      "code": "000201",
+      "status": "MISSING",
+      "codeFormGroup": "six_digit_code",
+      "reason": "no_exact_official_source_in_this_batch",
+      "attempts": []
+    },
+    {
+      "code": "000903/399903",
+      "status": "MISSING",
+      "codeFormGroup": "malformed_or_compound_code",
+      "reason": "no_exact_official_source_in_this_batch",
+      "attempts": []
+    },
+    {
+      "code": "399300",
+      "status": "MISSING",
+      "codeFormGroup": "six_digit_code",
+      "reason": "no_exact_official_source_in_this_batch",
+      "attempts": []
+    },
+    {
+      "code": "399903",
+      "status": "MISSING",
+      "codeFormGroup": "six_digit_code",
+      "reason": "no_exact_official_source_in_this_batch",
+      "attempts": []
+    },
+    {
+      "code": "399905",
+      "status": "MISSING",
+      "codeFormGroup": "six_digit_code",
+      "reason": "no_exact_official_source_in_this_batch",
+      "attempts": []
+    },
+    {
+      "code": "721638",
+      "status": "MISSING",
+      "codeFormGroup": "six_digit_code",
+      "reason": "no_exact_official_source_in_this_batch",
+      "attempts": []
+    },
+    {
+      "code": "746059",
+      "status": "MISSING",
+      "codeFormGroup": "six_digit_code",
+      "reason": "no_exact_official_source_in_this_batch",
+      "attempts": [
+        {
+          "kind": "msci_page",
+          "raw": "raw/msci_746059.html",
+          "result": "no code-level provider evidence"
+        }
+      ]
+    },
+    {
+      "code": "746059.MI",
+      "status": "MISSING",
+      "codeFormGroup": "malformed_or_compound_code",
+      "reason": "no_exact_official_source_in_this_batch",
+      "attempts": []
+    },
+    {
+      "code": "750108",
+      "status": "MISSING",
+      "codeFormGroup": "six_digit_code",
+      "reason": "no_exact_official_source_in_this_batch",
+      "attempts": []
+    },
+    {
+      "code": "750108.MI",
+      "status": "MISSING",
+      "codeFormGroup": "malformed_or_compound_code",
+      "reason": "no_exact_official_source_in_this_batch",
+      "attempts": []
+    },
+    {
+      "code": "930915",
+      "status": "MISSING",
+      "codeFormGroup": "six_digit_code",
+      "reason": "no_exact_official_source_in_this_batch",
+      "attempts": [
+        {
+          "kind": "csi_index_feature",
+          "result": "returned_adjacent_or_different_indexCode; rejected"
+        }
+      ]
+    },
+    {
+      "code": "930975",
+      "status": "MISSING",
+      "codeFormGroup": "six_digit_code",
+      "reason": "no_exact_official_source_in_this_batch",
+      "attempts": [
+        {
+          "kind": "csi_index_feature",
+          "result": "returned_adjacent_or_different_indexCode; rejected"
+        }
+      ]
+    },
+    {
+      "code": "931024（港元）/931028（人民币）",
+      "status": "MISSING",
+      "codeFormGroup": "malformed_or_compound_code",
+      "reason": "no_exact_official_source_in_this_batch",
+      "attempts": []
+    },
+    {
+      "code": "931455",
+      "status": "MISSING",
+      "codeFormGroup": "six_digit_code",
+      "reason": "no_exact_official_source_in_this_batch",
+      "attempts": [
+        {
+          "kind": "csi_index_feature",
+          "result": "returned_adjacent_or_different_indexCode; rejected"
+        }
+      ]
+    },
+    {
+      "code": "ASIATECN",
+      "status": "MISSING",
+      "codeFormGroup": "other_alpha_code",
+      "reason": "no_exact_official_source_in_this_batch",
+      "attempts": []
+    },
+    {
+      "code": "AU9999",
+      "status": "MISSING",
+      "codeFormGroup": "other_alpha_code",
+      "reason": "no_exact_official_source_in_this_batch",
+      "attempts": []
+    },
+    {
+      "code": "CBA08201",
+      "status": "MISSING",
+      "codeFormGroup": "china_bond_code",
+      "reason": "china_bond_deferred_missing",
+      "attempts": []
+    },
+    {
+      "code": "CBA08303",
+      "status": "MISSING",
+      "codeFormGroup": "china_bond_code",
+      "reason": "china_bond_code_missing",
+      "attempts": []
+    },
+    {
+      "code": "CBA11901",
+      "status": "MISSING",
+      "codeFormGroup": "china_bond_code",
+      "reason": "china_bond_code_missing",
+      "attempts": []
+    },
+    {
+      "code": "CBA21801",
+      "status": "MISSING",
+      "codeFormGroup": "china_bond_code",
+      "reason": "china_bond_deferred_missing",
+      "attempts": []
+    },
+    {
+      "code": "CBC00702",
+      "status": "MISSING",
+      "codeFormGroup": "china_bond_code",
+      "reason": "china_bond_deferred_missing",
+      "attempts": []
+    },
+    {
+      "code": "DCESMFI",
+      "status": "MISSING",
+      "codeFormGroup": "other_alpha_code",
+      "reason": "no_exact_official_source_in_this_batch",
+      "attempts": []
+    },
+    {
+      "code": "EMASIAUP",
+      "status": "MISSING",
+      "codeFormGroup": "other_alpha_code",
+      "reason": "no_exact_official_source_in_this_batch",
+      "attempts": []
+    },
+    {
+      "code": "FCFQCD",
+      "status": "MISSING",
+      "codeFormGroup": "other_alpha_code",
+      "reason": "no_exact_official_source_in_this_batch",
+      "attempts": []
+    },
+    {
+      "code": "FSSAULM",
+      "status": "MISSING",
+      "codeFormGroup": "other_alpha_code",
+      "reason": "no_exact_official_source_in_this_batch",
+      "attempts": []
+    },
+    {
+      "code": "GDAXI",
+      "status": "MISSING",
+      "codeFormGroup": "other_alpha_code",
+      "reason": "no_exact_official_source_in_this_batch",
+      "attempts": []
+    },
+    {
+      "code": "GPCCH003",
+      "status": "MISSING",
+      "codeFormGroup": "other_alpha_code",
+      "reason": "no_exact_official_source_in_this_batch",
+      "attempts": []
+    },
+    {
+      "code": "GPCSP006",
+      "status": "MISSING",
+      "codeFormGroup": "other_alpha_code",
+      "reason": "no_exact_official_source_in_this_batch",
+      "attempts": []
+    },
+    {
+      "code": "HSBIO",
+      "status": "MISSING",
+      "codeFormGroup": "hs_prefix_code",
+      "reason": "no_exact_official_source_in_this_batch",
+      "attempts": [
+        {
+          "kind": "hsi_pages",
+          "raw": "raw/hsi_home.html",
+          "result": "pages captured as non-code-level/blocked HTML shell; no evidence"
+        }
+      ]
+    },
+    {
+      "code": "HSCAUPG",
+      "status": "MISSING",
+      "codeFormGroup": "hs_prefix_code",
+      "reason": "no_exact_official_source_in_this_batch",
+      "attempts": [
+        {
+          "kind": "hsi_pages",
+          "raw": "raw/hsi_home.html",
+          "result": "pages captured as non-code-level/blocked HTML shell; no evidence"
+        }
+      ]
+    },
+    {
+      "code": "HSCGSI",
+      "status": "MISSING",
+      "codeFormGroup": "hs_prefix_code",
+      "reason": "no_exact_official_source_in_this_batch",
+      "attempts": [
+        {
+          "kind": "hsi_pages",
+          "raw": "raw/hsi_home.html",
+          "result": "pages captured as non-code-level/blocked HTML shell; no evidence"
+        }
+      ]
+    },
+    {
+      "code": "HSCSOE",
+      "status": "MISSING",
+      "codeFormGroup": "hs_prefix_code",
+      "reason": "no_exact_official_source_in_this_batch",
+      "attempts": [
+        {
+          "kind": "hsi_pages",
+          "raw": "raw/hsi_home.html",
+          "result": "pages captured as non-code-level/blocked HTML shell; no evidence"
+        }
+      ]
+    },
+    {
+      "code": "HSCSSE",
+      "status": "MISSING",
+      "codeFormGroup": "hs_prefix_code",
+      "reason": "no_exact_official_source_in_this_batch",
+      "attempts": [
+        {
+          "kind": "hsi_pages",
+          "raw": "raw/hsi_home.html",
+          "result": "pages captured as non-code-level/blocked HTML shell; no evidence"
+        }
+      ]
+    },
+    {
+      "code": "HSFML25",
+      "status": "MISSING",
+      "codeFormGroup": "hs_prefix_code",
+      "reason": "no_exact_official_source_in_this_batch",
+      "attempts": [
+        {
+          "kind": "hsi_pages",
+          "raw": "raw/hsi_home.html",
+          "result": "pages captured as non-code-level/blocked HTML shell; no evidence"
+        }
+      ]
+    },
+    {
+      "code": "HSHCI",
+      "status": "MISSING",
+      "codeFormGroup": "hs_prefix_code",
+      "reason": "no_exact_official_source_in_this_batch",
+      "attempts": [
+        {
+          "kind": "hsi_pages",
+          "raw": "raw/hsi_home.html",
+          "result": "pages captured as non-code-level/blocked HTML shell; no evidence"
+        }
+      ]
+    },
+    {
+      "code": "HSHKBIO",
+      "status": "MISSING",
+      "codeFormGroup": "hs_prefix_code",
+      "reason": "no_exact_official_source_in_this_batch",
+      "attempts": [
+        {
+          "kind": "hsi_pages",
+          "raw": "raw/hsi_home.html",
+          "result": "pages captured as non-code-level/blocked HTML shell; no evidence"
+        }
+      ]
+    },
+    {
+      "code": "HSHYLV",
+      "status": "MISSING",
+      "codeFormGroup": "hs_prefix_code",
+      "reason": "no_exact_official_source_in_this_batch",
+      "attempts": [
+        {
+          "kind": "hsi_pages",
+          "raw": "raw/hsi_home.html",
+          "result": "pages captured as non-code-level/blocked HTML shell; no evidence"
+        }
+      ]
+    },
+    {
+      "code": "HSIDI",
+      "status": "MISSING",
+      "codeFormGroup": "hs_prefix_code",
+      "reason": "no_exact_official_source_in_this_batch",
+      "attempts": [
+        {
+          "kind": "hsi_pages",
+          "raw": "raw/hsi_home.html",
+          "result": "pages captured as non-code-level/blocked HTML shell; no evidence"
+        }
+      ]
+    },
+    {
+      "code": "HSIII",
+      "status": "MISSING",
+      "codeFormGroup": "hs_prefix_code",
+      "reason": "no_exact_official_source_in_this_batch",
+      "attempts": [
+        {
+          "kind": "hsi_pages",
+          "raw": "raw/hsi_home.html",
+          "result": "pages captured as non-code-level/blocked HTML shell; no evidence"
+        }
+      ]
+    },
+    {
+      "code": "HSISC",
+      "status": "MISSING",
+      "codeFormGroup": "hs_prefix_code",
+      "reason": "no_exact_official_source_in_this_batch",
+      "attempts": [
+        {
+          "kind": "hsi_pages",
+          "raw": "raw/hsi_home.html",
+          "result": "pages captured as non-code-level/blocked HTML shell; no evidence"
+        }
+      ]
+    },
+    {
+      "code": "HSISC.HK",
+      "status": "MISSING",
+      "codeFormGroup": "hs_prefix_code",
+      "reason": "no_exact_official_source_in_this_batch",
+      "attempts": [
+        {
+          "kind": "hsi_pages",
+          "raw": "raw/hsi_home.html",
+          "result": "pages captured as non-code-level/blocked HTML shell; no evidence"
+        }
+      ]
+    },
+    {
+      "code": "HSMCHYI",
+      "status": "MISSING",
+      "codeFormGroup": "hs_prefix_code",
+      "reason": "no_exact_official_source_in_this_batch",
+      "attempts": [
+        {
+          "kind": "hsi_pages",
+          "raw": "raw/hsi_home.html",
+          "result": "pages captured as non-code-level/blocked HTML shell; no evidence"
+        }
+      ]
+    },
+    {
+      "code": "HSSC50",
+      "status": "MISSING",
+      "codeFormGroup": "hs_prefix_code",
+      "reason": "no_exact_official_source_in_this_batch",
+      "attempts": [
+        {
+          "kind": "hsi_pages",
+          "raw": "raw/hsi_home.html",
+          "result": "pages captured as non-code-level/blocked HTML shell; no evidence"
+        }
+      ]
+    },
+    {
+      "code": "HSSCAM",
+      "status": "MISSING",
+      "codeFormGroup": "hs_prefix_code",
+      "reason": "no_exact_official_source_in_this_batch",
+      "attempts": [
+        {
+          "kind": "hsi_pages",
+          "raw": "raw/hsi_home.html",
+          "result": "pages captured as non-code-level/blocked HTML shell; no evidence"
+        }
+      ]
+    },
+    {
+      "code": "HSSCAM.HI",
+      "status": "MISSING",
+      "codeFormGroup": "hs_prefix_code",
+      "reason": "no_exact_official_source_in_this_batch",
+      "attempts": [
+        {
+          "kind": "hsi_pages",
+          "raw": "raw/hsi_home.html",
+          "result": "pages captured as non-code-level/blocked HTML shell; no evidence"
+        }
+      ]
+    },
+    {
+      "code": "HSSCHI",
+      "status": "MISSING",
+      "codeFormGroup": "hs_prefix_code",
+      "reason": "no_exact_official_source_in_this_batch",
+      "attempts": [
+        {
+          "kind": "hsi_pages",
+          "raw": "raw/hsi_home.html",
+          "result": "pages captured as non-code-level/blocked HTML shell; no evidence"
+        }
+      ]
+    },
+    {
+      "code": "HSSCHKY",
+      "status": "MISSING",
+      "codeFormGroup": "hs_prefix_code",
+      "reason": "no_exact_official_source_in_this_batch",
+      "attempts": [
+        {
+          "kind": "hsi_pages",
+          "raw": "raw/hsi_home.html",
+          "result": "pages captured as non-code-level/blocked HTML shell; no evidence"
+        }
+      ]
+    },
+    {
+      "code": "HSSCID",
+      "status": "MISSING",
+      "codeFormGroup": "hs_prefix_code",
+      "reason": "no_exact_official_source_in_this_batch",
+      "attempts": [
+        {
+          "kind": "hsi_pages",
+          "raw": "raw/hsi_home.html",
+          "result": "pages captured as non-code-level/blocked HTML shell; no evidence"
+        }
+      ]
+    },
+    {
+      "code": "HSSCITI",
+      "status": "MISSING",
+      "codeFormGroup": "hs_prefix_code",
+      "reason": "no_exact_official_source_in_this_batch",
+      "attempts": [
+        {
+          "kind": "hsi_pages",
+          "raw": "raw/hsi_home.html",
+          "result": "pages captured as non-code-level/blocked HTML shell; no evidence"
+        }
+      ]
+    },
+    {
+      "code": "HSSCNE",
+      "status": "MISSING",
+      "codeFormGroup": "hs_prefix_code",
+      "reason": "no_exact_official_source_in_this_batch",
+      "attempts": [
+        {
+          "kind": "hsi_pages",
+          "raw": "raw/hsi_home.html",
+          "result": "pages captured as non-code-level/blocked HTML shell; no evidence"
+        }
+      ]
+    },
+    {
+      "code": "HSSCPB",
+      "status": "MISSING",
+      "codeFormGroup": "hs_prefix_code",
+      "reason": "no_exact_official_source_in_this_batch",
+      "attempts": [
+        {
+          "kind": "hsi_pages",
+          "raw": "raw/hsi_home.html",
+          "result": "pages captured as non-code-level/blocked HTML shell; no evidence"
+        }
+      ]
+    },
+    {
+      "code": "HSSCSOY",
+      "status": "MISSING",
+      "codeFormGroup": "hs_prefix_code",
+      "reason": "no_exact_official_source_in_this_batch",
+      "attempts": [
+        {
+          "kind": "hsi_pages",
+          "raw": "raw/hsi_home.html",
+          "result": "pages captured as non-code-level/blocked HTML shell; no evidence"
+        }
+      ]
+    },
+    {
+      "code": "HSSCT",
+      "status": "MISSING",
+      "codeFormGroup": "hs_prefix_code",
+      "reason": "no_exact_official_source_in_this_batch",
+      "attempts": [
+        {
+          "kind": "hsi_pages",
+          "raw": "raw/hsi_home.html",
+          "result": "pages captured as non-code-level/blocked HTML shell; no evidence"
+        }
+      ]
+    },
+    {
+      "code": "HSSSHID",
+      "status": "MISSING",
+      "codeFormGroup": "hs_prefix_code",
+      "reason": "no_exact_official_source_in_this_batch",
+      "attempts": [
+        {
+          "kind": "hsi_pages",
+          "raw": "raw/hsi_home.html",
+          "result": "pages captured as non-code-level/blocked HTML shell; no evidence"
+        }
+      ]
+    },
+    {
+      "code": "IMCI",
+      "status": "MISSING",
+      "codeFormGroup": "other_alpha_code",
+      "reason": "no_exact_official_source_in_this_batch",
+      "attempts": []
+    },
+    {
+      "code": "SHAU",
+      "status": "MISSING",
+      "codeFormGroup": "other_alpha_code",
+      "reason": "no_exact_official_source_in_this_batch",
+      "attempts": []
+    },
+    {
+      "code": "SP5CSSUP",
+      "status": "MISSING",
+      "codeFormGroup": "sp_prefix_code",
+      "reason": "no_exact_official_source_in_this_batch",
+      "attempts": [
+        {
+          "kind": "spdji_directory",
+          "raw": "raw/spdji_index_directory.pdf",
+          "result": "Access Denied page; no evidence"
+        }
+      ]
+    },
+    {
+      "code": "SPAHLVCP",
+      "status": "MISSING",
+      "codeFormGroup": "sp_prefix_code",
+      "reason": "no_exact_official_source_in_this_batch",
+      "attempts": [
+        {
+          "kind": "spdji_directory",
+          "raw": "raw/spdji_index_directory.pdf",
+          "result": "Access Denied page; no evidence"
+        }
+      ]
+    },
+    {
+      "code": "SPAHLVHP",
+      "status": "MISSING",
+      "codeFormGroup": "sp_prefix_code",
+      "reason": "no_exact_official_source_in_this_batch",
+      "attempts": [
+        {
+          "kind": "spdji_directory",
+          "raw": "raw/spdji_index_directory.pdf",
+          "result": "Access Denied page; no evidence"
+        }
+      ]
+    },
+    {
+      "code": "SPCADMCP",
+      "status": "MISSING",
+      "codeFormGroup": "sp_prefix_code",
+      "reason": "no_exact_official_source_in_this_batch",
+      "attempts": [
+        {
+          "kind": "spdji_directory",
+          "raw": "raw/spdji_index_directory.pdf",
+          "result": "Access Denied page; no evidence"
+        }
+      ]
+    },
+    {
+      "code": "SPCLLHCP",
+      "status": "MISSING",
+      "codeFormGroup": "sp_prefix_code",
+      "reason": "no_exact_official_source_in_this_batch",
+      "attempts": [
+        {
+          "kind": "spdji_directory",
+          "raw": "raw/spdji_index_directory.pdf",
+          "result": "Access Denied page; no evidence"
+        }
+      ]
+    },
+    {
+      "code": "SPNCSCHN",
+      "status": "MISSING",
+      "codeFormGroup": "sp_prefix_code",
+      "reason": "no_exact_official_source_in_this_batch",
+      "attempts": [
+        {
+          "kind": "spdji_directory",
+          "raw": "raw/spdji_index_directory.pdf",
+          "result": "Access Denied page; no evidence"
+        }
+      ]
+    },
+    {
+      "code": "SPSIBI",
+      "status": "MISSING",
+      "codeFormGroup": "sp_prefix_code",
+      "reason": "no_exact_official_source_in_this_batch",
+      "attempts": [
+        {
+          "kind": "spdji_directory",
+          "raw": "raw/spdji_index_directory.pdf",
+          "result": "Access Denied page; no evidence"
+        }
+      ]
+    },
+    {
+      "code": "SPXNTR",
+      "status": "MISSING",
+      "codeFormGroup": "sp_prefix_code",
+      "reason": "no_exact_official_source_in_this_batch",
+      "attempts": [
+        {
+          "kind": "spdji_directory",
+          "raw": "raw/spdji_index_directory.pdf",
+          "result": "Access Denied page; no evidence"
+        }
+      ]
+    },
+    {
+      "code": "WISAUNT",
+      "status": "MISSING",
+      "codeFormGroup": "other_alpha_code",
+      "reason": "no_exact_official_source_in_this_batch",
+      "attempts": []
+    },
+    {
+      "code": "Y00198",
+      "status": "MISSING",
+      "codeFormGroup": "other_alpha_code",
+      "reason": "no_exact_official_source_in_this_batch",
+      "attempts": []
+    }
+  ],
+  "rules": {
+    "provider": "only official issuer source with per-code evidence may set provider; no code-prefix/provider inference; no WAF bypass",
+    "deferred": "3 ChinaBond codes remain MISSING; 20 previously verified third-party records were not re-verified or modified"
+  }
+}
