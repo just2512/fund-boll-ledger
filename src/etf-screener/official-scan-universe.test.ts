@@ -1,5 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import type { OfficialEtfListing } from './official-universe';
+import type { EtfScanRow } from './types';
+import { groupByIndex } from './group-by-index';
 import { mapOfficialEtfListingsToScanUniverse } from './official-scan-universe';
 
 function listing(overrides: Partial<OfficialEtfListing> = {}): OfficialEtfListing {
@@ -216,6 +218,106 @@ describe('SZSE index-code supplement propagation', () => {
         returnType: null, currency: null, fxHedged: null,
       },
     })]);
-    expect(rows[0].benchmark).toEqual({ verification: 'pending', evidenceSource: expect.any(String) });
+    expect(rows[0].benchmark).toMatchObject({ verification: 'pending', evidenceSource: expect.any(String) });
+    expect(rows[0].benchmark?.indexCode).toBeUndefined();
+  });
+});
+
+function benchmark(indexCode: string | null, indexName: string | null): OfficialEtfListing['benchmark'] {
+  return {
+    indexCode,
+    indexName,
+    provider: null,
+    methodologyVersion: null,
+    returnType: null,
+    currency: null,
+    fxHedged: null,
+  };
+}
+
+describe('P5 canonical evidence mapping', () => {
+  it('maps 510300 / 000300: provider, currency and replication, with strategy missing', () => {
+    const [row] = mapOfficialEtfListingsToScanUniverse([
+      listing({ code: '510300', benchmark: benchmark('000300', '沪深300指数') }),
+    ]);
+    expect(row.benchmark).toMatchObject({
+      verification: 'pending',
+      indexCode: '000300',
+      indexName: '沪深300指数',
+      indexProvider: 'CSI',
+      currency: '人民币',
+      replicationMethod: 'full',
+    });
+    expect(row.benchmark?.strategyType).toBeUndefined();
+    expect(row.benchmark?.indexMethodologyVersion).toBeUndefined();
+    expect(row.benchmark?.returnType).toBeUndefined();
+    expect(row.benchmark?.fxHedged).toBeUndefined();
+    expect(row.benchmark?.evidenceSource).toContain('coverage_completion.json#000300');
+    expect(row.benchmark?.evidenceSource).toContain('field_extraction.json#510300');
+  });
+
+  it('maps 510500 / 000905: provider, currency, methodology, strategy and replication', () => {
+    const [row] = mapOfficialEtfListingsToScanUniverse([
+      listing({ code: '510500', benchmark: benchmark('000905', '中证500指数') }),
+    ]);
+    expect(row.benchmark).toMatchObject({
+      verification: 'pending',
+      indexCode: '000905',
+      indexProvider: 'CSI',
+      currency: '人民币',
+      indexMethodologyVersion: '版本号V1.2',
+      strategyType: 'passive',
+      replicationMethod: 'full',
+    });
+    expect(row.benchmark?.returnType).toBeUndefined();
+    expect(row.benchmark?.fxHedged).toBeUndefined();
+  });
+
+  it('maps 159915 / 399006: CNI provider and replication only', () => {
+    const [row] = mapOfficialEtfListingsToScanUniverse([
+      listing({
+        code: '159915',
+        exchange: 'SZSE',
+        benchmark: benchmark('399006', '创业板指数'),
+      }),
+    ]);
+    expect(row.benchmark).toMatchObject({
+      verification: 'pending',
+      indexCode: '399006',
+      indexProvider: 'CNI',
+      replicationMethod: 'full',
+    });
+    expect(row.benchmark?.currency).toBeUndefined();
+    expect(row.benchmark?.indexMethodologyVersion).toBeUndefined();
+    expect(row.benchmark?.strategyType).toBeUndefined();
+    expect(row.benchmark?.returnType).toBeUndefined();
+    expect(row.benchmark?.fxHedged).toBeUndefined();
+  });
+
+  it('does not fill any field from a fund name or an unknown code', () => {
+    const [row] = mapOfficialEtfListingsToScanUniverse([
+      listing({ code: '159999', benchmark: benchmark('999999', '未知指数') }),
+    ]);
+    expect(row.benchmark).toEqual({
+      verification: 'pending',
+      indexCode: '999999',
+      indexName: '未知指数',
+      evidenceSource: expect.any(String),
+    });
+  });
+
+  it('keeps strategy and replication attributes out of the verified six-field index grouping', () => {
+    const [mapped] = mapOfficialEtfListingsToScanUniverse([
+      listing({ code: '510500', benchmark: benchmark('000905', '中证500指数') }),
+    ]);
+    const scanRow = {
+      ...mapped,
+      periods: {},
+      fetchedAt: '2026-12-13T00:00:00.000Z',
+      issues: [],
+    } as unknown as EtfScanRow;
+    const grouping = groupByIndex([scanRow]);
+    expect(grouping.groups).toHaveLength(0);
+    expect(grouping.unresolved).toHaveLength(1);
   });
 });
