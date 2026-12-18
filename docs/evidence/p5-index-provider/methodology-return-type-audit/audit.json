@@ -1,0 +1,90 @@
+{
+  "task": "p5-methodology-return-type-gap-audit",
+  "auditedAt": "2026-12-18",
+  "baseMain": "0cab808e4d88ec9d44caa9a51c583a9811126a0c",
+  "referenceCanonical": {
+    "branch": "audit/p5-thirdparty-index-provider-20261213",
+    "head": "d4ca47d384da5ebe68accca42f921be8135e28cc",
+    "path": "docs/evidence/p5-index-provider/field-completion/coverage_completion.json"
+  },
+  "denominator": 498,
+  "methodology": {
+    "resolved": 70,
+    "missing": 428,
+    "attempts": 412,
+    "failures": 342,
+    "missingBreakdown": {
+      "no_version_marker": 70,
+      "no-version-marker": 86,
+      "http_403_waf_or_forbidden": 270,
+      "http_404": 2
+    },
+    "fallbackAttempts": 23,
+    "fallbackVersionFound": 19,
+    "fallbackNoVersionMarker": 4
+  },
+  "returnType": {
+    "legacyMainHeuristicRevoked": 412,
+    "explicitResolved": 6,
+    "missing": 492,
+    "missingByProvider": {
+      "CNI": 70,
+      "None": 66,
+      "CSI": 342,
+      "FTSE International Limited": 1,
+      "MSCI Limited": 4,
+      "STOXX Ltd.": 1,
+      "Euronext": 1,
+      "Hang Seng Indexes Company Limited": 3,
+      "Nikkei Inc.": 1,
+      "Nasdaq, Inc.": 2,
+      "S&P Dow Jones Indices LLC": 1
+    },
+    "explicitEvidence": [
+      {
+        "code": "CSPSADRP",
+        "provider": "S&P Dow Jones Indices LLC",
+        "returnType": "price_return"
+      },
+      {
+        "code": "DJIA",
+        "provider": "S&P Dow Jones Indices LLC",
+        "returnType": "price_return"
+      },
+      {
+        "code": "IBOVESPA",
+        "provider": "B3 S.A.",
+        "returnType": "total_return"
+      },
+      {
+        "code": "NDX",
+        "provider": "Nasdaq, Inc.",
+        "returnType": "price_return"
+      },
+      {
+        "code": "SPX",
+        "provider": "S&P Dow Jones Indices LLC",
+        "returnType": "price_return"
+      },
+      {
+        "code": "TPX",
+        "provider": "JPX Market Innovation & Research, Inc.",
+        "returnType": "price_return"
+      }
+    ],
+    "officialFullNameTotalOrNetMarkers": 0
+  },
+  "rules": {
+    "methodologyVersion": "official PDF body version marker with URL + SHA256 + page + excerpt; fetch date never used; HTTP 403 WAF not bypassed",
+    "returnType": "explicit official statement only; legacy name-only price_return revoked by #226; missing remains null; no name/prefix inference"
+  },
+  "supplementalCandidates": [],
+  "sourcesReviewed": [
+    "docs/evidence/p5-index-provider/field-completion/coverage_completion.json",
+    "docs/evidence/p5-index-provider/field-completion/README.md",
+    "docs/evidence/p5-index-provider/sse-methodology-fallback/",
+    "docs/evidence/p5-index-provider/raw/",
+    "audit/p5-index-field-coverage-20261213",
+    "audit/p5-sse-methodology-fallback-20261213"
+  ]
+}
