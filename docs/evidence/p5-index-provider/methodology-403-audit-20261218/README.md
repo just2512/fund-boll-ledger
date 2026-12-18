@@ -1,7 +1,7 @@
 # P5 methodologyVersion 428 缺口审计（C：CSI 403 与 SSE fallback 4）
 
 - 基线：main `9dc19492e568aa09a38e52c963b83d24e6c1aa53`
-- 当前 canonical：methodologyVersion **70 / 498**，缺失 **428**（CSI HTTP 403 270、CNI 无版本标记 70、CNI HTTP 404 2、无尝试 86）。
+- 当前 canonical：methodologyVersion **70 / 498**，缺失 **428**。按 canonical 每条记录的 provider 与 primary methodology 状态重新核算：CSI HTTP 403 **270**、CSI 无版本标记 **2**（000001、000300）、CNI 无版本标记 **68**、CNI HTTP 404 **2**、未尝试 **86**（provider unresolved 66 + 已确认第三方 provider 20）。
 - 本批只新增独立 evidence，不修改共享 canonical / README / merge 脚本 / 生产代码 / 六字段 gate。
 
 ## SSE fallback 4 条全文复核
@@ -22,7 +22,7 @@
 
 ## 结论
 
-- **新增 methodologyVersion 证据：0**；428 条全部保持 MISSING。
+- **新增 methodologyVersion 证据：0**；428 条全部保持 MISSING。缺口分解合计严格为 428，避免把 CNI 70 条总缺口误写成 70 条无版本标记。
 - 版本必须来自官方 PDF 正文（URL/SHA256/页码/原文摘录）；未用抓取日期或名称推断。
 - `supplementalCandidates` 为空；P5 仍 MISSING/HOLD，`verification` 保持 pending。
 
