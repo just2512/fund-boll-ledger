@@ -6260,3 +6260,36 @@ main 最新 SHA 为 `ec8f067ced27bbba291d8685a2afe3075833a3d1`。#220 代码合�
 - 已新建修正 PR #291：`https://github.com/just2512/fund-boll-ledger/pull/291`，分支 `fix/p5-methodology-gap-breakdown-20261218`，head `4ad06989ca9e79bd15e5d834c84ae6f02e392fcc`。仅修改原审计 README / audit.json，新增互斥分类、精确代码清单和 total=428 自校验；不改 canonical、generated map、生产代码、verification 或分组 gate。
 - PR #291 创建时 compare 为 2 commits ahead / 0 behind，2 个文件；mergeable=true。当前尚未取得该 head 的 CI run，必须待 CI 结果后再决定合并。
 - 这次纠正说明：以后审计分解必须以 canonical 每条记录的 provider + primary error 字段机器分组，并验证子分类互斥且合计等于缺失总数；不能只根据早期摘要手工相加。
+
+
+
+## 2026-12-18 P5：PR #291/#292 集成及 P5 真实状态复核
+
+### 主线集成
+- PR #291（methodologyVersion 缺口分类纠正）已 squash 合并，merge commit：`bbd82bfd1c254322d8490406868708f59c96d6e4`。
+  - exact-head PR run `50238895506`：Unit/Build SUCCESS；Browser E2E SUCCESS。
+  - 互斥分类：CSI HTTP 403 270；CSI no version marker 2（000001、000300）；CNI no version marker 68；CNI HTTP 404 2；no methodology attempt 86；合计 428。
+- PR #292（CNI 70 条官方 PDF 全文审计）已 squash 合并，merge commit：`6ca8247232ee6b0eac8e803c988b89429d11ec2d`。
+  - exact-head PR run `50257863918`：Unit/Build SUCCESS；Browser E2E SUCCESS。
+  - 70 条全部复核；68 条 HTTP 200 全文扫描、2 条 HTTP 404；发现 2 条“债券币种为人民币”候选（921128、921130），没有 methodologyVersion 新证据。
+  - 本 PR 仅增加独立审计证据和原始 PDF；未改 canonical / generated map / 生产代码。
+- 最新 main HEAD：`6ca8247232ee6b0eac8e803c988b89429d11ec2d`。
+- 合并后 main push runs：PR #291 merge run `50258876314`、PR #292 merge run `50258896930`。截至本记录：两次 Unit/Build 均 SUCCESS；两次 Browser E2E 均 IN_PROGRESS，不能提前标记 main CI 全部 PASS。必须继续轮询至终态。
+
+### CNI 两条币种候选的语义边界
+- canonical 规则明确：`currency` 只接受 CSI 官方导出表的“指数币种”字段；CNI 官方指数列表没有该字段。
+- 921128 / 921130 的官方 PDF 表述是“债券币种为人民币”，证明债券样本币种，但不是 CNI 官方指数币种字段。
+- 因此两条证据保留为 supplemental candidates，不写入 canonical，不增加 currency 覆盖数；不得把成分债券币种自动等同于指数计价币种。
+- 当前 canonical 覆盖仍为：provider 432/498；methodologyVersion 70/498；returnType 60/498；currency 342/498；fxHedged 0/498。PR #291/#292 均为 evidence-only，以上数字不变。
+
+### P5 生产代码核验
+- main `src/etf-screener/group-by-index.ts`：仅当 `verification === 'verified'` 且六字段完整时分组；缺失、冲突、pending 或字段不完整进入 unresolved；不按名称/代码推断。
+- main `src/etf-screener/official-scan-universe.ts`：当前仍显式设置 `verification: 'pending'`。
+- P5 分组函数与 UI 调用链已经存在；当前没有已核验六字段数据，故不能产生 verified groups。此状态是证据 gate 的结果，不是通过放宽 gate 或改 UI 可以修复的代码缺陷。
+- P5 总体继续 MISSING/HOLD；不修改六字段键、不默认 `fxHedged=false`、不将 pending 升级为 verified。
+
+### 下一批并行审计边界（待本地 Claude Code 执行）
+- CSI factsheet 全量审计：对 342 条 CSI 指数逐码寻找官方 factsheet/产品说明中的明确外汇对冲布尔语义；不从币种、指数名称或交易市场推断。
+- returnType 精确名称复核：对 canonical 仍缺失的 438 条逐码检查官方目录原始全称，仅接受官方全称明确标注“全收益/净收益”等规则允许的语义；不使用代码后缀、名称近似或历史启发式。
+- CSI methodologyVersion 官方公开入口审计：针对 primary HTTP 403 的 270 条，只检查公开、无需登录且无需绕过 WAF 的官方页面/文档/CDN 入口；不切换代理、不绕过访问控制、不使用非官方转载。
+- 三项使用独立 worktree 和独占 evidence 目录；不修改 canonical、generated map、生产代码或彼此文件。只有出现新增可核验官方证据才提交 PR；零新增则报告 MISSING 并清理临时 worktree/文件。
