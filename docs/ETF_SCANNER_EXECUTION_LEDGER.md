@@ -6091,3 +6091,14 @@ main 最新 SHA 为 `ec8f067ced27bbba291d8685a2afe3075833a3d1`。#220 代码合�
 - #226 应先在当前 main 上重放证据合并脚本与 `--check`，审计 canonical JSON 差异和来源链；#227 必须在最新 evidence 合入后重新运行生成器，验证生成结果幂等并检查六字段 gate，不能沿用旧 map。
 - 本节仅记录复核结果；PR #226 / #227 仍 OPEN，P5 仍 MISSING / HOLD，未宣称代码或证据已完成。
 
+
+
+### P5 当前 main 源码门禁核验（main `0cab808e`）
+
+- `src/etf-screener/group-by-index.ts`（blob `b88cf810f2e299ab7c99b521cebf1d8c3d5dd711`）已有纯函数分组实现：仅接受 `verification === 'verified'` 且六字段完整的 benchmark；待核验 / 缺失 / 冲突统一进入 unresolved；strategyType / replicationMethod 不参与分组键。
+- `src/etf-screener/group-by-index.test.ts`（blob `88be203fe3b376685537d6ece8e2d4f0200c5d42`）已有同指数不同名称归组、六字段差异不误并组、产品属性不拆组、缺失 / 冲突 / pending 隔离测试。
+- `src/etf-screener/official-scan-universe.ts`（blob `027bfd43be39eeb4df35a9a655ba05bc22ee501a`）当前仅将官方列表中的 indexCode / indexName 放入 benchmark，并固定设置 `verification: 'pending'`；尚未把有来源的六字段 canonical evidence 映射到扫描行。因此当前生产路径尚不能形成 verified index groups。
+- `src/etf-screener/official-scan-universe.test.ts`（blob `9ea57248b6c71f0082d92b0272b2981fd7e6c753`）当前 fixture 中其余 benchmark 字段为 null，符合缺失值不猜测的边界。
+- P5 的核心纯函数与基础单测已经存在；当前缺口是 canonical evidence → runtime metadata 的可追溯映射及最终视图接入，不是重新实现分组算法。先修复证据和映射，不能复制第二套分组算法，也不能先做会把全部产品放入空 unresolved 列表的表面 UI。
+- 本轮仅做源码只读核验，没有修改生产代码或宣称 P5 完成。
+
