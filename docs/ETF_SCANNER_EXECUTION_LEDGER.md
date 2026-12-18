@@ -6163,3 +6163,12 @@ main 最新 SHA 为 `ec8f067ced27bbba291d8685a2afe3075833a3d1`。#220 代码合�
 - P5 grouping UI：仍 HOLD；六字段未齐且无 fxHedged 官方布尔证据，verification 仍 pending。不得通过改 gate、默认值或推断制造分组。
 - 不改变 MACD、行情源、缓存、DB schema、调度或用户功能范围。
 
+
+
+### 2026-12-18 PR #285 最新 main 同步（exact head 重验中）
+
+- #286 已合并后 main 为 `955978d60b46ba4332fd0a6804ce08b767e16f65`。
+- 已将该 main tree 同步进 #285 分支，生成 merge commit `e8307580c84429c248b0dab12212f2ff62538f89`；PR diff 仍严格为 4 个映射文件，compare 当前 main 为 5 commits ahead / 0 behind。
+- #285 当前 base = `955978d6`，head = `e8307580`，GitHub mergeable=true。
+- 新 exact-head workflows 已触发：Frontend run `50216868168` queued；Native run `50216868320` in_progress。旧 head `d9602b7` 的 CI 不再作为当前验收依据。
+- 等待新 head 的 Unit/Build、Browser E2E、Windows installer、Android smoke 终态；Android upgrade-compatible release 若按签名条件 SKIPPED，仍不计升级包验收。
