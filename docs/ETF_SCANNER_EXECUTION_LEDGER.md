@@ -6312,3 +6312,11 @@ main 最新 SHA 为 `ec8f067ced27bbba291d8685a2afe3075833a3d1`。#220 代码合�
 ### P5 canonical 状态
 - 本 PR 为 evidence-only，canonical 仍 returnType 60/498（缺失 438）；其余字段覆盖保持 provider 432/498、methodologyVersion 70/498、currency 342/498、fxHedged 0/498。
 - 六字段分组门槛与 `verification === 'verified'` 条件未变；P5 总体仍 HOLD。
+
+
+
+### PR #293 合并后 main CI 轮询补记
+- main HEAD `eb9718b955750f0940d1b8cb54369e20c2ddc998` 的 push workflow run：`50279461484`（run number 1666）。
+- Unit tests and production build：SUCCESS。
+- Browser end-to-end regression：最近一次轮询仍 IN_PROGRESS；因此 main post-merge CI 总体状态暂记 UNKNOWN / IN_PROGRESS，不能以 PR #293 exact-head CI SUCCESS 替代。
+- 后续必须继续轮询 run `50279461484` 至 Browser E2E 终态，再追加记录。
