@@ -6031,3 +6031,14 @@ main 最新 SHA 为 `ec8f067ced27bbba291d8685a2afe3075833a3d1`。#220 代码合�
 - 小批量集成顺序：B 组件提交 → A 页面保护与接入提交 → C 回归提交 → 集成候选分支定向测试 / 全量测试 / build / Playwright → PR 指向 main → 精确 PR head CI → 合入后精确 main CI。PR 分支若无 workflow run，不计为 CI PASS。
 - 浏览器窄屏自动化可由 Playwright 验证；真实 Tauri WebView2 壳层未运行前保持 UNKNOWN，不得用普通 Chromium E2E 替代。
 - P4 当前状态：IN_PROGRESS。除以上文件及其必要测试外，不做 CSS 全局重构、无关格式化、DB/schema/Provider/行情/缓存改造，不启动 P5/P6。
+
+## 2026-12-18 P4 本地批次集成与远端 CI 检查点（PR #284）
+
+- P4 集成 head：`871dee70cd2a84c12d06cd37d8a5da8c632aabee`；main 基线：`8f7f7051ac9569a869838e1c886c5524bbd54e9c`。PR [#284](https://github.com/just2512/fund-boll-ledger/pull/284) 已创建为 Draft，未合并。
+- 独立分支证据：B `e23c48d408ef1468cd2ea446be32425df0658632` 只新增 `src/etf-screener/ScanResultDetails.tsx`；C `900b705aa9ff14ccb439ab85cbf6c380148f60f3` 只修改 `e2e/scanner.spec.ts`、`e2e/scanner-legacy-condition.spec.ts`、`e2e/scanner-narrow.spec.ts`；A 集成后相对 main 仅五文件，GitHub compare 统计 1301 additions / 50 deletions，未越界。
+- A 页面实现配置加载状态（loading / ready / OR pending / migration failed / corrupted / read failed），旧 OR 配置必须显式确认 AND 后保存；迁移失败、损坏和未知 schema 阻止编辑和自动覆盖；明确清空才可重置。保存拒绝时显示错误并恢复上次持久化状态。
+- B 详情组件只读取现有 EtfScanRow / PeriodMetricSnapshot，展示月周日状态、原因、DIF/DEA/histogram、DIF−DEA/H/2、barCount/minBars/lastBarDate、来源、historyTail、confirmed/preview/asOf；缺失值不补零。C 覆盖根级/周期级 OR、v1 迁移失败、损坏与未知 schema、显式清空、详情字段、条件变更不发行情请求及 360/390/720 视口。
+- 本地交付方报告：execution-contract 和 upgrade-contract 检查 exit 0；Vitest 753 passed / 11 skipped；build exit 0；Playwright 79 passed。该证据来自本地 Claude Code 报告，非远端 CI 日志，不能代替远端验收。
+- Tauri WebView2：UNKNOWN。真实 Windows WebView2 shell 启动并渲染已验证，但没有在 WebView2 中实际操作扫描器控件；Chromium Playwright 不替代该验证。
+- PR #284 精确 head 已触发 CI：Frontend run [50190179543](https://github.com/just2512/fund-boll-ledger/actions/runs/50190179543)，Native run [50190179741](https://github.com/just2512/fund-boll-ledger/actions/runs/50190179741)。截至本记录时 Unit/Build、Browser E2E、Windows installer、Android smoke 均 IN_PROGRESS；Android upgrade-compatible release 为 SKIPPED（签名条件未启用）。
+- P4 状态保持 IN_PROGRESS；不得合并或宣告 PASS，直至精确 PR head 必需 CI 终态成功、差异复核通过，且 Tauri WebView2 的 UNKNOWN 被如实保留为未验收项。若需要完整端到端产品 PASS，须补齐 WebView2 扫描器实际交互证据；本轮不擅自扩展为新增自动化基础设施。
