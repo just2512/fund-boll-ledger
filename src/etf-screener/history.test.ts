@@ -7,6 +7,8 @@ import {
   requiredPageCount,
   createHistoryCacheRecord,
   validateHistoryCacheRecord,
+  hasCompleteOhlcv,
+  hasCompleteOhlcvHistory,
   type HistoryCacheIdentity,
   type DailyBar,
 } from './history';
@@ -215,5 +217,79 @@ describe('history cache page-resume metadata', () => {
     delete legacy.historyComplete;
     expect(validateHistoryCacheRecord(legacy, identity))
       .toMatchObject({ valid: true, record: { historyComplete: true } });
+  });
+});
+
+
+describe('OHLCV retention and conflict detection', () => {
+  const ohlcvBar = (date: string, close: number, overrides: Partial<DailyBar> = {}): DailyBar => ({
+    date, close, open: close - 0.05, high: close + 0.1, low: close - 0.1, volume: 1000, amount: 4_550_000, ...overrides,
+  });
+
+  it('preserves OHLCV fields through page merging', () => {
+    const merged = mergeKlinePages([
+      [ohlcvBar('2026-12-03', 4.55)],
+      [ohlcvBar('2026-12-03', 4.55), ohlcvBar('2026-12-04', 4.58)],
+    ]);
+    expect(merged).toEqual([
+      ohlcvBar('2026-12-03', 4.55),
+      ohlcvBar('2026-12-04', 4.58),
+    ]);
+    expect(hasCompleteOhlcvHistory(merged)).toBe(true);
+  });
+
+  it('rejects same-date OHLCV conflicts even when close is unchanged', () => {
+    expect(() => mergeKlinePages([
+      [ohlcvBar('2026-12-03', 4.55)],
+      [ohlcvBar('2026-12-03', 4.55, { high: 4.7 })],
+    ])).toThrow(/OHLCV 冲突/);
+    expect(() => mergeKlinePages([
+      [ohlcvBar('2026-12-03', 4.55)],
+      [{ date: '2026-12-03', close: 4.55 }],
+    ])).toThrow(/OHLCV 冲突/);
+  });
+
+  it('detects OHLCV-only overlap changes while keeping close-only conflict shape', () => {
+    const existing = [ohlcvBar('2026-12-03', 4.55)];
+    const incoming = [ohlcvBar('2026-12-03', 4.55, { volume: 1200 })];
+    expect(detectOverlapChanges(existing, incoming)).toEqual([
+      { date: '2026-12-03', oldClose: 4.55, newClose: 4.55, changedFields: ['volume'] },
+    ]);
+    expect(detectOverlapChanges([{ date: '2026-12-03', close: 4.55 }], [{ date: '2026-12-03', close: 4.56 }])).toEqual([
+      { date: '2026-12-03', oldClose: 4.55, newClose: 4.56 },
+    ]);
+  });
+
+  it('persists OHLCV in cache records while old close-only caches remain valid but not OHLCV-complete', () => {
+    const ohlcvRecord = createHistoryCacheRecord({
+      identity: cacheIdentity(), fetchedAt: '2026-12-07T00:00:00.000Z',
+      bars: [ohlcvBar('2026-12-03', 4.55), ohlcvBar('2026-12-04', 4.58)],
+    });
+    expect(ohlcvRecord.bars).toEqual([ohlcvBar('2026-12-03', 4.55), ohlcvBar('2026-12-04', 4.58)]);
+    expect(validateHistoryCacheRecord(ohlcvRecord, cacheIdentity())).toEqual({ valid: true, record: ohlcvRecord });
+    expect(hasCompleteOhlcv(ohlcvRecord.bars[0])).toBe(true);
+
+    const legacy = createHistoryCacheRecord({
+      identity: cacheIdentity(), fetchedAt: '2026-12-07T00:00:00.000Z', bars: cacheBars,
+    });
+    expect(validateHistoryCacheRecord(legacy, cacheIdentity())).toEqual({ valid: true, record: legacy });
+    expect(hasCompleteOhlcvHistory(legacy.bars)).toBe(false);
+  });
+
+  it('rejects partial or invalid OHLCV cache bars', () => {
+    expect(() => createHistoryCacheRecord({
+      identity: cacheIdentity(), fetchedAt: '2026-12-07T00:00:00.000Z',
+      bars: [{ date: '2026-12-03', close: 4.55, open: 4.5 }],
+    })).toThrow(/OHLCV 无效/);
+    expect(() => createHistoryCacheRecord({
+      identity: cacheIdentity(), fetchedAt: '2026-12-07T00:00:00.000Z',
+      bars: [ohlcvBar('2026-12-03', 4.55, { high: 4.4 })],
+    })).toThrow(/OHLCV 无效/);
+    const record = createHistoryCacheRecord({
+      identity: cacheIdentity(), fetchedAt: '2026-12-07T00:00:00.000Z',
+      bars: [ohlcvBar('2026-12-03', 4.55)],
+    });
+    const corrupted = { ...record, bars: [{ date: '2026-12-03', close: 4.55, open: 4.5 }] };
+    expect(validateHistoryCacheRecord(corrupted, cacheIdentity())).toMatchObject({ valid: false, reason: 'bar_invalid:0' });
   });
 });

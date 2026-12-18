@@ -1,4 +1,4 @@
-import type { DailyBar } from './history';
+import { OHLCV_FIELDS, hasCompleteOhlcv, type DailyBar } from './history';
 import type { ScanInputRow } from './scan-engine';
 import { fetchWithTransientRetry } from './eastmoney-request';
 import { runWithEastmoneyRequestLimit } from './eastmoney-request-limit';
@@ -192,6 +192,15 @@ function isIsoCalendarDate(value: string | undefined): value is string {
   return Number.isFinite(parsed.getTime()) && parsed.toISOString().slice(0, 10) === value;
 }
 
+/**
+ * Eastmoney push2his f51-f61 order:
+ * f51 date, f52 open, f53 close, f54 high, f55 low, f56 volume (hands / 手,
+ * 100 shares per hand), f57 amount (yuan / 元), f58 amplitude, f59 change %,
+ * f60 change amount, f61 turnover. We retain f52/f54/f55/f56/f57 verbatim:
+ * no unit conversion and no cross-provider OHLCV mixing. Missing or malformed
+ * OHLCV leaves the bar close-only so the existing close/MACD path still works;
+ * it never fabricates zero or derived OHLCV values.
+ */
 export function parseEastmoneyScanDailyPage(payload: unknown, expectedCode: string): DailyBar[] {
   if (!payload || typeof payload !== 'object') throw new Error('东方财富历史响应无效');
   const data = (payload as { data?: unknown }).data;
@@ -207,7 +216,16 @@ export function parseEastmoneyScanDailyPage(payload: unknown, expectedCode: stri
     if (!isIsoCalendarDate(date) || !Number.isFinite(close) || close <= 0) {
       throw new Error('东方财富历史日线包含无效日期或收盘价');
     }
-    return { date, close };
+    const bar: DailyBar = { date, close };
+    const rawOhlcv = fields.slice(1).length >= 6
+      ? [fields[1], fields[3], fields[4], fields[5], fields[6]].map((value) => value?.trim() ?? '')
+      : [];
+    if (rawOhlcv.length === 5 && rawOhlcv.every((value) => value !== '')) {
+      const [open, high, low, volume, amount] = rawOhlcv.map(Number);
+      const candidate: DailyBar = { date, close, open, high, low, volume, amount };
+      if (hasCompleteOhlcv(candidate)) Object.assign(bar, { open, high, low, volume, amount });
+    }
+    return bar;
   });
 }
 
@@ -309,6 +327,9 @@ export async function fetchEastmoneyEtfDailyHistory(
       if (!bar || !isIsoCalendarDate(bar.date) || !Number.isFinite(bar.close) || bar.close <= 0) {
         throw new Error(`历史续跑缓存第 ${index + 1} 根日线无效`);
       }
+      if (OHLCV_FIELDS.some((field) => bar[field] !== undefined) && !hasCompleteOhlcv(bar)) {
+        throw new Error(`历史续跑缓存第 ${index + 1} 根日线无效`);
+      }
       if (previousDate !== undefined && bar.date <= previousDate) {
         throw new Error('历史续跑缓存日线必须按日期严格升序且不得重复');
       }
@@ -346,8 +367,14 @@ export async function fetchEastmoneyEtfDailyHistory(
 
     for (const bar of pageBars) {
       const previous = bars.get(bar.date);
-      if (previous && previous.close !== bar.close) {
-        throw new Error(`东方财富历史分页日期 ${bar.date} 收盘价冲突：${previous.close} vs ${bar.close}`);
+      if (previous) {
+        if (previous.close !== bar.close) {
+          throw new Error(`东方财富历史分页日期 ${bar.date} 收盘价冲突：${previous.close} vs ${bar.close}`);
+        }
+        const changed = OHLCV_FIELDS.filter((field) => previous[field] !== bar[field]);
+        if (changed.length) {
+          throw new Error(`东方财富历史分页日期 ${bar.date} OHLCV 冲突：${changed.join(',')}`);
+        }
       }
       bars.set(bar.date, bar);
     }

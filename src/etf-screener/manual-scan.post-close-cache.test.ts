@@ -58,7 +58,7 @@ async function saveCache(
   fetchedAt: string,
 ): Promise<void> {
   const parserVersion = provider === 'eastmoney'
-    ? 'eastmoney-kline-v1'
+    ? 'eastmoney-kline-v2'
     : provider === 'BaoStock'
       ? 'baostock-rust-v1'
       : 'tencent-kline-v1';
@@ -308,7 +308,7 @@ describe('post-close warm history cache refresh', () => {
       identity: {
         assetType: 'etf', code: target.code, exchange: target.exchange,
         provider: 'eastmoney', adjustment: 'none', timeframe: '1d',
-        schemaVersion: 1, parserVersion: 'eastmoney-kline-v1',
+        schemaVersion: 1, parserVersion: 'eastmoney-kline-v2',
       },
       fetchedAt: `${PREVIOUS_DATE}T08:00:00.000Z`,
       bars: firstPage,

@@ -48,7 +48,8 @@ import {
 } from '../market-data';
 
 const CACHE_IDENTITY_SCHEMA_VERSION = 1;
-const EASTMONEY_CACHE_PARSER_VERSION = 'eastmoney-kline-v1';
+// v2 retains Eastmoney OHLCV and isolates close-only v1 caches from the OHLCV path.
+const EASTMONEY_CACHE_PARSER_VERSION = 'eastmoney-kline-v2';
 const EASTMONEY_CACHE_PROVIDER = 'eastmoney';
 const MAX_CACHED_DAILY_BARS = 2500;
 /**
@@ -588,6 +589,7 @@ async function fetchProviderDaily(
         marketRequest(item), quote, provider, signal, startDate,
       );
       if (result.validity !== 'VALID') throw new Error(provider + '历史无效：' + result.reason);
+      // Fallback providers are close-only here; keep missing OHLCV absent rather than fabricating or splicing source fields.
       return result.series.bars.map((bar) => ({ date: bar.date, close: bar.close }));
     }));
   if (bars.length === 0) throw new Error(provider + '未返回已确认日线');

@@ -7,6 +7,55 @@
 export interface DailyBar {
   date: string; // YYYY-MM-DD
   close: number;
+  /** Eastmoney f52 open (source unit: price). Optional for close-only fallback/cache. */
+  open?: number;
+  /** Eastmoney f54 high (source unit: price). */
+  high?: number;
+  /** Eastmoney f55 low (source unit: price). */
+  low?: number;
+  /** Eastmoney f56 volume (source unit: hands / 手, 100 shares per hand); never converted here. */
+  volume?: number;
+  /** Eastmoney f57 amount (source unit: yuan / 元); never converted here. */
+  amount?: number;
+}
+
+export type OhlcvField = 'open' | 'high' | 'low' | 'volume' | 'amount';
+export const OHLCV_FIELDS: readonly OhlcvField[] = ['open', 'high', 'low', 'volume', 'amount'];
+
+/** True only when all five source fields are present and internally valid. */
+export function hasCompleteOhlcv(bar: DailyBar): boolean {
+  return OHLCV_FIELDS.every((field) => bar[field] !== undefined) && isValidOhlcv(bar);
+}
+
+/** A close-only series is valid for legacy MACD, but it is never OHLCV-complete. */
+export function hasCompleteOhlcvHistory(bars: readonly DailyBar[]): boolean {
+  return bars.length > 0 && bars.every((bar) => hasCompleteOhlcv(bar));
+}
+
+function isValidOhlcv(bar: DailyBar): boolean {
+  const present = OHLCV_FIELDS.filter((field) => bar[field] !== undefined);
+  if (present.length === 0) return true;
+  if (present.length !== OHLCV_FIELDS.length) return false;
+  const { open, high, low, volume, amount } = bar;
+  if (open === undefined || high === undefined || low === undefined
+    || volume === undefined || amount === undefined) return false;
+  if (![open, high, low].every((value) => Number.isFinite(value) && value > 0)) return false;
+  if (![volume, amount].every((value) => Number.isFinite(value) && value >= 0)) return false;
+  if (high < Math.max(open, low, bar.close) || low > Math.min(open, high, bar.close)) return false;
+  return true;
+}
+
+/** Copy only the declared daily-bar fields, preserving optional OHLCV when present. */
+export function copyDailyBar(bar: DailyBar): DailyBar {
+  const copy: DailyBar = { date: bar.date, close: bar.close };
+  for (const field of OHLCV_FIELDS) {
+    if (bar[field] !== undefined) copy[field] = bar[field];
+  }
+  return copy;
+}
+
+function ohlcvDifferences(left: DailyBar, right: DailyBar): OhlcvField[] {
+  return OHLCV_FIELDS.filter((field) => left[field] !== right[field]);
 }
 
 /** 计算下一页的 end 参数：本页最早一根交易日再向前一天（YYYYMMDD）。
@@ -30,40 +79,52 @@ export function nextPageEndFromBars(bars: readonly DailyBar[]): string | null {
 /** 合并多页日线：按日期去重并升序输出。相邻页重叠的那一根 must 收盘价一致，否则抛错
  *  （§5.3 禁止把两个来源 / 两个版本逐根拼接混用）。 */
 export function mergeKlinePages(pages: readonly (readonly DailyBar[])[]): DailyBar[] {
-  const byDate = new Map<string, number>();
+  const byDate = new Map<string, DailyBar>();
   for (const page of pages) {
     for (const bar of page) {
       if (!Number.isFinite(bar.close) || bar.close <= 0) throw new Error(`无效收盘价：${bar.date}`);
+      if (!isValidOhlcv(bar)) throw new Error(`无效 OHLCV：${bar.date}`);
       const previous = byDate.get(bar.date);
-      if (previous !== undefined && previous !== bar.close) {
-        throw new Error(`分页重叠处收盘价冲突：${bar.date}（${previous} vs ${bar.close}）`);
+      if (previous !== undefined) {
+        if (previous.close !== bar.close) {
+          throw new Error(`分页重叠处收盘价冲突：${bar.date}（${previous.close} vs ${bar.close}）`);
+        }
+        const changed = ohlcvDifferences(previous, bar);
+        if (changed.length) throw new Error(`分页重叠处 OHLCV 冲突：${bar.date}（${changed.join(',')}）`);
+        continue;
       }
-      byDate.set(bar.date, bar.close);
+      byDate.set(bar.date, copyDailyBar(bar));
     }
   }
-  return [...byDate.entries()]
-    .sort(([a], [b]) => a.localeCompare(b))
-    .map(([date, close]) => ({ date, close }));
+  return [...byDate.values()].sort((a, b) => a.date.localeCompare(b.date));
 }
 
 export interface OverlapChange {
   date: string;
   oldClose: number;
   newClose: number;
+  /** Present only when the close is unchanged but OHLCV fields differ. */
+  changedFields?: OhlcvField[];
 }
 
-/** 重叠校验（§5.4）：existing 与同源 incoming 的共有日期里，收盘价变化的样本。
+/** 重叠校验（§5.4）：existing 与同源 incoming 的共有日期里，收盘价或 OHLCV 变化的样本。
  *  变化原因（修订/复权/源端修正/解析错误）在新来源无解释时由调用方整只重取或标 data_error。 */
 export function detectOverlapChanges(
   existing: readonly DailyBar[],
   incoming: readonly DailyBar[],
 ): OverlapChange[] {
-  const incomingByDate = new Map(incoming.map((bar) => [bar.date, bar.close] as const));
+  const incomingByDate = new Map(incoming.map((bar) => [bar.date, bar] as const));
   const changed: OverlapChange[] = [];
   for (const bar of existing) {
-    const newClose = incomingByDate.get(bar.date);
-    if (newClose !== undefined && newClose !== bar.close) {
-      changed.push({ date: bar.date, oldClose: bar.close, newClose });
+    const next = incomingByDate.get(bar.date);
+    if (!next) continue;
+    if (next.close !== bar.close) {
+      changed.push({ date: bar.date, oldClose: bar.close, newClose: next.close });
+      continue;
+    }
+    const changedFields = ohlcvDifferences(bar, next);
+    if (changedFields.length) {
+      changed.push({ date: bar.date, oldClose: bar.close, newClose: next.close, changedFields });
     }
   }
   return changed;
@@ -114,7 +175,7 @@ export function requiredPageCount(minBars: number, maxBarsPerPage: number): numb
   if (!Number.isInteger(maxBarsPerPage) || maxBarsPerPage <= 0) throw new Error('maxBarsPerPage 必须为正整数');
   return Math.ceil(minBars / maxBarsPerPage);
 }
-export interface CachedDailyBar { date: string; close: number; }
+export type CachedDailyBar = DailyBar;
 export interface HistoryCacheIdentity {
   assetType: 'stock' | 'etf' | 'index';
   code: string;
@@ -188,6 +249,7 @@ export function createHistoryCacheRecord(args: {
   for (const [index, bar] of bars.entries()) {
     if (!isCacheDate(bar.date)) throw new Error(`缓存第 ${index + 1} 根日期无效`);
     if (!Number.isFinite(bar.close) || bar.close <= 0) throw new Error(`缓存第 ${index + 1} 根收盘价无效`);
+    if (!isValidOhlcv(bar)) throw new Error(`缓存第 ${index + 1} 根 OHLCV 无效`);
     if (previous !== undefined && bar.date <= previous) throw new Error('缓存日线必须按日期严格升序且不得重复');
     previous = bar.date;
   }
@@ -215,7 +277,7 @@ export function createHistoryCacheRecord(args: {
   }
   return {
     ...identity, cacheKey: cacheManifestKey(identity, lastBarDate), fetchedAt,
-    barCount: bars.length, firstBarDate, lastBarDate, bars: bars.map((bar) => ({ ...bar })),
+    barCount: bars.length, firstBarDate, lastBarDate, bars: bars.map(copyDailyBar),
     historyComplete, ...(nextPageEnd ? { nextPageEnd } : {}),
     ...(lastSuccessfulProbeAt !== undefined
       ? { lastSuccessfulProbeAt, lastSuccessfulProbeTradingDate }
@@ -242,6 +304,7 @@ export function validateHistoryCacheRecord(value: unknown, expected: HistoryCach
   for (const [index, bar] of value.bars.entries()) {
     if (!isCacheRecord(bar) || !isCacheDate(bar.date) || typeof bar.close !== 'number'
       || !Number.isFinite(bar.close) || bar.close <= 0) return { valid: false, reason: `bar_invalid:${index}` };
+    if (!isValidOhlcv(bar as unknown as DailyBar)) return { valid: false, reason: `bar_invalid:${index}` };
     if (previous !== undefined && bar.date <= previous) return { valid: false, reason: 'bars_not_strictly_ascending' };
     previous = bar.date;
   }
@@ -278,6 +341,7 @@ export function validateHistoryCacheRecord(value: unknown, expected: HistoryCach
       valid: true,
       record: {
         ...(value as unknown as HistoryCacheRecord), historyComplete,
+        bars: (value.bars as CachedDailyBar[]).map(copyDailyBar),
         lastSuccessfulProbeAt: probeAt,
         lastSuccessfulProbeTradingDate: normalizedProbeDate,
       },
@@ -286,7 +350,10 @@ export function validateHistoryCacheRecord(value: unknown, expected: HistoryCach
   if (value.cacheKey !== cacheManifestKey(expected, last)) return { valid: false, reason: 'cache_key_mismatch' };
   return {
     valid: true,
-    record: { ...(value as unknown as HistoryCacheRecord), historyComplete },
+    record: {
+      ...(value as unknown as HistoryCacheRecord), historyComplete,
+      bars: (value.bars as CachedDailyBar[]).map(copyDailyBar),
+    },
   };
 }
 
