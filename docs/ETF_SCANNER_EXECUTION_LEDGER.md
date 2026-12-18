@@ -6080,3 +6080,14 @@ main 最新 SHA 为 `ec8f067ced27bbba291d8685a2afe3075833a3d1`。#220 代码合�
 4. 并行验收：各分支只拥有互不重叠的 evidence 文件 / 测试文件；共享生成器、汇总入口和台账由单一集成批次修改。CI 绿灯不能替代官方来源证据。
 5. P5 UI 继续 HOLD，直至六字段验证状态和 grouping gate 达到手册验收条件；不得为制造进度先做 UI 再补数据。
 
+
+
+### P5 既有 PR 相对当前 main 的基线复核（2026-12-18）
+
+- 当前比较基线：main `0cab808e4d88ec9d44caa9a51c583a9811126a0c`。
+- PR #226 branch `audit/p5-thirdparty-index-provider-20261213` head `5f35b5551706c69056e93fa29fa64dcc1f957cfa`；相对当前 main：8 commits ahead / 48 behind，compare status `diverged`。文件范围为 9 个 `docs/evidence/p5-index-provider/**` 文件，无生产代码。
+- PR #227 branch `feat/p5-metadata-dataflow-20261213` head `66e5fe266d60e3503758572d097b6a546ec23b65`；相对当前 main：1 commit ahead / 48 behind，compare status `diverged`。文件范围为生成器、`official-scan-universe.ts`、对应测试和 6,062 行生成映射。
+- 两条 PR 的 base 均为旧 SHA `0fe194e110ec3c2fa434a2ed995a88e424bffab5`。GitHub mergeable=true 仅表示 GitHub 未检测到不可自动合并冲突，不代表证据与当前 main 兼容；不得直接合并。
+- #226 应先在当前 main 上重放证据合并脚本与 `--check`，审计 canonical JSON 差异和来源链；#227 必须在最新 evidence 合入后重新运行生成器，验证生成结果幂等并检查六字段 gate，不能沿用旧 map。
+- 本节仅记录复核结果；PR #226 / #227 仍 OPEN，P5 仍 MISSING / HOLD，未宣称代码或证据已完成。
+
