@@ -1,0 +1,362 @@
+{
+  "000201": {
+    "csi": {
+      "url": "https://www.csindex.com.cn/csindex-home/indexInfo/index-basic-info/000201",
+      "http": 200,
+      "bytes": 637,
+      "sha256": "38dbe39b0f3719e98c1e36d24dff52b4140f8cb1b5fd2037af745e4e025da643",
+      "officialCode": null,
+      "name": null,
+      "error": ""
+    },
+    "cni": {
+      "url": "https://www.cnindex.com.cn/index/selectIndexByCode?codeValue=000201",
+      "http": 200,
+      "bytes": 326,
+      "sha256": "032ce81511eeca7b2d933f7b9c4edadf84ffd3a84921d6a74f7fcdfb421a6297",
+      "officialCode": null,
+      "name": null,
+      "error": ""
+    }
+  },
+  "000903": {
+    "csi": {
+      "url": "https://www.csindex.com.cn/csindex-home/indexInfo/index-basic-info/000903",
+      "http": 200,
+      "bytes": 1134,
+      "sha256": "9258f89e41c111aaf9929b3fe635528a8c9f06ecf2c92012adb81ee5f3915304",
+      "officialCode": "000903",
+      "name": "中证A100指数",
+      "error": ""
+    },
+    "cni": {
+      "url": "https://www.cnindex.com.cn/index/selectIndexByCode?codeValue=000903",
+      "http": 200,
+      "bytes": 326,
+      "sha256": "032ce81511eeca7b2d933f7b9c4edadf84ffd3a84921d6a74f7fcdfb421a6297",
+      "officialCode": null,
+      "name": null,
+      "error": ""
+    }
+  },
+  "000903/399903": {
+    "csi": {
+      "url": "https://www.csindex.com.cn/csindex-home/indexInfo/index-basic-info/000903%2F399903",
+      "http": 400,
+      "bytes": 435,
+      "sha256": "141d0eee920f04eae74509434b49e8c473014166b90ec31e6f03596a782bf89f",
+      "officialCode": null,
+      "name": null,
+      "error": ""
+    },
+    "cni": {
+      "url": "https://www.cnindex.com.cn/index/selectIndexByCode?codeValue=000903%2F399903",
+      "http": 200,
+      "bytes": 326,
+      "sha256": "032ce81511eeca7b2d933f7b9c4edadf84ffd3a84921d6a74f7fcdfb421a6297",
+      "officialCode": null,
+      "name": null,
+      "error": ""
+    }
+  },
+  "399300": {
+    "csi": {
+      "url": "https://www.csindex.com.cn/csindex-home/indexInfo/index-basic-info/399300",
+      "http": 200,
+      "bytes": 637,
+      "sha256": "38dbe39b0f3719e98c1e36d24dff52b4140f8cb1b5fd2037af745e4e025da643",
+      "officialCode": null,
+      "name": null,
+      "error": ""
+    },
+    "cni": {
+      "url": "https://www.cnindex.com.cn/index/selectIndexByCode?codeValue=399300",
+      "http": 200,
+      "bytes": 326,
+      "sha256": "032ce81511eeca7b2d933f7b9c4edadf84ffd3a84921d6a74f7fcdfb421a6297",
+      "officialCode": null,
+      "name": null,
+      "error": ""
+    }
+  },
+  "399903": {
+    "csi": {
+      "url": "https://www.csindex.com.cn/csindex-home/indexInfo/index-basic-info/399903",
+      "http": 200,
+      "bytes": 637,
+      "sha256": "38dbe39b0f3719e98c1e36d24dff52b4140f8cb1b5fd2037af745e4e025da643",
+      "officialCode": null,
+      "name": null,
+      "error": ""
+    },
+    "cni": {
+      "url": "https://www.cnindex.com.cn/index/selectIndexByCode?codeValue=399903",
+      "http": 200,
+      "bytes": 326,
+      "sha256": "032ce81511eeca7b2d933f7b9c4edadf84ffd3a84921d6a74f7fcdfb421a6297",
+      "officialCode": null,
+      "name": null,
+      "error": ""
+    }
+  },
+  "399905": {
+    "csi": {
+      "url": "https://www.csindex.com.cn/csindex-home/indexInfo/index-basic-info/399905",
+      "http": 200,
+      "bytes": 637,
+      "sha256": "38dbe39b0f3719e98c1e36d24dff52b4140f8cb1b5fd2037af745e4e025da643",
+      "officialCode": null,
+      "name": null,
+      "error": ""
+    },
+    "cni": {
+      "url": "https://www.cnindex.com.cn/index/selectIndexByCode?codeValue=399905",
+      "http": 200,
+      "bytes": 326,
+      "sha256": "032ce81511eeca7b2d933f7b9c4edadf84ffd3a84921d6a74f7fcdfb421a6297",
+      "officialCode": null,
+      "name": null,
+      "error": ""
+    }
+  },
+  "721638": {
+    "csi": {
+      "url": "https://www.csindex.com.cn/csindex-home/indexInfo/index-basic-info/721638",
+      "http": 200,
+      "bytes": 637,
+      "sha256": "38dbe39b0f3719e98c1e36d24dff52b4140f8cb1b5fd2037af745e4e025da643",
+      "officialCode": null,
+      "name": null,
+      "error": ""
+    },
+    "cni": {
+      "url": "https://www.cnindex.com.cn/index/selectIndexByCode?codeValue=721638",
+      "http": 200,
+      "bytes": 326,
+      "sha256": "032ce81511eeca7b2d933f7b9c4edadf84ffd3a84921d6a74f7fcdfb421a6297",
+      "officialCode": null,
+      "name": null,
+      "error": ""
+    }
+  },
+  "931024": {
+    "csi": {
+      "url": "https://www.csindex.com.cn/csindex-home/indexInfo/index-basic-info/931024",
+      "http": 200,
+      "bytes": 1409,
+      "sha256": "bccfc1836251cb0744e81d4f5991e7708527658e7601f57f90d1f6134e45dbf9",
+      "officialCode": "931024",
+      "name": "中证港股通非银行金融主题指数",
+      "error": ""
+    },
+    "cni": {
+      "url": "https://www.cnindex.com.cn/index/selectIndexByCode?codeValue=931024",
+      "http": 200,
+      "bytes": 326,
+      "sha256": "032ce81511eeca7b2d933f7b9c4edadf84ffd3a84921d6a74f7fcdfb421a6297",
+      "officialCode": null,
+      "name": null,
+      "error": ""
+    }
+  },
+  "931024（港元）/931028（人民币）": {
+    "csi": {
+      "url": "https://www.csindex.com.cn/csindex-home/indexInfo/index-basic-info/931024%EF%BC%88%E6%B8%AF%E5%85%83%EF%BC%89%2F931028%EF%BC%88%E4%BA%BA%E6%B0%91%E5%B8%81%EF%BC%89",
+      "http": 400,
+      "bytes": 435,
+      "sha256": "141d0eee920f04eae74509434b49e8c473014166b90ec31e6f03596a782bf89f",
+      "officialCode": null,
+      "name": null,
+      "error": ""
+    },
+    "cni": {
+      "url": "https://www.cnindex.com.cn/index/selectIndexByCode?codeValue=931024%EF%BC%88%E6%B8%AF%E5%85%83%EF%BC%89%2F931028%EF%BC%88%E4%BA%BA%E6%B0%91%E5%B8%81%EF%BC%89",
+      "http": 200,
+      "bytes": 326,
+      "sha256": "032ce81511eeca7b2d933f7b9c4edadf84ffd3a84921d6a74f7fcdfb421a6297",
+      "officialCode": null,
+      "name": null,
+      "error": ""
+    }
+  },
+  "931028": {
+    "csi": {
+      "url": "https://www.csindex.com.cn/csindex-home/indexInfo/index-basic-info/931028",
+      "http": 200,
+      "bytes": 872,
+      "sha256": "1a31e82aa05d126c4ba42790df0ce03f1b4e4eff4273e98c83260e6ebac0b89f",
+      "officialCode": "931028",
+      "name": "中证港股通非银行金融主题人民币指数",
+      "error": ""
+    },
+    "cni": {
+      "url": "https://www.cnindex.com.cn/index/selectIndexByCode?codeValue=931028",
+      "http": 200,
+      "bytes": 326,
+      "sha256": "032ce81511eeca7b2d933f7b9c4edadf84ffd3a84921d6a74f7fcdfb421a6297",
+      "officialCode": null,
+      "name": null,
+      "error": ""
+    }
+  },
+  "AU9999": {
+    "csi": {
+      "url": "https://www.csindex.com.cn/csindex-home/indexInfo/index-basic-info/AU9999",
+      "http": 200,
+      "bytes": 637,
+      "sha256": "38dbe39b0f3719e98c1e36d24dff52b4140f8cb1b5fd2037af745e4e025da643",
+      "officialCode": null,
+      "name": null,
+      "error": ""
+    },
+    "cni": {
+      "url": "https://www.cnindex.com.cn/index/selectIndexByCode?codeValue=AU9999",
+      "http": 200,
+      "bytes": 326,
+      "sha256": "032ce81511eeca7b2d933f7b9c4edadf84ffd3a84921d6a74f7fcdfb421a6297",
+      "officialCode": null,
+      "name": null,
+      "error": ""
+    }
+  },
+  "CBA08201": {
+    "csi": {
+      "url": "https://www.csindex.com.cn/csindex-home/indexInfo/index-basic-info/CBA08201",
+      "http": 200,
+      "bytes": 637,
+      "sha256": "38dbe39b0f3719e98c1e36d24dff52b4140f8cb1b5fd2037af745e4e025da643",
+      "officialCode": null,
+      "name": null,
+      "error": ""
+    },
+    "cni": {
+      "url": "https://www.cnindex.com.cn/index/selectIndexByCode?codeValue=CBA08201",
+      "http": 200,
+      "bytes": 326,
+      "sha256": "032ce81511eeca7b2d933f7b9c4edadf84ffd3a84921d6a74f7fcdfb421a6297",
+      "officialCode": null,
+      "name": null,
+      "error": ""
+    }
+  },
+  "CBA08303": {
+    "csi": {
+      "url": "https://www.csindex.com.cn/csindex-home/indexInfo/index-basic-info/CBA08303",
+      "http": 200,
+      "bytes": 637,
+      "sha256": "38dbe39b0f3719e98c1e36d24dff52b4140f8cb1b5fd2037af745e4e025da643",
+      "officialCode": null,
+      "name": null,
+      "error": ""
+    },
+    "cni": {
+      "url": "https://www.cnindex.com.cn/index/selectIndexByCode?codeValue=CBA08303",
+      "http": 200,
+      "bytes": 326,
+      "sha256": "032ce81511eeca7b2d933f7b9c4edadf84ffd3a84921d6a74f7fcdfb421a6297",
+      "officialCode": null,
+      "name": null,
+      "error": ""
+    }
+  },
+  "CBA11901": {
+    "csi": {
+      "url": "https://www.csindex.com.cn/csindex-home/indexInfo/index-basic-info/CBA11901",
+      "http": 200,
+      "bytes": 637,
+      "sha256": "38dbe39b0f3719e98c1e36d24dff52b4140f8cb1b5fd2037af745e4e025da643",
+      "officialCode": null,
+      "name": null,
+      "error": ""
+    },
+    "cni": {
+      "url": "https://www.cnindex.com.cn/index/selectIndexByCode?codeValue=CBA11901",
+      "http": 200,
+      "bytes": 326,
+      "sha256": "032ce81511eeca7b2d933f7b9c4edadf84ffd3a84921d6a74f7fcdfb421a6297",
+      "officialCode": null,
+      "name": null,
+      "error": ""
+    }
+  },
+  "CBA21801": {
+    "csi": {
+      "url": "https://www.csindex.com.cn/csindex-home/indexInfo/index-basic-info/CBA21801",
+      "http": 200,
+      "bytes": 637,
+      "sha256": "38dbe39b0f3719e98c1e36d24dff52b4140f8cb1b5fd2037af745e4e025da643",
+      "officialCode": null,
+      "name": null,
+      "error": ""
+    },
+    "cni": {
+      "url": "https://www.cnindex.com.cn/index/selectIndexByCode?codeValue=CBA21801",
+      "http": 200,
+      "bytes": 326,
+      "sha256": "032ce81511eeca7b2d933f7b9c4edadf84ffd3a84921d6a74f7fcdfb421a6297",
+      "officialCode": null,
+      "name": null,
+      "error": ""
+    }
+  },
+  "CBC00702": {
+    "csi": {
+      "url": "https://www.csindex.com.cn/csindex-home/indexInfo/index-basic-info/CBC00702",
+      "http": 200,
+      "bytes": 637,
+      "sha256": "38dbe39b0f3719e98c1e36d24dff52b4140f8cb1b5fd2037af745e4e025da643",
+      "officialCode": null,
+      "name": null,
+      "error": ""
+    },
+    "cni": {
+      "url": "https://www.cnindex.com.cn/index/selectIndexByCode?codeValue=CBC00702",
+      "http": 200,
+      "bytes": 326,
+      "sha256": "032ce81511eeca7b2d933f7b9c4edadf84ffd3a84921d6a74f7fcdfb421a6297",
+      "officialCode": null,
+      "name": null,
+      "error": ""
+    }
+  },
+  "DCESMFI": {
+    "csi": {
+      "url": "https://www.csindex.com.cn/csindex-home/indexInfo/index-basic-info/DCESMFI",
+      "http": 200,
+      "bytes": 637,
+      "sha256": "38dbe39b0f3719e98c1e36d24dff52b4140f8cb1b5fd2037af745e4e025da643",
+      "officialCode": null,
+      "name": null,
+      "error": ""
+    },
+    "cni": {
+      "url": "https://www.cnindex.com.cn/index/selectIndexByCode?codeValue=DCESMFI",
+      "http": 200,
+      "bytes": 326,
+      "sha256": "032ce81511eeca7b2d933f7b9c4edadf84ffd3a84921d6a74f7fcdfb421a6297",
+      "officialCode": null,
+      "name": null,
+      "error": ""
+    }
+  },
+  "SHAU": {
+    "csi": {
+      "url": "https://www.csindex.com.cn/csindex-home/indexInfo/index-basic-info/SHAU",
+      "http": 200,
+      "bytes": 637,
+      "sha256": "38dbe39b0f3719e98c1e36d24dff52b4140f8cb1b5fd2037af745e4e025da643",
+      "officialCode": null,
+      "name": null,
+      "error": ""
+    },
+    "cni": {
+      "url": "https://www.cnindex.com.cn/index/selectIndexByCode?codeValue=SHAU",
+      "http": 200,
+      "bytes": 326,
+      "sha256": "032ce81511eeca7b2d933f7b9c4edadf84ffd3a84921d6a74f7fcdfb421a6297",
+      "officialCode": null,
+      "name": null,
+      "error": ""
+    }
+  }
+}
