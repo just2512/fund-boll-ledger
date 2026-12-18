@@ -6239,3 +6239,24 @@ main 最新 SHA 为 `ec8f067ced27bbba291d8685a2afe3075833a3d1`。#220 代码合�
 - 下一批应优先检查 P5 尚未验证的根因：逐码官方证据的可达性与证据模型能否支持 verification 的确定性提升；仅在实际官方证据齐备时才更新 canonical。fxHedged 498 条缺口不能靠基金币种、指数名称、代码后缀或市场推断。
 - 并行拆分仅限独立官方来源与独立证据目录；canonical 和生成 map 仍由单一集成分支串行写入，避免并发覆盖。生产代码不得为提高覆盖率而降低验证门槛。
 - P5 视图当前已落地；下一阶段重点是证据覆盖，而不是重写 groupByIndex 或重复做文档。P9 产品质量比较不在本批范围。
+
+
+## 2026-12-18 P5 审计分类纠正与主线 CI 终态
+
+### PR #287–#290 合并后 main 验收
+- main `1cbcf914053431017edc1827bd1688626dba570a` 的 push workflow run `50238358087`：Unit tests and production build SUCCESS；Browser end-to-end regression SUCCESS。
+- PR #287 exact-head Frontend / Native 必需任务均 SUCCESS；Android upgrade-compatible release SKIPPED（签名条件），不作为 PASS。
+- PR #288/#289/#290 exact-head Frontend Unit/Build 与 Browser E2E 均 SUCCESS。
+
+### PR #290 methodologyVersion 缺口分类纠正
+- 直接读取 main canonical `coverage_completion.json` 的 498 条记录，按 `indexProvider` 和 primary `methodology.error` 互斥重新分组，确认 428 missing 的正确分解为：
+  - CSI HTTP 403：270
+  - CSI no version marker：2（`000001`、`000300`）
+  - CNI no version marker：68
+  - CNI HTTP 404：2（`CN5075`、`CN5082`）
+  - no methodology attempt：86（provider unresolved 66 + 已确认第三方 provider 20）
+  - 合计：428。
+- PR #290 原审计将 CNI no-version-marker 写成 70，并遗漏 CSI no-version-marker 2；总缺失数 428 和已解析数 70/498 未错，但子分类错误。
+- 已新建修正 PR #291：`https://github.com/just2512/fund-boll-ledger/pull/291`，分支 `fix/p5-methodology-gap-breakdown-20261218`，head `4ad06989ca9e79bd15e5d834c84ae6f02e392fcc`。仅修改原审计 README / audit.json，新增互斥分类、精确代码清单和 total=428 自校验；不改 canonical、generated map、生产代码、verification 或分组 gate。
+- PR #291 创建时 compare 为 2 commits ahead / 0 behind，2 个文件；mergeable=true。当前尚未取得该 head 的 CI run，必须待 CI 结果后再决定合并。
+- 这次纠正说明：以后审计分解必须以 canonical 每条记录的 provider + primary error 字段机器分组，并验证子分类互斥且合计等于缺失总数；不能只根据早期摘要手工相加。
