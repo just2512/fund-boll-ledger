@@ -31,7 +31,7 @@
 | 保持 MISSING | 15 |
 
 - 官方组件响应已作为新增审计证据提交 PR 审核；复合代码在 canonical 中仍保持 MISSING，不自动写入。
-- `supplementalCandidates` 为组件级证据清单；未改 canonical。
+- `supplementalCandidates` 为空（没有可直接写入 canonical 的完整单代码候选）；组件级官方响应保留在 `officialApiChecks` 与 `raw/`；未改 canonical。
 
 ## 文件
 
