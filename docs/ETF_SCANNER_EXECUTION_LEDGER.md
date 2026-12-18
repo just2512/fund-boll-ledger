@@ -6172,3 +6172,28 @@ main 最新 SHA 为 `ec8f067ced27bbba291d8685a2afe3075833a3d1`。#220 代码合�
 - #285 当前 base = `955978d6`，head = `e8307580`，GitHub mergeable=true。
 - 新 exact-head workflows 已触发：Frontend run `50216868168` queued；Native run `50216868320` in_progress。旧 head `d9602b7` 的 CI 不再作为当前验收依据。
 - 等待新 head 的 Unit/Build、Browser E2E、Windows installer、Android smoke 终态；Android upgrade-compatible release 若按签名条件 SKIPPED，仍不计升级包验收。
+
+
+## 2026-12-18 P5：SSE ZSLB 54 条 returnType 证据并入候选 PR
+
+### 主线基线与 PR #285 收尾
+- main 基线：`9dc19492e568aa09a38e52c963b83d24e6c1aa53`。
+- PR #285 已按用户提供的验收记录合并；当前 main Frontend run `50222775854`（Unit/Build、Browser E2E）SUCCESS；Native run `50222775821`（Windows installer、Android smoke）SUCCESS。Android upgrade-compatible release SKIPPED（签名条件），不计为升级安装验收 PASS。
+- PR #285 合并后本地已清理的五个 P5 worktree/分支，依据用户本轮提供的本地执行报告记录；剩余三条未合并审计分支继续保留。54 个用户未跟踪证据文件未触碰。
+
+### PR #287：SSE 官方 returnType 证据合并
+- 新建分支 `feat/p5-sse-returntype-canonical-20261218`，首个提交 `b226ae2b311fb516252fe5b64865cef9a2027418`；后续加入生成 map 提交，当前 head `f0f0de379e6748e7f520cad03e1f1eb1e59e730c`。
+- PR #287：`https://github.com/just2512/fund-boll-ledger/pull/287`，当前 OPEN，尚未合并。
+- 变更范围 6 个文件：canonical coverage、SSE 合并脚本、审计 README/JSON、原始 SSE ZSLB 响应、生成的 runtime metadata map。未改 UI、DB、六字段分组键、verification、MACD、provider、缓存或调度。
+- 原始官方响应 SHA256：`6d9ff9d99770aa551ae886308e96c29b9f58d8bb203f8ca2c3cf97a670ec56b6`；560 行，1,884,764 bytes。
+- 54 条逐码候选均满足：canonical code 与 SSE `indexCode` 精确一致、全称精确一致、官方 `isPriceIndex == 1`、合并前 canonical returnType 为 null。逐码证据写入 `returnTypeEvidence`，含官方 URL、原始 SHA、摘录和审计引用。
+- canonical 显式 returnType 从 6 增至 60（本批新增 54 条 price_return；合并后 price_return 59、既有 total_return 1）；其余 438 条继续 null/MISSING。provider 432/498、methodologyVersion 70/498、currency 342/498、fxHedged 0/498 不变。
+- 严格区分 base index 与 total/net variants：`isTotalReturnIndex` / `isNetLncomeIndex` 只表示指数族存在变体；变体代码必须通过 `tIndexCode` / `nIndexCode` 精确匹配。本次没有把基指数标成 total_return/net_total_return。
+- 新增 `scripts/merge-p5-sse-returntype-evidence.mjs`，离线校验 raw SHA256、字节数、560 行、498 分母、54 条 code/name/provider/flag 以及变体代码约束；支持 `--check`。生成的 `p5-metadata-map.generated.ts` 已按现有生成器逻辑更新，当前预期统计：432 index codes、1,424 fund codes、60 explicit returnType、0 fxHedged。
+- 当前 PR exact-head Frontend run `50233242711` QUEUED；Native run `50233242628` IN_PROGRESS。必须等当前 head `f0f0de37` 的 Unit/Build、Browser E2E、Windows installer、Android smoke 终态，再审查本地运行 `merge... --check`、`generate... --check`、全量测试与 Playwright。不能使用前一 head `b226ae2b` 的状态替代。
+- PR #287 合并门槛：全部必要 exact-head CI SUCCESS；两个确定性 `--check` PASS；全量测试/build/Playwright PASS；审查确认 generated map 只增加 54 条 returnType 映射、未改变 verification 和六字段分组 gate。Android upgrade-compatible SKIPPED 仍保持 SKIPPED，不得标 PASS。
+
+### P5 当前结论
+- 已完成：PR #285 runtime mapping 合并；SSE 54 条候选证据确定性合并 PR 已提交但未验收。
+- 仍 MISSING/HOLD：provider 66、methodologyVersion 428、returnType 438、currency 156、fxHedged 498（按 498 个指数分母；字段缺失之间可能重叠，不能相加当作不同指数数量）。
+- P5 分组 UI / verified 状态继续 HOLD；verification 不升级；不改变六字段 gate。无证据项继续 MISSING。
