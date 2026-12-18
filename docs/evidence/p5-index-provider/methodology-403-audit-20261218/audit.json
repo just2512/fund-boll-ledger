@@ -1,0 +1,73 @@
+{
+  "task": "p5-methodology-403-audit-c",
+  "auditedAt": "2026-12-18",
+  "baseMain": "9dc19492e568aa09a38e52c963b83d24e6c1aa53",
+  "denominator": 498,
+  "methodologyVersionResolved": 70,
+  "methodologyVersionMissing": 428,
+  "missingBreakdown": {
+    "csi_http_403": 270,
+    "cni_no_version_marker": 70,
+    "cni_http_404": 2,
+    "no_methodology_attempt": 86
+  },
+  "sseFallbackFourRecheck": {
+    "000001": {
+      "url": "https://www.sse.com.cn/market/sseindex/indexlist/indexdetails/indexmethods/c1/000001_000001hbook_CN.pdf",
+      "http": 200,
+      "raw": "raw/sse_000001.pdf",
+      "bytes": 183917,
+      "sha256": "8cdbcf94766f651640199be5b2f0b52b1bde55683280b4d0916dc44ee56fa47c",
+      "shaMatchesCanonical": true,
+      "pages": 2,
+      "versionMarkerHits": [],
+      "result": "full PDF text scanned; no explicit version marker; remains MISSING"
+    },
+    "950041": {
+      "url": "https://www.sse.com.cn/market/sseindex/indexlist/indexdetails/indexmethods/c1/950041_950041hbook_CN.pdf",
+      "http": 200,
+      "raw": "raw/sse_950041.pdf",
+      "bytes": 210242,
+      "sha256": "b5f0164eeedf6b14bf7261bbd4e3e5081e60f842372864bd8559c12e86331c00",
+      "shaMatchesCanonical": true,
+      "pages": 2,
+      "versionMarkerHits": [],
+      "result": "full PDF text scanned; no explicit version marker; remains MISSING"
+    },
+    "H00140": {
+      "url": "https://www.sse.com.cn/market/sseindex/indexlist/indexdetails/indexmethods/c1/H00140_H00140meth_CN.pdf",
+      "http": 200,
+      "raw": "raw/sse_H00140.pdf",
+      "bytes": 280097,
+      "sha256": "a0dfd545f7fa4e5f81205a03548c68eed517c2e3c933b3de143ff9f85a83206d",
+      "shaMatchesCanonical": true,
+      "pages": 2,
+      "versionMarkerHits": [],
+      "result": "full PDF text scanned; no explicit version marker; remains MISSING"
+    },
+    "H11077": {
+      "url": "https://www.sse.com.cn/market/sseindex/indexlist/indexdetails/indexmethods/c1/H11077_h11077meth_CN.pdf",
+      "http": 200,
+      "raw": "raw/sse_H11077.pdf",
+      "bytes": 230610,
+      "sha256": "3b13ded712c12d1506310c21afbec0f3949feca0f825de14a8b90a73f0bfdba2",
+      "shaMatchesCanonical": true,
+      "pages": 2,
+      "versionMarkerHits": [],
+      "result": "full PDF text scanned; no explicit version marker; remains MISSING"
+    }
+  },
+  "csi403Handling": {
+    "count": 270,
+    "action": "No WAF bypass/proxy/unofficial reprint; existing canonical HTTP 403 evidence retained; remains MISSING."
+  },
+  "supplementalCandidates": [],
+  "rules": {
+    "methodologyVersion": "only explicit version marker in official PDF body with URL/SHA256/page/excerpt; no fetch date or name inference; no WAF bypass",
+    "missing": "428 gaps remain MISSING/UNKNOWN; no canonical change"
+  },
+  "notExecuted": [
+    "No re-fetch of 270 CSI HTTP 403 PDFs; WAF bypass forbidden.",
+    "No new official version evidence found in the 4 SSE PDFs after full-text scan."
+  ]
+}
