@@ -1,0 +1,889 @@
+{
+ "task": "p5-third-party-index-provider-crosswalk-candidates",
+ "canonicalDenominator": 498,
+ "canonicalProviderUnresolved": 86,
+ "candidateCount": 23,
+ "remainingUnresolved": 63,
+ "method": "exact exchange code match plus official publisher source; no prefix inference",
+ "productionChanged": false,
+ "canonicalCoverageFileModified": false,
+ "candidates": [
+  {
+   "indexCode": "704843.MI",
+   "indexProviderCandidate": "MSCI Limited",
+   "publisherUrl": "https://www.msci.com/indexes/index/704843",
+   "publisherEvidenceSummary": "MSCI official page identifies code 704843 and MSCI LIMITED as administrator.",
+   "exchangeEvidence": [
+    {
+     "exchange": "SSE",
+     "fundCode": "512360",
+     "indexName": "MSCI中国A股国际指数",
+     "sourceFile": "docs/evidence/p5-index-provider/raw/sse_fund_list_page1_20261212.json",
+     "sourceFields": [
+      "INDEX_CODE",
+      "INDEX_NAME"
+     ]
+    }
+   ],
+   "candidateStatus": "REQUIRES_REVIEW_NOT_CANONICAL"
+  },
+  {
+   "indexCode": "707717.MI",
+   "indexProviderCandidate": "MSCI Limited",
+   "publisherUrl": "https://www.msci.com/indexes/index/707717",
+   "publisherEvidenceSummary": "MSCI official page identifies code 707717 and MSCI LIMITED as administrator.",
+   "exchangeEvidence": [
+    {
+     "exchange": "SSE",
+     "fundCode": "515910",
+     "indexName": "MSCI中国A股国际质量指数",
+     "sourceFile": "docs/evidence/p5-index-provider/raw/sse_fund_list_page1_20261212.json",
+     "sourceFields": [
+      "INDEX_CODE",
+      "INDEX_NAME"
+     ]
+    }
+   ],
+   "candidateStatus": "REQUIRES_REVIEW_NOT_CANONICAL"
+  },
+  {
+   "indexCode": "716567.MI",
+   "indexProviderCandidate": "MSCI Limited",
+   "publisherUrl": "https://www.msci.com/indexes/index/716567",
+   "publisherEvidenceSummary": "MSCI official page identifies code 716567 and MSCI LIMITED as administrator.",
+   "exchangeEvidence": [
+    {
+     "exchange": "SSE",
+     "fundCode": "512090",
+     "indexName": "MSCI中国A股国际通人民币指数",
+     "sourceFile": "docs/evidence/p5-index-provider/raw/sse_fund_list_page1_20261212.json",
+     "sourceFields": [
+      "INDEX_CODE",
+      "INDEX_NAME"
+     ]
+    },
+    {
+     "exchange": "SSE",
+     "fundCode": "512160",
+     "indexName": "MSCI中国A股国际通人民币指数",
+     "sourceFile": "docs/evidence/p5-index-provider/raw/sse_fund_list_page1_20261212.json",
+     "sourceFields": [
+      "INDEX_CODE",
+      "INDEX_NAME"
+     ]
+    },
+    {
+     "exchange": "SSE",
+     "fundCode": "512180",
+     "indexName": "MSCI中国A股国际通人民币指数",
+     "sourceFile": "docs/evidence/p5-index-provider/raw/sse_fund_list_page1_20261212.json",
+     "sourceFields": [
+      "INDEX_CODE",
+      "INDEX_NAME"
+     ]
+    },
+    {
+     "exchange": "SSE",
+     "fundCode": "512520",
+     "indexName": "MSCI中国A股国际通人民币指数",
+     "sourceFile": "docs/evidence/p5-index-provider/raw/sse_fund_list_page1_20261212.json",
+     "sourceFields": [
+      "INDEX_CODE",
+      "INDEX_NAME"
+     ]
+    },
+    {
+     "exchange": "SSE",
+     "fundCode": "512990",
+     "indexName": "MSCI中国A股国际通人民币指数",
+     "sourceFile": "docs/evidence/p5-index-provider/raw/sse_fund_list_page1_20261212.json",
+     "sourceFields": [
+      "INDEX_CODE",
+      "INDEX_NAME"
+     ]
+    },
+    {
+     "exchange": "SSE",
+     "fundCode": "515160",
+     "indexName": "MSCI中国A股国际通人民币指数",
+     "sourceFile": "docs/evidence/p5-index-provider/raw/sse_fund_list_page1_20261212.json",
+     "sourceFields": [
+      "INDEX_CODE",
+      "INDEX_NAME"
+     ]
+    }
+   ],
+   "candidateStatus": "REQUIRES_REVIEW_NOT_CANONICAL"
+  },
+  {
+   "indexCode": "718711.MI",
+   "indexProviderCandidate": "MSCI Limited",
+   "publisherUrl": "https://www.msci.com/indexes/index/718711",
+   "publisherEvidenceSummary": "MSCI official page identifies code 718711 and MSCI LIMITED as administrator.",
+   "exchangeEvidence": [
+    {
+     "exchange": "SSE",
+     "fundCode": "512380",
+     "indexName": "MSCI中国A股人民币指数",
+     "sourceFile": "docs/evidence/p5-index-provider/raw/sse_fund_list_page1_20261212.json",
+     "sourceFields": [
+      "INDEX_CODE",
+      "INDEX_NAME"
+     ]
+    },
+    {
+     "exchange": "SSE",
+     "fundCode": "515770",
+     "indexName": "MSCI中国A股人民币指数",
+     "sourceFile": "docs/evidence/p5-index-provider/raw/sse_fund_list_page1_20261212.json",
+     "sourceFields": [
+      "INDEX_CODE",
+      "INDEX_NAME"
+     ]
+    }
+   ],
+   "candidateStatus": "REQUIRES_REVIEW_NOT_CANONICAL"
+  },
+  {
+   "indexCode": "HSI",
+   "indexProviderCandidate": "Hang Seng Indexes Company Limited",
+   "publisherUrl": "https://www.hsi.com.hk/en-hk/about-us/company-profile/",
+   "publisherEvidenceSummary": "Official profile identifies Hang Seng Indexes as calculator/manager of the Hang Seng family, including HSI.",
+   "exchangeEvidence": [
+    {
+     "exchange": "SSE",
+     "fundCode": "513210",
+     "indexName": "恒生指数",
+     "sourceFile": "docs/evidence/p5-index-provider/raw/sse_fund_list_page1_20261212.json",
+     "sourceFields": [
+      "INDEX_CODE",
+      "INDEX_NAME"
+     ]
+    },
+    {
+     "exchange": "SSE",
+     "fundCode": "513600",
+     "indexName": "恒生指数",
+     "sourceFile": "docs/evidence/p5-index-provider/raw/sse_fund_list_page1_20261212.json",
+     "sourceFields": [
+      "INDEX_CODE",
+      "INDEX_NAME"
+     ]
+    },
+    {
+     "exchange": "SSE",
+     "fundCode": "513660",
+     "indexName": "恒生指数",
+     "sourceFile": "docs/evidence/p5-index-provider/raw/sse_fund_list_page1_20261212.json",
+     "sourceFields": [
+      "INDEX_CODE",
+      "INDEX_NAME"
+     ]
+    },
+    {
+     "exchange": "SZSE",
+     "fundCode": "159271",
+     "indexName": "",
+     "sourceFile": "docs/evidence/p5-index-provider/raw/szse_etf_nhzs_pairs_20261212.json",
+     "sourceFields": [
+      "ETF code",
+      "nhzs"
+     ]
+    },
+    {
+     "exchange": "SZSE",
+     "fundCode": "159920",
+     "indexName": "",
+     "sourceFile": "docs/evidence/p5-index-provider/raw/szse_etf_nhzs_pairs_20261212.json",
+     "sourceFields": [
+      "ETF code",
+      "nhzs"
+     ]
+    }
+   ],
+   "candidateStatus": "REQUIRES_REVIEW_NOT_CANONICAL"
+  },
+  {
+   "indexCode": "HSCEI",
+   "indexProviderCandidate": "Hang Seng Indexes Company Limited",
+   "publisherUrl": "https://www.hsi.com.hk/en-hk/about-us/company-profile/",
+   "publisherEvidenceSummary": "Official profile identifies Hang Seng Indexes as administrator of the Hang Seng family, including China Enterprises.",
+   "exchangeEvidence": [
+    {
+     "exchange": "SSE",
+     "fundCode": "510900",
+     "indexName": "恒生中国企业指数",
+     "sourceFile": "docs/evidence/p5-index-provider/raw/sse_fund_list_page1_20261212.json",
+     "sourceFields": [
+      "INDEX_CODE",
+      "INDEX_NAME"
+     ]
+    },
+    {
+     "exchange": "SZSE",
+     "fundCode": "159850",
+     "indexName": "",
+     "sourceFile": "docs/evidence/p5-index-provider/raw/szse_etf_nhzs_pairs_20261212.json",
+     "sourceFields": [
+      "ETF code",
+      "nhzs"
+     ]
+    },
+    {
+     "exchange": "SZSE",
+     "fundCode": "159960",
+     "indexName": "",
+     "sourceFile": "docs/evidence/p5-index-provider/raw/szse_etf_nhzs_pairs_20261212.json",
+     "sourceFields": [
+      "ETF code",
+      "nhzs"
+     ]
+    },
+    {
+     "exchange": "SZSE",
+     "fundCode": "159954",
+     "indexName": "",
+     "sourceFile": "docs/evidence/p5-index-provider/raw/szse_etf_nhzs_pairs_20261212.json",
+     "sourceFields": [
+      "ETF code",
+      "nhzs"
+     ]
+    }
+   ],
+   "candidateStatus": "REQUIRES_REVIEW_NOT_CANONICAL"
+  },
+  {
+   "indexCode": "HSTECH",
+   "indexProviderCandidate": "Hang Seng Indexes Company Limited",
+   "publisherUrl": "https://www.hsi.com.hk/api/wsit-hsi-ddoc-ea-public-website-proxy/v1/content/gcs/download?resource=%2Fpublic-website%2Fwebapp%2Ffactsheets%2Fen-hk%2Fhstech.pdf",
+   "publisherEvidenceSummary": "Official Hang Seng TECH factsheet carries HSTECH and Hang Seng Indexes branding.",
+   "exchangeEvidence": [
+    {
+     "exchange": "SSE",
+     "fundCode": "513010",
+     "indexName": "恒生科技指数",
+     "sourceFile": "docs/evidence/p5-index-provider/raw/sse_fund_list_page1_20261212.json",
+     "sourceFields": [
+      "INDEX_CODE",
+      "INDEX_NAME"
+     ]
+    },
+    {
+     "exchange": "SSE",
+     "fundCode": "513130",
+     "indexName": "恒生科技指数",
+     "sourceFile": "docs/evidence/p5-index-provider/raw/sse_fund_list_page1_20261212.json",
+     "sourceFields": [
+      "INDEX_CODE",
+      "INDEX_NAME"
+     ]
+    },
+    {
+     "exchange": "SSE",
+     "fundCode": "513180",
+     "indexName": "恒生科技指数",
+     "sourceFile": "docs/evidence/p5-index-provider/raw/sse_fund_list_page1_20261212.json",
+     "sourceFields": [
+      "INDEX_CODE",
+      "INDEX_NAME"
+     ]
+    },
+    {
+     "exchange": "SSE",
+     "fundCode": "513260",
+     "indexName": "恒生科技指数",
+     "sourceFile": "docs/evidence/p5-index-provider/raw/sse_fund_list_page1_20261212.json",
+     "sourceFields": [
+      "INDEX_CODE",
+      "INDEX_NAME"
+     ]
+    },
+    {
+     "exchange": "SSE",
+     "fundCode": "513380",
+     "indexName": "恒生科技指数",
+     "sourceFile": "docs/evidence/p5-index-provider/raw/sse_fund_list_page1_20261212.json",
+     "sourceFields": [
+      "INDEX_CODE",
+      "INDEX_NAME"
+     ]
+    },
+    {
+     "exchange": "SSE",
+     "fundCode": "513580",
+     "indexName": "恒生科技指数",
+     "sourceFile": "docs/evidence/p5-index-provider/raw/sse_fund_list_page1_20261212.json",
+     "sourceFields": [
+      "INDEX_CODE",
+      "INDEX_NAME"
+     ]
+    },
+    {
+     "exchange": "SSE",
+     "fundCode": "513890",
+     "indexName": "恒生科技指数",
+     "sourceFile": "docs/evidence/p5-index-provider/raw/sse_fund_list_page1_20261212.json",
+     "sourceFields": [
+      "INDEX_CODE",
+      "INDEX_NAME"
+     ]
+    },
+    {
+     "exchange": "SSE",
+     "fundCode": "520570",
+     "indexName": "恒生科技指数",
+     "sourceFile": "docs/evidence/p5-index-provider/raw/sse_fund_list_page1_20261212.json",
+     "sourceFields": [
+      "INDEX_CODE",
+      "INDEX_NAME"
+     ]
+    },
+    {
+     "exchange": "SSE",
+     "fundCode": "520590",
+     "indexName": "恒生科技指数",
+     "sourceFile": "docs/evidence/p5-index-provider/raw/sse_fund_list_page1_20261212.json",
+     "sourceFields": [
+      "INDEX_CODE",
+      "INDEX_NAME"
+     ]
+    },
+    {
+     "exchange": "SSE",
+     "fundCode": "520920",
+     "indexName": "恒生科技指数",
+     "sourceFile": "docs/evidence/p5-index-provider/raw/sse_fund_list_page1_20261212.json",
+     "sourceFields": [
+      "INDEX_CODE",
+      "INDEX_NAME"
+     ]
+    },
+    {
+     "exchange": "SZSE",
+     "fundCode": "158042",
+     "indexName": "",
+     "sourceFile": "docs/evidence/p5-index-provider/raw/szse_etf_nhzs_pairs_20261212.json",
+     "sourceFields": [
+      "ETF code",
+      "nhzs"
+     ]
+    },
+    {
+     "exchange": "SZSE",
+     "fundCode": "159741",
+     "indexName": "",
+     "sourceFile": "docs/evidence/p5-index-provider/raw/szse_etf_nhzs_pairs_20261212.json",
+     "sourceFields": [
+      "ETF code",
+      "nhzs"
+     ]
+    },
+    {
+     "exchange": "SZSE",
+     "fundCode": "159740",
+     "indexName": "",
+     "sourceFile": "docs/evidence/p5-index-provider/raw/szse_etf_nhzs_pairs_20261212.json",
+     "sourceFields": [
+      "ETF code",
+      "nhzs"
+     ]
+    },
+    {
+     "exchange": "SZSE",
+     "fundCode": "159742",
+     "indexName": "",
+     "sourceFile": "docs/evidence/p5-index-provider/raw/szse_etf_nhzs_pairs_20261212.json",
+     "sourceFields": [
+      "ETF code",
+      "nhzs"
+     ]
+    }
+   ],
+   "candidateStatus": "REQUIRES_REVIEW_NOT_CANONICAL"
+  },
+  {
+   "indexCode": "NDX",
+   "indexProviderCandidate": "Nasdaq, Inc.",
+   "publisherUrl": "https://indexes.nasdaq.com/Index/Overview/NDX",
+   "publisherEvidenceSummary": "Nasdaq official page identifies NASDAQ-100 and ticker NDX.",
+   "exchangeEvidence": [
+    {
+     "exchange": "SSE",
+     "fundCode": "513100",
+     "indexName": "纳斯达克100指数",
+     "sourceFile": "docs/evidence/p5-index-provider/raw/sse_fund_list_page1_20261212.json",
+     "sourceFields": [
+      "INDEX_CODE",
+      "INDEX_NAME"
+     ]
+    },
+    {
+     "exchange": "SSE",
+     "fundCode": "513110",
+     "indexName": "纳斯达克100指数",
+     "sourceFile": "docs/evidence/p5-index-provider/raw/sse_fund_list_page1_20261212.json",
+     "sourceFields": [
+      "INDEX_CODE",
+      "INDEX_NAME"
+     ]
+    },
+    {
+     "exchange": "SSE",
+     "fundCode": "513300",
+     "indexName": "纳斯达克100指数",
+     "sourceFile": "docs/evidence/p5-index-provider/raw/sse_fund_list_page1_20261212.json",
+     "sourceFields": [
+      "INDEX_CODE",
+      "INDEX_NAME"
+     ]
+    },
+    {
+     "exchange": "SSE",
+     "fundCode": "513390",
+     "indexName": "纳斯达克100指数",
+     "sourceFile": "docs/evidence/p5-index-provider/raw/sse_fund_list_page1_20261212.json",
+     "sourceFields": [
+      "INDEX_CODE",
+      "INDEX_NAME"
+     ]
+    },
+    {
+     "exchange": "SSE",
+     "fundCode": "513870",
+     "indexName": "纳斯达克100指数",
+     "sourceFile": "docs/evidence/p5-index-provider/raw/sse_fund_list_page1_20261212.json",
+     "sourceFields": [
+      "INDEX_CODE",
+      "INDEX_NAME"
+     ]
+    },
+    {
+     "exchange": "SZSE",
+     "fundCode": "159696",
+     "indexName": "",
+     "sourceFile": "docs/evidence/p5-index-provider/raw/szse_etf_nhzs_pairs_20261212.json",
+     "sourceFields": [
+      "ETF code",
+      "nhzs"
+     ]
+    },
+    {
+     "exchange": "SZSE",
+     "fundCode": "159513",
+     "indexName": "",
+     "sourceFile": "docs/evidence/p5-index-provider/raw/szse_etf_nhzs_pairs_20261212.json",
+     "sourceFields": [
+      "ETF code",
+      "nhzs"
+     ]
+    },
+    {
+     "exchange": "SZSE",
+     "fundCode": "159501",
+     "indexName": "",
+     "sourceFile": "docs/evidence/p5-index-provider/raw/szse_etf_nhzs_pairs_20261212.json",
+     "sourceFields": [
+      "ETF code",
+      "nhzs"
+     ]
+    },
+    {
+     "exchange": "SZSE",
+     "fundCode": "159659",
+     "indexName": "",
+     "sourceFile": "docs/evidence/p5-index-provider/raw/szse_etf_nhzs_pairs_20261212.json",
+     "sourceFields": [
+      "ETF code",
+      "nhzs"
+     ]
+    },
+    {
+     "exchange": "SZSE",
+     "fundCode": "159660",
+     "indexName": "",
+     "sourceFile": "docs/evidence/p5-index-provider/raw/szse_etf_nhzs_pairs_20261212.json",
+     "sourceFields": [
+      "ETF code",
+      "nhzs"
+     ]
+    },
+    {
+     "exchange": "SZSE",
+     "fundCode": "159632",
+     "indexName": "",
+     "sourceFile": "docs/evidence/p5-index-provider/raw/szse_etf_nhzs_pairs_20261212.json",
+     "sourceFields": [
+      "ETF code",
+      "nhzs"
+     ]
+    },
+    {
+     "exchange": "SZSE",
+     "fundCode": "159941",
+     "indexName": "",
+     "sourceFile": "docs/evidence/p5-index-provider/raw/szse_etf_nhzs_pairs_20261212.json",
+     "sourceFields": [
+      "ETF code",
+      "nhzs"
+     ]
+    }
+   ],
+   "candidateStatus": "REQUIRES_REVIEW_NOT_CANONICAL"
+  },
+  {
+   "indexCode": "NBI",
+   "indexProviderCandidate": "Nasdaq, Inc.",
+   "publisherUrl": "https://indexes.nasdaq.com/Index/Overview/NBI",
+   "publisherEvidenceSummary": "Nasdaq official page identifies Nasdaq Biotechnology and ticker NBI.",
+   "exchangeEvidence": [
+    {
+     "exchange": "SSE",
+     "fundCode": "513290",
+     "indexName": "纳斯达克生物科技指数",
+     "sourceFile": "docs/evidence/p5-index-provider/raw/sse_fund_list_page1_20261212.json",
+     "sourceFields": [
+      "INDEX_CODE",
+      "INDEX_NAME"
+     ]
+    }
+   ],
+   "candidateStatus": "REQUIRES_REVIEW_NOT_CANONICAL"
+  },
+  {
+   "indexCode": "NDXTMC",
+   "indexProviderCandidate": "Nasdaq, Inc.",
+   "publisherUrl": "https://indexes.nasdaq.com/Index/Overview/NDXTMC",
+   "publisherEvidenceSummary": "Nasdaq official page identifies NASDAQ-100 Technology Sector Market-Cap Weighted Index and ticker NDXTMC.",
+   "exchangeEvidence": [
+    {
+     "exchange": "SZSE",
+     "fundCode": "159509",
+     "indexName": "",
+     "sourceFile": "docs/evidence/p5-index-provider/raw/szse_etf_nhzs_pairs_20261212.json",
+     "sourceFields": [
+      "ETF code",
+      "nhzs"
+     ]
+    }
+   ],
+   "candidateStatus": "REQUIRES_REVIEW_NOT_CANONICAL"
+  },
+  {
+   "indexCode": "SPX",
+   "indexProviderCandidate": "S&P Dow Jones Indices LLC",
+   "publisherUrl": "https://www.spglobal.com/spdji/en/indices/equity/sp-500/",
+   "publisherEvidenceSummary": "S&P DJI official page identifies S&P 500; its benchmark statement names S&P DJI as administrator.",
+   "exchangeEvidence": [
+    {
+     "exchange": "SSE",
+     "fundCode": "513500",
+     "indexName": "标准普尔500指数",
+     "sourceFile": "docs/evidence/p5-index-provider/raw/sse_fund_list_page1_20261212.json",
+     "sourceFields": [
+      "INDEX_CODE",
+      "INDEX_NAME"
+     ]
+    },
+    {
+     "exchange": "SSE",
+     "fundCode": "513650",
+     "indexName": "标普500指数",
+     "sourceFile": "docs/evidence/p5-index-provider/raw/sse_fund_list_page1_20261212.json",
+     "sourceFields": [
+      "INDEX_CODE",
+      "INDEX_NAME"
+     ]
+    }
+   ],
+   "candidateStatus": "REQUIRES_REVIEW_NOT_CANONICAL"
+  },
+  {
+   "indexCode": "DJIA",
+   "indexProviderCandidate": "S&P Dow Jones Indices LLC",
+   "publisherUrl": "https://www.spglobal.com/spdji/en/indices/equity/dow-jones-industrial-average/",
+   "publisherEvidenceSummary": "S&P DJI official page identifies Dow Jones Industrial Average.",
+   "exchangeEvidence": [
+    {
+     "exchange": "SSE",
+     "fundCode": "513400",
+     "indexName": "道琼斯工业平均指数",
+     "sourceFile": "docs/evidence/p5-index-provider/raw/sse_fund_list_page1_20261212.json",
+     "sourceFields": [
+      "INDEX_CODE",
+      "INDEX_NAME"
+     ]
+    }
+   ],
+   "candidateStatus": "REQUIRES_REVIEW_NOT_CANONICAL"
+  },
+  {
+   "indexCode": "SPSIOP",
+   "indexProviderCandidate": "S&P Dow Jones Indices LLC",
+   "publisherUrl": "https://www.spglobal.com/spdji/en/documents/additional-material/sp-section-871m-index-information-equity-indices.pdf",
+   "publisherEvidenceSummary": "S&P official index information PDF lists SPSIOP and the Oil & Gas Exploration & Production Select Industry Index name.",
+   "exchangeEvidence": [
+    {
+     "exchange": "SSE",
+     "fundCode": "513350",
+     "indexName": "标普石油天然气勘探及生产精选行业指数",
+     "sourceFile": "docs/evidence/p5-index-provider/raw/sse_fund_list_page1_20261212.json",
+     "sourceFields": [
+      "INDEX_CODE",
+      "INDEX_NAME"
+     ]
+    },
+    {
+     "exchange": "SZSE",
+     "fundCode": "159518",
+     "indexName": "",
+     "sourceFile": "docs/evidence/p5-index-provider/raw/szse_etf_nhzs_pairs_20261212.json",
+     "sourceFields": [
+      "ETF code",
+      "nhzs"
+     ]
+    }
+   ],
+   "candidateStatus": "REQUIRES_REVIEW_NOT_CANONICAL"
+  },
+  {
+   "indexCode": "CSPSADRP",
+   "indexProviderCandidate": "S&P Dow Jones Indices LLC",
+   "publisherUrl": "https://www.spglobal.com/spdji/en/indices/dividends-factors/sp-china-a-share-dividend-opportunities-index/",
+   "publisherEvidenceSummary": "S&P DJI official page identifies the S&P China A-Share Dividend Opportunities Index.",
+   "exchangeEvidence": [
+    {
+     "exchange": "SSE",
+     "fundCode": "562060",
+     "indexName": "标普中国A股红利机会指数",
+     "sourceFile": "docs/evidence/p5-index-provider/raw/sse_fund_list_page1_20261212.json",
+     "sourceFields": [
+      "INDEX_CODE",
+      "INDEX_NAME"
+     ]
+    }
+   ],
+   "candidateStatus": "REQUIRES_REVIEW_NOT_CANONICAL"
+  },
+  {
+   "indexCode": "DAX",
+   "indexProviderCandidate": "STOXX Ltd.",
+   "publisherUrl": "https://stoxx.com/index/DAX/",
+   "publisherEvidenceSummary": "STOXX official DAX page identifies ticker DAX and STOXX Ltd. as administrator.",
+   "exchangeEvidence": [
+    {
+     "exchange": "SZSE",
+     "fundCode": "159561",
+     "indexName": "",
+     "sourceFile": "docs/evidence/p5-index-provider/raw/szse_etf_nhzs_pairs_20261212.json",
+     "sourceFields": [
+      "ETF code",
+      "nhzs"
+     ]
+    }
+   ],
+   "candidateStatus": "REQUIRES_REVIEW_NOT_CANONICAL"
+  },
+  {
+   "indexCode": "FCHI",
+   "indexProviderCandidate": "Euronext",
+   "publisherUrl": "https://live.euronext.com/sites/default/files/documentation/index-fact-sheets/CAC_40_Index_Factsheet.pdf",
+   "publisherEvidenceSummary": "Official Euronext CAC 40 factsheet; exchange ETF data records CAC40.",
+   "exchangeEvidence": [
+    {
+     "exchange": "SSE",
+     "fundCode": "513080",
+     "indexName": "CAC40指数",
+     "sourceFile": "docs/evidence/p5-index-provider/raw/sse_fund_list_page1_20261212.json",
+     "sourceFields": [
+      "INDEX_CODE",
+      "INDEX_NAME"
+     ]
+    }
+   ],
+   "candidateStatus": "REQUIRES_REVIEW_NOT_CANONICAL"
+  },
+  {
+   "indexCode": "IBOVESPA",
+   "indexProviderCandidate": "B3 S.A.",
+   "publisherUrl": "https://www.b3.com.br/en_us/market-data-and-indices/indices/broad-indices/ibovespa.htm",
+   "publisherEvidenceSummary": "Official B3 page identifies Ibovespa and its methodology.",
+   "exchangeEvidence": [
+    {
+     "exchange": "SSE",
+     "fundCode": "520870",
+     "indexName": "巴西IBOVESPA指数",
+     "sourceFile": "docs/evidence/p5-index-provider/raw/sse_fund_list_page1_20261212.json",
+     "sourceFields": [
+      "INDEX_CODE",
+      "INDEX_NAME"
+     ]
+    },
+    {
+     "exchange": "SZSE",
+     "fundCode": "159100",
+     "indexName": "",
+     "sourceFile": "docs/evidence/p5-index-provider/raw/szse_etf_nhzs_pairs_20261212.json",
+     "sourceFields": [
+      "ETF code",
+      "nhzs"
+     ]
+    }
+   ],
+   "candidateStatus": "REQUIRES_REVIEW_NOT_CANONICAL"
+  },
+  {
+   "indexCode": "N225",
+   "indexProviderCandidate": "Nikkei Indexes",
+   "publisherUrl": "https://indexes.nikkei.co.jp/en/nkave/index/profile",
+   "publisherEvidenceSummary": "Nikkei official index profile identifies Nikkei Stock Average (Nikkei 225).",
+   "exchangeEvidence": [
+    {
+     "exchange": "SSE",
+     "fundCode": "513000",
+     "indexName": "日经225指数",
+     "sourceFile": "docs/evidence/p5-index-provider/raw/sse_fund_list_page1_20261212.json",
+     "sourceFields": [
+      "INDEX_CODE",
+      "INDEX_NAME"
+     ]
+    },
+    {
+     "exchange": "SSE",
+     "fundCode": "513520",
+     "indexName": "日经225指数",
+     "sourceFile": "docs/evidence/p5-index-provider/raw/sse_fund_list_page1_20261212.json",
+     "sourceFields": [
+      "INDEX_CODE",
+      "INDEX_NAME"
+     ]
+    },
+    {
+     "exchange": "SSE",
+     "fundCode": "513880",
+     "indexName": "日经225指数",
+     "sourceFile": "docs/evidence/p5-index-provider/raw/sse_fund_list_page1_20261212.json",
+     "sourceFields": [
+      "INDEX_CODE",
+      "INDEX_NAME"
+     ]
+    },
+    {
+     "exchange": "SZSE",
+     "fundCode": "159866",
+     "indexName": "",
+     "sourceFile": "docs/evidence/p5-index-provider/raw/szse_etf_nhzs_pairs_20261212.json",
+     "sourceFields": [
+      "ETF code",
+      "nhzs"
+     ]
+    }
+   ],
+   "candidateStatus": "REQUIRES_REVIEW_NOT_CANONICAL"
+  },
+  {
+   "indexCode": "TPX",
+   "indexProviderCandidate": "JPX Market Innovation & Research, Inc.",
+   "publisherUrl": "https://www.jpx.co.jp/english/markets/indices/topix/",
+   "publisherEvidenceSummary": "JPX official TOPIX page identifies Tokyo Stock Price Index (TPX).",
+   "exchangeEvidence": [
+    {
+     "exchange": "SSE",
+     "fundCode": "513800",
+     "indexName": "东证指数",
+     "sourceFile": "docs/evidence/p5-index-provider/raw/sse_fund_list_page1_20261212.json",
+     "sourceFields": [
+      "INDEX_CODE",
+      "INDEX_NAME"
+     ]
+    }
+   ],
+   "candidateStatus": "REQUIRES_REVIEW_NOT_CANONICAL"
+  },
+  {
+   "indexCode": "830009",
+   "indexProviderCandidate": "FTSE International Limited",
+   "publisherUrl": "https://cloud-qa-researchportal.ftserussell.com/products/downloads/FTSE_China_A50_Index_Ground_Rules_English.pdf",
+   "publisherEvidenceSummary": "FTSE official China A50 ground rules identify FTSE International Limited as administrator.",
+   "exchangeEvidence": [
+    {
+     "exchange": "SSE",
+     "fundCode": "512150",
+     "indexName": "富时中国A50指数",
+     "sourceFile": "docs/evidence/p5-index-provider/raw/sse_fund_list_page1_20261212.json",
+     "sourceFields": [
+      "INDEX_CODE",
+      "INDEX_NAME"
+     ]
+    },
+    {
+     "exchange": "SSE",
+     "fundCode": "512550",
+     "indexName": "富时中国A50指数",
+     "sourceFile": "docs/evidence/p5-index-provider/raw/sse_fund_list_page1_20261212.json",
+     "sourceFields": [
+      "INDEX_CODE",
+      "INDEX_NAME"
+     ]
+    }
+   ],
+   "candidateStatus": "REQUIRES_REVIEW_NOT_CANONICAL"
+  },
+  {
+   "indexCode": "CBA08201",
+   "indexProviderCandidate": "China Central Depository & Clearing Co., Ltd.",
+   "publisherUrl": "https://indices.chinabond.com.cn/cbweb-mn/int/int_main?locale=zh_CN",
+   "publisherEvidenceSummary": "ChinaBond official platform identifies ChinaBond indexes as compiled/published by CCDC.",
+   "exchangeEvidence": [
+    {
+     "exchange": "SSE",
+     "fundCode": "511520",
+     "indexName": "中债-7-10年政策性金融债指数",
+     "sourceFile": "docs/evidence/p5-index-provider/raw/sse_fund_list_page1_20261212.json",
+     "sourceFields": [
+      "INDEX_CODE",
+      "INDEX_NAME"
+     ]
+    }
+   ],
+   "candidateStatus": "REQUIRES_REVIEW_NOT_CANONICAL"
+  },
+  {
+   "indexCode": "CBA21801",
+   "indexProviderCandidate": "China Central Depository & Clearing Co., Ltd.",
+   "publisherUrl": "https://indices.chinabond.com.cn/cbweb-mn/int/int_main?locale=zh_CN",
+   "publisherEvidenceSummary": "ChinaBond official platform identifies ChinaBond indexes as compiled/published by CCDC.",
+   "exchangeEvidence": [
+    {
+     "exchange": "SSE",
+     "fundCode": "511090",
+     "indexName": "中债-30年期国债指数",
+     "sourceFile": "docs/evidence/p5-index-provider/raw/sse_fund_list_page1_20261212.json",
+     "sourceFields": [
+      "INDEX_CODE",
+      "INDEX_NAME"
+     ]
+    }
+   ],
+   "candidateStatus": "REQUIRES_REVIEW_NOT_CANONICAL"
+  },
+  {
+   "indexCode": "CBC00702",
+   "indexProviderCandidate": "China Central Depository & Clearing Co., Ltd.",
+   "publisherUrl": "https://indices.chinabond.com.cn/cbweb-mn/int/int_main?locale=zh_CN",
+   "publisherEvidenceSummary": "ChinaBond official platform identifies ChinaBond indexes as compiled/published by CCDC.",
+   "exchangeEvidence": [
+    {
+     "exchange": "SSE",
+     "fundCode": "511030",
+     "indexName": "中债-中高等级公司债利差因子指数",
+     "sourceFile": "docs/evidence/p5-index-provider/raw/sse_fund_list_page1_20261212.json",
+     "sourceFields": [
+      "INDEX_CODE",
+      "INDEX_NAME"
+     ]
+    }
+   ],
+   "candidateStatus": "REQUIRES_REVIEW_NOT_CANONICAL"
+  }
+ ]
+}

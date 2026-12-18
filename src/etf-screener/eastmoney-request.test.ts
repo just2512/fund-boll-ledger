@@ -100,6 +100,20 @@ describe('Eastmoney transient request retry', () => {
     expect(fetchMock).toHaveBeenCalledTimes(1);
   });
 
+  it('does not repeat a request when the required history TLS backend is unavailable', async () => {
+    vi.mocked(isTauri).mockReturnValue(true);
+    vi.mocked(invoke).mockRejectedValue(new Error(
+      'EASTMONEY_TLS_BACKEND_UNAVAILABLE: no OpenSSL-compatible curl.exe installed',
+    ));
+
+    await expect(fetchWithTransientRetry(
+      'https://push2his.eastmoney.com/api/qt/stock/kline/get',
+      {},
+      '东方财富行情',
+    )).rejects.toThrow('EASTMONEY_TLS_BACKEND_UNAVAILABLE');
+    expect(vi.mocked(invoke)).toHaveBeenCalledTimes(1);
+  });
+
   it('does not issue a request after cancellation', async () => {
     const fetchMock = vi.fn();
     vi.stubGlobal('fetch', fetchMock);
@@ -118,6 +132,7 @@ describe('Eastmoney native IPv4 request path', () => {
     vi.mocked(isTauri).mockReturnValue(true);
     for (const url of [
       'https://push2.eastmoney.com/api/qt/stock/get?secid=1.510300',
+      'https://push2.eastmoney.com/api/qt/ulist.np/get?secids=1.510300',
       'https://push2his.eastmoney.com/api/qt/stock/kline/get?secid=1.510300',
     ]) {
       vi.mocked(invoke).mockReset();
@@ -136,6 +151,45 @@ describe('Eastmoney native IPv4 request path', () => {
     }
   });
 
+  it('routes the SZSE official ETF report endpoint through the native IPv4 command', async () => {
+    vi.mocked(isTauri).mockReturnValue(true);
+    const url = new URL('https://fund.szse.cn/api/report/ShowReport/data');
+    url.searchParams.set('SHOWTYPE', 'JSON');
+    url.searchParams.set('CATALOGID', '1000_lf');
+    url.searchParams.set('TABKEY', 'tab1');
+    url.searchParams.set('selectJjlb', 'ETF');
+    url.searchParams.set('PAGENO', '1');
+    const referer = 'https://fund.szse.cn/marketdata/etf/';
+    const body = '[{"metadata":{"recordcount":0},"data":[]}]';
+    vi.mocked(invoke).mockResolvedValue(JSON.parse(nativeResponse(body)));
+
+    const response = await fetchWithTransientRetry(
+      url,
+      { headers: { Referer: referer } },
+      'SZSE official ETF list',
+    );
+
+    expect(response.status).toBe(200);
+    expect(await response.text()).toBe(body);
+    expect(invoke).toHaveBeenCalledWith('eastmoney_ipv4_fetch', {
+      request: expect.objectContaining({
+        url: url.href,
+        headers: expect.arrayContaining(['referer: https://fund.szse.cn/marketdata/etf/']),
+        requestId: expect.any(String),
+      }),
+    });
+    expect(tauriHttpFetch).not.toHaveBeenCalled();
+  });
+
+  it('keeps unapproved paths on the existing plugin fetch instead of widening the native allowlist', async () => {
+    vi.mocked(isTauri).mockReturnValue(true);
+    vi.mocked(tauriHttpFetch).mockResolvedValue(new Response('ok', { status: 200 }));
+
+    await fetchWithTransientRetry('https://fund.szse.cn/other/path', {}, 'other SZSE path');
+
+    expect(tauriHttpFetch).toHaveBeenCalledTimes(1);
+    expect(invoke).not.toHaveBeenCalled();
+  });
   it('keeps non-Eastmoney URLs on the existing plugin fetch in the native app', async () => {
     vi.mocked(isTauri).mockReturnValue(true);
     vi.mocked(tauriHttpFetch).mockResolvedValue(new Response('ok', { status: 200 }));
@@ -252,7 +306,7 @@ describe('Eastmoney native IPv4 request path', () => {
     await pending.catch(() => undefined);
   });
 
-  it('treats the allowed hosts as Eastmoney and others as not', async () => {
+  it('keeps the SSE official host on the existing plugin HTTP path', async () => {
     vi.mocked(isTauri).mockReturnValue(true);
     vi.mocked(tauriHttpFetch).mockResolvedValue(new Response('ok', { status: 200 }));
     vi.mocked(invoke).mockResolvedValue(JSON.parse(nativeResponse('ok')));

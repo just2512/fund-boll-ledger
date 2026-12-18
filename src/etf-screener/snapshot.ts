@@ -11,8 +11,9 @@ import type { MacdHistorySnapshotPoint, PeriodDataStatus, PeriodKey, PeriodMetri
 
 export const HISTORY_TAIL_LENGTH = 10;
 
-function periodBars(daily: readonly DailyBar[], period: PeriodKey): DailyBar[] {
-  if (period === 'daily') return [...daily];
+function periodBars(daily: readonly DailyBar[], period: PeriodKey): readonly DailyBar[] {
+  // Daily consumers are read-only; reuse the immutable input instead of allocating a second full array.
+  if (period === 'daily') return daily;
   if (period === 'weekly') return aggregateWeekly(daily);
   return aggregateMonthly(daily);
 }
@@ -22,7 +23,20 @@ export function buildPeriodSnapshot(
   daily: readonly DailyBar[],
   quoteContext?: MacdQuoteContext,
   unavailableReason?: string,
+  dataErrorReason?: string,
 ): PeriodMetricSnapshot {
+  // Calendar-verified open day with a missing bar: keep the existing `data_error`
+  // semantics and refuse to publish ready indicators.
+  if (dataErrorReason) {
+    return {
+      period,
+      status: 'data_error',
+      barCount: 0,
+      provisional: false,
+      historyTail: [],
+      reason: dataErrorReason,
+    };
+  }
   if (!quoteContext?.tradingDate) {
     return {
       period,

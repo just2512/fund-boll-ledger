@@ -2,7 +2,7 @@ import { invoke } from '@tauri-apps/api/core';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 
 vi.mock('@tauri-apps/api/core', () => ({ invoke: vi.fn() }));
-import { calculateBollBands, fetchConfirmedTechnicalHistory, fetchLatestFallbackQuote, fetchLatestMarketData, fetchLatestQuote, fetchNoAdjustTechnicalHistoryFromProvider, noAdjustHistoryProviderOrder } from './market-data';
+import { calculateBollBands, fetchConfirmedTechnicalHistory, fetchLatestFallbackQuote, fetchLatestMarketData, fetchLatestQuote, fetchNoAdjustTechnicalHistoryFromProvider, fetchTencentQuoteBatch, marketQuoteRequestKey, noAdjustHistoryProviderOrder } from './market-data';
 
 afterEach(() => {
   vi.unstubAllGlobals();
@@ -55,7 +55,49 @@ function tencentResponse(code = '510300'): Response {
   return new Response('v_sh' + code + '="' + fields.join('~') + '";', { status: 200, headers: { 'Content-Type': 'text/plain; charset=GBK' } });
 }
 
+function tencentBatchLine(symbol: string, code: string, name: string): string {
+  const fields = Array.from({ length: 50 }, () => '');
+  fields[0] = '1'; fields[1] = name; fields[2] = code; fields[3] = '4.125'; fields[4] = '4.000';
+  fields[30] = marketTime(); fields[32] = '3.13';
+  return 'v_' + symbol + '="' + fields.join('~') + '";';
+}
+
 describe('manual ETF market quote refresh', () => {
+  it('fetches Tencent fallback quotes in bounded multi-symbol requests and preserves source timestamps', async () => {
+    const fetchMock = vi.fn<typeof fetch>().mockResolvedValueOnce(new Response([
+      tencentBatchLine('sh510300', '510300', 'HS300ETF'),
+      tencentBatchLine('sz159915', '159915', 'ChiNextETF'),
+    ].join('\n'), { status: 200 }));
+    vi.stubGlobal('fetch', fetchMock);
+    const requests = [
+      { code: '510300', market: '沪市' as const },
+      { code: '159915', market: '深市' as const },
+    ];
+    const quotes = await fetchTencentQuoteBatch(requests);
+    expect(fetchMock).toHaveBeenCalledTimes(1);
+    expect(String(fetchMock.mock.calls[0][0])).toContain('q=sh510300,sz159915');
+    expect(quotes.size).toBe(2);
+    expect(quotes.get(marketQuoteRequestKey(requests[0]))).toMatchObject({
+      code: '510300', source: '腾讯行情', price: '4.125', previousClose: '4.000',
+    });
+    expect(quotes.get(marketQuoteRequestKey(requests[0]))?.tradingDate).toMatch(/^\d{4}-\d{2}-\d{2}$/);
+    expect(quotes.get(marketQuoteRequestKey(requests[1]))?.quotedAt).toBeTruthy();
+  });
+
+  it('leaves omitted Tencent batch rows for the existing per-symbol fallback path', async () => {
+    const fetchMock = vi.fn<typeof fetch>().mockResolvedValueOnce(new Response(
+      tencentBatchLine('sh510300', '510300', 'HS300ETF'), { status: 200 },
+    ));
+    vi.stubGlobal('fetch', fetchMock);
+    const requests = [
+      { code: '510300', market: '沪市' as const },
+      { code: '159915', market: '深市' as const },
+    ];
+    const quotes = await fetchTencentQuoteBatch(requests);
+    expect(quotes.size).toBe(1);
+    expect(quotes.has(marketQuoteRequestKey(requests[0]))).toBe(true);
+    expect(quotes.has(marketQuoteRequestKey(requests[1]))).toBe(false);
+  });
   it('uses Eastmoney first and derives daily change from the same quote snapshot', async () => {
     const fetchMock = vi.fn<typeof fetch>().mockResolvedValueOnce(eastmoneyResponse({
       f57: '510300', f58: '沪深300ETF', f43: '4.125', f60: '4.000', f86: marketTime(),

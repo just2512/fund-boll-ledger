@@ -101,18 +101,67 @@ const productionSzseIndexSupplementCache: SzseIndexSupplementCacheAdapter = {
 
 export interface OfficialEtfScanUniverseOptions extends OfficialEtfUniverseOptions {}
 
+const shanghaiCalendarDate = new Intl.DateTimeFormat('en-CA', {
+  timeZone: 'Asia/Shanghai',
+  year: 'numeric',
+  month: '2-digit',
+  day: '2-digit',
+});
+
+interface InMemoryUniverseSnapshot {
+  shanghaiDate: string;
+  rows: readonly ScanUniverseItem[];
+}
+
+// The exchange membership list is stable intraday. Reuse it only within the
+// same Shanghai calendar day and only for the production supplement adapter.
+// It is deliberately memory-only: app restart or the next Shanghai date forces
+// a fresh official read. Technical history and scan results are never cached here.
+const sameDayUniverseCache = new Map<boolean, InMemoryUniverseSnapshot>();
+
+function cloneUniverseRows(rows: readonly ScanUniverseItem[]): ScanUniverseItem[] {
+  return rows.map((row) => structuredClone(row));
+}
+
 /** Manual-refresh-only official ETF pool; no timers, persistence, or ledger writes. */
 export async function fetchOfficialEtfScanUniverse(
   signal: AbortSignal,
   options: OfficialEtfScanUniverseOptions = {},
 ): Promise<{ rows: ScanUniverseItem[] }> {
+  if (signal.aborted) throw new Error('沪深官方 ETF 扫描池获取已取消');
+
+  const includeCurrencyEtfs = options.includeCurrencyEtfs === true;
+  const usesProductionSupplementCache = options.szseIndexSupplementCache === undefined;
+  const dateParts = shanghaiCalendarDate.formatToParts(new Date());
+  const year = dateParts.find((part) => part.type === 'year')?.value;
+  const month = dateParts.find((part) => part.type === 'month')?.value;
+  const day = dateParts.find((part) => part.type === 'day')?.value;
+  if (!year || !month || !day) throw new Error('无法读取上海交易日日期');
+  const todayInShanghai = `${year}-${month}-${day}`;
+
+  if (usesProductionSupplementCache) {
+    const cached = sameDayUniverseCache.get(includeCurrencyEtfs);
+    if (cached?.shanghaiDate === todayInShanghai) {
+      return { rows: cloneUniverseRows(cached.rows) };
+    }
+  }
+
   const snapshot = await fetchOfficialEtfUniverse(signal, undefined, undefined, {
     ...options,
     szseIndexSupplementCache: options.szseIndexSupplementCache ?? productionSzseIndexSupplementCache,
   });
+  if (signal.aborted) throw new Error('沪深官方 ETF 扫描池获取已取消');
+
   const rows = mapOfficialEtfListingsToScanUniverse(snapshot.rows, options);
   if (rows.length === 0) {
     throw new Error('沪深官方 ETF 扫描池为空，拒绝生成空扫描结果');
+  }
+
+  if (usesProductionSupplementCache) {
+    sameDayUniverseCache.set(includeCurrencyEtfs, {
+      shanghaiDate: todayInShanghai,
+      rows: cloneUniverseRows(rows),
+    });
   }
   return { rows };
 }

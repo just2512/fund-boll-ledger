@@ -34,13 +34,13 @@ describe('manual ETF scan progress accounting', () => {
     controller.abort();
 
     await expect(pending).rejects.toThrow('ETF 扫描已取消');
-    expect(onProgress).toHaveBeenLastCalledWith({
+    expect(onProgress).toHaveBeenLastCalledWith(expect.objectContaining({
       completed: 1,
       total: 1,
       failed: 0,
       cacheHits: 0,
       cacheMisses: 0,
       cacheErrors: 0,
-    });
+    }));
   });
 });

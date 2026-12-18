@@ -56,7 +56,12 @@ export interface MarketQuoteRequest {
   market: '沪市' | '深市' | '其他/未确认';
 }
 
+export function marketQuoteRequestKey(request: MarketQuoteRequest): string {
+  return request.market + ':' + request.code.trim();
+}
+
 const REQUEST_TIMEOUT_MS = 3500;
+const BAOSTOCK_SINGLE_DAY_TIMEOUT_MS = 15_000;
 const BOLL_PERIOD = 20;
 const BOLL_STANDARD_DEVIATIONS = 2;
 
@@ -311,6 +316,109 @@ async function fetchTencentQuote(code: string, market: MarketQuoteRequest['marke
   }
 }
 
+const TENCENT_QUOTE_BATCH_SIZE = 50;
+const TENCENT_QUOTE_BATCH_CONCURRENCY = 4;
+
+/**
+ * Fetch missing Tencent fallback quotes in bounded multi-symbol requests.
+ * Invalid or omitted rows are left out for the scanner's existing per-security
+ * Tencent -> Baidu fallback path.
+ */
+export async function fetchTencentQuoteBatch(
+  requests: readonly MarketQuoteRequest[],
+  signal?: AbortSignal,
+): Promise<Map<string, MarketQuote>> {
+  const unique = new Map<string, MarketQuoteRequest>();
+  for (const request of requests) {
+    const code = request.code.trim();
+    if (!/^\d{6}$/.test(code)) continue;
+    const normalized = { code, market: request.market };
+    unique.set(marketQuoteRequestKey(normalized), normalized);
+  }
+  const targets = [...unique.values()];
+  const output = new Map<string, MarketQuote>();
+  if (targets.length === 0) return output;
+
+  const chunks: MarketQuoteRequest[][] = [];
+  for (let index = 0; index < targets.length; index += TENCENT_QUOTE_BATCH_SIZE) {
+    chunks.push(targets.slice(index, index + TENCENT_QUOTE_BATCH_SIZE));
+  }
+
+  for (let offset = 0; offset < chunks.length; offset += TENCENT_QUOTE_BATCH_CONCURRENCY) {
+    if (signal?.aborted) throw new Error('行情请求已取消');
+    const wave = chunks.slice(offset, offset + TENCENT_QUOTE_BATCH_CONCURRENCY);
+    const results = await Promise.all(wave.map(async (chunk) => {
+      const controller = new AbortController();
+      const onAbort = () => controller.abort();
+      signal?.addEventListener('abort', onAbort, { once: true });
+      const timeout = setTimeout(() => controller.abort(), REQUEST_TIMEOUT_MS);
+      try {
+        const symbols = chunk.map((request) => marketPrefix(request.code, request.market) + request.code);
+        const url = 'https://qt.gtimg.cn/q=' + symbols.join(',') + '&_=' + String(Date.now());
+        const response = await fetch(url, { cache: 'no-store', signal: controller.signal });
+        if (!response.ok) throw new Error('腾讯行情服务返回 HTTP ' + response.status);
+        const raw = new TextDecoder('gbk').decode(await response.arrayBuffer());
+        const expected = new Map(chunk.map((request) => [
+          (marketPrefix(request.code, request.market) + request.code).toLowerCase(),
+          request,
+        ]));
+        const seen = new Set<string>();
+        const invalid = new Set<string>();
+        const parsed = new Map<string, MarketQuote>();
+
+        for (const line of raw.split(/[;\r\n]+/).map((value) => value.trim()).filter(Boolean)) {
+          const match = line.match(/^v_([a-z0-9]+)\s*=\s*"([\s\S]*)"$/i);
+          if (!match) continue;
+          const request = expected.get(match[1].toLowerCase());
+          if (!request) continue;
+          const key = marketQuoteRequestKey(request);
+          if (seen.has(key)) {
+            parsed.delete(key);
+            invalid.add(key);
+            continue;
+          }
+          seen.add(key);
+          const fields = match[2].split('~');
+          if (String(fields[2] ?? '').trim() !== request.code || fields.length < 33) {
+            invalid.add(key);
+            continue;
+          }
+          try {
+            parsed.set(key, createQuote(
+              request.code,
+              fields[1]?.trim() || undefined,
+              fields[3],
+              fields[4],
+              fields[30],
+              '腾讯行情',
+            ));
+          } catch {
+            invalid.add(key);
+          }
+        }
+
+        for (const key of invalid) parsed.delete(key);
+        return parsed;
+      } catch (error) {
+        if (signal?.aborted) throw new Error('行情请求已取消');
+        if (controller.signal.aborted) throw new Error('行情请求超时');
+        // A failed batch is not a data verdict; the existing per-symbol fallback remains available.
+        return new Map<string, MarketQuote>();
+      } finally {
+        clearTimeout(timeout);
+        signal?.removeEventListener('abort', onAbort);
+      }
+    }));
+
+    if (signal?.aborted) throw new Error('行情请求已取消');
+    for (const result of results) {
+      for (const [key, quote] of result) output.set(key, quote);
+    }
+  }
+  return output;
+}
+
+
 
 function intervalPeriodKey(date: string, interval: BollInterval): string {
   if (interval === 'daily') return date;
@@ -476,13 +584,29 @@ async function fetchBaoStockCloses(
   };
   signal?.addEventListener('abort', cancelRequest, { once: true });
   try {
-    const bars = await invoke<BaoStockDailyBar[]>('fetch_baostock_etf_daily_history', {
+    const endDate = parts.year + '-' + parts.month + '-' + parts.day;
+    const invocation = invoke<BaoStockDailyBar[]>('fetch_baostock_etf_daily_history', {
       requestId,
       code,
       market: marketPrefix(code, market),
       startDate,
-      endDate: parts.year + '-' + parts.month + '-' + parts.day,
+      endDate,
     });
+    // Any cache-tail increment is a small bounded request, even when its start
+    // date is moved back one day to prove overlap. A hung provider must not hold
+    // the full scan open; first-time full-history backfills retain their existing path.
+    const bars = startDate !== '2000-01-01'
+      ? await new Promise<BaoStockDailyBar[]>((resolve, reject) => {
+          const timer = setTimeout(() => {
+            cancelRequest();
+            reject(new Error('BaoStock 增量请求超时'));
+          }, BAOSTOCK_SINGLE_DAY_TIMEOUT_MS);
+          invocation.then(
+            (value) => { clearTimeout(timer); resolve(value); },
+            (error) => { clearTimeout(timer); reject(error); },
+          );
+        })
+      : await invocation;
     if (signal?.aborted) throw new Error('行情请求已取消');
     if (!Array.isArray(bars) || bars.length === 0) throw new Error('BaoStock 未返回可用的 ETF 日线历史');
     return bars.map((bar) => ({ date: bar.date, close: bar.close }));

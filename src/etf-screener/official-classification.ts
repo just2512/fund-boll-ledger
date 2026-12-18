@@ -18,7 +18,7 @@ const SSE_SUBCLASS_CLASSIFICATION: Readonly<Record<string, Pick<OfficialEtfClass
   '01': { assetClass: 'stock', marketScope: 'domestic' },
   '02': { assetClass: 'bond', marketScope: 'domestic' },
   '03': { assetClass: 'stock', marketScope: 'domestic' },
-  '04': { assetClass: 'bond', marketScope: 'unknown' },
+  '04': { assetClass: 'unknown', marketScope: 'cross_border' },
   '05': { assetClass: 'money', marketScope: 'unknown' },
   '06': { assetClass: 'commodity', marketScope: 'unknown' },
   '07': { assetClass: 'money', marketScope: 'unknown' },
@@ -63,7 +63,7 @@ export function resolveOfficialEtfClassification(
         exchange: 'SSE',
         field: 'subClass',
         value,
-        referenceUrl: 'https://www.sse.com.cn/xhtml/home/2021public/querySearch/search_fund_2021.js?v=ssesite_V3.8.5',
+        referenceUrl: 'https://www.sse.com.cn/xhtml/home/2021public/querySearch/search_fund_2021.js',
       },
     };
   }

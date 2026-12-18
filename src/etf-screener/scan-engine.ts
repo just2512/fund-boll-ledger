@@ -9,6 +9,7 @@ import { buildPeriodSnapshot } from './snapshot';
 import type { MacdQuoteContext } from '../macd';
 import { AGGREGATION_VERSION, COMPARISON_POLICY_VERSION, EMA_SEED_POLICY, SCAN_SNAPSHOT_SCHEMA_VERSION, SOURCE_UNIVERSE_VERSION } from './presets';
 import type { DailyBar } from './history';
+import { calendarForExchange, findMissingTradingDays, type TradingCalendar } from './trading-calendar';
 import type {
   EtfAssetClass,
   EtfBenchmarkMetadata,
@@ -38,6 +39,8 @@ export interface ScanInputRow {
   quoteSource?: string;
   quoteTime?: string;
   tradingDate?: string;
+  /** Exchange-verified trading calendar for this instrument (SH→SSE, SZ→SZSE). */
+  calendar?: TradingCalendar;
 }
 
 export interface ScanSnapshotOptions {
@@ -58,8 +61,25 @@ export function buildEtfScanRow(input: ScanInputRow, expectedTradingDate?: strin
   );
   const latestDailyDate = input.daily.at(-1)?.date;
   const missingAfterCloseBar = quoteAfterClose && latestDailyDate !== input.tradingDate;
+  // Production default is the exchange-verified calendar (SH→SSE, SZ→SZSE); callers may
+  // override it explicitly. A bar missing on a verified open day is a data error, not an
+  // excuse to publish stale values. Outside verified coverage the calendar says nothing,
+  // so the existing provenance gate (unavailable) still applies.
+  const calendar = input.calendar ?? calendarForExchange(input.exchange);
+  const missingCalendarDays = quoteAfterClose && input.tradingDate && dateMatchesSnapshot && hasSourceProvenance
+    ? findMissingTradingDays(
+      latestDailyDate,
+      input.tradingDate,
+      calendar,
+      new Set(input.daily.map((bar) => bar.date)),
+    )
+    : undefined;
+  const verifiedMissingDays = missingCalendarDays?.coverageComplete ? missingCalendarDays.days : [];
+  const dataErrorReason = verifiedMissingDays.length > 0
+    ? `交易日历确认 ${verifiedMissingDays.join(', ')} 为已核验开市日，但历史 K 线缺失，拒绝发布 ready 指标`
+    : undefined;
   const quoteContext: MacdQuoteContext | undefined = hasSourceProvenance && dateMatchesSnapshot
-    && !missingAfterCloseBar && input.tradingDate
+    && !missingAfterCloseBar && !dataErrorReason && input.tradingDate
     ? { tradingDate: input.tradingDate, quotedAt: input.quoteTime }
     : undefined;
   const unavailableReason = !input.tradingDate
@@ -83,9 +103,9 @@ export function buildEtfScanRow(input: ScanInputRow, expectedTradingDate?: strin
     ...(input.classificationSource ? { classificationSource: input.classificationSource } : {}),
     ...(input.sourceEvidence ? { sourceEvidence: input.sourceEvidence } : {}),
     periods: {
-      monthly: buildPeriodSnapshot('monthly', input.daily, quoteContext, unavailableReason),
-      weekly: buildPeriodSnapshot('weekly', input.daily, quoteContext, unavailableReason),
-      daily: buildPeriodSnapshot('daily', input.daily, quoteContext, unavailableReason),
+      monthly: buildPeriodSnapshot('monthly', input.daily, quoteContext, unavailableReason, dataErrorReason),
+      weekly: buildPeriodSnapshot('weekly', input.daily, quoteContext, unavailableReason, dataErrorReason),
+      daily: buildPeriodSnapshot('daily', input.daily, quoteContext, unavailableReason, dataErrorReason),
     },
     ...(input.historySource ? { historySource: input.historySource } : {}),
     ...(input.quoteSource ? { quoteSource: input.quoteSource } : {}),
@@ -96,18 +116,32 @@ export function buildEtfScanRow(input: ScanInputRow, expectedTradingDate?: strin
   };
 }
 
-export function buildEtfScanSnapshot(options: ScanSnapshotOptions): EtfScanSnapshot {
+export interface ScanSnapshotRowsOptions {
+  mode: ScanMode;
+  asOf: string;
+  adjustment?: 'none';
+  rows: readonly EtfScanRow[];
+}
+
+/** Assemble the immutable snapshot envelope from rows already compacted by the scan workers. */
+export function buildEtfScanSnapshotFromRows(options: ScanSnapshotRowsOptions): EtfScanSnapshot {
+  const generatedAt = new Date().toISOString();
   return {
     schemaVersion: SCAN_SNAPSHOT_SCHEMA_VERSION,
     mode: options.mode,
     asOf: options.asOf,
-    generatedAt: new Date().toISOString(),
+    generatedAt,
     adjustment: 'none',
     macdFormulaVersion: TECHNICAL_FORMULA_VERSION,
     emaSeedPolicy: EMA_SEED_POLICY,
     aggregationVersion: AGGREGATION_VERSION,
     comparisonPolicyVersion: COMPARISON_POLICY_VERSION,
     sourceUniverseVersion: SOURCE_UNIVERSE_VERSION,
-    rows: options.rows.map((row) => buildEtfScanRow(row, options.asOf)),
+    rows: options.rows.map((row) => ({ ...row, fetchedAt: generatedAt })),
   };
+}
+
+export function buildEtfScanSnapshot(options: ScanSnapshotOptions): EtfScanSnapshot {
+  const rows = options.rows.map((row) => buildEtfScanRow(row, options.asOf));
+  return buildEtfScanSnapshotFromRows({ ...options, rows });
 }
