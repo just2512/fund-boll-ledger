@@ -1,0 +1,70 @@
+{
+  "task": "p5-fund-metadata-audit",
+  "auditedAt": "2026-12-18",
+  "baseMain": "0cab808e4d88ec9d44caa9a51c583a9811126a0c",
+  "fullPool": {
+    "denominator": 1719,
+    "checked": 1719,
+    "summaryDocumentsDownloadedAndParsed": 1718,
+    "etfsWithoutSummaryDocument": 1,
+    "strategyType": 173,
+    "replicationMethod": 1375,
+    "both": 124,
+    "missing_strategyType": 1546,
+    "missing_replicationMethod": 344,
+    "etfsWithDocumentErrors": 0
+  },
+  "sampleDocuments": {
+    "sampledEtfs": 13,
+    "fields": {
+      "indexProvider": {
+        "verified": 13,
+        "gap": null
+      },
+      "indexCode": {
+        "verified": 1,
+        "gap": "大规模取得需用中证指数官网/恒指官网按名称映射，属于另一数据源工作"
+      },
+      "indexMethodologyVersion": {
+        "verified": 0,
+        "gap": "该字段在基金正式文件中不存在，属指数发布机构(中证指数/国证指数)文件字段"
+      },
+      "returnType": {
+        "verified": 4,
+        "gap": "多数A股权益ETF只写「标的指数收益率」，价格/全收益需借助指数机构文件确认；部分文件(159919/159922)写「派许加权综合价格指数」可判价格指数"
+      },
+      "currency": {
+        "verified": 3,
+        "gap": null
+      },
+      "fxHedged": {
+        "verified": 3,
+        "gap": null
+      },
+      "strategyType": {
+        "verified": 13,
+        "gap": null
+      },
+      "replicationMethod": {
+        "verified": 13,
+        "gap": null
+      }
+    }
+  },
+  "mappingBoundary": {
+    "groupingKeyFields": [
+      "indexProvider",
+      "indexCode",
+      "indexMethodologyVersion",
+      "returnType",
+      "currency",
+      "fxHedged"
+    ],
+    "productAttributes": [
+      "strategyType",
+      "replicationMethod"
+    ],
+    "fundLevelCurrencyFxHedgedNotSubstituteForIndexFields": true,
+    "sample13NotFullPool": true
+  }
+}

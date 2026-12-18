@@ -1,0 +1,46 @@
+{
+  "task": "p5-currency-fxhedged-audit",
+  "auditedAt": "2026-12-18",
+  "baseMain": "0cab808e4d88ec9d44caa9a51c583a9811126a0c",
+  "referenceCanonical": {
+    "branch": "audit/p5-thirdparty-index-provider-20261213",
+    "head": "d4ca47d384da5ebe68accca42f921be8135e28cc",
+    "path": "docs/evidence/p5-index-provider/field-completion/coverage_completion.json"
+  },
+  "denominator": 498,
+  "currency": {
+    "resolved": 342,
+    "missing": 156,
+    "missingByProvider": {
+      "CNI": 70,
+      "None": 66,
+      "FTSE International Limited": 1,
+      "MSCI Limited": 4,
+      "S&P Dow Jones Indices LLC": 4,
+      "STOXX Ltd.": 1,
+      "Euronext": 1,
+      "Hang Seng Indexes Company Limited": 3,
+      "B3 S.A.": 1,
+      "Nikkei Inc.": 1,
+      "Nasdaq, Inc.": 3,
+      "JPX Market Innovation & Research, Inc.": 1
+    },
+    "resolvedEvidence": "csindex exportExcel 指数币种 column (CSI 342)",
+    "missingBoundary": "CNI list has no currency field; provider-unresolved/third-party codes have no official currency evidence; no inference from ETF trading currency or index name suffix"
+  },
+  "fxHedged": {
+    "resolved": 0,
+    "missing": 498,
+    "evidence": "no official boolean field; not inferred from CNH/LN/NY names"
+  },
+  "supplementalCandidates": [],
+  "sourcesReviewed": [
+    "docs/evidence/p5-index-provider/field-completion/coverage_completion.json",
+    "docs/evidence/p5-index-provider/raw/",
+    "docs/evidence/p5-fund-documents/coverage.json",
+    "docs/evidence/p5-fund-documents/field-extraction/field_extraction.json",
+    "audit/p5-index-field-coverage-20261213",
+    "audit/p5-fund-documents-20261212",
+    "audit/p5-fund-field-extraction-20261213"
+  ]
+}
