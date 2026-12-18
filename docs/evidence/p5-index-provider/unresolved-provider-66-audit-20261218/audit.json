@@ -1,0 +1,2835 @@
+{
+  "task": "p5-unresolved-provider-66-audit",
+  "auditedAt": "2026-12-18",
+  "baseMain": "eb9718b955750f0940d1b8cb54369e20c2ddc998",
+  "denominator": 498,
+  "summary": {
+    "totalMissingProvider": 66,
+    "byCodeShape": {
+      "STANDARD": 10,
+      "COMPOSITE": 2,
+      "DOTTED": 4,
+      "ALPHA": 50
+    },
+    "candidateProviderCSI": 3,
+    "candidateProviderCNI": 0,
+    "stillMissing": 63,
+    "sseFundBenchmarkReferenceRows": 39
+  },
+  "officialArtifacts": {
+    "csi_basic_info_api": "https://www.csindex.com.cn/csindex-home/indexInfo/index-basic-info/<code>",
+    "cni_select_api": "https://www.cnindex.com.cn/index/selectIndexByCode?codeValue=<code>",
+    "sseFundList": {
+      "path": "docs/evidence/p5-index-provider/raw/sse_fund_list_page1_20261212.json",
+      "sha256": "fc65b72b71fa2992609da7f96c8b35d27c545ede2b0f36f32f6b83a97ccb8489"
+    }
+  },
+  "officialProviderProbes": {
+    "hsi_index_list": {
+      "url": "https://www.hsi.com.hk/eng/indexes/all-indexes",
+      "http": 200,
+      "bytes": 6869,
+      "sha256": "8c4ff06f5888fbf0e1867a6f25315c7cd6f4ad2dff074e73a1b918f910001c01",
+      "error": ""
+    },
+    "hsi_sample_hsbio": {
+      "url": "https://www.hsi.com.hk/eng/indexes/all-indexes/hsbio",
+      "http": null,
+      "bytes": 0,
+      "sha256": null,
+      "error": "HTTPError: HTTP Error 403: Forbidden"
+    },
+    "msci_746059": {
+      "url": "https://www.msci.com/indexes/index/746059",
+      "http": 200,
+      "bytes": 1833,
+      "sha256": "391508cd1b36b15a4a398bed65a69b55c26e8ecd22e7cf7e3cdf0238625b653a",
+      "error": ""
+    },
+    "msci_750108": {
+      "url": "https://www.msci.com/indexes/index/750108",
+      "http": 200,
+      "bytes": 1833,
+      "sha256": "968929796affa79eb39d0e1774e04538c25fedcc8a426ecd7097a7c70158b2be",
+      "error": ""
+    },
+    "chinabond_main": {
+      "url": "https://indices.chinabond.com.cn/cbweb-mn/int/int_main?locale=zh_CN",
+      "http": 200,
+      "bytes": 5855,
+      "sha256": "8deb3ff3f56693eb98830c20af8f6de57b0b636e9274c7eb1dd0d4dfb97f8ade",
+      "error": ""
+    },
+    "chinabond_single_query": {
+      "url": "https://indices.chinabond.com.cn/cbweb-mn/indices/single_index_query?locale=zh_CN",
+      "http": 200,
+      "bytes": 92424,
+      "sha256": "70eedb3dc4ef5ddefe0cd255c4af03bdb3f7c7e678206e0e760f97230502356f",
+      "error": ""
+    }
+  },
+  "rules": {
+    "provider": "official publisher catalogue/page exact code match only; code prefix/suffix/name similarity/fund issuer/market labels not sufficient; canonical indexFullName null noted; unresolved remain MISSING",
+    "missing": "no canonical modification"
+  },
+  "candidates": [
+    {
+      "indexCode": "930915",
+      "canonicalIndexFullName": null,
+      "canonicalIndexProvider": null,
+      "codeShape": "STANDARD",
+      "officialChecks": {
+        "csiBasicInfo": {
+          "url": "https://www.csindex.com.cn/csindex-home/indexInfo/index-basic-info/930915",
+          "http": 200,
+          "bytes": 860,
+          "sha256": "727c30c8d3c2a0d56292fd11ae983dad0c3bd2a6a39c9d794a3073098f57c8a6",
+          "officialCode": "930915",
+          "officialFullNameGen": "中证港股通高股息投资人民币指数",
+          "officialFullNameEn": "CSI Hong Kong Connect High Dividend Yield Investment Index(CNY)",
+          "error": null
+        },
+        "cniSelectIndexByCode": {
+          "url": "https://www.cnindex.com.cn/index/selectIndexByCode?codeValue=930915",
+          "http": 200,
+          "bytes": 326,
+          "sha256": "032ce81511eeca7b2d933f7b9c4edadf84ffd3a84921d6a74f7fcdfb421a6297",
+          "officialCode": null,
+          "officialFullName": null,
+          "error": null
+        }
+      },
+      "officialFundBenchmarkReference": {
+        "sourceArtifact": "docs/evidence/p5-index-provider/raw/sse_fund_list_page1_20261212.json",
+        "sourceSha256": "fc65b72b71fa2992609da7f96c8b35d27c545ede2b0f36f32f6b83a97ccb8489",
+        "rows": [
+          {
+            "indexName": "中证港股通高股息投资指数",
+            "fundCode": "513530",
+            "fundAbbr": "港股红利"
+          }
+        ]
+      },
+      "candidateProvider": "CSI",
+      "status": "CANDIDATE_PROVIDER_CSI",
+      "reason": "exact code returned by official csindex.com.cn index-basic-info with official full name; canonical indexFullName is null so name equality cannot be compared; keep candidate for review"
+    },
+    {
+      "indexCode": "930975",
+      "canonicalIndexFullName": null,
+      "canonicalIndexProvider": null,
+      "codeShape": "STANDARD",
+      "officialChecks": {
+        "csiBasicInfo": {
+          "url": "https://www.csindex.com.cn/csindex-home/indexInfo/index-basic-info/930975",
+          "http": 200,
+          "bytes": 840,
+          "sha256": "b3c678679dee34727431195c52f0318106f6bfa7b96b71d07c75659694c74ecf",
+          "officialCode": "930975",
+          "officialFullNameGen": "中证港股通医药卫生综合人民币指数",
+          "officialFullNameEn": "CSI HK Connect Health Care Composite Index(CNY)",
+          "error": null
+        },
+        "cniSelectIndexByCode": {
+          "url": "https://www.cnindex.com.cn/index/selectIndexByCode?codeValue=930975",
+          "http": 200,
+          "bytes": 326,
+          "sha256": "032ce81511eeca7b2d933f7b9c4edadf84ffd3a84921d6a74f7fcdfb421a6297",
+          "officialCode": null,
+          "officialFullName": null,
+          "error": null
+        }
+      },
+      "officialFundBenchmarkReference": {
+        "sourceArtifact": "docs/evidence/p5-index-provider/raw/sse_fund_list_page1_20261212.json",
+        "sourceSha256": "fc65b72b71fa2992609da7f96c8b35d27c545ede2b0f36f32f6b83a97ccb8489",
+        "rows": [
+          {
+            "indexName": "中证港股通医药卫生综合指数",
+            "fundCode": "513200",
+            "fundAbbr": "港股医药"
+          }
+        ]
+      },
+      "candidateProvider": "CSI",
+      "status": "CANDIDATE_PROVIDER_CSI",
+      "reason": "exact code returned by official csindex.com.cn index-basic-info with official full name; canonical indexFullName is null so name equality cannot be compared; keep candidate for review"
+    },
+    {
+      "indexCode": "931455",
+      "canonicalIndexFullName": null,
+      "canonicalIndexProvider": null,
+      "codeShape": "STANDARD",
+      "officialChecks": {
+        "csiBasicInfo": {
+          "url": "https://www.csindex.com.cn/csindex-home/indexInfo/index-basic-info/931455",
+          "http": 200,
+          "bytes": 845,
+          "sha256": "9883dabc593241ad0323fa37b3906921bc22224565275b899fb65fd13aa61009",
+          "officialCode": "931455",
+          "officialFullNameGen": "中证港股通消费主题人民币指数",
+          "officialFullNameEn": "CSI HK Stock Connect Consumer Thematic Index(CNY)",
+          "error": null
+        },
+        "cniSelectIndexByCode": {
+          "url": "https://www.cnindex.com.cn/index/selectIndexByCode?codeValue=931455",
+          "http": 200,
+          "bytes": 326,
+          "sha256": "032ce81511eeca7b2d933f7b9c4edadf84ffd3a84921d6a74f7fcdfb421a6297",
+          "officialCode": null,
+          "officialFullName": null,
+          "error": null
+        }
+      },
+      "officialFundBenchmarkReference": {
+        "sourceArtifact": "docs/evidence/p5-index-provider/raw/sse_fund_list_page1_20261212.json",
+        "sourceSha256": "fc65b72b71fa2992609da7f96c8b35d27c545ede2b0f36f32f6b83a97ccb8489",
+        "rows": []
+      },
+      "candidateProvider": "CSI",
+      "status": "CANDIDATE_PROVIDER_CSI",
+      "reason": "exact code returned by official csindex.com.cn index-basic-info with official full name; canonical indexFullName is null so name equality cannot be compared; keep candidate for review"
+    }
+  ],
+  "codes": [
+    {
+      "indexCode": "000201",
+      "canonicalIndexFullName": null,
+      "canonicalIndexProvider": null,
+      "codeShape": "STANDARD",
+      "officialChecks": {
+        "csiBasicInfo": {
+          "url": "https://www.csindex.com.cn/csindex-home/indexInfo/index-basic-info/000201",
+          "http": 200,
+          "bytes": 637,
+          "sha256": "38dbe39b0f3719e98c1e36d24dff52b4140f8cb1b5fd2037af745e4e025da643",
+          "officialCode": null,
+          "officialFullNameGen": null,
+          "officialFullNameEn": null,
+          "error": null
+        },
+        "cniSelectIndexByCode": {
+          "url": "https://www.cnindex.com.cn/index/selectIndexByCode?codeValue=000201",
+          "http": 200,
+          "bytes": 326,
+          "sha256": "032ce81511eeca7b2d933f7b9c4edadf84ffd3a84921d6a74f7fcdfb421a6297",
+          "officialCode": null,
+          "officialFullName": null,
+          "error": null
+        }
+      },
+      "officialFundBenchmarkReference": {
+        "sourceArtifact": "docs/evidence/p5-index-provider/raw/sse_fund_list_page1_20261212.json",
+        "sourceSha256": "fc65b72b71fa2992609da7f96c8b35d27c545ede2b0f36f32f6b83a97ccb8489",
+        "rows": []
+      },
+      "candidateProvider": null,
+      "status": "MISSING",
+      "reason": "no exact official publisher catalogue/page match obtained; prefix/suffix/name similarity not used"
+    },
+    {
+      "indexCode": "000903/399903",
+      "canonicalIndexFullName": null,
+      "canonicalIndexProvider": null,
+      "codeShape": "COMPOSITE",
+      "officialChecks": {
+        "csiBasicInfo": {
+          "url": "https://www.csindex.com.cn/csindex-home/indexInfo/index-basic-info/000903%2F399903",
+          "http": null,
+          "bytes": null,
+          "sha256": null,
+          "officialCode": null,
+          "officialFullNameGen": null,
+          "officialFullNameEn": null,
+          "error": "HTTPError: HTTP Error 400: "
+        },
+        "cniSelectIndexByCode": {
+          "url": "https://www.cnindex.com.cn/index/selectIndexByCode?codeValue=000903%2F399903",
+          "http": 200,
+          "bytes": 326,
+          "sha256": "032ce81511eeca7b2d933f7b9c4edadf84ffd3a84921d6a74f7fcdfb421a6297",
+          "officialCode": null,
+          "officialFullName": null,
+          "error": null
+        }
+      },
+      "officialFundBenchmarkReference": {
+        "sourceArtifact": "docs/evidence/p5-index-provider/raw/sse_fund_list_page1_20261212.json",
+        "sourceSha256": "fc65b72b71fa2992609da7f96c8b35d27c545ede2b0f36f32f6b83a97ccb8489",
+        "rows": [
+          {
+            "indexName": "中证100指数",
+            "fundCode": "561200",
+            "fundAbbr": "A100基金"
+          }
+        ]
+      },
+      "candidateProvider": null,
+      "status": "MISSING",
+      "reason": "composite code in union cannot match a single official index code; no single official catalog entry"
+    },
+    {
+      "indexCode": "399300",
+      "canonicalIndexFullName": null,
+      "canonicalIndexProvider": null,
+      "codeShape": "STANDARD",
+      "officialChecks": {
+        "csiBasicInfo": {
+          "url": "https://www.csindex.com.cn/csindex-home/indexInfo/index-basic-info/399300",
+          "http": 200,
+          "bytes": 637,
+          "sha256": "38dbe39b0f3719e98c1e36d24dff52b4140f8cb1b5fd2037af745e4e025da643",
+          "officialCode": null,
+          "officialFullNameGen": null,
+          "officialFullNameEn": null,
+          "error": null
+        },
+        "cniSelectIndexByCode": {
+          "url": "https://www.cnindex.com.cn/index/selectIndexByCode?codeValue=399300",
+          "http": 200,
+          "bytes": 326,
+          "sha256": "032ce81511eeca7b2d933f7b9c4edadf84ffd3a84921d6a74f7fcdfb421a6297",
+          "officialCode": null,
+          "officialFullName": null,
+          "error": null
+        }
+      },
+      "officialFundBenchmarkReference": {
+        "sourceArtifact": "docs/evidence/p5-index-provider/raw/sse_fund_list_page1_20261212.json",
+        "sourceSha256": "fc65b72b71fa2992609da7f96c8b35d27c545ede2b0f36f32f6b83a97ccb8489",
+        "rows": []
+      },
+      "candidateProvider": null,
+      "status": "MISSING",
+      "reason": "no exact official publisher catalogue/page match obtained; prefix/suffix/name similarity not used"
+    },
+    {
+      "indexCode": "399903",
+      "canonicalIndexFullName": null,
+      "canonicalIndexProvider": null,
+      "codeShape": "STANDARD",
+      "officialChecks": {
+        "csiBasicInfo": {
+          "url": "https://www.csindex.com.cn/csindex-home/indexInfo/index-basic-info/399903",
+          "http": 200,
+          "bytes": 637,
+          "sha256": "38dbe39b0f3719e98c1e36d24dff52b4140f8cb1b5fd2037af745e4e025da643",
+          "officialCode": null,
+          "officialFullNameGen": null,
+          "officialFullNameEn": null,
+          "error": null
+        },
+        "cniSelectIndexByCode": {
+          "url": "https://www.cnindex.com.cn/index/selectIndexByCode?codeValue=399903",
+          "http": 200,
+          "bytes": 326,
+          "sha256": "032ce81511eeca7b2d933f7b9c4edadf84ffd3a84921d6a74f7fcdfb421a6297",
+          "officialCode": null,
+          "officialFullName": null,
+          "error": null
+        }
+      },
+      "officialFundBenchmarkReference": {
+        "sourceArtifact": "docs/evidence/p5-index-provider/raw/sse_fund_list_page1_20261212.json",
+        "sourceSha256": "fc65b72b71fa2992609da7f96c8b35d27c545ede2b0f36f32f6b83a97ccb8489",
+        "rows": []
+      },
+      "candidateProvider": null,
+      "status": "MISSING",
+      "reason": "no exact official publisher catalogue/page match obtained; prefix/suffix/name similarity not used"
+    },
+    {
+      "indexCode": "399905",
+      "canonicalIndexFullName": null,
+      "canonicalIndexProvider": null,
+      "codeShape": "STANDARD",
+      "officialChecks": {
+        "csiBasicInfo": {
+          "url": "https://www.csindex.com.cn/csindex-home/indexInfo/index-basic-info/399905",
+          "http": 200,
+          "bytes": 637,
+          "sha256": "38dbe39b0f3719e98c1e36d24dff52b4140f8cb1b5fd2037af745e4e025da643",
+          "officialCode": null,
+          "officialFullNameGen": null,
+          "officialFullNameEn": null,
+          "error": null
+        },
+        "cniSelectIndexByCode": {
+          "url": "https://www.cnindex.com.cn/index/selectIndexByCode?codeValue=399905",
+          "http": 200,
+          "bytes": 326,
+          "sha256": "032ce81511eeca7b2d933f7b9c4edadf84ffd3a84921d6a74f7fcdfb421a6297",
+          "officialCode": null,
+          "officialFullName": null,
+          "error": null
+        }
+      },
+      "officialFundBenchmarkReference": {
+        "sourceArtifact": "docs/evidence/p5-index-provider/raw/sse_fund_list_page1_20261212.json",
+        "sourceSha256": "fc65b72b71fa2992609da7f96c8b35d27c545ede2b0f36f32f6b83a97ccb8489",
+        "rows": []
+      },
+      "candidateProvider": null,
+      "status": "MISSING",
+      "reason": "no exact official publisher catalogue/page match obtained; prefix/suffix/name similarity not used"
+    },
+    {
+      "indexCode": "721638",
+      "canonicalIndexFullName": null,
+      "canonicalIndexProvider": null,
+      "codeShape": "STANDARD",
+      "officialChecks": {
+        "csiBasicInfo": {
+          "url": "https://www.csindex.com.cn/csindex-home/indexInfo/index-basic-info/721638",
+          "http": 200,
+          "bytes": 637,
+          "sha256": "38dbe39b0f3719e98c1e36d24dff52b4140f8cb1b5fd2037af745e4e025da643",
+          "officialCode": null,
+          "officialFullNameGen": null,
+          "officialFullNameEn": null,
+          "error": null
+        },
+        "cniSelectIndexByCode": {
+          "url": "https://www.cnindex.com.cn/index/selectIndexByCode?codeValue=721638",
+          "http": 200,
+          "bytes": 326,
+          "sha256": "032ce81511eeca7b2d933f7b9c4edadf84ffd3a84921d6a74f7fcdfb421a6297",
+          "officialCode": null,
+          "officialFullName": null,
+          "error": null
+        }
+      },
+      "officialFundBenchmarkReference": {
+        "sourceArtifact": "docs/evidence/p5-index-provider/raw/sse_fund_list_page1_20261212.json",
+        "sourceSha256": "fc65b72b71fa2992609da7f96c8b35d27c545ede2b0f36f32f6b83a97ccb8489",
+        "rows": []
+      },
+      "candidateProvider": null,
+      "status": "MISSING",
+      "reason": "no exact official publisher catalogue/page match obtained; prefix/suffix/name similarity not used"
+    },
+    {
+      "indexCode": "746059",
+      "canonicalIndexFullName": null,
+      "canonicalIndexProvider": null,
+      "codeShape": "STANDARD",
+      "officialChecks": {
+        "csiBasicInfo": {
+          "url": "https://www.csindex.com.cn/csindex-home/indexInfo/index-basic-info/746059",
+          "http": 200,
+          "bytes": 637,
+          "sha256": "38dbe39b0f3719e98c1e36d24dff52b4140f8cb1b5fd2037af745e4e025da643",
+          "officialCode": null,
+          "officialFullNameGen": null,
+          "officialFullNameEn": null,
+          "error": null
+        },
+        "cniSelectIndexByCode": {
+          "url": "https://www.cnindex.com.cn/index/selectIndexByCode?codeValue=746059",
+          "http": 200,
+          "bytes": 326,
+          "sha256": "032ce81511eeca7b2d933f7b9c4edadf84ffd3a84921d6a74f7fcdfb421a6297",
+          "officialCode": null,
+          "officialFullName": null,
+          "error": null
+        }
+      },
+      "officialFundBenchmarkReference": {
+        "sourceArtifact": "docs/evidence/p5-index-provider/raw/sse_fund_list_page1_20261212.json",
+        "sourceSha256": "fc65b72b71fa2992609da7f96c8b35d27c545ede2b0f36f32f6b83a97ccb8489",
+        "rows": [
+          {
+            "indexName": "MSCI中国A50互联互通人民币指数",
+            "fundCode": "563280",
+            "fundAbbr": "A50增强"
+          }
+        ]
+      },
+      "candidateProvider": null,
+      "status": "MISSING",
+      "reason": "official SSE fund list provides benchmark name but no publisher identity match; name similarity alone insufficient"
+    },
+    {
+      "indexCode": "746059.MI",
+      "canonicalIndexFullName": null,
+      "canonicalIndexProvider": null,
+      "codeShape": "DOTTED",
+      "officialChecks": {
+        "csiBasicInfo": {
+          "url": "https://www.csindex.com.cn/csindex-home/indexInfo/index-basic-info/746059.MI",
+          "http": 200,
+          "bytes": 637,
+          "sha256": "38dbe39b0f3719e98c1e36d24dff52b4140f8cb1b5fd2037af745e4e025da643",
+          "officialCode": null,
+          "officialFullNameGen": null,
+          "officialFullNameEn": null,
+          "error": null
+        },
+        "cniSelectIndexByCode": {
+          "url": "https://www.cnindex.com.cn/index/selectIndexByCode?codeValue=746059.MI",
+          "http": 200,
+          "bytes": 326,
+          "sha256": "032ce81511eeca7b2d933f7b9c4edadf84ffd3a84921d6a74f7fcdfb421a6297",
+          "officialCode": null,
+          "officialFullName": null,
+          "error": null
+        }
+      },
+      "officialFundBenchmarkReference": {
+        "sourceArtifact": "docs/evidence/p5-index-provider/raw/sse_fund_list_page1_20261212.json",
+        "sourceSha256": "fc65b72b71fa2992609da7f96c8b35d27c545ede2b0f36f32f6b83a97ccb8489",
+        "rows": [
+          {
+            "indexName": "MSCI中国A50互联互通人民币指数",
+            "fundCode": "560050",
+            "fundAbbr": "MSCIA50"
+          },
+          {
+            "indexName": "MSCI中国A50互联互通人民币指数",
+            "fundCode": "563000",
+            "fundAbbr": "中国A50"
+          }
+        ]
+      },
+      "candidateProvider": null,
+      "status": "MISSING",
+      "reason": "cross-market dotted code; official publisher unique match not confirmed"
+    },
+    {
+      "indexCode": "750108",
+      "canonicalIndexFullName": null,
+      "canonicalIndexProvider": null,
+      "codeShape": "STANDARD",
+      "officialChecks": {
+        "csiBasicInfo": {
+          "url": "https://www.csindex.com.cn/csindex-home/indexInfo/index-basic-info/750108",
+          "http": 200,
+          "bytes": 637,
+          "sha256": "38dbe39b0f3719e98c1e36d24dff52b4140f8cb1b5fd2037af745e4e025da643",
+          "officialCode": null,
+          "officialFullNameGen": null,
+          "officialFullNameEn": null,
+          "error": null
+        },
+        "cniSelectIndexByCode": {
+          "url": "https://www.cnindex.com.cn/index/selectIndexByCode?codeValue=750108",
+          "http": 200,
+          "bytes": 326,
+          "sha256": "032ce81511eeca7b2d933f7b9c4edadf84ffd3a84921d6a74f7fcdfb421a6297",
+          "officialCode": null,
+          "officialFullName": null,
+          "error": null
+        }
+      },
+      "officialFundBenchmarkReference": {
+        "sourceArtifact": "docs/evidence/p5-index-provider/raw/sse_fund_list_page1_20261212.json",
+        "sourceSha256": "fc65b72b71fa2992609da7f96c8b35d27c545ede2b0f36f32f6b83a97ccb8489",
+        "rows": []
+      },
+      "candidateProvider": null,
+      "status": "MISSING",
+      "reason": "no exact official publisher catalogue/page match obtained; prefix/suffix/name similarity not used"
+    },
+    {
+      "indexCode": "750108.MI",
+      "canonicalIndexFullName": null,
+      "canonicalIndexProvider": null,
+      "codeShape": "DOTTED",
+      "officialChecks": {
+        "csiBasicInfo": {
+          "url": "https://www.csindex.com.cn/csindex-home/indexInfo/index-basic-info/750108.MI",
+          "http": 200,
+          "bytes": 637,
+          "sha256": "38dbe39b0f3719e98c1e36d24dff52b4140f8cb1b5fd2037af745e4e025da643",
+          "officialCode": null,
+          "officialFullNameGen": null,
+          "officialFullNameEn": null,
+          "error": null
+        },
+        "cniSelectIndexByCode": {
+          "url": "https://www.cnindex.com.cn/index/selectIndexByCode?codeValue=750108.MI",
+          "http": 200,
+          "bytes": 326,
+          "sha256": "032ce81511eeca7b2d933f7b9c4edadf84ffd3a84921d6a74f7fcdfb421a6297",
+          "officialCode": null,
+          "officialFullName": null,
+          "error": null
+        }
+      },
+      "officialFundBenchmarkReference": {
+        "sourceArtifact": "docs/evidence/p5-index-provider/raw/sse_fund_list_page1_20261212.json",
+        "sourceSha256": "fc65b72b71fa2992609da7f96c8b35d27c545ede2b0f36f32f6b83a97ccb8489",
+        "rows": [
+          {
+            "indexName": "MSCI美国50指数",
+            "fundCode": "513850",
+            "fundAbbr": "美国50"
+          }
+        ]
+      },
+      "candidateProvider": null,
+      "status": "MISSING",
+      "reason": "cross-market dotted code; official publisher unique match not confirmed"
+    },
+    {
+      "indexCode": "930915",
+      "canonicalIndexFullName": null,
+      "canonicalIndexProvider": null,
+      "codeShape": "STANDARD",
+      "officialChecks": {
+        "csiBasicInfo": {
+          "url": "https://www.csindex.com.cn/csindex-home/indexInfo/index-basic-info/930915",
+          "http": 200,
+          "bytes": 860,
+          "sha256": "727c30c8d3c2a0d56292fd11ae983dad0c3bd2a6a39c9d794a3073098f57c8a6",
+          "officialCode": "930915",
+          "officialFullNameGen": "中证港股通高股息投资人民币指数",
+          "officialFullNameEn": "CSI Hong Kong Connect High Dividend Yield Investment Index(CNY)",
+          "error": null
+        },
+        "cniSelectIndexByCode": {
+          "url": "https://www.cnindex.com.cn/index/selectIndexByCode?codeValue=930915",
+          "http": 200,
+          "bytes": 326,
+          "sha256": "032ce81511eeca7b2d933f7b9c4edadf84ffd3a84921d6a74f7fcdfb421a6297",
+          "officialCode": null,
+          "officialFullName": null,
+          "error": null
+        }
+      },
+      "officialFundBenchmarkReference": {
+        "sourceArtifact": "docs/evidence/p5-index-provider/raw/sse_fund_list_page1_20261212.json",
+        "sourceSha256": "fc65b72b71fa2992609da7f96c8b35d27c545ede2b0f36f32f6b83a97ccb8489",
+        "rows": [
+          {
+            "indexName": "中证港股通高股息投资指数",
+            "fundCode": "513530",
+            "fundAbbr": "港股红利"
+          }
+        ]
+      },
+      "candidateProvider": "CSI",
+      "status": "CANDIDATE_PROVIDER_CSI",
+      "reason": "exact code returned by official csindex.com.cn index-basic-info with official full name; canonical indexFullName is null so name equality cannot be compared; keep candidate for review"
+    },
+    {
+      "indexCode": "930975",
+      "canonicalIndexFullName": null,
+      "canonicalIndexProvider": null,
+      "codeShape": "STANDARD",
+      "officialChecks": {
+        "csiBasicInfo": {
+          "url": "https://www.csindex.com.cn/csindex-home/indexInfo/index-basic-info/930975",
+          "http": 200,
+          "bytes": 840,
+          "sha256": "b3c678679dee34727431195c52f0318106f6bfa7b96b71d07c75659694c74ecf",
+          "officialCode": "930975",
+          "officialFullNameGen": "中证港股通医药卫生综合人民币指数",
+          "officialFullNameEn": "CSI HK Connect Health Care Composite Index(CNY)",
+          "error": null
+        },
+        "cniSelectIndexByCode": {
+          "url": "https://www.cnindex.com.cn/index/selectIndexByCode?codeValue=930975",
+          "http": 200,
+          "bytes": 326,
+          "sha256": "032ce81511eeca7b2d933f7b9c4edadf84ffd3a84921d6a74f7fcdfb421a6297",
+          "officialCode": null,
+          "officialFullName": null,
+          "error": null
+        }
+      },
+      "officialFundBenchmarkReference": {
+        "sourceArtifact": "docs/evidence/p5-index-provider/raw/sse_fund_list_page1_20261212.json",
+        "sourceSha256": "fc65b72b71fa2992609da7f96c8b35d27c545ede2b0f36f32f6b83a97ccb8489",
+        "rows": [
+          {
+            "indexName": "中证港股通医药卫生综合指数",
+            "fundCode": "513200",
+            "fundAbbr": "港股医药"
+          }
+        ]
+      },
+      "candidateProvider": "CSI",
+      "status": "CANDIDATE_PROVIDER_CSI",
+      "reason": "exact code returned by official csindex.com.cn index-basic-info with official full name; canonical indexFullName is null so name equality cannot be compared; keep candidate for review"
+    },
+    {
+      "indexCode": "931024（港元）/931028（人民币）",
+      "canonicalIndexFullName": null,
+      "canonicalIndexProvider": null,
+      "codeShape": "COMPOSITE",
+      "officialChecks": {
+        "csiBasicInfo": {
+          "url": "https://www.csindex.com.cn/csindex-home/indexInfo/index-basic-info/931024%EF%BC%88%E6%B8%AF%E5%85%83%EF%BC%89%2F931028%EF%BC%88%E4%BA%BA%E6%B0%91%E5%B8%81%EF%BC%89",
+          "http": null,
+          "bytes": null,
+          "sha256": null,
+          "officialCode": null,
+          "officialFullNameGen": null,
+          "officialFullNameEn": null,
+          "error": "HTTPError: HTTP Error 400: "
+        },
+        "cniSelectIndexByCode": {
+          "url": "https://www.cnindex.com.cn/index/selectIndexByCode?codeValue=931024%EF%BC%88%E6%B8%AF%E5%85%83%EF%BC%89%2F931028%EF%BC%88%E4%BA%BA%E6%B0%91%E5%B8%81%EF%BC%89",
+          "http": 200,
+          "bytes": 326,
+          "sha256": "032ce81511eeca7b2d933f7b9c4edadf84ffd3a84921d6a74f7fcdfb421a6297",
+          "officialCode": null,
+          "officialFullName": null,
+          "error": null
+        }
+      },
+      "officialFundBenchmarkReference": {
+        "sourceArtifact": "docs/evidence/p5-index-provider/raw/sse_fund_list_page1_20261212.json",
+        "sourceSha256": "fc65b72b71fa2992609da7f96c8b35d27c545ede2b0f36f32f6b83a97ccb8489",
+        "rows": [
+          {
+            "indexName": "中证港股通非银行金融主题指数",
+            "fundCode": "513750",
+            "fundAbbr": "港股非银"
+          }
+        ]
+      },
+      "candidateProvider": null,
+      "status": "MISSING",
+      "reason": "composite code in union cannot match a single official index code; no single official catalog entry"
+    },
+    {
+      "indexCode": "931455",
+      "canonicalIndexFullName": null,
+      "canonicalIndexProvider": null,
+      "codeShape": "STANDARD",
+      "officialChecks": {
+        "csiBasicInfo": {
+          "url": "https://www.csindex.com.cn/csindex-home/indexInfo/index-basic-info/931455",
+          "http": 200,
+          "bytes": 845,
+          "sha256": "9883dabc593241ad0323fa37b3906921bc22224565275b899fb65fd13aa61009",
+          "officialCode": "931455",
+          "officialFullNameGen": "中证港股通消费主题人民币指数",
+          "officialFullNameEn": "CSI HK Stock Connect Consumer Thematic Index(CNY)",
+          "error": null
+        },
+        "cniSelectIndexByCode": {
+          "url": "https://www.cnindex.com.cn/index/selectIndexByCode?codeValue=931455",
+          "http": 200,
+          "bytes": 326,
+          "sha256": "032ce81511eeca7b2d933f7b9c4edadf84ffd3a84921d6a74f7fcdfb421a6297",
+          "officialCode": null,
+          "officialFullName": null,
+          "error": null
+        }
+      },
+      "officialFundBenchmarkReference": {
+        "sourceArtifact": "docs/evidence/p5-index-provider/raw/sse_fund_list_page1_20261212.json",
+        "sourceSha256": "fc65b72b71fa2992609da7f96c8b35d27c545ede2b0f36f32f6b83a97ccb8489",
+        "rows": []
+      },
+      "candidateProvider": "CSI",
+      "status": "CANDIDATE_PROVIDER_CSI",
+      "reason": "exact code returned by official csindex.com.cn index-basic-info with official full name; canonical indexFullName is null so name equality cannot be compared; keep candidate for review"
+    },
+    {
+      "indexCode": "ASIATECN",
+      "canonicalIndexFullName": null,
+      "canonicalIndexProvider": null,
+      "codeShape": "ALPHA",
+      "officialChecks": {
+        "csiBasicInfo": {
+          "url": "https://www.csindex.com.cn/csindex-home/indexInfo/index-basic-info/ASIATECN",
+          "http": 200,
+          "bytes": 637,
+          "sha256": "38dbe39b0f3719e98c1e36d24dff52b4140f8cb1b5fd2037af745e4e025da643",
+          "officialCode": null,
+          "officialFullNameGen": null,
+          "officialFullNameEn": null,
+          "error": null
+        },
+        "cniSelectIndexByCode": {
+          "url": "https://www.cnindex.com.cn/index/selectIndexByCode?codeValue=ASIATECN",
+          "http": 200,
+          "bytes": 326,
+          "sha256": "032ce81511eeca7b2d933f7b9c4edadf84ffd3a84921d6a74f7fcdfb421a6297",
+          "officialCode": null,
+          "officialFullName": null,
+          "error": null
+        }
+      },
+      "officialFundBenchmarkReference": {
+        "sourceArtifact": "docs/evidence/p5-index-provider/raw/sse_fund_list_page1_20261212.json",
+        "sourceSha256": "fc65b72b71fa2992609da7f96c8b35d27c545ede2b0f36f32f6b83a97ccb8489",
+        "rows": [
+          {
+            "indexName": "新交所泛东南亚科技指数",
+            "fundCode": "513730",
+            "fundAbbr": "东南亚"
+          }
+        ]
+      },
+      "candidateProvider": null,
+      "status": "MISSING",
+      "reason": "official SSE fund list provides benchmark name but no publisher identity match; name similarity alone insufficient"
+    },
+    {
+      "indexCode": "AU9999",
+      "canonicalIndexFullName": null,
+      "canonicalIndexProvider": null,
+      "codeShape": "ALPHA",
+      "officialChecks": {
+        "csiBasicInfo": {
+          "url": "https://www.csindex.com.cn/csindex-home/indexInfo/index-basic-info/AU9999",
+          "http": 200,
+          "bytes": 637,
+          "sha256": "38dbe39b0f3719e98c1e36d24dff52b4140f8cb1b5fd2037af745e4e025da643",
+          "officialCode": null,
+          "officialFullNameGen": null,
+          "officialFullNameEn": null,
+          "error": null
+        },
+        "cniSelectIndexByCode": {
+          "url": "https://www.cnindex.com.cn/index/selectIndexByCode?codeValue=AU9999",
+          "http": 200,
+          "bytes": 326,
+          "sha256": "032ce81511eeca7b2d933f7b9c4edadf84ffd3a84921d6a74f7fcdfb421a6297",
+          "officialCode": null,
+          "officialFullName": null,
+          "error": null
+        }
+      },
+      "officialFundBenchmarkReference": {
+        "sourceArtifact": "docs/evidence/p5-index-provider/raw/sse_fund_list_page1_20261212.json",
+        "sourceSha256": "fc65b72b71fa2992609da7f96c8b35d27c545ede2b0f36f32f6b83a97ccb8489",
+        "rows": []
+      },
+      "candidateProvider": null,
+      "status": "MISSING",
+      "reason": "no exact official publisher catalogue/page match obtained; prefix/suffix/name similarity not used"
+    },
+    {
+      "indexCode": "CBA08201",
+      "canonicalIndexFullName": null,
+      "canonicalIndexProvider": null,
+      "codeShape": "ALPHA",
+      "officialChecks": {
+        "csiBasicInfo": {
+          "url": "https://www.csindex.com.cn/csindex-home/indexInfo/index-basic-info/CBA08201",
+          "http": 200,
+          "bytes": 637,
+          "sha256": "38dbe39b0f3719e98c1e36d24dff52b4140f8cb1b5fd2037af745e4e025da643",
+          "officialCode": null,
+          "officialFullNameGen": null,
+          "officialFullNameEn": null,
+          "error": null
+        },
+        "cniSelectIndexByCode": {
+          "url": "https://www.cnindex.com.cn/index/selectIndexByCode?codeValue=CBA08201",
+          "http": 200,
+          "bytes": 326,
+          "sha256": "032ce81511eeca7b2d933f7b9c4edadf84ffd3a84921d6a74f7fcdfb421a6297",
+          "officialCode": null,
+          "officialFullName": null,
+          "error": null
+        }
+      },
+      "officialFundBenchmarkReference": {
+        "sourceArtifact": "docs/evidence/p5-index-provider/raw/sse_fund_list_page1_20261212.json",
+        "sourceSha256": "fc65b72b71fa2992609da7f96c8b35d27c545ede2b0f36f32f6b83a97ccb8489",
+        "rows": [
+          {
+            "indexName": "中债-7-10年政策性金融债指数",
+            "fundCode": "511520",
+            "fundAbbr": "政金债"
+          }
+        ]
+      },
+      "candidateProvider": null,
+      "status": "MISSING",
+      "reason": "official SSE fund list provides benchmark name but no publisher identity match; name similarity alone insufficient"
+    },
+    {
+      "indexCode": "CBA08303",
+      "canonicalIndexFullName": null,
+      "canonicalIndexProvider": null,
+      "codeShape": "ALPHA",
+      "officialChecks": {
+        "csiBasicInfo": {
+          "url": "https://www.csindex.com.cn/csindex-home/indexInfo/index-basic-info/CBA08303",
+          "http": 200,
+          "bytes": 637,
+          "sha256": "38dbe39b0f3719e98c1e36d24dff52b4140f8cb1b5fd2037af745e4e025da643",
+          "officialCode": null,
+          "officialFullNameGen": null,
+          "officialFullNameEn": null,
+          "error": null
+        },
+        "cniSelectIndexByCode": {
+          "url": "https://www.cnindex.com.cn/index/selectIndexByCode?codeValue=CBA08303",
+          "http": 200,
+          "bytes": 326,
+          "sha256": "032ce81511eeca7b2d933f7b9c4edadf84ffd3a84921d6a74f7fcdfb421a6297",
+          "officialCode": null,
+          "officialFullName": null,
+          "error": null
+        }
+      },
+      "officialFundBenchmarkReference": {
+        "sourceArtifact": "docs/evidence/p5-index-provider/raw/sse_fund_list_page1_20261212.json",
+        "sourceSha256": "fc65b72b71fa2992609da7f96c8b35d27c545ede2b0f36f32f6b83a97ccb8489",
+        "rows": []
+      },
+      "candidateProvider": null,
+      "status": "MISSING",
+      "reason": "no exact official publisher catalogue/page match obtained; prefix/suffix/name similarity not used"
+    },
+    {
+      "indexCode": "CBA11901",
+      "canonicalIndexFullName": null,
+      "canonicalIndexProvider": null,
+      "codeShape": "ALPHA",
+      "officialChecks": {
+        "csiBasicInfo": {
+          "url": "https://www.csindex.com.cn/csindex-home/indexInfo/index-basic-info/CBA11901",
+          "http": 200,
+          "bytes": 637,
+          "sha256": "38dbe39b0f3719e98c1e36d24dff52b4140f8cb1b5fd2037af745e4e025da643",
+          "officialCode": null,
+          "officialFullNameGen": null,
+          "officialFullNameEn": null,
+          "error": null
+        },
+        "cniSelectIndexByCode": {
+          "url": "https://www.cnindex.com.cn/index/selectIndexByCode?codeValue=CBA11901",
+          "http": 200,
+          "bytes": 326,
+          "sha256": "032ce81511eeca7b2d933f7b9c4edadf84ffd3a84921d6a74f7fcdfb421a6297",
+          "officialCode": null,
+          "officialFullName": null,
+          "error": null
+        }
+      },
+      "officialFundBenchmarkReference": {
+        "sourceArtifact": "docs/evidence/p5-index-provider/raw/sse_fund_list_page1_20261212.json",
+        "sourceSha256": "fc65b72b71fa2992609da7f96c8b35d27c545ede2b0f36f32f6b83a97ccb8489",
+        "rows": []
+      },
+      "candidateProvider": null,
+      "status": "MISSING",
+      "reason": "no exact official publisher catalogue/page match obtained; prefix/suffix/name similarity not used"
+    },
+    {
+      "indexCode": "CBA21801",
+      "canonicalIndexFullName": null,
+      "canonicalIndexProvider": null,
+      "codeShape": "ALPHA",
+      "officialChecks": {
+        "csiBasicInfo": {
+          "url": "https://www.csindex.com.cn/csindex-home/indexInfo/index-basic-info/CBA21801",
+          "http": 200,
+          "bytes": 637,
+          "sha256": "38dbe39b0f3719e98c1e36d24dff52b4140f8cb1b5fd2037af745e4e025da643",
+          "officialCode": null,
+          "officialFullNameGen": null,
+          "officialFullNameEn": null,
+          "error": null
+        },
+        "cniSelectIndexByCode": {
+          "url": "https://www.cnindex.com.cn/index/selectIndexByCode?codeValue=CBA21801",
+          "http": 200,
+          "bytes": 326,
+          "sha256": "032ce81511eeca7b2d933f7b9c4edadf84ffd3a84921d6a74f7fcdfb421a6297",
+          "officialCode": null,
+          "officialFullName": null,
+          "error": null
+        }
+      },
+      "officialFundBenchmarkReference": {
+        "sourceArtifact": "docs/evidence/p5-index-provider/raw/sse_fund_list_page1_20261212.json",
+        "sourceSha256": "fc65b72b71fa2992609da7f96c8b35d27c545ede2b0f36f32f6b83a97ccb8489",
+        "rows": [
+          {
+            "indexName": "中债-30年期国债指数",
+            "fundCode": "511090",
+            "fundAbbr": "30年国债"
+          }
+        ]
+      },
+      "candidateProvider": null,
+      "status": "MISSING",
+      "reason": "official SSE fund list provides benchmark name but no publisher identity match; name similarity alone insufficient"
+    },
+    {
+      "indexCode": "CBC00702",
+      "canonicalIndexFullName": null,
+      "canonicalIndexProvider": null,
+      "codeShape": "ALPHA",
+      "officialChecks": {
+        "csiBasicInfo": {
+          "url": "https://www.csindex.com.cn/csindex-home/indexInfo/index-basic-info/CBC00702",
+          "http": 200,
+          "bytes": 637,
+          "sha256": "38dbe39b0f3719e98c1e36d24dff52b4140f8cb1b5fd2037af745e4e025da643",
+          "officialCode": null,
+          "officialFullNameGen": null,
+          "officialFullNameEn": null,
+          "error": null
+        },
+        "cniSelectIndexByCode": {
+          "url": "https://www.cnindex.com.cn/index/selectIndexByCode?codeValue=CBC00702",
+          "http": 200,
+          "bytes": 326,
+          "sha256": "032ce81511eeca7b2d933f7b9c4edadf84ffd3a84921d6a74f7fcdfb421a6297",
+          "officialCode": null,
+          "officialFullName": null,
+          "error": null
+        }
+      },
+      "officialFundBenchmarkReference": {
+        "sourceArtifact": "docs/evidence/p5-index-provider/raw/sse_fund_list_page1_20261212.json",
+        "sourceSha256": "fc65b72b71fa2992609da7f96c8b35d27c545ede2b0f36f32f6b83a97ccb8489",
+        "rows": [
+          {
+            "indexName": "中债-中高等级公司债利差因子指数",
+            "fundCode": "511030",
+            "fundAbbr": "公司债"
+          }
+        ]
+      },
+      "candidateProvider": null,
+      "status": "MISSING",
+      "reason": "official SSE fund list provides benchmark name but no publisher identity match; name similarity alone insufficient"
+    },
+    {
+      "indexCode": "DCESMFI",
+      "canonicalIndexFullName": null,
+      "canonicalIndexProvider": null,
+      "codeShape": "ALPHA",
+      "officialChecks": {
+        "csiBasicInfo": {
+          "url": "https://www.csindex.com.cn/csindex-home/indexInfo/index-basic-info/DCESMFI",
+          "http": 200,
+          "bytes": 637,
+          "sha256": "38dbe39b0f3719e98c1e36d24dff52b4140f8cb1b5fd2037af745e4e025da643",
+          "officialCode": null,
+          "officialFullNameGen": null,
+          "officialFullNameEn": null,
+          "error": null
+        },
+        "cniSelectIndexByCode": {
+          "url": "https://www.cnindex.com.cn/index/selectIndexByCode?codeValue=DCESMFI",
+          "http": 200,
+          "bytes": 326,
+          "sha256": "032ce81511eeca7b2d933f7b9c4edadf84ffd3a84921d6a74f7fcdfb421a6297",
+          "officialCode": null,
+          "officialFullName": null,
+          "error": null
+        }
+      },
+      "officialFundBenchmarkReference": {
+        "sourceArtifact": "docs/evidence/p5-index-provider/raw/sse_fund_list_page1_20261212.json",
+        "sourceSha256": "fc65b72b71fa2992609da7f96c8b35d27c545ede2b0f36f32f6b83a97ccb8489",
+        "rows": []
+      },
+      "candidateProvider": null,
+      "status": "MISSING",
+      "reason": "no exact official publisher catalogue/page match obtained; prefix/suffix/name similarity not used"
+    },
+    {
+      "indexCode": "EMASIAUP",
+      "canonicalIndexFullName": null,
+      "canonicalIndexProvider": null,
+      "codeShape": "ALPHA",
+      "officialChecks": {
+        "csiBasicInfo": {
+          "url": "https://www.csindex.com.cn/csindex-home/indexInfo/index-basic-info/EMASIAUP",
+          "http": 200,
+          "bytes": 637,
+          "sha256": "38dbe39b0f3719e98c1e36d24dff52b4140f8cb1b5fd2037af745e4e025da643",
+          "officialCode": null,
+          "officialFullNameGen": null,
+          "officialFullNameEn": null,
+          "error": null
+        },
+        "cniSelectIndexByCode": {
+          "url": "https://www.cnindex.com.cn/index/selectIndexByCode?codeValue=EMASIAUP",
+          "http": 200,
+          "bytes": 326,
+          "sha256": "032ce81511eeca7b2d933f7b9c4edadf84ffd3a84921d6a74f7fcdfb421a6297",
+          "officialCode": null,
+          "officialFullName": null,
+          "error": null
+        }
+      },
+      "officialFundBenchmarkReference": {
+        "sourceArtifact": "docs/evidence/p5-index-provider/raw/sse_fund_list_page1_20261212.json",
+        "sourceSha256": "fc65b72b71fa2992609da7f96c8b35d27c545ede2b0f36f32f6b83a97ccb8489",
+        "rows": [
+          {
+            "indexName": "新交所新兴亚洲精选50指数",
+            "fundCode": "520580",
+            "fundAbbr": "新兴亚洲"
+          }
+        ]
+      },
+      "candidateProvider": null,
+      "status": "MISSING",
+      "reason": "official SSE fund list provides benchmark name but no publisher identity match; name similarity alone insufficient"
+    },
+    {
+      "indexCode": "FCFQCD",
+      "canonicalIndexFullName": null,
+      "canonicalIndexProvider": null,
+      "codeShape": "ALPHA",
+      "officialChecks": {
+        "csiBasicInfo": {
+          "url": "https://www.csindex.com.cn/csindex-home/indexInfo/index-basic-info/FCFQCD",
+          "http": 200,
+          "bytes": 637,
+          "sha256": "38dbe39b0f3719e98c1e36d24dff52b4140f8cb1b5fd2037af745e4e025da643",
+          "officialCode": null,
+          "officialFullNameGen": null,
+          "officialFullNameEn": null,
+          "error": null
+        },
+        "cniSelectIndexByCode": {
+          "url": "https://www.cnindex.com.cn/index/selectIndexByCode?codeValue=FCFQCD",
+          "http": 200,
+          "bytes": 326,
+          "sha256": "032ce81511eeca7b2d933f7b9c4edadf84ffd3a84921d6a74f7fcdfb421a6297",
+          "officialCode": null,
+          "officialFullName": null,
+          "error": null
+        }
+      },
+      "officialFundBenchmarkReference": {
+        "sourceArtifact": "docs/evidence/p5-index-provider/raw/sse_fund_list_page1_20261212.json",
+        "sourceSha256": "fc65b72b71fa2992609da7f96c8b35d27c545ede2b0f36f32f6b83a97ccb8489",
+        "rows": []
+      },
+      "candidateProvider": null,
+      "status": "MISSING",
+      "reason": "no exact official publisher catalogue/page match obtained; prefix/suffix/name similarity not used"
+    },
+    {
+      "indexCode": "FSSAULM",
+      "canonicalIndexFullName": null,
+      "canonicalIndexProvider": null,
+      "codeShape": "ALPHA",
+      "officialChecks": {
+        "csiBasicInfo": {
+          "url": "https://www.csindex.com.cn/csindex-home/indexInfo/index-basic-info/FSSAULM",
+          "http": 200,
+          "bytes": 637,
+          "sha256": "38dbe39b0f3719e98c1e36d24dff52b4140f8cb1b5fd2037af745e4e025da643",
+          "officialCode": null,
+          "officialFullNameGen": null,
+          "officialFullNameEn": null,
+          "error": null
+        },
+        "cniSelectIndexByCode": {
+          "url": "https://www.cnindex.com.cn/index/selectIndexByCode?codeValue=FSSAULM",
+          "http": 200,
+          "bytes": 326,
+          "sha256": "032ce81511eeca7b2d933f7b9c4edadf84ffd3a84921d6a74f7fcdfb421a6297",
+          "officialCode": null,
+          "officialFullName": null,
+          "error": null
+        }
+      },
+      "officialFundBenchmarkReference": {
+        "sourceArtifact": "docs/evidence/p5-index-provider/raw/sse_fund_list_page1_20261212.json",
+        "sourceSha256": "fc65b72b71fa2992609da7f96c8b35d27c545ede2b0f36f32f6b83a97ccb8489",
+        "rows": []
+      },
+      "candidateProvider": null,
+      "status": "MISSING",
+      "reason": "no exact official publisher catalogue/page match obtained; prefix/suffix/name similarity not used"
+    },
+    {
+      "indexCode": "GDAXI",
+      "canonicalIndexFullName": null,
+      "canonicalIndexProvider": null,
+      "codeShape": "ALPHA",
+      "officialChecks": {
+        "csiBasicInfo": {
+          "url": "https://www.csindex.com.cn/csindex-home/indexInfo/index-basic-info/GDAXI",
+          "http": 200,
+          "bytes": 637,
+          "sha256": "38dbe39b0f3719e98c1e36d24dff52b4140f8cb1b5fd2037af745e4e025da643",
+          "officialCode": null,
+          "officialFullNameGen": null,
+          "officialFullNameEn": null,
+          "error": null
+        },
+        "cniSelectIndexByCode": {
+          "url": "https://www.cnindex.com.cn/index/selectIndexByCode?codeValue=GDAXI",
+          "http": 200,
+          "bytes": 326,
+          "sha256": "032ce81511eeca7b2d933f7b9c4edadf84ffd3a84921d6a74f7fcdfb421a6297",
+          "officialCode": null,
+          "officialFullName": null,
+          "error": null
+        }
+      },
+      "officialFundBenchmarkReference": {
+        "sourceArtifact": "docs/evidence/p5-index-provider/raw/sse_fund_list_page1_20261212.json",
+        "sourceSha256": "fc65b72b71fa2992609da7f96c8b35d27c545ede2b0f36f32f6b83a97ccb8489",
+        "rows": [
+          {
+            "indexName": "德国DAX指数",
+            "fundCode": "513030",
+            "fundAbbr": "德国ETF"
+          }
+        ]
+      },
+      "candidateProvider": null,
+      "status": "MISSING",
+      "reason": "official SSE fund list provides benchmark name but no publisher identity match; name similarity alone insufficient"
+    },
+    {
+      "indexCode": "GPCCH003",
+      "canonicalIndexFullName": null,
+      "canonicalIndexProvider": null,
+      "codeShape": "ALPHA",
+      "officialChecks": {
+        "csiBasicInfo": {
+          "url": "https://www.csindex.com.cn/csindex-home/indexInfo/index-basic-info/GPCCH003",
+          "http": 200,
+          "bytes": 637,
+          "sha256": "38dbe39b0f3719e98c1e36d24dff52b4140f8cb1b5fd2037af745e4e025da643",
+          "officialCode": null,
+          "officialFullNameGen": null,
+          "officialFullNameEn": null,
+          "error": null
+        },
+        "cniSelectIndexByCode": {
+          "url": "https://www.cnindex.com.cn/index/selectIndexByCode?codeValue=GPCCH003",
+          "http": 200,
+          "bytes": 326,
+          "sha256": "032ce81511eeca7b2d933f7b9c4edadf84ffd3a84921d6a74f7fcdfb421a6297",
+          "officialCode": null,
+          "officialFullName": null,
+          "error": null
+        }
+      },
+      "officialFundBenchmarkReference": {
+        "sourceArtifact": "docs/evidence/p5-index-provider/raw/sse_fund_list_page1_20261212.json",
+        "sourceSha256": "fc65b72b71fa2992609da7f96c8b35d27c545ede2b0f36f32f6b83a97ccb8489",
+        "rows": [
+          {
+            "indexName": "富时中国国企开放共赢指数",
+            "fundCode": "517090",
+            "fundAbbr": "共赢ETF"
+          },
+          {
+            "indexName": "富时中国国企开放共赢指数",
+            "fundCode": "517180",
+            "fundAbbr": "中国国企"
+          }
+        ]
+      },
+      "candidateProvider": null,
+      "status": "MISSING",
+      "reason": "official SSE fund list provides benchmark name but no publisher identity match; name similarity alone insufficient"
+    },
+    {
+      "indexCode": "GPCSP006",
+      "canonicalIndexFullName": null,
+      "canonicalIndexProvider": null,
+      "codeShape": "ALPHA",
+      "officialChecks": {
+        "csiBasicInfo": {
+          "url": "https://www.csindex.com.cn/csindex-home/indexInfo/index-basic-info/GPCSP006",
+          "http": 200,
+          "bytes": 637,
+          "sha256": "38dbe39b0f3719e98c1e36d24dff52b4140f8cb1b5fd2037af745e4e025da643",
+          "officialCode": null,
+          "officialFullNameGen": null,
+          "officialFullNameEn": null,
+          "error": null
+        },
+        "cniSelectIndexByCode": {
+          "url": "https://www.cnindex.com.cn/index/selectIndexByCode?codeValue=GPCSP006",
+          "http": 200,
+          "bytes": 326,
+          "sha256": "032ce81511eeca7b2d933f7b9c4edadf84ffd3a84921d6a74f7fcdfb421a6297",
+          "officialCode": null,
+          "officialFullName": null,
+          "error": null
+        }
+      },
+      "officialFundBenchmarkReference": {
+        "sourceArtifact": "docs/evidence/p5-index-provider/raw/sse_fund_list_page1_20261212.json",
+        "sourceSha256": "fc65b72b71fa2992609da7f96c8b35d27c545ede2b0f36f32f6b83a97ccb8489",
+        "rows": []
+      },
+      "candidateProvider": null,
+      "status": "MISSING",
+      "reason": "no exact official publisher catalogue/page match obtained; prefix/suffix/name similarity not used"
+    },
+    {
+      "indexCode": "HSBIO",
+      "canonicalIndexFullName": null,
+      "canonicalIndexProvider": null,
+      "codeShape": "ALPHA",
+      "officialChecks": {
+        "csiBasicInfo": {
+          "url": "https://www.csindex.com.cn/csindex-home/indexInfo/index-basic-info/HSBIO",
+          "http": 200,
+          "bytes": 637,
+          "sha256": "38dbe39b0f3719e98c1e36d24dff52b4140f8cb1b5fd2037af745e4e025da643",
+          "officialCode": null,
+          "officialFullNameGen": null,
+          "officialFullNameEn": null,
+          "error": null
+        },
+        "cniSelectIndexByCode": {
+          "url": "https://www.cnindex.com.cn/index/selectIndexByCode?codeValue=HSBIO",
+          "http": 200,
+          "bytes": 326,
+          "sha256": "032ce81511eeca7b2d933f7b9c4edadf84ffd3a84921d6a74f7fcdfb421a6297",
+          "officialCode": null,
+          "officialFullName": null,
+          "error": null
+        }
+      },
+      "officialFundBenchmarkReference": {
+        "sourceArtifact": "docs/evidence/p5-index-provider/raw/sse_fund_list_page1_20261212.json",
+        "sourceSha256": "fc65b72b71fa2992609da7f96c8b35d27c545ede2b0f36f32f6b83a97ccb8489",
+        "rows": [
+          {
+            "indexName": "恒生生物科技指数",
+            "fundCode": "513930",
+            "fundAbbr": "香港生科"
+          },
+          {
+            "indexName": "恒生生物科技指数",
+            "fundCode": "520760",
+            "fundAbbr": "港股生物"
+          },
+          {
+            "indexName": "恒生生物科技指数",
+            "fundCode": "520930",
+            "fundAbbr": "恒生生科"
+          },
+          {
+            "indexName": "恒生生物科技指数",
+            "fundCode": "526080",
+            "fundAbbr": "生科东财"
+          }
+        ]
+      },
+      "candidateProvider": null,
+      "status": "MISSING",
+      "reason": "official SSE fund list provides benchmark name but no publisher identity match; name similarity alone insufficient"
+    },
+    {
+      "indexCode": "HSCAUPG",
+      "canonicalIndexFullName": null,
+      "canonicalIndexProvider": null,
+      "codeShape": "ALPHA",
+      "officialChecks": {
+        "csiBasicInfo": {
+          "url": "https://www.csindex.com.cn/csindex-home/indexInfo/index-basic-info/HSCAUPG",
+          "http": 200,
+          "bytes": 637,
+          "sha256": "38dbe39b0f3719e98c1e36d24dff52b4140f8cb1b5fd2037af745e4e025da643",
+          "officialCode": null,
+          "officialFullNameGen": null,
+          "officialFullNameEn": null,
+          "error": null
+        },
+        "cniSelectIndexByCode": {
+          "url": "https://www.cnindex.com.cn/index/selectIndexByCode?codeValue=HSCAUPG",
+          "http": 200,
+          "bytes": 326,
+          "sha256": "032ce81511eeca7b2d933f7b9c4edadf84ffd3a84921d6a74f7fcdfb421a6297",
+          "officialCode": null,
+          "officialFullName": null,
+          "error": null
+        }
+      },
+      "officialFundBenchmarkReference": {
+        "sourceArtifact": "docs/evidence/p5-index-provider/raw/sse_fund_list_page1_20261212.json",
+        "sourceSha256": "fc65b72b71fa2992609da7f96c8b35d27c545ede2b0f36f32f6b83a97ccb8489",
+        "rows": [
+          {
+            "indexName": "恒生A股电网设备指数",
+            "fundCode": "515940",
+            "fundAbbr": "电网南方"
+          },
+          {
+            "indexName": "恒生A股电网设备指数",
+            "fundCode": "560390",
+            "fundAbbr": "电网E"
+          },
+          {
+            "indexName": "恒生A股电网设备指数",
+            "fundCode": "561380",
+            "fundAbbr": "电网ETF"
+          }
+        ]
+      },
+      "candidateProvider": null,
+      "status": "MISSING",
+      "reason": "official SSE fund list provides benchmark name but no publisher identity match; name similarity alone insufficient"
+    },
+    {
+      "indexCode": "HSCGSI",
+      "canonicalIndexFullName": null,
+      "canonicalIndexProvider": null,
+      "codeShape": "ALPHA",
+      "officialChecks": {
+        "csiBasicInfo": {
+          "url": "https://www.csindex.com.cn/csindex-home/indexInfo/index-basic-info/HSCGSI",
+          "http": 200,
+          "bytes": 637,
+          "sha256": "38dbe39b0f3719e98c1e36d24dff52b4140f8cb1b5fd2037af745e4e025da643",
+          "officialCode": null,
+          "officialFullNameGen": null,
+          "officialFullNameEn": null,
+          "error": null
+        },
+        "cniSelectIndexByCode": {
+          "url": "https://www.cnindex.com.cn/index/selectIndexByCode?codeValue=HSCGSI",
+          "http": 200,
+          "bytes": 326,
+          "sha256": "032ce81511eeca7b2d933f7b9c4edadf84ffd3a84921d6a74f7fcdfb421a6297",
+          "officialCode": null,
+          "officialFullName": null,
+          "error": null
+        }
+      },
+      "officialFundBenchmarkReference": {
+        "sourceArtifact": "docs/evidence/p5-index-provider/raw/sse_fund_list_page1_20261212.json",
+        "sourceSha256": "fc65b72b71fa2992609da7f96c8b35d27c545ede2b0f36f32f6b83a97ccb8489",
+        "rows": [
+          {
+            "indexName": "恒生消费指数",
+            "fundCode": "513970",
+            "fundAbbr": "恒生消费"
+          },
+          {
+            "indexName": "恒生消费指数",
+            "fundCode": "520520",
+            "fundAbbr": "HK消费"
+          },
+          {
+            "indexName": "恒生消费指数",
+            "fundCode": "520620",
+            "fundAbbr": "港股消费"
+          }
+        ]
+      },
+      "candidateProvider": null,
+      "status": "MISSING",
+      "reason": "official SSE fund list provides benchmark name but no publisher identity match; name similarity alone insufficient"
+    },
+    {
+      "indexCode": "HSCSOE",
+      "canonicalIndexFullName": null,
+      "canonicalIndexProvider": null,
+      "codeShape": "ALPHA",
+      "officialChecks": {
+        "csiBasicInfo": {
+          "url": "https://www.csindex.com.cn/csindex-home/indexInfo/index-basic-info/HSCSOE",
+          "http": 200,
+          "bytes": 637,
+          "sha256": "38dbe39b0f3719e98c1e36d24dff52b4140f8cb1b5fd2037af745e4e025da643",
+          "officialCode": null,
+          "officialFullNameGen": null,
+          "officialFullNameEn": null,
+          "error": null
+        },
+        "cniSelectIndexByCode": {
+          "url": "https://www.cnindex.com.cn/index/selectIndexByCode?codeValue=HSCSOE",
+          "http": 200,
+          "bytes": 326,
+          "sha256": "032ce81511eeca7b2d933f7b9c4edadf84ffd3a84921d6a74f7fcdfb421a6297",
+          "officialCode": null,
+          "officialFullName": null,
+          "error": null
+        }
+      },
+      "officialFundBenchmarkReference": {
+        "sourceArtifact": "docs/evidence/p5-index-provider/raw/sse_fund_list_page1_20261212.json",
+        "sourceSha256": "fc65b72b71fa2992609da7f96c8b35d27c545ede2b0f36f32f6b83a97ccb8489",
+        "rows": [
+          {
+            "indexName": "恒生中国央企",
+            "fundCode": "513170",
+            "fundAbbr": "恒生央企"
+          }
+        ]
+      },
+      "candidateProvider": null,
+      "status": "MISSING",
+      "reason": "official SSE fund list provides benchmark name but no publisher identity match; name similarity alone insufficient"
+    },
+    {
+      "indexCode": "HSCSSE",
+      "canonicalIndexFullName": null,
+      "canonicalIndexProvider": null,
+      "codeShape": "ALPHA",
+      "officialChecks": {
+        "csiBasicInfo": {
+          "url": "https://www.csindex.com.cn/csindex-home/indexInfo/index-basic-info/HSCSSE",
+          "http": 200,
+          "bytes": 637,
+          "sha256": "38dbe39b0f3719e98c1e36d24dff52b4140f8cb1b5fd2037af745e4e025da643",
+          "officialCode": null,
+          "officialFullNameGen": null,
+          "officialFullNameEn": null,
+          "error": null
+        },
+        "cniSelectIndexByCode": {
+          "url": "https://www.cnindex.com.cn/index/selectIndexByCode?codeValue=HSCSSE",
+          "http": 200,
+          "bytes": 326,
+          "sha256": "032ce81511eeca7b2d933f7b9c4edadf84ffd3a84921d6a74f7fcdfb421a6297",
+          "officialCode": null,
+          "officialFullName": null,
+          "error": null
+        }
+      },
+      "officialFundBenchmarkReference": {
+        "sourceArtifact": "docs/evidence/p5-index-provider/raw/sse_fund_list_page1_20261212.json",
+        "sourceSha256": "fc65b72b71fa2992609da7f96c8b35d27c545ede2b0f36f32f6b83a97ccb8489",
+        "rows": [
+          {
+            "indexName": "恒生A股专精特新企业指数",
+            "fundCode": "563210",
+            "fundAbbr": "专精特新"
+          }
+        ]
+      },
+      "candidateProvider": null,
+      "status": "MISSING",
+      "reason": "official SSE fund list provides benchmark name but no publisher identity match; name similarity alone insufficient"
+    },
+    {
+      "indexCode": "HSFML25",
+      "canonicalIndexFullName": null,
+      "canonicalIndexProvider": null,
+      "codeShape": "ALPHA",
+      "officialChecks": {
+        "csiBasicInfo": {
+          "url": "https://www.csindex.com.cn/csindex-home/indexInfo/index-basic-info/HSFML25",
+          "http": 200,
+          "bytes": 637,
+          "sha256": "38dbe39b0f3719e98c1e36d24dff52b4140f8cb1b5fd2037af745e4e025da643",
+          "officialCode": null,
+          "officialFullNameGen": null,
+          "officialFullNameEn": null,
+          "error": null
+        },
+        "cniSelectIndexByCode": {
+          "url": "https://www.cnindex.com.cn/index/selectIndexByCode?codeValue=HSFML25",
+          "http": 200,
+          "bytes": 326,
+          "sha256": "032ce81511eeca7b2d933f7b9c4edadf84ffd3a84921d6a74f7fcdfb421a6297",
+          "officialCode": null,
+          "officialFullName": null,
+          "error": null
+        }
+      },
+      "officialFundBenchmarkReference": {
+        "sourceArtifact": "docs/evidence/p5-index-provider/raw/sse_fund_list_page1_20261212.json",
+        "sourceSha256": "fc65b72b71fa2992609da7f96c8b35d27c545ede2b0f36f32f6b83a97ccb8489",
+        "rows": [
+          {
+            "indexName": "恒生中国（香港上市）30指数",
+            "fundCode": "520560",
+            "fundAbbr": "香港30"
+          }
+        ]
+      },
+      "candidateProvider": null,
+      "status": "MISSING",
+      "reason": "official SSE fund list provides benchmark name but no publisher identity match; name similarity alone insufficient"
+    },
+    {
+      "indexCode": "HSHCI",
+      "canonicalIndexFullName": null,
+      "canonicalIndexProvider": null,
+      "codeShape": "ALPHA",
+      "officialChecks": {
+        "csiBasicInfo": {
+          "url": "https://www.csindex.com.cn/csindex-home/indexInfo/index-basic-info/HSHCI",
+          "http": 200,
+          "bytes": 637,
+          "sha256": "38dbe39b0f3719e98c1e36d24dff52b4140f8cb1b5fd2037af745e4e025da643",
+          "officialCode": null,
+          "officialFullNameGen": null,
+          "officialFullNameEn": null,
+          "error": null
+        },
+        "cniSelectIndexByCode": {
+          "url": "https://www.cnindex.com.cn/index/selectIndexByCode?codeValue=HSHCI",
+          "http": 200,
+          "bytes": 326,
+          "sha256": "032ce81511eeca7b2d933f7b9c4edadf84ffd3a84921d6a74f7fcdfb421a6297",
+          "officialCode": null,
+          "officialFullName": null,
+          "error": null
+        }
+      },
+      "officialFundBenchmarkReference": {
+        "sourceArtifact": "docs/evidence/p5-index-provider/raw/sse_fund_list_page1_20261212.json",
+        "sourceSha256": "fc65b72b71fa2992609da7f96c8b35d27c545ede2b0f36f32f6b83a97ccb8489",
+        "rows": [
+          {
+            "indexName": "恒生医疗保健指数",
+            "fundCode": "513060",
+            "fundAbbr": "恒生医疗"
+          }
+        ]
+      },
+      "candidateProvider": null,
+      "status": "MISSING",
+      "reason": "official SSE fund list provides benchmark name but no publisher identity match; name similarity alone insufficient"
+    },
+    {
+      "indexCode": "HSHKBIO",
+      "canonicalIndexFullName": null,
+      "canonicalIndexProvider": null,
+      "codeShape": "ALPHA",
+      "officialChecks": {
+        "csiBasicInfo": {
+          "url": "https://www.csindex.com.cn/csindex-home/indexInfo/index-basic-info/HSHKBIO",
+          "http": 200,
+          "bytes": 637,
+          "sha256": "38dbe39b0f3719e98c1e36d24dff52b4140f8cb1b5fd2037af745e4e025da643",
+          "officialCode": null,
+          "officialFullNameGen": null,
+          "officialFullNameEn": null,
+          "error": null
+        },
+        "cniSelectIndexByCode": {
+          "url": "https://www.cnindex.com.cn/index/selectIndexByCode?codeValue=HSHKBIO",
+          "http": 200,
+          "bytes": 326,
+          "sha256": "032ce81511eeca7b2d933f7b9c4edadf84ffd3a84921d6a74f7fcdfb421a6297",
+          "officialCode": null,
+          "officialFullName": null,
+          "error": null
+        }
+      },
+      "officialFundBenchmarkReference": {
+        "sourceArtifact": "docs/evidence/p5-index-provider/raw/sse_fund_list_page1_20261212.json",
+        "sourceSha256": "fc65b72b71fa2992609da7f96c8b35d27c545ede2b0f36f32f6b83a97ccb8489",
+        "rows": [
+          {
+            "indexName": "恒生香港上巿生物科技指数",
+            "fundCode": "513280",
+            "fundAbbr": "恒生生物"
+          }
+        ]
+      },
+      "candidateProvider": null,
+      "status": "MISSING",
+      "reason": "official SSE fund list provides benchmark name but no publisher identity match; name similarity alone insufficient"
+    },
+    {
+      "indexCode": "HSHYLV",
+      "canonicalIndexFullName": null,
+      "canonicalIndexProvider": null,
+      "codeShape": "ALPHA",
+      "officialChecks": {
+        "csiBasicInfo": {
+          "url": "https://www.csindex.com.cn/csindex-home/indexInfo/index-basic-info/HSHYLV",
+          "http": 200,
+          "bytes": 637,
+          "sha256": "38dbe39b0f3719e98c1e36d24dff52b4140f8cb1b5fd2037af745e4e025da643",
+          "officialCode": null,
+          "officialFullNameGen": null,
+          "officialFullNameEn": null,
+          "error": null
+        },
+        "cniSelectIndexByCode": {
+          "url": "https://www.cnindex.com.cn/index/selectIndexByCode?codeValue=HSHYLV",
+          "http": 200,
+          "bytes": 326,
+          "sha256": "032ce81511eeca7b2d933f7b9c4edadf84ffd3a84921d6a74f7fcdfb421a6297",
+          "officialCode": null,
+          "officialFullName": null,
+          "error": null
+        }
+      },
+      "officialFundBenchmarkReference": {
+        "sourceArtifact": "docs/evidence/p5-index-provider/raw/sse_fund_list_page1_20261212.json",
+        "sourceSha256": "fc65b72b71fa2992609da7f96c8b35d27c545ede2b0f36f32f6b83a97ccb8489",
+        "rows": [
+          {
+            "indexName": "恒生港股通高股息低波动指数",
+            "fundCode": "513950",
+            "fundAbbr": "恒生红利"
+          },
+          {
+            "indexName": "恒生港股通高股息低波动指数",
+            "fundCode": "520550",
+            "fundAbbr": "红利恒生"
+          },
+          {
+            "indexName": "恒生港股通高股息低波动指数",
+            "fundCode": "520890",
+            "fundAbbr": "港红利"
+          }
+        ]
+      },
+      "candidateProvider": null,
+      "status": "MISSING",
+      "reason": "official SSE fund list provides benchmark name but no publisher identity match; name similarity alone insufficient"
+    },
+    {
+      "indexCode": "HSIDI",
+      "canonicalIndexFullName": null,
+      "canonicalIndexProvider": null,
+      "codeShape": "ALPHA",
+      "officialChecks": {
+        "csiBasicInfo": {
+          "url": "https://www.csindex.com.cn/csindex-home/indexInfo/index-basic-info/HSIDI",
+          "http": 200,
+          "bytes": 637,
+          "sha256": "38dbe39b0f3719e98c1e36d24dff52b4140f8cb1b5fd2037af745e4e025da643",
+          "officialCode": null,
+          "officialFullNameGen": null,
+          "officialFullNameEn": null,
+          "error": null
+        },
+        "cniSelectIndexByCode": {
+          "url": "https://www.cnindex.com.cn/index/selectIndexByCode?codeValue=HSIDI",
+          "http": 200,
+          "bytes": 326,
+          "sha256": "032ce81511eeca7b2d933f7b9c4edadf84ffd3a84921d6a74f7fcdfb421a6297",
+          "officialCode": null,
+          "officialFullName": null,
+          "error": null
+        }
+      },
+      "officialFundBenchmarkReference": {
+        "sourceArtifact": "docs/evidence/p5-index-provider/raw/sse_fund_list_page1_20261212.json",
+        "sourceSha256": "fc65b72b71fa2992609da7f96c8b35d27c545ede2b0f36f32f6b83a97ccb8489",
+        "rows": [
+          {
+            "indexName": "恒生创新药指数",
+            "fundCode": "520500",
+            "fundAbbr": "恒生新药"
+          }
+        ]
+      },
+      "candidateProvider": null,
+      "status": "MISSING",
+      "reason": "official SSE fund list provides benchmark name but no publisher identity match; name similarity alone insufficient"
+    },
+    {
+      "indexCode": "HSIII",
+      "canonicalIndexFullName": null,
+      "canonicalIndexProvider": null,
+      "codeShape": "ALPHA",
+      "officialChecks": {
+        "csiBasicInfo": {
+          "url": "https://www.csindex.com.cn/csindex-home/indexInfo/index-basic-info/HSIII",
+          "http": 200,
+          "bytes": 637,
+          "sha256": "38dbe39b0f3719e98c1e36d24dff52b4140f8cb1b5fd2037af745e4e025da643",
+          "officialCode": null,
+          "officialFullNameGen": null,
+          "officialFullNameEn": null,
+          "error": null
+        },
+        "cniSelectIndexByCode": {
+          "url": "https://www.cnindex.com.cn/index/selectIndexByCode?codeValue=HSIII",
+          "http": 200,
+          "bytes": 326,
+          "sha256": "032ce81511eeca7b2d933f7b9c4edadf84ffd3a84921d6a74f7fcdfb421a6297",
+          "officialCode": null,
+          "officialFullName": null,
+          "error": null
+        }
+      },
+      "officialFundBenchmarkReference": {
+        "sourceArtifact": "docs/evidence/p5-index-provider/raw/sse_fund_list_page1_20261212.json",
+        "sourceSha256": "fc65b72b71fa2992609da7f96c8b35d27c545ede2b0f36f32f6b83a97ccb8489",
+        "rows": [
+          {
+            "indexName": "恒生互联网科技业指数",
+            "fundCode": "513330",
+            "fundAbbr": "恒生互联"
+          }
+        ]
+      },
+      "candidateProvider": null,
+      "status": "MISSING",
+      "reason": "official SSE fund list provides benchmark name but no publisher identity match; name similarity alone insufficient"
+    },
+    {
+      "indexCode": "HSISC",
+      "canonicalIndexFullName": null,
+      "canonicalIndexProvider": null,
+      "codeShape": "ALPHA",
+      "officialChecks": {
+        "csiBasicInfo": {
+          "url": "https://www.csindex.com.cn/csindex-home/indexInfo/index-basic-info/HSISC",
+          "http": 200,
+          "bytes": 637,
+          "sha256": "38dbe39b0f3719e98c1e36d24dff52b4140f8cb1b5fd2037af745e4e025da643",
+          "officialCode": null,
+          "officialFullNameGen": null,
+          "officialFullNameEn": null,
+          "error": null
+        },
+        "cniSelectIndexByCode": {
+          "url": "https://www.cnindex.com.cn/index/selectIndexByCode?codeValue=HSISC",
+          "http": 200,
+          "bytes": 326,
+          "sha256": "032ce81511eeca7b2d933f7b9c4edadf84ffd3a84921d6a74f7fcdfb421a6297",
+          "officialCode": null,
+          "officialFullName": null,
+          "error": null
+        }
+      },
+      "officialFundBenchmarkReference": {
+        "sourceArtifact": "docs/evidence/p5-index-provider/raw/sse_fund_list_page1_20261212.json",
+        "sourceSha256": "fc65b72b71fa2992609da7f96c8b35d27c545ede2b0f36f32f6b83a97ccb8489",
+        "rows": [
+          {
+            "indexName": "恒指港股通指数",
+            "fundCode": "520770",
+            "fundAbbr": "港股恒指"
+          },
+          {
+            "indexName": "恒指港股通指数",
+            "fundCode": "520820",
+            "fundAbbr": "恒指通"
+          },
+          {
+            "indexName": "恒指港股通指数",
+            "fundCode": "520940",
+            "fundAbbr": "恒指基金"
+          },
+          {
+            "indexName": "恒指港股通指数",
+            "fundCode": "520960",
+            "fundAbbr": "恒指港通"
+          }
+        ]
+      },
+      "candidateProvider": null,
+      "status": "MISSING",
+      "reason": "official SSE fund list provides benchmark name but no publisher identity match; name similarity alone insufficient"
+    },
+    {
+      "indexCode": "HSISC.HK",
+      "canonicalIndexFullName": null,
+      "canonicalIndexProvider": null,
+      "codeShape": "DOTTED",
+      "officialChecks": {
+        "csiBasicInfo": {
+          "url": "https://www.csindex.com.cn/csindex-home/indexInfo/index-basic-info/HSISC.HK",
+          "http": 200,
+          "bytes": 637,
+          "sha256": "38dbe39b0f3719e98c1e36d24dff52b4140f8cb1b5fd2037af745e4e025da643",
+          "officialCode": null,
+          "officialFullNameGen": null,
+          "officialFullNameEn": null,
+          "error": null
+        },
+        "cniSelectIndexByCode": {
+          "url": "https://www.cnindex.com.cn/index/selectIndexByCode?codeValue=HSISC.HK",
+          "http": 200,
+          "bytes": 326,
+          "sha256": "032ce81511eeca7b2d933f7b9c4edadf84ffd3a84921d6a74f7fcdfb421a6297",
+          "officialCode": null,
+          "officialFullName": null,
+          "error": null
+        }
+      },
+      "officialFundBenchmarkReference": {
+        "sourceArtifact": "docs/evidence/p5-index-provider/raw/sse_fund_list_page1_20261212.json",
+        "sourceSha256": "fc65b72b71fa2992609da7f96c8b35d27c545ede2b0f36f32f6b83a97ccb8489",
+        "rows": [
+          {
+            "indexName": "恒指港股通指数",
+            "fundCode": "526070",
+            "fundAbbr": "恒生博时"
+          }
+        ]
+      },
+      "candidateProvider": null,
+      "status": "MISSING",
+      "reason": "cross-market dotted code; official publisher unique match not confirmed"
+    },
+    {
+      "indexCode": "HSMCHYI",
+      "canonicalIndexFullName": null,
+      "canonicalIndexProvider": null,
+      "codeShape": "ALPHA",
+      "officialChecks": {
+        "csiBasicInfo": {
+          "url": "https://www.csindex.com.cn/csindex-home/indexInfo/index-basic-info/HSMCHYI",
+          "http": 200,
+          "bytes": 637,
+          "sha256": "38dbe39b0f3719e98c1e36d24dff52b4140f8cb1b5fd2037af745e4e025da643",
+          "officialCode": null,
+          "officialFullNameGen": null,
+          "officialFullNameEn": null,
+          "error": null
+        },
+        "cniSelectIndexByCode": {
+          "url": "https://www.cnindex.com.cn/index/selectIndexByCode?codeValue=HSMCHYI",
+          "http": 200,
+          "bytes": 326,
+          "sha256": "032ce81511eeca7b2d933f7b9c4edadf84ffd3a84921d6a74f7fcdfb421a6297",
+          "officialCode": null,
+          "officialFullName": null,
+          "error": null
+        }
+      },
+      "officialFundBenchmarkReference": {
+        "sourceArtifact": "docs/evidence/p5-index-provider/raw/sse_fund_list_page1_20261212.json",
+        "sourceSha256": "fc65b72b71fa2992609da7f96c8b35d27c545ede2b0f36f32f6b83a97ccb8489",
+        "rows": []
+      },
+      "candidateProvider": null,
+      "status": "MISSING",
+      "reason": "no exact official publisher catalogue/page match obtained; prefix/suffix/name similarity not used"
+    },
+    {
+      "indexCode": "HSSC50",
+      "canonicalIndexFullName": null,
+      "canonicalIndexProvider": null,
+      "codeShape": "ALPHA",
+      "officialChecks": {
+        "csiBasicInfo": {
+          "url": "https://www.csindex.com.cn/csindex-home/indexInfo/index-basic-info/HSSC50",
+          "http": 200,
+          "bytes": 637,
+          "sha256": "38dbe39b0f3719e98c1e36d24dff52b4140f8cb1b5fd2037af745e4e025da643",
+          "officialCode": null,
+          "officialFullNameGen": null,
+          "officialFullNameEn": null,
+          "error": null
+        },
+        "cniSelectIndexByCode": {
+          "url": "https://www.cnindex.com.cn/index/selectIndexByCode?codeValue=HSSC50",
+          "http": 200,
+          "bytes": 326,
+          "sha256": "032ce81511eeca7b2d933f7b9c4edadf84ffd3a84921d6a74f7fcdfb421a6297",
+          "officialCode": null,
+          "officialFullName": null,
+          "error": null
+        }
+      },
+      "officialFundBenchmarkReference": {
+        "sourceArtifact": "docs/evidence/p5-index-provider/raw/sse_fund_list_page1_20261212.json",
+        "sourceSha256": "fc65b72b71fa2992609da7f96c8b35d27c545ede2b0f36f32f6b83a97ccb8489",
+        "rows": [
+          {
+            "indexName": "恒生港股通50指数",
+            "fundCode": "520950",
+            "fundAbbr": "港股50"
+          }
+        ]
+      },
+      "candidateProvider": null,
+      "status": "MISSING",
+      "reason": "official SSE fund list provides benchmark name but no publisher identity match; name similarity alone insufficient"
+    },
+    {
+      "indexCode": "HSSCAM",
+      "canonicalIndexFullName": null,
+      "canonicalIndexProvider": null,
+      "codeShape": "ALPHA",
+      "officialChecks": {
+        "csiBasicInfo": {
+          "url": "https://www.csindex.com.cn/csindex-home/indexInfo/index-basic-info/HSSCAM",
+          "http": 200,
+          "bytes": 637,
+          "sha256": "38dbe39b0f3719e98c1e36d24dff52b4140f8cb1b5fd2037af745e4e025da643",
+          "officialCode": null,
+          "officialFullNameGen": null,
+          "officialFullNameEn": null,
+          "error": null
+        },
+        "cniSelectIndexByCode": {
+          "url": "https://www.cnindex.com.cn/index/selectIndexByCode?codeValue=HSSCAM",
+          "http": 200,
+          "bytes": 326,
+          "sha256": "032ce81511eeca7b2d933f7b9c4edadf84ffd3a84921d6a74f7fcdfb421a6297",
+          "officialCode": null,
+          "officialFullName": null,
+          "error": null
+        }
+      },
+      "officialFundBenchmarkReference": {
+        "sourceArtifact": "docs/evidence/p5-index-provider/raw/sse_fund_list_page1_20261212.json",
+        "sourceSha256": "fc65b72b71fa2992609da7f96c8b35d27c545ede2b0f36f32f6b83a97ccb8489",
+        "rows": []
+      },
+      "candidateProvider": null,
+      "status": "MISSING",
+      "reason": "no exact official publisher catalogue/page match obtained; prefix/suffix/name similarity not used"
+    },
+    {
+      "indexCode": "HSSCAM.HI",
+      "canonicalIndexFullName": null,
+      "canonicalIndexProvider": null,
+      "codeShape": "DOTTED",
+      "officialChecks": {
+        "csiBasicInfo": {
+          "url": "https://www.csindex.com.cn/csindex-home/indexInfo/index-basic-info/HSSCAM.HI",
+          "http": 200,
+          "bytes": 637,
+          "sha256": "38dbe39b0f3719e98c1e36d24dff52b4140f8cb1b5fd2037af745e4e025da643",
+          "officialCode": null,
+          "officialFullNameGen": null,
+          "officialFullNameEn": null,
+          "error": null
+        },
+        "cniSelectIndexByCode": {
+          "url": "https://www.cnindex.com.cn/index/selectIndexByCode?codeValue=HSSCAM.HI",
+          "http": 200,
+          "bytes": 326,
+          "sha256": "032ce81511eeca7b2d933f7b9c4edadf84ffd3a84921d6a74f7fcdfb421a6297",
+          "officialCode": null,
+          "officialFullName": null,
+          "error": null
+        }
+      },
+      "officialFundBenchmarkReference": {
+        "sourceArtifact": "docs/evidence/p5-index-provider/raw/sse_fund_list_page1_20261212.json",
+        "sourceSha256": "fc65b72b71fa2992609da7f96c8b35d27c545ede2b0f36f32f6b83a97ccb8489",
+        "rows": [
+          {
+            "indexName": "恒生港股通汽车主题指数",
+            "fundCode": "520730",
+            "fundAbbr": "汽车WJ"
+          }
+        ]
+      },
+      "candidateProvider": null,
+      "status": "MISSING",
+      "reason": "cross-market dotted code; official publisher unique match not confirmed"
+    },
+    {
+      "indexCode": "HSSCHI",
+      "canonicalIndexFullName": null,
+      "canonicalIndexProvider": null,
+      "codeShape": "ALPHA",
+      "officialChecks": {
+        "csiBasicInfo": {
+          "url": "https://www.csindex.com.cn/csindex-home/indexInfo/index-basic-info/HSSCHI",
+          "http": 200,
+          "bytes": 637,
+          "sha256": "38dbe39b0f3719e98c1e36d24dff52b4140f8cb1b5fd2037af745e4e025da643",
+          "officialCode": null,
+          "officialFullNameGen": null,
+          "officialFullNameEn": null,
+          "error": null
+        },
+        "cniSelectIndexByCode": {
+          "url": "https://www.cnindex.com.cn/index/selectIndexByCode?codeValue=HSSCHI",
+          "http": 200,
+          "bytes": 326,
+          "sha256": "032ce81511eeca7b2d933f7b9c4edadf84ffd3a84921d6a74f7fcdfb421a6297",
+          "officialCode": null,
+          "officialFullName": null,
+          "error": null
+        }
+      },
+      "officialFundBenchmarkReference": {
+        "sourceArtifact": "docs/evidence/p5-index-provider/raw/sse_fund_list_page1_20261212.json",
+        "sourceSha256": "fc65b72b71fa2992609da7f96c8b35d27c545ede2b0f36f32f6b83a97ccb8489",
+        "rows": []
+      },
+      "candidateProvider": null,
+      "status": "MISSING",
+      "reason": "no exact official publisher catalogue/page match obtained; prefix/suffix/name similarity not used"
+    },
+    {
+      "indexCode": "HSSCHKY",
+      "canonicalIndexFullName": null,
+      "canonicalIndexProvider": null,
+      "codeShape": "ALPHA",
+      "officialChecks": {
+        "csiBasicInfo": {
+          "url": "https://www.csindex.com.cn/csindex-home/indexInfo/index-basic-info/HSSCHKY",
+          "http": 200,
+          "bytes": 637,
+          "sha256": "38dbe39b0f3719e98c1e36d24dff52b4140f8cb1b5fd2037af745e4e025da643",
+          "officialCode": null,
+          "officialFullNameGen": null,
+          "officialFullNameEn": null,
+          "error": null
+        },
+        "cniSelectIndexByCode": {
+          "url": "https://www.cnindex.com.cn/index/selectIndexByCode?codeValue=HSSCHKY",
+          "http": 200,
+          "bytes": 326,
+          "sha256": "032ce81511eeca7b2d933f7b9c4edadf84ffd3a84921d6a74f7fcdfb421a6297",
+          "officialCode": null,
+          "officialFullName": null,
+          "error": null
+        }
+      },
+      "officialFundBenchmarkReference": {
+        "sourceArtifact": "docs/evidence/p5-index-provider/raw/sse_fund_list_page1_20261212.json",
+        "sourceSha256": "fc65b72b71fa2992609da7f96c8b35d27c545ede2b0f36f32f6b83a97ccb8489",
+        "rows": [
+          {
+            "indexName": "恒生港股通高股息率指数",
+            "fundCode": "513690",
+            "fundAbbr": "港红利股"
+          }
+        ]
+      },
+      "candidateProvider": null,
+      "status": "MISSING",
+      "reason": "official SSE fund list provides benchmark name but no publisher identity match; name similarity alone insufficient"
+    },
+    {
+      "indexCode": "HSSCID",
+      "canonicalIndexFullName": null,
+      "canonicalIndexProvider": null,
+      "codeShape": "ALPHA",
+      "officialChecks": {
+        "csiBasicInfo": {
+          "url": "https://www.csindex.com.cn/csindex-home/indexInfo/index-basic-info/HSSCID",
+          "http": 200,
+          "bytes": 637,
+          "sha256": "38dbe39b0f3719e98c1e36d24dff52b4140f8cb1b5fd2037af745e4e025da643",
+          "officialCode": null,
+          "officialFullNameGen": null,
+          "officialFullNameEn": null,
+          "error": null
+        },
+        "cniSelectIndexByCode": {
+          "url": "https://www.cnindex.com.cn/index/selectIndexByCode?codeValue=HSSCID",
+          "http": 200,
+          "bytes": 326,
+          "sha256": "032ce81511eeca7b2d933f7b9c4edadf84ffd3a84921d6a74f7fcdfb421a6297",
+          "officialCode": null,
+          "officialFullName": null,
+          "error": null
+        }
+      },
+      "officialFundBenchmarkReference": {
+        "sourceArtifact": "docs/evidence/p5-index-provider/raw/sse_fund_list_page1_20261212.json",
+        "sourceSha256": "fc65b72b71fa2992609da7f96c8b35d27c545ede2b0f36f32f6b83a97ccb8489",
+        "rows": []
+      },
+      "candidateProvider": null,
+      "status": "MISSING",
+      "reason": "no exact official publisher catalogue/page match obtained; prefix/suffix/name similarity not used"
+    },
+    {
+      "indexCode": "HSSCITI",
+      "canonicalIndexFullName": null,
+      "canonicalIndexProvider": null,
+      "codeShape": "ALPHA",
+      "officialChecks": {
+        "csiBasicInfo": {
+          "url": "https://www.csindex.com.cn/csindex-home/indexInfo/index-basic-info/HSSCITI",
+          "http": 200,
+          "bytes": 637,
+          "sha256": "38dbe39b0f3719e98c1e36d24dff52b4140f8cb1b5fd2037af745e4e025da643",
+          "officialCode": null,
+          "officialFullNameGen": null,
+          "officialFullNameEn": null,
+          "error": null
+        },
+        "cniSelectIndexByCode": {
+          "url": "https://www.cnindex.com.cn/index/selectIndexByCode?codeValue=HSSCITI",
+          "http": 200,
+          "bytes": 326,
+          "sha256": "032ce81511eeca7b2d933f7b9c4edadf84ffd3a84921d6a74f7fcdfb421a6297",
+          "officialCode": null,
+          "officialFullName": null,
+          "error": null
+        }
+      },
+      "officialFundBenchmarkReference": {
+        "sourceArtifact": "docs/evidence/p5-index-provider/raw/sse_fund_list_page1_20261212.json",
+        "sourceSha256": "fc65b72b71fa2992609da7f96c8b35d27c545ede2b0f36f32f6b83a97ccb8489",
+        "rows": [
+          {
+            "indexName": "恒生港股通科技主题指数",
+            "fundCode": "520670",
+            "fundAbbr": "港科基金"
+          },
+          {
+            "indexName": "恒生港股通科技主题指数",
+            "fundCode": "520840",
+            "fundAbbr": "港科技"
+          }
+        ]
+      },
+      "candidateProvider": null,
+      "status": "MISSING",
+      "reason": "official SSE fund list provides benchmark name but no publisher identity match; name similarity alone insufficient"
+    },
+    {
+      "indexCode": "HSSCNE",
+      "canonicalIndexFullName": null,
+      "canonicalIndexProvider": null,
+      "codeShape": "ALPHA",
+      "officialChecks": {
+        "csiBasicInfo": {
+          "url": "https://www.csindex.com.cn/csindex-home/indexInfo/index-basic-info/HSSCNE",
+          "http": 200,
+          "bytes": 637,
+          "sha256": "38dbe39b0f3719e98c1e36d24dff52b4140f8cb1b5fd2037af745e4e025da643",
+          "officialCode": null,
+          "officialFullNameGen": null,
+          "officialFullNameEn": null,
+          "error": null
+        },
+        "cniSelectIndexByCode": {
+          "url": "https://www.cnindex.com.cn/index/selectIndexByCode?codeValue=HSSCNE",
+          "http": 200,
+          "bytes": 326,
+          "sha256": "032ce81511eeca7b2d933f7b9c4edadf84ffd3a84921d6a74f7fcdfb421a6297",
+          "officialCode": null,
+          "officialFullName": null,
+          "error": null
+        }
+      },
+      "officialFundBenchmarkReference": {
+        "sourceArtifact": "docs/evidence/p5-index-provider/raw/sse_fund_list_page1_20261212.json",
+        "sourceSha256": "fc65b72b71fa2992609da7f96c8b35d27c545ede2b0f36f32f6b83a97ccb8489",
+        "rows": [
+          {
+            "indexName": "恒生港股通新经济指数",
+            "fundCode": "513320",
+            "fundAbbr": "HK新经济"
+          }
+        ]
+      },
+      "candidateProvider": null,
+      "status": "MISSING",
+      "reason": "official SSE fund list provides benchmark name but no publisher identity match; name similarity alone insufficient"
+    },
+    {
+      "indexCode": "HSSCPB",
+      "canonicalIndexFullName": null,
+      "canonicalIndexProvider": null,
+      "codeShape": "ALPHA",
+      "officialChecks": {
+        "csiBasicInfo": {
+          "url": "https://www.csindex.com.cn/csindex-home/indexInfo/index-basic-info/HSSCPB",
+          "http": null,
+          "bytes": null,
+          "sha256": null,
+          "officialCode": null,
+          "officialFullNameGen": null,
+          "officialFullNameEn": null,
+          "error": "HTTPError: HTTP Error 403: Forbidden"
+        },
+        "cniSelectIndexByCode": {
+          "url": "https://www.cnindex.com.cn/index/selectIndexByCode?codeValue=HSSCPB",
+          "http": 200,
+          "bytes": 326,
+          "sha256": "032ce81511eeca7b2d933f7b9c4edadf84ffd3a84921d6a74f7fcdfb421a6297",
+          "officialCode": null,
+          "officialFullName": null,
+          "error": null
+        }
+      },
+      "officialFundBenchmarkReference": {
+        "sourceArtifact": "docs/evidence/p5-index-provider/raw/sse_fund_list_page1_20261212.json",
+        "sourceSha256": "fc65b72b71fa2992609da7f96c8b35d27c545ede2b0f36f32f6b83a97ccb8489",
+        "rows": [
+          {
+            "indexName": "恒生港股通创新药精选指数",
+            "fundCode": "520690",
+            "fundAbbr": "恒生港药"
+          },
+          {
+            "indexName": "恒生港股通创新药精选指数",
+            "fundCode": "520880",
+            "fundAbbr": "港创新药"
+          }
+        ]
+      },
+      "candidateProvider": null,
+      "status": "MISSING",
+      "reason": "official SSE fund list provides benchmark name but no publisher identity match; name similarity alone insufficient"
+    },
+    {
+      "indexCode": "HSSCSOY",
+      "canonicalIndexFullName": null,
+      "canonicalIndexProvider": null,
+      "codeShape": "ALPHA",
+      "officialChecks": {
+        "csiBasicInfo": {
+          "url": "https://www.csindex.com.cn/csindex-home/indexInfo/index-basic-info/HSSCSOY",
+          "http": null,
+          "bytes": null,
+          "sha256": null,
+          "officialCode": null,
+          "officialFullNameGen": null,
+          "officialFullNameEn": null,
+          "error": "HTTPError: HTTP Error 403: Forbidden"
+        },
+        "cniSelectIndexByCode": {
+          "url": "https://www.cnindex.com.cn/index/selectIndexByCode?codeValue=HSSCSOY",
+          "http": 200,
+          "bytes": 326,
+          "sha256": "032ce81511eeca7b2d933f7b9c4edadf84ffd3a84921d6a74f7fcdfb421a6297",
+          "officialCode": null,
+          "officialFullName": null,
+          "error": null
+        }
+      },
+      "officialFundBenchmarkReference": {
+        "sourceArtifact": "docs/evidence/p5-index-provider/raw/sse_fund_list_page1_20261212.json",
+        "sourceSha256": "fc65b72b71fa2992609da7f96c8b35d27c545ede2b0f36f32f6b83a97ccb8489",
+        "rows": [
+          {
+            "indexName": "恒生港股通中国央企红利指数",
+            "fundCode": "513920",
+            "fundAbbr": "央企40"
+          }
+        ]
+      },
+      "candidateProvider": null,
+      "status": "MISSING",
+      "reason": "official SSE fund list provides benchmark name but no publisher identity match; name similarity alone insufficient"
+    },
+    {
+      "indexCode": "HSSCT",
+      "canonicalIndexFullName": null,
+      "canonicalIndexProvider": null,
+      "codeShape": "ALPHA",
+      "officialChecks": {
+        "csiBasicInfo": {
+          "url": "https://www.csindex.com.cn/csindex-home/indexInfo/index-basic-info/HSSCT",
+          "http": null,
+          "bytes": null,
+          "sha256": null,
+          "officialCode": null,
+          "officialFullNameGen": null,
+          "officialFullNameEn": null,
+          "error": "HTTPError: HTTP Error 403: Forbidden"
+        },
+        "cniSelectIndexByCode": {
+          "url": "https://www.cnindex.com.cn/index/selectIndexByCode?codeValue=HSSCT",
+          "http": 200,
+          "bytes": 326,
+          "sha256": "032ce81511eeca7b2d933f7b9c4edadf84ffd3a84921d6a74f7fcdfb421a6297",
+          "officialCode": null,
+          "officialFullName": null,
+          "error": null
+        }
+      },
+      "officialFundBenchmarkReference": {
+        "sourceArtifact": "docs/evidence/p5-index-provider/raw/sse_fund_list_page1_20261212.json",
+        "sourceSha256": "fc65b72b71fa2992609da7f96c8b35d27c545ede2b0f36f32f6b83a97ccb8489",
+        "rows": [
+          {
+            "indexName": "恒生港股通中国科技指数",
+            "fundCode": "513160",
+            "fundAbbr": "科技30"
+          },
+          {
+            "indexName": "恒生港股通中国科技指数",
+            "fundCode": "520980",
+            "fundAbbr": "港科技30"
+          }
+        ]
+      },
+      "candidateProvider": null,
+      "status": "MISSING",
+      "reason": "official SSE fund list provides benchmark name but no publisher identity match; name similarity alone insufficient"
+    },
+    {
+      "indexCode": "HSSSHID",
+      "canonicalIndexFullName": null,
+      "canonicalIndexProvider": null,
+      "codeShape": "ALPHA",
+      "officialChecks": {
+        "csiBasicInfo": {
+          "url": "https://www.csindex.com.cn/csindex-home/indexInfo/index-basic-info/HSSSHID",
+          "http": null,
+          "bytes": null,
+          "sha256": null,
+          "officialCode": null,
+          "officialFullNameGen": null,
+          "officialFullNameEn": null,
+          "error": "HTTPError: HTTP Error 403: Forbidden"
+        },
+        "cniSelectIndexByCode": {
+          "url": "https://www.cnindex.com.cn/index/selectIndexByCode?codeValue=HSSSHID",
+          "http": 200,
+          "bytes": 326,
+          "sha256": "032ce81511eeca7b2d933f7b9c4edadf84ffd3a84921d6a74f7fcdfb421a6297",
+          "officialCode": null,
+          "officialFullName": null,
+          "error": null
+        }
+      },
+      "officialFundBenchmarkReference": {
+        "sourceArtifact": "docs/evidence/p5-index-provider/raw/sse_fund_list_page1_20261212.json",
+        "sourceSha256": "fc65b72b71fa2992609da7f96c8b35d27c545ede2b0f36f32f6b83a97ccb8489",
+        "rows": [
+          {
+            "indexName": "恒生沪深港创新药精选50指数",
+            "fundCode": "517380",
+            "fundAbbr": "创新药AH"
+          }
+        ]
+      },
+      "candidateProvider": null,
+      "status": "MISSING",
+      "reason": "official SSE fund list provides benchmark name but no publisher identity match; name similarity alone insufficient"
+    },
+    {
+      "indexCode": "IMCI",
+      "canonicalIndexFullName": null,
+      "canonicalIndexProvider": null,
+      "codeShape": "ALPHA",
+      "officialChecks": {
+        "csiBasicInfo": {
+          "url": "https://www.csindex.com.cn/csindex-home/indexInfo/index-basic-info/IMCI",
+          "http": null,
+          "bytes": null,
+          "sha256": null,
+          "officialCode": null,
+          "officialFullNameGen": null,
+          "officialFullNameEn": null,
+          "error": "HTTPError: HTTP Error 403: Forbidden"
+        },
+        "cniSelectIndexByCode": {
+          "url": "https://www.cnindex.com.cn/index/selectIndexByCode?codeValue=IMCI",
+          "http": 200,
+          "bytes": 326,
+          "sha256": "032ce81511eeca7b2d933f7b9c4edadf84ffd3a84921d6a74f7fcdfb421a6297",
+          "officialCode": null,
+          "officialFullName": null,
+          "error": null
+        }
+      },
+      "officialFundBenchmarkReference": {
+        "sourceArtifact": "docs/evidence/p5-index-provider/raw/sse_fund_list_page1_20261212.json",
+        "sourceSha256": "fc65b72b71fa2992609da7f96c8b35d27c545ede2b0f36f32f6b83a97ccb8489",
+        "rows": []
+      },
+      "candidateProvider": null,
+      "status": "MISSING",
+      "reason": "no exact official publisher catalogue/page match obtained; prefix/suffix/name similarity not used"
+    },
+    {
+      "indexCode": "SHAU",
+      "canonicalIndexFullName": null,
+      "canonicalIndexProvider": null,
+      "codeShape": "ALPHA",
+      "officialChecks": {
+        "csiBasicInfo": {
+          "url": "https://www.csindex.com.cn/csindex-home/indexInfo/index-basic-info/SHAU",
+          "http": null,
+          "bytes": null,
+          "sha256": null,
+          "officialCode": null,
+          "officialFullNameGen": null,
+          "officialFullNameEn": null,
+          "error": "HTTPError: HTTP Error 403: Forbidden"
+        },
+        "cniSelectIndexByCode": {
+          "url": "https://www.cnindex.com.cn/index/selectIndexByCode?codeValue=SHAU",
+          "http": 200,
+          "bytes": 326,
+          "sha256": "032ce81511eeca7b2d933f7b9c4edadf84ffd3a84921d6a74f7fcdfb421a6297",
+          "officialCode": null,
+          "officialFullName": null,
+          "error": null
+        }
+      },
+      "officialFundBenchmarkReference": {
+        "sourceArtifact": "docs/evidence/p5-index-provider/raw/sse_fund_list_page1_20261212.json",
+        "sourceSha256": "fc65b72b71fa2992609da7f96c8b35d27c545ede2b0f36f32f6b83a97ccb8489",
+        "rows": []
+      },
+      "candidateProvider": null,
+      "status": "MISSING",
+      "reason": "no exact official publisher catalogue/page match obtained; prefix/suffix/name similarity not used"
+    },
+    {
+      "indexCode": "SP5CSSUP",
+      "canonicalIndexFullName": null,
+      "canonicalIndexProvider": null,
+      "codeShape": "ALPHA",
+      "officialChecks": {
+        "csiBasicInfo": {
+          "url": "https://www.csindex.com.cn/csindex-home/indexInfo/index-basic-info/SP5CSSUP",
+          "http": null,
+          "bytes": null,
+          "sha256": null,
+          "officialCode": null,
+          "officialFullNameGen": null,
+          "officialFullNameEn": null,
+          "error": "HTTPError: HTTP Error 403: Forbidden"
+        },
+        "cniSelectIndexByCode": {
+          "url": "https://www.cnindex.com.cn/index/selectIndexByCode?codeValue=SP5CSSUP",
+          "http": 200,
+          "bytes": 326,
+          "sha256": "032ce81511eeca7b2d933f7b9c4edadf84ffd3a84921d6a74f7fcdfb421a6297",
+          "officialCode": null,
+          "officialFullName": null,
+          "error": null
+        }
+      },
+      "officialFundBenchmarkReference": {
+        "sourceArtifact": "docs/evidence/p5-index-provider/raw/sse_fund_list_page1_20261212.json",
+        "sourceSha256": "fc65b72b71fa2992609da7f96c8b35d27c545ede2b0f36f32f6b83a97ccb8489",
+        "rows": []
+      },
+      "candidateProvider": null,
+      "status": "MISSING",
+      "reason": "no exact official publisher catalogue/page match obtained; prefix/suffix/name similarity not used"
+    },
+    {
+      "indexCode": "SPAHLVCP",
+      "canonicalIndexFullName": null,
+      "canonicalIndexProvider": null,
+      "codeShape": "ALPHA",
+      "officialChecks": {
+        "csiBasicInfo": {
+          "url": "https://www.csindex.com.cn/csindex-home/indexInfo/index-basic-info/SPAHLVCP",
+          "http": null,
+          "bytes": null,
+          "sha256": null,
+          "officialCode": null,
+          "officialFullNameGen": null,
+          "officialFullNameEn": null,
+          "error": "HTTPError: HTTP Error 403: Forbidden"
+        },
+        "cniSelectIndexByCode": {
+          "url": "https://www.cnindex.com.cn/index/selectIndexByCode?codeValue=SPAHLVCP",
+          "http": 200,
+          "bytes": 326,
+          "sha256": "032ce81511eeca7b2d933f7b9c4edadf84ffd3a84921d6a74f7fcdfb421a6297",
+          "officialCode": null,
+          "officialFullName": null,
+          "error": null
+        }
+      },
+      "officialFundBenchmarkReference": {
+        "sourceArtifact": "docs/evidence/p5-index-provider/raw/sse_fund_list_page1_20261212.json",
+        "sourceSha256": "fc65b72b71fa2992609da7f96c8b35d27c545ede2b0f36f32f6b83a97ccb8489",
+        "rows": [
+          {
+            "indexName": "标普港股通低波红利指数",
+            "fundCode": "513630",
+            "fundAbbr": "香港红利"
+          },
+          {
+            "indexName": "标普港股通低波红利指数",
+            "fundCode": "520610",
+            "fundAbbr": "港红利指"
+          }
+        ]
+      },
+      "candidateProvider": null,
+      "status": "MISSING",
+      "reason": "official SSE fund list provides benchmark name but no publisher identity match; name similarity alone insufficient"
+    },
+    {
+      "indexCode": "SPAHLVHP",
+      "canonicalIndexFullName": null,
+      "canonicalIndexProvider": null,
+      "codeShape": "ALPHA",
+      "officialChecks": {
+        "csiBasicInfo": {
+          "url": "https://www.csindex.com.cn/csindex-home/indexInfo/index-basic-info/SPAHLVHP",
+          "http": null,
+          "bytes": null,
+          "sha256": null,
+          "officialCode": null,
+          "officialFullNameGen": null,
+          "officialFullNameEn": null,
+          "error": "HTTPError: HTTP Error 403: Forbidden"
+        },
+        "cniSelectIndexByCode": {
+          "url": "https://www.cnindex.com.cn/index/selectIndexByCode?codeValue=SPAHLVHP",
+          "http": 200,
+          "bytes": 326,
+          "sha256": "032ce81511eeca7b2d933f7b9c4edadf84ffd3a84921d6a74f7fcdfb421a6297",
+          "officialCode": null,
+          "officialFullName": null,
+          "error": null
+        }
+      },
+      "officialFundBenchmarkReference": {
+        "sourceArtifact": "docs/evidence/p5-index-provider/raw/sse_fund_list_page1_20261212.json",
+        "sourceSha256": "fc65b72b71fa2992609da7f96c8b35d27c545ede2b0f36f32f6b83a97ccb8489",
+        "rows": []
+      },
+      "candidateProvider": null,
+      "status": "MISSING",
+      "reason": "no exact official publisher catalogue/page match obtained; prefix/suffix/name similarity not used"
+    },
+    {
+      "indexCode": "SPCADMCP",
+      "canonicalIndexFullName": null,
+      "canonicalIndexProvider": null,
+      "codeShape": "ALPHA",
+      "officialChecks": {
+        "csiBasicInfo": {
+          "url": "https://www.csindex.com.cn/csindex-home/indexInfo/index-basic-info/SPCADMCP",
+          "http": null,
+          "bytes": null,
+          "sha256": null,
+          "officialCode": null,
+          "officialFullNameGen": null,
+          "officialFullNameEn": null,
+          "error": "HTTPError: HTTP Error 403: Forbidden"
+        },
+        "cniSelectIndexByCode": {
+          "url": "https://www.cnindex.com.cn/index/selectIndexByCode?codeValue=SPCADMCP",
+          "http": 200,
+          "bytes": 326,
+          "sha256": "032ce81511eeca7b2d933f7b9c4edadf84ffd3a84921d6a74f7fcdfb421a6297",
+          "officialCode": null,
+          "officialFullName": null,
+          "error": null
+        }
+      },
+      "officialFundBenchmarkReference": {
+        "sourceArtifact": "docs/evidence/p5-index-provider/raw/sse_fund_list_page1_20261212.json",
+        "sourceSha256": "fc65b72b71fa2992609da7f96c8b35d27c545ede2b0f36f32f6b83a97ccb8489",
+        "rows": []
+      },
+      "candidateProvider": null,
+      "status": "MISSING",
+      "reason": "no exact official publisher catalogue/page match obtained; prefix/suffix/name similarity not used"
+    },
+    {
+      "indexCode": "SPCLLHCP",
+      "canonicalIndexFullName": null,
+      "canonicalIndexProvider": null,
+      "codeShape": "ALPHA",
+      "officialChecks": {
+        "csiBasicInfo": {
+          "url": "https://www.csindex.com.cn/csindex-home/indexInfo/index-basic-info/SPCLLHCP",
+          "http": null,
+          "bytes": null,
+          "sha256": null,
+          "officialCode": null,
+          "officialFullNameGen": null,
+          "officialFullNameEn": null,
+          "error": "HTTPError: HTTP Error 403: Forbidden"
+        },
+        "cniSelectIndexByCode": {
+          "url": "https://www.cnindex.com.cn/index/selectIndexByCode?codeValue=SPCLLHCP",
+          "http": 200,
+          "bytes": 326,
+          "sha256": "032ce81511eeca7b2d933f7b9c4edadf84ffd3a84921d6a74f7fcdfb421a6297",
+          "officialCode": null,
+          "officialFullName": null,
+          "error": null
+        }
+      },
+      "officialFundBenchmarkReference": {
+        "sourceArtifact": "docs/evidence/p5-index-provider/raw/sse_fund_list_page1_20261212.json",
+        "sourceSha256": "fc65b72b71fa2992609da7f96c8b35d27c545ede2b0f36f32f6b83a97ccb8489",
+        "rows": [
+          {
+            "indexName": "标普中国A股大盘红利低波50指数",
+            "fundCode": "515450",
+            "fundAbbr": "红利50"
+          },
+          {
+            "indexName": "标普中国A股大盘红利低波50指数",
+            "fundCode": "561450",
+            "fundAbbr": "华泰红利"
+          }
+        ]
+      },
+      "candidateProvider": null,
+      "status": "MISSING",
+      "reason": "official SSE fund list provides benchmark name but no publisher identity match; name similarity alone insufficient"
+    },
+    {
+      "indexCode": "SPNCSCHN",
+      "canonicalIndexFullName": null,
+      "canonicalIndexProvider": null,
+      "codeShape": "ALPHA",
+      "officialChecks": {
+        "csiBasicInfo": {
+          "url": "https://www.csindex.com.cn/csindex-home/indexInfo/index-basic-info/SPNCSCHN",
+          "http": null,
+          "bytes": null,
+          "sha256": null,
+          "officialCode": null,
+          "officialFullNameGen": null,
+          "officialFullNameEn": null,
+          "error": "HTTPError: HTTP Error 403: Forbidden"
+        },
+        "cniSelectIndexByCode": {
+          "url": "https://www.cnindex.com.cn/index/selectIndexByCode?codeValue=SPNCSCHN",
+          "http": 200,
+          "bytes": 326,
+          "sha256": "032ce81511eeca7b2d933f7b9c4edadf84ffd3a84921d6a74f7fcdfb421a6297",
+          "officialCode": null,
+          "officialFullName": null,
+          "error": null
+        }
+      },
+      "officialFundBenchmarkReference": {
+        "sourceArtifact": "docs/evidence/p5-index-provider/raw/sse_fund_list_page1_20261212.json",
+        "sourceSha256": "fc65b72b71fa2992609da7f96c8b35d27c545ede2b0f36f32f6b83a97ccb8489",
+        "rows": []
+      },
+      "candidateProvider": null,
+      "status": "MISSING",
+      "reason": "no exact official publisher catalogue/page match obtained; prefix/suffix/name similarity not used"
+    },
+    {
+      "indexCode": "SPSIBI",
+      "canonicalIndexFullName": null,
+      "canonicalIndexProvider": null,
+      "codeShape": "ALPHA",
+      "officialChecks": {
+        "csiBasicInfo": {
+          "url": "https://www.csindex.com.cn/csindex-home/indexInfo/index-basic-info/SPSIBI",
+          "http": null,
+          "bytes": null,
+          "sha256": null,
+          "officialCode": null,
+          "officialFullNameGen": null,
+          "officialFullNameEn": null,
+          "error": "HTTPError: HTTP Error 403: Forbidden"
+        },
+        "cniSelectIndexByCode": {
+          "url": "https://www.cnindex.com.cn/index/selectIndexByCode?codeValue=SPSIBI",
+          "http": 200,
+          "bytes": 326,
+          "sha256": "032ce81511eeca7b2d933f7b9c4edadf84ffd3a84921d6a74f7fcdfb421a6297",
+          "officialCode": null,
+          "officialFullName": null,
+          "error": null
+        }
+      },
+      "officialFundBenchmarkReference": {
+        "sourceArtifact": "docs/evidence/p5-index-provider/raw/sse_fund_list_page1_20261212.json",
+        "sourceSha256": "fc65b72b71fa2992609da7f96c8b35d27c545ede2b0f36f32f6b83a97ccb8489",
+        "rows": []
+      },
+      "candidateProvider": null,
+      "status": "MISSING",
+      "reason": "no exact official publisher catalogue/page match obtained; prefix/suffix/name similarity not used"
+    },
+    {
+      "indexCode": "SPXNTR",
+      "canonicalIndexFullName": null,
+      "canonicalIndexProvider": null,
+      "codeShape": "ALPHA",
+      "officialChecks": {
+        "csiBasicInfo": {
+          "url": "https://www.csindex.com.cn/csindex-home/indexInfo/index-basic-info/SPXNTR",
+          "http": null,
+          "bytes": null,
+          "sha256": null,
+          "officialCode": null,
+          "officialFullNameGen": null,
+          "officialFullNameEn": null,
+          "error": "HTTPError: HTTP Error 403: Forbidden"
+        },
+        "cniSelectIndexByCode": {
+          "url": "https://www.cnindex.com.cn/index/selectIndexByCode?codeValue=SPXNTR",
+          "http": 200,
+          "bytes": 326,
+          "sha256": "032ce81511eeca7b2d933f7b9c4edadf84ffd3a84921d6a74f7fcdfb421a6297",
+          "officialCode": null,
+          "officialFullName": null,
+          "error": null
+        }
+      },
+      "officialFundBenchmarkReference": {
+        "sourceArtifact": "docs/evidence/p5-index-provider/raw/sse_fund_list_page1_20261212.json",
+        "sourceSha256": "fc65b72b71fa2992609da7f96c8b35d27c545ede2b0f36f32f6b83a97ccb8489",
+        "rows": []
+      },
+      "candidateProvider": null,
+      "status": "MISSING",
+      "reason": "no exact official publisher catalogue/page match obtained; prefix/suffix/name similarity not used"
+    },
+    {
+      "indexCode": "WISAUNT",
+      "canonicalIndexFullName": null,
+      "canonicalIndexProvider": null,
+      "codeShape": "ALPHA",
+      "officialChecks": {
+        "csiBasicInfo": {
+          "url": "https://www.csindex.com.cn/csindex-home/indexInfo/index-basic-info/WISAUNT",
+          "http": null,
+          "bytes": null,
+          "sha256": null,
+          "officialCode": null,
+          "officialFullNameGen": null,
+          "officialFullNameEn": null,
+          "error": "HTTPError: HTTP Error 403: Forbidden"
+        },
+        "cniSelectIndexByCode": {
+          "url": "https://www.cnindex.com.cn/index/selectIndexByCode?codeValue=WISAUNT",
+          "http": 200,
+          "bytes": 326,
+          "sha256": "032ce81511eeca7b2d933f7b9c4edadf84ffd3a84921d6a74f7fcdfb421a6297",
+          "officialCode": null,
+          "officialFullName": null,
+          "error": null
+        }
+      },
+      "officialFundBenchmarkReference": {
+        "sourceArtifact": "docs/evidence/p5-index-provider/raw/sse_fund_list_page1_20261212.json",
+        "sourceSha256": "fc65b72b71fa2992609da7f96c8b35d27c545ede2b0f36f32f6b83a97ccb8489",
+        "rows": [
+          {
+            "indexName": "富时沙特阿拉伯指数",
+            "fundCode": "520830",
+            "fundAbbr": "沙特ETF"
+          }
+        ]
+      },
+      "candidateProvider": null,
+      "status": "MISSING",
+      "reason": "official SSE fund list provides benchmark name but no publisher identity match; name similarity alone insufficient"
+    },
+    {
+      "indexCode": "Y00198",
+      "canonicalIndexFullName": null,
+      "canonicalIndexProvider": null,
+      "codeShape": "ALPHA",
+      "officialChecks": {
+        "csiBasicInfo": {
+          "url": "https://www.csindex.com.cn/csindex-home/indexInfo/index-basic-info/Y00198",
+          "http": null,
+          "bytes": null,
+          "sha256": null,
+          "officialCode": null,
+          "officialFullNameGen": null,
+          "officialFullNameEn": null,
+          "error": "HTTPError: HTTP Error 403: Forbidden"
+        },
+        "cniSelectIndexByCode": {
+          "url": "https://www.cnindex.com.cn/index/selectIndexByCode?codeValue=Y00198",
+          "http": 200,
+          "bytes": 326,
+          "sha256": "032ce81511eeca7b2d933f7b9c4edadf84ffd3a84921d6a74f7fcdfb421a6297",
+          "officialCode": null,
+          "officialFullName": null,
+          "error": null
+        }
+      },
+      "officialFundBenchmarkReference": {
+        "sourceArtifact": "docs/evidence/p5-index-provider/raw/sse_fund_list_page1_20261212.json",
+        "sourceSha256": "fc65b72b71fa2992609da7f96c8b35d27c545ede2b0f36f32f6b83a97ccb8489",
+        "rows": []
+      },
+      "candidateProvider": null,
+      "status": "MISSING",
+      "reason": "no exact official publisher catalogue/page match obtained; prefix/suffix/name similarity not used"
+    }
+  ]
+}
