@@ -1,0 +1,49 @@
+{
+  "task": "p5-methodology-gap-audit-b",
+  "auditedAt": "2026-12-18",
+  "baseMain": "9dc19492e568aa09a38e52c963b83d24e6c1aa53",
+  "denominator": 498,
+  "canonicalSnapshot": {
+    "path": "docs/evidence/p5-index-provider/field-completion/coverage_completion.json",
+    "methodologyVersionResolved": 70,
+    "methodologyVersionMissing": 428,
+    "methodologyAttempts": 412,
+    "methodologyFailures": 342,
+    "fallbackAttempts": 23,
+    "fallbackVersionFound": 19,
+    "fallbackNoVersionMarker": 4
+  },
+  "missingBreakdown": {
+    "http_403_csi_waf_or_forbidden": 270,
+    "no_version_marker_in_first_12_pages": 70,
+    "http_404": 2,
+    "no_methodology_attempt": 86,
+    "noMethodologyAttemptNote": "86 = 66 provider-unresolved + 20 third-party provider-resolved codes without a methodology attempt in canonical evidence"
+  },
+  "sseZslbOverlap": {
+    "source": "docs/evidence/p5-exchange-metadata/raw/sse_indexlist_condensed.json",
+    "rows": 560,
+    "canonicalCodesWithZslbRow": 54,
+    "allHaveMethodologyName": true,
+    "withMethodologyVersion": 50,
+    "withoutMethodologyVersion": 4,
+    "fallbackNoMarkerCodes": ["000001", "950041", "H00140", "H11077"],
+    "fallbackNote": "The 23 SSE fallback candidates already processed 19 versions + 4 no-marker; no additional SSE ZSLB candidate remains."
+  },
+  "officialSourcesChecked": [
+    "docs/evidence/p5-index-provider/field-completion/coverage_completion.json",
+    "docs/evidence/p5-index-provider/sse-methodology-fallback/",
+    "docs/evidence/p5-index-provider/raw/",
+    "docs/evidence/p5-exchange-metadata/raw/sse_indexlist_condensed.json",
+    "docs/evidence/p5-exchange-metadata/README.md"
+  ],
+  "supplementalCandidates": [],
+  "rules": {
+    "methodologyVersion": "explicit version marker in official PDF body with URL + SHA256 + page + excerpt; fetch date or name is never accepted",
+    "waf": "CSI HTTP 403 pages were not bypassed; CNI no-marker/404 remain null; no new inference",
+    "missing": "428 gaps remain MISSING/UNKNOWN; no production mapping or six-field gate change"
+  },
+  "notExecuted": [
+    "No new network re-fetch of 270 CSI 403 PDFs or 70 CNI no-marker PDFs; existing official evidence already documents the failures and WAF must not be bypassed."
+  ]
+}
