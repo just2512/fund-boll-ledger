@@ -51,3 +51,10 @@
 - provider 覆盖从 412/498 增至 **432/498**；剩余 66 个未归属（原 63 个 + 3 个 ChinaBond 代码）。
 - `returnType` 规则复核发现，旧 412 条赋值只有「官方指数全称」文本，不足以证明价格收益口径；依手册要求撤销 412 条推断赋值。新增官方明确来源 6 条，当前 `returnType` 有效值为 **6/498**（5 `price_return`、1 `total_return`），其余保持 null/unknown。
 - 不更新币种、方法版本、汇率对冲状态；`currency` 342/498、`methodologyVersion` 70/498、`fxHedged` 0/498 保持。未修改生产 ETF 元数据、分组门、`verification` 或 UI/扫描功能。
+
+## 2026-12-18：CNI 官方字段“价格收益=价格指数”67 条合并记录
+
+- 来源：PR #293 审计 `docs/evidence/p5-index-provider/returntype-official-name-audit-20261218b/audit.json` 与官方原始 XLS `docs/evidence/p5-index-provider/raw/cnindex_index_master_list_20261204.xls`（SHA256 `5c967ee147a0e4e95e1d938f5d0e416c4ebb2f79d9b2b1e1267b1398256001bc`）。
+- 确定性合并脚本 `scripts/merge-p5-cni-returntype-evidence.mjs` 逐条验证：候选 67 条、唯一、仅 `field=价格收益` 且 `fieldValue=价格指数`、canonical code/provider/官方全称精确匹配；未纳入 `399102`（收益指数）、`921128`、`921130`（无收益类型字段）。
+- canonical `returnType` 从 **60/498** 增至 **127/498**（`price_return` 126、`total_return` 1），MISSING 从 438 降至 **371**；每条的 `returnTypeEvidence` 保留来源 URL/原始 SHA256/官方代码/全称/英文名/字段/值。规则更新为允许官方逐指数结构化收益类型字段；不因名称缺少“全收益”推断。
+- 使用既有 `scripts/generate-p5-metadata-map.mjs` 更新 `src/etf-screener/p5-metadata-map.generated.ts`（returnTypes 127）；六字段分组门、`verification`、UI/DB/生产组索引未改。

@@ -12,124 +12,163 @@ export type P5FundMetadata = Pick<EtfBenchmarkMetadata, 'strategyType' | 'replic
 export const P5_INDEX_METADATA: Readonly<Record<string, P5IndexMetadata>> =
 {
   "399001": {
-    "indexProvider": "CNI"
+    "indexProvider": "CNI",
+    "returnType": "price_return"
   },
   "399005": {
-    "indexProvider": "CNI"
+    "indexProvider": "CNI",
+    "returnType": "price_return"
   },
   "399006": {
-    "indexProvider": "CNI"
+    "indexProvider": "CNI",
+    "returnType": "price_return"
   },
   "399007": {
-    "indexProvider": "CNI"
+    "indexProvider": "CNI",
+    "returnType": "price_return"
   },
   "399012": {
-    "indexProvider": "CNI"
+    "indexProvider": "CNI",
+    "returnType": "price_return"
   },
   "399019": {
-    "indexProvider": "CNI"
+    "indexProvider": "CNI",
+    "returnType": "price_return"
   },
   "399102": {
     "indexProvider": "CNI"
   },
   "399264": {
-    "indexProvider": "CNI"
+    "indexProvider": "CNI",
+    "returnType": "price_return"
   },
   "399266": {
-    "indexProvider": "CNI"
+    "indexProvider": "CNI",
+    "returnType": "price_return"
   },
   "399275": {
-    "indexProvider": "CNI"
+    "indexProvider": "CNI",
+    "returnType": "price_return"
   },
   "399276": {
-    "indexProvider": "CNI"
+    "indexProvider": "CNI",
+    "returnType": "price_return"
   },
   "399285": {
-    "indexProvider": "CNI"
+    "indexProvider": "CNI",
+    "returnType": "price_return"
   },
   "399291": {
-    "indexProvider": "CNI"
+    "indexProvider": "CNI",
+    "returnType": "price_return"
   },
   "399293": {
-    "indexProvider": "CNI"
+    "indexProvider": "CNI",
+    "returnType": "price_return"
   },
   "399295": {
-    "indexProvider": "CNI"
+    "indexProvider": "CNI",
+    "returnType": "price_return"
   },
   "399296": {
-    "indexProvider": "CNI"
+    "indexProvider": "CNI",
+    "returnType": "price_return"
   },
   "399303": {
-    "indexProvider": "CNI"
+    "indexProvider": "CNI",
+    "returnType": "price_return"
   },
   "399324": {
-    "indexProvider": "CNI"
+    "indexProvider": "CNI",
+    "returnType": "price_return"
   },
   "399326": {
-    "indexProvider": "CNI"
+    "indexProvider": "CNI",
+    "returnType": "price_return"
   },
   "399330": {
-    "indexProvider": "CNI"
+    "indexProvider": "CNI",
+    "returnType": "price_return"
   },
   "399348": {
-    "indexProvider": "CNI"
+    "indexProvider": "CNI",
+    "returnType": "price_return"
   },
   "399361": {
-    "indexProvider": "CNI"
+    "indexProvider": "CNI",
+    "returnType": "price_return"
   },
   "399362": {
-    "indexProvider": "CNI"
+    "indexProvider": "CNI",
+    "returnType": "price_return"
   },
   "399365": {
-    "indexProvider": "CNI"
+    "indexProvider": "CNI",
+    "returnType": "price_return"
   },
   "399372": {
-    "indexProvider": "CNI"
+    "indexProvider": "CNI",
+    "returnType": "price_return"
   },
   "399373": {
-    "indexProvider": "CNI"
+    "indexProvider": "CNI",
+    "returnType": "price_return"
   },
   "399378": {
-    "indexProvider": "CNI"
+    "indexProvider": "CNI",
+    "returnType": "price_return"
   },
   "399389": {
-    "indexProvider": "CNI"
+    "indexProvider": "CNI",
+    "returnType": "price_return"
   },
   "399395": {
-    "indexProvider": "CNI"
+    "indexProvider": "CNI",
+    "returnType": "price_return"
   },
   "399396": {
-    "indexProvider": "CNI"
+    "indexProvider": "CNI",
+    "returnType": "price_return"
   },
   "399433": {
-    "indexProvider": "CNI"
+    "indexProvider": "CNI",
+    "returnType": "price_return"
   },
   "399437": {
-    "indexProvider": "CNI"
+    "indexProvider": "CNI",
+    "returnType": "price_return"
   },
   "399438": {
-    "indexProvider": "CNI"
+    "indexProvider": "CNI",
+    "returnType": "price_return"
   },
   "399439": {
-    "indexProvider": "CNI"
+    "indexProvider": "CNI",
+    "returnType": "price_return"
   },
   "399441": {
-    "indexProvider": "CNI"
+    "indexProvider": "CNI",
+    "returnType": "price_return"
   },
   "399550": {
-    "indexProvider": "CNI"
+    "indexProvider": "CNI",
+    "returnType": "price_return"
   },
   "399610": {
-    "indexProvider": "CNI"
+    "indexProvider": "CNI",
+    "returnType": "price_return"
   },
   "399624": {
-    "indexProvider": "CNI"
+    "indexProvider": "CNI",
+    "returnType": "price_return"
   },
   "399667": {
-    "indexProvider": "CNI"
+    "indexProvider": "CNI",
+    "returnType": "price_return"
   },
   "399673": {
-    "indexProvider": "CNI"
+    "indexProvider": "CNI",
+    "returnType": "price_return"
   },
   "399701": {
     "indexProvider": "CSI",
@@ -140,7 +179,8 @@ export const P5_INDEX_METADATA: Readonly<Record<string, P5IndexMetadata>> =
     "currency": "人民币"
   },
   "399750": {
-    "indexProvider": "CNI"
+    "indexProvider": "CNI",
+    "returnType": "price_return"
   },
   "399808": {
     "indexProvider": "CSI",
@@ -155,7 +195,8 @@ export const P5_INDEX_METADATA: Readonly<Record<string, P5IndexMetadata>> =
     "currency": "人民币"
   },
   "399850": {
-    "indexProvider": "CNI"
+    "indexProvider": "CNI",
+    "returnType": "price_return"
   },
   "399965": {
     "indexProvider": "CSI",
@@ -1062,76 +1103,100 @@ export const P5_INDEX_METADATA: Readonly<Record<string, P5IndexMetadata>> =
     "returnType": "price_return"
   },
   "970070": {
-    "indexProvider": "CNI"
+    "indexProvider": "CNI",
+    "returnType": "price_return"
   },
   "970081": {
-    "indexProvider": "CNI"
+    "indexProvider": "CNI",
+    "returnType": "price_return"
   },
   "970083": {
-    "indexProvider": "CNI"
+    "indexProvider": "CNI",
+    "returnType": "price_return"
   },
   "970085": {
-    "indexProvider": "CNI"
+    "indexProvider": "CNI",
+    "returnType": "price_return"
   },
   "980001": {
-    "indexProvider": "CNI"
+    "indexProvider": "CNI",
+    "returnType": "price_return"
   },
   "980015": {
-    "indexProvider": "CNI"
+    "indexProvider": "CNI",
+    "returnType": "price_return"
   },
   "980016": {
-    "indexProvider": "CNI"
+    "indexProvider": "CNI",
+    "returnType": "price_return"
   },
   "980017": {
-    "indexProvider": "CNI"
+    "indexProvider": "CNI",
+    "returnType": "price_return"
   },
   "980018": {
-    "indexProvider": "CNI"
+    "indexProvider": "CNI",
+    "returnType": "price_return"
   },
   "980022": {
-    "indexProvider": "CNI"
+    "indexProvider": "CNI",
+    "returnType": "price_return"
   },
   "980027": {
-    "indexProvider": "CNI"
+    "indexProvider": "CNI",
+    "returnType": "price_return"
   },
   "980028": {
-    "indexProvider": "CNI"
+    "indexProvider": "CNI",
+    "returnType": "price_return"
   },
   "980030": {
-    "indexProvider": "CNI"
+    "indexProvider": "CNI",
+    "returnType": "price_return"
   },
   "980032": {
-    "indexProvider": "CNI"
+    "indexProvider": "CNI",
+    "returnType": "price_return"
   },
   "980034": {
-    "indexProvider": "CNI"
+    "indexProvider": "CNI",
+    "returnType": "price_return"
   },
   "980076": {
-    "indexProvider": "CNI"
+    "indexProvider": "CNI",
+    "returnType": "price_return"
   },
   "980080": {
-    "indexProvider": "CNI"
+    "indexProvider": "CNI",
+    "returnType": "price_return"
   },
   "980081": {
-    "indexProvider": "CNI"
+    "indexProvider": "CNI",
+    "returnType": "price_return"
   },
   "980092": {
-    "indexProvider": "CNI"
+    "indexProvider": "CNI",
+    "returnType": "price_return"
   },
   "987008": {
-    "indexProvider": "CNI"
+    "indexProvider": "CNI",
+    "returnType": "price_return"
   },
   "987016": {
-    "indexProvider": "CNI"
+    "indexProvider": "CNI",
+    "returnType": "price_return"
   },
   "987018": {
-    "indexProvider": "CNI"
+    "indexProvider": "CNI",
+    "returnType": "price_return"
   },
   "987022": {
-    "indexProvider": "CNI"
+    "indexProvider": "CNI",
+    "returnType": "price_return"
   },
   "987024": {
-    "indexProvider": "CNI"
+    "indexProvider": "CNI",
+    "returnType": "price_return"
   },
   "990001": {
     "indexProvider": "CSI",
@@ -1561,10 +1626,12 @@ export const P5_INDEX_METADATA: Readonly<Record<string, P5IndexMetadata>> =
     "currency": "港元"
   },
   "CN5075": {
-    "indexProvider": "CNI"
+    "indexProvider": "CNI",
+    "returnType": "price_return"
   },
   "CN5082": {
-    "indexProvider": "CNI"
+    "indexProvider": "CNI",
+    "returnType": "price_return"
   },
   "CSPSADRP": {
     "indexProvider": "S&P Dow Jones Indices LLC",
