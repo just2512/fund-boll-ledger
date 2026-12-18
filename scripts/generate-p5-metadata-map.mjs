@@ -166,7 +166,8 @@ function main() {
     fxHedged: Object.values(indexMap).filter((item) => typeof item.fxHedged === 'boolean').length,
   };
   if (check) {
-    const actual = readFileSync(target, 'utf8');
+    // Checkout on Windows may convert LF to CRLF; compare normalized text.
+    const actual = readFileSync(target, 'utf8').replace(/\r\n?/g, '\n');
     if (actual !== expected) {
       console.error(`REJECT: ${OUTPUT} is stale; run without --check`, JSON.stringify(stats));
       process.exit(1);
