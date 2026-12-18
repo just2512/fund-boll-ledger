@@ -6131,3 +6131,35 @@ main 最新 SHA 为 `ec8f067ced27bbba291d8685a2afe3075833a3d1`。#220 代码合�
 - 当前本地证据工作流报告：B `1b04064eb078039574d8b22d4dfa5704b4ae25f2`；C `7eaae64c75797df74fffce2988733b40dd8260d1`。B/C 的审计结论只作为缺口证据，不得把无官方来源字段升级为已核验值。
 - P4 B/C 本地分支和 worktree 已按本地报告正常删除；`D:/worktrees/fund-p4-c-tests` 空目录仍因进程占用无法普通删除，保留到占用释放后重试，不强制删除。54 个未跟踪用户证据文件未触碰。
 
+
+
+## 2026-12-18 P5 后续批次：审计归档合并，映射 PR exact-head CI
+
+### PR #286 审计归档
+
+- PR #286 `audit/p5-field-gaps-20261218` 已 squash 合并，merge commit `955978d60b46ba4332fd0a6804ce08b767e16f65`。
+- 只新增 6 个 `docs/evidence/**` 审计文件：methodology/returnType、currency/fxHedged、fund-level strategy/replication。未修改 canonical coverage 或生产代码。
+- 已从 PR head 读取并成功解析 3 个 audit JSON；审计报告引用的基线为 `0cab808e`，canonical evidence 为 #226 重放 head `d4ca47d`。其审计数据在 #226 合并后归档，不代表对 #226 后的所有数据重新 live 取证。
+- 最新 main：`955978d60b46ba4332fd0a6804ce08b767e16f65`。
+
+### PR #285 映射代码
+
+- 为避免旧 PR #227 的 squash ancestry 重复差异，已从 #226 合并后的 main 重建干净分支 `feat/p5-metadata-dataflow-main-20261218`，创建 PR #285。
+- PR #285 exact diff 已核实仅 4 个文件；相对基线 `6a7b4d87` 为 4 commits ahead / 0 behind。无 #226 的 9 个 evidence 文件重复差异。
+- Exact head `d9602b7bc7a0d67390f9c7460191cc471e9c94b5`：Frontend Unit/Build SUCCESS；Browser E2E IN_PROGRESS；Windows installer IN_PROGRESS；Android smoke IN_PROGRESS；Android upgrade-compatible release SKIPPED。
+- 合并 #286 后 main 前进到 `955978d6`，PR #285 当前 base 尚停留 `6a7b4d87`，GitHub 暂时报告 mergeable=false。该变化仅增加 6 个审计文档文件，不涉及 PR #285 生产代码；必须将最新 main 合入 PR 分支并触发新 exact-head CI，再审核合并。不能沿用旧 head 的绿灯直接合并。
+- 旧 stacked PR #227 已 CLOSED / superseded；其 4 个映射文件完整重建于 #285，没有丢弃代码。#227 不再作为验收对象。
+
+### 当前 main CI
+
+- main `6a7b4d87710004be9c20d6f3c03bd28f0e174362` 的 Frontend run `50216312324` Unit/Build 与 Browser E2E 均 SUCCESS。
+- #286 合并后的 main `955978d6` push workflow 尚需复核是否触发；若无新 run，不能把 `6a7b4d87` 的 run 误标为 `955978d6` 的 exact-SHA CI。
+
+### 当前状态
+
+- P5 evidence batch A：PR #226 MERGED。
+- P5 audit archive B/C：PR #286 MERGED。
+- P5 runtime mapping：PR #285 IN_PROGRESS，等待将最新 main 合入分支、重新 CI。
+- P5 grouping UI：仍 HOLD；六字段未齐且无 fxHedged 官方布尔证据，verification 仍 pending。不得通过改 gate、默认值或推断制造分组。
+- 不改变 MACD、行情源、缓存、DB schema、调度或用户功能范围。
+
