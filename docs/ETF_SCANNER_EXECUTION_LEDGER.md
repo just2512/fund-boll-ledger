@@ -6293,3 +6293,22 @@ main 最新 SHA 为 `ec8f067ced27bbba291d8685a2afe3075833a3d1`。#220 代码合�
 - returnType 精确名称复核：对 canonical 仍缺失的 438 条逐码检查官方目录原始全称，仅接受官方全称明确标注“全收益/净收益”等规则允许的语义；不使用代码后缀、名称近似或历史启发式。
 - CSI methodologyVersion 官方公开入口审计：针对 primary HTTP 403 的 270 条，只检查公开、无需登录且无需绕过 WAF 的官方页面/文档/CDN 入口；不切换代理、不绕过访问控制、不使用非官方转载。
 - 三项使用独立 worktree 和独占 evidence 目录；不修改 canonical、generated map、生产代码或彼此文件。只有出现新增可核验官方证据才提交 PR；零新增则报告 MISSING 并清理临时 worktree/文件。
+
+
+
+## 2026-12-18 P5：PR #293 CNI ReturnType 官方字段审计证据集成
+
+### PR #293 合并与验收
+- PR #293：`https://github.com/just2512/fund-boll-ledger/pull/293`，标题 `docs(evidence): audit returnType official names`。
+- 原始 exact head：`05b98eea7fe8a05d00463a431124f12d1c2b251c`。
+- squash merge commit：`eb9718b955750f0940d1b8cb54369e20c2ddc998`。
+- exact-head workflow run `50277071180`：Unit tests and production build SUCCESS；Browser end-to-end regression SUCCESS。Browser E2E 首轮曾有 1 failed / 78 passed（首只场内基金可见性 30s timeout），同一 exact head 重跑后 SUCCESS；首次失败保留为历史，不抹除。
+- PR 只增加 `docs/evidence/p5-index-provider/returntype-official-name-audit-20261218b/README.md` 和 `audit.json`，没有修改 canonical、generated map、生产代码、UI、DB 或分组 gate。
+- audit.json 机器复核：438 条缺失记录；68 个唯一候选代码（67 `price_return` / 1 `total_return`）；无重复代码；CNI 官方字段值计数为“价格指数”67、“收益指数”1。
+- 候选包括 399102（官方字段“收益指数”）及 67 条“价格指数”；921128、921130 两条债券指数没有收益类型字段，继续 MISSING。
+- 语义边界：canonical 当前规则仍记录为“官方指数全称明确标注净收益/全收益”，而本 PR 新发现的是官方主档结构化字段“价格收益”。因此本次仅合并为 supplemental candidates，不写入 canonical；尤其 399102 不自动映射为 `total_return`。需要后续单独完成官方字段定义与 canonical 规则的一致性审核，不能仅凭候选统计提升覆盖率。
+- PR 合并后 main 最新 commit：`eb9718b955750f0940d1b8cb54369e20c2ddc998`。main push workflow 当前尚未返回对应 run（`fetch_commit_workflow_runs(event=push)` 返回空）；合并后 main CI 状态保持 UNKNOWN，后续需轮询，不以 PR exact-head CI 替代 main CI。
+
+### P5 canonical 状态
+- 本 PR 为 evidence-only，canonical 仍 returnType 60/498（缺失 438）；其余字段覆盖保持 provider 432/498、methodologyVersion 70/498、currency 342/498、fxHedged 0/498。
+- 六字段分组门槛与 `verification === 'verified'` 条件未变；P5 总体仍 HOLD。
