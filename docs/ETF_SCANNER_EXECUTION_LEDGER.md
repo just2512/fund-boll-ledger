@@ -6204,3 +6204,38 @@ main 最新 SHA 为 `ec8f067ced27bbba291d8685a2afe3075833a3d1`。#220 代码合�
 - Native run `50233242628`：Windows installer 当前 IN_PROGRESS；Android ARM64 smoke 当前 IN_PROGRESS；Android upgrade-compatible release SKIPPED（签名条件）。
 - 静态差异复核：runtime map 相对 main 恰好 54 个指数代码发生变化，变化字段仅 `returnType`；canonical 同样仅 54 个代码的 `returnType` 与证据对象由 null 变更。未改变其他 metadata 字段、verification 或分组键。
 - 当前 head 的本地确定性脚本、全量测试与 Playwright 结果仍待目标机 Claude Code 实际执行；未将未执行项标记 PASS。
+
+
+## 2026-12-18 P5 批次集成更正：PR #287–#290 已合并
+
+### 远端主线结果
+- PR #287 squash merge：`4410cffc6af0a4afec9c99cb66cd362717011d85`。
+  - exact-head Frontend run `50233242711`：Unit/Build SUCCESS、Browser E2E SUCCESS。
+  - exact-head Native run `50233242628`：Windows installer SUCCESS、Android ARM64 ephemeral smoke SUCCESS、Android upgrade-compatible release SKIPPED（签名条件）。
+  - 用户提供的目标机本地验收：merge 脚本 `--check` PASS；map generator `--check` PASS；定向测试 16 passed；全量测试最终 758 passed / 11 skipped；build PASS；Playwright 79 passed；diff/status clean。首次全量测试 1 failure 未复现，后续重跑通过。
+  - canonical returnType 6→60（price_return 59、total_return 1），其余 438 仍 MISSING；generated map 只有 54 个 code 的 returnType 字段变化。
+- PR #288 CNI currency 审计 squash merge：`d61446ab7ae14c84179f19fbae550194076df180`。新增独立证据 3 文件；新增 currency 0，CNI 70 仍 MISSING。
+- PR #289 unresolved provider / third-party currency 审计 squash merge：`5a5f930552bba801515059b88efa169a8151a2ed`。新增独立证据 2 文件；新增 provider/currency 0；provider 66 与第三方 currency 20 仍 MISSING，3 条 ChinaBond 延续 MISSING。
+- PR #290 methodologyVersion 缺口审计 squash merge：`1cbcf914053431017edc1827bd1688626dba570a`。新增独立证据 6 文件；4 份 SSE PDF 全文扫描无版本标记，270 条 CSI 403 不绕过 WAF；新增版本值 0，428 仍 MISSING。
+- 当前 main：`1cbcf914053431017edc1827bd1688626dba570a`。上述四个 PR 均 CLOSED / MERGED；四个 PR exact-head Frontend checks 均 SUCCESS。main push run `50238358087`：Unit/Build SUCCESS；Browser E2E 当前 IN_PROGRESS，不能提前标 PASS。
+
+### P5 真实代码与界面复核
+- v1.2 手册 P5（同指数分组视图）验收仍是：六字段完整且 `verification === 'verified'` 才能进入组；缺失/冲突/待核验进入“指数信息待核实”；同组显示全部状态 ETF，不排序、不比较、不排名。
+- main 的 `src/etf-screener/group-by-index.ts` 已实现六字段严格分组与 unresolved 分流；`src/etf-screener/ScannerPage.tsx` 已调用 `groupByIndex` 并渲染分组区和“指数信息待核实”区。P5 视图代码已落地，不等于当前数据达到可分组条件。
+- main 的 `src/etf-screener/official-scan-universe.ts` 仍将基准 `verification` 明确设为 `pending`；PR #287 只增加显式 returnType 证据，不将 verification 提升为 verified。
+- 因此当前真实运行结果应是 ETF 行进入“指数信息待核实”区域；在没有六字段完整且逐码验证的证据前，不会生成已核验同指数组。不得为了让界面出现组而放宽门槛。
+
+### 当前字段覆盖（498 个指数分母）
+- indexProvider 432/498，缺 66。
+- methodologyVersion 70/498，缺 428。
+- returnType 60/498，缺 438。
+- currency 342/498，缺 156。
+- fxHedged 0/498，缺 498。
+- strategyType 173/1719、replicationMethod 1375/1719 为基金产品属性，不参与六字段指数分组键。
+- 字段缺失数之间可能重叠，不可相加为不同指数数量；verification 仍 pending；P5 完整分组验收仍 HOLD。
+
+### 下一批执行边界
+- 已经完成的 A/B/C 审计结论是“无新增官方证据”，不再重复下载/扫描同一批资料。
+- 下一批应优先检查 P5 尚未验证的根因：逐码官方证据的可达性与证据模型能否支持 verification 的确定性提升；仅在实际官方证据齐备时才更新 canonical。fxHedged 498 条缺口不能靠基金币种、指数名称、代码后缀或市场推断。
+- 并行拆分仅限独立官方来源与独立证据目录；canonical 和生成 map 仍由单一集成分支串行写入，避免并发覆盖。生产代码不得为提高覆盖率而降低验证门槛。
+- P5 视图当前已落地；下一阶段重点是证据覆盖，而不是重写 groupByIndex 或重复做文档。P9 产品质量比较不在本批范围。
