@@ -65,3 +65,10 @@
 - 官方 `csindex.com.cn` `index-basic-info` 响应逐条精确匹配 indexCode 与官方中文/英文全称；确定性合并脚本 `scripts/merge-p5-csi-provider-evidence.mjs` 写入 `indexProvider=CSI`、`indexFullName`、`providerEvidence`（含 URL、raw SHA256、官方代码与全称）。
 - canonical `indexProvider` 从 432/498 提升至 **435/498**，provider unresolved 从 66 降至 **63**；不改其余字段、分组门或生产代码。
 - generated map 更新为 `indexCodes=435`、`returnTypes=127`、`fxHedged=0`。
+
+## 2026-12-19：Hang Seng 17 条 provider 官方 factsheet 证据合并记录
+
+- 来源：`docs/evidence/p5-index-provider/hsi-provider-audit-20261218/audit.json` 与独立复核 `verification.json`；对 17 个候选逐一下载官方 `www.hsi.com.hk` en-hk 与 zh-hk factsheet，全部 HTTP 200，en SHA256/bytes 与审计记录一致，逐条确认精确代码、官方英文/中文标题、PDF 页码与发布机构 `Hang Seng Indexes Company Limited` 声明；未绕过 WAF。
+- 复核发现 `HSSSHID` 原候选英文名截断（缺少末尾 `Index`），以官方 PDF 标题与正文完整名称 `Hang Seng Shanghai-Shenzhen-Hong Kong Innovative Drug Select 50 Index` 纠正；其余 16 条英文名一致。中文全称取自官方 zh-hk factsheet 标题，写入 canonical `indexFullName`。
+- 确定性合并脚本 `scripts/merge-p5-hsi-provider-evidence.mjs` 逐条验证 17 条证据、精确代码/官方名称/发布机构、SHA256 与 URL HTTP 200，仅写入 `indexProvider`、`indexFullName`、`providerEvidence`；不改 `returnType`、`currency`、`methodologyVersion`、`fxHedged` 或其他字段。
+- canonical `indexProvider` 从 435/498 提升至 **452/498**（provider unresolved 63→46）；分母保持 498，仅这 17 条变化。使用既有 `scripts/generate-p5-metadata-map.mjs` 更新生成 map（`indexCodes=452`、`returnTypes=127`、`fxHedged=0`）；未改 UI、DB、provider、回测、调度或通知。
