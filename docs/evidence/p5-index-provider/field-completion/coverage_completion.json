@@ -17,8 +17,8 @@
   "summary": {
     "denominator_unique_index_codes": 498,
     "checked": 498,
-    "provider_resolved": 435,
-    "provider_unresolved": 63,
+    "provider_resolved": 452,
+    "provider_unresolved": 46,
     "currency": 342,
     "returnType": 127,
     "methodologyVersion": 70,
@@ -9587,14 +9587,28 @@
     },
     "HSCAUPG": {
       "indexCode": "HSCAUPG",
-      "indexProvider": null,
-      "indexFullName": null,
+      "indexProvider": "Hang Seng Indexes Company Limited",
+      "indexFullName": "恒生A股電網設備指數",
       "returnType": null,
       "returnTypeEvidence": null,
       "fxHedged": null,
       "fxHedgedEvidence": "no official boolean field; not inferred from CNH/LN/NY names",
       "methodologyVersion": null,
-      "methodology": null
+      "methodology": null,
+      "providerEvidence": {
+        "provider": "Hang Seng Indexes Company Limited",
+        "role": "Official index compiler / publisher",
+        "providerEvidenceUrl": "https://www.hsi.com.hk/api/wsit-hsi-ddoc-ea-public-website-proxy/v1/content/gcs/download?resource=%2Fpublic-website%2Fwebapp%2Ffactsheets%2Fen-hk%2Fhscaupg.pdf",
+        "identityEvidenceUrl": "https://www.hsi.com.hk/api/wsit-hsi-ddoc-ea-public-website-proxy/v1/content/gcs/download?resource=%2Fpublic-website%2Fwebapp%2Ffactsheets%2Fen-hk%2Fhscaupg.pdf",
+        "publisherCode": "HSCAUPG",
+        "codeMapping": "official Hang Seng factsheet en-hk/zh-hk contains exact index code and vendor code; official English and Chinese index names are from the factsheet titles",
+        "providerExcerpt": "Hang Seng Indexes Company Limited (“Hang Seng Indexes”) ensures the accuracy and reliability of the information contained herein to the best of its endeavours.",
+        "identityExcerpt": "Hang Seng China A Power Grid Equipment Index (HSCAUPG); 恒生A股電網設備指數",
+        "officialPublisherProbeStatus": 200,
+        "sourceSha256": "de5fe2e92ec946763e451f344e329bcd653b69410a0619928957b57d29e0981f",
+        "reviewedAt": "2026-12-19",
+        "sourceReviewPath": "docs/evidence/p5-index-provider/hsi-provider-audit-20261218/verification.json"
+      }
     },
     "HSCEI": {
       "indexCode": "HSCEI",
@@ -9622,36 +9636,78 @@
     },
     "HSCGSI": {
       "indexCode": "HSCGSI",
-      "indexProvider": null,
-      "indexFullName": null,
+      "indexProvider": "Hang Seng Indexes Company Limited",
+      "indexFullName": "恒生消費指數",
       "returnType": null,
       "returnTypeEvidence": null,
       "fxHedged": null,
       "fxHedgedEvidence": "no official boolean field; not inferred from CNH/LN/NY names",
       "methodologyVersion": null,
-      "methodology": null
+      "methodology": null,
+      "providerEvidence": {
+        "provider": "Hang Seng Indexes Company Limited",
+        "role": "Official index compiler / publisher",
+        "providerEvidenceUrl": "https://www.hsi.com.hk/api/wsit-hsi-ddoc-ea-public-website-proxy/v1/content/gcs/download?resource=%2Fpublic-website%2Fwebapp%2Ffactsheets%2Fen-hk%2Fhscgsi.pdf",
+        "identityEvidenceUrl": "https://www.hsi.com.hk/api/wsit-hsi-ddoc-ea-public-website-proxy/v1/content/gcs/download?resource=%2Fpublic-website%2Fwebapp%2Ffactsheets%2Fen-hk%2Fhscgsi.pdf",
+        "publisherCode": "HSCGSI",
+        "codeMapping": "official Hang Seng factsheet en-hk/zh-hk contains exact index code and vendor code; official English and Chinese index names are from the factsheet titles",
+        "providerExcerpt": "Hang Seng Indexes Company Limited (“Hang Seng Indexes”) ensures the accuracy and reliability of the information contained herein to the best of its endeavours.",
+        "identityExcerpt": "Hang Seng Consumption Index (HSCGSI); 恒生消費指數",
+        "officialPublisherProbeStatus": 200,
+        "sourceSha256": "2385518527c0d8cc881f0475e1aff464d1999f71d3b22d2656b17af463ba9395",
+        "reviewedAt": "2026-12-19",
+        "sourceReviewPath": "docs/evidence/p5-index-provider/hsi-provider-audit-20261218/verification.json"
+      }
     },
     "HSCSOE": {
       "indexCode": "HSCSOE",
-      "indexProvider": null,
-      "indexFullName": null,
+      "indexProvider": "Hang Seng Indexes Company Limited",
+      "indexFullName": "恒生中國央企指數",
       "returnType": null,
       "returnTypeEvidence": null,
       "fxHedged": null,
       "fxHedgedEvidence": "no official boolean field; not inferred from CNH/LN/NY names",
       "methodologyVersion": null,
-      "methodology": null
+      "methodology": null,
+      "providerEvidence": {
+        "provider": "Hang Seng Indexes Company Limited",
+        "role": "Official index compiler / publisher",
+        "providerEvidenceUrl": "https://www.hsi.com.hk/api/wsit-hsi-ddoc-ea-public-website-proxy/v1/content/gcs/download?resource=%2Fpublic-website%2Fwebapp%2Ffactsheets%2Fen-hk%2Fhscsoe.pdf",
+        "identityEvidenceUrl": "https://www.hsi.com.hk/api/wsit-hsi-ddoc-ea-public-website-proxy/v1/content/gcs/download?resource=%2Fpublic-website%2Fwebapp%2Ffactsheets%2Fen-hk%2Fhscsoe.pdf",
+        "publisherCode": "HSCSOE",
+        "codeMapping": "official Hang Seng factsheet en-hk/zh-hk contains exact index code and vendor code; official English and Chinese index names are from the factsheet titles",
+        "providerExcerpt": "Hang Seng Indexes Company Limited (“Hang Seng Indexes”) ensures the accuracy and reliability of the information contained herein to the best of its endeavours.",
+        "identityExcerpt": "Hang Seng China Central SOEs Index (HSCSOE); 恒生中國央企指數",
+        "officialPublisherProbeStatus": 200,
+        "sourceSha256": "dc85c155ad5d96a2b2b5dacfcce6bc99156a44236edab7cf97df1f03b627a0ae",
+        "reviewedAt": "2026-12-19",
+        "sourceReviewPath": "docs/evidence/p5-index-provider/hsi-provider-audit-20261218/verification.json"
+      }
     },
     "HSCSSE": {
       "indexCode": "HSCSSE",
-      "indexProvider": null,
-      "indexFullName": null,
+      "indexProvider": "Hang Seng Indexes Company Limited",
+      "indexFullName": "恒生A股專精特新企業指數",
       "returnType": null,
       "returnTypeEvidence": null,
       "fxHedged": null,
       "fxHedgedEvidence": "no official boolean field; not inferred from CNH/LN/NY names",
       "methodologyVersion": null,
-      "methodology": null
+      "methodology": null,
+      "providerEvidence": {
+        "provider": "Hang Seng Indexes Company Limited",
+        "role": "Official index compiler / publisher",
+        "providerEvidenceUrl": "https://www.hsi.com.hk/api/wsit-hsi-ddoc-ea-public-website-proxy/v1/content/gcs/download?resource=%2Fpublic-website%2Fwebapp%2Ffactsheets%2Fen-hk%2Fhscsse.pdf",
+        "identityEvidenceUrl": "https://www.hsi.com.hk/api/wsit-hsi-ddoc-ea-public-website-proxy/v1/content/gcs/download?resource=%2Fpublic-website%2Fwebapp%2Ffactsheets%2Fen-hk%2Fhscsse.pdf",
+        "publisherCode": "HSCSSE",
+        "codeMapping": "official Hang Seng factsheet en-hk/zh-hk contains exact index code and vendor code; official English and Chinese index names are from the factsheet titles",
+        "providerExcerpt": "Hang Seng Indexes Company Limited (“Hang Seng Indexes”) ensures the accuracy and reliability of the information contained herein to the best of its endeavours.",
+        "identityExcerpt": "Hang Seng China A Specialised & Sophisticated Enterprises Index (HSCSSE); 恒生A股專精特新企業指數",
+        "officialPublisherProbeStatus": 200,
+        "sourceSha256": "315b87fae2e251998614df8dad9ab015ab26c8c0d6b6fd929ac486c72716fa55",
+        "reviewedAt": "2026-12-19",
+        "sourceReviewPath": "docs/evidence/p5-index-provider/hsi-provider-audit-20261218/verification.json"
+      }
     },
     "HSFML25": {
       "indexCode": "HSFML25",
@@ -9666,14 +9722,28 @@
     },
     "HSHCI": {
       "indexCode": "HSHCI",
-      "indexProvider": null,
-      "indexFullName": null,
+      "indexProvider": "Hang Seng Indexes Company Limited",
+      "indexFullName": "恒生醫療保健指數",
       "returnType": null,
       "returnTypeEvidence": null,
       "fxHedged": null,
       "fxHedgedEvidence": "no official boolean field; not inferred from CNH/LN/NY names",
       "methodologyVersion": null,
-      "methodology": null
+      "methodology": null,
+      "providerEvidence": {
+        "provider": "Hang Seng Indexes Company Limited",
+        "role": "Official index compiler / publisher",
+        "providerEvidenceUrl": "https://www.hsi.com.hk/api/wsit-hsi-ddoc-ea-public-website-proxy/v1/content/gcs/download?resource=%2Fpublic-website%2Fwebapp%2Ffactsheets%2Fen-hk%2Fhshci.pdf",
+        "identityEvidenceUrl": "https://www.hsi.com.hk/api/wsit-hsi-ddoc-ea-public-website-proxy/v1/content/gcs/download?resource=%2Fpublic-website%2Fwebapp%2Ffactsheets%2Fen-hk%2Fhshci.pdf",
+        "publisherCode": "HSHCI",
+        "codeMapping": "official Hang Seng factsheet en-hk/zh-hk contains exact index code and vendor code; official English and Chinese index names are from the factsheet titles",
+        "providerExcerpt": "Hang Seng Indexes Company Limited (“Hang Seng Indexes”) ensures the accuracy and reliability of the information contained herein to the best of its endeavours.",
+        "identityExcerpt": "Hang Seng Healthcare Index (HSHCI); 恒生醫療保健指數",
+        "officialPublisherProbeStatus": 200,
+        "sourceSha256": "0f16379342620b67d06475b10f7e3873371a21ac4e2562e2157f7fd14e4fab7c",
+        "reviewedAt": "2026-12-19",
+        "sourceReviewPath": "docs/evidence/p5-index-provider/hsi-provider-audit-20261218/verification.json"
+      }
     },
     "HSHKBIO": {
       "indexCode": "HSHKBIO",
@@ -9688,14 +9758,28 @@
     },
     "HSHYLV": {
       "indexCode": "HSHYLV",
-      "indexProvider": null,
-      "indexFullName": null,
+      "indexProvider": "Hang Seng Indexes Company Limited",
+      "indexFullName": "恒生港股通紅利低波動指數",
       "returnType": null,
       "returnTypeEvidence": null,
       "fxHedged": null,
       "fxHedgedEvidence": "no official boolean field; not inferred from CNH/LN/NY names",
       "methodologyVersion": null,
-      "methodology": null
+      "methodology": null,
+      "providerEvidence": {
+        "provider": "Hang Seng Indexes Company Limited",
+        "role": "Official index compiler / publisher",
+        "providerEvidenceUrl": "https://www.hsi.com.hk/api/wsit-hsi-ddoc-ea-public-website-proxy/v1/content/gcs/download?resource=%2Fpublic-website%2Fwebapp%2Ffactsheets%2Fen-hk%2Fhshylv.pdf",
+        "identityEvidenceUrl": "https://www.hsi.com.hk/api/wsit-hsi-ddoc-ea-public-website-proxy/v1/content/gcs/download?resource=%2Fpublic-website%2Fwebapp%2Ffactsheets%2Fen-hk%2Fhshylv.pdf",
+        "publisherCode": "HSHYLV",
+        "codeMapping": "official Hang Seng factsheet en-hk/zh-hk contains exact index code and vendor code; official English and Chinese index names are from the factsheet titles",
+        "providerExcerpt": "Hang Seng Indexes Company Limited (“Hang Seng Indexes”) ensures the accuracy and reliability of the information contained herein to the best of its endeavours.",
+        "identityExcerpt": "Hang Seng SCHK High Dividend Low Volatility Index (HSHYLV); 恒生港股通紅利低波動指數",
+        "officialPublisherProbeStatus": 200,
+        "sourceSha256": "af5477e8c5400f704720b16df0e891595734ab974acb78a74f8e0f051679ea34",
+        "reviewedAt": "2026-12-19",
+        "sourceReviewPath": "docs/evidence/p5-index-provider/hsi-provider-audit-20261218/verification.json"
+      }
     },
     "HSI": {
       "indexCode": "HSI",
@@ -9723,36 +9807,78 @@
     },
     "HSIDI": {
       "indexCode": "HSIDI",
-      "indexProvider": null,
-      "indexFullName": null,
+      "indexProvider": "Hang Seng Indexes Company Limited",
+      "indexFullName": "恒生創新藥指數",
       "returnType": null,
       "returnTypeEvidence": null,
       "fxHedged": null,
       "fxHedgedEvidence": "no official boolean field; not inferred from CNH/LN/NY names",
       "methodologyVersion": null,
-      "methodology": null
+      "methodology": null,
+      "providerEvidence": {
+        "provider": "Hang Seng Indexes Company Limited",
+        "role": "Official index compiler / publisher",
+        "providerEvidenceUrl": "https://www.hsi.com.hk/api/wsit-hsi-ddoc-ea-public-website-proxy/v1/content/gcs/download?resource=%2Fpublic-website%2Fwebapp%2Ffactsheets%2Fen-hk%2Fhsidi.pdf",
+        "identityEvidenceUrl": "https://www.hsi.com.hk/api/wsit-hsi-ddoc-ea-public-website-proxy/v1/content/gcs/download?resource=%2Fpublic-website%2Fwebapp%2Ffactsheets%2Fen-hk%2Fhsidi.pdf",
+        "publisherCode": "HSIDI",
+        "codeMapping": "official Hang Seng factsheet en-hk/zh-hk contains exact index code and vendor code; official English and Chinese index names are from the factsheet titles",
+        "providerExcerpt": "Hang Seng Indexes Company Limited (“Hang Seng Indexes”) ensures the accuracy and reliability of the information contained herein to the best of its endeavours.",
+        "identityExcerpt": "Hang Seng Innovative Drug Index (HSIDI); 恒生創新藥指數",
+        "officialPublisherProbeStatus": 200,
+        "sourceSha256": "acd50d7053335ae44077e7a6465c58aed4e2a368c7318812eb23e3c58aac84b9",
+        "reviewedAt": "2026-12-19",
+        "sourceReviewPath": "docs/evidence/p5-index-provider/hsi-provider-audit-20261218/verification.json"
+      }
     },
     "HSIII": {
       "indexCode": "HSIII",
-      "indexProvider": null,
-      "indexFullName": null,
+      "indexProvider": "Hang Seng Indexes Company Limited",
+      "indexFullName": "恒生互聯網科技業指數",
       "returnType": null,
       "returnTypeEvidence": null,
       "fxHedged": null,
       "fxHedgedEvidence": "no official boolean field; not inferred from CNH/LN/NY names",
       "methodologyVersion": null,
-      "methodology": null
+      "methodology": null,
+      "providerEvidence": {
+        "provider": "Hang Seng Indexes Company Limited",
+        "role": "Official index compiler / publisher",
+        "providerEvidenceUrl": "https://www.hsi.com.hk/api/wsit-hsi-ddoc-ea-public-website-proxy/v1/content/gcs/download?resource=%2Fpublic-website%2Fwebapp%2Ffactsheets%2Fen-hk%2Fhsiii.pdf",
+        "identityEvidenceUrl": "https://www.hsi.com.hk/api/wsit-hsi-ddoc-ea-public-website-proxy/v1/content/gcs/download?resource=%2Fpublic-website%2Fwebapp%2Ffactsheets%2Fen-hk%2Fhsiii.pdf",
+        "publisherCode": "HSIII",
+        "codeMapping": "official Hang Seng factsheet en-hk/zh-hk contains exact index code and vendor code; official English and Chinese index names are from the factsheet titles",
+        "providerExcerpt": "Hang Seng Indexes Company Limited (“Hang Seng Indexes”) ensures the accuracy and reliability of the information contained herein to the best of its endeavours.",
+        "identityExcerpt": "Hang Seng Internet & Information Technology Index (HSIII); 恒生互聯網科技業指數",
+        "officialPublisherProbeStatus": 200,
+        "sourceSha256": "9ca57f518dba7b9309872477a8753c46ca75150ec879079db7b78f072f95e04d",
+        "reviewedAt": "2026-12-19",
+        "sourceReviewPath": "docs/evidence/p5-index-provider/hsi-provider-audit-20261218/verification.json"
+      }
     },
     "HSISC": {
       "indexCode": "HSISC",
-      "indexProvider": null,
-      "indexFullName": null,
+      "indexProvider": "Hang Seng Indexes Company Limited",
+      "indexFullName": "恒指港股通指數",
       "returnType": null,
       "returnTypeEvidence": null,
       "fxHedged": null,
       "fxHedgedEvidence": "no official boolean field; not inferred from CNH/LN/NY names",
       "methodologyVersion": null,
-      "methodology": null
+      "methodology": null,
+      "providerEvidence": {
+        "provider": "Hang Seng Indexes Company Limited",
+        "role": "Official index compiler / publisher",
+        "providerEvidenceUrl": "https://www.hsi.com.hk/api/wsit-hsi-ddoc-ea-public-website-proxy/v1/content/gcs/download?resource=%2Fpublic-website%2Fwebapp%2Ffactsheets%2Fen-hk%2Fhsisc.pdf",
+        "identityEvidenceUrl": "https://www.hsi.com.hk/api/wsit-hsi-ddoc-ea-public-website-proxy/v1/content/gcs/download?resource=%2Fpublic-website%2Fwebapp%2Ffactsheets%2Fen-hk%2Fhsisc.pdf",
+        "publisherCode": "HSISC",
+        "codeMapping": "official Hang Seng factsheet en-hk/zh-hk contains exact index code and vendor code; official English and Chinese index names are from the factsheet titles",
+        "providerExcerpt": "Hang Seng Indexes Company Limited (“Hang Seng Indexes”) ensures the accuracy and reliability of the information contained herein to the best of its endeavours.",
+        "identityExcerpt": "HSI SCHK Index (HSISC); 恒指港股通指數",
+        "officialPublisherProbeStatus": 200,
+        "sourceSha256": "c4b71788158cb492e2e5cbc47a98999603cbfc4869f84be14ffedcae4fc8b59c",
+        "reviewedAt": "2026-12-19",
+        "sourceReviewPath": "docs/evidence/p5-index-provider/hsi-provider-audit-20261218/verification.json"
+      }
     },
     "HSISC.HK": {
       "indexCode": "HSISC.HK",
@@ -9778,25 +9904,53 @@
     },
     "HSSC50": {
       "indexCode": "HSSC50",
-      "indexProvider": null,
-      "indexFullName": null,
+      "indexProvider": "Hang Seng Indexes Company Limited",
+      "indexFullName": "恒生港股通50指數",
       "returnType": null,
       "returnTypeEvidence": null,
       "fxHedged": null,
       "fxHedgedEvidence": "no official boolean field; not inferred from CNH/LN/NY names",
       "methodologyVersion": null,
-      "methodology": null
+      "methodology": null,
+      "providerEvidence": {
+        "provider": "Hang Seng Indexes Company Limited",
+        "role": "Official index compiler / publisher",
+        "providerEvidenceUrl": "https://www.hsi.com.hk/api/wsit-hsi-ddoc-ea-public-website-proxy/v1/content/gcs/download?resource=%2Fpublic-website%2Fwebapp%2Ffactsheets%2Fen-hk%2Fhssc50.pdf",
+        "identityEvidenceUrl": "https://www.hsi.com.hk/api/wsit-hsi-ddoc-ea-public-website-proxy/v1/content/gcs/download?resource=%2Fpublic-website%2Fwebapp%2Ffactsheets%2Fen-hk%2Fhssc50.pdf",
+        "publisherCode": "HSSC50",
+        "codeMapping": "official Hang Seng factsheet en-hk/zh-hk contains exact index code and vendor code; official English and Chinese index names are from the factsheet titles",
+        "providerExcerpt": "Hang Seng Indexes Company Limited (“Hang Seng Indexes”) ensures the accuracy and reliability of the information contained herein to the best of its endeavours.",
+        "identityExcerpt": "Hang Seng SCHK 50 Index (HSSC50); 恒生港股通50指數",
+        "officialPublisherProbeStatus": 200,
+        "sourceSha256": "1cc17d6d9eb0a557fbcb2ed62dcd8ae718490765c568191510538d1fefb93120",
+        "reviewedAt": "2026-12-19",
+        "sourceReviewPath": "docs/evidence/p5-index-provider/hsi-provider-audit-20261218/verification.json"
+      }
     },
     "HSSCAM": {
       "indexCode": "HSSCAM",
-      "indexProvider": null,
-      "indexFullName": null,
+      "indexProvider": "Hang Seng Indexes Company Limited",
+      "indexFullName": "恒生港股通汽車主題指數",
       "returnType": null,
       "returnTypeEvidence": null,
       "fxHedged": null,
       "fxHedgedEvidence": "no official boolean field; not inferred from CNH/LN/NY names",
       "methodologyVersion": null,
-      "methodology": null
+      "methodology": null,
+      "providerEvidence": {
+        "provider": "Hang Seng Indexes Company Limited",
+        "role": "Official index compiler / publisher",
+        "providerEvidenceUrl": "https://www.hsi.com.hk/api/wsit-hsi-ddoc-ea-public-website-proxy/v1/content/gcs/download?resource=%2Fpublic-website%2Fwebapp%2Ffactsheets%2Fen-hk%2Fhsscam.pdf",
+        "identityEvidenceUrl": "https://www.hsi.com.hk/api/wsit-hsi-ddoc-ea-public-website-proxy/v1/content/gcs/download?resource=%2Fpublic-website%2Fwebapp%2Ffactsheets%2Fen-hk%2Fhsscam.pdf",
+        "publisherCode": "HSSCAM",
+        "codeMapping": "official Hang Seng factsheet en-hk/zh-hk contains exact index code and vendor code; official English and Chinese index names are from the factsheet titles",
+        "providerExcerpt": "Hang Seng Indexes Company Limited (“Hang Seng Indexes”) ensures the accuracy and reliability of the information contained herein to the best of its endeavours.",
+        "identityExcerpt": "Hang Seng SCHK Automobile Index (HSSCAM); 恒生港股通汽車主題指數",
+        "officialPublisherProbeStatus": 200,
+        "sourceSha256": "97a2e937fb54c5971b7de71f1e0acedca832024186566a8701e21ffeeb9484c8",
+        "reviewedAt": "2026-12-19",
+        "sourceReviewPath": "docs/evidence/p5-index-provider/hsi-provider-audit-20261218/verification.json"
+      }
     },
     "HSSCAM.HI": {
       "indexCode": "HSSCAM.HI",
@@ -9811,25 +9965,53 @@
     },
     "HSSCHI": {
       "indexCode": "HSSCHI",
-      "indexProvider": null,
-      "indexFullName": null,
+      "indexProvider": "Hang Seng Indexes Company Limited",
+      "indexFullName": "恒生港股通創新藥及醫療保健指數",
       "returnType": null,
       "returnTypeEvidence": null,
       "fxHedged": null,
       "fxHedgedEvidence": "no official boolean field; not inferred from CNH/LN/NY names",
       "methodologyVersion": null,
-      "methodology": null
+      "methodology": null,
+      "providerEvidence": {
+        "provider": "Hang Seng Indexes Company Limited",
+        "role": "Official index compiler / publisher",
+        "providerEvidenceUrl": "https://www.hsi.com.hk/api/wsit-hsi-ddoc-ea-public-website-proxy/v1/content/gcs/download?resource=%2Fpublic-website%2Fwebapp%2Ffactsheets%2Fen-hk%2Fhsschi.pdf",
+        "identityEvidenceUrl": "https://www.hsi.com.hk/api/wsit-hsi-ddoc-ea-public-website-proxy/v1/content/gcs/download?resource=%2Fpublic-website%2Fwebapp%2Ffactsheets%2Fen-hk%2Fhsschi.pdf",
+        "publisherCode": "HSSCHI",
+        "codeMapping": "official Hang Seng factsheet en-hk/zh-hk contains exact index code and vendor code; official English and Chinese index names are from the factsheet titles",
+        "providerExcerpt": "Hang Seng Indexes Company Limited (“Hang Seng Indexes”) ensures the accuracy and reliability of the information contained herein to the best of its endeavours.",
+        "identityExcerpt": "Hang Seng SCHK Innovative Drug and Healthcare Index (HSSCHI); 恒生港股通創新藥及醫療保健指數",
+        "officialPublisherProbeStatus": 200,
+        "sourceSha256": "b96dbcc9220f075e4fb1af505f3c9d8d052f7b1ae3a540c88bcd01ceb37af54f",
+        "reviewedAt": "2026-12-19",
+        "sourceReviewPath": "docs/evidence/p5-index-provider/hsi-provider-audit-20261218/verification.json"
+      }
     },
     "HSSCHKY": {
       "indexCode": "HSSCHKY",
-      "indexProvider": null,
-      "indexFullName": null,
+      "indexProvider": "Hang Seng Indexes Company Limited",
+      "indexFullName": "恒生港股通紅利指數",
       "returnType": null,
       "returnTypeEvidence": null,
       "fxHedged": null,
       "fxHedgedEvidence": "no official boolean field; not inferred from CNH/LN/NY names",
       "methodologyVersion": null,
-      "methodology": null
+      "methodology": null,
+      "providerEvidence": {
+        "provider": "Hang Seng Indexes Company Limited",
+        "role": "Official index compiler / publisher",
+        "providerEvidenceUrl": "https://www.hsi.com.hk/api/wsit-hsi-ddoc-ea-public-website-proxy/v1/content/gcs/download?resource=%2Fpublic-website%2Fwebapp%2Ffactsheets%2Fen-hk%2Fhsschky.pdf",
+        "identityEvidenceUrl": "https://www.hsi.com.hk/api/wsit-hsi-ddoc-ea-public-website-proxy/v1/content/gcs/download?resource=%2Fpublic-website%2Fwebapp%2Ffactsheets%2Fen-hk%2Fhsschky.pdf",
+        "publisherCode": "HSSCHKY",
+        "codeMapping": "official Hang Seng factsheet en-hk/zh-hk contains exact index code and vendor code; official English and Chinese index names are from the factsheet titles",
+        "providerExcerpt": "Hang Seng Indexes Company Limited (“Hang Seng Indexes”) ensures the accuracy and reliability of the information contained herein to the best of its endeavours.",
+        "identityExcerpt": "Hang Seng SCHK High Dividend Yield Index (HSSCHKY); 恒生港股通紅利指數",
+        "officialPublisherProbeStatus": 200,
+        "sourceSha256": "31dc190ba0d9917203add940d334a8316615a4747ce5242b9af7ac99f953c746",
+        "reviewedAt": "2026-12-19",
+        "sourceReviewPath": "docs/evidence/p5-index-provider/hsi-provider-audit-20261218/verification.json"
+      }
     },
     "HSSCID": {
       "indexCode": "HSSCID",
@@ -9844,25 +10026,53 @@
     },
     "HSSCITI": {
       "indexCode": "HSSCITI",
-      "indexProvider": null,
-      "indexFullName": null,
+      "indexProvider": "Hang Seng Indexes Company Limited",
+      "indexFullName": "恒生港股通科技主題指數",
       "returnType": null,
       "returnTypeEvidence": null,
       "fxHedged": null,
       "fxHedgedEvidence": "no official boolean field; not inferred from CNH/LN/NY names",
       "methodologyVersion": null,
-      "methodology": null
+      "methodology": null,
+      "providerEvidence": {
+        "provider": "Hang Seng Indexes Company Limited",
+        "role": "Official index compiler / publisher",
+        "providerEvidenceUrl": "https://www.hsi.com.hk/api/wsit-hsi-ddoc-ea-public-website-proxy/v1/content/gcs/download?resource=%2Fpublic-website%2Fwebapp%2Ffactsheets%2Fen-hk%2Fhssciti.pdf",
+        "identityEvidenceUrl": "https://www.hsi.com.hk/api/wsit-hsi-ddoc-ea-public-website-proxy/v1/content/gcs/download?resource=%2Fpublic-website%2Fwebapp%2Ffactsheets%2Fen-hk%2Fhssciti.pdf",
+        "publisherCode": "HSSCITI",
+        "codeMapping": "official Hang Seng factsheet en-hk/zh-hk contains exact index code and vendor code; official English and Chinese index names are from the factsheet titles",
+        "providerExcerpt": "Hang Seng Indexes Company Limited (“Hang Seng Indexes”) ensures the accuracy and reliability of the information contained herein to the best of its endeavours.",
+        "identityExcerpt": "Hang Seng SCHK Technology Index (HSSCITI); 恒生港股通科技主題指數",
+        "officialPublisherProbeStatus": 200,
+        "sourceSha256": "a851e36b4a4fb6fd4fd3eb02791e38b3966a9de16c9df3046440c125ec3fd8bf",
+        "reviewedAt": "2026-12-19",
+        "sourceReviewPath": "docs/evidence/p5-index-provider/hsi-provider-audit-20261218/verification.json"
+      }
     },
     "HSSCNE": {
       "indexCode": "HSSCNE",
-      "indexProvider": null,
-      "indexFullName": null,
+      "indexProvider": "Hang Seng Indexes Company Limited",
+      "indexFullName": "恒生港股通新經濟指數",
       "returnType": null,
       "returnTypeEvidence": null,
       "fxHedged": null,
       "fxHedgedEvidence": "no official boolean field; not inferred from CNH/LN/NY names",
       "methodologyVersion": null,
-      "methodology": null
+      "methodology": null,
+      "providerEvidence": {
+        "provider": "Hang Seng Indexes Company Limited",
+        "role": "Official index compiler / publisher",
+        "providerEvidenceUrl": "https://www.hsi.com.hk/api/wsit-hsi-ddoc-ea-public-website-proxy/v1/content/gcs/download?resource=%2Fpublic-website%2Fwebapp%2Ffactsheets%2Fen-hk%2Fhsscne.pdf",
+        "identityEvidenceUrl": "https://www.hsi.com.hk/api/wsit-hsi-ddoc-ea-public-website-proxy/v1/content/gcs/download?resource=%2Fpublic-website%2Fwebapp%2Ffactsheets%2Fen-hk%2Fhsscne.pdf",
+        "publisherCode": "HSSCNE",
+        "codeMapping": "official Hang Seng factsheet en-hk/zh-hk contains exact index code and vendor code; official English and Chinese index names are from the factsheet titles",
+        "providerExcerpt": "Hang Seng Indexes Company Limited (“Hang Seng Indexes”) ensures the accuracy and reliability of the information contained herein to the best of its endeavours.",
+        "identityExcerpt": "Hang Seng SCHK New Economy Index (HSSCNE); 恒生港股通新經濟指數",
+        "officialPublisherProbeStatus": 200,
+        "sourceSha256": "2664e8b2d26856d04fd88e7874503b03457a7d5d78ad8a297c4a8b6109b07d53",
+        "reviewedAt": "2026-12-19",
+        "sourceReviewPath": "docs/evidence/p5-index-provider/hsi-provider-audit-20261218/verification.json"
+      }
     },
     "HSSCPB": {
       "indexCode": "HSSCPB",
@@ -9888,25 +10098,53 @@
     },
     "HSSCT": {
       "indexCode": "HSSCT",
-      "indexProvider": null,
-      "indexFullName": null,
+      "indexProvider": "Hang Seng Indexes Company Limited",
+      "indexFullName": "恒生港股通中國科技指數",
       "returnType": null,
       "returnTypeEvidence": null,
       "fxHedged": null,
       "fxHedgedEvidence": "no official boolean field; not inferred from CNH/LN/NY names",
       "methodologyVersion": null,
-      "methodology": null
+      "methodology": null,
+      "providerEvidence": {
+        "provider": "Hang Seng Indexes Company Limited",
+        "role": "Official index compiler / publisher",
+        "providerEvidenceUrl": "https://www.hsi.com.hk/api/wsit-hsi-ddoc-ea-public-website-proxy/v1/content/gcs/download?resource=%2Fpublic-website%2Fwebapp%2Ffactsheets%2Fen-hk%2Fhssct.pdf",
+        "identityEvidenceUrl": "https://www.hsi.com.hk/api/wsit-hsi-ddoc-ea-public-website-proxy/v1/content/gcs/download?resource=%2Fpublic-website%2Fwebapp%2Ffactsheets%2Fen-hk%2Fhssct.pdf",
+        "publisherCode": "HSSCT",
+        "codeMapping": "official Hang Seng factsheet en-hk/zh-hk contains exact index code and vendor code; official English and Chinese index names are from the factsheet titles",
+        "providerExcerpt": "Hang Seng Indexes Company Limited (“Hang Seng Indexes”) ensures the accuracy and reliability of the information contained herein to the best of its endeavours.",
+        "identityExcerpt": "Hang Seng SCHK China Technology Index (HSSCT); 恒生港股通中國科技指數",
+        "officialPublisherProbeStatus": 200,
+        "sourceSha256": "0aeb3cdd297f95b7097d19db84bcfaf2b10dd59e5994ae2a3e5ec5fac10513dc",
+        "reviewedAt": "2026-12-19",
+        "sourceReviewPath": "docs/evidence/p5-index-provider/hsi-provider-audit-20261218/verification.json"
+      }
     },
     "HSSSHID": {
       "indexCode": "HSSSHID",
-      "indexProvider": null,
-      "indexFullName": null,
+      "indexProvider": "Hang Seng Indexes Company Limited",
+      "indexFullName": "恒生滬深港創新藥精選50指數",
       "returnType": null,
       "returnTypeEvidence": null,
       "fxHedged": null,
       "fxHedgedEvidence": "no official boolean field; not inferred from CNH/LN/NY names",
       "methodologyVersion": null,
-      "methodology": null
+      "methodology": null,
+      "providerEvidence": {
+        "provider": "Hang Seng Indexes Company Limited",
+        "role": "Official index compiler / publisher",
+        "providerEvidenceUrl": "https://www.hsi.com.hk/api/wsit-hsi-ddoc-ea-public-website-proxy/v1/content/gcs/download?resource=%2Fpublic-website%2Fwebapp%2Ffactsheets%2Fen-hk%2Fhssshid.pdf",
+        "identityEvidenceUrl": "https://www.hsi.com.hk/api/wsit-hsi-ddoc-ea-public-website-proxy/v1/content/gcs/download?resource=%2Fpublic-website%2Fwebapp%2Ffactsheets%2Fen-hk%2Fhssshid.pdf",
+        "publisherCode": "HSSSHID",
+        "codeMapping": "official Hang Seng factsheet en-hk/zh-hk contains exact index code and vendor code; official English and Chinese index names are from the factsheet titles",
+        "providerExcerpt": "Hang Seng Indexes Company Limited (“Hang Seng Indexes”) ensures the accuracy and reliability of the information contained herein to the best of its endeavours.",
+        "identityExcerpt": "Hang Seng Shanghai-Shenzhen-Hong Kong Innovative Drug Select 50 Index (HSSSHID); 恒生滬深港創新藥精選50指數",
+        "officialPublisherProbeStatus": 200,
+        "sourceSha256": "e37f11547bd8e59e5955cccf44b67f1dde0f3a2a84a221947f6f38e1e341e364",
+        "reviewedAt": "2026-12-19",
+        "sourceReviewPath": "docs/evidence/p5-index-provider/hsi-provider-audit-20261218/verification.json"
+      }
     },
     "HSTECH": {
       "indexCode": "HSTECH",

@@ -1814,10 +1814,61 @@ export const P5_INDEX_METADATA: Readonly<Record<string, P5IndexMetadata>> =
     "indexMethodologyVersion": "版本号V1.2",
     "returnType": "price_return"
   },
+  "HSCAUPG": {
+    "indexProvider": "Hang Seng Indexes Company Limited"
+  },
   "HSCEI": {
     "indexProvider": "Hang Seng Indexes Company Limited"
   },
+  "HSCGSI": {
+    "indexProvider": "Hang Seng Indexes Company Limited"
+  },
+  "HSCSOE": {
+    "indexProvider": "Hang Seng Indexes Company Limited"
+  },
+  "HSCSSE": {
+    "indexProvider": "Hang Seng Indexes Company Limited"
+  },
+  "HSHCI": {
+    "indexProvider": "Hang Seng Indexes Company Limited"
+  },
+  "HSHYLV": {
+    "indexProvider": "Hang Seng Indexes Company Limited"
+  },
   "HSI": {
+    "indexProvider": "Hang Seng Indexes Company Limited"
+  },
+  "HSIDI": {
+    "indexProvider": "Hang Seng Indexes Company Limited"
+  },
+  "HSIII": {
+    "indexProvider": "Hang Seng Indexes Company Limited"
+  },
+  "HSISC": {
+    "indexProvider": "Hang Seng Indexes Company Limited"
+  },
+  "HSSC50": {
+    "indexProvider": "Hang Seng Indexes Company Limited"
+  },
+  "HSSCAM": {
+    "indexProvider": "Hang Seng Indexes Company Limited"
+  },
+  "HSSCHI": {
+    "indexProvider": "Hang Seng Indexes Company Limited"
+  },
+  "HSSCHKY": {
+    "indexProvider": "Hang Seng Indexes Company Limited"
+  },
+  "HSSCITI": {
+    "indexProvider": "Hang Seng Indexes Company Limited"
+  },
+  "HSSCNE": {
+    "indexProvider": "Hang Seng Indexes Company Limited"
+  },
+  "HSSCT": {
+    "indexProvider": "Hang Seng Indexes Company Limited"
+  },
+  "HSSSHID": {
     "indexProvider": "Hang Seng Indexes Company Limited"
   },
   "HSTECH": {

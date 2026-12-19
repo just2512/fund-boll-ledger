@@ -15,8 +15,8 @@ const CANONICAL = 'docs/evidence/p5-index-provider/field-completion/coverage_com
 const AUDIT = 'docs/evidence/p5-index-provider/unresolved-provider-66-audit-20261218/audit.json';
 const RAW_PREFIX = 'docs/evidence/p5-index-provider/unresolved-provider-66-audit-20261218/raw/csi_basic_info_';
 const ALLOWED = ['930915', '930975', '931455'];
-const EXPECTED_RESOLVED = 435;
-const EXPECTED_UNRESOLVED = 63;
+const EXPECTED_RESOLVED = 452;
+const EXPECTED_UNRESOLVED = 46;
 const EXPECTED_CANDIDATES = 3;
 const PROVIDER_RULE = 'official publisher catalogue, per-index API, or official page exact code match with official name; no code prefix/suffix/name similarity/fund issuer inference; CSI 3 candidates require exact official indexCode plus raw response SHA256 and official full name';
 
