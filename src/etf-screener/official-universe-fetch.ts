@@ -111,12 +111,17 @@ async function requestPage(
   try {
     // Use the same composed signal for queue admission and the HTTP request.
     // A timeout must also remove a request that is still waiting for a shared permit.
-    return await runWithEastmoneyRequestLimit(controller.signal, () => request(url, {
+    const response = await runWithEastmoneyRequestLimit(controller.signal, () => request(url, {
       method: 'GET',
       cache: 'no-store',
       headers: { Referer: referer },
       signal: controller.signal,
     }, sourceLabel));
+    if (!response.ok) {
+      try { await response.body?.cancel(); } catch { /* Preserve the HTTP status error. */ }
+      throw new Error(`${sourceLabel} HTTP ${response.status}`);
+    }
+    return response;
   } catch (error) {
     if (signal.aborted) throw new Error(`${sourceLabel} 已取消`);
     if (controller.signal.aborted) throw new Error(`${sourceLabel} 请求超时（${REQUEST_TIMEOUT_MS} ms）`);
@@ -330,8 +335,9 @@ async function applySzseIndexSupplement(
 }
 
 /**
- * Fetch the audited SSE FUND_LIST and SZSE 1000_lf ETF lists.
- * This is an evidence/reconciliation source, not the production manual-scan pool:
+ * Fetch the audited SSE FUND_LIST and SZSE 1000_lf ETF lists. The manual scan
+ * pool consumes this fetcher through official-scan-universe; the optional
+ * SZSE fund_etf pass supplies index codes without replacing primary fields.
  * listingStatus remains UNKNOWN and must never be inferred from list membership.
  * The default SSE query excludes currency ETFs; SSE subClass=05 is a separate opt-in.
  */
