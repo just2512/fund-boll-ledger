@@ -8,11 +8,14 @@ import type {
 } from './types';
 import { PERIOD_KEYS, evaluateRow, validateFilterConfig, type OverallVerdict, type PeriodVerdict } from './filter';
 import { runStrategyPipeline } from './strategy-pipeline';
+import { aggregateStrategyResults } from './strategy-results';
 
 export interface EtfStrategyEvaluation {
   overall: OverallVerdict;
   periods: Record<PeriodKey, PeriodVerdict>;
   reason?: string;
+  /** Results for the selected approved ETF strategies (UNKNOWN when scan result is missing). */
+  strategyResults?: StrategyResult[];
 }
 
 function requiredRuleHistory(condition: FilterConfig[PeriodKey]): number {
@@ -60,25 +63,23 @@ function strategyDefinition(config: FilterConfig, required: string[]): StrategyD
   };
 }
 
-/**
- * Production adapter for the existing ETF scanner. The current ETF UI now enters
- * the same readiness -> executor -> three-valued aggregation path as future stock
- * strategies; no stock provider or stock UI is enabled by this adapter.
- */
-export function evaluateEtfRowWithStrategyPipeline(
+function evaluateEnabledMacdFilter(
   row: EtfScanRow,
   config: FilterConfig,
   adjustment: 'none' | 'qfq',
-): EtfStrategyEvaluation {
-  if (validateFilterConfig(config).length > 0) {
+  enabled: PeriodKey[],
+): { macdResult: StrategyResult; evaluation: ReturnType<typeof evaluateRow> | undefined } {
+  if (enabled.length === 0) {
     return {
-      overall: 'invalid_config',
-      periods: { monthly: 'disabled', weekly: 'disabled', daily: 'disabled' },
-      reason: 'INVALID_FILTER_CONFIG',
+      macdResult: {
+        strategyId: 'etf-user-filter',
+        assetType: 'etf',
+        status: 'N/A',
+        reason: 'NO_ENABLED_MACD_PERIOD',
+      },
+      evaluation: undefined,
     };
   }
-
-  const enabled = PERIOD_KEYS.filter((period) => config[period].enabled);
   const periodRequirements = enabled.map((key) => ({
     period: row.periods[key],
     requiredTailBars: requiredRuleHistory(config[key]),
@@ -131,11 +132,67 @@ export function evaluateEtfRowWithStrategyPipeline(
       };
     },
   });
+  return { macdResult: output.results[0], evaluation };
+}
 
-  const result = output.results[0];
-  const overall: OverallVerdict = result.status === 'MATCH'
+/**
+ * Production adapter for the existing ETF scanner. The current ETF UI now enters
+ * the same readiness -> executor -> three-valued aggregation path as future stock
+ * strategies; no stock provider or stock UI is enabled by this adapter.
+ */
+export function evaluateEtfRowWithStrategyPipeline(
+  row: EtfScanRow,
+  config: FilterConfig,
+  adjustment: 'none' | 'qfq',
+): EtfStrategyEvaluation {
+  if (validateFilterConfig(config).length > 0) {
+    return {
+      overall: 'invalid_config',
+      periods: { monthly: 'disabled', weekly: 'disabled', daily: 'disabled' },
+      reason: 'INVALID_FILTER_CONFIG',
+    };
+  }
+
+  const enabled = PERIOD_KEYS.filter((period) => config[period].enabled);
+  const selectedStrategyIds = config.strategies ?? [];
+  const { macdResult, evaluation } = evaluateEnabledMacdFilter(row, config, adjustment, enabled);
+
+  const selectedStrategyResults: StrategyResult[] = selectedStrategyIds.map((strategyId) => {
+    const stored = row.strategyResults?.find((result) => result.strategyId === strategyId);
+    if (!stored) {
+      return {
+        strategyId,
+        assetType: 'etf',
+        status: 'UNKNOWN',
+        reason: `STRATEGY_RESULT_MISSING:${strategyId}`,
+      };
+    }
+    if (stored.assetType !== 'etf') {
+      return {
+        strategyId,
+        assetType: 'etf',
+        status: 'UNKNOWN',
+        reason: 'STRATEGY_RESULT_ASSET_MISMATCH',
+      };
+    }
+    return stored;
+  });
+
+  const applicableResults: StrategyResult[] = [];
+  if (enabled.length > 0) applicableResults.push(macdResult);
+  applicableResults.push(...selectedStrategyResults);
+  if (applicableResults.length === 0) {
+    return {
+      overall: 'invalid_config',
+      periods: { monthly: 'disabled', weekly: 'disabled', daily: 'disabled' },
+      reason: 'INVALID_FILTER_CONFIG',
+    };
+  }
+
+  const aggregate = aggregateStrategyResults('etf', applicableResults, 'AND');
+  const overall: OverallVerdict = aggregate.status === 'MATCH'
     ? 'match'
-    : result.status === 'NO_MATCH'
+    : aggregate.status === 'NO_MATCH'
       ? 'no_match'
       : 'unjudgeable';
   const periodVerdicts = evaluation?.periods ?? Object.fromEntries(
@@ -146,9 +203,18 @@ export function evaluateEtfRowWithStrategyPipeline(
     (row.periods[period].status === 'ready' && row.periods[period].barCount < config[period].minBars),
   );
   const allEnabledPeriodsInsufficient = enabled.length > 0 && insufficientPeriods.length === enabled.length;
-  const reason = result.status === 'UNKNOWN' && evaluation?.overall === 'unjudgeable' && allEnabledPeriodsInsufficient
-    ? `INSUFFICIENT_HISTORY:${insufficientPeriods.map((period) => `${period}=${row.periods[period].barCount}/${config[period].minBars}`).join(',')}`
-    : result.reason;
+  let reason: string | undefined;
+  if (aggregate.status === 'UNKNOWN') {
+    reason = aggregate.reason ?? macdResult.reason ?? selectedStrategyResults.find((result) => result.status === 'UNKNOWN')?.reason ?? 'STRATEGY_RESULT_UNKNOWN';
+    if (selectedStrategyIds.length === 0 && evaluation?.overall === 'unjudgeable' && allEnabledPeriodsInsufficient) {
+      reason = `INSUFFICIENT_HISTORY:${insufficientPeriods.map((period) => `${period}=${row.periods[period].barCount}/${config[period].minBars}`).join(',')}`;
+    }
+  }
 
-  return { overall, periods: periodVerdicts, ...(reason ? { reason } : {}) };
+  return {
+    overall,
+    periods: periodVerdicts,
+    ...(reason ? { reason } : {}),
+    strategyResults: selectedStrategyResults,
+  };
 }
