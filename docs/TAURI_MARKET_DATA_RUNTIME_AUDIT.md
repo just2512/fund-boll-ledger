@@ -47,3 +47,21 @@
 - BaoStock 自动回退；
 - 股票指标启用或股票写入基金账本；
 - 放宽行情确认、复权或来源一致性规则。
+
+## 2026-12-19 运行时复核与最小修复（基线 main `87fd6e2`）
+
+### 源码事实核对
+
+- `src-tauri/Cargo.toml` 已包含 `tauri-plugin-http 2.2.0` 与 `reqwest 0.12.28`；`src-tauri/src/lib.rs` 已注册 `eastmoney_ipv4_fetch` / `eastmoney_ipv4_cancel`、`fetch_baostock_etf_daily_history` / `cancel_baostock_request`，并注册 dialog / fs / http 插件。
+- `src/etf-screener/eastmoney-request.ts` 现在导出 `fetchWithTauriTransport`：Tauri 环境下，`push2.eastmoney.com`、`push2his.eastmoney.com`、`fund.szse.cn` 的既有白名单路径走 Rust IPv4 command；其余 URL 走 `@tauri-apps/plugin-http`（Rust reqwest）而非 WebView fetch；浏览器环境仍使用 `globalThis.fetch`。
+- `src/market-data.ts` 的报价、历史 K 线、腾讯批量报价与百度直连/CDN 兜底全部改为经过 `fetchWithTauriTransport`，保留原有 Provider 优先级、同源/不复权口径、超时和取消逻辑；`src-tauri/capabilities/default.json` 的 `http:default` 仅补充腾讯 `qt.gtimg.cn` / `ifzq.gtimg.cn` 与百度 `finance.pae.baidu.com` / `sp0.baidu.com` 的明确 URL scope。
+
+### 实机/实包证据
+
+- Windows 目标机：Windows 11，当前分支 Debug 与 Release Tauri 构建（`cargo tauri build --debug --no-bundle`、`cargo tauri build --no-bundle`）启动 WebView2 真实应用；通过 WebView2 CDP 与界面操作核验。
+  - 修复前 WebView fetch：东方财富 `push2` / `push2his` 为 `net::ERR_EMPTY_RESPONSE`，百度 `finance.pae.baidu.com` 被 CORS 拒绝（无 `Access-Control-Allow-Origin`），腾讯 `qt.gtimg.cn` / `ifzq.gtimg.cn` 返回 HTTP 200。
+  - Rust native IPv4 command：`fund.szse.cn/api/report/ShowReport/data` 返回 HTTP 200（`113.108.107.138`）；当前网络下东方财富系统 `curl.exe`（Schannel）被源站关闭，且本机无 OpenSSL 兼容 curl，`push2his` 返回 `EASTMONEY_TLS_BACKEND_UNAVAILABLE`。
+  - 修复后 `plugin-http` 实测：腾讯 `https://qt.gtimg.cn/q=sh513020` HTTP 200（0.718）、腾讯历史 `https://ifzq.gtimg.cn/appstock/app/kline/kline?param=sh513020,day,,,3` HTTP 200；百度 `https://finance.pae.baidu.com/vapi/v1/getquotation?...` 在 Debug 构建返回 HTTP 200，Release 复核返回业务层 HTTP 403（captcha 风控，已不是 CORS/网络层失败）；点击界面“刷新行情”成功显示来源腾讯行情、行情时间 `2026-12-18 16:14:55（北京时间）`、日线日期 `2026-12-18`，K 线与现价均为腾讯行情，控制台无 CORS/ERR_* 错误。
+- Android 真机：OPPO PGU110（`b2b45b8f`），Android 16，arm64-v8a。分支源码在 WSL 使用 release keystore 构建 ARM64 APK（与已安装应用签名 SHA-256 `215cc3368c6631f7b9ed7579f730c1bb391a0dc2eb334c2345b00e5850b445dc` 一致），`adb install -r` 原地升级成功，原有账本数据保留。
+  - 点击界面刷新后成功显示来源腾讯行情、行情时间 `2026-12-18 16:14:55（北京时间）`、日线日期 `2026-12-18`、K 线来源腾讯行情；本次网络下东方财富 IPv4 节点返回空响应，由既有腾讯兜底接管。
+- 以上只证明本次目标平台真实请求与修复范围；未把单元测试、浏览器开发环境或模拟器结果替代真机结论。东方财富在当前网络/主机上的 TLS/reset 仍为环境侧未决项，不因本修复宣称其转绿。

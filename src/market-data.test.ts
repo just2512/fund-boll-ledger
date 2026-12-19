@@ -1,7 +1,7 @@
 import { invoke } from '@tauri-apps/api/core';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 
-vi.mock('@tauri-apps/api/core', () => ({ invoke: vi.fn() }));
+vi.mock('@tauri-apps/api/core', () => ({ isTauri: vi.fn(() => false), invoke: vi.fn() }));
 import { calculateBollBands, fetchConfirmedTechnicalHistory, fetchLatestFallbackQuote, fetchLatestMarketData, fetchLatestQuote, fetchNoAdjustTechnicalHistoryFromProvider, fetchTencentQuoteBatch, marketQuoteRequestKey, noAdjustHistoryProviderOrder } from './market-data';
 
 afterEach(() => {
