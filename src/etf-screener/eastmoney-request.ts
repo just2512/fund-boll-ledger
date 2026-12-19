@@ -64,10 +64,11 @@ function toWebResponse(payload: NativeEastmoneyResponse): Response {
 /**
  * Tauri production routes the existing Eastmoney endpoints and the one approved
  * SZSE official ETF report endpoint through the Rust command that pins IPv4
- * addresses. Browser requests and every other URL keep their previous transport.
+ * addresses. Other native requests use Tauri's Rust HTTP backend, which avoids
+ * WebView CORS limits; browser requests keep global fetch.
  */
-function requestFetch(input: RequestInfo | URL, init: RequestInit): Promise<Response> {
-  if (!isTauri()) return globalThis.fetch(input, init);
+export function fetchWithTauriTransport(input: RequestInfo | URL, init: RequestInit = {}): Promise<Response> {
+  if (typeof isTauri !== 'function' || !isTauri()) return globalThis.fetch(input, init);
   if (!isNativeIpv4Url(input)) return tauriHttpFetch(input, init);
   const headers = new Headers(init.headers ?? undefined);
   const url = typeof input === 'string' ? input : input instanceof URL ? input.href : input.url;
@@ -144,7 +145,7 @@ export async function fetchWithTransientRetry(
 
     let response: Response;
     try {
-      response = await requestFetch(input, init);
+      response = await fetchWithTauriTransport(input, init);
     } catch (error) {
       const message = error instanceof Error ? error.message : String(error);
       if (

@@ -45,6 +45,18 @@
         },
         {
           "url": "https://fund.szse.cn/api/report/ShowReport/data*"
+        },
+        {
+          "url": "https://qt.gtimg.cn/*"
+        },
+        {
+          "url": "https://ifzq.gtimg.cn/*"
+        },
+        {
+          "url": "https://finance.pae.baidu.com/*"
+        },
+        {
+          "url": "https://sp0.baidu.com/*"
         }
       ]
     }

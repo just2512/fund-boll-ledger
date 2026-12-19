@@ -1,4 +1,5 @@
 import { invoke } from '@tauri-apps/api/core';
+import { fetchWithTauriTransport } from './etf-screener/eastmoney-request';
 import { summarizeMacdPeriods, unavailableMacdPeriod, type MacdMultiTimeframeState, type MacdPeriodState, type MacdInterval } from './macd';
 import { calculateTechnicalStateSnapshot, unavailableTechnicalState } from './technical-state/engine';
 import { normalizeConfirmedTechnicalSeries } from './technical-state/series';
@@ -192,7 +193,7 @@ async function requestText(url: string, headers?: Record<string, string>, signal
   signal?.addEventListener('abort', onAbort, { once: true });
   const timeout = setTimeout(() => controller.abort(), REQUEST_TIMEOUT_MS);
   try {
-    const response = await fetch(url, { cache: 'no-store', signal: controller.signal, ...(headers ? { headers } : {}) });
+    const response = await fetchWithTauriTransport(url, { cache: 'no-store', signal: controller.signal, ...(headers ? { headers } : {}) });
     if (!response.ok) throw new Error('行情服务返回 HTTP ' + response.status);
     return await response.text();
   } catch (error) {
@@ -293,7 +294,7 @@ async function fetchTencentQuote(code: string, market: MarketQuoteRequest['marke
   signal?.addEventListener('abort', onAbort, { once: true });
   const timeout = setTimeout(() => controller.abort(), REQUEST_TIMEOUT_MS);
   try {
-    const response = await fetch('https://qt.gtimg.cn/q=' + symbol + '&_=' + String(Date.now()), { cache: 'no-store', signal: controller.signal });
+    const response = await fetchWithTauriTransport('https://qt.gtimg.cn/q=' + symbol + '&_=' + String(Date.now()), { cache: 'no-store', signal: controller.signal });
     if (!response.ok) throw new Error('腾讯行情服务返回 HTTP ' + response.status);
     const buffer = await response.arrayBuffer();
     // GBK decoding must treat multi-byte sequences atomically so a 0x7E second byte
@@ -355,7 +356,7 @@ export async function fetchTencentQuoteBatch(
       try {
         const symbols = chunk.map((request) => marketPrefix(request.code, request.market) + request.code);
         const url = 'https://qt.gtimg.cn/q=' + symbols.join(',') + '&_=' + String(Date.now());
-        const response = await fetch(url, { cache: 'no-store', signal: controller.signal });
+        const response = await fetchWithTauriTransport(url, { cache: 'no-store', signal: controller.signal });
         if (!response.ok) throw new Error('腾讯行情服务返回 HTTP ' + response.status);
         const raw = new TextDecoder('gbk').decode(await response.arrayBuffer());
         const expected = new Map(chunk.map((request) => [
