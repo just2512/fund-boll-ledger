@@ -110,3 +110,43 @@ describe('incremental history cache update', () => {
   });
 
 });
+
+
+describe('OHLCV incremental cache update', () => {
+  const ohlcvBars = [
+    { date: '2026-12-02', close: 4.1, open: 4.05, high: 4.15, low: 4.0, volume: 1000, amount: 4_100_000 },
+    { date: '2026-12-03', close: 4.15, open: 4.1, high: 4.2, low: 4.05, volume: 1200, amount: 4_980_000 },
+    { date: '2026-12-04', close: 4.2, open: 4.15, high: 4.25, low: 4.1, volume: 1400, amount: 5_880_000 },
+  ];
+  const existingOhlcv = () => createHistoryCacheRecord({
+    identity, fetchedAt: '2026-12-04T10:00:00.000Z', bars: ohlcvBars,
+  });
+
+  it('preserves OHLCV across a valid incremental merge', () => {
+    const result = updateHistoryCacheRecord({
+      existing: existingOhlcv(), identity, fetchedAt: '2026-12-07T10:00:00.000Z',
+      incoming: [
+        ohlcvBars[2],
+        { date: '2026-12-07', close: 4.3, open: 4.25, high: 4.35, low: 4.2, volume: 1600, amount: 6_880_000 },
+      ],
+    });
+    expect(result.status).toBe('updated');
+    if (result.status === 'updated') {
+      expect(result.record.bars).toEqual([
+        ...ohlcvBars,
+        { date: '2026-12-07', close: 4.3, open: 4.25, high: 4.35, low: 4.2, volume: 1600, amount: 6_880_000 },
+      ]);
+    }
+  });
+
+  it('requires full refresh when only an OHLCV overlap field changes', () => {
+    const result = updateHistoryCacheRecord({
+      existing: existingOhlcv(), identity, fetchedAt: '2026-12-07T10:00:00.000Z',
+      incoming: [
+        { ...ohlcvBars[2], volume: 1500 },
+        { date: '2026-12-07', close: 4.3, open: 4.25, high: 4.35, low: 4.2, volume: 1600, amount: 6_880_000 },
+      ],
+    });
+    expect(result).toEqual({ status: 'full_refresh_required', reason: 'overlap_changed:2026-12-04' });
+  });
+});

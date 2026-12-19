@@ -164,3 +164,31 @@ describe('manifest validation memo', () => {
     expect(third!.get(key)).toMatchObject({ valid: false, reason: 'bar_count_mismatch' });
   });
 });
+
+
+describe('OHLCV cache storage roundtrip', () => {
+  it('preserves OHLCV fields through driver serialization and repository validation', async () => {
+    const stored = new Map<string, string>();
+    const driver: HistoryCacheDriver = {
+      get: vi.fn(async (key: string) => {
+        const raw = stored.get(key);
+        return raw === undefined ? undefined : JSON.parse(raw);
+      }),
+      put: vi.fn(async (key: string, value: HistoryCacheRecord) => {
+        stored.set(key, JSON.stringify(value));
+      }),
+    };
+    const repository = createHistoryCacheRepository(driver);
+    const value = createHistoryCacheRecord({
+      identity: { ...identity, parserVersion: 'eastmoney-kline-v2' },
+      fetchedAt: '2026-12-07T00:00:00.000Z',
+      bars: [
+        { date: '2026-12-04', close: 4.2, open: 4.1, high: 4.25, low: 4.05, volume: 1000, amount: 4_200_000 },
+        { date: '2026-12-07', close: 4.3, open: 4.2, high: 4.35, low: 4.15, volume: 1200, amount: 5_160_000 },
+      ],
+    });
+    await repository.save(value);
+    const loaded = await repository.load({ ...identity, parserVersion: 'eastmoney-kline-v2' });
+    expect(loaded).toEqual({ valid: true, record: value });
+  });
+});

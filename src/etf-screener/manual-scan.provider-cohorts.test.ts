@@ -283,6 +283,42 @@ describe('cold provider cohorts', () => {
     expect(['东方财富', 'BaoStock', '腾讯行情']).toContain(snapshot.rows[0].historySource);
     expect(snapshot.rows[0].historySource).not.toBe('百度行情');
   });
+
+  it('keeps fallback provider history close-only and never fabricates or splices OHLCV', async () => {
+    const target = item('510300', 'SH');
+    const { values, repository } = repositoryFixture();
+    const deep = weekdaysEnding(TRADING_DATE, 2400);
+    const loadDailyHistory = vi.fn(async () => { throw new Error('Eastmoney cold failure'); });
+    vi.mocked(fetchNoAdjustTechnicalHistoryFromProvider).mockImplementation(
+      async (_request, _quote, provider) => {
+        const base = providerResult(provider, deep) as unknown as { series: Record<string, unknown> };
+        return {
+          ...base,
+          series: {
+            ...base.series,
+            bars: deep.map((bar) => ({
+              ...bar, open: 4, high: 5, low: 3, volume: 1000, amount: 100000,
+            })),
+          },
+        } as never;
+      },
+    );
+    const snapshot = await runManualEtfScan(
+      new AbortController().signal,
+      () => undefined,
+      dependencies(repository, [target], loadDailyHistory),
+      defaultFilterConfig(),
+    );
+    expect(snapshot.rows).toHaveLength(1);
+    const records = [...values.values()] as HistoryCacheRecord[];
+    const fallbackRecords = records.filter((record) => record.provider !== 'eastmoney');
+    expect(fallbackRecords.length).toBeGreaterThan(0);
+    for (const record of fallbackRecords) {
+      for (const bar of record.bars) {
+        expect(Object.keys(bar).sort()).toEqual(['close', 'date']);
+      }
+    }
+  });
 });
 
 const BLACKLIST_MESSAGE = 'BAOSTOCK_BLACKLISTED: 10001011 黑名单用户，请与管理员联系';
@@ -478,7 +514,7 @@ describe('scan-level Eastmoney history capability circuit', () => {
           adjustment: 'none',
           timeframe: '1d',
           schemaVersion: 1,
-          parserVersion: 'eastmoney-kline-v1',
+          parserVersion: 'eastmoney-kline-v2',
         },
         fetchedAt: '2026-12-11T08:00:00.000Z',
         bars,
@@ -590,7 +626,7 @@ describe('streaming quote batch coordination', () => {
       identity: {
         assetType: 'etf', code: target.code, exchange: target.exchange,
         provider: 'eastmoney', adjustment: 'none', timeframe: '1d',
-        schemaVersion: 1, parserVersion: 'eastmoney-kline-v1',
+        schemaVersion: 1, parserVersion: 'eastmoney-kline-v2',
       },
       fetchedAt: '2026-12-11T08:00:00.000Z',
       bars: previousBars,
@@ -656,7 +692,7 @@ describe('warm cache provider outage shortcut', () => {
         identity: {
           assetType: 'etf', code: target.code, exchange: target.exchange,
           provider: 'eastmoney', adjustment: 'none', timeframe: '1d',
-          schemaVersion: 1, parserVersion: 'eastmoney-kline-v1',
+          schemaVersion: 1, parserVersion: 'eastmoney-kline-v2',
         },
         fetchedAt: '2026-12-11T08:00:00.000Z',
         bars: deepStale,

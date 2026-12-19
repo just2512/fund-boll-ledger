@@ -5,6 +5,33 @@ import { makeHistoryCacheKey } from './history';
 export interface CachedDailyBar {
   date: string;
   close: number;
+  open?: number;
+  high?: number;
+  low?: number;
+  volume?: number;
+  amount?: number;
+}
+
+const OHLCV_FIELDS = ['open', 'high', 'low', 'volume', 'amount'] as const;
+
+function isValidOhlcv(bar: CachedDailyBar): boolean {
+  const present = OHLCV_FIELDS.filter((field) => bar[field] !== undefined);
+  if (present.length === 0) return true;
+  if (present.length !== OHLCV_FIELDS.length) return false;
+  const { open, high, low, volume, amount } = bar;
+  if (open === undefined || high === undefined || low === undefined
+    || volume === undefined || amount === undefined) return false;
+  if (![open, high, low].every((value) => Number.isFinite(value) && value > 0)) return false;
+  if (![volume, amount].every((value) => Number.isFinite(value) && value >= 0)) return false;
+  return high >= Math.max(open, low, bar.close) && low <= Math.min(open, high, bar.close);
+}
+
+function copyDailyBar(bar: CachedDailyBar): CachedDailyBar {
+  const copy: CachedDailyBar = { date: bar.date, close: bar.close };
+  for (const field of OHLCV_FIELDS) {
+    if (bar[field] !== undefined) copy[field] = bar[field];
+  }
+  return copy;
 }
 
 export interface HistoryCacheIdentity {
@@ -95,6 +122,7 @@ export function createHistoryCacheRecord(args: {
   for (const [index, bar] of bars.entries()) {
     if (!isValidDate(bar.date)) throw new Error(`缓存第 ${index + 1} 根日期无效`);
     if (!Number.isFinite(bar.close) || bar.close <= 0) throw new Error(`缓存第 ${index + 1} 根收盘价无效`);
+    if (!isValidOhlcv(bar)) throw new Error(`缓存第 ${index + 1} 根 OHLCV 无效`);
     if (previousDate !== undefined && bar.date <= previousDate) throw new Error('缓存日线必须按日期严格升序且不得重复');
     previousDate = bar.date;
   }
@@ -108,7 +136,7 @@ export function createHistoryCacheRecord(args: {
     barCount: bars.length,
     firstBarDate,
     lastBarDate,
-    bars: bars.map((bar) => ({ date: bar.date, close: bar.close })),
+    bars: bars.map(copyDailyBar),
   };
 }
 
@@ -147,6 +175,9 @@ export function validateHistoryCacheRecord(
       || typeof rawBar.close !== 'number' || !Number.isFinite(rawBar.close) || rawBar.close <= 0) {
       return { valid: false, reason: `bar_invalid:${index}` };
     }
+    if (!isValidOhlcv(rawBar as unknown as CachedDailyBar)) {
+      return { valid: false, reason: `bar_invalid:${index}` };
+    }
     if (previousDate !== undefined && rawBar.date <= previousDate) {
       return { valid: false, reason: 'bars_not_strictly_ascending' };
     }
@@ -162,5 +193,11 @@ export function validateHistoryCacheRecord(
     return { valid: false, reason: 'cache_key_mismatch' };
   }
 
-  return { valid: true, record: value as unknown as HistoryCacheRecord };
+  return {
+    valid: true,
+    record: {
+      ...(value as unknown as HistoryCacheRecord),
+      bars: (value.bars as CachedDailyBar[]).map(copyDailyBar),
+    },
+  };
 }

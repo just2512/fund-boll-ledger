@@ -37,7 +37,7 @@ describe('Eastmoney ETF scan response parsing', () => {
     }, '510300')).toThrow('代码不匹配');
   });
 
-  it('parses positive close prices from daily K lines', () => {
+  it('parses close plus source OHLCV fields from daily K lines without unit conversion', () => {
     const bars = parseEastmoneyScanDailyPage({
       data: {
         code: '510300',
@@ -48,8 +48,26 @@ describe('Eastmoney ETF scan response parsing', () => {
       },
     }, '510300');
     expect(bars).toEqual([
+      { date: '2026-12-03', close: 4.55, open: 4.5, high: 4.6, low: 4.48, volume: 1000, amount: 4550000 },
+      { date: '2026-12-04', close: 4.58, open: 4.55, high: 4.61, low: 4.53, volume: 1200, amount: 5496000 },
+    ]);
+  });
+
+  it('keeps close-only bars when OHLCV fields are missing or malformed', () => {
+    const bars = parseEastmoneyScanDailyPage({
+      data: {
+        code: '510300',
+        klines: [
+          '2026-12-03,4.50,4.55',
+          '2026-12-04,bad,4.58,4.61,4.53,1200,5496000,0,0,0,0',
+          '2026-12-07,4.55,4.60,4.50,4.70,1200,5496000,0,0,0,0',
+        ],
+      },
+    }, '510300');
+    expect(bars).toEqual([
       { date: '2026-12-03', close: 4.55 },
       { date: '2026-12-04', close: 4.58 },
+      { date: '2026-12-07', close: 4.60 },
     ]);
   });
 
@@ -79,6 +97,28 @@ describe('Eastmoney ETF scan response parsing', () => {
     await expect(fetchEastmoneyEtfDailyHistory('510300', 'SH')).rejects.toThrow('日期 2023-01-01 收盘价冲突');
     expect(requests).toBe(2);
     vi.unstubAllGlobals();
+  });
+
+  it('rejects conflicting OHLCV fields on a duplicate page date while keeping identical overlap valid', async () => {
+    let requests = 0;
+    const klines = Array.from({ length: 1000 }, (_, index) => {
+      const date = new Date(Date.UTC(2023, 0, 1 + index)).toISOString().slice(0, 10);
+      return `${date},4.50,4.55,4.60,4.48,1000,4550000,0,0,0,0`;
+    });
+    vi.stubGlobal('fetch', vi.fn(async () => {
+      requests += 1;
+      if (requests === 1) return new Response(JSON.stringify({ data: { code: '510300', klines } }), { status: 200 });
+      if (requests === 2) return new Response(JSON.stringify({
+        data: { code: '510300', klines: ['2023-01-01,4.50,4.55,4.60,4.48,1001,4550000,0,0,0,0'] },
+      }), { status: 200 });
+      return new Response(JSON.stringify({ data: { code: '510300', klines: [] } }), { status: 200 });
+    }));
+    try {
+      await expect(fetchEastmoneyEtfDailyHistory('510300', 'SH')).rejects.toThrow('OHLCV 冲突');
+      expect(requests).toBe(2);
+    } finally {
+      vi.unstubAllGlobals();
+    }
   });
 
   it('rejects history for another security', () => {

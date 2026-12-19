@@ -30,7 +30,9 @@ describe('Eastmoney incremental retry budget', () => {
   it('makes a single request when the one-page increment succeeds', async () => {
     vi.mocked(fetch).mockResolvedValueOnce(incrementalSuccess());
     const bars = await fetchEastmoneyEtfDailyHistory('510300', 'SH', undefined, '2026-12-14');
-    expect(bars).toEqual([{ date: '2026-12-14', close: 4.6 }]);
+    expect(bars).toEqual([{
+      date: '2026-12-14', close: 4.6, open: 4.5, high: 4.7, low: 4.4, volume: 1000, amount: 4600,
+    }]);
     expect(vi.mocked(fetch)).toHaveBeenCalledTimes(1);
   });
 
