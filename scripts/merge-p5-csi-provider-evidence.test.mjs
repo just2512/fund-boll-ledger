@@ -18,10 +18,10 @@ describe('merge-p5-csi-provider-evidence', () => {
     const result = mergeCsiProviderEvidence(canonical, audit, raw);
     expect(result.candidateCount).toBe(3);
     expect(result.newlyMerged).toBe(0);
-    expect(result.resolved).toBe(452);
-    expect(result.unresolved).toBe(46);
-    expect(result.next.summary.provider_resolved).toBe(452);
-    expect(result.next.summary.provider_unresolved).toBe(46);
+    expect(result.resolved).toBe(465);
+    expect(result.unresolved).toBe(33);
+    expect(result.next.summary.provider_resolved).toBe(465);
+    expect(result.next.summary.provider_unresolved).toBe(33);
   });
 
   it('restores exactly one removed candidate without touching other records or fields', () => {

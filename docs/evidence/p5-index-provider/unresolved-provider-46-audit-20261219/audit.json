@@ -1,0 +1,815 @@
+{
+  "task": "p5-unresolved-provider-46-audit-20261219",
+  "auditedAt": "2026-12-19",
+  "baseMain": "e0ec01fbec92676e3d2abcc0f42978c2c493a335",
+  "denominator": 498,
+  "initialProviderResolved": 452,
+  "initialProviderUnresolved": 46,
+  "rules": {
+    "provider": "official publisher catalogue, per-index API, or official page exact code match with official name; no code prefix/suffix/name similarity/fund issuer inference; CSI 3 candidates require exact official indexCode plus raw response SHA256 and official full name",
+    "noWafBypass": true,
+    "noCodeOrNameInference": true
+  },
+  "summary": {
+    "totalMissingProvider": 46,
+    "exactOfficialCodeCandidates": 13,
+    "candidateCodes": [
+      "ASIATECN",
+      "CBA08201",
+      "CBA08303",
+      "CBA11901",
+      "CBA21801",
+      "CBC00702",
+      "HSBIO",
+      "HSFML25",
+      "HSMCHYI",
+      "HSSCID",
+      "HSSCPB",
+      "HSSCSOY",
+      "SHAU"
+    ],
+    "byProvider": {
+      "ChinaBond Pricing Center Co., Ltd.": 5,
+      "Hang Seng Indexes Company Limited": 6,
+      "Shanghai Gold Exchange": 1,
+      "Singapore Exchange Ltd": 1
+    },
+    "stillMissing": 33
+  },
+  "candidates": [
+    {
+      "url": "https://indices.chinabond.com.cn/cbweb-mn/indices/downloadIndexBzfa?id=8a8b2c836770b93c0167727e6d6e01e6&locale=zh_CN",
+      "http": 200,
+      "bytes": 156433,
+      "sha256": "f58f3a2f8b6e9df2bab30b8e868a2a81676a4ab6f9b014de93364a64b71d5bce",
+      "contentType": "application/json",
+      "pages": 4,
+      "codeExactMatch": true,
+      "codePage": 1,
+      "codeContext": ")的政策性金融债。1.指数名称和代码中文名称:中债-7-10年政策性金融债指数英文名称:ChinaBond7-10YearPolicyBankBondIndex财富指数代码:CBA08201净价指数代码:CBA08202全价指数代码:CBA082032.成分券选取方法2.1.成分券种类政策性金融债,不包含二级资本债券、无固定期限资本债券等2.2.流通场所全国银行间债券市场、上海证券交易所、深圳证券交易所2.3.成分券币种人民币2.4.发行方式公开发行2.5.待偿期6",
+      "officialName": "中债-7-10年政策性金融债指数",
+      "namePage": 1,
+      "nameContext": "中债金融估值中心有限公司 ChinaBond Pricing Center Co., Ltd. - 1 - 版本日期:2026 年08 月 中债-7-10 年政策性金融债指数编制说明 中债-7-10 年政策性金融债指数隶属于中债总指数族系,该指数成分券包括国家开发银行、中国进出 口银行、中国农业发展银行在境内公开发行的待偿期6.5 至10 年(包含6.5 年和10 年)的政策性金融债。 1. 指数名称和代码 中文名称:中债-7-10 年政策性金融债指数 英文名称:ChinaBond 7-1",
+      "providerIdentity": "ChinaBond Pricing Center Co., Ltd.",
+      "providerPage": 1,
+      "providerExcerpt": "中债金融估值中心有限公司 ChinaBond Pricing Center Co., Ltd. - 1 - 版本日期:2026 年08 月 中债-7-10 年政策性金融债指数编制说明 中债-7-10 年政策性金融债指数隶属于中债总指数族系,该指数成分券包括国家开发银行、中国进出 口银行、中国农业发展银行在",
+      "rawPath": "docs/evidence/p5-index-provider/unresolved-provider-46-audit-20261219/raw/chinabond_CBA08201.pdf",
+      "textPath": "docs/evidence/p5-index-provider/unresolved-provider-46-audit-20261219/raw/chinabond_CBA08201.txt",
+      "textSha256": "8bb8d3d603953255453c18020c6fb393cfff4087889a3dc25f61327eb358af27",
+      "indexCode": "CBA08201",
+      "provider": "ChinaBond Pricing Center Co., Ltd.",
+      "providerRole": "Official index compiler / publisher",
+      "codeLabel": "财富指数代码：CBA08201",
+      "officialIndexTreeUrl": "https://indices.chinabond.com.cn/cbweb-mn/indices/queryTree?locale=zh_CN",
+      "officialIndexId": "8a8b2c836770b93c0167727e6d6e01e6",
+      "treeNodeName": "中债-7-10年政策性金融债指数",
+      "evidenceKind": "official_chinabond_methodology_pdf_exact_code",
+      "providerIdentityZh": "中债金融估值中心有限公司"
+    },
+    {
+      "url": "https://indices.chinabond.com.cn/cbweb-mn/indices/downloadIndexBzfa?id=8a8b2c8367ec51dc0167ed808dc3001b&locale=zh_CN",
+      "http": 200,
+      "bytes": 155593,
+      "sha256": "99ee6f20999af2bb5510d134d6955ce894c5ae0fb815931ded09c9153cd23ecc",
+      "contentType": "application/json",
+      "pages": 4,
+      "codeExactMatch": true,
+      "codePage": 1,
+      "codeContext": "名称:中债-1-5年国开行债券指数英文名称:ChinaBond1-5YearCDBBondIndex财富指数代码:CBA08301净价指数代码:CBA08302全价指数代码:CBA083032.成分券选取方法2.1.成分券种类政策性金融债,不包含二级资本债券、无固定期限资本债券等2.2.流通场所全国银行间债券市场、上海证券交易所、深圳证券交易所2.3.成分券币种人民币2.4.发行方式公开发行2.5.待偿期0.5-5年(包含0.5年和5年)2.6.计息类型利随本清固定",
+      "officialName": "中债-1-5年国开行债券指数",
+      "namePage": 1,
+      "nameContext": "中债金融估值中心有限公司 ChinaBond Pricing Center Co., Ltd. - 1 - 版本日期:2026 年08 月 中债-1-5 年国开行债券指数编制说明 中债-1-5 年国开行债券指数隶属于中债总指数族系,该指数成分券包括国家开发银行在境内公开发行 的待偿期0.5 至5 年(包含0.5 年和5 年)的政策性金融债。 1. 指数名称和代码 中文名称:中债-1-5 年国开行债券指数 英文名称:ChinaBond 1-5 Year CDB Bond Index 财富",
+      "providerIdentity": "ChinaBond Pricing Center Co., Ltd.",
+      "providerPage": 1,
+      "providerExcerpt": "中债金融估值中心有限公司 ChinaBond Pricing Center Co., Ltd. - 1 - 版本日期:2026 年08 月 中债-1-5 年国开行债券指数编制说明 中债-1-5 年国开行债券指数隶属于中债总指数族系,该指数成分券包括国家开发银行在境内公开发行 的待偿期0.5 至5 年(包含",
+      "rawPath": "docs/evidence/p5-index-provider/unresolved-provider-46-audit-20261219/raw/chinabond_CBA08303.pdf",
+      "textPath": "docs/evidence/p5-index-provider/unresolved-provider-46-audit-20261219/raw/chinabond_CBA08303.txt",
+      "textSha256": "07965fb9bbf5986521909650677bacc182e6c63b24b6c21e1995236bf5ab3bb3",
+      "indexCode": "CBA08303",
+      "provider": "ChinaBond Pricing Center Co., Ltd.",
+      "providerRole": "Official index compiler / publisher",
+      "codeLabel": "全价指数代码：CBA08303",
+      "officialIndexTreeUrl": "https://indices.chinabond.com.cn/cbweb-mn/indices/queryTree?locale=zh_CN",
+      "officialIndexId": "8a8b2c8367ec51dc0167ed808dc3001b",
+      "treeNodeName": "中债-1-5年国开行债券指数",
+      "evidenceKind": "official_chinabond_methodology_pdf_exact_code",
+      "providerIdentityZh": "中债金融估值中心有限公司"
+    },
+    {
+      "url": "https://indices.chinabond.com.cn/cbweb-mn/indices/downloadIndexBzfa?id=8a8b2cef6b439f77016b46a4d5851547&locale=zh_CN",
+      "http": 200,
+      "bytes": 155702,
+      "sha256": "486e363cb32f757ce7d2a7130216f290d8d2b270490374a2fab240877b4ec814",
+      "contentType": "application/json",
+      "pages": 4,
+      "codeExactMatch": true,
+      "codePage": 1,
+      "codeContext": "发行的待偿期3年及以下的政策性金融债。1.指数名称和代码中文名称:中债-0-3年国开行债券指数英文名称:ChinaBond0-3YearCDBBondIndex财富指数代码:CBA11901净价指数代码:CBA11902全价指数代码:CBA119032.成分券选取方法2.1.成分券种类政策性金融债,不包含二级资本债券、无固定期限资本债券等2.2.流通场所全国银行间债券市场、上海证券交易所、深圳证券交易所2.3.成分券币种人民币2.4.发行方式公开发行2.5.待偿期3",
+      "officialName": "中债-0-3年国开行债券指数",
+      "namePage": 1,
+      "nameContext": "中债金融估值中心有限公司 ChinaBond Pricing Center Co., Ltd. - 1 - 版本日期:2026 年08 月 中债-0-3 年国开行债券指数编制说明 中债-0-3 年国开行债券指数隶属于中债总指数族系,该指数成分券包括国家开发银行在境内公开发行 的待偿期3 年及以下的政策性金融债。 1. 指数名称和代码 中文名称:中债-0-3 年国开行债券指数 英文名称:ChinaBond 0-3 Year CDB Bond Index 财富指数代码:CBA11901 净",
+      "providerIdentity": "ChinaBond Pricing Center Co., Ltd.",
+      "providerPage": 1,
+      "providerExcerpt": "中债金融估值中心有限公司 ChinaBond Pricing Center Co., Ltd. - 1 - 版本日期:2026 年08 月 中债-0-3 年国开行债券指数编制说明 中债-0-3 年国开行债券指数隶属于中债总指数族系,该指数成分券包括国家开发银行在境内公开发行 的待偿期3 年及以下的政策性金",
+      "rawPath": "docs/evidence/p5-index-provider/unresolved-provider-46-audit-20261219/raw/chinabond_CBA11901.pdf",
+      "textPath": "docs/evidence/p5-index-provider/unresolved-provider-46-audit-20261219/raw/chinabond_CBA11901.txt",
+      "textSha256": "ea051c8d9651e86f62a704afb84e7f032c00f3f1a03fff3159f88f5596540ed0",
+      "indexCode": "CBA11901",
+      "provider": "ChinaBond Pricing Center Co., Ltd.",
+      "providerRole": "Official index compiler / publisher",
+      "codeLabel": "财富指数代码：CBA11901",
+      "officialIndexTreeUrl": "https://indices.chinabond.com.cn/cbweb-mn/indices/queryTree?locale=zh_CN",
+      "officialIndexId": "8a8b2cef6b439f77016b46a4d5851547",
+      "treeNodeName": "中债-0-3年国开行债券指数",
+      "evidenceKind": "official_chinabond_methodology_pdf_exact_code",
+      "providerIdentityZh": "中债金融估值中心有限公司"
+    },
+    {
+      "url": "https://indices.chinabond.com.cn/cbweb-mn/indices/downloadIndexBzfa?id=8a8b2cef77b239980177b485d20a6379&locale=zh_CN",
+      "http": 200,
+      "bytes": 214578,
+      "sha256": "fe6696bffd0520c9fb8df6991762615f9b52061c93a92edd9f2380819ec4008d",
+      "contentType": "application/json",
+      "pages": 3,
+      "codeExactMatch": true,
+      "codePage": 1,
+      "codeContext": "包含25年和30年)的记账式国债。1.指数名称和代码中文名称:中债-30年期国债指数英文名称:ChinaBond30-yearTreasuryBondIndex财富指数代码:CBA21801净价指数代码:CBA21802全价指数代码:CBA218032.成分券选取方法2.1.成分券种类记账式国债2.2.流通场所全国银行间债券市场、上海证券交易所、深圳证券交易所2.3.成分券币种人民币2.4.发行方式公开发行2.5.待偿期25-30年(包含25年和30年)2.6.发行",
+      "officialName": "中债-30年期国债指数",
+      "namePage": 1,
+      "nameContext": "中债金融估值中心有限公司 ChinaBond Pricing Center Co., Ltd. - 1 - 版本日期:2026 年08 月 中债-30 年期国债指数编制说明 中债-30 年期国债指数隶属于中债总指数族系,该指数成分券包括在境内公开发行的发行期限为30 年、 待偿期25-30 年(包含25 年和30 年)的记账式国债。 1. 指数名称和代码 中文名称:中债-30 年期国债指数 英文名称:ChinaBond 30-year Treasury Bond Index 财富",
+      "providerIdentity": "ChinaBond Pricing Center Co., Ltd.",
+      "providerPage": 1,
+      "providerExcerpt": "中债金融估值中心有限公司 ChinaBond Pricing Center Co., Ltd. - 1 - 版本日期:2026 年08 月 中债-30 年期国债指数编制说明 中债-30 年期国债指数隶属于中债总指数族系,该指数成分券包括在境内公开发行的发行期限为30 年、 待偿期25-30 年(包含25 ",
+      "rawPath": "docs/evidence/p5-index-provider/unresolved-provider-46-audit-20261219/raw/chinabond_CBA21801.pdf",
+      "textPath": "docs/evidence/p5-index-provider/unresolved-provider-46-audit-20261219/raw/chinabond_CBA21801.txt",
+      "textSha256": "33d669a8dc733af002280c4d90571a277e3565dc0477b99158e7b04b58a5069d",
+      "indexCode": "CBA21801",
+      "provider": "ChinaBond Pricing Center Co., Ltd.",
+      "providerRole": "Official index compiler / publisher",
+      "codeLabel": "财富指数代码：CBA21801",
+      "officialIndexTreeUrl": "https://indices.chinabond.com.cn/cbweb-mn/indices/queryTree?locale=zh_CN",
+      "officialIndexId": "8a8b2cef77b239980177b485d20a6379",
+      "treeNodeName": "中债-30年期国债指数",
+      "evidenceKind": "official_chinabond_methodology_pdf_exact_code",
+      "providerIdentityZh": "中债金融估值中心有限公司"
+    },
+    {
+      "url": "https://indices.chinabond.com.cn/cbweb-mn/indices/downloadIndexBzfa?id=8a8b2c836393f4480163950643d92795&locale=zh_CN",
+      "http": 200,
+      "bytes": 162297,
+      "sha256": "10bdd04fbfa878ef5be9344da8b2d060858c9878c886dc6ed9ca402f58d7fedf",
+      "contentType": "application/json",
+      "pages": 4,
+      "codeExactMatch": true,
+      "codePage": 1,
+      "codeContext": "指数英文名称:ChinaBondMedium-HighGradeSpreadEnhancedEnterpriseBondIndex财富指数代码:CBC00701净价指数代码:CBC00702全价指数代码:CBC007032.成分券选取方法2.1.成分券种类公司债券2.2.流通场所上海证券交易所2.3.成分券币种人民币2.4.主体评级AAA2.5.债项评级AAA2.6.中债市场隐含评级AAA、AAA-、AA+、AA中债金融估值中心有限公司ChinaBondPricin",
+      "officialName": "中债-中高等级公司债利差因子指数",
+      "namePage": 1,
+      "nameContext": "中债金融估值中心有限公司 ChinaBond Pricing Center Co., Ltd. - 1 - 版本日期:2026 年08 月 中债-中高等级公司债利差因子指数编制说明 中债-中高等级公司债利差因子指数隶属于中债策略指数族系,该指数成分券包括主体和债项评级均 为AAA 的上交所公司债券。 1. 指数名称和代码 中文名称:中债-中高等级公司债利差因子指数 英文名称:ChinaBond Medium-High Grade Spread Enhanc",
+      "providerIdentity": "ChinaBond Pricing Center Co., Ltd.",
+      "providerPage": 1,
+      "providerExcerpt": "中债金融估值中心有限公司 ChinaBond Pricing Center Co., Ltd. - 1 - 版本日期:2026 年08 月 中债-中高等级公司债利差因子指数编制说明 中债-中高等级公司债利差因子指数隶属于中债策略指数族系,该指数成分券包括主体和债项评级均 为AAA 的上交所公司债券。 1.",
+      "rawPath": "docs/evidence/p5-index-provider/unresolved-provider-46-audit-20261219/raw/chinabond_CBC00702.pdf",
+      "textPath": "docs/evidence/p5-index-provider/unresolved-provider-46-audit-20261219/raw/chinabond_CBC00702.txt",
+      "textSha256": "5b26f52e5551aa3e2408d243deb51e97f8ba270d617c955491fd45ea2d8fd5b9",
+      "indexCode": "CBC00702",
+      "provider": "ChinaBond Pricing Center Co., Ltd.",
+      "providerRole": "Official index compiler / publisher",
+      "codeLabel": "净价指数代码：CBC00702",
+      "officialIndexTreeUrl": "https://indices.chinabond.com.cn/cbweb-mn/indices/queryTree?locale=zh_CN",
+      "officialIndexId": "8a8b2c836393f4480163950643d92795",
+      "treeNodeName": "中债-中高等级公司债利差因子指数",
+      "evidenceKind": "official_chinabond_methodology_pdf_exact_code",
+      "providerIdentityZh": "中债金融估值中心有限公司"
+    },
+    {
+      "indexCode": "HSBIO",
+      "provider": "Hang Seng Indexes Company Limited",
+      "providerRole": "Official index compiler / publisher",
+      "evidenceKind": "official_hsi_factsheet_pdf_exact_code",
+      "officialNameEn": "Hang Seng Biotech Index",
+      "officialNameZh": "恒生生物科技指數",
+      "en": {
+        "url": "https://www.hsi.com.hk/api/wsit-hsi-ddoc-ea-public-website-proxy/v1/content/gcs/download?resource=%2Fpublic-website%2Fwebapp%2Ffactsheets%2Fen-hk%2Fhsbio.pdf",
+        "http": 200,
+        "bytes": 729807,
+        "sha256": "f01567674900f5b2ac555db2cb07f9dbe3dbdd68e8b4a72e8bc117ab0506448d",
+        "contentType": "application/pdf",
+        "pages": 2,
+        "codeExactMatch": true,
+        "codePage": 1,
+        "codeContext": "Hang Seng Biotech Index November 2026 The Hang Seng Biotech Index (\"HSBIO\") reflects the overall performance of the 30 largest biotech companies that are listed in Hong Kong and tradable under the Southbound Stock Connect, inclu",
+        "officialName": "Hang Seng Biotech Index",
+        "namePage": 1,
+        "nameContext": "Hang Seng Biotech Index November 2026 The Hang Seng Biotech Index (\"HSBIO\") reflects the overall performance of the 30 largest biotech companies that are listed",
+        "providerIdentity": "Hang Seng Indexes Company Limited",
+        "providerPage": 1,
+        "providerExcerpt": "riod. All data as at 30 Nov 2026 Disclaimer The information contained herein is for reference only. Hang Seng Indexes Company Limited (“Hang Seng Indexes”) ensures the accuracy and reliability of the information contained herein to the best of its endeavours. However, Hang Seng I",
+        "rawPath": "docs/evidence/p5-index-provider/unresolved-provider-46-audit-20261219/raw/hsi_HSBIO_en-hk.pdf",
+        "textPath": "docs/evidence/p5-index-provider/unresolved-provider-46-audit-20261219/raw/hsi_HSBIO_en-hk.txt",
+        "textSha256": "83314b2fdc9a522e75698483899c22920dcc6ea18c7e379b6a46f9ff6496c7d8"
+      },
+      "zh": {
+        "url": "https://www.hsi.com.hk/api/wsit-hsi-ddoc-ea-public-website-proxy/v1/content/gcs/download?resource=%2Fpublic-website%2Fwebapp%2Ffactsheets%2Fzh-hk%2Fhsbio.pdf",
+        "http": 200,
+        "bytes": 1026120,
+        "sha256": "97e401b84cfb05aac5395b1c8664d0ce3508d3b235765999b594d4bb6cf25745",
+        "contentType": "application/pdf",
+        "pages": 2,
+        "codeExactMatch": true,
+        "codePage": 1,
+        "codeContext": "恒生生物科技指數 2026年11月 恒生生物科技指數(「HSBIO」)旨在反映於香港上市、同時符合港股通資格,最大的30間生物科技公司之整體表現,包括在香港交易所通過上市規則第 18A章上市的未有盈利公司。 特點 指數由30間最大的香港上市生物科技及 藥品公司組成 ■ 所有成份股皆可透過南向港股通買賣 ■ 恒生生物科技指數以流通市值加權法計 算,並為每隻成份股的比重上限設定",
+        "officialName": "恒生生物科技指數",
+        "namePage": 1,
+        "nameContext": "恒生生物科技指數 2026年11月 恒生生物科技指數(「HSBIO」)旨在反映於香港上市、同時符合港股通資格,最大的30間生物科技公司之整體表現,包括在香港交易所通過上市規則第 18A章上市的未有盈利公司。 特點 指數由30間最大的香港上市生物科技及 藥品公司組成 ■ 所有成份股皆可透過南向港股通買賣 ■ 恒生生物科技",
+        "providerIdentity": "恒生指數有限公司",
+        "providerPage": 1,
+        "providerExcerpt": "價/盈利率(倍) 波幅* (百分比) 恒生生物科技指數 0.94 53.63 35.44 *波幅以過去12個月每日回報計算 所有數據截至2026年11月30日 重要聲明 此文件所載之資料僅供參考之用。恒生指數有限公司(「恒生指數公司」)致力確保此文件所載之資料屬準確及可靠,惟恒生指數公司對此文件所載之任何資料的準確性、完整性或可依賴性不作出任何保證或聲明,並對任何人因依賴此文件所載之任何內容,或因 此文件所載任何內容之錯誤或遺漏而引致的任何性質的損害或損失不承擔任何責任(不論是侵權行為或合同或其他)。此文件所載之內容可不時作出更改而無需另行通知。 此文件",
+        "rawPath": "docs/evidence/p5-index-provider/unresolved-provider-46-audit-20261219/raw/hsi_HSBIO_zh-hk.pdf",
+        "textPath": "docs/evidence/p5-index-provider/unresolved-provider-46-audit-20261219/raw/hsi_HSBIO_zh-hk.txt",
+        "textSha256": "6fe46d7676adc89ffda7b6a022039be36e167046ddb81ce3c21783edd01b83f6"
+      }
+    },
+    {
+      "indexCode": "HSMCHYI",
+      "provider": "Hang Seng Indexes Company Limited",
+      "providerRole": "Official index compiler / publisher",
+      "evidenceKind": "official_hsi_factsheet_pdf_exact_code",
+      "officialNameEn": "Hang Seng SCHK Chinese Mainland Companies High Dividend Yield Index",
+      "officialNameZh": "恒生港股通中國內地企業紅利指數",
+      "en": {
+        "url": "https://www.hsi.com.hk/api/wsit-hsi-ddoc-ea-public-website-proxy/v1/content/gcs/download?resource=%2Fpublic-website%2Fwebapp%2Ffactsheets%2Fen-hk%2Fhsmchyi.pdf",
+        "http": 200,
+        "bytes": 1082263,
+        "sha256": "39bca11127f93d8d06e7f5b617541d230323e45624649e90714271a65285e456",
+        "contentType": "application/pdf",
+        "pages": 2,
+        "codeExactMatch": true,
+        "codePage": 1,
+        "codeContext": "Index November 2026 Hang Seng SCHK Chinese Mainland Companies High Dividend Yield Index (\"HSMCHYI\") reflects the overall performance of Hong Kong listed Mainland companies with high dividend yield. FEATURES The index comprises the 50 highest dividend",
+        "officialName": "Hang Seng SCHK Chinese Mainland Companies High Dividend Yield Index",
+        "namePage": 1,
+        "nameContext": "Hang Seng SCHK Chinese Mainland Companies High Dividend Yield Index November 2026 Hang Seng SCHK Chinese Mainland Companies High Dividend Yield Index (\"HSMCHYI\"",
+        "providerIdentity": "Hang Seng Indexes Company Limited",
+        "providerPage": 1,
+        "providerExcerpt": "riod. All data as at 30 Nov 2026 Disclaimer The information contained herein is for reference only. Hang Seng Indexes Company Limited (“Hang Seng Indexes”) ensures the accuracy and reliability of the information contained herein to the best of its endeavours. However, Hang Seng I",
+        "rawPath": "docs/evidence/p5-index-provider/unresolved-provider-46-audit-20261219/raw/hsi_HSMCHYI_en-hk.pdf",
+        "textPath": "docs/evidence/p5-index-provider/unresolved-provider-46-audit-20261219/raw/hsi_HSMCHYI_en-hk.txt",
+        "textSha256": "c5357cf283d48c49195f400d8d151b67bca8716984c45c8411a50494ec643913"
+      },
+      "zh": {
+        "url": "https://www.hsi.com.hk/api/wsit-hsi-ddoc-ea-public-website-proxy/v1/content/gcs/download?resource=%2Fpublic-website%2Fwebapp%2Ffactsheets%2Fzh-hk%2Fhsmchyi.pdf",
+        "http": 200,
+        "bytes": 1299461,
+        "sha256": "01410dd62f1e2747a870369b71f351557df75a0750684ed181f7377883f70bfa",
+        "contentType": "application/pdf",
+        "pages": 2,
+        "codeExactMatch": true,
+        "codePage": 1,
+        "codeContext": "014年12月31日 基值 3,000 成份股檢討週期 每半年 指數發佈 每2秒 貨幣 港幣 股息累計指數 有 成份股數目 50 恒指股息點指數 735.67 指數代號 彭博資訊 HSMCHYI 路孚特 .HSMCHYI 聯絡我們 電郵 info@hsi.com.hk 以上數據以100.00為基準重新計算。所有於指數發佈日之前的相關資訊均透過回溯測試計算,回溯測試表現僅反映假設性歷史表 現。 指數表現 變動 (百分比) 指數 指數水平 1個月 3個月 6個月 1年 3年 5年 年初至今 恒生港股",
+        "officialName": "恒生港股通中國內地企業紅利指數",
+        "namePage": 1,
+        "nameContext": "恒生港股通中國內地企業紅利指數 2026年11月 恒生港股通中國内地企業紅利指數旨在反映香港上市且擁有高股息之内地公司的整體表現。 特點 該指數從大型内地公司中挑選50隻股息 率最高的股票,這些股票的價格波幅相 對較低及於最近三個財政年度有持續派 息記錄。 ■ 指數採用淨股息率加權法計算,並為每 隻成份股設定百分之十的",
+        "providerIdentity": "恒生指數有限公司",
+        "providerPage": 1,
+        "providerExcerpt": "倍) 波幅* (百分比) 恒生港股通中國内地企業紅利指數 5.56 8.01 14.38 *波幅以過去12個月每日回報計算 所有數據截至2026年11月30日 重要聲明 此文件所載之資料僅供參考之用。恒生指數有限公司(「恒生指數公司」)致力確保此文件所載之資料屬準確及可靠,惟恒生指數公司對此文件所載之任何資料的準確性、完整性或可依賴性不作出任何保證或聲明,並對任何人因依賴此文件所載之任何內容,或因 此文件所載任何內容之錯誤或遺漏而引致的任何性質的損害或損失不承擔任何責任(不論是侵權行為或合同或其他)。此文件所載之內容可不時作出更改而無需另行通知。 此文件",
+        "rawPath": "docs/evidence/p5-index-provider/unresolved-provider-46-audit-20261219/raw/hsi_HSMCHYI_zh-hk.pdf",
+        "textPath": "docs/evidence/p5-index-provider/unresolved-provider-46-audit-20261219/raw/hsi_HSMCHYI_zh-hk.txt",
+        "textSha256": "84ca482d0afbd123497ed33c6da5a54f108fe7e3ec0cbea11ace850139027f94"
+      }
+    },
+    {
+      "indexCode": "HSSCID",
+      "provider": "Hang Seng Indexes Company Limited",
+      "providerRole": "Official index compiler / publisher",
+      "evidenceKind": "official_hsi_factsheet_pdf_exact_code",
+      "officialNameEn": "Hang Seng SCHK Innovative Drug Index",
+      "officialNameZh": "恒生港股通創新藥指數",
+      "en": {
+        "url": "https://www.hsi.com.hk/api/wsit-hsi-ddoc-ea-public-website-proxy/v1/content/gcs/download?resource=%2Fpublic-website%2Fwebapp%2Ffactsheets%2Fen-hk%2Fhsscid.pdf",
+        "http": 200,
+        "bytes": 734737,
+        "sha256": "4f9491461efdbd17cf4a8798cbfca2ec4af42f4090170afc8f7d0c83767241f7",
+        "contentType": "application/pdf",
+        "pages": 2,
+        "codeExactMatch": true,
+        "codePage": 1,
+        "codeContext": " Seng SCHK Innovative Drug Index November 2026 The Hang Seng SCHK Innovative Drug Index (\"HSSCID\") aims to reflect the performance of HK-listed companies that are engaged in the research, development and manufacture of innovative drugs, and are eligi",
+        "officialName": "Hang Seng SCHK Innovative Drug Index",
+        "namePage": 1,
+        "nameContext": "Hang Seng SCHK Innovative Drug Index November 2026 The Hang Seng SCHK Innovative Drug Index (\"HSSCID\") aims to reflect the performance of HK-listed companies th",
+        "providerIdentity": "Hang Seng Indexes Company Limited",
+        "providerPage": 1,
+        "providerExcerpt": "riod. All data as at 30 Nov 2026 Disclaimer The information contained herein is for reference only. Hang Seng Indexes Company Limited (“Hang Seng Indexes”) ensures the accuracy and reliability of the information contained herein to the best of its endeavours. However, Hang Seng I",
+        "rawPath": "docs/evidence/p5-index-provider/unresolved-provider-46-audit-20261219/raw/hsi_HSSCID_en-hk.pdf",
+        "textPath": "docs/evidence/p5-index-provider/unresolved-provider-46-audit-20261219/raw/hsi_HSSCID_en-hk.txt",
+        "textSha256": "af85cde71e019140ca2085335eef62b9e01651ab287d72678a572913ca0b4c35"
+      },
+      "zh": {
+        "url": "https://www.hsi.com.hk/api/wsit-hsi-ddoc-ea-public-website-proxy/v1/content/gcs/download?resource=%2Fpublic-website%2Fwebapp%2Ffactsheets%2Fzh-hk%2Fhsscid.pdf",
+        "http": 200,
+        "bytes": 1029671,
+        "sha256": "911eb1c88de846ff1385efdb9710ad4bf80c92b661ddc47b179af741b3610724",
+        "contentType": "application/pdf",
+        "pages": 3,
+        "codeExactMatch": true,
+        "codePage": 1,
+        "codeContext": "恒生港股通創新藥指數 2026年11月 恒生港股通創新藥指數(「HSSCID」)旨在反映可經港股通買賣,業務與創新藥研究、開發及生產相關的香港上市公司之表現。 特點 指數由最大的40間與創新藥研究、開發 及生產相關,並於香港上市之公司組成 ■ 指數成份股可經港股通買賣 ■ 資料概覽 推出日期 2023年7月10日 指數追溯至 2019年12月31日 基日 2019年12月31日 基",
+        "officialName": "恒生港股通創新藥指數",
+        "namePage": 1,
+        "nameContext": "恒生港股通創新藥指數 2026年11月 恒生港股通創新藥指數(「HSSCID」)旨在反映可經港股通買賣,業務與創新藥研究、開發及生產相關的香港上市公司之表現。 特點 指數由最大的40間與創新藥研究、開發 及生產相關,並於香港上市之公司組成 ■ 指數成份股可經港股通買賣 ■ 資料概覽 推出日期 2023年7月10日 指數",
+        "providerIdentity": "恒生指數有限公司",
+        "providerPage": 1,
+        "providerExcerpt": "盈利率(倍) 波幅* (百分比) 恒生港股通創新藥指數 1.04 51.44 36.76 *波幅以過去12個月每日回報計算 所有數據截至2026年11月30日 重要聲明 此文件所載之資料僅供參考之用。恒生指數有限公司(「恒生指數公司」)致力確保此文件所載之資料屬準確及可靠,惟恒生指數公司對此文件所載之任何資料的準確性、完整性或可依賴性不作出任何保證或聲明,並對任何人因依賴此文件所載之任何內容,或因 此文件所載任何內容之錯誤或遺漏而引致的任何性質的損害或損失不承擔任何責任(不論是侵權行為或合同或其他)。此文件所載之內容可不時作出更改而無需另行通知。 此文件",
+        "rawPath": "docs/evidence/p5-index-provider/unresolved-provider-46-audit-20261219/raw/hsi_HSSCID_zh-hk.pdf",
+        "textPath": "docs/evidence/p5-index-provider/unresolved-provider-46-audit-20261219/raw/hsi_HSSCID_zh-hk.txt",
+        "textSha256": "c30325947f4170d4588f4671904ae5bddac1019fce4062dfdcd2c12702f69d53"
+      }
+    },
+    {
+      "indexCode": "HSSCPB",
+      "provider": "Hang Seng Indexes Company Limited",
+      "providerRole": "Official index compiler / publisher",
+      "evidenceKind": "official_hsi_factsheet_pdf_exact_code",
+      "officialNameEn": "Hang Seng SCHK Innovative Drug Select Index",
+      "officialNameZh": "恒生港股通創新藥精選指數",
+      "en": {
+        "url": "https://www.hsi.com.hk/api/wsit-hsi-ddoc-ea-public-website-proxy/v1/content/gcs/download?resource=%2Fpublic-website%2Fwebapp%2Ffactsheets%2Fen-hk%2Fhsscpb.pdf",
+        "http": 200,
+        "bytes": 722800,
+        "sha256": "a7c1bbda2e7a264b40f04602bdf4e496c6d5782f297ce3f583a50c5752b68ff8",
+        "contentType": "application/pdf",
+        "pages": 2,
+        "codeExactMatch": true,
+        "codePage": 1,
+        "codeContext": "ovative Drug Select Index November 2026 The Hang Seng SCHK Innovative Drug Select Index (\"HSSCPB\") aims to reflect the performance of HK-listed companies that are engaged in the research, development and manufacture of innovative drugs, and are eligi",
+        "officialName": "Hang Seng SCHK Innovative Drug Select Index",
+        "namePage": 1,
+        "nameContext": "Hang Seng SCHK Innovative Drug Select Index November 2026 The Hang Seng SCHK Innovative Drug Select Index (\"HSSCPB\") aims to reflect the performance of HK-liste",
+        "providerIdentity": "Hang Seng Indexes Company Limited",
+        "providerPage": 1,
+        "providerExcerpt": "riod. All data as at 30 Nov 2026 Disclaimer The information contained herein is for reference only. Hang Seng Indexes Company Limited (“Hang Seng Indexes”) ensures the accuracy and reliability of the information contained herein to the best of its endeavours. However, Hang Seng I",
+        "rawPath": "docs/evidence/p5-index-provider/unresolved-provider-46-audit-20261219/raw/hsi_HSSCPB_en-hk.pdf",
+        "textPath": "docs/evidence/p5-index-provider/unresolved-provider-46-audit-20261219/raw/hsi_HSSCPB_en-hk.txt",
+        "textSha256": "5c6783acb2fab749f4363b931ac99442a578e2ab6f8d1befb728e86ecf1b7886"
+      },
+      "zh": {
+        "url": "https://www.hsi.com.hk/api/wsit-hsi-ddoc-ea-public-website-proxy/v1/content/gcs/download?resource=%2Fpublic-website%2Fwebapp%2Ffactsheets%2Fzh-hk%2Fhsscpb.pdf",
+        "http": 200,
+        "bytes": 1045246,
+        "sha256": "a94eb7ce5ae2207b78b006eca299e8b9995bb37cf907b88455c4bff1fc66dfab",
+        "contentType": "application/pdf",
+        "pages": 2,
+        "codeExactMatch": true,
+        "codePage": 1,
+        "codeContext": "恒生港股通創新藥精選指數 2026年11月 恒生港股通創新藥精選指數(「HSSCPB」)旨在反映可經港股通買賣,業務與創新藥研究、開發及生產相關的香港上市公司之表現。 特點 指數由最多50家從事藥物創新領域並於 香港上市之公司組成 ■ 加入創新篩選要求並選取研究發展開支增 ⻑較高的公司 ■ 為確保成份股的可投資性,指數採用增強 較活躍成份股比重之策略 ■ 同時通過權重上限(單一成分股權重上",
+        "officialName": "恒生港股通創新藥精選指數",
+        "namePage": 1,
+        "nameContext": "恒生港股通創新藥精選指數 2026年11月 恒生港股通創新藥精選指數(「HSSCPB」)旨在反映可經港股通買賣,業務與創新藥研究、開發及生產相關的香港上市公司之表現。 特點 指數由最多50家從事藥物創新領域並於 香港上市之公司組成 ■ 加入創新篩選要求並選取研究發展開支增 ⻑較高的公司 ■ 為確保成份股的可投資性,指數",
+        "providerIdentity": "恒生指數有限公司",
+        "providerPage": 1,
+        "providerExcerpt": "率(倍) 波幅* (百分比) 恒生港股通創新藥精選指數 1.04 52.29 36.83 *波幅以過去12個月每日回報計算 所有數據截至2026年11月30日 重要聲明 此文件所載之資料僅供參考之用。恒生指數有限公司(「恒生指數公司」)致力確保此文件所載之資料屬準確及可靠,惟恒生指數公司對此文件所載之任何資料的準確性、完整性或可依賴性不作出任何保證或聲明,並對任何人因依賴此文件所載之任何內容,或因 此文件所載任何內容之錯誤或遺漏而引致的任何性質的損害或損失不承擔任何責任(不論是侵權行為或合同或其他)。此文件所載之內容可不時作出更改而無需另行通知。 此文件",
+        "rawPath": "docs/evidence/p5-index-provider/unresolved-provider-46-audit-20261219/raw/hsi_HSSCPB_zh-hk.pdf",
+        "textPath": "docs/evidence/p5-index-provider/unresolved-provider-46-audit-20261219/raw/hsi_HSSCPB_zh-hk.txt",
+        "textSha256": "51706b7141fc3e02183ade5bf00d9fdbb338f37bf6db03ecff6e34e6bdf9bb7e"
+      }
+    },
+    {
+      "indexCode": "HSSCSOY",
+      "provider": "Hang Seng Indexes Company Limited",
+      "providerRole": "Official index compiler / publisher",
+      "evidenceKind": "official_hsi_factsheet_pdf_exact_code",
+      "officialNameEn": "Hang Seng SCHK China Central SOEs High Dividend Yield Index",
+      "officialNameZh": "恒生港股通中國央企紅利指數",
+      "en": {
+        "url": "https://www.hsi.com.hk/api/wsit-hsi-ddoc-ea-public-website-proxy/v1/content/gcs/download?resource=%2Fpublic-website%2Fwebapp%2Ffactsheets%2Fen-hk%2Fhsscsoy.pdf",
+        "http": 200,
+        "bytes": 879136,
+        "sha256": "40d6c2624c0528a2a432c5b969ef01202013a25ba2cd7544f2ca44570ef7e7da",
+        "contentType": "application/pdf",
+        "pages": 2,
+        "codeExactMatch": true,
+        "codePage": 1,
+        "codeContext": "eld Index November 2026 The Hang Seng SCHK China Central SOEs High Dividend Yield Index (\"HSSCSOY\") reflects the overall performance of high-yield securities listed in Hong Kong with Chinese central state-owned enterprises (central SOEs) as the large",
+        "officialName": "Hang Seng SCHK China Central SOEs High Dividend Yield Index",
+        "namePage": 1,
+        "nameContext": "Hang Seng SCHK China Central SOEs High Dividend Yield Index November 2026 The Hang Seng SCHK China Central SOEs High Dividend Yield Index (\"HSSCSOY\") reflects t",
+        "providerIdentity": "Hang Seng Indexes Company Limited",
+        "providerPage": 1,
+        "providerExcerpt": "riod. All data as at 30 Nov 2026 Disclaimer The information contained herein is for reference only. Hang Seng Indexes Company Limited (“Hang Seng Indexes”) ensures the accuracy and reliability of the information contained herein to the best of its endeavours. However, Hang Seng I",
+        "rawPath": "docs/evidence/p5-index-provider/unresolved-provider-46-audit-20261219/raw/hsi_HSSCSOY_en-hk.pdf",
+        "textPath": "docs/evidence/p5-index-provider/unresolved-provider-46-audit-20261219/raw/hsi_HSSCSOY_en-hk.txt",
+        "textSha256": "9c8b7ebdcccf77fd28151a534f7fe0ca03d4d40fc64663830f56cf9e02f39880"
+      },
+      "zh": {
+        "url": "https://www.hsi.com.hk/api/wsit-hsi-ddoc-ea-public-website-proxy/v1/content/gcs/download?resource=%2Fpublic-website%2Fwebapp%2Ffactsheets%2Fzh-hk%2Fhsscsoy.pdf",
+        "http": 200,
+        "bytes": 1182507,
+        "sha256": "36099f6f5e03b2719dfdbba557da531195f4513781705406348cec38f340fd02",
+        "contentType": "application/pdf",
+        "pages": 2,
+        "codeExactMatch": true,
+        "codePage": 1,
+        "codeContext": "恒生港股通中國央企紅利指數 2026年11月 恒生港股通中國央企紅利指數(「HSSCSOY」)旨在反映可通過港股通買賣並且第一大股東為內地央企的香港上市且擁有高股息證券的整體表現。 特點 以凈股息率計算,位列首40隻可通過港 股通買賣並且第一大股東為內地央企的 股份會被挑選為恒生港股通中國央企紅 利指數的成份股 ■ 成份股於指數中的比重是根據凈股息率 分配,從而提升指數的回報率 ■ 資料概覽 ",
+        "officialName": "恒生港股通中國央企紅利指數",
+        "namePage": 1,
+        "nameContext": "恒生港股通中國央企紅利指數 2026年11月 恒生港股通中國央企紅利指數(「HSSCSOY」)旨在反映可通過港股通買賣並且第一大股東為內地央企的香港上市且擁有高股息證券的整體表現。 特點 以凈股息率計算,位列首40隻可通過港 股通買賣並且第一大股東為內地央企的 股份會被挑選為恒生港股通中國央企紅 利指數的成份股 ■ 成",
+        "providerIdentity": "恒生指數有限公司",
+        "providerPage": 1,
+        "providerExcerpt": "率(倍) 波幅* (百分比) 恒生港股通中國央企紅利指數 6.07 6.61 15.53 *波幅以過去12個月每日回報計算 所有數據截至2026年11月30日 重要聲明 此文件所載之資料僅供參考之用。恒生指數有限公司(「恒生指數公司」)致力確保此文件所載之資料屬準確及可靠,惟恒生指數公司對此文件所載之任何資料的準確性、完整性或可依賴性不作出任何保證或聲明,並對任何人因依賴此文件所載之任何內容,或因 此文件所載任何內容之錯誤或遺漏而引致的任何性質的損害或損失不承擔任何責任(不論是侵權行為或合同或其他)。此文件所載之內容可不時作出更改而無需另行通知。 此文件",
+        "rawPath": "docs/evidence/p5-index-provider/unresolved-provider-46-audit-20261219/raw/hsi_HSSCSOY_zh-hk.pdf",
+        "textPath": "docs/evidence/p5-index-provider/unresolved-provider-46-audit-20261219/raw/hsi_HSSCSOY_zh-hk.txt",
+        "textSha256": "80899f5427e3789f881ca5987e831cf264022c475f635ac035c11721037aa309"
+      }
+    },
+    {
+      "indexCode": "ASIATECN",
+      "provider": "Singapore Exchange Ltd",
+      "providerRole": "Official index compiler / publisher",
+      "evidenceKind": "official_sgx_indices_api_exact_code",
+      "url": "https://api.sgx.com/indices/v1.0/pid/ASIATECN/",
+      "http": 200,
+      "bytes": 387,
+      "sha256": "3431f79fd7ac4ddb5bf1e1f7a5cfc77cc9b3b07fe25f4bd0d208b199ae6a8b69",
+      "contentType": "application/json",
+      "officialCode": "ASIATECN",
+      "officialName": "iEdge SE ASIA+ TECH Index(Net Total Return)",
+      "codeContext": "s\":1},\"data\":[{\"op\":3728.485,\"c\":40.702999999999975,\"lp\":3728.485,\"h\":3728.485,\"v_\":\"\",\"trading_time\":\"20261216_160000\",\"pid\":\"ASIATECN\",\"l\":3728.485,\"type\":\"index\",\"n\":\"iEdge SE ASIA+ TECH Index(Net Total Return)\",\"yh\":5333.571,\"p_\":\"\",\"yl\":3687.782,\"pc\":3687.782,\"nd\":\"\",\"vl\":0.0,\"id\":94,\"ptc\":1.104,\"ig\":\"INDEX_EQ\"}]}",
+      "rawPath": "docs/evidence/p5-index-provider/unresolved-provider-46-audit-20261219/raw/sgx_api_pid_ASIATECN.json",
+      "providerIdentity": "Singapore Exchange Ltd",
+      "providerIdentityUrl": "https://www.sgx.com/",
+      "providerIdentityHttp": 200,
+      "providerIdentityBytes": 15743,
+      "providerIdentitySha256": "c31740957145bc52a7eeb8dfb2574e80cab79dc1219f32927f29e8ef6fc7a086",
+      "providerIdentityRawPath": "docs/evidence/p5-index-provider/unresolved-provider-46-audit-20261219/raw/sgx_home.html",
+      "providerExcerpt": "Get Official Stock Quotes, Share Prices, Market Data & Many Other Investment Tools & Information From Singapore Exchange Ltd",
+      "notes": "Official SGX indices API exact pid + index name; provider legal name from official www.sgx.com metadata."
+    },
+    {
+      "indexCode": "SHAU",
+      "provider": "Shanghai Gold Exchange",
+      "providerRole": "Official exchange / contract publisher",
+      "evidenceKind": "official_sge_page_exact_contract_code",
+      "url": "https://www.sge.com.cn/cpfw/hjetf/1000000011",
+      "http": 200,
+      "bytes": 54877,
+      "sha256": "f753c42dcf8cc475b1315ea5451754e14501fcc5a9da78a284656f233a23ab9a",
+      "contentType": "text/html;charset=UTF-8",
+      "officialCode": "SHAU",
+      "officialName": "上海金集中定价合约",
+      "codeLabel": "合约代码：SHAU",
+      "codeContext": "radedFund）是指将绝大部分基金财产投资于上海黄金交易所挂盘交易的黄金品种，紧密跟踪黄金价格，使用黄金品种组合或基金合同约定的方式进行申购赎回，并在证券交易所上市交易的开放式基金。目前，我国主要有两类黄金ETF产品，一类跟踪上海黄金交易所Au99.99现货实盘合约价格，另一类跟踪上海黄金交易所上海金集中定价合约（合约代码：SHAU）价格。\n\t\t\t</p>\n\t\t\t<div class=\"jzk_swhj_jyCont fs14 mt20\">\n\t\t\t</div>\n\t\t\t<div class=\"zj_content mt20\">\n\t\t\t\t<div class=\"title\">\n\t\t\t\t\t<h2>\n\t\t\t\t\t\t管理办法及收费标准\n\t\t",
+      "rawPath": "docs/evidence/p5-index-provider/unresolved-provider-46-audit-20261219/raw/sge_gold_etf_1000000011.html",
+      "providerIdentity": "Shanghai Gold Exchange",
+      "providerIdentityZh": "上海黄金交易所",
+      "providerIdentityUrl": "https://en.sge.com.cn/",
+      "providerIdentityHttp": 200,
+      "providerIdentityBytes": 66339,
+      "providerIdentitySha256": "2be9eb239340fe7763319aeb5ed272531b7acb666c13cf8051ca5feeb2205acf",
+      "providerIdentityRawPath": "docs/evidence/p5-index-provider/unresolved-provider-46-audit-20261219/raw/sge_en_home.html",
+      "providerExcerpt": "Copyright © 2016 Shanghai Gold Exchange All rights reserved",
+      "providerExcerptZh": "Copyright 2016 上海黄金交易所 All Right Reserved",
+      "notes": "Official SGE gold ETF page states exact contract code SHAU and official contract name; official English SGE site confirms Shanghai Gold Exchange."
+    },
+    {
+      "indexCode": "HSFML25",
+      "provider": "Hang Seng Indexes Company Limited",
+      "providerRole": "Official index compiler / publisher",
+      "evidenceKind": "official_hsi_index_catalogue_pdf_exact_code",
+      "url": "https://www.hsi.com.hk/content/dam/wpb/hsil/index/index_catalogue.pdf",
+      "http": 200,
+      "bytes": 1050469,
+      "sha256": "a6265d0ce1261df48bf2b55f048af843af10a6a7b00150eaab3ec1b57a4229e1",
+      "contentType": "application/pdf",
+      "pages": 13,
+      "codeExactMatch": true,
+      "codePage": 5,
+      "codeContext": "g Kong-listed) 100 Index 恒生中國(香港上市)100指數 .HSM100 HSML100 03-01-2000 23-09-2002 Group 1 ● ● ● Hang Seng China (Hong Kong-listed) 30 Index 恒生中國(香港上市)30指數 .HSFM25 HSFML25 03-01-2000 20-01-2003 Group 1 ● ● ● Hang Seng China-Affiliated Corporations Index 恒生香港中資企業指數 .HSCC HSCCI 03-01-2000 16-06-1997 Group 1 ● Hang Seng Mainl",
+      "officialNameEn": "Hang Seng China (Hong Kong-listed) 30 Index",
+      "officialNameZh": "恒生中國(香港上市)30指數",
+      "namePage": 5,
+      "nameContext": "0 Index 恒生中國(香港上市)100指數 .HSM100 HSML100 03-01-2000 23-09-2002 Group 1 ● ● ● Hang Seng China (Hong Kong-listed) 30 Index 恒生中國(香港上市)30指數 .HSFM25 HSFML25 03-01-2000 20-01-2003 Group 1 ● ● ● Hang Seng China-Affiliated Corporations Index 恒生香港中資企業指數 .HSCC HSCCI 03-01-2000 16-06-1997 Group 1 ● Hang Seng Ma",
+      "providerIdentity": "Hang Seng Indexes Company Limited",
+      "providerPage": 13,
+      "providerExcerpt": "Disclaimer: The information contained herein is for reference only. Hang Seng Indexes Company Limited (“Hang Seng Indexes”) ensures the accuracy and reliability of the information contained herein to the best of its endeavours.",
+      "rawPath": "docs/evidence/p5-index-provider/unresolved-provider-46-audit-20261219/raw/hsi_index_catalogue.pdf",
+      "textPath": "docs/evidence/p5-index-provider/unresolved-provider-46-audit-20261219/raw/hsi_index_catalogue.txt",
+      "textSha256": "6bf4b33a0a860abc10b9dff5104c6439d80dce9a97f8322a77edc10965384b3a",
+      "notes": "Official HSI Index Catalogue updated 30 November 2026 lists exact Bloomberg Ticker HSFML25 with official English/Chinese name on page 5. Official allIndexes API does not expose HSFML25 string and factsheet hsfml25.pdf is HTTP 404; catalogue is the authoritative official source accepted for exact code+name."
+    }
+  ],
+  "missingCodes": [
+    "000201",
+    "000903/399903",
+    "399300",
+    "399903",
+    "399905",
+    "721638",
+    "746059",
+    "746059.MI",
+    "750108",
+    "750108.MI",
+    "931024（港元）/931028（人民币）",
+    "AU9999",
+    "DCESMFI",
+    "EMASIAUP",
+    "FCFQCD",
+    "FSSAULM",
+    "GDAXI",
+    "GPCCH003",
+    "GPCSP006",
+    "HSHKBIO",
+    "HSISC.HK",
+    "HSSCAM.HI",
+    "IMCI",
+    "SP5CSSUP",
+    "SPAHLVCP",
+    "SPAHLVHP",
+    "SPCADMCP",
+    "SPCLLHCP",
+    "SPNCSCHN",
+    "SPSIBI",
+    "SPXNTR",
+    "WISAUNT",
+    "Y00198"
+  ],
+  "notes": "Only official publisher catalogue/query entry plus official per-index document with exact canonical code, official name and publisher identity is accepted. Remaining 33 codes remain MISSING; see README and prior audit records.",
+  "missingCodesDetailed": [
+    {
+      "indexCode": "000201",
+      "status": "MISSING",
+      "reason": "no exact official publisher catalogue/page match obtained; prefix/suffix/name similarity not used",
+      "priorAuditRefs": [
+        "unresolved-provider-66-audit-20261218",
+        "domestic-provider-audit-20261218"
+      ]
+    },
+    {
+      "indexCode": "000903/399903",
+      "status": "MISSING",
+      "reason": "composite code in union cannot match a single official index code; no single official catalog entry",
+      "priorAuditRefs": [
+        "unresolved-provider-66-audit-20261218",
+        "domestic-provider-audit-20261218"
+      ]
+    },
+    {
+      "indexCode": "399300",
+      "status": "MISSING",
+      "reason": "no exact official publisher catalogue/page match obtained; prefix/suffix/name similarity not used",
+      "priorAuditRefs": [
+        "unresolved-provider-66-audit-20261218",
+        "domestic-provider-audit-20261218"
+      ]
+    },
+    {
+      "indexCode": "399903",
+      "status": "MISSING",
+      "reason": "no exact official publisher catalogue/page match obtained; prefix/suffix/name similarity not used",
+      "priorAuditRefs": [
+        "unresolved-provider-66-audit-20261218",
+        "domestic-provider-audit-20261218"
+      ]
+    },
+    {
+      "indexCode": "399905",
+      "status": "MISSING",
+      "reason": "no exact official publisher catalogue/page match obtained; prefix/suffix/name similarity not used",
+      "priorAuditRefs": [
+        "unresolved-provider-66-audit-20261218",
+        "domestic-provider-audit-20261218"
+      ]
+    },
+    {
+      "indexCode": "721638",
+      "status": "MISSING",
+      "reason": "no exact official publisher catalogue/page match obtained; prefix/suffix/name similarity not used",
+      "priorAuditRefs": [
+        "unresolved-provider-66-audit-20261218",
+        "domestic-provider-audit-20261218"
+      ]
+    },
+    {
+      "indexCode": "746059",
+      "status": "MISSING",
+      "reason": "MSCI official pages returned JS challenge/non-code content; exact canonical code + official name + provider identity not verified; no WAF bypass",
+      "priorAuditRefs": [
+        "unresolved-provider-66-audit-20261218"
+      ]
+    },
+    {
+      "indexCode": "746059.MI",
+      "status": "MISSING",
+      "reason": "MSCI official pages returned JS challenge/non-code content; exact canonical code + official name + provider identity not verified; no WAF bypass",
+      "priorAuditRefs": [
+        "unresolved-provider-66-audit-20261218"
+      ]
+    },
+    {
+      "indexCode": "750108",
+      "status": "MISSING",
+      "reason": "MSCI official pages returned JS challenge/non-code content; exact canonical code + official name + provider identity not verified; no WAF bypass",
+      "priorAuditRefs": [
+        "unresolved-provider-66-audit-20261218"
+      ]
+    },
+    {
+      "indexCode": "750108.MI",
+      "status": "MISSING",
+      "reason": "MSCI official pages returned JS challenge/non-code content; exact canonical code + official name + provider identity not verified; no WAF bypass",
+      "priorAuditRefs": [
+        "unresolved-provider-66-audit-20261218"
+      ]
+    },
+    {
+      "indexCode": "931024（港元）/931028（人民币）",
+      "status": "MISSING",
+      "reason": "composite code in union cannot match a single official index code; no single official catalog entry",
+      "priorAuditRefs": [
+        "unresolved-provider-66-audit-20261218",
+        "domestic-provider-audit-20261218"
+      ]
+    },
+    {
+      "indexCode": "AU9999",
+      "status": "MISSING",
+      "reason": "SGE official gold ETF page refers to Au99.99 contract, not exact canonical code AU9999; exact code match not met",
+      "priorAuditRefs": [
+        "unresolved-provider-66-audit-20261218",
+        "domestic-provider-audit-20261218"
+      ]
+    },
+    {
+      "indexCode": "DCESMFI",
+      "status": "MISSING",
+      "reason": "DCE official endpoints HTTP 412/TLS timeout; no exact code evidence",
+      "priorAuditRefs": [
+        "unresolved-provider-66-audit-20261218",
+        "domestic-provider-audit-20261218"
+      ]
+    },
+    {
+      "indexCode": "EMASIAUP",
+      "status": "MISSING",
+      "reason": "SGX official price list returns pid .EMASIAUN and EMASIAUN (iEdge Emerging Asia Select 50), no exact EMASIAUP code",
+      "priorAuditRefs": [
+        "unresolved-provider-66-audit-20261218"
+      ]
+    },
+    {
+      "indexCode": "FCFQCD",
+      "status": "MISSING",
+      "reason": "no exact official publisher catalogue/page match obtained; prefix/suffix/name similarity not used",
+      "priorAuditRefs": [
+        "unresolved-provider-66-audit-20261218"
+      ]
+    },
+    {
+      "indexCode": "FSSAULM",
+      "status": "MISSING",
+      "reason": "no exact official publisher catalogue/page match obtained; prefix/suffix/name similarity not used",
+      "priorAuditRefs": [
+        "unresolved-provider-66-audit-20261218"
+      ]
+    },
+    {
+      "indexCode": "GDAXI",
+      "status": "MISSING",
+      "reason": "STOXX/DAX official sites returned TLS handshake failure/HTTP 403 WAF; no official exact-code page obtained",
+      "priorAuditRefs": [
+        "unresolved-provider-66-audit-20261218"
+      ]
+    },
+    {
+      "indexCode": "GPCCH003",
+      "status": "MISSING",
+      "reason": "FTSE research factsheet issueName=GPCCH003 returns HTTP 200 PDF for FTSE China SOE Sustainable Prosperity Index, but PDF text contains no exact code GPCCH003",
+      "priorAuditRefs": [
+        "unresolved-provider-66-audit-20261218"
+      ]
+    },
+    {
+      "indexCode": "GPCSP006",
+      "status": "MISSING",
+      "reason": "FTSE research factsheet issueName=GPCSP006 returns HTTP 200 PDF for FTSE Asia Pacific Select Index, but PDF text contains no exact code GPCSP006",
+      "priorAuditRefs": [
+        "unresolved-provider-66-audit-20261218"
+      ]
+    },
+    {
+      "indexCode": "HSHKBIO",
+      "status": "MISSING",
+      "reason": "HSI official factsheet/catalogue/API has no exact code HSHKBIO (HTTP 404 on factsheet paths); no exact official evidence",
+      "priorAuditRefs": [
+        "unresolved-provider-66-audit-20261218",
+        "hsi-provider-audit-20261218"
+      ]
+    },
+    {
+      "indexCode": "HSISC.HK",
+      "status": "MISSING",
+      "reason": "HSI official sources only expose base code without .HK/.HI suffix; exact canonical dotted code absent; no suffix inference",
+      "priorAuditRefs": [
+        "unresolved-provider-66-audit-20261218",
+        "hsi-provider-audit-20261218"
+      ]
+    },
+    {
+      "indexCode": "HSSCAM.HI",
+      "status": "MISSING",
+      "reason": "HSI official sources only expose base code without .HK/.HI suffix; exact canonical dotted code absent; no suffix inference",
+      "priorAuditRefs": [
+        "unresolved-provider-66-audit-20261218",
+        "hsi-provider-audit-20261218"
+      ]
+    },
+    {
+      "indexCode": "IMCI",
+      "status": "MISSING",
+      "reason": "no exact official publisher catalogue/page match obtained; prefix/suffix/name similarity not used",
+      "priorAuditRefs": [
+        "unresolved-provider-66-audit-20261218"
+      ]
+    },
+    {
+      "indexCode": "SP5CSSUP",
+      "status": "MISSING",
+      "reason": "S&P DJI official site HTTP 403 WAF; no bypass; official exact code+name page not obtained",
+      "priorAuditRefs": [
+        "unresolved-provider-66-audit-20261218"
+      ]
+    },
+    {
+      "indexCode": "SPAHLVCP",
+      "status": "MISSING",
+      "reason": "S&P DJI official site HTTP 403 WAF; no bypass; official exact code+name page not obtained",
+      "priorAuditRefs": [
+        "unresolved-provider-66-audit-20261218"
+      ]
+    },
+    {
+      "indexCode": "SPAHLVHP",
+      "status": "MISSING",
+      "reason": "S&P DJI official site HTTP 403 WAF; no bypass; official exact code+name page not obtained",
+      "priorAuditRefs": [
+        "unresolved-provider-66-audit-20261218"
+      ]
+    },
+    {
+      "indexCode": "SPCADMCP",
+      "status": "MISSING",
+      "reason": "S&P DJI official site HTTP 403 WAF; no bypass; official exact code+name page not obtained",
+      "priorAuditRefs": [
+        "unresolved-provider-66-audit-20261218"
+      ]
+    },
+    {
+      "indexCode": "SPCLLHCP",
+      "status": "MISSING",
+      "reason": "S&P DJI official site HTTP 403 WAF; no bypass; official exact code+name page not obtained",
+      "priorAuditRefs": [
+        "unresolved-provider-66-audit-20261218"
+      ]
+    },
+    {
+      "indexCode": "SPNCSCHN",
+      "status": "MISSING",
+      "reason": "S&P DJI official site HTTP 403 WAF; no bypass; official exact code+name page not obtained",
+      "priorAuditRefs": [
+        "unresolved-provider-66-audit-20261218"
+      ]
+    },
+    {
+      "indexCode": "SPSIBI",
+      "status": "MISSING",
+      "reason": "S&P DJI official site HTTP 403 WAF; no bypass; official exact code+name page not obtained",
+      "priorAuditRefs": [
+        "unresolved-provider-66-audit-20261218"
+      ]
+    },
+    {
+      "indexCode": "SPXNTR",
+      "status": "MISSING",
+      "reason": "S&P DJI official site HTTP 403 WAF; no bypass; official exact code+name page not obtained",
+      "priorAuditRefs": [
+        "unresolved-provider-66-audit-20261218"
+      ]
+    },
+    {
+      "indexCode": "WISAUNT",
+      "status": "MISSING",
+      "reason": "FTSE research factsheet issueName=WISAUNT returns HTTP 200 PDF for FTSE Saudi Arabia Net Tax Index, but PDF text contains no exact code WISAUNT",
+      "priorAuditRefs": [
+        "unresolved-provider-66-audit-20261218"
+      ]
+    },
+    {
+      "indexCode": "Y00198",
+      "status": "MISSING",
+      "reason": "no exact official publisher catalogue/page match obtained; prefix/suffix/name similarity not used",
+      "priorAuditRefs": [
+        "unresolved-provider-66-audit-20261218"
+      ]
+    }
+  ]
+}

@@ -34,8 +34,8 @@ const ALLOWED = [
   'HSSCT',
   'HSSSHID'
 ];
-const EXPECTED_RESOLVED = 452;
-const EXPECTED_UNRESOLVED = 46;
+const EXPECTED_RESOLVED = 465;
+const EXPECTED_UNRESOLVED = 33;
 const EXPECTED_CANDIDATES = 17;
 const ALLOWED_FIELDS = ['indexProvider', 'indexFullName', 'providerEvidence'];
 
