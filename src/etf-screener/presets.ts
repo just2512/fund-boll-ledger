@@ -32,6 +32,7 @@ export function emptyFilterConfig(): FilterConfig {
     daily: emptyPeriodCondition(),
     periodCombine: 'and',
     tolerance: { version: TOLERANCE_VERSION, mode: 'relative-to-close', value: TOLERANCE_VALUE },
+    strategies: [],
   };
 }
 
@@ -43,6 +44,7 @@ export function defaultFilterConfig(): FilterConfig {
     daily: { enabled: true, minBars: DEFAULT_MIN_BARS.daily, combine: 'and', rules: [] },
     periodCombine: 'and',
     tolerance: { version: TOLERANCE_VERSION, mode: 'relative-to-close', value: TOLERANCE_VALUE },
+    strategies: [],
   };
 }
 

@@ -73,6 +73,7 @@ function migrateV1toV2(input: Record<string, unknown>): MigrationResult {
       daily,
       periodCombine: 'and',
       tolerance: { version: tolerance.version, mode: 'relative-to-close', value: tolerance.value },
+      strategies: [],
     },
   };
 }

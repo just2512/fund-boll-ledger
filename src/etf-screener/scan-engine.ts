@@ -6,6 +6,7 @@
  */
 import { TECHNICAL_FORMULA_VERSION } from '../technical-state/config';
 import { buildPeriodSnapshot } from './snapshot';
+import { evaluateEtfProductionStrategies } from './etf-production-strategies';
 import type { MacdQuoteContext } from '../macd';
 import { AGGREGATION_VERSION, COMPARISON_POLICY_VERSION, EMA_SEED_POLICY, SCAN_SNAPSHOT_SCHEMA_VERSION, SOURCE_UNIVERSE_VERSION } from './presets';
 import type { DailyBar } from './history';
@@ -91,6 +92,13 @@ export function buildEtfScanRow(input: ScanInputRow, expectedTradingDate?: strin
         : missingAfterCloseBar
           ? `收盘后报价日期 ${input.tradingDate} 缺少对应日线，最新历史为 ${latestDailyDate ?? '无'}，拒绝确认该序列`
           : undefined;
+  const dailySnapshot = buildPeriodSnapshot('daily', input.daily, quoteContext, unavailableReason, dataErrorReason);
+  const strategyResults = evaluateEtfProductionStrategies({
+    daily: input.daily,
+    instrumentStatus: input.instrumentStatus,
+    ...(dailySnapshot.lastBarDate ? { asOfDate: dailySnapshot.lastBarDate } : {}),
+    stale: Boolean(unavailableReason || dataErrorReason),
+  });
   return {
     code: input.code,
     name: input.name,
@@ -105,12 +113,13 @@ export function buildEtfScanRow(input: ScanInputRow, expectedTradingDate?: strin
     periods: {
       monthly: buildPeriodSnapshot('monthly', input.daily, quoteContext, unavailableReason, dataErrorReason),
       weekly: buildPeriodSnapshot('weekly', input.daily, quoteContext, unavailableReason, dataErrorReason),
-      daily: buildPeriodSnapshot('daily', input.daily, quoteContext, unavailableReason, dataErrorReason),
+      daily: dailySnapshot,
     },
     ...(input.historySource ? { historySource: input.historySource } : {}),
     ...(input.quoteSource ? { quoteSource: input.quoteSource } : {}),
     ...(input.quoteTime ? { quoteTime: input.quoteTime } : {}),
     ...(input.tradingDate ? { tradingDate: input.tradingDate } : {}),
+    strategyResults,
     fetchedAt: new Date().toISOString(),
     issues: [],
   };
