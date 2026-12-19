@@ -427,6 +427,9 @@ export const P5_INDEX_METADATA: Readonly<Record<string, P5IndexMetadata>> =
     "indexProvider": "CSI",
     "currency": "港元"
   },
+  "930915": {
+    "indexProvider": "CSI"
+  },
   "930931": {
     "indexProvider": "CSI",
     "currency": "港元"
@@ -450,6 +453,9 @@ export const P5_INDEX_METADATA: Readonly<Record<string, P5IndexMetadata>> =
   "930967": {
     "indexProvider": "CSI",
     "currency": "港元"
+  },
+  "930975": {
+    "indexProvider": "CSI"
   },
   "930986": {
     "indexProvider": "CSI",
@@ -674,6 +680,9 @@ export const P5_INDEX_METADATA: Readonly<Record<string, P5IndexMetadata>> =
   "931454": {
     "indexProvider": "CSI",
     "currency": "港元"
+  },
+  "931455": {
+    "indexProvider": "CSI"
   },
   "931456": {
     "indexProvider": "CSI",

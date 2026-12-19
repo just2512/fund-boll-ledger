@@ -58,3 +58,10 @@
 - 确定性合并脚本 `scripts/merge-p5-cni-returntype-evidence.mjs` 逐条验证：候选 67 条、唯一、仅 `field=价格收益` 且 `fieldValue=价格指数`、canonical code/provider/官方全称精确匹配；未纳入 `399102`（收益指数）、`921128`、`921130`（无收益类型字段）。
 - canonical `returnType` 从 **60/498** 增至 **127/498**（`price_return` 126、`total_return` 1），MISSING 从 438 降至 **371**；每条的 `returnTypeEvidence` 保留来源 URL/原始 SHA256/官方代码/全称/英文名/字段/值。规则更新为允许官方逐指数结构化收益类型字段；不因名称缺少“全收益”推断。
 - 使用既有 `scripts/generate-p5-metadata-map.mjs` 更新 `src/etf-screener/p5-metadata-map.generated.ts`（returnTypes 127）；六字段分组门、`verification`、UI/DB/生产组索引未改。
+
+## 2026-12-18：CSI 3 条 provider 官方 API 证据合并记录
+
+- 来源：`docs/evidence/p5-index-provider/unresolved-provider-66-audit-20261218/audit.json` 与 `raw/csi_basic_info_{930915,930975,931455}.json`。
+- 官方 `csindex.com.cn` `index-basic-info` 响应逐条精确匹配 indexCode 与官方中文/英文全称；确定性合并脚本 `scripts/merge-p5-csi-provider-evidence.mjs` 写入 `indexProvider=CSI`、`indexFullName`、`providerEvidence`（含 URL、raw SHA256、官方代码与全称）。
+- canonical `indexProvider` 从 432/498 提升至 **435/498**，provider unresolved 从 66 降至 **63**；不改其余字段、分组门或生产代码。
+- generated map 更新为 `indexCodes=435`、`returnTypes=127`、`fxHedged=0`。
