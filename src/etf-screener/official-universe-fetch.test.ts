@@ -370,3 +370,93 @@ describe('SZSE index-code supplement', () => {
     expect(result.rows.find((row) => row.code === '159915')?.benchmark.indexCode).toBeNull();
   });
 });
+
+describe('official universe failure boundaries', () => {
+  const secondSzseRow = {
+    ...szseRow,
+    sys_key: "<a href='https://fund.szse.cn/marketdata/trade/index.html?code=159920'><u>159920</u></a>",
+    jjjcurl: "<a href='https://fund.szse.cn/disclosurelist/index.html?stock=159920'><u>恒生ETF</u></a>",
+  };
+
+  it('rejects a non-OK exchange response without requesting the next exchange', async () => {
+    const hosts: string[] = [];
+    const request: OfficialUniverseRequest = vi.fn(async (input) => {
+      hosts.push(new URL(String(input)).hostname);
+      return new Response('upstream unavailable', { status: 503 });
+    });
+
+    await expect(fetchOfficialEtfUniverse(new AbortController().signal, request))
+      .rejects.toThrow('SSE ETF 列表 HTTP 503');
+    expect(hosts).toEqual(['query.sse.com.cn']);
+  });
+
+  it('accepts the current non-paginated SSE envelope when response pageSize covers all rows', async () => {
+    const request: OfficialUniverseRequest = vi.fn(async (input) => {
+      const url = new URL(String(input));
+      if (url.hostname === 'query.sse.com.cn') {
+        return new Response('jsonpCallback(' + JSON.stringify({
+          pageHelp: {
+            pageNo: 1,
+            pageSize: 30,
+            pageCount: 1,
+            total: 2,
+            data: [sseRow, { ...sseRow, fundCode: '510500', secNameFull: '中证500ETF', fundAbbr: '中证500ETF' }],
+          },
+        }) + ');', { status: 200 });
+      }
+      return new Response(JSON.stringify([{
+        metadata: { pageno: 1, pagesize: 20, pagecount: 1, recordcount: 1, subname: '2026-12-18' },
+        data: [szseRow],
+      }]), { status: 200 });
+    });
+
+    const result = await fetchOfficialEtfUniverse(new AbortController().signal, request);
+
+    expect(result.sse.rows.map((row) => row.code)).toEqual(['510300', '510500']);
+    expect(result.sse).toMatchObject({ total: 2, pageSize: 30, pageCount: 1 });
+  });
+
+  it('rejects SZSE pagination metadata changes during retrieval', async () => {
+    const request: OfficialUniverseRequest = vi.fn(async (input) => {
+      const url = new URL(String(input));
+      if (url.hostname === 'query.sse.com.cn') {
+        return new Response('jsonpCallback(' + JSON.stringify({
+          pageHelp: { pageNo: 1, pageSize: 25, pageCount: 1, total: 1, data: [sseRow] },
+        }) + ');', { status: 200 });
+      }
+      const page = Number(url.searchParams.get('PAGENO'));
+      return new Response(JSON.stringify([{
+        metadata: {
+          pageno: page,
+          pagesize: 1,
+          pagecount: 2,
+          recordcount: 2,
+          subname: page === 1 ? '2026-12-18' : '2026-12-19',
+        },
+        data: [page === 1 ? szseRow : { ...szseRow, ...secondSzseRow }],
+      }]), { status: 200 });
+    });
+
+    await expect(fetchOfficialEtfUniverse(new AbortController().signal, request))
+      .rejects.toThrow('SZSE pagination metadata changed during retrieval');
+  });
+
+  it('rejects an empty SZSE page before the reported total is reached', async () => {
+    const request: OfficialUniverseRequest = vi.fn(async (input) => {
+      const url = new URL(String(input));
+      if (url.hostname === 'query.sse.com.cn') {
+        return new Response('jsonpCallback(' + JSON.stringify({
+          pageHelp: { pageNo: 1, pageSize: 25, pageCount: 1, total: 1, data: [sseRow] },
+        }) + ');', { status: 200 });
+      }
+      const page = Number(url.searchParams.get('PAGENO'));
+      return new Response(JSON.stringify([{
+        metadata: { pageno: page, pagesize: 1, pagecount: 2, recordcount: 2, subname: '2026-12-18' },
+        data: page === 1 ? [szseRow] : [],
+      }]), { status: 200 });
+    });
+
+    await expect(fetchOfficialEtfUniverse(new AbortController().signal, request))
+      .rejects.toThrow('SZSE row count does not match page metadata');
+  });
+});

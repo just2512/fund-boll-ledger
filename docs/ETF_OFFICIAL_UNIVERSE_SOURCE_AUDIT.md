@@ -218,3 +218,13 @@ SSE 的 `INDEX_CODE` / `INDEX_NAME` 可用于基准身份的部分填充；SZSE 
 - 官方接口定位、分类参数识别、全分页和货币可选查询：PASS。
 - Eastmoney 差异清单已生成，但 316 个官方独有代码仍未解释；名称别名、在市 / 退市状态、货币分类回归和 Tauri 运行时接入仍待完成。
 - P1 整体保持 IN_PROGRESS；不得把官方接口追踪 PASS 扩大为证券池整体 PASS。
+
+## 2026-12-19：生产官方 ETF 池实盘复核
+
+本节记录当前分支（基线 main `87fd6e2`）对生产官方 ETF 池链路及两所页面的独立复核；不修改既有历史结论。
+
+- **SSE 页面与请求**：官方 ETF 列表页 `https://www.sse.com.cn/assortment/fund/etf/list/` 加载 `/xhtml/home/2021public/querySearch/search_fund_2021.js`；脚本确认 `commonSoaQuery.do`、`sqlId=FUND_LIST`、`fundType=00`、`subClass=01,02,03,04,06,08,09,31,32,33,34,35,36,37,38`。本次实测请求 HTTP 200，响应 `pageHelp.pageSize=946, pageCount=1, total=946`，946 个唯一代码（与请求参数中的 `pageHelp.pageSize=25` 不同，解析器按响应元数据校验通过）；默认查询排除 `subClass=05` 货币 ETF。
+- **SZSE 页面与请求**：官方 ETF 列表页 `https://fund.szse.cn/marketdata/etf/` 当前 `data-s-catalog-id="fund_etf"`、`curCatalogId='fund_etf'`；页面真实报表 `CATALOGID=fund_etf&SHOWTYPE=JSON&TABKEY=tab1` 返回 `subname=2026-12-18, pagesize=10, pagecount=79, recordcount=784`，784 个唯一代码。生产主名单同时使用官方基金列表报表 `CATALOGID=1000_lf&TABKEY=tab1&selectJjlb=ETF`（`PAGENO=1..40`，`pagesize=20`，同快照日期 2026-12-18，784 个唯一代码），再用 `fund_etf` 的 `nhzs` 补充指数代码；两者代码集合一致，`fund_etf` 不替代主名单分类/上市日期/基金简称。
+- **生产入口实测**：`fetchOfficialEtfScanUniverse` 在带内存 supplement cache 的真实请求下取得 1,727 行扫描池（SSE 946 + SZSE 781，已按源分类排除 SZSE 3 只货币市场基金），1,727 个唯一代码，`instrumentStatus` 全为 `unknown`；SZSE 772 只映射到指数代码，9 只无指数代码（不计 3 只被排除的货币基金），单次耗时约 18.9 秒；`benchmark.verification` 保持 `pending`，未推断在市状态。
+- **与东方财富交叉核对边界**：2026-12-19 通过 Android 真机 ADB curl 可取得 clist 第 1 页 HTTP 200 且 `data.total=1437`，但后续分页请求反复 `Empty reply from server`，未取得完整 1,437 行快照；历史 2026-12-08 完整报告（SSE 941 / SZSE 781 / Eastmoney 1430，official-only 316、eastmoney-only 24）保留为历史证据，不作为 2026-12-19 同期结论。本次完整东方财富差异核对标记 **MISSING / UNKNOWN**，未用未完成分页生成差异结论。
+- **边界**：`scripts/etf-screener/fetch-universe.mjs` 仍为东方财富静态快照脚本；生产手动扫描使用官方 `fetchOfficialEtfScanUniverse` 链路。本次未改变 MACD、历史行情、缓存、Provider 或账本逻辑；`fetchOfficialEtfUniverse` 的每个分页响应现在显式拒绝非 2xx HTTP 状态后再解析，并补充了非 2xx、分页元数据变化、提前空页和非分页 SSE 封套回归测试。
