@@ -46,6 +46,8 @@ import {
   type HistoryQuoteContext,
   type NoAdjustHistoryProvider,
 } from '../market-data';
+import { formatIsoDateDay, parseIsoDateDay } from '../iso-date';
+import { calendarForExchange, isTradingDay } from './trading-calendar';
 
 const CACHE_IDENTITY_SCHEMA_VERSION = 1;
 // v2 retains Eastmoney OHLCV and isolates close-only v1 caches from the OHLCV path.
@@ -861,55 +863,87 @@ function shanghaiDateTime(value: string): { date: string; time: string } | undef
   };
 }
 
-/**
- * A completed history cache is reusable during the same source trading date
- * before close; the snapshot builder still excludes today's unfinished bar.
- * After close, require that the cache was fetched after 15:00 and contains the
- * confirmed same-day bar, otherwise the current close is not yet verified.
- */
-const MAX_PRE_CLOSE_CACHE_AGE_DAYS = 3;
+type CalendarDayState = 'trading' | 'non-trading' | 'unknown';
 
+function calendarDayState(date: string, exchange: HistoryCacheRecord['exchange']): CalendarDayState {
+  const status = isTradingDay(date, calendarForExchange(exchange));
+  if (status === true) return 'trading';
+  if (status === false) return 'non-trading';
+  return 'unknown';
+}
+
+/** True only when every calendar day strictly between start and end is a verified non-trading day. */
+function onlyNonTradingDaysBetween(
+  startDate: string,
+  endDate: string,
+  exchange: HistoryCacheRecord['exchange'],
+): boolean {
+  const start = parseIsoDateDay(startDate);
+  const end = parseIsoDateDay(endDate);
+  if (start === undefined || end === undefined || end < start) return false;
+  const calendar = calendarForExchange(exchange);
+  for (let day = start + 1; day < end; day += 1) {
+    if (isTradingDay(formatIsoDateDay(day), calendar) !== false) return false;
+  }
+  return true;
+}
+
+/**
+ * A timestamp at or after the quote session's close proves the quoted snapshot
+ * covers that session. Later non-trading dates (weekend or official holiday) are
+ * valid at any time; a later trading date is valid only in the verified pre-open
+ * window, because after 09:30 that snapshot could hide a new trading session.
+ */
+function isTimestampAfterQuoteClose(
+  timestamp: { date: string; time: string },
+  quoteTradingDate: string,
+  exchange: HistoryCacheRecord['exchange'],
+): boolean {
+  const quoteDay = parseIsoDateDay(quoteTradingDate);
+  const timestampDay = parseIsoDateDay(timestamp.date);
+  if (quoteDay === undefined || timestampDay === undefined || timestampDay < quoteDay) return false;
+  if (timestampDay === quoteDay) return timestamp.time >= '15:00:00';
+  if (!onlyNonTradingDaysBetween(quoteTradingDate, timestamp.date, exchange)) return false;
+  const state = calendarDayState(timestamp.date, exchange);
+  if (state === 'non-trading') return true;
+  return state === 'trading' && timestamp.time < '09:30:00';
+}
+
+/**
+ * A completed history cache is reusable while it covers the quote's confirmed
+ * session. Before close, the previous confirmed session remains valid only when
+ * no trading day was missed; after close, the quoted session bar must be present
+ * and fetched at/after close. Non-trading days from the exchange calendar never
+ * invalidate a cache fetched after the session close on their own.
+ */
 export function isHistoryCacheFreshForQuote(record: HistoryCacheRecord, quote: Pick<ScanQuote, 'tradingDate' | 'quotedAt'>): boolean {
+  const tradingDate = quote.tradingDate;
+  if (!tradingDate) return false;
   const quoted = quote.quotedAt?.match(/^(\d{4}-\d{2}-\d{2}) (\d{2}:\d{2}:\d{2})/);
-  if (!quoted || quoted[1] !== quote.tradingDate || record.historyComplete === false) return false;
+  if (!quoted || quoted[1] !== tradingDate || record.historyComplete === false) return false;
 
   const fetched = shanghaiDateTime(record.fetchedAt);
-  if (!fetched || record.lastBarDate > quote.tradingDate) return false;
+  if (!fetched || record.lastBarDate > tradingDate) return false;
 
-  // A quote can keep the previous session's close timestamp into the next
-  // morning before the market opens. A cache fetched that morning still covers
-  // exactly the quoted confirmed session (lastBarDate === tradingDate), so it is
-  // valid even though its fetched date is later. Keep the bound strict: only
-  // pre-open, at most the same three-day window, and never a cache whose tail is
-  // newer than the quoted trading date.
-  const fetchedDay = Date.parse(fetched.date + 'T00:00:00.000Z');
-  const tradingDay = Date.parse(quote.tradingDate + 'T00:00:00.000Z');
-  const fetchedDayAge = (fetchedDay - tradingDay) / 86_400_000;
-  const overnightPreOpen = Number.isInteger(fetchedDayAge)
-    && fetchedDayAge > 0
-    && fetchedDayAge <= MAX_PRE_CLOSE_CACHE_AGE_DAYS
-    && fetched.time < '09:30:00'
-    && record.lastBarDate === quote.tradingDate;
-  if (fetched.date > quote.tradingDate && !overnightPreOpen) return false;
-
-  // Before close, the confirmed cache from the preceding session is still valid:
-  // buildPeriodSnapshot excludes today's unfinished daily bar. Allow Friday -> Monday,
-  // but keep a strict three-calendar-day bound so a cache cannot hide a missed scan.
-  if (quoted[2] < '15:00:00') {
-    const quoteDay = Date.parse(quote.tradingDate + 'T00:00:00.000Z');
-    const barDay = Date.parse(record.lastBarDate + 'T00:00:00.000Z');
-    const ageDays = (quoteDay - barDay) / 86_400_000;
-    return Number.isInteger(ageDays)
-      && ageDays >= 0
-      && ageDays <= MAX_PRE_CLOSE_CACHE_AGE_DAYS;
+  if (fetched.date > tradingDate) {
+    return record.lastBarDate === tradingDate
+      && isTimestampAfterQuoteClose(fetched, tradingDate, record.exchange);
   }
 
-  // After close, only a cache fetched after today's close and containing today's
-  // confirmed bar can be reused; the next morning's pre-open fetch of that same
-  // confirmed bar is equivalent.
-  return overnightPreOpen || (fetched.date === quote.tradingDate
+  // Before close, the confirmed cache from the preceding session is still valid:
+  // buildPeriodSnapshot excludes today's unfinished daily bar. Calendar holidays
+  // (including multi-day closures) must not be mistaken for missed trading days.
+  if (quoted[2] < '15:00:00') {
+    if (record.lastBarDate === tradingDate) return true;
+    return calendarDayState(tradingDate, record.exchange) === 'trading'
+      && onlyNonTradingDaysBetween(record.lastBarDate, tradingDate, record.exchange);
+  }
+
+  // After close, only a same-day cache fetched after 15:00 and containing the
+  // confirmed session bar can be reused; next-day variants are handled above.
+  return fetched.date === tradingDate
     && fetched.time >= '15:00:00'
-    && record.lastBarDate === quote.tradingDate);
+    && record.lastBarDate === tradingDate;
 }
 
 function isAfterCloseQuote(quote: ScanQuote): boolean {
@@ -954,7 +988,7 @@ function hasRecentSuccessfulProbe(
   const probeTradingDate = record.lastSuccessfulProbeTradingDate ?? quote.tradingDate;
   if (probeTradingDate !== quote.tradingDate) return false;
   const probed = shanghaiDateTime(probeAt);
-  if (!probed || probed.date !== quote.tradingDate || probed.time < '15:00:00') return false;
+  if (!probed || !isTimestampAfterQuoteClose(probed, quote.tradingDate, record.exchange)) return false;
   const probedAt = Date.parse(probeAt);
   const currentAt = Date.parse(now);
   const age = currentAt - probedAt;
