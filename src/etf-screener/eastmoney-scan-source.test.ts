@@ -517,6 +517,34 @@ describe('Eastmoney ETF scan response parsing', () => {
     }
   });
 
+  it('does not trip the bulk quote cooldown when only some batches fail', async () => {
+    const targets = Array.from({ length: 51 }, (_, index) => ({
+      code: String(510000 + index).padStart(6, '0'),
+      exchange: index % 2 === 0 ? 'SH' as const : 'SZ' as const,
+    }));
+    const requests = vi.fn(async (url: string | URL | Request) => {
+      const secids = new URL(String(url)).searchParams.get('secids')!.split(',');
+      if (secids.length === 1) throw new Error('temporary transport failure');
+      const diff = secids.map((secid) => {
+        const [market, code] = secid.split('.');
+        return { f12: code, f13: market, f14: `ETF-${code}`, f124: 1796468400 };
+      });
+      return new Response(JSON.stringify({ data: { diff } }), { status: 200 });
+    });
+    vi.stubGlobal('fetch', requests);
+    try {
+      const first = await fetchEastmoneyEtfScanQuotes(targets);
+      expect(first.size).toBe(50);
+      expect(requests).toHaveBeenCalledTimes(2);
+
+      const second = await fetchEastmoneyEtfScanQuotes(targets);
+      expect(second.size).toBe(50);
+      expect(requests).toHaveBeenCalledTimes(4);
+    } finally {
+      vi.unstubAllGlobals();
+    }
+  });
+
   it('propagates cancellation during quote batching instead of treating it as a partial batch', async () => {
     const controller = new AbortController();
     vi.stubGlobal('fetch', vi.fn((_url: string | URL | Request, init?: RequestInit) =>
