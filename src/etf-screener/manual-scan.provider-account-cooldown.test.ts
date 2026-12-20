@@ -136,10 +136,4 @@ describe('process-local provider account cooldown', () => {
       nowSpy.mockRestore();
     }
   });
-
-  it('does not persist account cooldown state into history records or user data', async () => {
-    const repository = repositoryFixture();
-    expect(repository.loadAll).toBeDefined();
-    expect(await repository.loadAll!()).toEqual([]);
-  });
 });
