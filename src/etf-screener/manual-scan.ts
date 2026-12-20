@@ -839,19 +839,21 @@ async function fetchPrimaryOrFallbackScanInput(
   );
 }
 
+const SHANGHAI_DATE_TIME_FORMATTER = new Intl.DateTimeFormat('en-CA', {
+  timeZone: 'Asia/Shanghai',
+  year: 'numeric',
+  month: '2-digit',
+  day: '2-digit',
+  hour: '2-digit',
+  minute: '2-digit',
+  second: '2-digit',
+  hourCycle: 'h23',
+});
+
 function shanghaiDateTime(value: string): { date: string; time: string } | undefined {
   const date = new Date(value);
   if (!Number.isFinite(date.getTime())) return undefined;
-  const parts = new Intl.DateTimeFormat('en-CA', {
-    timeZone: 'Asia/Shanghai',
-    year: 'numeric',
-    month: '2-digit',
-    day: '2-digit',
-    hour: '2-digit',
-    minute: '2-digit',
-    second: '2-digit',
-    hourCycle: 'h23',
-  }).formatToParts(date);
+  const parts = SHANGHAI_DATE_TIME_FORMATTER.formatToParts(date);
   const get = (type: string) => parts.find((part) => part.type === type)?.value ?? '';
   return {
     date: `${get('year')}-${get('month')}-${get('day')}`,
@@ -999,13 +1001,9 @@ function recordSuccessfulProbe(
 
 function rankWarmHistoryCandidates(
   candidates: readonly WarmHistoryCandidate[],
-  quote: ScanQuote,
-  requirements?: HistoryDepthRequirements,
+  sufficientCandidates: readonly WarmHistoryCandidate[],
 ): WarmHistoryCandidate | undefined {
-  const sufficient = candidates.filter((candidate) =>
-    hasSufficientTechnicalHistory(candidate.record.bars, quote, requirements),
-  );
-  if (sufficient.length) return sufficient[0];
+  if (sufficientCandidates.length) return sufficientCandidates[0];
   return [...candidates].sort((left, right) =>
     right.record.bars.length - left.record.bars.length
     || right.record.lastBarDate.localeCompare(left.record.lastBarDate),
@@ -1135,7 +1133,7 @@ async function refreshWarmCacheAfterClose(input: {
 
   if (candidates.length === 0) return undefined;
 
-  const selected = rankWarmHistoryCandidates(candidates, quote, requirements)!;
+  const selected = rankWarmHistoryCandidates(candidates, sufficientCandidates)!;
   let bestBars = limit(selected.record.bars);
   let bestSource = selected.source;
 

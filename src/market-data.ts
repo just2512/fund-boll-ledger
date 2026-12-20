@@ -5,6 +5,7 @@ import { calculateTechnicalStateSnapshot, unavailableTechnicalState } from './te
 import { normalizeConfirmedTechnicalSeries } from './technical-state/series';
 import { bollStateConfigFor } from './technical-state/config';
 import type { TechnicalMultiTimeframeState, TechnicalNormalizationResult, TechnicalStateSnapshot } from './technical-state/types';
+import { formatIsoDateDay, mondayEpochDay, monthIndexOfIsoDate, parseIsoDateDay } from './iso-date';
 
 export type QuoteSource = '东方财富' | '腾讯行情' | '百度行情' | 'BaoStock';
 
@@ -699,10 +700,19 @@ interface HistoryDepthCoverage {
 }
 
 function mondayOfTradingWeek(date: string): string {
+  const day = parseIsoDateDay(date);
+  if (day !== undefined) return formatIsoDateDay(mondayEpochDay(day));
   const value = new Date(date + 'T00:00:00.000Z');
-  const day = value.getUTCDay();
-  value.setUTCDate(value.getUTCDate() - ((day + 6) % 7));
+  const dayOfWeek = value.getUTCDay();
+  value.setUTCDate(value.getUTCDate() - ((dayOfWeek + 6) % 7));
   return value.toISOString().slice(0, 10);
+}
+
+/** Epoch day of the Monday for `date`, matching the legacy Date normalization on impossible dates. */
+function epochDayOfMonday(date: string): number {
+  const day = parseIsoDateDay(date);
+  if (day !== undefined) return mondayEpochDay(day);
+  return Math.floor(Date.parse(mondayOfTradingWeek(date)) / 86_400_000);
 }
 
 function confirmedHistoryCoverage(
@@ -713,8 +723,8 @@ function confirmedHistoryCoverage(
   if (!tradingDate || !/^\d{4}-\d{2}-\d{2}$/.test(tradingDate)) {
     return { dailyBars: 0, weeklyBars: 0, monthlyBars: 0 };
   }
-  const quoteMonth = tradingDate.slice(0, 7);
-  const quoteWeek = mondayOfTradingWeek(tradingDate);
+  const quoteMonth = monthIndexOfIsoDate(tradingDate);
+  const quoteWeek = epochDayOfMonday(tradingDate);
   const quotedDate = quote.quotedAt?.match(/^(\d{4}-\d{2}-\d{2})/)?.[1];
   const timeMatch = quote.quotedAt?.match(/(?:^|\s)(\d{2}):(\d{2})(?::(\d{2}))?/);
   const currentDailyBarConfirmed = quotedDate === tradingDate
@@ -722,14 +732,14 @@ function confirmedHistoryCoverage(
     && Number(timeMatch[1]) * 60 + Number(timeMatch[2]) >= 15 * 60;
 
   const dailyDates = new Set<string>();
-  const weeklyPeriods = new Set<string>();
-  const monthlyPeriods = new Set<string>();
+  const weeklyPeriods = new Set<number>();
+  const monthlyPeriods = new Set<number>();
   for (const bar of bars) {
     if (!/^\d{4}-\d{2}-\d{2}$/.test(bar.date) || bar.date > tradingDate) continue;
     if (bar.date < tradingDate || currentDailyBarConfirmed) dailyDates.add(bar.date);
-    const week = mondayOfTradingWeek(bar.date);
+    const week = epochDayOfMonday(bar.date);
     if (week < quoteWeek) weeklyPeriods.add(week);
-    const month = bar.date.slice(0, 7);
+    const month = monthIndexOfIsoDate(bar.date);
     if (month < quoteMonth) monthlyPeriods.add(month);
   }
   return {

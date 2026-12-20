@@ -4,6 +4,8 @@
  * 这里只负责分页规划、跨页合并、重叠校验与缓存键。
  */
 
+import { formatIsoDateDay, isIsoDate, parseIsoDateDay } from '../iso-date';
+
 export interface DailyBar {
   date: string; // YYYY-MM-DD
   close: number;
@@ -33,9 +35,12 @@ export function hasCompleteOhlcvHistory(bars: readonly DailyBar[]): boolean {
 }
 
 function isValidOhlcv(bar: DailyBar): boolean {
-  const present = OHLCV_FIELDS.filter((field) => bar[field] !== undefined);
-  if (present.length === 0) return true;
-  if (present.length !== OHLCV_FIELDS.length) return false;
+  let present = 0;
+  for (const field of OHLCV_FIELDS) {
+    if (bar[field] !== undefined) present += 1;
+  }
+  if (present === 0) return true;
+  if (present !== OHLCV_FIELDS.length) return false;
   const { open, high, low, volume, amount } = bar;
   if (open === undefined || high === undefined || low === undefined
     || volume === undefined || amount === undefined) return false;
@@ -160,9 +165,7 @@ export function makeHistoryCacheKey(fields: HistoryCacheKeyFields): string {
   if (!['1d', '1w', '1mo'].includes(timeframe)) throw new Error('缓存键 timeframe 必须为 1d、1w 或 1mo');
   if (!/^\d{6}$/.test(code)) throw new Error('缓存键 code 必须为六位证券代码');
   if (!Number.isSafeInteger(schemaVersion) || schemaVersion < 1) throw new Error('缓存键 schemaVersion 必须为正整数');
-  if (!/^\d{4}-\d{2}-\d{2}$/.test(lastBarDate)
-    || !Number.isFinite(Date.parse(`${lastBarDate}T00:00:00.000Z`))
-    || new Date(`${lastBarDate}T00:00:00.000Z`).toISOString().slice(0, 10) !== lastBarDate) {
+  if (!isIsoDate(lastBarDate)) {
     throw new Error('缓存键 lastBarDate 必须为有效 YYYY-MM-DD 日期');
   }
   return parts.join('|');
@@ -206,9 +209,7 @@ function isCacheRecord(value: unknown): value is Record<string, unknown> {
   return value !== null && typeof value === 'object' && !Array.isArray(value);
 }
 function isCacheDate(value: unknown): value is string {
-  if (typeof value !== 'string' || !/^\d{4}-\d{2}-\d{2}$/.test(value)) return false;
-  const date = new Date(value + 'T00:00:00.000Z');
-  return Number.isFinite(date.getTime()) && date.toISOString().slice(0, 10) === value;
+  return isIsoDate(value);
 }
 function isPageCursor(value: unknown): value is string {
   if (typeof value !== 'string' || !/^\d{8}$/.test(value)) return false;
@@ -363,10 +364,9 @@ export function validateHistoryCacheRecord(value: unknown, expected: HistoryCach
  * guarantees the cached last bar can be returned and overlap-validated.
  */
 export function historyIncrementalStartDate(lastBarDate: string): string {
-  if (!isCacheDate(lastBarDate)) throw new Error('增量历史缓存尾日无效');
-  const start = new Date(`${lastBarDate}T00:00:00.000Z`);
-  start.setUTCDate(start.getUTCDate() - 1);
-  return start.toISOString().slice(0, 10);
+  const day = parseIsoDateDay(lastBarDate);
+  if (day === undefined) throw new Error('增量历史缓存尾日无效');
+  return formatIsoDateDay(day - 1);
 }
 
 /** Persist a successful no-newer-bar probe without touching bars, lastBarDate or fetchedAt. */

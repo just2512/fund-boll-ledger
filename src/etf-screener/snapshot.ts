@@ -91,13 +91,13 @@ export function buildPeriodSnapshot(
     excludedInProgressBar: selection.excludedInProgressBar,
   };
 
-  const macd = calculateMacdFromConfirmedSeries(series);
+  const history = calculateMacdHistoryFromConfirmedSeries(series);
+  const macd = calculateMacdFromConfirmedSeries(series, history);
   if (macd.availability !== 'ready') {
     const status: PeriodDataStatus = macd.availability === 'insufficient-history' ? 'insufficient_history' : 'data_error';
     return { ...base, status, reason: macd.error };
   }
 
-  const history = calculateMacdHistoryFromConfirmedSeries(series);
   const tail = history.slice(-HISTORY_TAIL_LENGTH).map((point): MacdHistorySnapshotPoint => ({
     date: point.date,
     close: point.close,
