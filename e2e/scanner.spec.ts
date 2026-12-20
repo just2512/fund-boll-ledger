@@ -594,7 +594,7 @@ const P4_PERIOD_OR_CONFIG = {
   daily: { enabled: false, minBars: 160, combine: 'and', rules: [] },
 };
 
-test('旧 strategies 字段只读兼容：不判损坏、不展示策略选择、不提前改写 IndexedDB', async ({ page }) => {
+test('旧 strategies 字段只读兼容：保留 MACD 结果、只在用户编辑后移除旧字段', async ({ page }) => {
   const legacyConfig = {
     schemaVersion: 2,
     periodCombine: 'and',
@@ -615,7 +615,17 @@ test('旧 strategies 字段只读兼容：不判损坏、不展示策略选择�
   expect(await p4ReadStoredConfig(page)).toEqual(legacyConfig);
 
   await p4UploadSnapshot(page, SNAPSHOT, 2);
-  await expect(page.getByTestId('summary')).toContainText('匹配');
+  const summary = page.getByTestId('summary');
+  await expect(summary).toContainText('总数 2');
+  await expect(summary).toContainText('匹配 1');
+  await expect(summary).toContainText('不匹配 1');
+
+  const rows = page.getByTestId('results').locator('tbody tr');
+  await expect(rows).toHaveCount(2);
+  const matchedRow = rows.filter({ hasText: '510300' });
+  await expect(matchedRow.locator('.scanner-verdict')).toHaveText('匹配');
+  const rejectedRow = rows.filter({ hasText: '159915' });
+  await expect(rejectedRow.locator('.scanner-verdict')).toHaveText('不匹配');
   expect(await p4ReadStoredConfig(page)).toEqual(legacyConfig);
 
   await monthlyCheckbox.uncheck();
@@ -625,6 +635,31 @@ test('旧 strategies 字段只读兼容：不判损坏、不展示策略选择�
   }).toBe(true);
 });
 
+test('仅有旧 strategies 字段时阻止匹配全部 ETF', async ({ page }) => {
+  const legacyOnlyConfig = {
+    schemaVersion: 2,
+    periodCombine: 'and',
+    tolerance: P4_TOLERANCE,
+    monthly: { enabled: false, minBars: 160, combine: 'and', rules: [] },
+    weekly: { enabled: false, minBars: 160, combine: 'and', rules: [] },
+    daily: { enabled: false, minBars: 160, combine: 'and', rules: [] },
+    strategies: ['sequoia-ma-volume', 'sequoia-turtle-trade'],
+  };
+  await p4SeedFilterConfig(page, legacyOnlyConfig);
+  await openScanner(page);
+
+  await expect(page.locator('.scanner-config-error')).toContainText('至少启用一个周期');
+  await expect(page.getByRole('button', { name: '手动刷新扫描' })).toBeDisabled();
+  expect(await p4ReadStoredConfig(page)).toEqual(legacyOnlyConfig);
+
+  await p4UploadSnapshot(page, SNAPSHOT, 2);
+  const rows = page.getByTestId('results').locator('tbody tr');
+  await expect(rows).toHaveCount(2);
+  await expect(rows.locator('.scanner-verdict')).toHaveText(['配置无效', '配置无效']);
+  await expect(page.getByTestId('summary')).toContainText('匹配 0');
+  await expect(page.getByTestId('summary')).toContainText('不匹配 0');
+  expect(await p4ReadStoredConfig(page)).toEqual(legacyOnlyConfig);
+});
 for (const scenario of [
   { label: '根级 periodCombine=or', config: P4_ROOT_OR_CONFIG, monthlyRuleCount: 1 },
   { label: '周期级 monthly.combine=or', config: P4_PERIOD_OR_CONFIG, monthlyRuleCount: 2 },
