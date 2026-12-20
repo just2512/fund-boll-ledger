@@ -8,6 +8,10 @@ const EASTMONEY_SOURCE = '东方财富';
 const PAGE_SIZE = 1000;
 const MAX_BARS = 2500;
 
+/** A full bulk-quote outage is suppressed briefly across manual scans in this app process. */
+const BULK_QUOTE_FAILURE_COOLDOWN_MS = 5 * 60 * 1000;
+let bulkQuoteFailureUntil = 0;
+
 type Exchange = 'SH' | 'SZ';
 
 export interface EastmoneyEtfScanQuote {
@@ -126,7 +130,11 @@ export async function fetchEastmoneyEtfScanQuotes(
   signal?: AbortSignal,
   onBatch?: (quotes: ReadonlyMap<string, EastmoneyEtfScanQuote>) => void,
 ): Promise<Map<string, EastmoneyEtfScanQuote>> {
+  if (signal?.aborted) throw new Error('ETF 扫描已取消');
+  if (Date.now() < bulkQuoteFailureUntil) return new Map();
+
   const BATCH_SIZE = 50;
+  let failedBatchCount = 0;
   const quotes = new Map<string, EastmoneyEtfScanQuote>();
   const unique = new Map<string, EastmoneyEtfScanQuoteTarget>();
   for (const target of targets) unique.set(eastmoneyEtfScanQuoteKey(target), {
@@ -166,6 +174,7 @@ export async function fetchEastmoneyEtfScanQuotes(
       });
     } catch (error) {
       if (signal?.aborted) throw new Error('ETF 扫描已取消');
+      failedBatchCount += 1;
       // A failed/partial batch is not trusted as complete. Missing securities
       // fall back to the existing per-symbol stock/get request in the scanner.
       return undefined;
@@ -176,6 +185,16 @@ export async function fetchEastmoneyEtfScanQuotes(
   for (const batch of batches) {
     if (!batch) continue;
     for (const [key, quote] of batch) quotes.set(key, quote);
+  }
+
+  if (chunks.length > 0 && failedBatchCount === chunks.length) {
+    // Every batch failed at the transport/response boundary. The scan coordinator
+    // will use Tencent for trusted timestamps; do not repeat the same full wave
+    // on every manual refresh while this app process remains open.
+    bulkQuoteFailureUntil = Date.now() + BULK_QUOTE_FAILURE_COOLDOWN_MS;
+  } else if (failedBatchCount < chunks.length) {
+    // Any successful batch proves the source is reachable; keep normal per-symbol fallback.
+    bulkQuoteFailureUntil = 0;
   }
   return quotes;
 }
