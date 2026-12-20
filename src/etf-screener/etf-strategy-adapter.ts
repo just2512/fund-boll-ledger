@@ -14,8 +14,6 @@ export interface EtfStrategyEvaluation {
   overall: OverallVerdict;
   periods: Record<PeriodKey, PeriodVerdict>;
   reason?: string;
-  /** Results for the selected approved ETF strategies (UNKNOWN when scan result is missing). */
-  strategyResults?: StrategyResult[];
 }
 
 function requiredRuleHistory(condition: FilterConfig[PeriodKey]): number {
@@ -136,9 +134,10 @@ function evaluateEnabledMacdFilter(
 }
 
 /**
- * Production adapter for the existing ETF scanner. The current ETF UI now enters
- * the same readiness -> executor -> three-valued aggregation path as future stock
- * strategies; no stock provider or stock UI is enabled by this adapter.
+ * Production adapter for the existing ETF scanner. The current ETF UI enters
+ * the shared readiness -> executor -> three-valued aggregation path for its
+ * own MACD filter; legacy strategy selections are ignored and no stock
+ * provider or stock UI is enabled by this adapter.
  */
 export function evaluateEtfRowWithStrategyPipeline(
   row: EtfScanRow,
@@ -154,34 +153,8 @@ export function evaluateEtfRowWithStrategyPipeline(
   }
 
   const enabled = PERIOD_KEYS.filter((period) => config[period].enabled);
-  const selectedStrategyIds = config.strategies ?? [];
   const { macdResult, evaluation } = evaluateEnabledMacdFilter(row, config, adjustment, enabled);
-
-  const selectedStrategyResults: StrategyResult[] = selectedStrategyIds.map((strategyId) => {
-    const stored = row.strategyResults?.find((result) => result.strategyId === strategyId);
-    if (!stored) {
-      return {
-        strategyId,
-        assetType: 'etf',
-        status: 'UNKNOWN',
-        reason: `STRATEGY_RESULT_MISSING:${strategyId}`,
-      };
-    }
-    if (stored.assetType !== 'etf') {
-      return {
-        strategyId,
-        assetType: 'etf',
-        status: 'UNKNOWN',
-        reason: 'STRATEGY_RESULT_ASSET_MISMATCH',
-      };
-    }
-    return stored;
-  });
-
-  const applicableResults: StrategyResult[] = [];
-  if (enabled.length > 0) applicableResults.push(macdResult);
-  applicableResults.push(...selectedStrategyResults);
-  if (applicableResults.length === 0) {
+  if (enabled.length === 0) {
     return {
       overall: 'invalid_config',
       periods: { monthly: 'disabled', weekly: 'disabled', daily: 'disabled' },
@@ -189,7 +162,7 @@ export function evaluateEtfRowWithStrategyPipeline(
     };
   }
 
-  const aggregate = aggregateStrategyResults('etf', applicableResults, 'AND');
+  const aggregate = aggregateStrategyResults('etf', [macdResult], 'AND');
   const overall: OverallVerdict = aggregate.status === 'MATCH'
     ? 'match'
     : aggregate.status === 'NO_MATCH'
@@ -205,8 +178,8 @@ export function evaluateEtfRowWithStrategyPipeline(
   const allEnabledPeriodsInsufficient = enabled.length > 0 && insufficientPeriods.length === enabled.length;
   let reason: string | undefined;
   if (aggregate.status === 'UNKNOWN') {
-    reason = aggregate.reason ?? macdResult.reason ?? selectedStrategyResults.find((result) => result.status === 'UNKNOWN')?.reason ?? 'STRATEGY_RESULT_UNKNOWN';
-    if (selectedStrategyIds.length === 0 && evaluation?.overall === 'unjudgeable' && allEnabledPeriodsInsufficient) {
+    reason = aggregate.reason ?? macdResult.reason ?? 'STRATEGY_RESULT_UNKNOWN';
+    if (evaluation?.overall === 'unjudgeable' && allEnabledPeriodsInsufficient) {
       reason = `INSUFFICIENT_HISTORY:${insufficientPeriods.map((period) => `${period}=${row.periods[period].barCount}/${config[period].minBars}`).join(',')}`;
     }
   }
@@ -215,6 +188,5 @@ export function evaluateEtfRowWithStrategyPipeline(
     overall,
     periods: periodVerdicts,
     ...(reason ? { reason } : {}),
-    strategyResults: selectedStrategyResults,
   };
 }

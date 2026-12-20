@@ -594,6 +594,37 @@ const P4_PERIOD_OR_CONFIG = {
   daily: { enabled: false, minBars: 160, combine: 'and', rules: [] },
 };
 
+test('旧 strategies 字段只读兼容：不判损坏、不展示策略选择、不提前改写 IndexedDB', async ({ page }) => {
+  const legacyConfig = {
+    schemaVersion: 2,
+    periodCombine: 'and',
+    tolerance: P4_TOLERANCE,
+    monthly: { enabled: true, minBars: 35, combine: 'and', rules: [P4_RULE_DIF_POSITIVE] },
+    weekly: { enabled: false, minBars: 160, combine: 'and', rules: [] },
+    daily: { enabled: false, minBars: 160, combine: 'and', rules: [] },
+    strategies: ['sequoia-ma-volume', 'sequoia-turtle-trade'],
+  };
+  await p4SeedFilterConfig(page, legacyConfig);
+  await openScanner(page);
+
+  await expect(page.getByText(P4_PROTECTION_TEXT)).toHaveCount(0);
+  await expect(page.getByTestId('scanner-strategies')).toHaveCount(0);
+  const monthlyCheckbox = page.locator('.scanner-period-head input[type="checkbox"]').first();
+  await expect(monthlyCheckbox).toBeEnabled();
+  await expect(monthlyCheckbox).toBeChecked();
+  expect(await p4ReadStoredConfig(page)).toEqual(legacyConfig);
+
+  await p4UploadSnapshot(page, SNAPSHOT, 2);
+  await expect(page.getByTestId('summary')).toContainText('匹配');
+  expect(await p4ReadStoredConfig(page)).toEqual(legacyConfig);
+
+  await monthlyCheckbox.uncheck();
+  await expect.poll(async () => {
+    const stored = await p4ReadStoredConfig(page) as Record<string, unknown> | undefined;
+    return Boolean(stored) && stored?.schemaVersion === 2 && !('strategies' in stored);
+  }).toBe(true);
+});
+
 for (const scenario of [
   { label: '根级 periodCombine=or', config: P4_ROOT_OR_CONFIG, monthlyRuleCount: 1 },
   { label: '周期级 monthly.combine=or', config: P4_PERIOD_OR_CONFIG, monthlyRuleCount: 2 },

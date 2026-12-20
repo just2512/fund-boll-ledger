@@ -7,7 +7,6 @@
  * - 所有比较值处于价格差值尺度，容差只定义一次。
  */
 import { MIN_MACD_BARS } from '../macd';
-import { APPROVED_STRATEGY_IDS } from './types';
 import type {
   CompareOp,
   FilterConfig,
@@ -223,27 +222,6 @@ export function validateFilterConfig(config: FilterConfig): string[] {
     }
   }
 
-  let strategyCount = 0;
-  if (root.strategies !== undefined) {
-    if (!Array.isArray(root.strategies)) {
-      errors.push('strategies 必须为数组');
-    } else {
-      const seenStrategies = new Set<string>();
-      for (const value of root.strategies) {
-        if (typeof value !== 'string' || !(APPROVED_STRATEGY_IDS as readonly string[]).includes(value)) {
-          errors.push(`未知策略：${String(value)}`);
-          continue;
-        }
-        if (seenStrategies.has(value)) {
-          errors.push(`策略重复：${value}`);
-          continue;
-        }
-        seenStrategies.add(value);
-        strategyCount += 1;
-      }
-    }
-  }
-
   let anyEnabled = false;
   for (const key of PERIOD_KEYS) {
     const condition = isConfigRecord(root[key]) ? root[key] : undefined;
@@ -274,7 +252,7 @@ export function validateFilterConfig(config: FilterConfig): string[] {
     });
   }
 
-  if (!anyEnabled && strategyCount === 0) errors.push('至少启用一个周期或策略，禁止默认匹配全部 ETF');
+  if (!anyEnabled) errors.push('至少启用一个周期，禁止默认匹配全部 ETF');
   return errors;
 }
 

@@ -9,10 +9,6 @@ export type AssetType = 'stock' | 'etf';
 export type StrategyOutcome = 'MATCH' | 'NO_MATCH' | 'UNKNOWN' | 'N/A';
 export type StrategyCombine = 'AND' | 'OR';
 
-/** v1.2 approved production strategies for ETF scan wiring; RPS is intentionally excluded. */
-export const APPROVED_STRATEGY_IDS = ['sequoia-ma-volume', 'sequoia-turtle-trade'] as const;
-export type ApprovedStrategyId = typeof APPROVED_STRATEGY_IDS[number];
-
 export interface StrategyDefinition {
   id: string;
   name: string;
@@ -104,8 +100,6 @@ export interface FilterConfig {
   /** 启用周期之间的组合。 */
   periodCombine: 'and' | 'or';
   tolerance: TolerancePolicy;
-  /** v1.2 已批准策略的固定选择（非通用 DSL）；缺省视为未选择。 */
-  strategies?: readonly ApprovedStrategyId[];
 }
 
 export type EtfAssetClass = 'stock' | 'bond' | 'commodity' | 'money' | 'other' | 'unknown';
@@ -196,8 +190,6 @@ export interface EtfScanRow {
   quoteTime?: string;
   /** Trusted source-side trading date used to confirm the last daily/weekly/monthly bar. */
   tradingDate?: string;
-  /** Production strategy results computed from the same-source confirmed daily series. */
-  strategyResults?: StrategyResult[];
   fetchedAt: string;
   issues: string[];
 }

@@ -5,7 +5,6 @@
  * 周期级 H/2 取现有 difMinusDea 字段；historyTail 快照点未单独存 difMinusDea，
  * H/2 按既有定义（原始 histogram ÷ 2）展示，并在表头注明。
  */
-import { APPROVED_ETF_STRATEGY_DEFINITIONS } from './etf-production-strategies';
 import type {
   EtfScanRow,
   MacdHistorySnapshotPoint,
@@ -151,23 +150,6 @@ export function ScanResultDetails({ row, requiredBars, mode, asOf }: ScanResultD
           <tr><th>fetchedAt</th><td>{formatText(row.fetchedAt)}</td></tr>
         </tbody>
       </table>
-      {row.strategyResults && row.strategyResults.length > 0 && (
-        <section className="scanner-period" data-testid="scanner-strategy-details">
-          <div className="scanner-period-head"><strong>策略结果</strong></div>
-          <table className="scanner-table">
-            <thead><tr><th>策略</th><th>状态</th><th>原因</th></tr></thead>
-            <tbody>
-              {row.strategyResults.map((result) => (
-                <tr key={result.strategyId}>
-                  <td>{APPROVED_ETF_STRATEGY_DEFINITIONS.find((definition) => definition.id === result.strategyId)?.name ?? result.strategyId}</td>
-                  <td>{result.status}</td>
-                  <td>{formatText(result.reason)}</td>
-                </tr>
-              ))}
-            </tbody>
-          </table>
-        </section>
-      )}
       {PERIODS.map((period) => (
         <PeriodDetailBlock
           key={period}
