@@ -430,6 +430,58 @@ describe('scan-level provider circuit breaker', () => {
     expect(progress.at(-1)?.providerDiagnostics?.BaoStock.attempts).toBe(1);
   });
 
+  it('remembers an explicit BaoStock account blacklist between manual scans, then probes after cooldown', async () => {
+    let now = Date.now() + 60 * 60 * 1000;
+    const nowSpy = vi.spyOn(Date, 'now').mockImplementation(() => now);
+    const items = coldStratum();
+    const deep = weekdaysEnding(TRADING_DATE, 2400);
+    const baostockCalls: string[] = [];
+    const tencentCalls: string[] = [];
+    let blacklisted = true;
+    vi.mocked(fetchNoAdjustTechnicalHistoryFromProvider).mockImplementation(
+      async (request, _quote, provider) => {
+        if (provider === 'BaoStock') {
+          baostockCalls.push(request.code);
+          if (blacklisted) throw new Error(BLACKLIST_MESSAGE);
+          return providerResult('BaoStock', deep);
+        }
+        if (provider === '腾讯行情') tencentCalls.push(request.code);
+        return providerResult(provider, deep);
+      },
+    );
+    const runFreshScan = () => {
+      const { repository } = repositoryFixture();
+      const loadDailyHistory = vi.fn(async () => { throw new Error('Eastmoney cold failure'); });
+      return runManualEtfScan(
+        new AbortController().signal,
+        () => undefined,
+        dependencies(repository, items, loadDailyHistory),
+        defaultFilterConfig(),
+      );
+    };
+
+    try {
+      const first = await runFreshScan();
+      const callsAfterFirst = baostockCalls.length;
+      expect(callsAfterFirst).toBeGreaterThan(0);
+      expect(first.rows).toHaveLength(items.length);
+
+      now += 60_000;
+      const second = await runFreshScan();
+      expect(baostockCalls).toHaveLength(callsAfterFirst);
+      expect(tencentCalls.length).toBeGreaterThan(0);
+      expect(second.rows).toHaveLength(items.length);
+
+      now += 15 * 60 * 1000 + 1;
+      blacklisted = false;
+      const third = await runFreshScan();
+      expect(baostockCalls.length).toBeGreaterThan(callsAfterFirst);
+      expect(third.rows).toHaveLength(items.length);
+    } finally {
+      nowSpy.mockRestore();
+    }
+  });
+
   it('keeps normal retry semantics when BaoStock times out instead of tripping the circuit', async () => {
     const items = [item('510300', 'SH'), item('510500', 'SH')];
     const { repository } = repositoryFixture();

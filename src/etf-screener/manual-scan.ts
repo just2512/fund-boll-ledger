@@ -337,6 +337,27 @@ const PROVIDER_ACCOUNT_OUTAGE_PREFIXES: Partial<Record<ColdHistoryProvider, stri
   BaoStock: 'BAOSTOCK_BLACKLISTED',
 };
 
+// Account-wide failures are remembered only in this application process. A restart
+// clears the cooldown; no provider state is written into IndexedDB or user settings.
+const PROVIDER_ACCOUNT_OUTAGE_COOLDOWN_MS: Partial<Record<ColdHistoryProvider, number>> = {
+  '东方财富': 5 * 60 * 1000,
+  BaoStock: 15 * 60 * 1000,
+};
+const processProviderOutages = new Map<ColdHistoryProvider, { reason: string; retryAt: number }>();
+
+function createProviderHealthState(): ProviderHealthState {
+  const now = Date.now();
+  const state: ProviderHealthState = new Map();
+  for (const [provider, outage] of processProviderOutages) {
+    if (outage.retryAt <= now) {
+      processProviderOutages.delete(provider);
+    } else {
+      state.set(provider, outage.reason);
+    }
+  }
+  return state;
+}
+
 function providerAccountOutageReason(
   provider: ColdHistoryProvider,
   error: unknown,
@@ -366,7 +387,13 @@ async function runProviderWithHealth<T>(
     return await load();
   } catch (error) {
     const reason = providerAccountOutageReason(provider, error);
-    if (reason) providerHealth?.set(provider, reason);
+    if (reason) {
+      providerHealth?.set(provider, reason);
+      const cooldown = PROVIDER_ACCOUNT_OUTAGE_COOLDOWN_MS[provider];
+      if (cooldown) {
+        processProviderOutages.set(provider, { reason, retryAt: Date.now() + cooldown });
+      }
+    }
     throw error;
   }
 }
@@ -583,7 +610,11 @@ async function fetchProviderDaily(
   // securities must not log in again. Requests already in flight are allowed to
   // end naturally so their results stay consistent with their own provider.
   const outage = providerHealth?.get(provider);
-  if (outage) throw new Error(provider + '已熔断：' + outage);
+  if (outage) {
+    // Count a local circuit skip as an error classification, not a network attempt.
+    if (diagnostics) diagnostics[provider].otherErrors += 1;
+    throw new Error(provider + '已熔断：' + outage);
+  }
 
   const bars = await runProviderWithHealth(provider, providerHealth, () =>
     observeProviderHistory(provider, diagnostics, async () => {
@@ -1666,7 +1697,7 @@ export async function runManualEtfScan(
   const providerDiagnostics = createProviderDiagnostics();
   // One account-level outage map per scan run, shared by cold cohorts, warm-cache
   // increments and the fallback race. It is never persisted and never leaves the call.
-  const providerHealth: ProviderHealthState = new Map();
+  const providerHealth = createProviderHealthState();
   let repository: HistoryCacheRepository | undefined;
   if (dependencies.getHistoryCacheRepository) {
     try {
