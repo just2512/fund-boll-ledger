@@ -15,10 +15,10 @@ describe('merge-p5-hsi-provider-evidence', () => {
     const result = mergeHsiProviderEvidence(canonical, audit, verification);
     expect(result.candidateCount).toBe(17);
     expect(result.newlyMerged).toBe(0);
-    expect(result.resolved).toBe(452);
-    expect(result.unresolved).toBe(46);
-    expect(result.next.summary.provider_resolved).toBe(452);
-    expect(result.next.summary.provider_unresolved).toBe(46);
+    expect(result.resolved).toBe(465);
+    expect(result.unresolved).toBe(33);
+    expect(result.next.summary.provider_resolved).toBe(465);
+    expect(result.next.summary.provider_unresolved).toBe(33);
     expect(result.next.summary.denominator_unique_index_codes).toBe(498);
   });
 

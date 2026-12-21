@@ -1630,6 +1630,24 @@ export const P5_INDEX_METADATA: Readonly<Record<string, P5IndexMetadata>> =
   "718711.MI": {
     "indexProvider": "MSCI Limited"
   },
+  "ASIATECN": {
+    "indexProvider": "Singapore Exchange Ltd"
+  },
+  "CBA08201": {
+    "indexProvider": "ChinaBond Pricing Center Co., Ltd."
+  },
+  "CBA08303": {
+    "indexProvider": "ChinaBond Pricing Center Co., Ltd."
+  },
+  "CBA11901": {
+    "indexProvider": "ChinaBond Pricing Center Co., Ltd."
+  },
+  "CBA21801": {
+    "indexProvider": "ChinaBond Pricing Center Co., Ltd."
+  },
+  "CBC00702": {
+    "indexProvider": "ChinaBond Pricing Center Co., Ltd."
+  },
   "CES100": {
     "indexProvider": "CSI",
     "currency": "港元"
@@ -1814,6 +1832,9 @@ export const P5_INDEX_METADATA: Readonly<Record<string, P5IndexMetadata>> =
     "indexMethodologyVersion": "版本号V1.2",
     "returnType": "price_return"
   },
+  "HSBIO": {
+    "indexProvider": "Hang Seng Indexes Company Limited"
+  },
   "HSCAUPG": {
     "indexProvider": "Hang Seng Indexes Company Limited"
   },
@@ -1827,6 +1848,9 @@ export const P5_INDEX_METADATA: Readonly<Record<string, P5IndexMetadata>> =
     "indexProvider": "Hang Seng Indexes Company Limited"
   },
   "HSCSSE": {
+    "indexProvider": "Hang Seng Indexes Company Limited"
+  },
+  "HSFML25": {
     "indexProvider": "Hang Seng Indexes Company Limited"
   },
   "HSHCI": {
@@ -1847,6 +1871,9 @@ export const P5_INDEX_METADATA: Readonly<Record<string, P5IndexMetadata>> =
   "HSISC": {
     "indexProvider": "Hang Seng Indexes Company Limited"
   },
+  "HSMCHYI": {
+    "indexProvider": "Hang Seng Indexes Company Limited"
+  },
   "HSSC50": {
     "indexProvider": "Hang Seng Indexes Company Limited"
   },
@@ -1859,10 +1886,19 @@ export const P5_INDEX_METADATA: Readonly<Record<string, P5IndexMetadata>> =
   "HSSCHKY": {
     "indexProvider": "Hang Seng Indexes Company Limited"
   },
+  "HSSCID": {
+    "indexProvider": "Hang Seng Indexes Company Limited"
+  },
   "HSSCITI": {
     "indexProvider": "Hang Seng Indexes Company Limited"
   },
   "HSSCNE": {
+    "indexProvider": "Hang Seng Indexes Company Limited"
+  },
+  "HSSCPB": {
+    "indexProvider": "Hang Seng Indexes Company Limited"
+  },
+  "HSSCSOY": {
     "indexProvider": "Hang Seng Indexes Company Limited"
   },
   "HSSCT": {
@@ -1890,6 +1926,9 @@ export const P5_INDEX_METADATA: Readonly<Record<string, P5IndexMetadata>> =
   },
   "NDXTMC": {
     "indexProvider": "Nasdaq, Inc."
+  },
+  "SHAU": {
+    "indexProvider": "Shanghai Gold Exchange"
   },
   "SPSIOP": {
     "indexProvider": "S&P Dow Jones Indices LLC"
