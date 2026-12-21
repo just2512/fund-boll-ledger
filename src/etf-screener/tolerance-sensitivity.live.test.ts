@@ -64,6 +64,22 @@ interface DailyFetchResult {
   evidence: RequestEvidence[];
 }
 
+interface FetchDailyOptions {
+  fetchImpl?: typeof fetch;
+  sleep?: (ms: number) => Promise<void>;
+}
+
+interface FetchFailureDetail {
+  code: string;
+  exchange: 'SH' | 'SZ';
+  page: number;
+  initialRequestedAt: string;
+  completedPages: number;
+  collectedBarCount: number;
+  lastError: string;
+  requests: RequestEvidence[];
+}
+
 interface SensitivityCounts {
   difNearZero: number;
   spreadNearZero: number;
@@ -176,6 +192,29 @@ function errorWithCause(error: unknown): string {
   return `${error.name}: ${error.message}`;
 }
 
+function fetchFailureError(
+  code: string,
+  exchange: 'SH' | 'SZ',
+  page: number,
+  initialRequestedAt: string,
+  completedPages: number,
+  collectedBarCount: number,
+  requests: readonly RequestEvidence[],
+  lastError: string,
+): Error {
+  const detail: FetchFailureDetail = {
+    code,
+    exchange,
+    page,
+    initialRequestedAt,
+    completedPages,
+    collectedBarCount,
+    lastError,
+    requests: [...requests],
+  };
+  return new Error(`${code} 第 ${page} 页拉取失败：${lastError}；请求证据=${JSON.stringify(detail)}`);
+}
+
 function validMacdPoints(history: readonly MacdHistoryPoint[]): ValidMacdPoint[] {
   return history.filter((point): point is ValidMacdPoint =>
     point.formulaReady
@@ -204,7 +243,14 @@ function toSnapshotPoint(point: ValidMacdPoint): MacdHistorySnapshotPoint {
   };
 }
 
-async function fetchDaily(code: string, exchange: 'SH' | 'SZ', minBars = 1000): Promise<DailyFetchResult> {
+async function fetchDaily(
+  code: string,
+  exchange: 'SH' | 'SZ',
+  minBars = 1000,
+  options: FetchDailyOptions = {},
+): Promise<DailyFetchResult> {
+  const fetchImpl = options.fetchImpl ?? fetch;
+  const wait = options.sleep ?? ((ms: number) => new Promise<void>((resolve) => setTimeout(resolve, ms)));
   const secid = `${exchange === 'SH' ? '1' : '0'}.${code}`;
   const marketId = secid.split('.')[0];
   const requestedAt = new Date().toISOString();
@@ -217,7 +263,7 @@ async function fetchDaily(code: string, exchange: 'SH' | 'SZ', minBars = 1000): 
   while (total < minBars && pages.length < 4) {
     pageNumber += 1;
     let page: DailyBar[] | undefined;
-    let lastError: unknown;
+    let lastError: string | undefined;
     for (let attempt = 0; attempt < 4; attempt += 1) {
       const attemptRequestedAt = new Date().toISOString();
       const requestDate = shanghaiDate(attemptRequestedAt);
@@ -247,7 +293,7 @@ async function fetchDaily(code: string, exchange: 'SH' | 'SZ', minBars = 1000): 
       };
       evidence.push(entry);
       try {
-        const response = await fetch(url, { headers: HEADERS });
+        const response = await fetchImpl(url, { headers: HEADERS });
         entry.httpStatus = response.status;
         const rawBytes = new Uint8Array(await response.arrayBuffer());
         entry.responseSha256 = sha256Hex(rawBytes);
@@ -278,11 +324,15 @@ async function fetchDaily(code: string, exchange: 'SH' | 'SZ', minBars = 1000): 
         break;
       } catch (error) {
         lastError = errorWithCause(error);
-        entry.error = String(lastError);
-        if (attempt < 3) await new Promise((resolve) => setTimeout(resolve, 800 * (2 ** attempt)));
+        entry.error = lastError;
+        if (attempt < 3) await wait(800 * (2 ** attempt));
       }
     }
-    if (!page) throw new Error(`${code} 拉取失败：${String(lastError)}`);
+    if (!page) {
+      throw fetchFailureError(
+        code, exchange, pageNumber, requestedAt, pages.length, total, evidence, lastError ?? '未知错误',
+      );
+    }
     if (page.length === 0) break;
     pages.push(page);
     total += page.length;
@@ -292,25 +342,30 @@ async function fetchDaily(code: string, exchange: 'SH' | 'SZ', minBars = 1000): 
     const previous = new Date(`${earliest}T00:00:00.000Z`);
     previous.setUTCDate(previous.getUTCDate() - 1);
     end = previous.toISOString().slice(0, 10).replace(/-/g, '');
-    await new Promise((resolve) => setTimeout(resolve, 200));
+    await wait(200);
   }
 
-  const byDate = new Map<string, number>();
-  for (const page of pages) {
-    for (const bar of page) {
-      if (!isValidCalendarDate(bar.date) || !Number.isFinite(bar.close) || bar.close <= 0) {
-        throw new Error(`${code} 存在无效日线：${JSON.stringify(bar)}`);
+  try {
+    const byDate = new Map<string, number>();
+    for (const page of pages) {
+      for (const bar of page) {
+        if (!isValidCalendarDate(bar.date) || !Number.isFinite(bar.close) || bar.close <= 0) {
+          throw new Error(`${code} 存在无效日线：${JSON.stringify(bar)}`);
+        }
+        const previous = byDate.get(bar.date);
+        if (previous !== undefined && previous !== bar.close) throw new Error(`${code} 分页重叠冲突：${bar.date}`);
+        byDate.set(bar.date, bar.close);
       }
-      const previous = byDate.get(bar.date);
-      if (previous !== undefined && previous !== bar.close) throw new Error(`${code} 分页重叠冲突：${bar.date}`);
-      byDate.set(bar.date, bar.close);
     }
+    return {
+      requestedAt,
+      bars: [...byDate.entries()].sort(([a], [b]) => a.localeCompare(b)).map(([date, close]) => ({ date, close })),
+      evidence,
+    };
+  } catch (error) {
+    const message = errorWithCause(error);
+    throw fetchFailureError(code, exchange, pageNumber, requestedAt, pages.length, total, evidence, message);
   }
-  return {
-    requestedAt,
-    bars: [...byDate.entries()].sort(([a], [b]) => a.localeCompare(b)).map(([date, close]) => ({ date, close })),
-    evidence,
-  };
 }
 
 function intervalHistory(daily: readonly DailyBar[], interval: TechnicalInterval, requestedAt: string) {
@@ -555,6 +610,14 @@ function weekdaysEnding(endDate: string, count: number): DailyBar[] {
   return bars;
 }
 
+function failureDetailFromError(error: unknown): FetchFailureDetail {
+  if (!(error instanceof Error)) throw new Error(`未捕获到 Error：${String(error)}`);
+  const marker = '请求证据=';
+  const markerIndex = error.message.lastIndexOf(marker);
+  if (markerIndex < 0) throw new Error(`错误消息缺少请求证据：${error.message}`);
+  return JSON.parse(error.message.slice(markerIndex + marker.length)) as FetchFailureDetail;
+}
+
 describe('P0 tolerance sensitivity evaluator semantics', () => {
   it('uses the current as-of close epsilon for both sides of a cross and histogram delta', () => {
     const history: MacdHistoryPoint[] = [
@@ -676,6 +739,93 @@ describe('P0 tolerance sensitivity evaluator semantics', () => {
     expect(newWeek.bars.at(-1)?.date).toBe('2026-10-30');
     expect(newWeek.excludedInProgressBar).toBe(false);
   });
+
+  it('attaches every transport-failure request attempt and underlying cause to the thrown error', async () => {
+    let calls = 0;
+    const cause = Object.assign(new Error('other side closed'), { code: 'UND_ERR_SOCKET' });
+    const fetchImpl = (async () => {
+      calls += 1;
+      throw new TypeError('fetch failed', { cause });
+    }) as unknown as typeof fetch;
+    let error: unknown;
+    try {
+      await fetchDaily('510300', 'SH', 1800, { fetchImpl, sleep: async () => undefined });
+    } catch (caught) {
+      error = caught;
+    }
+    expect(calls).toBe(4);
+    const detail = failureDetailFromError(error);
+    expect(detail.code).toBe('510300');
+    expect(detail.exchange).toBe('SH');
+    expect(detail.page).toBe(1);
+    expect(detail.completedPages).toBe(0);
+    expect(detail.collectedBarCount).toBe(0);
+    expect(detail.lastError).toContain('UND_ERR_SOCKET');
+    expect(detail.lastError).toContain('other side closed');
+    expect(detail.requests).toHaveLength(4);
+    detail.requests.forEach((request, index) => {
+      expect(request.page).toBe(1);
+      expect(request.attempt).toBe(index + 1);
+      expect(request.requestedAt).toMatch(/^\d{4}-\d{2}-\d{2}T/);
+      expect(request.url).toContain('https://push2his.eastmoney.com/api/qt/stock/kline/get?');
+      expect(request.params.secid).toBe('1.510300');
+      expect(request.params.klt).toBe('101');
+      expect(request.params.fqt).toBe('0');
+      expect(request.params.lmt).toBe('1000');
+      expect(request.httpStatus).toBeNull();
+      expect(request.responseSha256).toBeNull();
+      expect(request.error).toContain('UND_ERR_SOCKET');
+      expect(request.error).toContain('other side closed');
+    });
+  });
+
+  it('retains prior successful page evidence and HTTP status when a later body read fails', async () => {
+    const endDate = new Date(`${shanghaiDate(new Date().toISOString())}T00:00:00.000Z`);
+    endDate.setUTCDate(endDate.getUTCDate() - 3);
+    const klines = Array.from({ length: 1000 }, (_, index) => {
+      const date = new Date(endDate);
+      date.setUTCDate(date.getUTCDate() - (999 - index));
+      return `${date.toISOString().slice(0, 10)},0,${(1 + index / 10000).toFixed(4)}`;
+    });
+    const bodyText = JSON.stringify({ data: { code: '510300', market: 1, klines } });
+    const expectedHash = sha256Hex(new TextEncoder().encode(bodyText));
+    let calls = 0;
+    const fetchImpl = (async () => {
+      calls += 1;
+      if (calls === 1) return new Response(bodyText, { status: 200 });
+      return {
+        ok: true,
+        status: 200,
+        arrayBuffer: async () => { throw new Error('body stream broken'); },
+      } as unknown as Response;
+    }) as unknown as typeof fetch;
+    let error: unknown;
+    try {
+      await fetchDaily('510300', 'SH', 1800, { fetchImpl, sleep: async () => undefined });
+    } catch (caught) {
+      error = caught;
+    }
+    expect(calls).toBe(5);
+    const detail = failureDetailFromError(error);
+    expect(detail.page).toBe(2);
+    expect(detail.completedPages).toBe(1);
+    expect(detail.collectedBarCount).toBe(1000);
+    expect(detail.lastError).toContain('body stream broken');
+    expect(detail.requests).toHaveLength(5);
+    const firstPage = detail.requests[0];
+    expect(firstPage.page).toBe(1);
+    expect(firstPage.attempt).toBe(1);
+    expect(firstPage.httpStatus).toBe(200);
+    expect(firstPage.responseSha256).toBe(expectedHash);
+    expect(firstPage.error).toBeUndefined();
+    detail.requests.slice(1).forEach((request, index) => {
+      expect(request.page).toBe(2);
+      expect(request.attempt).toBe(index + 1);
+      expect(request.httpStatus).toBe(200);
+      expect(request.responseSha256).toBeNull();
+      expect(request.error).toContain('body stream broken');
+    });
+  });
 });
 
 describe.skipIf(!process.env.ETF_TOLERANCE_LIVE)('P0 真实 ETF 容差敏感性（东方财富 fqt=0）', () => {
@@ -687,51 +837,64 @@ describe.skipIf(!process.env.ETF_TOLERANCE_LIVE)('P0 真实 ETF 容差敏感性�
       requestedAt: string;
       requests: RequestEvidence[];
     }> = [];
-    for (const [code, exchange, name] of SAMPLE) {
-      const fetched = await fetchDaily(code, exchange, 1800);
-      expect(fetched.bars.length, `${code} 日线历史不足`).toBeGreaterThanOrEqual(1800);
-      requestEvidence.push({
-        code,
-        exchange,
-        requestedAt: fetched.requestedAt,
-        requests: fetched.evidence,
-      });
-      for (const interval of ['daily', 'weekly', 'monthly'] as const) {
-        const { bars, history, excludedInProgressBar } = intervalHistory(fetched.bars, interval, fetched.requestedAt);
-        report.push({
+    try {
+      for (const [code, exchange, name] of SAMPLE) {
+        const fetched = await fetchDaily(code, exchange, 1800);
+        requestEvidence.push({
+          code,
+          exchange,
           requestedAt: fetched.requestedAt,
-          ...summarize(code, name, interval, history, bars.length, excludedInProgressBar),
+          requests: fetched.evidence,
         });
+        expect(fetched.bars.length, `${code} 日线历史不足`).toBeGreaterThanOrEqual(1800);
+        for (const interval of ['daily', 'weekly', 'monthly'] as const) {
+          const { bars, history, excludedInProgressBar } = intervalHistory(fetched.bars, interval, fetched.requestedAt);
+          report.push({
+            requestedAt: fetched.requestedAt,
+            ...summarize(code, name, interval, history, bars.length, excludedInProgressBar),
+          });
+        }
       }
-    }
 
-    expect(report).toHaveLength(SAMPLE.length * 3);
-    const observations = report as unknown as SummarizedObservation[];
-    const productionAdmissionSummary = {
-      total: observations.length,
-      applicable: observations.filter((item) => item.productionAdmission.status === 'APPLICABLE').length,
-      notApplicable: observations.filter((item) => item.productionAdmission.status === 'NOT_APPLICABLE').length,
-      byInterval: Object.fromEntries((['daily', 'weekly', 'monthly'] as const).map((interval) => {
-        const rows = observations.filter((item) => item.interval === interval);
-        return [interval, {
-          applicable: rows.filter((item) => item.productionAdmission.status === 'APPLICABLE').length,
-          notApplicable: rows.filter((item) => item.productionAdmission.status === 'NOT_APPLICABLE').length,
-        }];
-      })),
-    };
-    console.log(JSON.stringify({
-      runAt: new Date().toISOString(),
-      source: SOURCE_LABEL,
-      endpoint: SOURCE_URL,
-      adjustment: ADJUSTMENT,
-      toleranceVersion: 'tolerance-v1',
-      currentDefault: TOLERANCE_VALUE,
-      candidates: CANDIDATE_TOLERANCES,
-      sampleCount: SAMPLE.length,
-      intervalCount: 3,
-      productionAdmissionSummary,
-      requestEvidence,
-      observations: report,
-    }, null, 2));
+      expect(report).toHaveLength(SAMPLE.length * 3);
+      const observations = report as unknown as SummarizedObservation[];
+      const productionAdmissionSummary = {
+        total: observations.length,
+        applicable: observations.filter((item) => item.productionAdmission.status === 'APPLICABLE').length,
+        notApplicable: observations.filter((item) => item.productionAdmission.status === 'NOT_APPLICABLE').length,
+        byInterval: Object.fromEntries((['daily', 'weekly', 'monthly'] as const).map((interval) => {
+          const rows = observations.filter((item) => item.interval === interval);
+          return [interval, {
+            applicable: rows.filter((item) => item.productionAdmission.status === 'APPLICABLE').length,
+            notApplicable: rows.filter((item) => item.productionAdmission.status === 'NOT_APPLICABLE').length,
+          }];
+        })),
+      };
+      console.log(JSON.stringify({
+        runAt: new Date().toISOString(),
+        source: SOURCE_LABEL,
+        endpoint: SOURCE_URL,
+        adjustment: ADJUSTMENT,
+        toleranceVersion: 'tolerance-v1',
+        currentDefault: TOLERANCE_VALUE,
+        candidates: CANDIDATE_TOLERANCES,
+        sampleCount: SAMPLE.length,
+        intervalCount: 3,
+        productionAdmissionSummary,
+        requestEvidence,
+        observations: report,
+      }, null, 2));
+    } catch (error) {
+      console.log(JSON.stringify({
+        runAt: new Date().toISOString(),
+        status: 'FAILED',
+        source: SOURCE_LABEL,
+        endpoint: SOURCE_URL,
+        adjustment: ADJUSTMENT,
+        error: errorWithCause(error),
+        requestEvidence,
+      }, null, 2));
+      throw error;
+    }
   }, 240_000);
 });
