@@ -80,6 +80,23 @@ interface FetchFailureDetail {
   requests: RequestEvidence[];
 }
 
+interface RequestEvidenceSummary {
+  code: string;
+  exchange: 'SH' | 'SZ';
+  requestedAt: string;
+  requests: RequestEvidence[];
+}
+
+interface LiveFailureReport {
+  runAt: string;
+  status: 'FAILED';
+  source: string;
+  endpoint: string;
+  adjustment: string;
+  error: string;
+  requestEvidence: RequestEvidenceSummary[];
+}
+
 interface SensitivityCounts {
   difNearZero: number;
   spreadNearZero: number;
@@ -610,12 +627,81 @@ function weekdaysEnding(endDate: string, count: number): DailyBar[] {
   return bars;
 }
 
+function isRequestEvidence(value: unknown): value is RequestEvidence {
+  if (!isRecord(value)) return false;
+  return typeof value.page === 'number' && Number.isInteger(value.page) && value.page >= 1
+    && typeof value.attempt === 'number' && Number.isInteger(value.attempt) && value.attempt >= 1
+    && typeof value.requestedAt === 'string' && value.requestedAt.length > 0
+    && typeof value.url === 'string' && value.url.length > 0
+    && isRecord(value.params)
+    && Object.values(value.params).every((item) => typeof item === 'string')
+    && (value.httpStatus === null || (typeof value.httpStatus === 'number' && Number.isInteger(value.httpStatus)))
+    && (value.responseSha256 === null || (typeof value.responseSha256 === 'string' && /^[0-9a-f]{64}$/i.test(value.responseSha256)))
+    && (value.error === undefined || typeof value.error === 'string');
+}
+
+function isFetchFailureDetail(value: unknown): value is FetchFailureDetail {
+  if (!isRecord(value)) return false;
+  return typeof value.code === 'string' && value.code.length > 0
+    && (value.exchange === 'SH' || value.exchange === 'SZ')
+    && typeof value.page === 'number' && Number.isInteger(value.page) && value.page >= 1
+    && typeof value.initialRequestedAt === 'string' && value.initialRequestedAt.length > 0
+    && typeof value.completedPages === 'number' && Number.isInteger(value.completedPages) && value.completedPages >= 0
+    && typeof value.collectedBarCount === 'number' && Number.isInteger(value.collectedBarCount) && value.collectedBarCount >= 0
+    && typeof value.lastError === 'string'
+    && Array.isArray(value.requests)
+    && value.requests.every(isRequestEvidence);
+}
+
+function parseFetchFailureDetail(error: unknown): FetchFailureDetail | undefined {
+  if (!(error instanceof Error)) return undefined;
+  const marker = '请求证据=';
+  let searchEnd = error.message.length;
+  while (searchEnd > 0) {
+    const markerIndex = error.message.lastIndexOf(marker, searchEnd - 1);
+    if (markerIndex < 0) return undefined;
+    try {
+      const parsed: unknown = JSON.parse(error.message.slice(markerIndex + marker.length).trim());
+      if (isFetchFailureDetail(parsed)) return parsed;
+    } catch {
+      // Try an earlier marker; a marker may legitimately appear inside string values.
+    }
+    searchEnd = markerIndex;
+  }
+  return undefined;
+}
+
 function failureDetailFromError(error: unknown): FetchFailureDetail {
   if (!(error instanceof Error)) throw new Error(`未捕获到 Error：${String(error)}`);
-  const marker = '请求证据=';
-  const markerIndex = error.message.lastIndexOf(marker);
-  if (markerIndex < 0) throw new Error(`错误消息缺少请求证据：${error.message}`);
-  return JSON.parse(error.message.slice(markerIndex + marker.length)) as FetchFailureDetail;
+  const detail = parseFetchFailureDetail(error);
+  if (!detail) throw new Error(`错误消息缺少有效请求证据：${error.message}`);
+  return detail;
+}
+
+function buildLiveFailureReport(
+  error: unknown,
+  requestEvidence: readonly RequestEvidenceSummary[],
+  runAt = new Date().toISOString(),
+): LiveFailureReport {
+  const evidence = [...requestEvidence];
+  const detail = parseFetchFailureDetail(error);
+  if (detail) {
+    evidence.push({
+      code: detail.code,
+      exchange: detail.exchange,
+      requestedAt: detail.initialRequestedAt,
+      requests: detail.requests,
+    });
+  }
+  return {
+    runAt,
+    status: 'FAILED',
+    source: SOURCE_LABEL,
+    endpoint: SOURCE_URL,
+    adjustment: ADJUSTMENT,
+    error: errorWithCause(error),
+    requestEvidence: evidence,
+  };
 }
 
 describe('P0 tolerance sensitivity evaluator semantics', () => {
@@ -826,17 +912,86 @@ describe('P0 tolerance sensitivity evaluator semantics', () => {
       expect(request.error).toContain('body stream broken');
     });
   });
+
+  it('appends failed security evidence to top-level requestEvidence without dropping prior samples', async () => {
+    const previous: RequestEvidenceSummary[] = [{
+      code: '510300',
+      exchange: 'SH',
+      requestedAt: '2026-12-21T06:00:00.000Z',
+      requests: [{
+        page: 1,
+        attempt: 1,
+        requestedAt: '2026-12-21T06:00:00.000Z',
+        url: 'https://push2his.eastmoney.com/api/qt/stock/kline/get?secid=1.510300',
+        params: { secid: '1.510300' },
+        httpStatus: 200,
+        responseSha256: 'a'.repeat(64),
+      }],
+    }];
+    const cause = Object.assign(new Error('other side closed'), { code: 'UND_ERR_SOCKET' });
+    const fetchImpl = (async () => {
+      throw new TypeError('fetch failed', { cause });
+    }) as unknown as typeof fetch;
+    let error: unknown;
+    try {
+      await fetchDaily('159915', 'SZ', 1800, { fetchImpl, sleep: async () => undefined });
+    } catch (caught) {
+      error = caught;
+    }
+    const report = buildLiveFailureReport(error, previous, '2026-12-21T06:00:10.000Z');
+    expect(report.status).toBe('FAILED');
+    expect(report.requestEvidence).toHaveLength(2);
+    expect(report.requestEvidence[0]).toEqual(previous[0]);
+    expect(previous).toHaveLength(1);
+    const failed = report.requestEvidence[1];
+    expect(failed.code).toBe('159915');
+    expect(failed.exchange).toBe('SZ');
+    expect(failed.requests).toHaveLength(4);
+    const detail = failureDetailFromError(error);
+    expect(failed.requestedAt).toBe(detail.initialRequestedAt);
+    failed.requests.forEach((request, index) => {
+      expect(request.page).toBe(1);
+      expect(request.attempt).toBe(index + 1);
+      expect(request.params.secid).toBe('0.159915');
+      expect(request.httpStatus).toBeNull();
+      expect(request.responseSha256).toBeNull();
+      expect(request.error).toContain('UND_ERR_SOCKET');
+    });
+    expect(report.error).toContain('请求证据=');
+    expect(detail.requests).toEqual(failed.requests);
+  });
+
+  it('keeps original error and prior evidence when failure evidence payload is missing or malformed', () => {
+    const previous: RequestEvidenceSummary[] = [{
+      code: '510300',
+      exchange: 'SH',
+      requestedAt: '2026-12-21T06:00:00.000Z',
+      requests: [{
+        page: 1,
+        attempt: 1,
+        requestedAt: '2026-12-21T06:00:00.000Z',
+        url: 'https://push2his.eastmoney.com/api/qt/stock/kline/get?secid=1.510300',
+        params: { secid: '1.510300' },
+        httpStatus: 200,
+        responseSha256: 'a'.repeat(64),
+      }],
+    }];
+    const malformed = new Error('original upstream reset; 请求证据={broken');
+    const malformedReport = buildLiveFailureReport(malformed, previous, '2026-12-21T06:00:10.000Z');
+    expect(malformedReport.error).toBe('Error: original upstream reset; 请求证据={broken');
+    expect(malformedReport.requestEvidence).toEqual(previous);
+
+    const invalidShape = new Error('original network timeout; 请求证据={"code":123}');
+    const invalidShapeReport = buildLiveFailureReport(invalidShape, previous, '2026-12-21T06:00:10.000Z');
+    expect(invalidShapeReport.error).toBe('Error: original network timeout; 请求证据={"code":123}');
+    expect(invalidShapeReport.requestEvidence).toEqual(previous);
+  });
 });
 
 describe.skipIf(!process.env.ETF_TOLERANCE_LIVE)('P0 真实 ETF 容差敏感性（东方财富 fqt=0）', () => {
   it('覆盖 5 只 ETF × 日/周/月，并输出 EPS 候选对分类边界的影响', async () => {
     const report: Array<Record<string, unknown>> = [];
-    const requestEvidence: Array<{
-      code: string;
-      exchange: 'SH' | 'SZ';
-      requestedAt: string;
-      requests: RequestEvidence[];
-    }> = [];
+    const requestEvidence: RequestEvidenceSummary[] = [];
     try {
       for (const [code, exchange, name] of SAMPLE) {
         const fetched = await fetchDaily(code, exchange, 1800);
@@ -885,15 +1040,7 @@ describe.skipIf(!process.env.ETF_TOLERANCE_LIVE)('P0 真实 ETF 容差敏感性�
         observations: report,
       }, null, 2));
     } catch (error) {
-      console.log(JSON.stringify({
-        runAt: new Date().toISOString(),
-        status: 'FAILED',
-        source: SOURCE_LABEL,
-        endpoint: SOURCE_URL,
-        adjustment: ADJUSTMENT,
-        error: errorWithCause(error),
-        requestEvidence,
-      }, null, 2));
+      console.log(JSON.stringify(buildLiveFailureReport(error, requestEvidence), null, 2));
       throw error;
     }
   }, 240_000);
