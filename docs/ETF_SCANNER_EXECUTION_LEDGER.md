@@ -36,7 +36,7 @@ NOT_STARTED / IN_PROGRESS / PASS / FAIL / BLOCKED / MISSING / UNKNOWN。
 | P1 证券池 | IN_PROGRESS | 先完成沪深 ETF 池；ETF P0-P4 验收后再扩展 A 股股票池及过滤配置 | ETF 官方列表与元数据证据；股票证券池、ST/北交所/退市整理期/新股配置单独验收 |
 | P2 历史数据与缓存 | IN_PROGRESS | 日线历史、缓存、全局限流、进度、取消、断点续跑；后续接入股票和 Provider 适配 | 缓存键完整；同源同复权；股票复权研究；BaoStock 实测准入 |
 | P3 周月聚合与指标 | IN_PROGRESS | 先完成 ETF 同源日线聚合、MACD、historyTail；股票启用需先冻结复权 | 真实数据逐根对照、周期确认、历史深度与数据质量测试 |
-| P4 条件与策略配置 | IN_PROGRESS | 保留 ETF MACD 条件 UI 与通用执行基础设施；策略注册仅承载用户另行明确批准的本项目定义，不预置 Sequoia-X 策略或参数 | 条件本地重算；策略算法版本、所需字段/指标/历史长度和逐根测试 |
+| P4 条件与策略配置 | IN_PROGRESS | 保留 ETF MACD 条件 UI；后续增加策略注册表、资产适用性及股票/ETF 独立参数 | 条件本地重算；策略算法版本、所需字段/指标/历史长度和逐根测试 |
 | P5 统一入口、结果视图与 ETF 同指数分组 | IN_PROGRESS | 单页股票/ETF 多选、单次刷新、双池独立进度与统一 SecurityScanRow；同指数分组仍仅 ETF | 空选择阻止；资产池与策略隔离；双池共用限流器；ETF 分组不排名 |
 | P6 用户自主加入我的基金 | IN_PROGRESS | 仅用户主动将 ETF 加入基金账本；股票结果只展示 | 股票不调用 newFund；ETF 不覆盖既有 Fund；账本 CRUD / 备份回归 |
 | P7 可选手动盘中预览 | IN_PROGRESS | 仅用户主动刷新临时行情；不轮询 | provisional 隔离、不覆盖确认数据、可信时间与三周期同源 |
@@ -152,7 +152,7 @@ NOT_STARTED / IN_PROGRESS / PASS / FAIL / BLOCKED / MISSING / UNKNOWN。
 - 不做定时扫描、后台调度、市场扫描 Actions schedule、消息队列或飞书推送。
 - 现有 ETF MACD / BOLL 数据口径保持不复权；股票复权须独立评估 none/qfq/hfq 后才允许启用股票指标。
 - BaoStock 为未启用候选源。ETF、北交所、成交量单位、复权字段和 Python sidecar 均未实测前不得宣称支持。
-- Sequoia-X 仅为只读参考项目，不是本项目策略名称、策略归属或策略来源；不提取、不移植、不重包装其策略名称、ID、参数或实现，不作为已批准或已实现策略。个人本地使用不把许可证审查作为当前阻塞项。
+- Sequoia-X 的具体策略与代码行为不作为已核实事实；仅在实际检查源码并提取数学定义后，允许用 TypeScript 独立实现和测试。个人本地使用不把许可证审查作为当前阻塞项。
 
 ### 新增事实核验与阻断项
 
@@ -163,8 +163,8 @@ NOT_STARTED / IN_PROGRESS / PASS / FAIL / BLOCKED / MISSING / UNKNOWN。
 | BaoStock 股票 / ETF 覆盖 | UNKNOWN / NOT_ENABLED | 完成覆盖、字段、单位、复权和历史连续性对照后再准入 |
 | Python sidecar 运行时 | NOT_APPROVED | 未经用户明确接受不引入产品运行时 Python 依赖 |
 | Tauri Windows / Android 行情网络能力 | Native HTTP=MISSING；WebView fetch=UNKNOWN | 见 `docs/TAURI_MARKET_DATA_RUNTIME_AUDIT.md`；先完成 Windows / Android 同 URL 实测，不得擅自引入常驻 Node 服务 |
-| RPS 基准池与最低覆盖率 | NOT_APPROVED | RPS 不属于已批准策略范围；未经用户另行明确批准不进入实现或验收清单 |
-| 股票策略参数 | NOT_APPROVED | 仅限用户另行明确批准的本项目策略；未获批准前不预置股票策略参数或接入计划 |
+| RPS 基准池与最低覆盖率 | UNKNOWN | 完整基准池、有效样本、覆盖率阈值冻结前不启用 RPS |
+| 股票策略参数 | NOT_STARTED | 与 ETF 分开配置；每项数学定义、单位、历史长度和逐根测试齐备后接入 |
 
 ### v1.2 基线提交
 
@@ -329,9 +329,9 @@ NOT_STARTED / IN_PROGRESS / PASS / FAIL / BLOCKED / MISSING / UNKNOWN。
 
 本次修订只调整后续实施优先级和执行方式，不修改任何既有阶段状态、数据证据或验收结论：
 - 项目定位为个人 ETF / A 股股票辅助筛选工具，不以商业级工程规范为目标。
-- Sequoia-X 仅为只读参考项目，不是本项目策略名称或策略归属；不将其策略名称、ID、参数或实现作为本项目已批准或已实现策略。
+- Sequoia-X 的策略源码纳入正式评估范围；共用策略可在 ETF 数据条件满足时先用于 ETF，股票专属策略只用于股票。
 - 既有 PASS / REJECT / MISSING / UNKNOWN 状态及历史证据保持原样；文档修订本身不代表任何功能新增或阶段 PASS。
-- 具体约束以执行手册 §4 与本文件“已冻结的产品约束”为准。
+- 具体约束以执行手册末尾“个人使用最终实施约束”为准。
 
 ## 2026-12-18：PR #294 / #295 合并与 CSI 3 条 provider 证据集成
 

@@ -1,10 +1,12 @@
 import { Fragment, useEffect, useMemo, useRef, useState } from 'react';
 import type { Fund } from '../types';
-import type { EtfScanSnapshot, FilterConfig, Operand, PeriodKey, Rule } from './types';
+import type { ApprovedStrategyId, EtfScanSnapshot, FilterConfig, Operand, PeriodKey, Rule } from './types';
+import { APPROVED_STRATEGY_IDS } from './types';
 import { validateFilterConfig, type OverallVerdict, type PeriodVerdict } from './filter';
+import { APPROVED_ETF_STRATEGY_DEFINITIONS } from './etf-production-strategies';
 import { ScanResultDetails } from './ScanResultDetails';
 import { evaluateEtfRowWithStrategyPipeline } from './etf-strategy-adapter';
-import { migrateFilterConfig, stripLegacyStrategies } from './migration';
+import { migrateFilterConfig } from './migration';
 import { groupByIndex } from './group-by-index';
 import { DEFAULT_MIN_BARS, emptyFilterConfig } from './presets';
 import { MIN_MACD_BARS } from '../macd';
@@ -93,6 +95,22 @@ function validateStoredV2Config(value: Record<string, unknown>): string[] {
     }
   }
 
+  if (value.strategies !== undefined) {
+    if (!Array.isArray(value.strategies)) {
+      errors.push('strategies 必须为数组');
+    } else {
+      const seen = new Set<string>();
+      for (const strategy of value.strategies) {
+        if (typeof strategy !== 'string' || !(APPROVED_STRATEGY_IDS as readonly string[]).includes(strategy)) {
+          errors.push('策略无效');
+          continue;
+        }
+        if (seen.has(strategy)) errors.push('策略不得重复');
+        seen.add(strategy);
+      }
+    }
+  }
+
   for (const key of ['monthly', 'weekly', 'daily'] as const) {
     const condition = isPlainRecord(value[key]) ? value[key] : undefined;
     if (!condition) {
@@ -146,13 +164,12 @@ function resolveStoredConfig(stored: unknown): StoredConfigResolution {
     if (!migrated.ok) return { status: 'migration-failed', error: migrated.error };
     const shapeErrors = validateStoredV2Config(migrated.config as unknown as Record<string, unknown>);
     if (shapeErrors.length > 0) return { status: 'migration-failed', error: `迁移结果结构无效：${shapeErrors.join('；')}` };
-    const config = stripLegacyStrategies(migrated.config as unknown as Record<string, unknown>);
-    return hasLegacyOrCombine(config) ? { status: 'or-pending', config } : { status: 'ready', config };
+    return hasLegacyOrCombine(migrated.config) ? { status: 'or-pending', config: migrated.config } : { status: 'ready', config: migrated.config };
   }
   if (stored.schemaVersion === 2) {
     const shapeErrors = validateStoredV2Config(stored);
     if (shapeErrors.length > 0) return { status: 'corrupted', error: shapeErrors.join('；') };
-    const config = stripLegacyStrategies(stored);
+    const config = stored as unknown as FilterConfig;
     return hasLegacyOrCombine(config) ? { status: 'or-pending', config } : { status: 'ready', config };
   }
   return { status: 'corrupted', error: `未知或不支持的 schemaVersion：${String(stored.schemaVersion)}` };
@@ -520,6 +537,7 @@ export default function ScannerPage({ funds, onAddFunds, onRefreshScan, onRefres
           <td><span data-testid="instrument-status" title={row.instrumentStatus === 'unknown' ? '数据源尚未提供可核验的在市/退市状态；UNKNOWN 不表示在市。' : undefined}>{INSTRUMENT_STATUS_LABEL[row.instrumentStatus]}</span></td>
           <td className="note-cell" data-testid="issue-reason" title={issueText}>{issueText || '—'}</td>
           <td className={`scanner-verdict scanner-verdict-${ev.overall}`}>{statusLabel(ev.overall)}</td>
+          <td data-testid="strategy-results" title={strategyTitle(row)}>{strategyText(row)}</td>
           {(['monthly', 'weekly', 'daily'] as PeriodKey[]).map((p) => (
             <td key={p}><span className={`scanner-period-verdict-${ev.periods[p]}`}>{PERIOD_LABEL[p]} {ev.periods[p]}</span></td>
           ))}
@@ -544,7 +562,7 @@ export default function ScannerPage({ funds, onAddFunds, onRefreshScan, onRefres
         </tr>
         {detailsExpanded && (
           <tr>
-            <td colSpan={showProductAttributes ? 14 : 12} style={{ whiteSpace: 'normal' }}>
+            <td colSpan={showProductAttributes ? 15 : 13} style={{ whiteSpace: 'normal' }}>
               <ScanResultDetails
                 row={row}
                 requiredBars={requiredBars}
@@ -559,15 +577,22 @@ export default function ScannerPage({ funds, onAddFunds, onRefreshScan, onRefres
   };
 
   const tableHead = (
-    <thead><tr><th>代码</th><th>名称</th><th>证券状态</th><th>问题原因</th><th>判断</th><th>月线</th><th>周线</th><th>日线</th><th>DIF/DEA</th><th>barCount</th><th>来源</th><th>操作</th></tr></thead>
+    <thead><tr><th>代码</th><th>名称</th><th>证券状态</th><th>问题原因</th><th>判断</th><th>策略</th><th>月线</th><th>周线</th><th>日线</th><th>DIF/DEA</th><th>barCount</th><th>来源</th><th>操作</th></tr></thead>
   );
 
   /** 分组视图逐只展示产品属性；平铺列表列结构与行为保持不变。 */
   const groupedTableHead = (
-    <thead><tr><th>代码</th><th>名称</th><th>证券状态</th><th>问题原因</th><th>判断</th><th>月线</th><th>周线</th><th>日线</th><th>DIF/DEA</th><th>barCount</th><th>来源</th><th>策略类型</th><th>复制方式</th><th>操作</th></tr></thead>
+    <thead><tr><th>代码</th><th>名称</th><th>证券状态</th><th>问题原因</th><th>判断</th><th>策略</th><th>月线</th><th>周线</th><th>日线</th><th>DIF/DEA</th><th>barCount</th><th>来源</th><th>策略类型</th><th>复制方式</th><th>操作</th></tr></thead>
   );
 
   const setPeriod = (period: PeriodKey, patch: Partial<FilterConfig[PeriodKey]>) => updateConfig({ ...config, [period]: { ...config[period], ...patch, ...(patch.enabled === true && config[period].minBars < 35 ? { minBars: DEFAULT_MIN_BARS[period] } : {}) } });
+  const toggleStrategy = (strategyId: ApprovedStrategyId, checked: boolean) => {
+    const current = config.strategies ?? [];
+    const next = checked
+      ? [...current.filter((id) => id !== strategyId), strategyId]
+      : current.filter((id) => id !== strategyId);
+    updateConfig({ ...config, strategies: next });
+  };
   const addRule = (period: PeriodKey) => setPeriod(period, { rules: [...config[period].rules, emptyCompareRule()] });
   const patchRuleGroup = (period: PeriodKey, startIndex: number, ruleCount: number, nextRules: Rule[]) => {
     const rules = config[period].rules;
@@ -668,6 +693,15 @@ export default function ScannerPage({ funds, onAddFunds, onRefreshScan, onRefres
 
   const statusLabel = (o: OverallVerdict) => ({ match: '匹配', no_match: '不匹配', unjudgeable: '无法判断', invalid_config: '配置无效' }[o]);
   const num = (v: number | undefined, d = 4) => (v === undefined ? '—' : v.toFixed(d));
+  const strategyName = (strategyId: string) =>
+    APPROVED_ETF_STRATEGY_DEFINITIONS.find((definition) => definition.id === strategyId)?.name ?? strategyId;
+  const strategyStatusLabel = (status: string) => ({ MATCH: '匹配', NO_MATCH: '不匹配', UNKNOWN: '无法判断', 'N/A': 'N/A' }[status] ?? status);
+  const strategyText = (row: import('./types').EtfScanRow) => {
+    if (!row.strategyResults || row.strategyResults.length === 0) return '—';
+    return row.strategyResults.map((result) => `${strategyName(result.strategyId)} ${strategyStatusLabel(result.status)}`).join('；');
+  };
+  const strategyTitle = (row: import('./types').EtfScanRow) =>
+    (row.strategyResults ?? []).map((result) => `${strategyName(result.strategyId)}: ${result.status}${result.reason ? ` (${result.reason})` : ''}`).join('；');
 
   return (
     <div className="scanner-page">
@@ -684,6 +718,28 @@ export default function ScannerPage({ funds, onAddFunds, onRefreshScan, onRefres
         {loadStatus === 'or-pending' && <button type="button" className="button primary" disabled={configSaving} onClick={() => void handleConfirmAnd()}>确认将旧配置统一为 AND</button>}
         <div className="scanner-config-actions">
           <button type="button" className="button ghost" disabled={loadStatus === 'loading' || configSaving} onClick={() => void handleClearConfig()}>清空配置</button>
+        </div>
+        <div className="scanner-strategies" data-testid="scanner-strategies">
+          <div className="scanner-strategy-head"><strong>策略</strong><span className="scanner-minbars-label">所选策略与已启用技术条件同时满足；参数按资产独立</span></div>
+          <div className="scanner-strategy-options">
+            {APPROVED_ETF_STRATEGY_DEFINITIONS.map((definition) => {
+              const strategyId = definition.id as ApprovedStrategyId;
+              const checked = (config.strategies ?? []).includes(strategyId);
+              return (
+                <label key={definition.id} className="scanner-strategy-option">
+                  <input
+                    type="checkbox"
+                    data-testid={`strategy-toggle-${definition.id}`}
+                    checked={checked}
+                    disabled={configEditingDisabled}
+                    onChange={(event) => toggleStrategy(strategyId, event.target.checked)}
+                  />
+                  <span>{definition.name}</span>
+                </label>
+              );
+            })}
+          </div>
+          <p className="scanner-minbars-label">RPS 基准池与最低覆盖率尚未冻结，暂不启用。</p>
         </div>
         <div className="scanner-periods">
           {(['monthly', 'weekly', 'daily'] as PeriodKey[]).map((period) => (

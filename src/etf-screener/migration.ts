@@ -73,22 +73,16 @@ function migrateV1toV2(input: Record<string, unknown>): MigrationResult {
       daily,
       periodCombine: 'and',
       tolerance: { version: tolerance.version, mode: 'relative-to-close', value: tolerance.value },
+      strategies: [],
     },
   };
 }
 
-/** Compatibility read: legacy strategy selections are ignored, never surfaced as production strategies. */
-export function stripLegacyStrategies(input: Record<string, unknown>): FilterConfig {
-  const normalized = { ...input };
-  delete normalized.strategies;
-  return normalized as unknown as FilterConfig;
-}
-
-/** 幂等迁移：v2 原样返回（仅剥离已下线策略兼容字段），v1 确定性映射，其它版本/损坏拒绝。 */
+/** 幂等迁移：v2 原样返回，v1 确定性映射，其它版本/损坏拒绝。 */
 export function migrateFilterConfig(input: unknown): MigrationResult {
   if (!isRecord(input)) return { ok: false, error: '配置不是对象' };
   if (input.schemaVersion === 2) {
-    return { ok: true, config: stripLegacyStrategies(input) };
+    return { ok: true, config: input as unknown as FilterConfig };
   }
   if (input.schemaVersion === 1) {
     return migrateV1toV2(input);
