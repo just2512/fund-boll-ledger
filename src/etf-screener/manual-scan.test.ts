@@ -461,7 +461,7 @@ describe('manual ETF scan orchestration', () => {
     const fetchedAt = `${lastBarDate}T08:00:00.000Z`; // Friday 16:00 Shanghai; Monday pre-close may reuse it.
     const cacheIdentities = [
       { provider: 'eastmoney', parserVersion: 'eastmoney-kline-v2' },
-      { provider: 'BaoStock', parserVersion: 'baostock-rust-v1' },
+      { provider: 'BaoStock', parserVersion: 'baostock-rust-v2' },
       { provider: '腾讯行情', parserVersion: 'tencent-kline-v1' },
     ] as const;
     for (const cache of cacheIdentities) {
@@ -579,7 +579,7 @@ describe('manual ETF scan orchestration', () => {
     const fetchedAt = '2026-12-11T08:00:00.000Z'; // 16:00 Shanghai; prior confirmed close.
     const cacheSeeds = [
       { provider: 'eastmoney', parserVersion: 'eastmoney-kline-v2', count: 70 },
-      { provider: 'BaoStock', parserVersion: 'baostock-rust-v1', count: 90 },
+      { provider: 'BaoStock', parserVersion: 'baostock-rust-v2', count: 90 },
       { provider: '腾讯行情', parserVersion: 'tencent-kline-v1', count: 80 },
     ] as const;
     const lastCloseByProvider = new Map<string, number>();
@@ -683,7 +683,7 @@ describe('manual ETF scan orchestration', () => {
       adjustment: 'none',
       timeframe: '1d',
       schemaVersion: 1,
-      parserVersion: 'baostock-rust-v1',
+      parserVersion: 'baostock-rust-v2',
     });
     expect(updated.valid).toBe(true);
     if (updated.valid) {
@@ -865,7 +865,7 @@ describe('manual ETF scan orchestration', () => {
       (value) => (value as HistoryCacheRecord).provider === 'BaoStock',
     ) as HistoryCacheRecord | undefined;
     expect(providerCache).toBeDefined();
-    expect(providerCache?.parserVersion).toBe('baostock-rust-v1');
+    expect(providerCache?.parserVersion).toBe('baostock-rust-v2');
 
     const callsBeforeSecondScan = vi.mocked(fetchNoAdjustTechnicalHistoryFromProvider).mock.calls.length;
     const second = await runManualEtfScan(new AbortController().signal, () => undefined, deps, config);
