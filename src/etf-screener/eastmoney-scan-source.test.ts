@@ -482,17 +482,64 @@ describe('Eastmoney ETF scan response parsing', () => {
     }
   });
 
-  it('does not repeat a failed bulk quote request because the scanner has a Tencent batch fallback', async () => {
-    const requests = vi.fn(async () => new Response('temporary unavailable', { status: 503 }));
+  it('suppresses repeated bulk quote waves after complete outage, then probes again after cooldown', async () => {
+    let now = Date.now() + 1000;
+    const nowSpy = vi.spyOn(Date, 'now').mockImplementation(() => now);
+    const requests = vi.fn()
+      .mockRejectedValueOnce(new Error('curl.exe exit code 56: schannel server closed abruptly'))
+      .mockResolvedValueOnce(new Response(JSON.stringify({ data: { diff: [
+        { f12: '510300', f13: '1', f14: '沪深300ETF', f124: 1796468400 },
+        { f12: '159915', f13: '0', f14: '创业板ETF', f124: 1796468400 },
+      ] } }), { status: 200 }));
+    vi.stubGlobal('fetch', requests);
+    const targets = [
+      { code: '510300', exchange: 'SH' as const },
+      { code: '159915', exchange: 'SZ' as const },
+    ];
+
+    try {
+      const first = await fetchEastmoneyEtfScanQuotes(targets);
+      expect(first.size).toBe(0);
+      expect(requests).toHaveBeenCalledTimes(1);
+
+      now += 60_000;
+      const second = await fetchEastmoneyEtfScanQuotes(targets);
+      expect(second.size).toBe(0);
+      expect(requests).toHaveBeenCalledTimes(1);
+
+      now += 5 * 60 * 1000;
+      const third = await fetchEastmoneyEtfScanQuotes(targets);
+      expect(third.size).toBe(2);
+      expect(requests).toHaveBeenCalledTimes(2);
+    } finally {
+      vi.unstubAllGlobals();
+      nowSpy.mockRestore();
+    }
+  });
+
+  it('does not trip the bulk quote cooldown when only some batches fail', async () => {
+    const targets = Array.from({ length: 51 }, (_, index) => ({
+      code: String(510000 + index).padStart(6, '0'),
+      exchange: index % 2 === 0 ? 'SH' as const : 'SZ' as const,
+    }));
+    const requests = vi.fn(async (url: string | URL | Request) => {
+      const secids = new URL(String(url)).searchParams.get('secids')!.split(',');
+      if (secids.length === 1) throw new Error('temporary transport failure');
+      const diff = secids.map((secid) => {
+        const [market, code] = secid.split('.');
+        return { f12: code, f13: market, f14: `ETF-${code}`, f124: 1796468400 };
+      });
+      return new Response(JSON.stringify({ data: { diff } }), { status: 200 });
+    });
     vi.stubGlobal('fetch', requests);
     try {
-      const quotes = await fetchEastmoneyEtfScanQuotes([
-        { code: '510300', exchange: 'SH' },
-        { code: '159915', exchange: 'SZ' },
-      ]);
+      const first = await fetchEastmoneyEtfScanQuotes(targets);
+      expect(first.size).toBe(50);
+      expect(requests).toHaveBeenCalledTimes(2);
 
-      expect(requests).toHaveBeenCalledTimes(1);
-      expect(quotes.size).toBe(0);
+      const second = await fetchEastmoneyEtfScanQuotes(targets);
+      expect(second.size).toBe(50);
+      expect(requests).toHaveBeenCalledTimes(4);
     } finally {
       vi.unstubAllGlobals();
     }
