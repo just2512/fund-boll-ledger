@@ -901,3 +901,70 @@ describe('warm cache provider outage shortcut', () => {
     }
   });
 });
+
+describe('strategy-ready warm-cache fallback', () => {
+  beforeEach(() => { vi.mocked(fetchNoAdjustTechnicalHistoryFromProvider).mockReset(); });
+
+  it('does not stop at a recent Tencent close-only cache when BaoStock can supply strategy OHLCV', async () => {
+    const target = item('510300', 'SH');
+    const { repository } = repositoryFixture();
+    const cachedBars = weekdaysEnding('2026-12-11', 2400);
+    await repository.save(createHistoryCacheRecord({
+      identity: {
+        assetType: 'etf',
+        code: target.code,
+        exchange: target.exchange,
+        provider: '腾讯行情',
+        adjustment: 'none',
+        timeframe: '1d',
+        schemaVersion: 1,
+        parserVersion: 'tencent-kline-v1',
+      },
+      fetchedAt: '2026-12-11T08:00:00.000Z',
+      bars: cachedBars,
+      lastSuccessfulProbeAt: '2026-12-14T07:59:00.000Z',
+      lastSuccessfulProbeTradingDate: TRADING_DATE,
+    }));
+
+    const sourceBars = weekdaysEnding(TRADING_DATE, 2400).map((bar) => ({
+      date: bar.date,
+      open: bar.close - 0.05,
+      high: bar.close + 0.1,
+      low: bar.close - 0.1,
+      close: bar.close,
+      volume: 1000,
+      amount: 150_000_000,
+    }));
+    const providerCalls: string[] = [];
+    vi.mocked(fetchNoAdjustTechnicalHistoryFromProvider).mockImplementation(
+      async (_request, _quote, provider) => {
+        providerCalls.push(provider);
+        if (provider !== 'BaoStock') throw new Error('Tencent recent probe should be reused from cache');
+        return {
+          validity: 'VALID',
+          series: {
+            interval: 'daily',
+            asOfDate: sourceBars[sourceBars.length - 1]?.date ?? TRADING_DATE,
+            bars: sourceBars.map((bar) => ({ date: bar.date, close: bar.close })),
+            excludedInProgressBar: false,
+            source: provider,
+          },
+          sourceBars,
+        } as never;
+      },
+    );
+    const loadDailyHistory = vi.fn(async () => { throw new Error('Eastmoney cache miss'); });
+
+    const snapshot = await runManualEtfScan(
+      new AbortController().signal,
+      () => undefined,
+      dependencies(repository, [target], loadDailyHistory),
+      defaultFilterConfig(),
+    );
+
+    expect(snapshot.rows).toHaveLength(1);
+    expect(snapshot.rows[0].historySource).toBe('BaoStock');
+    expect(providerCalls).toEqual(['BaoStock']);
+    expect(snapshot.rows[0].strategyResults.every((result) => result.status !== 'UNKNOWN')).toBe(true);
+  });
+});

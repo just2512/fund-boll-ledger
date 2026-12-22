@@ -1130,12 +1130,15 @@ function recordSuccessfulProbe(
 function rankWarmHistoryCandidates(
   candidates: readonly WarmHistoryCandidate[],
   sufficientCandidates: readonly WarmHistoryCandidate[],
+  quote: ScanQuote,
+  requirements?: HistoryDepthRequirements,
 ): WarmHistoryCandidate | undefined {
-  if (sufficientCandidates.length) return sufficientCandidates[0];
-  return [...candidates].sort((left, right) =>
-    right.record.bars.length - left.record.bars.length
+  const ranked = [...(sufficientCandidates.length ? sufficientCandidates : candidates)];
+  ranked.sort((left, right) =>
+    compareEtfHistoryCandidates(left.record.bars, right.record.bars, quote, requirements)
     || right.record.lastBarDate.localeCompare(left.record.lastBarDate),
-  )[0];
+  );
+  return ranked[0];
 }
 
 /**
@@ -1224,7 +1227,7 @@ async function refreshWarmCacheAfterClose(input: {
   };
 
   const sufficientCandidates = candidates.filter((candidate) =>
-    hasSufficientTechnicalHistory(candidate.record.bars, quote, requirements),
+    hasSufficientEtfScanHistory(candidate.record.bars, quote, requirements),
   );
   const freshSufficient = sufficientCandidates.find((candidate) =>
     isHistoryCacheFreshForQuote(candidate.record, quote),
@@ -1242,7 +1245,8 @@ async function refreshWarmCacheAfterClose(input: {
     !providerHealth?.has(candidate.provider ?? '东方财富'));
   if (healthySufficient.length === 0) {
     const freshAny = candidates.find((candidate) =>
-      isHistoryCacheFreshForQuote(candidate.record, quote),
+      isHistoryCacheFreshForQuote(candidate.record, quote)
+        && hasRequiredEtfProductionStrategyHistory(candidate.record.bars),
     );
     if (freshAny) {
       counters.cacheHits += 1;
@@ -1251,7 +1255,8 @@ async function refreshWarmCacheAfterClose(input: {
   }
   if (sufficientCandidates.length === 0) {
     const freshAny = candidates.find((candidate) =>
-      isHistoryCacheFreshForQuote(candidate.record, quote),
+      isHistoryCacheFreshForQuote(candidate.record, quote)
+        && hasRequiredEtfProductionStrategyHistory(candidate.record.bars),
     );
     if (freshAny) {
       counters.cacheHits += 1;
@@ -1259,9 +1264,23 @@ async function refreshWarmCacheAfterClose(input: {
     }
   }
 
+  const hasStrategyReadyCache = candidates.some((candidate) =>
+    hasRequiredEtfProductionStrategyHistory(candidate.record.bars),
+  );
+  if (!hasStrategyReadyCache) {
+    try {
+      return await loadFallbackHistory(
+        item, quote, requirements, signal, repository, counters, undefined, now, undefined, providerHealth,
+      );
+    } catch (error) {
+      if (signal.aborted) throw new Error('ETF 扫描已取消');
+      // Continue with the best existing cache if every fallback provider is unavailable.
+    }
+  }
+
   if (candidates.length === 0) return undefined;
 
-  const selected = rankWarmHistoryCandidates(candidates, sufficientCandidates)!;
+  const selected = rankWarmHistoryCandidates(candidates, sufficientCandidates, quote, requirements)!;
   let bestBars = limit(selected.record.bars);
   let bestSource = selected.source;
 
@@ -1275,8 +1294,10 @@ async function refreshWarmCacheAfterClose(input: {
   }
 
   const alternative = candidates.find((candidate) => candidate !== selected
-    && hasSufficientTechnicalHistory(candidate.record.bars, quote, requirements))
-    ?? candidates.find((candidate) => candidate !== selected);
+    && hasSufficientEtfScanHistory(candidate.record.bars, quote, requirements))
+    ?? candidates.find((candidate) => candidate !== selected
+      && hasRequiredEtfProductionStrategyHistory(candidate.record.bars))
+    ?? (hasStrategyReadyCache ? undefined : candidates.find((candidate) => candidate !== selected));
   if (alternative) {
     const alternativeDaily = await updateCandidate(alternative);
     if (alternativeDaily) {
@@ -1451,7 +1472,7 @@ async function loadWithHistoryCache(
   if (isAfterCloseQuote(quote)) {
     if (cached.valid && cached.record.historyComplete
       && isHistoryCacheFreshForQuote(cached.record, quote)
-      && hasSufficientTechnicalHistory(cached.record.bars, quote, requirements)) {
+      && hasSufficientEtfScanHistory(cached.record.bars, quote, requirements)) {
       counters.cacheHits += 1;
       return buildScanInput(item, quote, cached.record.bars, '东方财富');
     }
@@ -1471,7 +1492,7 @@ async function loadWithHistoryCache(
     });
     if (refreshed) return refreshed;
   } else if (cached.valid && cached.record.historyComplete) {
-    if (hasSufficientTechnicalHistory(cached.record.bars, quote, requirements)) {
+    if (hasSufficientEtfScanHistory(cached.record.bars, quote, requirements)) {
       if (isHistoryCacheFreshForQuote(cached.record, quote)) {
         counters.cacheHits += 1;
         return buildScanInput(item, quote, cached.record.bars, '东方财富');
@@ -1635,13 +1656,11 @@ async function loadWithHistoryCache(
   // Same-day complete caches keep the existing no-network fast path, including
   // cases where every source is shallower than the enabled minBars requirement.
   if (allProviderCachesFresh && completeCandidates.length > 0) {
-    const freshInsufficient = completeCandidates.filter((candidate) =>
-      isHistoryCacheFreshForQuote(candidate.record, quote)
-      && !hasSufficientTechnicalHistory(candidate.record.bars, quote, requirements),
+    const ranked = [...completeCandidates].sort((left, right) =>
+      compareEtfHistoryCandidates(left.record.bars, right.record.bars, quote, requirements),
     );
-    if (freshInsufficient.length > 0) {
-      freshInsufficient.sort((left, right) => compareEtfHistoryCandidates(left.record.bars, right.record.bars, quote, requirements));
-      const best = freshInsufficient[0];
+    const best = ranked[0];
+    if (best) {
       counters.cacheMisses += precedingCacheMisses;
       counters.cacheErrors += precedingCacheErrors;
       counters.cacheHits += 1;
