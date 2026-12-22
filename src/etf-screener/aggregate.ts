@@ -4,6 +4,8 @@
  * 有效日线；输出每个自然周 / 自然月一条（该周期最后一个实际交易日线的收盘价）。
  */
 
+import { formatIsoDateDay, isIsoDate, mondayEpochDay, parseIsoDateDay } from '../iso-date';
+
 export interface DailyBar {
   date: string; // YYYY-MM-DD
   close: number;
@@ -11,60 +13,57 @@ export interface DailyBar {
 
 /** 周线周期键：该日期所在周的周一（ISO 周，周一为起点）。 */
 export function weekKey(date: string): string {
-  if (!isValidDate(date)) throw new Error(`无效日期：${date}`);
-  const parsed = new Date(date + 'T00:00:00.000Z');
-  const daysSinceMonday = (parsed.getUTCDay() + 6) % 7;
-  parsed.setUTCDate(parsed.getUTCDate() - daysSinceMonday);
-  return parsed.toISOString().slice(0, 10);
+  const day = parseIsoDateDay(date);
+  if (day === undefined) throw new Error(`无效日期：${date}`);
+  return formatIsoDateDay(mondayEpochDay(day));
 }
 
 /** 月线周期键：YYYY-MM。 */
 export function monthKey(date: string): string {
-  if (!isValidDate(date)) throw new Error(`无效日期：${date}`);
+  if (!isIsoDate(date)) throw new Error(`无效日期：${date}`);
   return date.slice(0, 7);
-}
-
-function isValidDate(date: string): boolean {
-  if (!/^\d{4}-\d{2}-\d{2}$/.test(date)) return false;
-  const parsed = new Date(date + 'T00:00:00.000Z');
-  return Number.isFinite(parsed.getTime()) && parsed.toISOString().slice(0, 10) === date;
 }
 
 function aggregateByKey(
   bars: readonly DailyBar[],
-  keyOf: (date: string) => string,
+  weekly: boolean,
 ): DailyBar[] {
   // 去重 + 上传校验：同一日期冲突收盘价视为数据错误
-  const byDate = new Map<string, number>();
+  const byDate = new Map<string, { close: number; day: number }>();
+  let previousDate = '';
+  let alreadySorted = true;
   for (const bar of bars) {
-    if (!isValidDate(bar.date)) throw new Error(`无效日期：${bar.date}`);
+    const day = parseIsoDateDay(bar.date);
+    if (day === undefined) throw new Error(`无效日期：${bar.date}`);
     if (!Number.isFinite(bar.close) || bar.close <= 0) throw new Error(`无效收盘价：${bar.date}`);
     const existing = byDate.get(bar.date);
-    if (existing !== undefined && existing !== bar.close) {
+    if (existing !== undefined && existing.close !== bar.close) {
       throw new Error(`同一交易日冲突收盘价：${bar.date}`);
     }
-    byDate.set(bar.date, bar.close);
+    if (previousDate && bar.date < previousDate) alreadySorted = false;
+    previousDate = bar.date;
+    byDate.set(bar.date, { close: bar.close, day });
   }
 
   // 升序日线 → 取出每个周期最后一个实际交易日线的收盘价
-  const sorted = [...byDate.entries()]
-    .sort(([a], [b]) => a.localeCompare(b))
-    .map(([date, close]) => ({ date, close }));
+  const entries = [...byDate.entries()];
+  if (!alreadySorted) entries.sort(([a], [b]) => a.localeCompare(b));
 
   const result = new Map<string, DailyBar>();
-  for (const bar of sorted) {
+  for (const [date, { close, day }] of entries) {
     // 升序遍历，同一周期后面的 bar 覆盖前面的 → 保留该周期最后一根
-    result.set(keyOf(bar.date), bar);
+    const key = weekly ? formatIsoDateDay(mondayEpochDay(day)) : date.slice(0, 7);
+    result.set(key, { date, close });
   }
   return [...result.values()];
 }
 
 /** 日线 → 周线：每个交易周最后一根实际交易日线的收盘价。 */
 export function aggregateWeekly(bars: readonly DailyBar[]): DailyBar[] {
-  return aggregateByKey(bars, weekKey);
+  return aggregateByKey(bars, true);
 }
 
 /** 日线 → 月线：每个自然月最后一根实际交易日线的收盘价。 */
 export function aggregateMonthly(bars: readonly DailyBar[]): DailyBar[] {
-  return aggregateByKey(bars, monthKey);
+  return aggregateByKey(bars, false);
 }

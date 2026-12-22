@@ -2,6 +2,7 @@ import { OHLCV_FIELDS, hasCompleteOhlcv, type DailyBar } from './history';
 import type { ScanInputRow } from './scan-engine';
 import { fetchWithTransientRetry } from './eastmoney-request';
 import { runWithEastmoneyRequestLimit } from './eastmoney-request-limit';
+import { isIsoDate } from '../iso-date';
 
 const EASTMONEY_SOURCE = '东方财富';
 const PAGE_SIZE = 1000;
@@ -31,16 +32,18 @@ export interface EastmoneyEtfDailyHistoryOptions {
 /** A string retains the existing incremental-overlap request contract. */
 export type EastmoneyEtfDailyHistoryRequest = string | EastmoneyEtfDailyHistoryOptions;
 
+const SHANGHAI_TIMESTAMP_FORMATTER = new Intl.DateTimeFormat('en-CA', {
+  timeZone: 'Asia/Shanghai', year: 'numeric', month: '2-digit', day: '2-digit',
+  hour: '2-digit', minute: '2-digit', second: '2-digit', hourCycle: 'h23',
+});
+
 function shanghaiTimestamp(value: unknown): { date: string; time: string } {
   const raw = String(value ?? '').trim();
   if (!/^\d{10,13}$/.test(raw)) throw new Error('东方财富报价缺少可信源端时间戳');
   const seconds = raw.length === 13 ? Number(raw) / 1000 : Number(raw);
   const date = new Date(seconds * 1000);
   if (!Number.isFinite(date.getTime())) throw new Error('东方财富报价时间戳无效');
-  const parts = new Intl.DateTimeFormat('en-CA', {
-    timeZone: 'Asia/Shanghai', year: 'numeric', month: '2-digit', day: '2-digit',
-    hour: '2-digit', minute: '2-digit', second: '2-digit', hourCycle: 'h23',
-  }).formatToParts(date);
+  const parts = SHANGHAI_TIMESTAMP_FORMATTER.formatToParts(date);
   const get = (type: string) => parts.find((part) => part.type === type)?.value ?? '';
   const tradingDate = `${get('year')}-${get('month')}-${get('day')}`;
   return { date: tradingDate, time: `${tradingDate} ${get('hour')}:${get('minute')}:${get('second')}（北京时间）` };
@@ -187,9 +190,7 @@ export function parseEastmoneyScanQuote(payload: unknown, expectedCode: string):
 }
 
 function isIsoCalendarDate(value: string | undefined): value is string {
-  if (!value || !/^\d{4}-\d{2}-\d{2}$/.test(value)) return false;
-  const parsed = new Date(`${value}T00:00:00.000Z`);
-  return Number.isFinite(parsed.getTime()) && parsed.toISOString().slice(0, 10) === value;
+  return isIsoDate(value);
 }
 
 /**

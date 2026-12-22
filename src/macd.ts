@@ -1,4 +1,5 @@
 import type { ConfirmedTechnicalSeries } from './technical-state/types';
+import { formatIsoDateDay, isIsoDate, mondayEpochDay, parseIsoDateDay } from './iso-date';
 
 export type MacdInterval = 'daily' | 'weekly' | 'monthly';
 export type MacdTone = 'bullish' | 'bearish' | 'mixed' | 'neutral' | 'unknown';
@@ -95,6 +96,9 @@ export function invalidMacdPeriod(interval: MacdInterval, error: string): MacdPe
 function intervalKey(date: string, interval: MacdInterval): string {
   if (interval === 'daily') return date;
   if (interval === 'monthly') return date.slice(0, 7);
+  const day = parseIsoDateDay(date);
+  if (day !== undefined) return formatIsoDateDay(mondayEpochDay(day));
+  // Preserve the previous failure mode for malformed calendar dates.
   const parsed = new Date(date + 'T00:00:00.000Z');
   const daysSinceMonday = (parsed.getUTCDay() + 6) % 7;
   parsed.setUTCDate(parsed.getUTCDate() - daysSinceMonday);
@@ -240,9 +244,7 @@ export type ConfirmedMacdBarsSelection =
   | { valid: false; reason: string; availability: 'unavailable' | 'invalid-data' };
 
 function isCalendarDate(value: string): boolean {
-  if (!/^\d{4}-\d{2}-\d{2}$/.test(value)) return false;
-  const date = new Date(value + 'T00:00:00.000Z');
-  return Number.isFinite(date.getTime()) && date.toISOString().slice(0, 10) === value;
+  return isIsoDate(value);
 }
 
 /**
@@ -261,6 +263,8 @@ export function selectConfirmedMacdBars(
   }
 
   const byDate = new Map<string, number>();
+  let previousDate = '';
+  let alreadySorted = true;
   for (const bar of sourceBars) {
     if (!isCalendarDate(bar.date)) return { valid: false, reason: 'K 线日期无效', availability: 'invalid-data' };
     const close = typeof bar.close === 'number' ? bar.close : Number(String(bar.close).trim());
@@ -269,12 +273,14 @@ export function selectConfirmedMacdBars(
     if (existing !== undefined && existing !== close) {
       return { valid: false, reason: '同一交易日期存在冲突收盘价', availability: 'invalid-data' };
     }
+    if (previousDate && bar.date < previousDate) alreadySorted = false;
+    previousDate = bar.date;
     byDate.set(bar.date, close);
   }
 
-  const normalized = [...byDate.entries()]
-    .sort(([a], [b]) => a.localeCompare(b))
-    .map(([date, close]) => ({ date, close }));
+  const entries = [...byDate.entries()];
+  if (!alreadySorted) entries.sort(([a], [b]) => a.localeCompare(b));
+  const normalized = entries.map(([date, close]) => ({ date, close }));
   if (normalized.length === 0) return { valid: false, reason: '没有可用的历史 K 线', availability: 'unavailable' };
 
   const last = normalized[normalized.length - 1];
