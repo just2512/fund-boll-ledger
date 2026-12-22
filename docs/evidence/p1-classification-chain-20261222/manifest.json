@@ -1,0 +1,2633 @@
+{
+  "schemaVersion": 1,
+  "capturedDate": "2026-12-22",
+  "capturedAtUtc": "2026-12-22T05:25:16Z",
+  "note": "Raw official exchange ETF list responses captured from production endpoints. Bytes saved verbatim (curl, no decompression flag). Pages 36-40 of SZSE 1000_lf could not be captured on first attempts: server returned curl (52) Empty reply from server after rapid paging; retried with delay, see status/errors.",
+  "sse": [
+    {
+      "file": "sse/fund_list_default.json",
+      "url": "https://query.sse.com.cn/commonSoaQuery.do?sqlId=FUND_LIST&fundType=00&subClass=01%2C02%2C03%2C04%2C06%2C08%2C09%2C31%2C32%2C33%2C34%2C35%2C36%2C37%2C38&jsonCallBack=jsonpCallback&pageHelp.pageSize=25&pageHelp.pageNo=1",
+      "params": {
+        "sqlId": "FUND_LIST",
+        "fundType": "00",
+        "subClass": "01,02,03,04,06,08,09,31,32,33,34,35,36,37,38",
+        "jsonCallBack": "jsonpCallback",
+        "pageHelp.pageSize": "25",
+        "pageHelp.pageNo": "1"
+      },
+      "referer": "https://www.sse.com.cn/assortment/fund/etf/list/",
+      "queryId": "FUND_LIST default (SSE_ETF_QUERY)",
+      "requestedAt": "2026-12-22T05:20:06.877Z",
+      "receivedAt": "2026-12-22T05:20:09.849Z",
+      "durationMs": 2972.0,
+      "curlExit": "0",
+      "httpStatus": "200",
+      "curlError": null,
+      "headers": {
+        "statusLine": "HTTP/1.1 200 ",
+        "date": "Tue, 22 Dec 2026 05:20:08 GMT",
+        "contentType": "application/json;charset=UTF-8",
+        "contentLength": "726669"
+      },
+      "bytes": 726669,
+      "sha256": "a7c9b6aa7dc46b94e99d93fe7dfdd1778434dfc3791a7c0387dd839f27c90037",
+      "parsed": {
+        "callback": "jsonpCallback",
+        "pageNo": 1,
+        "pageSize": 948,
+        "pageCount": 1,
+        "total": 948,
+        "rowCount": 948,
+        "subClassCounts": {
+          "01": 53,
+          "02": 22,
+          "03": 535,
+          "06": 8,
+          "08": 32,
+          "09": 128,
+          "31": 28,
+          "32": 8,
+          "33": 130,
+          "37": 4
+        }
+      }
+    },
+    {
+      "file": "sse/fund_list_currency_05.json",
+      "url": "https://query.sse.com.cn/commonSoaQuery.do?sqlId=FUND_LIST&fundType=00&subClass=05&jsonCallBack=jsonpCallback&pageHelp.pageSize=25&pageHelp.pageNo=1",
+      "params": {
+        "sqlId": "FUND_LIST",
+        "fundType": "00",
+        "subClass": "05",
+        "jsonCallBack": "jsonpCallback",
+        "pageHelp.pageSize": "25",
+        "pageHelp.pageNo": "1"
+      },
+      "referer": "https://www.sse.com.cn/assortment/fund/etf/list/",
+      "queryId": "FUND_LIST currency (SSE_ETF_CURRENCY_QUERY)",
+      "requestedAt": "2026-12-22T05:20:09.927Z",
+      "receivedAt": "2026-12-22T05:20:12.437Z",
+      "durationMs": 2510.0,
+      "curlExit": "0",
+      "httpStatus": "200",
+      "curlError": null,
+      "headers": {
+        "statusLine": "HTTP/1.1 200 ",
+        "date": "Tue, 22 Dec 2026 05:20:11 GMT",
+        "contentType": "application/json;charset=UTF-8",
+        "contentLength": "17554"
+      },
+      "bytes": 17554,
+      "sha256": "16501f56921b165dc305fa12aeb04e3a32dad7438378141a76457175a7b593a1",
+      "parsed": {
+        "callback": "jsonpCallback",
+        "pageNo": 1,
+        "pageSize": 24,
+        "pageCount": 1,
+        "total": 24,
+        "rowCount": 24,
+        "subClassCounts": {
+          "05": 24
+        }
+      }
+    }
+  ],
+  "szse": [
+    {
+      "file": "szse/p1.json",
+      "url": "https://fund.szse.cn/api/report/ShowReport/data?SHOWTYPE=JSON&CATALOGID=1000_lf&TABKEY=tab1&selectJjlb=ETF&PAGENO=1",
+      "params": {
+        "SHOWTYPE": "JSON",
+        "CATALOGID": "1000_lf",
+        "TABKEY": "tab1",
+        "selectJjlb": "ETF",
+        "PAGENO": "1"
+      },
+      "referer": "https://fund.szse.cn/marketdata/etf/",
+      "queryId": "CATALOGID=1000_lf",
+      "requestedAt": "2026-12-22T05:20:12.603Z",
+      "receivedAt": "2026-12-22T05:20:13.051Z",
+      "durationMs": 448.0,
+      "curlExit": "0",
+      "httpStatus": "200",
+      "curlError": null,
+      "headers": {
+        "statusLine": "HTTP/1.1 200 OK",
+        "date": "Tue, 22 Dec 2026 05:20:12 GMT",
+        "contentType": "application/json",
+        "contentLength": "24283"
+      },
+      "bytes": 24283,
+      "sha256": "8e348f5e2f05c43a1c9bc0cd0553f1235859542ed184c5864a062ee1cef23179",
+      "parsed": {
+        "pageno": 1,
+        "pagesize": 20,
+        "pagecount": 40,
+        "recordcount": 783,
+        "subname": "2026-12-22",
+        "rowCount": 20,
+        "tzlbCounts": {
+          "股票基金": 20
+        }
+      }
+    },
+    {
+      "file": "szse/p2.json",
+      "url": "https://fund.szse.cn/api/report/ShowReport/data?SHOWTYPE=JSON&CATALOGID=1000_lf&TABKEY=tab1&selectJjlb=ETF&PAGENO=2",
+      "params": {
+        "SHOWTYPE": "JSON",
+        "CATALOGID": "1000_lf",
+        "TABKEY": "tab1",
+        "selectJjlb": "ETF",
+        "PAGENO": "2"
+      },
+      "referer": "https://fund.szse.cn/marketdata/etf/",
+      "queryId": "CATALOGID=1000_lf",
+      "requestedAt": "2026-12-22T05:20:13.130Z",
+      "receivedAt": "2026-12-22T05:20:13.553Z",
+      "durationMs": 423.0,
+      "curlExit": "0",
+      "httpStatus": "200",
+      "curlError": null,
+      "headers": {
+        "statusLine": "HTTP/1.1 200 OK",
+        "date": "Tue, 22 Dec 2026 05:20:12 GMT",
+        "contentType": "application/json",
+        "contentLength": "24362"
+      },
+      "bytes": 24362,
+      "sha256": "e73d68040a8f45a8ccc55a0e4ce98d22bcd24f2f465ec2852f50a8ee12c7ce16",
+      "parsed": {
+        "pageno": 2,
+        "pagesize": 20,
+        "pagecount": 40,
+        "recordcount": 783,
+        "subname": "2026-12-22",
+        "rowCount": 20,
+        "tzlbCounts": {
+          "股票基金": 19,
+          "其它基金": 1
+        }
+      }
+    },
+    {
+      "file": "szse/p3.json",
+      "url": "https://fund.szse.cn/api/report/ShowReport/data?SHOWTYPE=JSON&CATALOGID=1000_lf&TABKEY=tab1&selectJjlb=ETF&PAGENO=3",
+      "params": {
+        "SHOWTYPE": "JSON",
+        "CATALOGID": "1000_lf",
+        "TABKEY": "tab1",
+        "selectJjlb": "ETF",
+        "PAGENO": "3"
+      },
+      "referer": "https://fund.szse.cn/marketdata/etf/",
+      "queryId": "CATALOGID=1000_lf",
+      "requestedAt": "2026-12-22T05:20:13.635Z",
+      "receivedAt": "2026-12-22T05:20:14.049Z",
+      "durationMs": 414.0,
+      "curlExit": "0",
+      "httpStatus": "200",
+      "curlError": null,
+      "headers": {
+        "statusLine": "HTTP/1.1 200 OK",
+        "date": "Tue, 22 Dec 2026 05:20:13 GMT",
+        "contentType": "application/json",
+        "contentLength": "24446"
+      },
+      "bytes": 24446,
+      "sha256": "6cd863548be7a26e89a9a8f0a45f1f3d1152c92e186c47babc17746910c441da",
+      "parsed": {
+        "pageno": 3,
+        "pagesize": 20,
+        "pagecount": 40,
+        "recordcount": 783,
+        "subname": "2026-12-22",
+        "rowCount": 20,
+        "tzlbCounts": {
+          "股票基金": 20
+        }
+      }
+    },
+    {
+      "file": "szse/p4.json",
+      "url": "https://fund.szse.cn/api/report/ShowReport/data?SHOWTYPE=JSON&CATALOGID=1000_lf&TABKEY=tab1&selectJjlb=ETF&PAGENO=4",
+      "params": {
+        "SHOWTYPE": "JSON",
+        "CATALOGID": "1000_lf",
+        "TABKEY": "tab1",
+        "selectJjlb": "ETF",
+        "PAGENO": "4"
+      },
+      "referer": "https://fund.szse.cn/marketdata/etf/",
+      "queryId": "CATALOGID=1000_lf",
+      "requestedAt": "2026-12-22T05:20:14.128Z",
+      "receivedAt": "2026-12-22T05:20:14.543Z",
+      "durationMs": 415.0,
+      "curlExit": "0",
+      "httpStatus": "200",
+      "curlError": null,
+      "headers": {
+        "statusLine": "HTTP/1.1 200 OK",
+        "date": "Tue, 22 Dec 2026 05:20:13 GMT",
+        "contentType": "application/json",
+        "contentLength": "24350"
+      },
+      "bytes": 24350,
+      "sha256": "24148e73c53c1040b77886884e92878889a0e2f2b3cdf5d8ecfd2172487e7f58",
+      "parsed": {
+        "pageno": 4,
+        "pagesize": 20,
+        "pagecount": 40,
+        "recordcount": 783,
+        "subname": "2026-12-22",
+        "rowCount": 20,
+        "tzlbCounts": {
+          "股票基金": 17,
+          "货币市场基金": 3
+        }
+      }
+    },
+    {
+      "file": "szse/p5.json",
+      "url": "https://fund.szse.cn/api/report/ShowReport/data?SHOWTYPE=JSON&CATALOGID=1000_lf&TABKEY=tab1&selectJjlb=ETF&PAGENO=5",
+      "params": {
+        "SHOWTYPE": "JSON",
+        "CATALOGID": "1000_lf",
+        "TABKEY": "tab1",
+        "selectJjlb": "ETF",
+        "PAGENO": "5"
+      },
+      "referer": "https://fund.szse.cn/marketdata/etf/",
+      "queryId": "CATALOGID=1000_lf",
+      "requestedAt": "2026-12-22T05:20:14.617Z",
+      "receivedAt": "2026-12-22T05:20:15.049Z",
+      "durationMs": 432.0,
+      "curlExit": "0",
+      "httpStatus": "200",
+      "curlError": null,
+      "headers": {
+        "statusLine": "HTTP/1.1 200 OK",
+        "date": "Tue, 22 Dec 2026 05:20:14 GMT",
+        "contentType": "application/json",
+        "contentLength": "24150"
+      },
+      "bytes": 24150,
+      "sha256": "400b8b9acfa404eae2a24aa937e1af61ad1ef592e5f6ea53c606bd3d9290b2a2",
+      "parsed": {
+        "pageno": 5,
+        "pagesize": 20,
+        "pagecount": 40,
+        "recordcount": 783,
+        "subname": "2026-12-22",
+        "rowCount": 20,
+        "tzlbCounts": {
+          "股票基金": 20
+        }
+      }
+    },
+    {
+      "file": "szse/p6.json",
+      "url": "https://fund.szse.cn/api/report/ShowReport/data?SHOWTYPE=JSON&CATALOGID=1000_lf&TABKEY=tab1&selectJjlb=ETF&PAGENO=6",
+      "params": {
+        "SHOWTYPE": "JSON",
+        "CATALOGID": "1000_lf",
+        "TABKEY": "tab1",
+        "selectJjlb": "ETF",
+        "PAGENO": "6"
+      },
+      "referer": "https://fund.szse.cn/marketdata/etf/",
+      "queryId": "CATALOGID=1000_lf",
+      "requestedAt": "2026-12-22T05:20:15.129Z",
+      "receivedAt": "2026-12-22T05:20:15.558Z",
+      "durationMs": 429.0,
+      "curlExit": "0",
+      "httpStatus": "200",
+      "curlError": null,
+      "headers": {
+        "statusLine": "HTTP/1.1 200 OK",
+        "date": "Tue, 22 Dec 2026 05:20:14 GMT",
+        "contentType": "application/json",
+        "contentLength": "24211"
+      },
+      "bytes": 24211,
+      "sha256": "db3cd2133513e02064369fd739624f0a653cb1df44db167226f0dfe6b1258ab1",
+      "parsed": {
+        "pageno": 6,
+        "pagesize": 20,
+        "pagecount": 40,
+        "recordcount": 783,
+        "subname": "2026-12-22",
+        "rowCount": 20,
+        "tzlbCounts": {
+          "股票基金": 20
+        }
+      }
+    },
+    {
+      "file": "szse/p7.json",
+      "url": "https://fund.szse.cn/api/report/ShowReport/data?SHOWTYPE=JSON&CATALOGID=1000_lf&TABKEY=tab1&selectJjlb=ETF&PAGENO=7",
+      "params": {
+        "SHOWTYPE": "JSON",
+        "CATALOGID": "1000_lf",
+        "TABKEY": "tab1",
+        "selectJjlb": "ETF",
+        "PAGENO": "7"
+      },
+      "referer": "https://fund.szse.cn/marketdata/etf/",
+      "queryId": "CATALOGID=1000_lf",
+      "requestedAt": "2026-12-22T05:20:15.653Z",
+      "receivedAt": "2026-12-22T05:20:16.096Z",
+      "durationMs": 443.0,
+      "curlExit": "0",
+      "httpStatus": "200",
+      "curlError": null,
+      "headers": {
+        "statusLine": "HTTP/1.1 200 OK",
+        "date": "Tue, 22 Dec 2026 05:20:15 GMT",
+        "contentType": "application/json",
+        "contentLength": "24226"
+      },
+      "bytes": 24226,
+      "sha256": "03418d6a8fce165be9102facd3ce8821f68a1c2527d032df2d02405eac635a45",
+      "parsed": {
+        "pageno": 7,
+        "pagesize": 20,
+        "pagecount": 40,
+        "recordcount": 783,
+        "subname": "2026-12-22",
+        "rowCount": 20,
+        "tzlbCounts": {
+          "股票基金": 20
+        }
+      }
+    },
+    {
+      "file": "szse/p8.json",
+      "url": "https://fund.szse.cn/api/report/ShowReport/data?SHOWTYPE=JSON&CATALOGID=1000_lf&TABKEY=tab1&selectJjlb=ETF&PAGENO=8",
+      "params": {
+        "SHOWTYPE": "JSON",
+        "CATALOGID": "1000_lf",
+        "TABKEY": "tab1",
+        "selectJjlb": "ETF",
+        "PAGENO": "8"
+      },
+      "referer": "https://fund.szse.cn/marketdata/etf/",
+      "queryId": "CATALOGID=1000_lf",
+      "requestedAt": "2026-12-22T05:20:16.177Z",
+      "receivedAt": "2026-12-22T05:20:16.603Z",
+      "durationMs": 426.0,
+      "curlExit": "0",
+      "httpStatus": "200",
+      "curlError": null,
+      "headers": {
+        "statusLine": "HTTP/1.1 200 OK",
+        "date": "Tue, 22 Dec 2026 05:20:15 GMT",
+        "contentType": "application/json",
+        "contentLength": "24297"
+      },
+      "bytes": 24297,
+      "sha256": "efe1fe5661eac26e1e599717d3c5a3560b7aad9036e3fbe65ffdc5cca09404d6",
+      "parsed": {
+        "pageno": 8,
+        "pagesize": 20,
+        "pagecount": 40,
+        "recordcount": 783,
+        "subname": "2026-12-22",
+        "rowCount": 20,
+        "tzlbCounts": {
+          "股票基金": 16,
+          "其它基金": 2,
+          "债券基金": 2
+        }
+      }
+    },
+    {
+      "file": "szse/p9.json",
+      "url": "https://fund.szse.cn/api/report/ShowReport/data?SHOWTYPE=JSON&CATALOGID=1000_lf&TABKEY=tab1&selectJjlb=ETF&PAGENO=9",
+      "params": {
+        "SHOWTYPE": "JSON",
+        "CATALOGID": "1000_lf",
+        "TABKEY": "tab1",
+        "selectJjlb": "ETF",
+        "PAGENO": "9"
+      },
+      "referer": "https://fund.szse.cn/marketdata/etf/",
+      "queryId": "CATALOGID=1000_lf",
+      "requestedAt": "2026-12-22T05:20:16.685Z",
+      "receivedAt": "2026-12-22T05:20:17.098Z",
+      "durationMs": 413.0,
+      "curlExit": "0",
+      "httpStatus": "200",
+      "curlError": null,
+      "headers": {
+        "statusLine": "HTTP/1.1 200 OK",
+        "date": "Tue, 22 Dec 2026 05:20:16 GMT",
+        "contentType": "application/json",
+        "contentLength": "24381"
+      },
+      "bytes": 24381,
+      "sha256": "b358a15530de78721a6e9c14b59f81cef15d4137afd763f028c1342e672368be",
+      "parsed": {
+        "pageno": 9,
+        "pagesize": 20,
+        "pagecount": 40,
+        "recordcount": 783,
+        "subname": "2026-12-22",
+        "rowCount": 20,
+        "tzlbCounts": {
+          "债券基金": 3,
+          "股票基金": 17
+        }
+      }
+    },
+    {
+      "file": "szse/p10.json",
+      "url": "https://fund.szse.cn/api/report/ShowReport/data?SHOWTYPE=JSON&CATALOGID=1000_lf&TABKEY=tab1&selectJjlb=ETF&PAGENO=10",
+      "params": {
+        "SHOWTYPE": "JSON",
+        "CATALOGID": "1000_lf",
+        "TABKEY": "tab1",
+        "selectJjlb": "ETF",
+        "PAGENO": "10"
+      },
+      "referer": "https://fund.szse.cn/marketdata/etf/",
+      "queryId": "CATALOGID=1000_lf",
+      "requestedAt": "2026-12-22T05:20:17.180Z",
+      "receivedAt": "2026-12-22T05:20:17.648Z",
+      "durationMs": 468.0,
+      "curlExit": "0",
+      "httpStatus": "200",
+      "curlError": null,
+      "headers": {
+        "statusLine": "HTTP/1.1 200 OK",
+        "date": "Tue, 22 Dec 2026 05:20:16 GMT",
+        "contentType": "application/json",
+        "contentLength": "24368"
+      },
+      "bytes": 24368,
+      "sha256": "c17316292459c8c0ec448b3e50755960c347f5c9a6b7052d62ef9f5463417004",
+      "parsed": {
+        "pageno": 10,
+        "pagesize": 20,
+        "pagecount": 40,
+        "recordcount": 783,
+        "subname": "2026-12-22",
+        "rowCount": 20,
+        "tzlbCounts": {
+          "股票基金": 20
+        }
+      }
+    },
+    {
+      "file": "szse/p11.json",
+      "url": "https://fund.szse.cn/api/report/ShowReport/data?SHOWTYPE=JSON&CATALOGID=1000_lf&TABKEY=tab1&selectJjlb=ETF&PAGENO=11",
+      "params": {
+        "SHOWTYPE": "JSON",
+        "CATALOGID": "1000_lf",
+        "TABKEY": "tab1",
+        "selectJjlb": "ETF",
+        "PAGENO": "11"
+      },
+      "referer": "https://fund.szse.cn/marketdata/etf/",
+      "queryId": "CATALOGID=1000_lf",
+      "requestedAt": "2026-12-22T05:20:17.725Z",
+      "receivedAt": "2026-12-22T05:20:18.142Z",
+      "durationMs": 417.0,
+      "curlExit": "0",
+      "httpStatus": "200",
+      "curlError": null,
+      "headers": {
+        "statusLine": "HTTP/1.1 200 OK",
+        "date": "Tue, 22 Dec 2026 05:20:17 GMT",
+        "contentType": "application/json",
+        "contentLength": "24269"
+      },
+      "bytes": 24269,
+      "sha256": "c3c9098d4b2bb936610985827a3a77f36785692baeb512faffba57ee9c745e6d",
+      "parsed": {
+        "pageno": 11,
+        "pagesize": 20,
+        "pagecount": 40,
+        "recordcount": 783,
+        "subname": "2026-12-22",
+        "rowCount": 20,
+        "tzlbCounts": {
+          "股票基金": 20
+        }
+      }
+    },
+    {
+      "file": "szse/p12.json",
+      "url": "https://fund.szse.cn/api/report/ShowReport/data?SHOWTYPE=JSON&CATALOGID=1000_lf&TABKEY=tab1&selectJjlb=ETF&PAGENO=12",
+      "params": {
+        "SHOWTYPE": "JSON",
+        "CATALOGID": "1000_lf",
+        "TABKEY": "tab1",
+        "selectJjlb": "ETF",
+        "PAGENO": "12"
+      },
+      "referer": "https://fund.szse.cn/marketdata/etf/",
+      "queryId": "CATALOGID=1000_lf",
+      "requestedAt": "2026-12-22T05:20:18.224Z",
+      "receivedAt": "2026-12-22T05:20:18.646Z",
+      "durationMs": 422.0,
+      "curlExit": "0",
+      "httpStatus": "200",
+      "curlError": null,
+      "headers": {
+        "statusLine": "HTTP/1.1 200 OK",
+        "date": "Tue, 22 Dec 2026 05:20:17 GMT",
+        "contentType": "application/json",
+        "contentLength": "24315"
+      },
+      "bytes": 24315,
+      "sha256": "08d152dc05f3d1713ab2806fc9a8601c65807ad23051923c63c29cbeb6bd165b",
+      "parsed": {
+        "pageno": 12,
+        "pagesize": 20,
+        "pagecount": 40,
+        "recordcount": 783,
+        "subname": "2026-12-22",
+        "rowCount": 20,
+        "tzlbCounts": {
+          "股票基金": 19,
+          "债券基金": 1
+        }
+      }
+    },
+    {
+      "file": "szse/p13.json",
+      "url": "https://fund.szse.cn/api/report/ShowReport/data?SHOWTYPE=JSON&CATALOGID=1000_lf&TABKEY=tab1&selectJjlb=ETF&PAGENO=13",
+      "params": {
+        "SHOWTYPE": "JSON",
+        "CATALOGID": "1000_lf",
+        "TABKEY": "tab1",
+        "selectJjlb": "ETF",
+        "PAGENO": "13"
+      },
+      "referer": "https://fund.szse.cn/marketdata/etf/",
+      "queryId": "CATALOGID=1000_lf",
+      "requestedAt": "2026-12-22T05:20:18.730Z",
+      "receivedAt": "2026-12-22T05:20:19.162Z",
+      "durationMs": 432.0,
+      "curlExit": "0",
+      "httpStatus": "200",
+      "curlError": null,
+      "headers": {
+        "statusLine": "HTTP/1.1 200 OK",
+        "date": "Tue, 22 Dec 2026 05:20:18 GMT",
+        "contentType": "application/json",
+        "contentLength": "24267"
+      },
+      "bytes": 24267,
+      "sha256": "7e587bffcd22d6548716c6618a9e9a31d64ed4e5366915c52d87058f5a57eeb3",
+      "parsed": {
+        "pageno": 13,
+        "pagesize": 20,
+        "pagecount": 40,
+        "recordcount": 783,
+        "subname": "2026-12-22",
+        "rowCount": 20,
+        "tzlbCounts": {
+          "其它基金": 1,
+          "股票基金": 19
+        }
+      }
+    },
+    {
+      "file": "szse/p14.json",
+      "url": "https://fund.szse.cn/api/report/ShowReport/data?SHOWTYPE=JSON&CATALOGID=1000_lf&TABKEY=tab1&selectJjlb=ETF&PAGENO=14",
+      "params": {
+        "SHOWTYPE": "JSON",
+        "CATALOGID": "1000_lf",
+        "TABKEY": "tab1",
+        "selectJjlb": "ETF",
+        "PAGENO": "14"
+      },
+      "referer": "https://fund.szse.cn/marketdata/etf/",
+      "queryId": "CATALOGID=1000_lf",
+      "requestedAt": "2026-12-22T05:20:19.243Z",
+      "receivedAt": "2026-12-22T05:20:19.680Z",
+      "durationMs": 437.0,
+      "curlExit": "0",
+      "httpStatus": "200",
+      "curlError": null,
+      "headers": {
+        "statusLine": "HTTP/1.1 200 OK",
+        "date": "Tue, 22 Dec 2026 05:20:18 GMT",
+        "contentType": "application/json",
+        "contentLength": "24395"
+      },
+      "bytes": 24395,
+      "sha256": "f280a926d55a5fa32b84960374bd04ada475b646a55bfc752444928e04379fdf",
+      "parsed": {
+        "pageno": 14,
+        "pagesize": 20,
+        "pagecount": 40,
+        "recordcount": 783,
+        "subname": "2026-12-22",
+        "rowCount": 20,
+        "tzlbCounts": {
+          "股票基金": 20
+        }
+      }
+    },
+    {
+      "file": "szse/p15.json",
+      "url": "https://fund.szse.cn/api/report/ShowReport/data?SHOWTYPE=JSON&CATALOGID=1000_lf&TABKEY=tab1&selectJjlb=ETF&PAGENO=15",
+      "params": {
+        "SHOWTYPE": "JSON",
+        "CATALOGID": "1000_lf",
+        "TABKEY": "tab1",
+        "selectJjlb": "ETF",
+        "PAGENO": "15"
+      },
+      "referer": "https://fund.szse.cn/marketdata/etf/",
+      "queryId": "CATALOGID=1000_lf",
+      "requestedAt": "2026-12-22T05:20:19.765Z",
+      "receivedAt": "2026-12-22T05:20:20.234Z",
+      "durationMs": 469.0,
+      "curlExit": "0",
+      "httpStatus": "200",
+      "curlError": null,
+      "headers": {
+        "statusLine": "HTTP/1.1 200 OK",
+        "date": "Tue, 22 Dec 2026 05:20:19 GMT",
+        "contentType": "application/json",
+        "contentLength": "24333"
+      },
+      "bytes": 24333,
+      "sha256": "39dfa8533d96352f173ba9e79aee4afc6735609d6791663ba441538be17e8aaf",
+      "parsed": {
+        "pageno": 15,
+        "pagesize": 20,
+        "pagecount": 40,
+        "recordcount": 783,
+        "subname": "2026-12-22",
+        "rowCount": 20,
+        "tzlbCounts": {
+          "股票基金": 20
+        }
+      }
+    },
+    {
+      "file": "szse/p16.json",
+      "url": "https://fund.szse.cn/api/report/ShowReport/data?SHOWTYPE=JSON&CATALOGID=1000_lf&TABKEY=tab1&selectJjlb=ETF&PAGENO=16",
+      "params": {
+        "SHOWTYPE": "JSON",
+        "CATALOGID": "1000_lf",
+        "TABKEY": "tab1",
+        "selectJjlb": "ETF",
+        "PAGENO": "16"
+      },
+      "referer": "https://fund.szse.cn/marketdata/etf/",
+      "queryId": "CATALOGID=1000_lf",
+      "requestedAt": "2026-12-22T05:20:20.317Z",
+      "receivedAt": "2026-12-22T05:20:20.758Z",
+      "durationMs": 441.0,
+      "curlExit": "0",
+      "httpStatus": "200",
+      "curlError": null,
+      "headers": {
+        "statusLine": "HTTP/1.1 200 OK",
+        "date": "Tue, 22 Dec 2026 05:20:19 GMT",
+        "contentType": "application/json",
+        "contentLength": "24409"
+      },
+      "bytes": 24409,
+      "sha256": "8ce55fc06f5588432df5be6cf28f33c67314a6065a317dabf0cb4958f574034b",
+      "parsed": {
+        "pageno": 16,
+        "pagesize": 20,
+        "pagecount": 40,
+        "recordcount": 783,
+        "subname": "2026-12-22",
+        "rowCount": 20,
+        "tzlbCounts": {
+          "股票基金": 20
+        }
+      }
+    },
+    {
+      "file": "szse/p17.json",
+      "url": "https://fund.szse.cn/api/report/ShowReport/data?SHOWTYPE=JSON&CATALOGID=1000_lf&TABKEY=tab1&selectJjlb=ETF&PAGENO=17",
+      "params": {
+        "SHOWTYPE": "JSON",
+        "CATALOGID": "1000_lf",
+        "TABKEY": "tab1",
+        "selectJjlb": "ETF",
+        "PAGENO": "17"
+      },
+      "referer": "https://fund.szse.cn/marketdata/etf/",
+      "queryId": "CATALOGID=1000_lf",
+      "requestedAt": "2026-12-22T05:20:20.836Z",
+      "receivedAt": "2026-12-22T05:20:21.247Z",
+      "durationMs": 411.0,
+      "curlExit": "0",
+      "httpStatus": "200",
+      "curlError": null,
+      "headers": {
+        "statusLine": "HTTP/1.1 200 OK",
+        "date": "Tue, 22 Dec 2026 05:20:20 GMT",
+        "contentType": "application/json",
+        "contentLength": "24371"
+      },
+      "bytes": 24371,
+      "sha256": "d0edd1d09f323615a7ff239ccd406d98c8f0e0744d278ba0b78cb12063a14604",
+      "parsed": {
+        "pageno": 17,
+        "pagesize": 20,
+        "pagecount": 40,
+        "recordcount": 783,
+        "subname": "2026-12-22",
+        "rowCount": 20,
+        "tzlbCounts": {
+          "股票基金": 19,
+          "其它基金": 1
+        }
+      }
+    },
+    {
+      "file": "szse/p18.json",
+      "url": "https://fund.szse.cn/api/report/ShowReport/data?SHOWTYPE=JSON&CATALOGID=1000_lf&TABKEY=tab1&selectJjlb=ETF&PAGENO=18",
+      "params": {
+        "SHOWTYPE": "JSON",
+        "CATALOGID": "1000_lf",
+        "TABKEY": "tab1",
+        "selectJjlb": "ETF",
+        "PAGENO": "18"
+      },
+      "referer": "https://fund.szse.cn/marketdata/etf/",
+      "queryId": "CATALOGID=1000_lf",
+      "requestedAt": "2026-12-22T05:20:21.332Z",
+      "receivedAt": "2026-12-22T05:20:21.799Z",
+      "durationMs": 467.0,
+      "curlExit": "0",
+      "httpStatus": "200",
+      "curlError": null,
+      "headers": {
+        "statusLine": "HTTP/1.1 200 OK",
+        "date": "Tue, 22 Dec 2026 05:20:21 GMT",
+        "contentType": "application/json",
+        "contentLength": "24220"
+      },
+      "bytes": 24220,
+      "sha256": "37a17fa3244595392e8b2d49cf96abcdb034e89a690f36f2d9cc3f13db7578be",
+      "parsed": {
+        "pageno": 18,
+        "pagesize": 20,
+        "pagecount": 40,
+        "recordcount": 783,
+        "subname": "2026-12-22",
+        "rowCount": 20,
+        "tzlbCounts": {
+          "股票基金": 19,
+          "其它基金": 1
+        }
+      }
+    },
+    {
+      "file": "szse/p19.json",
+      "url": "https://fund.szse.cn/api/report/ShowReport/data?SHOWTYPE=JSON&CATALOGID=1000_lf&TABKEY=tab1&selectJjlb=ETF&PAGENO=19",
+      "params": {
+        "SHOWTYPE": "JSON",
+        "CATALOGID": "1000_lf",
+        "TABKEY": "tab1",
+        "selectJjlb": "ETF",
+        "PAGENO": "19"
+      },
+      "referer": "https://fund.szse.cn/marketdata/etf/",
+      "queryId": "CATALOGID=1000_lf",
+      "requestedAt": "2026-12-22T05:20:21.887Z",
+      "receivedAt": "2026-12-22T05:20:22.322Z",
+      "durationMs": 435.0,
+      "curlExit": "0",
+      "httpStatus": "200",
+      "curlError": null,
+      "headers": {
+        "statusLine": "HTTP/1.1 200 OK",
+        "date": "Tue, 22 Dec 2026 05:20:21 GMT",
+        "contentType": "application/json",
+        "contentLength": "24221"
+      },
+      "bytes": 24221,
+      "sha256": "311ad731ba89401864833c4dfc88189219eb1f2331f3ab56931e5eae025b178c",
+      "parsed": {
+        "pageno": 19,
+        "pagesize": 20,
+        "pagecount": 40,
+        "recordcount": 783,
+        "subname": "2026-12-22",
+        "rowCount": 20,
+        "tzlbCounts": {
+          "股票基金": 20
+        }
+      }
+    },
+    {
+      "file": "szse/p20.json",
+      "url": "https://fund.szse.cn/api/report/ShowReport/data?SHOWTYPE=JSON&CATALOGID=1000_lf&TABKEY=tab1&selectJjlb=ETF&PAGENO=20",
+      "params": {
+        "SHOWTYPE": "JSON",
+        "CATALOGID": "1000_lf",
+        "TABKEY": "tab1",
+        "selectJjlb": "ETF",
+        "PAGENO": "20"
+      },
+      "referer": "https://fund.szse.cn/marketdata/etf/",
+      "queryId": "CATALOGID=1000_lf",
+      "requestedAt": "2026-12-22T05:20:22.416Z",
+      "receivedAt": "2026-12-22T05:20:22.866Z",
+      "durationMs": 450.0,
+      "curlExit": "0",
+      "httpStatus": "200",
+      "curlError": null,
+      "headers": {
+        "statusLine": "HTTP/1.1 200 OK",
+        "date": "Tue, 22 Dec 2026 05:20:22 GMT",
+        "contentType": "application/json",
+        "contentLength": "24248"
+      },
+      "bytes": 24248,
+      "sha256": "48a3dbed1c455ecc982066e341f966b8484ad74805bb8e0e152f1f6101c32bd9",
+      "parsed": {
+        "pageno": 20,
+        "pagesize": 20,
+        "pagecount": 40,
+        "recordcount": 783,
+        "subname": "2026-12-22",
+        "rowCount": 20,
+        "tzlbCounts": {
+          "股票基金": 17,
+          "其它基金": 3
+        }
+      }
+    },
+    {
+      "file": "szse/p21.json",
+      "url": "https://fund.szse.cn/api/report/ShowReport/data?SHOWTYPE=JSON&CATALOGID=1000_lf&TABKEY=tab1&selectJjlb=ETF&PAGENO=21",
+      "params": {
+        "SHOWTYPE": "JSON",
+        "CATALOGID": "1000_lf",
+        "TABKEY": "tab1",
+        "selectJjlb": "ETF",
+        "PAGENO": "21"
+      },
+      "referer": "https://fund.szse.cn/marketdata/etf/",
+      "queryId": "CATALOGID=1000_lf",
+      "requestedAt": "2026-12-22T05:20:22.956Z",
+      "receivedAt": "2026-12-22T05:20:23.399Z",
+      "durationMs": 443.0,
+      "curlExit": "0",
+      "httpStatus": "200",
+      "curlError": null,
+      "headers": {
+        "statusLine": "HTTP/1.1 200 OK",
+        "date": "Tue, 22 Dec 2026 05:20:22 GMT",
+        "contentType": "application/json",
+        "contentLength": "24275"
+      },
+      "bytes": 24275,
+      "sha256": "db2cae2eb5df354922e4a7496a79630b189f70974f0d96629378b26ad6075f2c",
+      "parsed": {
+        "pageno": 21,
+        "pagesize": 20,
+        "pagecount": 40,
+        "recordcount": 783,
+        "subname": "2026-12-22",
+        "rowCount": 20,
+        "tzlbCounts": {
+          "其它基金": 8,
+          "股票基金": 12
+        }
+      }
+    },
+    {
+      "file": "szse/p22.json",
+      "url": "https://fund.szse.cn/api/report/ShowReport/data?SHOWTYPE=JSON&CATALOGID=1000_lf&TABKEY=tab1&selectJjlb=ETF&PAGENO=22",
+      "params": {
+        "SHOWTYPE": "JSON",
+        "CATALOGID": "1000_lf",
+        "TABKEY": "tab1",
+        "selectJjlb": "ETF",
+        "PAGENO": "22"
+      },
+      "referer": "https://fund.szse.cn/marketdata/etf/",
+      "queryId": "CATALOGID=1000_lf",
+      "requestedAt": "2026-12-22T05:20:23.478Z",
+      "receivedAt": "2026-12-22T05:20:23.916Z",
+      "durationMs": 438.0,
+      "curlExit": "0",
+      "httpStatus": "200",
+      "curlError": null,
+      "headers": {
+        "statusLine": "HTTP/1.1 200 OK",
+        "date": "Tue, 22 Dec 2026 05:20:23 GMT",
+        "contentType": "application/json",
+        "contentLength": "24239"
+      },
+      "bytes": 24239,
+      "sha256": "68b45b5fe966b318eff14e153c66fbbd199c09fce2c99bdb1d23fa448ddc9b16",
+      "parsed": {
+        "pageno": 22,
+        "pagesize": 20,
+        "pagecount": 40,
+        "recordcount": 783,
+        "subname": "2026-12-22",
+        "rowCount": 20,
+        "tzlbCounts": {
+          "股票基金": 19,
+          "其它基金": 1
+        }
+      }
+    },
+    {
+      "file": "szse/p23.json",
+      "url": "https://fund.szse.cn/api/report/ShowReport/data?SHOWTYPE=JSON&CATALOGID=1000_lf&TABKEY=tab1&selectJjlb=ETF&PAGENO=23",
+      "params": {
+        "SHOWTYPE": "JSON",
+        "CATALOGID": "1000_lf",
+        "TABKEY": "tab1",
+        "selectJjlb": "ETF",
+        "PAGENO": "23"
+      },
+      "referer": "https://fund.szse.cn/marketdata/etf/",
+      "queryId": "CATALOGID=1000_lf",
+      "requestedAt": "2026-12-22T05:20:24.011Z",
+      "receivedAt": "2026-12-22T05:20:24.509Z",
+      "durationMs": 498.0,
+      "curlExit": "0",
+      "httpStatus": "200",
+      "curlError": null,
+      "headers": {
+        "statusLine": "HTTP/1.1 200 OK",
+        "date": "Tue, 22 Dec 2026 05:20:23 GMT",
+        "contentType": "application/json",
+        "contentLength": "24364"
+      },
+      "bytes": 24364,
+      "sha256": "0f3d861ec66f97dea9746162cba9e95d2be48290b4a38a3c8de86b3d1c72e851",
+      "parsed": {
+        "pageno": 23,
+        "pagesize": 20,
+        "pagecount": 40,
+        "recordcount": 783,
+        "subname": "2026-12-22",
+        "rowCount": 20,
+        "tzlbCounts": {
+          "股票基金": 18,
+          "其它基金": 2
+        }
+      }
+    },
+    {
+      "file": "szse/p24.json",
+      "url": "https://fund.szse.cn/api/report/ShowReport/data?SHOWTYPE=JSON&CATALOGID=1000_lf&TABKEY=tab1&selectJjlb=ETF&PAGENO=24",
+      "params": {
+        "SHOWTYPE": "JSON",
+        "CATALOGID": "1000_lf",
+        "TABKEY": "tab1",
+        "selectJjlb": "ETF",
+        "PAGENO": "24"
+      },
+      "referer": "https://fund.szse.cn/marketdata/etf/",
+      "queryId": "CATALOGID=1000_lf",
+      "requestedAt": "2026-12-22T05:20:24.608Z",
+      "receivedAt": "2026-12-22T05:20:25.077Z",
+      "durationMs": 469.0,
+      "curlExit": "0",
+      "httpStatus": "200",
+      "curlError": null,
+      "headers": {
+        "statusLine": "HTTP/1.1 200 OK",
+        "date": "Tue, 22 Dec 2026 05:20:24 GMT",
+        "contentType": "application/json",
+        "contentLength": "24258"
+      },
+      "bytes": 24258,
+      "sha256": "4dcaff0f81a50396049b3f8baa0e4d7ad014d095624f4bb6aeaf29c0a13916f4",
+      "parsed": {
+        "pageno": 24,
+        "pagesize": 20,
+        "pagecount": 40,
+        "recordcount": 783,
+        "subname": "2026-12-22",
+        "rowCount": 20,
+        "tzlbCounts": {
+          "股票基金": 19,
+          "其它基金": 1
+        }
+      }
+    },
+    {
+      "file": "szse/p25.json",
+      "url": "https://fund.szse.cn/api/report/ShowReport/data?SHOWTYPE=JSON&CATALOGID=1000_lf&TABKEY=tab1&selectJjlb=ETF&PAGENO=25",
+      "params": {
+        "SHOWTYPE": "JSON",
+        "CATALOGID": "1000_lf",
+        "TABKEY": "tab1",
+        "selectJjlb": "ETF",
+        "PAGENO": "25"
+      },
+      "referer": "https://fund.szse.cn/marketdata/etf/",
+      "queryId": "CATALOGID=1000_lf",
+      "requestedAt": "2026-12-22T05:20:25.163Z",
+      "receivedAt": "2026-12-22T05:20:25.610Z",
+      "durationMs": 447.0,
+      "curlExit": "0",
+      "httpStatus": "200",
+      "curlError": null,
+      "headers": {
+        "statusLine": "HTTP/1.1 200 OK",
+        "date": "Tue, 22 Dec 2026 05:20:24 GMT",
+        "contentType": "application/json",
+        "contentLength": "24225"
+      },
+      "bytes": 24225,
+      "sha256": "19112785bc69ddbe70122fee862ba6c5a901bd60c1713e0084f48a81bc358ca9",
+      "parsed": {
+        "pageno": 25,
+        "pagesize": 20,
+        "pagecount": 40,
+        "recordcount": 783,
+        "subname": "2026-12-22",
+        "rowCount": 20,
+        "tzlbCounts": {
+          "股票基金": 15,
+          "债券基金": 1,
+          "其它基金": 4
+        }
+      }
+    },
+    {
+      "file": "szse/p26.json",
+      "url": "https://fund.szse.cn/api/report/ShowReport/data?SHOWTYPE=JSON&CATALOGID=1000_lf&TABKEY=tab1&selectJjlb=ETF&PAGENO=26",
+      "params": {
+        "SHOWTYPE": "JSON",
+        "CATALOGID": "1000_lf",
+        "TABKEY": "tab1",
+        "selectJjlb": "ETF",
+        "PAGENO": "26"
+      },
+      "referer": "https://fund.szse.cn/marketdata/etf/",
+      "queryId": "CATALOGID=1000_lf",
+      "requestedAt": "2026-12-22T05:20:25.702Z",
+      "receivedAt": "2026-12-22T05:20:26.192Z",
+      "durationMs": 490.0,
+      "curlExit": "0",
+      "httpStatus": "200",
+      "curlError": null,
+      "headers": {
+        "statusLine": "HTTP/1.1 200 OK",
+        "date": "Tue, 22 Dec 2026 05:20:25 GMT",
+        "contentType": "application/json",
+        "contentLength": "24205"
+      },
+      "bytes": 24205,
+      "sha256": "a52168de295717157e590f88e9d2816fe37465c5bcf8515a57c3b92f0ac457a5",
+      "parsed": {
+        "pageno": 26,
+        "pagesize": 20,
+        "pagecount": 40,
+        "recordcount": 783,
+        "subname": "2026-12-22",
+        "rowCount": 20,
+        "tzlbCounts": {
+          "股票基金": 19,
+          "其它基金": 1
+        }
+      }
+    },
+    {
+      "file": "szse/p27.json",
+      "url": "https://fund.szse.cn/api/report/ShowReport/data?SHOWTYPE=JSON&CATALOGID=1000_lf&TABKEY=tab1&selectJjlb=ETF&PAGENO=27",
+      "params": {
+        "SHOWTYPE": "JSON",
+        "CATALOGID": "1000_lf",
+        "TABKEY": "tab1",
+        "selectJjlb": "ETF",
+        "PAGENO": "27"
+      },
+      "referer": "https://fund.szse.cn/marketdata/etf/",
+      "queryId": "CATALOGID=1000_lf",
+      "requestedAt": "2026-12-22T05:20:26.280Z",
+      "receivedAt": "2026-12-22T05:20:26.840Z",
+      "durationMs": 560.0,
+      "curlExit": "0",
+      "httpStatus": "200",
+      "curlError": null,
+      "headers": {
+        "statusLine": "HTTP/1.1 200 OK",
+        "date": "Tue, 22 Dec 2026 05:20:26 GMT",
+        "contentType": "application/json",
+        "contentLength": "24168"
+      },
+      "bytes": 24168,
+      "sha256": "99ed091e06adcb176d267bc57879507e0d46e2c28784f4eb0a8b7ed8e0d542d3",
+      "parsed": {
+        "pageno": 27,
+        "pagesize": 20,
+        "pagecount": 40,
+        "recordcount": 783,
+        "subname": "2026-12-22",
+        "rowCount": 20,
+        "tzlbCounts": {
+          "股票基金": 14,
+          "债券基金": 3,
+          "其它基金": 3
+        }
+      }
+    },
+    {
+      "file": "szse/p28.json",
+      "url": "https://fund.szse.cn/api/report/ShowReport/data?SHOWTYPE=JSON&CATALOGID=1000_lf&TABKEY=tab1&selectJjlb=ETF&PAGENO=28",
+      "params": {
+        "SHOWTYPE": "JSON",
+        "CATALOGID": "1000_lf",
+        "TABKEY": "tab1",
+        "selectJjlb": "ETF",
+        "PAGENO": "28"
+      },
+      "referer": "https://fund.szse.cn/marketdata/etf/",
+      "queryId": "CATALOGID=1000_lf",
+      "requestedAt": "2026-12-22T05:20:26.992Z",
+      "receivedAt": "2026-12-22T05:20:27.548Z",
+      "durationMs": 556.0,
+      "curlExit": "0",
+      "httpStatus": "200",
+      "curlError": null,
+      "headers": {
+        "statusLine": "HTTP/1.1 200 OK",
+        "date": "Tue, 22 Dec 2026 05:20:26 GMT",
+        "contentType": "application/json",
+        "contentLength": "24305"
+      },
+      "bytes": 24305,
+      "sha256": "f9fcfd28bc336dff0cc281109b33cfda892c4997490607c9c3b029ddc8c630ed",
+      "parsed": {
+        "pageno": 28,
+        "pagesize": 20,
+        "pagecount": 40,
+        "recordcount": 783,
+        "subname": "2026-12-22",
+        "rowCount": 20,
+        "tzlbCounts": {
+          "股票基金": 18,
+          "其它基金": 2
+        }
+      }
+    },
+    {
+      "file": "szse/p29.json",
+      "url": "https://fund.szse.cn/api/report/ShowReport/data?SHOWTYPE=JSON&CATALOGID=1000_lf&TABKEY=tab1&selectJjlb=ETF&PAGENO=29",
+      "params": {
+        "SHOWTYPE": "JSON",
+        "CATALOGID": "1000_lf",
+        "TABKEY": "tab1",
+        "selectJjlb": "ETF",
+        "PAGENO": "29"
+      },
+      "referer": "https://fund.szse.cn/marketdata/etf/",
+      "queryId": "CATALOGID=1000_lf",
+      "requestedAt": "2026-12-22T05:20:27.639Z",
+      "receivedAt": "2026-12-22T05:20:28.082Z",
+      "durationMs": 443.0,
+      "curlExit": "0",
+      "httpStatus": "200",
+      "curlError": null,
+      "headers": {
+        "statusLine": "HTTP/1.1 200 OK",
+        "date": "Tue, 22 Dec 2026 05:20:27 GMT",
+        "contentType": "application/json",
+        "contentLength": "24170"
+      },
+      "bytes": 24170,
+      "sha256": "632a99879751b454a7ba622cc40b9b1fe71758033d508515d0b824d77a3695fc",
+      "parsed": {
+        "pageno": 29,
+        "pagesize": 20,
+        "pagecount": 40,
+        "recordcount": 783,
+        "subname": "2026-12-22",
+        "rowCount": 20,
+        "tzlbCounts": {
+          "股票基金": 17,
+          "其它基金": 2,
+          "债券基金": 1
+        }
+      }
+    },
+    {
+      "file": "szse/p30.json",
+      "url": "https://fund.szse.cn/api/report/ShowReport/data?SHOWTYPE=JSON&CATALOGID=1000_lf&TABKEY=tab1&selectJjlb=ETF&PAGENO=30",
+      "params": {
+        "SHOWTYPE": "JSON",
+        "CATALOGID": "1000_lf",
+        "TABKEY": "tab1",
+        "selectJjlb": "ETF",
+        "PAGENO": "30"
+      },
+      "referer": "https://fund.szse.cn/marketdata/etf/",
+      "queryId": "CATALOGID=1000_lf",
+      "requestedAt": "2026-12-22T05:20:28.175Z",
+      "receivedAt": "2026-12-22T05:20:28.649Z",
+      "durationMs": 474.0,
+      "curlExit": "0",
+      "httpStatus": "200",
+      "curlError": null,
+      "headers": {
+        "statusLine": "HTTP/1.1 200 OK",
+        "date": "Tue, 22 Dec 2026 05:20:27 GMT",
+        "contentType": "application/json",
+        "contentLength": "24245"
+      },
+      "bytes": 24245,
+      "sha256": "431c428ad1bb24f9176678dd288b938fc48e8295aa09cee7de68b5072d3b02a3",
+      "parsed": {
+        "pageno": 30,
+        "pagesize": 20,
+        "pagecount": 40,
+        "recordcount": 783,
+        "subname": "2026-12-22",
+        "rowCount": 20,
+        "tzlbCounts": {
+          "股票基金": 18,
+          "其它基金": 2
+        }
+      }
+    },
+    {
+      "file": "szse/p31.json",
+      "url": "https://fund.szse.cn/api/report/ShowReport/data?SHOWTYPE=JSON&CATALOGID=1000_lf&TABKEY=tab1&selectJjlb=ETF&PAGENO=31",
+      "params": {
+        "SHOWTYPE": "JSON",
+        "CATALOGID": "1000_lf",
+        "TABKEY": "tab1",
+        "selectJjlb": "ETF",
+        "PAGENO": "31"
+      },
+      "referer": "https://fund.szse.cn/marketdata/etf/",
+      "queryId": "CATALOGID=1000_lf",
+      "requestedAt": "2026-12-22T05:20:28.741Z",
+      "receivedAt": "2026-12-22T05:20:29.234Z",
+      "durationMs": 493.0,
+      "curlExit": "0",
+      "httpStatus": "200",
+      "curlError": null,
+      "headers": {
+        "statusLine": "HTTP/1.1 200 OK",
+        "date": "Tue, 22 Dec 2026 05:20:28 GMT",
+        "contentType": "application/json",
+        "contentLength": "24252"
+      },
+      "bytes": 24252,
+      "sha256": "be889c2cb2601ba06f895e0dd3965f0a3fbcc3b2cb4faaceff19ba617ae9a4fe",
+      "parsed": {
+        "pageno": 31,
+        "pagesize": 20,
+        "pagecount": 40,
+        "recordcount": 783,
+        "subname": "2026-12-22",
+        "rowCount": 20,
+        "tzlbCounts": {
+          "其它基金": 3,
+          "股票基金": 17
+        }
+      }
+    },
+    {
+      "file": "szse/p32.json",
+      "url": "https://fund.szse.cn/api/report/ShowReport/data?SHOWTYPE=JSON&CATALOGID=1000_lf&TABKEY=tab1&selectJjlb=ETF&PAGENO=32",
+      "params": {
+        "SHOWTYPE": "JSON",
+        "CATALOGID": "1000_lf",
+        "TABKEY": "tab1",
+        "selectJjlb": "ETF",
+        "PAGENO": "32"
+      },
+      "referer": "https://fund.szse.cn/marketdata/etf/",
+      "queryId": "CATALOGID=1000_lf",
+      "requestedAt": "2026-12-22T05:20:29.331Z",
+      "receivedAt": "2026-12-22T05:20:29.825Z",
+      "durationMs": 494.0,
+      "curlExit": "0",
+      "httpStatus": "200",
+      "curlError": null,
+      "headers": {
+        "statusLine": "HTTP/1.1 200 OK",
+        "date": "Tue, 22 Dec 2026 05:20:29 GMT",
+        "contentType": "application/json",
+        "contentLength": "24313"
+      },
+      "bytes": 24313,
+      "sha256": "df1caed719fdcf257ed265ec46aa2505da2accd2a931b1c05405dd8afea29760",
+      "parsed": {
+        "pageno": 32,
+        "pagesize": 20,
+        "pagecount": 40,
+        "recordcount": 783,
+        "subname": "2026-12-22",
+        "rowCount": 20,
+        "tzlbCounts": {
+          "股票基金": 20
+        }
+      }
+    },
+    {
+      "file": "szse/p33.json",
+      "url": "https://fund.szse.cn/api/report/ShowReport/data?SHOWTYPE=JSON&CATALOGID=1000_lf&TABKEY=tab1&selectJjlb=ETF&PAGENO=33",
+      "params": {
+        "SHOWTYPE": "JSON",
+        "CATALOGID": "1000_lf",
+        "TABKEY": "tab1",
+        "selectJjlb": "ETF",
+        "PAGENO": "33"
+      },
+      "referer": "https://fund.szse.cn/marketdata/etf/",
+      "queryId": "CATALOGID=1000_lf",
+      "requestedAt": "2026-12-22T05:20:29.912Z",
+      "receivedAt": "2026-12-22T05:20:30.400Z",
+      "durationMs": 488.0,
+      "curlExit": "0",
+      "httpStatus": "200",
+      "curlError": null,
+      "headers": {
+        "statusLine": "HTTP/1.1 200 OK",
+        "date": "Tue, 22 Dec 2026 05:20:29 GMT",
+        "contentType": "application/json",
+        "contentLength": "24215"
+      },
+      "bytes": 24215,
+      "sha256": "f0ea329f392d9cebab0c977936ce2a9baf2d77027aad0694616b41c2e89a4853",
+      "parsed": {
+        "pageno": 33,
+        "pagesize": 20,
+        "pagecount": 40,
+        "recordcount": 783,
+        "subname": "2026-12-22",
+        "rowCount": 20,
+        "tzlbCounts": {
+          "股票基金": 17,
+          "其它基金": 3
+        }
+      }
+    },
+    {
+      "file": "szse/p34.json",
+      "url": "https://fund.szse.cn/api/report/ShowReport/data?SHOWTYPE=JSON&CATALOGID=1000_lf&TABKEY=tab1&selectJjlb=ETF&PAGENO=34",
+      "params": {
+        "SHOWTYPE": "JSON",
+        "CATALOGID": "1000_lf",
+        "TABKEY": "tab1",
+        "selectJjlb": "ETF",
+        "PAGENO": "34"
+      },
+      "referer": "https://fund.szse.cn/marketdata/etf/",
+      "queryId": "CATALOGID=1000_lf",
+      "requestedAt": "2026-12-22T05:20:30.494Z",
+      "receivedAt": "2026-12-22T05:20:30.977Z",
+      "durationMs": 483.0,
+      "curlExit": "0",
+      "httpStatus": "200",
+      "curlError": null,
+      "headers": {
+        "statusLine": "HTTP/1.1 200 OK",
+        "date": "Tue, 22 Dec 2026 05:20:30 GMT",
+        "contentType": "application/json",
+        "contentLength": "24201"
+      },
+      "bytes": 24201,
+      "sha256": "8839322cc37f131cc799438ab8267910a09f63acd95b0be39b95def710a1691f",
+      "parsed": {
+        "pageno": 34,
+        "pagesize": 20,
+        "pagecount": 40,
+        "recordcount": 783,
+        "subname": "2026-12-22",
+        "rowCount": 20,
+        "tzlbCounts": {
+          "其它基金": 4,
+          "股票基金": 16
+        }
+      }
+    },
+    {
+      "file": "szse/p35.json",
+      "url": "https://fund.szse.cn/api/report/ShowReport/data?SHOWTYPE=JSON&CATALOGID=1000_lf&TABKEY=tab1&selectJjlb=ETF&PAGENO=35",
+      "params": {
+        "SHOWTYPE": "JSON",
+        "CATALOGID": "1000_lf",
+        "TABKEY": "tab1",
+        "selectJjlb": "ETF",
+        "PAGENO": "35"
+      },
+      "referer": "https://fund.szse.cn/marketdata/etf/",
+      "queryId": "CATALOGID=1000_lf",
+      "requestedAt": "2026-12-22T05:20:31.071Z",
+      "receivedAt": "2026-12-22T05:20:31.504Z",
+      "durationMs": 433.0,
+      "curlExit": "0",
+      "httpStatus": "200",
+      "curlError": null,
+      "headers": {
+        "statusLine": "HTTP/1.1 200 OK",
+        "date": "Tue, 22 Dec 2026 05:20:30 GMT",
+        "contentType": "application/json",
+        "contentLength": "24177"
+      },
+      "bytes": 24177,
+      "sha256": "e41530a2906ab48436a0320934c308b76e9e39b741a5529e30770217867c7a02",
+      "parsed": {
+        "pageno": 35,
+        "pagesize": 20,
+        "pagecount": 40,
+        "recordcount": 783,
+        "subname": "2026-12-22",
+        "rowCount": 20,
+        "tzlbCounts": {
+          "股票基金": 19,
+          "其它基金": 1
+        }
+      }
+    },
+    {
+      "file": "szse/p36.json",
+      "url": "https://fund.szse.cn/api/report/ShowReport/data?SHOWTYPE=JSON&CATALOGID=1000_lf&TABKEY=tab1&selectJjlb=ETF&PAGENO=36",
+      "params": {
+        "SHOWTYPE": "JSON",
+        "CATALOGID": "1000_lf",
+        "TABKEY": "tab1",
+        "selectJjlb": "ETF",
+        "PAGENO": "36"
+      },
+      "referer": "https://fund.szse.cn/marketdata/etf/",
+      "queryId": "CATALOGID=1000_lf",
+      "requestedAt": "2026-12-22T05:23:02.169Z",
+      "receivedAt": "2026-12-22T05:23:02.532Z",
+      "durationMs": 363.0,
+      "curlExit": "52",
+      "httpStatus": "000",
+      "curlError": "curl: (52) Empty reply from server",
+      "headers": {
+        "statusLine": "",
+        "date": null,
+        "contentType": null,
+        "contentLength": null
+      },
+      "bytes": 0,
+      "sha256": null
+    },
+    {
+      "file": "szse/p37.json",
+      "url": "https://fund.szse.cn/api/report/ShowReport/data?SHOWTYPE=JSON&CATALOGID=1000_lf&TABKEY=tab1&selectJjlb=ETF&PAGENO=37",
+      "params": {
+        "SHOWTYPE": "JSON",
+        "CATALOGID": "1000_lf",
+        "TABKEY": "tab1",
+        "selectJjlb": "ETF",
+        "PAGENO": "37"
+      },
+      "referer": "https://fund.szse.cn/marketdata/etf/",
+      "queryId": "CATALOGID=1000_lf",
+      "requestedAt": "2026-12-22T05:23:06.007Z",
+      "receivedAt": "2026-12-22T05:23:06.373Z",
+      "durationMs": 366.0,
+      "curlExit": "52",
+      "httpStatus": "000",
+      "curlError": "curl: (52) Empty reply from server",
+      "headers": {
+        "statusLine": "",
+        "date": null,
+        "contentType": null,
+        "contentLength": null
+      },
+      "bytes": 0,
+      "sha256": null
+    },
+    {
+      "file": "szse/p38.json",
+      "url": "https://fund.szse.cn/api/report/ShowReport/data?SHOWTYPE=JSON&CATALOGID=1000_lf&TABKEY=tab1&selectJjlb=ETF&PAGENO=38",
+      "params": {
+        "SHOWTYPE": "JSON",
+        "CATALOGID": "1000_lf",
+        "TABKEY": "tab1",
+        "selectJjlb": "ETF",
+        "PAGENO": "38"
+      },
+      "referer": "https://fund.szse.cn/marketdata/etf/",
+      "queryId": "CATALOGID=1000_lf",
+      "requestedAt": "2026-12-22T05:23:09.815Z",
+      "receivedAt": "2026-12-22T05:23:10.207Z",
+      "durationMs": 392.0,
+      "curlExit": "52",
+      "httpStatus": "000",
+      "curlError": "curl: (52) Empty reply from server",
+      "headers": {
+        "statusLine": "",
+        "date": null,
+        "contentType": null,
+        "contentLength": null
+      },
+      "bytes": 0,
+      "sha256": null
+    },
+    {
+      "file": "szse/p39.json",
+      "url": "https://fund.szse.cn/api/report/ShowReport/data?SHOWTYPE=JSON&CATALOGID=1000_lf&TABKEY=tab1&selectJjlb=ETF&PAGENO=39",
+      "params": {
+        "SHOWTYPE": "JSON",
+        "CATALOGID": "1000_lf",
+        "TABKEY": "tab1",
+        "selectJjlb": "ETF",
+        "PAGENO": "39"
+      },
+      "referer": "https://fund.szse.cn/marketdata/etf/",
+      "queryId": "CATALOGID=1000_lf",
+      "requestedAt": "2026-12-22T05:23:13.690Z",
+      "receivedAt": "2026-12-22T05:23:14.202Z",
+      "durationMs": 512.0,
+      "curlExit": "52",
+      "httpStatus": "000",
+      "curlError": "curl: (52) Empty reply from server",
+      "headers": {
+        "statusLine": "",
+        "date": null,
+        "contentType": null,
+        "contentLength": null
+      },
+      "bytes": 0,
+      "sha256": null
+    },
+    {
+      "file": "szse/p40.json",
+      "url": "https://fund.szse.cn/api/report/ShowReport/data?SHOWTYPE=JSON&CATALOGID=1000_lf&TABKEY=tab1&selectJjlb=ETF&PAGENO=40",
+      "params": {
+        "SHOWTYPE": "JSON",
+        "CATALOGID": "1000_lf",
+        "TABKEY": "tab1",
+        "selectJjlb": "ETF",
+        "PAGENO": "40"
+      },
+      "referer": "https://fund.szse.cn/marketdata/etf/",
+      "queryId": "CATALOGID=1000_lf",
+      "requestedAt": "2026-12-22T05:23:17.756Z",
+      "receivedAt": "2026-12-22T05:23:18.108Z",
+      "durationMs": 352.0,
+      "curlExit": "52",
+      "httpStatus": "000",
+      "curlError": "curl: (52) Empty reply from server",
+      "headers": {
+        "statusLine": "",
+        "date": null,
+        "contentType": null,
+        "contentLength": null
+      },
+      "bytes": 0,
+      "sha256": null
+    }
+  ],
+  "original20261217Verification": [
+    {
+      "file": "C:/Users/Jerry/.claude/jobs/e17c4833/tmp/acc-bdfbdb2/p1-status/sse_fund_list_live.json",
+      "exists": true,
+      "claimedSha256": "feeca54c456fa518a68960e0f2fd805c1356f31db6272ddf98c83c19a7704126",
+      "actualSha256": "feeca54c456fa518a68960e0f2fd805c1356f31db6272ddf98c83c19a7704126",
+      "match": true
+    },
+    {
+      "file": "C:/Users/Jerry/.claude/jobs/e17c4833/tmp/acc-bdfbdb2/p1-classification/szse_p1.json",
+      "exists": true,
+      "claimedSha256": "a7f2291cd3215b81952868eb9a9da8c69d2081863e3d2619b26239f1131fa6e3",
+      "actualSha256": "a7f2291cd3215b81952868eb9a9da8c69d2081863e3d2619b26239f1131fa6e3",
+      "match": true
+    },
+    {
+      "file": "C:/Users/Jerry/.claude/jobs/e17c4833/tmp/acc-bdfbdb2/p1-classification/szse_p8.json",
+      "exists": true,
+      "claimedSha256": "b6843b57b92510ce186215728e3b98c77a112bfc179661a3dc5d0bf53b037584",
+      "actualSha256": "b6843b57b92510ce186215728e3b98c77a112bfc179661a3dc5d0bf53b037584",
+      "match": true
+    },
+    {
+      "file": "C:/Users/Jerry/.claude/jobs/e17c4833/tmp/acc-bdfbdb2/p1-classification/szse_p4.json",
+      "exists": true,
+      "claimedSha256": "f01252a1c112961b5b09a907888c9d59091dc615f31ec2eee70676932df123aa",
+      "actualSha256": "f01252a1c112961b5b09a907888c9d59091dc615f31ec2eee70676932df123aa",
+      "match": true
+    },
+    {
+      "file": "C:/Users/Jerry/.claude/jobs/e17c4833/tmp/acc-bdfbdb2/p1-classification/szse_p2.json",
+      "exists": true,
+      "claimedSha256": "332c39228a640b07683183b8d22ad47e08f9585a94b77525a68eb45c459511c0",
+      "actualSha256": "332c39228a640b07683183b8d22ad47e08f9585a94b77525a68eb45c459511c0",
+      "match": true
+    }
+  ],
+  "sseScript": {
+    "file": "sse/search_fund_2021.js",
+    "url": "https://www.sse.com.cn/xhtml/home/2021public/querySearch/search_fund_2021.js",
+    "referer": "https://www.sse.com.cn/assortment/fund/etf/list/",
+    "requestedAt": "2026-12-22T05:41:14.275Z",
+    "receivedAt": "2026-12-22T05:41:14.655Z",
+    "durationMs": 380.0,
+    "curlExit": "0",
+    "httpStatus": "200",
+    "headers": {
+      "statusLine": "HTTP/1.1 200 OK",
+      "date": "Tue, 22 Dec 2026 05:41:13 GMT",
+      "contentType": "application/javascript",
+      "contentLength": "214264"
+    },
+    "bytes": 214264,
+    "sha256": "f18f0dc5f47327487506abb7a6cbc3edaeab7b9a5d72120e1f88708d9c08ff6f",
+    "note": "Official SSE classification label script; labels used to confirm subClass semantics (04 跨境ETF; 05/07 交易型货币基金; 06 黄金ETF; 33/34/35 跨境; 38 商品期货ETF)."
+  },
+  "sseOriginal20261217": {
+    "file": "sse-20261217/sse_fund_list_live.json",
+    "sourcePath": "C:/Users/Jerry/.claude/jobs/e17c4833/tmp/acc-bdfbdb2/p1-status/sse_fund_list_live.json",
+    "claimedSha256": "feeca54c456fa518a68960e0f2fd805c1356f31db6272ddf98c83c19a7704126",
+    "actualSha256": "feeca54c456fa518a68960e0f2fd805c1356f31db6272ddf98c83c19a7704126",
+    "match": true,
+    "bytes": 724313,
+    "capturedDate": "2026-12-17",
+    "capturedAtNote": "原始文件未内嵌抓取时刻；抓取日期见 p1-status/EVIDENCE.md 与 ETF_SCANNER_P1_AUDIT_20261217.md",
+    "parsed": {
+      "callback": "jsonpCB",
+      "pageNo": 1,
+      "pageSize": 945,
+      "pageCount": 1,
+      "total": 945,
+      "rowCount": 945,
+      "subClassCounts": {
+        "01": 53,
+        "02": 22,
+        "03": 535,
+        "06": 8,
+        "08": 32,
+        "09": 126,
+        "31": 27,
+        "32": 8,
+        "33": 130,
+        "37": 4
+      }
+    },
+    "requestParamsNote": "fixture sse-live-rows.json source.query.subClass 未列 33，但原始响应含 130 行 subClass=33；同源记录 p1-live/03-raw-responses.json 的实际请求 URL 含 subClass=...,32,33,34,...；SSE subClass=01 单查实测返回仅 53 行 01，证明过滤生效。fixture source.query.subClass 为转录缺漏。"
+  },
+  "szseOriginal20261217": {
+    "snapshotDate": "2026-12-17",
+    "capturedDate": "2026-12-17",
+    "totalRows": 784,
+    "pageCount": 40,
+    "metadataConsistent": true,
+    "pageMetadataSet": [
+      [
+        1,
+        20,
+        40,
+        784,
+        "2026-12-17"
+      ],
+      [
+        2,
+        20,
+        40,
+        784,
+        "2026-12-17"
+      ],
+      [
+        3,
+        20,
+        40,
+        784,
+        "2026-12-17"
+      ],
+      [
+        4,
+        20,
+        40,
+        784,
+        "2026-12-17"
+      ],
+      [
+        5,
+        20,
+        40,
+        784,
+        "2026-12-17"
+      ],
+      [
+        6,
+        20,
+        40,
+        784,
+        "2026-12-17"
+      ],
+      [
+        7,
+        20,
+        40,
+        784,
+        "2026-12-17"
+      ],
+      [
+        8,
+        20,
+        40,
+        784,
+        "2026-12-17"
+      ],
+      [
+        9,
+        20,
+        40,
+        784,
+        "2026-12-17"
+      ],
+      [
+        10,
+        20,
+        40,
+        784,
+        "2026-12-17"
+      ],
+      [
+        11,
+        20,
+        40,
+        784,
+        "2026-12-17"
+      ],
+      [
+        12,
+        20,
+        40,
+        784,
+        "2026-12-17"
+      ],
+      [
+        13,
+        20,
+        40,
+        784,
+        "2026-12-17"
+      ],
+      [
+        14,
+        20,
+        40,
+        784,
+        "2026-12-17"
+      ],
+      [
+        15,
+        20,
+        40,
+        784,
+        "2026-12-17"
+      ],
+      [
+        16,
+        20,
+        40,
+        784,
+        "2026-12-17"
+      ],
+      [
+        17,
+        20,
+        40,
+        784,
+        "2026-12-17"
+      ],
+      [
+        18,
+        20,
+        40,
+        784,
+        "2026-12-17"
+      ],
+      [
+        19,
+        20,
+        40,
+        784,
+        "2026-12-17"
+      ],
+      [
+        20,
+        20,
+        40,
+        784,
+        "2026-12-17"
+      ],
+      [
+        21,
+        20,
+        40,
+        784,
+        "2026-12-17"
+      ],
+      [
+        22,
+        20,
+        40,
+        784,
+        "2026-12-17"
+      ],
+      [
+        23,
+        20,
+        40,
+        784,
+        "2026-12-17"
+      ],
+      [
+        24,
+        20,
+        40,
+        784,
+        "2026-12-17"
+      ],
+      [
+        25,
+        20,
+        40,
+        784,
+        "2026-12-17"
+      ],
+      [
+        26,
+        20,
+        40,
+        784,
+        "2026-12-17"
+      ],
+      [
+        27,
+        20,
+        40,
+        784,
+        "2026-12-17"
+      ],
+      [
+        28,
+        20,
+        40,
+        784,
+        "2026-12-17"
+      ],
+      [
+        29,
+        20,
+        40,
+        784,
+        "2026-12-17"
+      ],
+      [
+        30,
+        20,
+        40,
+        784,
+        "2026-12-17"
+      ],
+      [
+        31,
+        20,
+        40,
+        784,
+        "2026-12-17"
+      ],
+      [
+        32,
+        20,
+        40,
+        784,
+        "2026-12-17"
+      ],
+      [
+        33,
+        20,
+        40,
+        784,
+        "2026-12-17"
+      ],
+      [
+        34,
+        20,
+        40,
+        784,
+        "2026-12-17"
+      ],
+      [
+        35,
+        20,
+        40,
+        784,
+        "2026-12-17"
+      ],
+      [
+        36,
+        20,
+        40,
+        784,
+        "2026-12-17"
+      ],
+      [
+        37,
+        20,
+        40,
+        784,
+        "2026-12-17"
+      ],
+      [
+        38,
+        20,
+        40,
+        784,
+        "2026-12-17"
+      ],
+      [
+        39,
+        20,
+        40,
+        784,
+        "2026-12-17"
+      ],
+      [
+        40,
+        20,
+        40,
+        784,
+        "2026-12-17"
+      ]
+    ],
+    "tzlbCounts": {
+      "股票基金": 714,
+      "其它基金": 48,
+      "货币市场基金": 3,
+      "债券基金": 19
+    },
+    "pages": [
+      {
+        "file": "szse-20261217/szse_p1.json",
+        "sourcePath": "C:/Users/Jerry/.claude/jobs/e17c4833/tmp/acc-bdfbdb2/p1-classification/szse_p1.json",
+        "bytes": 24418,
+        "sha256": "a7f2291cd3215b81952868eb9a9da8c69d2081863e3d2619b26239f1131fa6e3",
+        "fixtureAttestedSha256": "a7f2291cd3215b81952868eb9a9da8c69d2081863e3d2619b26239f1131fa6e3",
+        "fixtureAttestationMatch": true,
+        "parsed": {
+          "pageno": 1,
+          "pagesize": 20,
+          "pagecount": 40,
+          "recordcount": 784,
+          "subname": "2026-12-17",
+          "rowCount": 20
+        }
+      },
+      {
+        "file": "szse-20261217/szse_p2.json",
+        "sourcePath": "C:/Users/Jerry/.claude/jobs/e17c4833/tmp/acc-bdfbdb2/p1-classification/szse_p2.json",
+        "bytes": 24496,
+        "sha256": "332c39228a640b07683183b8d22ad47e08f9585a94b77525a68eb45c459511c0",
+        "fixtureAttestedSha256": "332c39228a640b07683183b8d22ad47e08f9585a94b77525a68eb45c459511c0",
+        "fixtureAttestationMatch": true,
+        "parsed": {
+          "pageno": 2,
+          "pagesize": 20,
+          "pagecount": 40,
+          "recordcount": 784,
+          "subname": "2026-12-17",
+          "rowCount": 20
+        }
+      },
+      {
+        "file": "szse-20261217/szse_p3.json",
+        "sourcePath": "C:/Users/Jerry/.claude/jobs/e17c4833/tmp/acc-bdfbdb2/p1-classification/szse_p3.json",
+        "bytes": 24581,
+        "sha256": "9fed2455d5edd2a9e6a1e480418cd80757d0329a70966d1456938fec97d3481f",
+        "fixtureAttestedSha256": null,
+        "fixtureAttestationMatch": null,
+        "parsed": {
+          "pageno": 3,
+          "pagesize": 20,
+          "pagecount": 40,
+          "recordcount": 784,
+          "subname": "2026-12-17",
+          "rowCount": 20
+        }
+      },
+      {
+        "file": "szse-20261217/szse_p4.json",
+        "sourcePath": "C:/Users/Jerry/.claude/jobs/e17c4833/tmp/acc-bdfbdb2/p1-classification/szse_p4.json",
+        "bytes": 24484,
+        "sha256": "f01252a1c112961b5b09a907888c9d59091dc615f31ec2eee70676932df123aa",
+        "fixtureAttestedSha256": "f01252a1c112961b5b09a907888c9d59091dc615f31ec2eee70676932df123aa",
+        "fixtureAttestationMatch": true,
+        "parsed": {
+          "pageno": 4,
+          "pagesize": 20,
+          "pagecount": 40,
+          "recordcount": 784,
+          "subname": "2026-12-17",
+          "rowCount": 20
+        }
+      },
+      {
+        "file": "szse-20261217/szse_p5.json",
+        "sourcePath": "C:/Users/Jerry/.claude/jobs/e17c4833/tmp/acc-bdfbdb2/p1-classification/szse_p5.json",
+        "bytes": 24284,
+        "sha256": "7b4a4d0019da4dadea73eca3a4452a10a038fc881e58307c4f7611196686d6d9",
+        "fixtureAttestedSha256": null,
+        "fixtureAttestationMatch": null,
+        "parsed": {
+          "pageno": 5,
+          "pagesize": 20,
+          "pagecount": 40,
+          "recordcount": 784,
+          "subname": "2026-12-17",
+          "rowCount": 20
+        }
+      },
+      {
+        "file": "szse-20261217/szse_p6.json",
+        "sourcePath": "C:/Users/Jerry/.claude/jobs/e17c4833/tmp/acc-bdfbdb2/p1-classification/szse_p6.json",
+        "bytes": 24345,
+        "sha256": "5e3c2dbbeaee305b8d8431ca00c72dd430370e0c60456036a15b5dca7890b06e",
+        "fixtureAttestedSha256": null,
+        "fixtureAttestationMatch": null,
+        "parsed": {
+          "pageno": 6,
+          "pagesize": 20,
+          "pagecount": 40,
+          "recordcount": 784,
+          "subname": "2026-12-17",
+          "rowCount": 20
+        }
+      },
+      {
+        "file": "szse-20261217/szse_p7.json",
+        "sourcePath": "C:/Users/Jerry/.claude/jobs/e17c4833/tmp/acc-bdfbdb2/p1-classification/szse_p7.json",
+        "bytes": 24360,
+        "sha256": "058596386d709d94a4d900a0594dd8990cb8920f6e6efa2bba4f6f440168ca3d",
+        "fixtureAttestedSha256": null,
+        "fixtureAttestationMatch": null,
+        "parsed": {
+          "pageno": 7,
+          "pagesize": 20,
+          "pagecount": 40,
+          "recordcount": 784,
+          "subname": "2026-12-17",
+          "rowCount": 20
+        }
+      },
+      {
+        "file": "szse-20261217/szse_p8.json",
+        "sourcePath": "C:/Users/Jerry/.claude/jobs/e17c4833/tmp/acc-bdfbdb2/p1-classification/szse_p8.json",
+        "bytes": 24431,
+        "sha256": "b6843b57b92510ce186215728e3b98c77a112bfc179661a3dc5d0bf53b037584",
+        "fixtureAttestedSha256": "b6843b57b92510ce186215728e3b98c77a112bfc179661a3dc5d0bf53b037584",
+        "fixtureAttestationMatch": true,
+        "parsed": {
+          "pageno": 8,
+          "pagesize": 20,
+          "pagecount": 40,
+          "recordcount": 784,
+          "subname": "2026-12-17",
+          "rowCount": 20
+        }
+      },
+      {
+        "file": "szse-20261217/szse_p9.json",
+        "sourcePath": "C:/Users/Jerry/.claude/jobs/e17c4833/tmp/acc-bdfbdb2/p1-classification/szse_p9.json",
+        "bytes": 24515,
+        "sha256": "1cf635b67f79d5ed35e66a98d7d5868a8216453fabaffd35105875aa3d8fbc77",
+        "fixtureAttestedSha256": null,
+        "fixtureAttestationMatch": null,
+        "parsed": {
+          "pageno": 9,
+          "pagesize": 20,
+          "pagecount": 40,
+          "recordcount": 784,
+          "subname": "2026-12-17",
+          "rowCount": 20
+        }
+      },
+      {
+        "file": "szse-20261217/szse_p10.json",
+        "sourcePath": "C:/Users/Jerry/.claude/jobs/e17c4833/tmp/acc-bdfbdb2/p1-classification/szse_p10.json",
+        "bytes": 24502,
+        "sha256": "a01c45a947f5586515798ef611f0e13f49f60bb21c9fa3f0b1c9efa4026a1637",
+        "fixtureAttestedSha256": null,
+        "fixtureAttestationMatch": null,
+        "parsed": {
+          "pageno": 10,
+          "pagesize": 20,
+          "pagecount": 40,
+          "recordcount": 784,
+          "subname": "2026-12-17",
+          "rowCount": 20
+        }
+      },
+      {
+        "file": "szse-20261217/szse_p11.json",
+        "sourcePath": "C:/Users/Jerry/.claude/jobs/e17c4833/tmp/acc-bdfbdb2/p1-classification/szse_p11.json",
+        "bytes": 24401,
+        "sha256": "a9162b48558313babe7bd02d0177912d1d592cef2ddfd67d1ac5c3af84466c68",
+        "fixtureAttestedSha256": null,
+        "fixtureAttestationMatch": null,
+        "parsed": {
+          "pageno": 11,
+          "pagesize": 20,
+          "pagecount": 40,
+          "recordcount": 784,
+          "subname": "2026-12-17",
+          "rowCount": 20
+        }
+      },
+      {
+        "file": "szse-20261217/szse_p12.json",
+        "sourcePath": "C:/Users/Jerry/.claude/jobs/e17c4833/tmp/acc-bdfbdb2/p1-classification/szse_p12.json",
+        "bytes": 24450,
+        "sha256": "ed7b2f1853cbb95d244e70fafb0acbb55b45f99e87657ba37870533951f6ea8b",
+        "fixtureAttestedSha256": null,
+        "fixtureAttestationMatch": null,
+        "parsed": {
+          "pageno": 12,
+          "pagesize": 20,
+          "pagecount": 40,
+          "recordcount": 784,
+          "subname": "2026-12-17",
+          "rowCount": 20
+        }
+      },
+      {
+        "file": "szse-20261217/szse_p13.json",
+        "sourcePath": "C:/Users/Jerry/.claude/jobs/e17c4833/tmp/acc-bdfbdb2/p1-classification/szse_p13.json",
+        "bytes": 24401,
+        "sha256": "4fb09f1aaf6f64ac87efa3d138a7e34b37a6be7fdbefd03610a2f4635211b758",
+        "fixtureAttestedSha256": null,
+        "fixtureAttestationMatch": null,
+        "parsed": {
+          "pageno": 13,
+          "pagesize": 20,
+          "pagecount": 40,
+          "recordcount": 784,
+          "subname": "2026-12-17",
+          "rowCount": 20
+        }
+      },
+      {
+        "file": "szse-20261217/szse_p14.json",
+        "sourcePath": "C:/Users/Jerry/.claude/jobs/e17c4833/tmp/acc-bdfbdb2/p1-classification/szse_p14.json",
+        "bytes": 24529,
+        "sha256": "74b40270d7263491f216c1fb92c6fbf52dd93d6d4faf13694e5c5870f1ce5ef9",
+        "fixtureAttestedSha256": null,
+        "fixtureAttestationMatch": null,
+        "parsed": {
+          "pageno": 14,
+          "pagesize": 20,
+          "pagecount": 40,
+          "recordcount": 784,
+          "subname": "2026-12-17",
+          "rowCount": 20
+        }
+      },
+      {
+        "file": "szse-20261217/szse_p15.json",
+        "sourcePath": "C:/Users/Jerry/.claude/jobs/e17c4833/tmp/acc-bdfbdb2/p1-classification/szse_p15.json",
+        "bytes": 24467,
+        "sha256": "d814200775d682c1093df1d71479ebae582a5a0bb021fbf0dc9143e82894d100",
+        "fixtureAttestedSha256": null,
+        "fixtureAttestationMatch": null,
+        "parsed": {
+          "pageno": 15,
+          "pagesize": 20,
+          "pagecount": 40,
+          "recordcount": 784,
+          "subname": "2026-12-17",
+          "rowCount": 20
+        }
+      },
+      {
+        "file": "szse-20261217/szse_p16.json",
+        "sourcePath": "C:/Users/Jerry/.claude/jobs/e17c4833/tmp/acc-bdfbdb2/p1-classification/szse_p16.json",
+        "bytes": 24543,
+        "sha256": "f65fb8cca714c8fa226ee8ce13c7d5ae2e32c457244f1c1032f47d012f39d222",
+        "fixtureAttestedSha256": null,
+        "fixtureAttestationMatch": null,
+        "parsed": {
+          "pageno": 16,
+          "pagesize": 20,
+          "pagecount": 40,
+          "recordcount": 784,
+          "subname": "2026-12-17",
+          "rowCount": 20
+        }
+      },
+      {
+        "file": "szse-20261217/szse_p17.json",
+        "sourcePath": "C:/Users/Jerry/.claude/jobs/e17c4833/tmp/acc-bdfbdb2/p1-classification/szse_p17.json",
+        "bytes": 24505,
+        "sha256": "5c1d9bc3e0ee52efd9afd30bb439a0d08dcc31c7e4bda4ea15f1dc1b4c28371e",
+        "fixtureAttestedSha256": null,
+        "fixtureAttestationMatch": null,
+        "parsed": {
+          "pageno": 17,
+          "pagesize": 20,
+          "pagecount": 40,
+          "recordcount": 784,
+          "subname": "2026-12-17",
+          "rowCount": 20
+        }
+      },
+      {
+        "file": "szse-20261217/szse_p18.json",
+        "sourcePath": "C:/Users/Jerry/.claude/jobs/e17c4833/tmp/acc-bdfbdb2/p1-classification/szse_p18.json",
+        "bytes": 24354,
+        "sha256": "68ad42ee3facfdfbc80b9f9c8b0cecdd26db7da2bf9893da84b13e62d0cd0cf7",
+        "fixtureAttestedSha256": null,
+        "fixtureAttestationMatch": null,
+        "parsed": {
+          "pageno": 18,
+          "pagesize": 20,
+          "pagecount": 40,
+          "recordcount": 784,
+          "subname": "2026-12-17",
+          "rowCount": 20
+        }
+      },
+      {
+        "file": "szse-20261217/szse_p19.json",
+        "sourcePath": "C:/Users/Jerry/.claude/jobs/e17c4833/tmp/acc-bdfbdb2/p1-classification/szse_p19.json",
+        "bytes": 24355,
+        "sha256": "c59f711052b7416ae29f39d3083582ced4458bb75400ce99a62d83e104800637",
+        "fixtureAttestedSha256": null,
+        "fixtureAttestationMatch": null,
+        "parsed": {
+          "pageno": 19,
+          "pagesize": 20,
+          "pagecount": 40,
+          "recordcount": 784,
+          "subname": "2026-12-17",
+          "rowCount": 20
+        }
+      },
+      {
+        "file": "szse-20261217/szse_p20.json",
+        "sourcePath": "C:/Users/Jerry/.claude/jobs/e17c4833/tmp/acc-bdfbdb2/p1-classification/szse_p20.json",
+        "bytes": 24381,
+        "sha256": "7fc20237733d41485947f6d75f961b1638c24036ece59c064f4f02777ed5c801",
+        "fixtureAttestedSha256": null,
+        "fixtureAttestationMatch": null,
+        "parsed": {
+          "pageno": 20,
+          "pagesize": 20,
+          "pagecount": 40,
+          "recordcount": 784,
+          "subname": "2026-12-17",
+          "rowCount": 20
+        }
+      },
+      {
+        "file": "szse-20261217/szse_p21.json",
+        "sourcePath": "C:/Users/Jerry/.claude/jobs/e17c4833/tmp/acc-bdfbdb2/p1-classification/szse_p21.json",
+        "bytes": 24409,
+        "sha256": "d198cac20f1d3b56cd591e5762a0856260da727536d4536a15578b0fa87d5b64",
+        "fixtureAttestedSha256": null,
+        "fixtureAttestationMatch": null,
+        "parsed": {
+          "pageno": 21,
+          "pagesize": 20,
+          "pagecount": 40,
+          "recordcount": 784,
+          "subname": "2026-12-17",
+          "rowCount": 20
+        }
+      },
+      {
+        "file": "szse-20261217/szse_p22.json",
+        "sourcePath": "C:/Users/Jerry/.claude/jobs/e17c4833/tmp/acc-bdfbdb2/p1-classification/szse_p22.json",
+        "bytes": 24373,
+        "sha256": "388d8249a314ab514b3cc1c2aa64b4ff015c6256aaa1fb2d00d946ecab1f8321",
+        "fixtureAttestedSha256": null,
+        "fixtureAttestationMatch": null,
+        "parsed": {
+          "pageno": 22,
+          "pagesize": 20,
+          "pagecount": 40,
+          "recordcount": 784,
+          "subname": "2026-12-17",
+          "rowCount": 20
+        }
+      },
+      {
+        "file": "szse-20261217/szse_p23.json",
+        "sourcePath": "C:/Users/Jerry/.claude/jobs/e17c4833/tmp/acc-bdfbdb2/p1-classification/szse_p23.json",
+        "bytes": 24498,
+        "sha256": "5fc6ade04c8d987304dedc55bfa4cd75637e5b85b8a0e51bdca8ca9f73783b0c",
+        "fixtureAttestedSha256": null,
+        "fixtureAttestationMatch": null,
+        "parsed": {
+          "pageno": 23,
+          "pagesize": 20,
+          "pagecount": 40,
+          "recordcount": 784,
+          "subname": "2026-12-17",
+          "rowCount": 20
+        }
+      },
+      {
+        "file": "szse-20261217/szse_p24.json",
+        "sourcePath": "C:/Users/Jerry/.claude/jobs/e17c4833/tmp/acc-bdfbdb2/p1-classification/szse_p24.json",
+        "bytes": 24392,
+        "sha256": "d934f7d69cab7818bd442cb09d682f831baf8ac172d0882308600799cf21d8e6",
+        "fixtureAttestedSha256": null,
+        "fixtureAttestationMatch": null,
+        "parsed": {
+          "pageno": 24,
+          "pagesize": 20,
+          "pagecount": 40,
+          "recordcount": 784,
+          "subname": "2026-12-17",
+          "rowCount": 20
+        }
+      },
+      {
+        "file": "szse-20261217/szse_p25.json",
+        "sourcePath": "C:/Users/Jerry/.claude/jobs/e17c4833/tmp/acc-bdfbdb2/p1-classification/szse_p25.json",
+        "bytes": 24359,
+        "sha256": "8ab1f7961b030506670d25cd201a4aaa9c6440bc59182b18f7b0552599f4e975",
+        "fixtureAttestedSha256": null,
+        "fixtureAttestationMatch": null,
+        "parsed": {
+          "pageno": 25,
+          "pagesize": 20,
+          "pagecount": 40,
+          "recordcount": 784,
+          "subname": "2026-12-17",
+          "rowCount": 20
+        }
+      },
+      {
+        "file": "szse-20261217/szse_p26.json",
+        "sourcePath": "C:/Users/Jerry/.claude/jobs/e17c4833/tmp/acc-bdfbdb2/p1-classification/szse_p26.json",
+        "bytes": 24339,
+        "sha256": "e0bf9bf7b1a06bc0f52a6156fc3f8fe7c333f48d690e93d231cd68b7ddbb2aa4",
+        "fixtureAttestedSha256": null,
+        "fixtureAttestationMatch": null,
+        "parsed": {
+          "pageno": 26,
+          "pagesize": 20,
+          "pagecount": 40,
+          "recordcount": 784,
+          "subname": "2026-12-17",
+          "rowCount": 20
+        }
+      },
+      {
+        "file": "szse-20261217/szse_p27.json",
+        "sourcePath": "C:/Users/Jerry/.claude/jobs/e17c4833/tmp/acc-bdfbdb2/p1-classification/szse_p27.json",
+        "bytes": 24302,
+        "sha256": "e346cb77542b55c60c63b61df9aa9ab3394254e85a35cd8beec9bb22f6d5370f",
+        "fixtureAttestedSha256": null,
+        "fixtureAttestationMatch": null,
+        "parsed": {
+          "pageno": 27,
+          "pagesize": 20,
+          "pagecount": 40,
+          "recordcount": 784,
+          "subname": "2026-12-17",
+          "rowCount": 20
+        }
+      },
+      {
+        "file": "szse-20261217/szse_p28.json",
+        "sourcePath": "C:/Users/Jerry/.claude/jobs/e17c4833/tmp/acc-bdfbdb2/p1-classification/szse_p28.json",
+        "bytes": 24439,
+        "sha256": "c988049583ee0adfbcb32d248b84fb0bf1398af5668b23511cd1d910c49b4f12",
+        "fixtureAttestedSha256": null,
+        "fixtureAttestationMatch": null,
+        "parsed": {
+          "pageno": 28,
+          "pagesize": 20,
+          "pagecount": 40,
+          "recordcount": 784,
+          "subname": "2026-12-17",
+          "rowCount": 20
+        }
+      },
+      {
+        "file": "szse-20261217/szse_p29.json",
+        "sourcePath": "C:/Users/Jerry/.claude/jobs/e17c4833/tmp/acc-bdfbdb2/p1-classification/szse_p29.json",
+        "bytes": 24304,
+        "sha256": "33540c623070c2406a150de06e57cd44d4f144c7a47ae94d2aeba131935c4c6c",
+        "fixtureAttestedSha256": null,
+        "fixtureAttestationMatch": null,
+        "parsed": {
+          "pageno": 29,
+          "pagesize": 20,
+          "pagecount": 40,
+          "recordcount": 784,
+          "subname": "2026-12-17",
+          "rowCount": 20
+        }
+      },
+      {
+        "file": "szse-20261217/szse_p30.json",
+        "sourcePath": "C:/Users/Jerry/.claude/jobs/e17c4833/tmp/acc-bdfbdb2/p1-classification/szse_p30.json",
+        "bytes": 24379,
+        "sha256": "5f0e104ad8f43a61188aa43d92c87a7fa818f7fca07dc6800cf7feba16842f39",
+        "fixtureAttestedSha256": null,
+        "fixtureAttestationMatch": null,
+        "parsed": {
+          "pageno": 30,
+          "pagesize": 20,
+          "pagecount": 40,
+          "recordcount": 784,
+          "subname": "2026-12-17",
+          "rowCount": 20
+        }
+      },
+      {
+        "file": "szse-20261217/szse_p31.json",
+        "sourcePath": "C:/Users/Jerry/.claude/jobs/e17c4833/tmp/acc-bdfbdb2/p1-classification/szse_p31.json",
+        "bytes": 24386,
+        "sha256": "4b71f601d946d2744c499d39f105463f99dc7f5d45cb7cc16d623e0f163a5223",
+        "fixtureAttestedSha256": null,
+        "fixtureAttestationMatch": null,
+        "parsed": {
+          "pageno": 31,
+          "pagesize": 20,
+          "pagecount": 40,
+          "recordcount": 784,
+          "subname": "2026-12-17",
+          "rowCount": 20
+        }
+      },
+      {
+        "file": "szse-20261217/szse_p32.json",
+        "sourcePath": "C:/Users/Jerry/.claude/jobs/e17c4833/tmp/acc-bdfbdb2/p1-classification/szse_p32.json",
+        "bytes": 24447,
+        "sha256": "232cb2de93a15a6cb1247bf389daf85746537bdf095cf9080e36c25a1ea0a51e",
+        "fixtureAttestedSha256": null,
+        "fixtureAttestationMatch": null,
+        "parsed": {
+          "pageno": 32,
+          "pagesize": 20,
+          "pagecount": 40,
+          "recordcount": 784,
+          "subname": "2026-12-17",
+          "rowCount": 20
+        }
+      },
+      {
+        "file": "szse-20261217/szse_p33.json",
+        "sourcePath": "C:/Users/Jerry/.claude/jobs/e17c4833/tmp/acc-bdfbdb2/p1-classification/szse_p33.json",
+        "bytes": 24349,
+        "sha256": "f399cae415640b145c6118c2b22b66abe16c90deb09ff31cc8a6c71f4381cd1e",
+        "fixtureAttestedSha256": null,
+        "fixtureAttestationMatch": null,
+        "parsed": {
+          "pageno": 33,
+          "pagesize": 20,
+          "pagecount": 40,
+          "recordcount": 784,
+          "subname": "2026-12-17",
+          "rowCount": 20
+        }
+      },
+      {
+        "file": "szse-20261217/szse_p34.json",
+        "sourcePath": "C:/Users/Jerry/.claude/jobs/e17c4833/tmp/acc-bdfbdb2/p1-classification/szse_p34.json",
+        "bytes": 24335,
+        "sha256": "c3812426d7817079280ea59c136445baa94248b3e13fdce6b64a3c5747730386",
+        "fixtureAttestedSha256": null,
+        "fixtureAttestationMatch": null,
+        "parsed": {
+          "pageno": 34,
+          "pagesize": 20,
+          "pagecount": 40,
+          "recordcount": 784,
+          "subname": "2026-12-17",
+          "rowCount": 20
+        }
+      },
+      {
+        "file": "szse-20261217/szse_p35.json",
+        "sourcePath": "C:/Users/Jerry/.claude/jobs/e17c4833/tmp/acc-bdfbdb2/p1-classification/szse_p35.json",
+        "bytes": 24311,
+        "sha256": "4e9bf31033dc8e84404d786549cec426ce6a01b046da59d9bb22d60d212e4c3e",
+        "fixtureAttestedSha256": null,
+        "fixtureAttestationMatch": null,
+        "parsed": {
+          "pageno": 35,
+          "pagesize": 20,
+          "pagecount": 40,
+          "recordcount": 784,
+          "subname": "2026-12-17",
+          "rowCount": 20
+        }
+      },
+      {
+        "file": "szse-20261217/szse_p36.json",
+        "sourcePath": "C:/Users/Jerry/.claude/jobs/e17c4833/tmp/acc-bdfbdb2/p1-classification/szse_p36.json",
+        "bytes": 24322,
+        "sha256": "a8cce702ad9ed8b86e8df50b2066573d40f87d71bd069127be0c7ff0ee3090df",
+        "fixtureAttestedSha256": null,
+        "fixtureAttestationMatch": null,
+        "parsed": {
+          "pageno": 36,
+          "pagesize": 20,
+          "pagecount": 40,
+          "recordcount": 784,
+          "subname": "2026-12-17",
+          "rowCount": 20
+        }
+      },
+      {
+        "file": "szse-20261217/szse_p37.json",
+        "sourcePath": "C:/Users/Jerry/.claude/jobs/e17c4833/tmp/acc-bdfbdb2/p1-classification/szse_p37.json",
+        "bytes": 24396,
+        "sha256": "1e5d66530f7c60f2fd7102333208af4ecb0ca74fde7b3ff103177d361f2ac911",
+        "fixtureAttestedSha256": null,
+        "fixtureAttestationMatch": null,
+        "parsed": {
+          "pageno": 37,
+          "pagesize": 20,
+          "pagecount": 40,
+          "recordcount": 784,
+          "subname": "2026-12-17",
+          "rowCount": 20
+        }
+      },
+      {
+        "file": "szse-20261217/szse_p38.json",
+        "sourcePath": "C:/Users/Jerry/.claude/jobs/e17c4833/tmp/acc-bdfbdb2/p1-classification/szse_p38.json",
+        "bytes": 24360,
+        "sha256": "35ff1a537e032298a010a0b58a093b07cd52a806a6fe75853987cc317a279797",
+        "fixtureAttestedSha256": null,
+        "fixtureAttestationMatch": null,
+        "parsed": {
+          "pageno": 38,
+          "pagesize": 20,
+          "pagecount": 40,
+          "recordcount": 784,
+          "subname": "2026-12-17",
+          "rowCount": 20
+        }
+      },
+      {
+        "file": "szse-20261217/szse_p39.json",
+        "sourcePath": "C:/Users/Jerry/.claude/jobs/e17c4833/tmp/acc-bdfbdb2/p1-classification/szse_p39.json",
+        "bytes": 24340,
+        "sha256": "21de585f86cb69fae08797b8358658c7c7da64f7ed05b018ae406a2be991ede9",
+        "fixtureAttestedSha256": null,
+        "fixtureAttestationMatch": null,
+        "parsed": {
+          "pageno": 39,
+          "pagesize": 20,
+          "pagecount": 40,
+          "recordcount": 784,
+          "subname": "2026-12-17",
+          "rowCount": 20
+        }
+      },
+      {
+        "file": "szse-20261217/szse_p40.json",
+        "sourcePath": "C:/Users/Jerry/.claude/jobs/e17c4833/tmp/acc-bdfbdb2/p1-classification/szse_p40.json",
+        "bytes": 12666,
+        "sha256": "f807e2fff0ad629c08587ee312a928874f4a48e07fd621096c6d3e2137fe01f0",
+        "fixtureAttestedSha256": null,
+        "fixtureAttestationMatch": null,
+        "parsed": {
+          "pageno": 40,
+          "pagesize": 20,
+          "pagecount": 40,
+          "recordcount": 784,
+          "subname": "2026-12-17",
+          "rowCount": 4
+        }
+      }
+    ],
+    "note": "完整 2026-12-17 原始 40 页（784 行）；p1/p2/p4/p8 的 SHA256 与 szse-live-rows.json 记录的哈希一致，其余页为同批原始文件现算 SHA256（fixture 未预先记录）。"
+  },
+  "liveCaptureGaps": [
+    {
+      "exchange": "SZSE",
+      "endpoint": "https://fund.szse.cn/api/report/ShowReport/data",
+      "pages": [
+        36,
+        37,
+        38,
+        39,
+        40
+      ],
+      "status": "MISSING",
+      "reason": "首次连续抓取 1-35 页后，36-40 页均返回 curl (52) Empty reply from server；随后单页重试及代理尝试仍为 (52) Empty reply；疑似源站限流。",
+      "attempts": 2,
+      "capturedPages": 35,
+      "requiredPages": 40,
+      "note": "2026-12-22 实时快照缺 36-40 页（83/783 行）；完整 40 页原始字节见同目录 szseOriginal20261217（2026-12-17，784 行）。"
+    }
+  ]
+}

@@ -1,0 +1,1485 @@
+{
+  "schemaVersion": 1,
+  "capturedDate": "2026-12-22",
+  "note": "P1 listing-status evidence gate live official captures. Each entry records source URL, request parameters, request/response timestamps, HTTP status, raw file and SHA-256. All bytes are raw server responses. Announcement PDFs are evidence only and are never consumed by production.",
+  "liveListObservations": {
+    "SSE_FUND_LIST_20261222": {
+      "total": 948,
+      "targetCodesPresent": {
+        "530080": true,
+        "512970": true,
+        "562210": true,
+        "563280": true
+      },
+      "note": "530080/512970/563280 在停牌/清算公告之后仍出现在 SSE FUND_LIST；名单成员不能证明在市或可交易。"
+    },
+    "SZSE_1000_lf_20261222": {
+      "recordcount": 783,
+      "snapshotDate": "2026-12-22",
+      "targetCodesPresent": {
+        "158091": true,
+        "158110": true,
+        "159895": false
+      },
+      "note": "159895 在 2026-12-17 捕获时仍在名单第36页（recordcount=784），2026-12-22（终止上市日）全量40页中已不存在；158091/158110 仍在名单。"
+    }
+  },
+  "priorCaptureVerification": [
+    {
+      "path": "C:/Users/Jerry/.claude/jobs/e17c4833/tmp/acc-bdfbdb2/p1-status/sse_fund_list_live.json",
+      "exists": true,
+      "sha256": "feeca54c456fa518a68960e0f2fd805c1356f31db6272ddf98c83c19a7704126",
+      "matchesProvenance": true
+    },
+    {
+      "path": "C:/Users/Jerry/.claude/jobs/e17c4833/tmp/acc-bdfbdb2/p1-status/szse_1000lf_p3.json",
+      "exists": true,
+      "sha256": "9fed2455d5edd2a9e6a1e480418cd80757d0329a70966d1456938fec97d3481f",
+      "matchesProvenance": true
+    },
+    {
+      "path": "C:/Users/Jerry/.claude/jobs/e17c4833/tmp/acc-bdfbdb2/p1-classification/szse_p36.json",
+      "exists": true,
+      "sha256": "a8cce702ad9ed8b86e8df50b2066573d40f87d71bd069127be0c7ff0ee3090df",
+      "matchesProvenance": true
+    },
+    {
+      "path": "C:/Users/Jerry/.claude/jobs/e17c4833/tmp/acc-bdfbdb2/p1-status/562210_listing.txt",
+      "exists": true,
+      "sha256": "c372a5e69c436d92aa6dcc2740d9641710da5b7a8d6d4d22dff0f3e900fba09a",
+      "matchesProvenance": true
+    },
+    {
+      "path": "C:/Users/Jerry/.claude/jobs/e17c4833/tmp/acc-bdfbdb2/p1-status/158091_listing.txt",
+      "exists": true,
+      "sha256": "b788245150848cf83449ec76e9f520f044387aade6a81fffc37922c59dd6b14e",
+      "matchesProvenance": true
+    },
+    {
+      "path": "C:/Users/Jerry/.claude/jobs/e17c4833/tmp/acc-bdfbdb2/p1-status/158110_listing.txt",
+      "exists": true,
+      "sha256": "76f756be35184a1f304909f3d5feba816da331b20e62152feda891d18f718fbf",
+      "matchesProvenance": true
+    },
+    {
+      "path": "C:/Users/Jerry/.claude/jobs/e17c4833/tmp/acc-bdfbdb2/p1-status/159895_termination.txt",
+      "exists": true,
+      "sha256": "04fb82c92d887e0b9185a2fb300aab7620d0149f1b4d30112749b4e81166e910",
+      "matchesProvenance": true
+    }
+  ],
+  "captures": [
+    {
+      "id": "sse-fund-list-20261222",
+      "file": "docs/evidence/p1-listing-status-20261222/raw/sse_fund_list_full_20261222.jsonp",
+      "exchange": "SSE",
+      "endpoint": "https://query.sse.com.cn/commonSoaQuery.do",
+      "method": "GET",
+      "requestUrl": "https://query.sse.com.cn/commonSoaQuery.do?sqlId=FUND_LIST&fundType=00&subClass=01,02,03,04,06,08,09,31,32,33,34,35,36,37,38&jsonCallBack=jsonpCB&pageHelp.pageSize=1000&pageHelp.pageNo=1",
+      "requestParams": {
+        "sqlId": "FUND_LIST",
+        "fundType": "00",
+        "subClass": "01,02,03,04,06,08,09,31,32,33,34,35,36,37,38",
+        "jsonCallBack": "jsonpCB",
+        "pageHelp.pageSize": "1000",
+        "pageHelp.pageNo": "1"
+      },
+      "requestHeaders": {
+        "Referer": "https://www.sse.com.cn/assortment/fund/etf/list/"
+      },
+      "requestedAt": "2026-12-22T05:18:58.497Z",
+      "responseDateHeader": "Tue, 22 Dec 2026 05:19:00 GMT",
+      "receivedAt": "2026-12-22T05:19:01.421Z",
+      "httpStatus": 200,
+      "bytes": 726657,
+      "sha256": "ad64c9fbd21cf3c3fcc279012d3e71f8a9915597cabc7359a959223088e2d5fe",
+      "headersFile": "docs/evidence/p1-listing-status-20261222/raw/sse_fund_list_headers.txt",
+      "observed": {
+        "pageHelp.pageNo": 1,
+        "pageHelp.pageSize": 948,
+        "pageHelp.pageCount": 1,
+        "pageHelp.total": 948,
+        "note": "请求 pageSize=1000，服务端按当前 total 截为 948 行；同页单次返回全量。"
+      }
+    },
+    {
+      "id": "szse-1000_lf-p1-20261222",
+      "file": "docs/evidence/p1-listing-status-20261222/raw/szse_1000lf_p1_20261222.json",
+      "exchange": "SZSE",
+      "endpoint": "https://fund.szse.cn/api/report/ShowReport/data",
+      "method": "GET",
+      "requestUrl": "https://fund.szse.cn/api/report/ShowReport/data?SHOWTYPE=JSON&CATALOGID=1000_lf&TABKEY=tab1&selectJjlb=ETF&PAGENO=1",
+      "requestParams": {
+        "SHOWTYPE": "JSON",
+        "CATALOGID": "1000_lf",
+        "TABKEY": "tab1",
+        "selectJjlb": "ETF",
+        "PAGENO": "1"
+      },
+      "requestedAtNote": "顺序循环抓取，逐请求开始时间未打印；receivedAt 为落盘 UTC 时间（p1 约 05:19:15Z，p40 约 05:19:59Z）",
+      "receivedAt": "2026-12-22T05:19:15.365Z",
+      "httpStatus": 200,
+      "bytes": 24283,
+      "sha256": "8e348f5e2f05c43a1c9bc0cd0553f1235859542ed184c5864a062ee1cef23179",
+      "observed": {
+        "pageno": 1,
+        "pagesize": 20,
+        "pagecount": 40,
+        "recordcount": 783,
+        "subname": "2026-12-22"
+      }
+    },
+    {
+      "id": "szse-1000_lf-p2-20261222",
+      "file": "docs/evidence/p1-listing-status-20261222/raw/szse_1000lf_p2_20261222.json",
+      "exchange": "SZSE",
+      "endpoint": "https://fund.szse.cn/api/report/ShowReport/data",
+      "method": "GET",
+      "requestUrl": "https://fund.szse.cn/api/report/ShowReport/data?SHOWTYPE=JSON&CATALOGID=1000_lf&TABKEY=tab1&selectJjlb=ETF&PAGENO=2",
+      "requestParams": {
+        "SHOWTYPE": "JSON",
+        "CATALOGID": "1000_lf",
+        "TABKEY": "tab1",
+        "selectJjlb": "ETF",
+        "PAGENO": "2"
+      },
+      "requestedAtNote": "顺序循环抓取，逐请求开始时间未打印；receivedAt 为落盘 UTC 时间（p1 约 05:19:15Z，p40 约 05:19:59Z）",
+      "receivedAt": "2026-12-22T05:19:39.217Z",
+      "httpStatus": 200,
+      "bytes": 24362,
+      "sha256": "e73d68040a8f45a8ccc55a0e4ce98d22bcd24f2f465ec2852f50a8ee12c7ce16",
+      "observed": {
+        "pageno": 2,
+        "pagesize": 20,
+        "pagecount": 40,
+        "recordcount": 783,
+        "subname": "2026-12-22"
+      }
+    },
+    {
+      "id": "szse-1000_lf-p3-20261222",
+      "file": "docs/evidence/p1-listing-status-20261222/raw/szse_1000lf_p3_20261222.json",
+      "exchange": "SZSE",
+      "endpoint": "https://fund.szse.cn/api/report/ShowReport/data",
+      "method": "GET",
+      "requestUrl": "https://fund.szse.cn/api/report/ShowReport/data?SHOWTYPE=JSON&CATALOGID=1000_lf&TABKEY=tab1&selectJjlb=ETF&PAGENO=3",
+      "requestParams": {
+        "SHOWTYPE": "JSON",
+        "CATALOGID": "1000_lf",
+        "TABKEY": "tab1",
+        "selectJjlb": "ETF",
+        "PAGENO": "3"
+      },
+      "requestedAtNote": "顺序循环抓取，逐请求开始时间未打印；receivedAt 为落盘 UTC 时间（p1 约 05:19:15Z，p40 约 05:19:59Z）",
+      "receivedAt": "2026-12-22T05:19:39.595Z",
+      "httpStatus": 200,
+      "bytes": 24446,
+      "sha256": "6cd863548be7a26e89a9a8f0a45f1f3d1152c92e186c47babc17746910c441da",
+      "observed": {
+        "pageno": 3,
+        "pagesize": 20,
+        "pagecount": 40,
+        "recordcount": 783,
+        "subname": "2026-12-22"
+      }
+    },
+    {
+      "id": "szse-1000_lf-p4-20261222",
+      "file": "docs/evidence/p1-listing-status-20261222/raw/szse_1000lf_p4_20261222.json",
+      "exchange": "SZSE",
+      "endpoint": "https://fund.szse.cn/api/report/ShowReport/data",
+      "method": "GET",
+      "requestUrl": "https://fund.szse.cn/api/report/ShowReport/data?SHOWTYPE=JSON&CATALOGID=1000_lf&TABKEY=tab1&selectJjlb=ETF&PAGENO=4",
+      "requestParams": {
+        "SHOWTYPE": "JSON",
+        "CATALOGID": "1000_lf",
+        "TABKEY": "tab1",
+        "selectJjlb": "ETF",
+        "PAGENO": "4"
+      },
+      "requestedAtNote": "顺序循环抓取，逐请求开始时间未打印；receivedAt 为落盘 UTC 时间（p1 约 05:19:15Z，p40 约 05:19:59Z）",
+      "receivedAt": "2026-12-22T05:19:40.082Z",
+      "httpStatus": 200,
+      "bytes": 24350,
+      "sha256": "24148e73c53c1040b77886884e92878889a0e2f2b3cdf5d8ecfd2172487e7f58",
+      "observed": {
+        "pageno": 4,
+        "pagesize": 20,
+        "pagecount": 40,
+        "recordcount": 783,
+        "subname": "2026-12-22"
+      }
+    },
+    {
+      "id": "szse-1000_lf-p5-20261222",
+      "file": "docs/evidence/p1-listing-status-20261222/raw/szse_1000lf_p5_20261222.json",
+      "exchange": "SZSE",
+      "endpoint": "https://fund.szse.cn/api/report/ShowReport/data",
+      "method": "GET",
+      "requestUrl": "https://fund.szse.cn/api/report/ShowReport/data?SHOWTYPE=JSON&CATALOGID=1000_lf&TABKEY=tab1&selectJjlb=ETF&PAGENO=5",
+      "requestParams": {
+        "SHOWTYPE": "JSON",
+        "CATALOGID": "1000_lf",
+        "TABKEY": "tab1",
+        "selectJjlb": "ETF",
+        "PAGENO": "5"
+      },
+      "requestedAtNote": "顺序循环抓取，逐请求开始时间未打印；receivedAt 为落盘 UTC 时间（p1 约 05:19:15Z，p40 约 05:19:59Z）",
+      "receivedAt": "2026-12-22T05:19:40.570Z",
+      "httpStatus": 200,
+      "bytes": 24150,
+      "sha256": "400b8b9acfa404eae2a24aa937e1af61ad1ef592e5f6ea53c606bd3d9290b2a2",
+      "observed": {
+        "pageno": 5,
+        "pagesize": 20,
+        "pagecount": 40,
+        "recordcount": 783,
+        "subname": "2026-12-22"
+      }
+    },
+    {
+      "id": "szse-1000_lf-p6-20261222",
+      "file": "docs/evidence/p1-listing-status-20261222/raw/szse_1000lf_p6_20261222.json",
+      "exchange": "SZSE",
+      "endpoint": "https://fund.szse.cn/api/report/ShowReport/data",
+      "method": "GET",
+      "requestUrl": "https://fund.szse.cn/api/report/ShowReport/data?SHOWTYPE=JSON&CATALOGID=1000_lf&TABKEY=tab1&selectJjlb=ETF&PAGENO=6",
+      "requestParams": {
+        "SHOWTYPE": "JSON",
+        "CATALOGID": "1000_lf",
+        "TABKEY": "tab1",
+        "selectJjlb": "ETF",
+        "PAGENO": "6"
+      },
+      "requestedAtNote": "顺序循环抓取，逐请求开始时间未打印；receivedAt 为落盘 UTC 时间（p1 约 05:19:15Z，p40 约 05:19:59Z）",
+      "receivedAt": "2026-12-22T05:19:41.070Z",
+      "httpStatus": 200,
+      "bytes": 24211,
+      "sha256": "db3cd2133513e02064369fd739624f0a653cb1df44db167226f0dfe6b1258ab1",
+      "observed": {
+        "pageno": 6,
+        "pagesize": 20,
+        "pagecount": 40,
+        "recordcount": 783,
+        "subname": "2026-12-22"
+      }
+    },
+    {
+      "id": "szse-1000_lf-p7-20261222",
+      "file": "docs/evidence/p1-listing-status-20261222/raw/szse_1000lf_p7_20261222.json",
+      "exchange": "SZSE",
+      "endpoint": "https://fund.szse.cn/api/report/ShowReport/data",
+      "method": "GET",
+      "requestUrl": "https://fund.szse.cn/api/report/ShowReport/data?SHOWTYPE=JSON&CATALOGID=1000_lf&TABKEY=tab1&selectJjlb=ETF&PAGENO=7",
+      "requestParams": {
+        "SHOWTYPE": "JSON",
+        "CATALOGID": "1000_lf",
+        "TABKEY": "tab1",
+        "selectJjlb": "ETF",
+        "PAGENO": "7"
+      },
+      "requestedAtNote": "顺序循环抓取，逐请求开始时间未打印；receivedAt 为落盘 UTC 时间（p1 约 05:19:15Z，p40 约 05:19:59Z）",
+      "receivedAt": "2026-12-22T05:19:41.582Z",
+      "httpStatus": 200,
+      "bytes": 24226,
+      "sha256": "03418d6a8fce165be9102facd3ce8821f68a1c2527d032df2d02405eac635a45",
+      "observed": {
+        "pageno": 7,
+        "pagesize": 20,
+        "pagecount": 40,
+        "recordcount": 783,
+        "subname": "2026-12-22"
+      }
+    },
+    {
+      "id": "szse-1000_lf-p8-20261222",
+      "file": "docs/evidence/p1-listing-status-20261222/raw/szse_1000lf_p8_20261222.json",
+      "exchange": "SZSE",
+      "endpoint": "https://fund.szse.cn/api/report/ShowReport/data",
+      "method": "GET",
+      "requestUrl": "https://fund.szse.cn/api/report/ShowReport/data?SHOWTYPE=JSON&CATALOGID=1000_lf&TABKEY=tab1&selectJjlb=ETF&PAGENO=8",
+      "requestParams": {
+        "SHOWTYPE": "JSON",
+        "CATALOGID": "1000_lf",
+        "TABKEY": "tab1",
+        "selectJjlb": "ETF",
+        "PAGENO": "8"
+      },
+      "requestedAtNote": "顺序循环抓取，逐请求开始时间未打印；receivedAt 为落盘 UTC 时间（p1 约 05:19:15Z，p40 约 05:19:59Z）",
+      "receivedAt": "2026-12-22T05:19:42.091Z",
+      "httpStatus": 200,
+      "bytes": 24297,
+      "sha256": "efe1fe5661eac26e1e599717d3c5a3560b7aad9036e3fbe65ffdc5cca09404d6",
+      "observed": {
+        "pageno": 8,
+        "pagesize": 20,
+        "pagecount": 40,
+        "recordcount": 783,
+        "subname": "2026-12-22"
+      }
+    },
+    {
+      "id": "szse-1000_lf-p9-20261222",
+      "file": "docs/evidence/p1-listing-status-20261222/raw/szse_1000lf_p9_20261222.json",
+      "exchange": "SZSE",
+      "endpoint": "https://fund.szse.cn/api/report/ShowReport/data",
+      "method": "GET",
+      "requestUrl": "https://fund.szse.cn/api/report/ShowReport/data?SHOWTYPE=JSON&CATALOGID=1000_lf&TABKEY=tab1&selectJjlb=ETF&PAGENO=9",
+      "requestParams": {
+        "SHOWTYPE": "JSON",
+        "CATALOGID": "1000_lf",
+        "TABKEY": "tab1",
+        "selectJjlb": "ETF",
+        "PAGENO": "9"
+      },
+      "requestedAtNote": "顺序循环抓取，逐请求开始时间未打印；receivedAt 为落盘 UTC 时间（p1 约 05:19:15Z，p40 约 05:19:59Z）",
+      "receivedAt": "2026-12-22T05:19:42.581Z",
+      "httpStatus": 200,
+      "bytes": 24381,
+      "sha256": "b358a15530de78721a6e9c14b59f81cef15d4137afd763f028c1342e672368be",
+      "observed": {
+        "pageno": 9,
+        "pagesize": 20,
+        "pagecount": 40,
+        "recordcount": 783,
+        "subname": "2026-12-22"
+      }
+    },
+    {
+      "id": "szse-1000_lf-p10-20261222",
+      "file": "docs/evidence/p1-listing-status-20261222/raw/szse_1000lf_p10_20261222.json",
+      "exchange": "SZSE",
+      "endpoint": "https://fund.szse.cn/api/report/ShowReport/data",
+      "method": "GET",
+      "requestUrl": "https://fund.szse.cn/api/report/ShowReport/data?SHOWTYPE=JSON&CATALOGID=1000_lf&TABKEY=tab1&selectJjlb=ETF&PAGENO=10",
+      "requestParams": {
+        "SHOWTYPE": "JSON",
+        "CATALOGID": "1000_lf",
+        "TABKEY": "tab1",
+        "selectJjlb": "ETF",
+        "PAGENO": "10"
+      },
+      "requestedAtNote": "顺序循环抓取，逐请求开始时间未打印；receivedAt 为落盘 UTC 时间（p1 约 05:19:15Z，p40 约 05:19:59Z）",
+      "receivedAt": "2026-12-22T05:19:43.034Z",
+      "httpStatus": 200,
+      "bytes": 24368,
+      "sha256": "c17316292459c8c0ec448b3e50755960c347f5c9a6b7052d62ef9f5463417004",
+      "observed": {
+        "pageno": 10,
+        "pagesize": 20,
+        "pagecount": 40,
+        "recordcount": 783,
+        "subname": "2026-12-22"
+      }
+    },
+    {
+      "id": "szse-1000_lf-p11-20261222",
+      "file": "docs/evidence/p1-listing-status-20261222/raw/szse_1000lf_p11_20261222.json",
+      "exchange": "SZSE",
+      "endpoint": "https://fund.szse.cn/api/report/ShowReport/data",
+      "method": "GET",
+      "requestUrl": "https://fund.szse.cn/api/report/ShowReport/data?SHOWTYPE=JSON&CATALOGID=1000_lf&TABKEY=tab1&selectJjlb=ETF&PAGENO=11",
+      "requestParams": {
+        "SHOWTYPE": "JSON",
+        "CATALOGID": "1000_lf",
+        "TABKEY": "tab1",
+        "selectJjlb": "ETF",
+        "PAGENO": "11"
+      },
+      "requestedAtNote": "顺序循环抓取，逐请求开始时间未打印；receivedAt 为落盘 UTC 时间（p1 约 05:19:15Z，p40 约 05:19:59Z）",
+      "receivedAt": "2026-12-22T05:19:43.501Z",
+      "httpStatus": 200,
+      "bytes": 24269,
+      "sha256": "c3c9098d4b2bb936610985827a3a77f36785692baeb512faffba57ee9c745e6d",
+      "observed": {
+        "pageno": 11,
+        "pagesize": 20,
+        "pagecount": 40,
+        "recordcount": 783,
+        "subname": "2026-12-22"
+      }
+    },
+    {
+      "id": "szse-1000_lf-p12-20261222",
+      "file": "docs/evidence/p1-listing-status-20261222/raw/szse_1000lf_p12_20261222.json",
+      "exchange": "SZSE",
+      "endpoint": "https://fund.szse.cn/api/report/ShowReport/data",
+      "method": "GET",
+      "requestUrl": "https://fund.szse.cn/api/report/ShowReport/data?SHOWTYPE=JSON&CATALOGID=1000_lf&TABKEY=tab1&selectJjlb=ETF&PAGENO=12",
+      "requestParams": {
+        "SHOWTYPE": "JSON",
+        "CATALOGID": "1000_lf",
+        "TABKEY": "tab1",
+        "selectJjlb": "ETF",
+        "PAGENO": "12"
+      },
+      "requestedAtNote": "顺序循环抓取，逐请求开始时间未打印；receivedAt 为落盘 UTC 时间（p1 约 05:19:15Z，p40 约 05:19:59Z）",
+      "receivedAt": "2026-12-22T05:19:43.982Z",
+      "httpStatus": 200,
+      "bytes": 24315,
+      "sha256": "08d152dc05f3d1713ab2806fc9a8601c65807ad23051923c63c29cbeb6bd165b",
+      "observed": {
+        "pageno": 12,
+        "pagesize": 20,
+        "pagecount": 40,
+        "recordcount": 783,
+        "subname": "2026-12-22"
+      }
+    },
+    {
+      "id": "szse-1000_lf-p13-20261222",
+      "file": "docs/evidence/p1-listing-status-20261222/raw/szse_1000lf_p13_20261222.json",
+      "exchange": "SZSE",
+      "endpoint": "https://fund.szse.cn/api/report/ShowReport/data",
+      "method": "GET",
+      "requestUrl": "https://fund.szse.cn/api/report/ShowReport/data?SHOWTYPE=JSON&CATALOGID=1000_lf&TABKEY=tab1&selectJjlb=ETF&PAGENO=13",
+      "requestParams": {
+        "SHOWTYPE": "JSON",
+        "CATALOGID": "1000_lf",
+        "TABKEY": "tab1",
+        "selectJjlb": "ETF",
+        "PAGENO": "13"
+      },
+      "requestedAtNote": "顺序循环抓取，逐请求开始时间未打印；receivedAt 为落盘 UTC 时间（p1 约 05:19:15Z，p40 约 05:19:59Z）",
+      "receivedAt": "2026-12-22T05:19:44.444Z",
+      "httpStatus": 200,
+      "bytes": 24267,
+      "sha256": "7e587bffcd22d6548716c6618a9e9a31d64ed4e5366915c52d87058f5a57eeb3",
+      "observed": {
+        "pageno": 13,
+        "pagesize": 20,
+        "pagecount": 40,
+        "recordcount": 783,
+        "subname": "2026-12-22"
+      }
+    },
+    {
+      "id": "szse-1000_lf-p14-20261222",
+      "file": "docs/evidence/p1-listing-status-20261222/raw/szse_1000lf_p14_20261222.json",
+      "exchange": "SZSE",
+      "endpoint": "https://fund.szse.cn/api/report/ShowReport/data",
+      "method": "GET",
+      "requestUrl": "https://fund.szse.cn/api/report/ShowReport/data?SHOWTYPE=JSON&CATALOGID=1000_lf&TABKEY=tab1&selectJjlb=ETF&PAGENO=14",
+      "requestParams": {
+        "SHOWTYPE": "JSON",
+        "CATALOGID": "1000_lf",
+        "TABKEY": "tab1",
+        "selectJjlb": "ETF",
+        "PAGENO": "14"
+      },
+      "requestedAtNote": "顺序循环抓取，逐请求开始时间未打印；receivedAt 为落盘 UTC 时间（p1 约 05:19:15Z，p40 约 05:19:59Z）",
+      "receivedAt": "2026-12-22T05:19:44.920Z",
+      "httpStatus": 200,
+      "bytes": 24395,
+      "sha256": "f280a926d55a5fa32b84960374bd04ada475b646a55bfc752444928e04379fdf",
+      "observed": {
+        "pageno": 14,
+        "pagesize": 20,
+        "pagecount": 40,
+        "recordcount": 783,
+        "subname": "2026-12-22"
+      }
+    },
+    {
+      "id": "szse-1000_lf-p15-20261222",
+      "file": "docs/evidence/p1-listing-status-20261222/raw/szse_1000lf_p15_20261222.json",
+      "exchange": "SZSE",
+      "endpoint": "https://fund.szse.cn/api/report/ShowReport/data",
+      "method": "GET",
+      "requestUrl": "https://fund.szse.cn/api/report/ShowReport/data?SHOWTYPE=JSON&CATALOGID=1000_lf&TABKEY=tab1&selectJjlb=ETF&PAGENO=15",
+      "requestParams": {
+        "SHOWTYPE": "JSON",
+        "CATALOGID": "1000_lf",
+        "TABKEY": "tab1",
+        "selectJjlb": "ETF",
+        "PAGENO": "15"
+      },
+      "requestedAtNote": "顺序循环抓取，逐请求开始时间未打印；receivedAt 为落盘 UTC 时间（p1 约 05:19:15Z，p40 约 05:19:59Z）",
+      "receivedAt": "2026-12-22T05:19:45.397Z",
+      "httpStatus": 200,
+      "bytes": 24333,
+      "sha256": "39dfa8533d96352f173ba9e79aee4afc6735609d6791663ba441538be17e8aaf",
+      "observed": {
+        "pageno": 15,
+        "pagesize": 20,
+        "pagecount": 40,
+        "recordcount": 783,
+        "subname": "2026-12-22"
+      }
+    },
+    {
+      "id": "szse-1000_lf-p16-20261222",
+      "file": "docs/evidence/p1-listing-status-20261222/raw/szse_1000lf_p16_20261222.json",
+      "exchange": "SZSE",
+      "endpoint": "https://fund.szse.cn/api/report/ShowReport/data",
+      "method": "GET",
+      "requestUrl": "https://fund.szse.cn/api/report/ShowReport/data?SHOWTYPE=JSON&CATALOGID=1000_lf&TABKEY=tab1&selectJjlb=ETF&PAGENO=16",
+      "requestParams": {
+        "SHOWTYPE": "JSON",
+        "CATALOGID": "1000_lf",
+        "TABKEY": "tab1",
+        "selectJjlb": "ETF",
+        "PAGENO": "16"
+      },
+      "requestedAtNote": "顺序循环抓取，逐请求开始时间未打印；receivedAt 为落盘 UTC 时间（p1 约 05:19:15Z，p40 约 05:19:59Z）",
+      "receivedAt": "2026-12-22T05:19:45.893Z",
+      "httpStatus": 200,
+      "bytes": 24409,
+      "sha256": "8ce55fc06f5588432df5be6cf28f33c67314a6065a317dabf0cb4958f574034b",
+      "observed": {
+        "pageno": 16,
+        "pagesize": 20,
+        "pagecount": 40,
+        "recordcount": 783,
+        "subname": "2026-12-22"
+      }
+    },
+    {
+      "id": "szse-1000_lf-p17-20261222",
+      "file": "docs/evidence/p1-listing-status-20261222/raw/szse_1000lf_p17_20261222.json",
+      "exchange": "SZSE",
+      "endpoint": "https://fund.szse.cn/api/report/ShowReport/data",
+      "method": "GET",
+      "requestUrl": "https://fund.szse.cn/api/report/ShowReport/data?SHOWTYPE=JSON&CATALOGID=1000_lf&TABKEY=tab1&selectJjlb=ETF&PAGENO=17",
+      "requestParams": {
+        "SHOWTYPE": "JSON",
+        "CATALOGID": "1000_lf",
+        "TABKEY": "tab1",
+        "selectJjlb": "ETF",
+        "PAGENO": "17"
+      },
+      "requestedAtNote": "顺序循环抓取，逐请求开始时间未打印；receivedAt 为落盘 UTC 时间（p1 约 05:19:15Z，p40 约 05:19:59Z）",
+      "receivedAt": "2026-12-22T05:19:46.395Z",
+      "httpStatus": 200,
+      "bytes": 24371,
+      "sha256": "d0edd1d09f323615a7ff239ccd406d98c8f0e0744d278ba0b78cb12063a14604",
+      "observed": {
+        "pageno": 17,
+        "pagesize": 20,
+        "pagecount": 40,
+        "recordcount": 783,
+        "subname": "2026-12-22"
+      }
+    },
+    {
+      "id": "szse-1000_lf-p18-20261222",
+      "file": "docs/evidence/p1-listing-status-20261222/raw/szse_1000lf_p18_20261222.json",
+      "exchange": "SZSE",
+      "endpoint": "https://fund.szse.cn/api/report/ShowReport/data",
+      "method": "GET",
+      "requestUrl": "https://fund.szse.cn/api/report/ShowReport/data?SHOWTYPE=JSON&CATALOGID=1000_lf&TABKEY=tab1&selectJjlb=ETF&PAGENO=18",
+      "requestParams": {
+        "SHOWTYPE": "JSON",
+        "CATALOGID": "1000_lf",
+        "TABKEY": "tab1",
+        "selectJjlb": "ETF",
+        "PAGENO": "18"
+      },
+      "requestedAtNote": "顺序循环抓取，逐请求开始时间未打印；receivedAt 为落盘 UTC 时间（p1 约 05:19:15Z，p40 约 05:19:59Z）",
+      "receivedAt": "2026-12-22T05:19:46.912Z",
+      "httpStatus": 200,
+      "bytes": 24220,
+      "sha256": "37a17fa3244595392e8b2d49cf96abcdb034e89a690f36f2d9cc3f13db7578be",
+      "observed": {
+        "pageno": 18,
+        "pagesize": 20,
+        "pagecount": 40,
+        "recordcount": 783,
+        "subname": "2026-12-22"
+      }
+    },
+    {
+      "id": "szse-1000_lf-p19-20261222",
+      "file": "docs/evidence/p1-listing-status-20261222/raw/szse_1000lf_p19_20261222.json",
+      "exchange": "SZSE",
+      "endpoint": "https://fund.szse.cn/api/report/ShowReport/data",
+      "method": "GET",
+      "requestUrl": "https://fund.szse.cn/api/report/ShowReport/data?SHOWTYPE=JSON&CATALOGID=1000_lf&TABKEY=tab1&selectJjlb=ETF&PAGENO=19",
+      "requestParams": {
+        "SHOWTYPE": "JSON",
+        "CATALOGID": "1000_lf",
+        "TABKEY": "tab1",
+        "selectJjlb": "ETF",
+        "PAGENO": "19"
+      },
+      "requestedAtNote": "顺序循环抓取，逐请求开始时间未打印；receivedAt 为落盘 UTC 时间（p1 约 05:19:15Z，p40 约 05:19:59Z）",
+      "receivedAt": "2026-12-22T05:19:47.402Z",
+      "httpStatus": 200,
+      "bytes": 24221,
+      "sha256": "311ad731ba89401864833c4dfc88189219eb1f2331f3ab56931e5eae025b178c",
+      "observed": {
+        "pageno": 19,
+        "pagesize": 20,
+        "pagecount": 40,
+        "recordcount": 783,
+        "subname": "2026-12-22"
+      }
+    },
+    {
+      "id": "szse-1000_lf-p20-20261222",
+      "file": "docs/evidence/p1-listing-status-20261222/raw/szse_1000lf_p20_20261222.json",
+      "exchange": "SZSE",
+      "endpoint": "https://fund.szse.cn/api/report/ShowReport/data",
+      "method": "GET",
+      "requestUrl": "https://fund.szse.cn/api/report/ShowReport/data?SHOWTYPE=JSON&CATALOGID=1000_lf&TABKEY=tab1&selectJjlb=ETF&PAGENO=20",
+      "requestParams": {
+        "SHOWTYPE": "JSON",
+        "CATALOGID": "1000_lf",
+        "TABKEY": "tab1",
+        "selectJjlb": "ETF",
+        "PAGENO": "20"
+      },
+      "requestedAtNote": "顺序循环抓取，逐请求开始时间未打印；receivedAt 为落盘 UTC 时间（p1 约 05:19:15Z，p40 约 05:19:59Z）",
+      "receivedAt": "2026-12-22T05:19:47.906Z",
+      "httpStatus": 200,
+      "bytes": 24248,
+      "sha256": "48a3dbed1c455ecc982066e341f966b8484ad74805bb8e0e152f1f6101c32bd9",
+      "observed": {
+        "pageno": 20,
+        "pagesize": 20,
+        "pagecount": 40,
+        "recordcount": 783,
+        "subname": "2026-12-22"
+      }
+    },
+    {
+      "id": "szse-1000_lf-p21-20261222",
+      "file": "docs/evidence/p1-listing-status-20261222/raw/szse_1000lf_p21_20261222.json",
+      "exchange": "SZSE",
+      "endpoint": "https://fund.szse.cn/api/report/ShowReport/data",
+      "method": "GET",
+      "requestUrl": "https://fund.szse.cn/api/report/ShowReport/data?SHOWTYPE=JSON&CATALOGID=1000_lf&TABKEY=tab1&selectJjlb=ETF&PAGENO=21",
+      "requestParams": {
+        "SHOWTYPE": "JSON",
+        "CATALOGID": "1000_lf",
+        "TABKEY": "tab1",
+        "selectJjlb": "ETF",
+        "PAGENO": "21"
+      },
+      "requestedAtNote": "顺序循环抓取，逐请求开始时间未打印；receivedAt 为落盘 UTC 时间（p1 约 05:19:15Z，p40 约 05:19:59Z）",
+      "receivedAt": "2026-12-22T05:19:48.385Z",
+      "httpStatus": 200,
+      "bytes": 24275,
+      "sha256": "db2cae2eb5df354922e4a7496a79630b189f70974f0d96629378b26ad6075f2c",
+      "observed": {
+        "pageno": 21,
+        "pagesize": 20,
+        "pagecount": 40,
+        "recordcount": 783,
+        "subname": "2026-12-22"
+      }
+    },
+    {
+      "id": "szse-1000_lf-p22-20261222",
+      "file": "docs/evidence/p1-listing-status-20261222/raw/szse_1000lf_p22_20261222.json",
+      "exchange": "SZSE",
+      "endpoint": "https://fund.szse.cn/api/report/ShowReport/data",
+      "method": "GET",
+      "requestUrl": "https://fund.szse.cn/api/report/ShowReport/data?SHOWTYPE=JSON&CATALOGID=1000_lf&TABKEY=tab1&selectJjlb=ETF&PAGENO=22",
+      "requestParams": {
+        "SHOWTYPE": "JSON",
+        "CATALOGID": "1000_lf",
+        "TABKEY": "tab1",
+        "selectJjlb": "ETF",
+        "PAGENO": "22"
+      },
+      "requestedAtNote": "顺序循环抓取，逐请求开始时间未打印；receivedAt 为落盘 UTC 时间（p1 约 05:19:15Z，p40 约 05:19:59Z）",
+      "receivedAt": "2026-12-22T05:19:48.926Z",
+      "httpStatus": 200,
+      "bytes": 24239,
+      "sha256": "68b45b5fe966b318eff14e153c66fbbd199c09fce2c99bdb1d23fa448ddc9b16",
+      "observed": {
+        "pageno": 22,
+        "pagesize": 20,
+        "pagecount": 40,
+        "recordcount": 783,
+        "subname": "2026-12-22"
+      }
+    },
+    {
+      "id": "szse-1000_lf-p23-20261222",
+      "file": "docs/evidence/p1-listing-status-20261222/raw/szse_1000lf_p23_20261222.json",
+      "exchange": "SZSE",
+      "endpoint": "https://fund.szse.cn/api/report/ShowReport/data",
+      "method": "GET",
+      "requestUrl": "https://fund.szse.cn/api/report/ShowReport/data?SHOWTYPE=JSON&CATALOGID=1000_lf&TABKEY=tab1&selectJjlb=ETF&PAGENO=23",
+      "requestParams": {
+        "SHOWTYPE": "JSON",
+        "CATALOGID": "1000_lf",
+        "TABKEY": "tab1",
+        "selectJjlb": "ETF",
+        "PAGENO": "23"
+      },
+      "requestedAtNote": "顺序循环抓取，逐请求开始时间未打印；receivedAt 为落盘 UTC 时间（p1 约 05:19:15Z，p40 约 05:19:59Z）",
+      "receivedAt": "2026-12-22T05:19:49.543Z",
+      "httpStatus": 200,
+      "bytes": 24364,
+      "sha256": "0f3d861ec66f97dea9746162cba9e95d2be48290b4a38a3c8de86b3d1c72e851",
+      "observed": {
+        "pageno": 23,
+        "pagesize": 20,
+        "pagecount": 40,
+        "recordcount": 783,
+        "subname": "2026-12-22"
+      }
+    },
+    {
+      "id": "szse-1000_lf-p24-20261222",
+      "file": "docs/evidence/p1-listing-status-20261222/raw/szse_1000lf_p24_20261222.json",
+      "exchange": "SZSE",
+      "endpoint": "https://fund.szse.cn/api/report/ShowReport/data",
+      "method": "GET",
+      "requestUrl": "https://fund.szse.cn/api/report/ShowReport/data?SHOWTYPE=JSON&CATALOGID=1000_lf&TABKEY=tab1&selectJjlb=ETF&PAGENO=24",
+      "requestParams": {
+        "SHOWTYPE": "JSON",
+        "CATALOGID": "1000_lf",
+        "TABKEY": "tab1",
+        "selectJjlb": "ETF",
+        "PAGENO": "24"
+      },
+      "requestedAtNote": "顺序循环抓取，逐请求开始时间未打印；receivedAt 为落盘 UTC 时间（p1 约 05:19:15Z，p40 约 05:19:59Z）",
+      "receivedAt": "2026-12-22T05:19:50.034Z",
+      "httpStatus": 200,
+      "bytes": 24258,
+      "sha256": "4dcaff0f81a50396049b3f8baa0e4d7ad014d095624f4bb6aeaf29c0a13916f4",
+      "observed": {
+        "pageno": 24,
+        "pagesize": 20,
+        "pagecount": 40,
+        "recordcount": 783,
+        "subname": "2026-12-22"
+      }
+    },
+    {
+      "id": "szse-1000_lf-p25-20261222",
+      "file": "docs/evidence/p1-listing-status-20261222/raw/szse_1000lf_p25_20261222.json",
+      "exchange": "SZSE",
+      "endpoint": "https://fund.szse.cn/api/report/ShowReport/data",
+      "method": "GET",
+      "requestUrl": "https://fund.szse.cn/api/report/ShowReport/data?SHOWTYPE=JSON&CATALOGID=1000_lf&TABKEY=tab1&selectJjlb=ETF&PAGENO=25",
+      "requestParams": {
+        "SHOWTYPE": "JSON",
+        "CATALOGID": "1000_lf",
+        "TABKEY": "tab1",
+        "selectJjlb": "ETF",
+        "PAGENO": "25"
+      },
+      "requestedAtNote": "顺序循环抓取，逐请求开始时间未打印；receivedAt 为落盘 UTC 时间（p1 约 05:19:15Z，p40 约 05:19:59Z）",
+      "receivedAt": "2026-12-22T05:19:50.776Z",
+      "httpStatus": 200,
+      "bytes": 24225,
+      "sha256": "19112785bc69ddbe70122fee862ba6c5a901bd60c1713e0084f48a81bc358ca9",
+      "observed": {
+        "pageno": 25,
+        "pagesize": 20,
+        "pagecount": 40,
+        "recordcount": 783,
+        "subname": "2026-12-22"
+      }
+    },
+    {
+      "id": "szse-1000_lf-p26-20261222",
+      "file": "docs/evidence/p1-listing-status-20261222/raw/szse_1000lf_p26_20261222.json",
+      "exchange": "SZSE",
+      "endpoint": "https://fund.szse.cn/api/report/ShowReport/data",
+      "method": "GET",
+      "requestUrl": "https://fund.szse.cn/api/report/ShowReport/data?SHOWTYPE=JSON&CATALOGID=1000_lf&TABKEY=tab1&selectJjlb=ETF&PAGENO=26",
+      "requestParams": {
+        "SHOWTYPE": "JSON",
+        "CATALOGID": "1000_lf",
+        "TABKEY": "tab1",
+        "selectJjlb": "ETF",
+        "PAGENO": "26"
+      },
+      "requestedAtNote": "顺序循环抓取，逐请求开始时间未打印；receivedAt 为落盘 UTC 时间（p1 约 05:19:15Z，p40 约 05:19:59Z）",
+      "receivedAt": "2026-12-22T05:19:51.226Z",
+      "httpStatus": 200,
+      "bytes": 24205,
+      "sha256": "a52168de295717157e590f88e9d2816fe37465c5bcf8515a57c3b92f0ac457a5",
+      "observed": {
+        "pageno": 26,
+        "pagesize": 20,
+        "pagecount": 40,
+        "recordcount": 783,
+        "subname": "2026-12-22"
+      }
+    },
+    {
+      "id": "szse-1000_lf-p27-20261222",
+      "file": "docs/evidence/p1-listing-status-20261222/raw/szse_1000lf_p27_20261222.json",
+      "exchange": "SZSE",
+      "endpoint": "https://fund.szse.cn/api/report/ShowReport/data",
+      "method": "GET",
+      "requestUrl": "https://fund.szse.cn/api/report/ShowReport/data?SHOWTYPE=JSON&CATALOGID=1000_lf&TABKEY=tab1&selectJjlb=ETF&PAGENO=27",
+      "requestParams": {
+        "SHOWTYPE": "JSON",
+        "CATALOGID": "1000_lf",
+        "TABKEY": "tab1",
+        "selectJjlb": "ETF",
+        "PAGENO": "27"
+      },
+      "requestedAtNote": "顺序循环抓取，逐请求开始时间未打印；receivedAt 为落盘 UTC 时间（p1 约 05:19:15Z，p40 约 05:19:59Z）",
+      "receivedAt": "2026-12-22T05:19:51.689Z",
+      "httpStatus": 200,
+      "bytes": 24168,
+      "sha256": "99ed091e06adcb176d267bc57879507e0d46e2c28784f4eb0a8b7ed8e0d542d3",
+      "observed": {
+        "pageno": 27,
+        "pagesize": 20,
+        "pagecount": 40,
+        "recordcount": 783,
+        "subname": "2026-12-22"
+      }
+    },
+    {
+      "id": "szse-1000_lf-p28-20261222",
+      "file": "docs/evidence/p1-listing-status-20261222/raw/szse_1000lf_p28_20261222.json",
+      "exchange": "SZSE",
+      "endpoint": "https://fund.szse.cn/api/report/ShowReport/data",
+      "method": "GET",
+      "requestUrl": "https://fund.szse.cn/api/report/ShowReport/data?SHOWTYPE=JSON&CATALOGID=1000_lf&TABKEY=tab1&selectJjlb=ETF&PAGENO=28",
+      "requestParams": {
+        "SHOWTYPE": "JSON",
+        "CATALOGID": "1000_lf",
+        "TABKEY": "tab1",
+        "selectJjlb": "ETF",
+        "PAGENO": "28"
+      },
+      "requestedAtNote": "顺序循环抓取，逐请求开始时间未打印；receivedAt 为落盘 UTC 时间（p1 约 05:19:15Z，p40 约 05:19:59Z）",
+      "receivedAt": "2026-12-22T05:19:52.163Z",
+      "httpStatus": 200,
+      "bytes": 24305,
+      "sha256": "f9fcfd28bc336dff0cc281109b33cfda892c4997490607c9c3b029ddc8c630ed",
+      "observed": {
+        "pageno": 28,
+        "pagesize": 20,
+        "pagecount": 40,
+        "recordcount": 783,
+        "subname": "2026-12-22"
+      }
+    },
+    {
+      "id": "szse-1000_lf-p29-20261222",
+      "file": "docs/evidence/p1-listing-status-20261222/raw/szse_1000lf_p29_20261222.json",
+      "exchange": "SZSE",
+      "endpoint": "https://fund.szse.cn/api/report/ShowReport/data",
+      "method": "GET",
+      "requestUrl": "https://fund.szse.cn/api/report/ShowReport/data?SHOWTYPE=JSON&CATALOGID=1000_lf&TABKEY=tab1&selectJjlb=ETF&PAGENO=29",
+      "requestParams": {
+        "SHOWTYPE": "JSON",
+        "CATALOGID": "1000_lf",
+        "TABKEY": "tab1",
+        "selectJjlb": "ETF",
+        "PAGENO": "29"
+      },
+      "requestedAtNote": "顺序循环抓取，逐请求开始时间未打印；receivedAt 为落盘 UTC 时间（p1 约 05:19:15Z，p40 约 05:19:59Z）",
+      "receivedAt": "2026-12-22T05:19:52.627Z",
+      "httpStatus": 200,
+      "bytes": 24170,
+      "sha256": "632a99879751b454a7ba622cc40b9b1fe71758033d508515d0b824d77a3695fc",
+      "observed": {
+        "pageno": 29,
+        "pagesize": 20,
+        "pagecount": 40,
+        "recordcount": 783,
+        "subname": "2026-12-22"
+      }
+    },
+    {
+      "id": "szse-1000_lf-p30-20261222",
+      "file": "docs/evidence/p1-listing-status-20261222/raw/szse_1000lf_p30_20261222.json",
+      "exchange": "SZSE",
+      "endpoint": "https://fund.szse.cn/api/report/ShowReport/data",
+      "method": "GET",
+      "requestUrl": "https://fund.szse.cn/api/report/ShowReport/data?SHOWTYPE=JSON&CATALOGID=1000_lf&TABKEY=tab1&selectJjlb=ETF&PAGENO=30",
+      "requestParams": {
+        "SHOWTYPE": "JSON",
+        "CATALOGID": "1000_lf",
+        "TABKEY": "tab1",
+        "selectJjlb": "ETF",
+        "PAGENO": "30"
+      },
+      "requestedAtNote": "顺序循环抓取，逐请求开始时间未打印；receivedAt 为落盘 UTC 时间（p1 约 05:19:15Z，p40 约 05:19:59Z）",
+      "receivedAt": "2026-12-22T05:19:53.081Z",
+      "httpStatus": 200,
+      "bytes": 24245,
+      "sha256": "431c428ad1bb24f9176678dd288b938fc48e8295aa09cee7de68b5072d3b02a3",
+      "observed": {
+        "pageno": 30,
+        "pagesize": 20,
+        "pagecount": 40,
+        "recordcount": 783,
+        "subname": "2026-12-22"
+      }
+    },
+    {
+      "id": "szse-1000_lf-p31-20261222",
+      "file": "docs/evidence/p1-listing-status-20261222/raw/szse_1000lf_p31_20261222.json",
+      "exchange": "SZSE",
+      "endpoint": "https://fund.szse.cn/api/report/ShowReport/data",
+      "method": "GET",
+      "requestUrl": "https://fund.szse.cn/api/report/ShowReport/data?SHOWTYPE=JSON&CATALOGID=1000_lf&TABKEY=tab1&selectJjlb=ETF&PAGENO=31",
+      "requestParams": {
+        "SHOWTYPE": "JSON",
+        "CATALOGID": "1000_lf",
+        "TABKEY": "tab1",
+        "selectJjlb": "ETF",
+        "PAGENO": "31"
+      },
+      "requestedAtNote": "顺序循环抓取，逐请求开始时间未打印；receivedAt 为落盘 UTC 时间（p1 约 05:19:15Z，p40 约 05:19:59Z）",
+      "receivedAt": "2026-12-22T05:19:53.529Z",
+      "httpStatus": 200,
+      "bytes": 24252,
+      "sha256": "be889c2cb2601ba06f895e0dd3965f0a3fbcc3b2cb4faaceff19ba617ae9a4fe",
+      "observed": {
+        "pageno": 31,
+        "pagesize": 20,
+        "pagecount": 40,
+        "recordcount": 783,
+        "subname": "2026-12-22"
+      }
+    },
+    {
+      "id": "szse-1000_lf-p32-20261222",
+      "file": "docs/evidence/p1-listing-status-20261222/raw/szse_1000lf_p32_20261222.json",
+      "exchange": "SZSE",
+      "endpoint": "https://fund.szse.cn/api/report/ShowReport/data",
+      "method": "GET",
+      "requestUrl": "https://fund.szse.cn/api/report/ShowReport/data?SHOWTYPE=JSON&CATALOGID=1000_lf&TABKEY=tab1&selectJjlb=ETF&PAGENO=32",
+      "requestParams": {
+        "SHOWTYPE": "JSON",
+        "CATALOGID": "1000_lf",
+        "TABKEY": "tab1",
+        "selectJjlb": "ETF",
+        "PAGENO": "32"
+      },
+      "requestedAtNote": "顺序循环抓取，逐请求开始时间未打印；receivedAt 为落盘 UTC 时间（p1 约 05:19:15Z，p40 约 05:19:59Z）",
+      "receivedAt": "2026-12-22T05:19:54.001Z",
+      "httpStatus": 200,
+      "bytes": 24313,
+      "sha256": "df1caed719fdcf257ed265ec46aa2505da2accd2a931b1c05405dd8afea29760",
+      "observed": {
+        "pageno": 32,
+        "pagesize": 20,
+        "pagecount": 40,
+        "recordcount": 783,
+        "subname": "2026-12-22"
+      }
+    },
+    {
+      "id": "szse-1000_lf-p33-20261222",
+      "file": "docs/evidence/p1-listing-status-20261222/raw/szse_1000lf_p33_20261222.json",
+      "exchange": "SZSE",
+      "endpoint": "https://fund.szse.cn/api/report/ShowReport/data",
+      "method": "GET",
+      "requestUrl": "https://fund.szse.cn/api/report/ShowReport/data?SHOWTYPE=JSON&CATALOGID=1000_lf&TABKEY=tab1&selectJjlb=ETF&PAGENO=33",
+      "requestParams": {
+        "SHOWTYPE": "JSON",
+        "CATALOGID": "1000_lf",
+        "TABKEY": "tab1",
+        "selectJjlb": "ETF",
+        "PAGENO": "33"
+      },
+      "requestedAtNote": "顺序循环抓取，逐请求开始时间未打印；receivedAt 为落盘 UTC 时间（p1 约 05:19:15Z，p40 约 05:19:59Z）",
+      "receivedAt": "2026-12-22T05:19:54.792Z",
+      "httpStatus": 200,
+      "bytes": 24215,
+      "sha256": "f0ea329f392d9cebab0c977936ce2a9baf2d77027aad0694616b41c2e89a4853",
+      "observed": {
+        "pageno": 33,
+        "pagesize": 20,
+        "pagecount": 40,
+        "recordcount": 783,
+        "subname": "2026-12-22"
+      }
+    },
+    {
+      "id": "szse-1000_lf-p34-20261222",
+      "file": "docs/evidence/p1-listing-status-20261222/raw/szse_1000lf_p34_20261222.json",
+      "exchange": "SZSE",
+      "endpoint": "https://fund.szse.cn/api/report/ShowReport/data",
+      "method": "GET",
+      "requestUrl": "https://fund.szse.cn/api/report/ShowReport/data?SHOWTYPE=JSON&CATALOGID=1000_lf&TABKEY=tab1&selectJjlb=ETF&PAGENO=34",
+      "requestParams": {
+        "SHOWTYPE": "JSON",
+        "CATALOGID": "1000_lf",
+        "TABKEY": "tab1",
+        "selectJjlb": "ETF",
+        "PAGENO": "34"
+      },
+      "requestedAtNote": "顺序循环抓取，逐请求开始时间未打印；receivedAt 为落盘 UTC 时间（p1 约 05:19:15Z，p40 约 05:19:59Z）",
+      "receivedAt": "2026-12-22T05:19:55.239Z",
+      "httpStatus": 200,
+      "bytes": 24201,
+      "sha256": "8839322cc37f131cc799438ab8267910a09f63acd95b0be39b95def710a1691f",
+      "observed": {
+        "pageno": 34,
+        "pagesize": 20,
+        "pagecount": 40,
+        "recordcount": 783,
+        "subname": "2026-12-22"
+      }
+    },
+    {
+      "id": "szse-1000_lf-p35-20261222",
+      "file": "docs/evidence/p1-listing-status-20261222/raw/szse_1000lf_p35_20261222.json",
+      "exchange": "SZSE",
+      "endpoint": "https://fund.szse.cn/api/report/ShowReport/data",
+      "method": "GET",
+      "requestUrl": "https://fund.szse.cn/api/report/ShowReport/data?SHOWTYPE=JSON&CATALOGID=1000_lf&TABKEY=tab1&selectJjlb=ETF&PAGENO=35",
+      "requestParams": {
+        "SHOWTYPE": "JSON",
+        "CATALOGID": "1000_lf",
+        "TABKEY": "tab1",
+        "selectJjlb": "ETF",
+        "PAGENO": "35"
+      },
+      "requestedAtNote": "顺序循环抓取，逐请求开始时间未打印；receivedAt 为落盘 UTC 时间（p1 约 05:19:15Z，p40 约 05:19:59Z）",
+      "receivedAt": "2026-12-22T05:19:56.071Z",
+      "httpStatus": 200,
+      "bytes": 24177,
+      "sha256": "e41530a2906ab48436a0320934c308b76e9e39b741a5529e30770217867c7a02",
+      "observed": {
+        "pageno": 35,
+        "pagesize": 20,
+        "pagecount": 40,
+        "recordcount": 783,
+        "subname": "2026-12-22"
+      }
+    },
+    {
+      "id": "szse-1000_lf-p36-20261222",
+      "file": "docs/evidence/p1-listing-status-20261222/raw/szse_1000lf_p36_20261222.json",
+      "exchange": "SZSE",
+      "endpoint": "https://fund.szse.cn/api/report/ShowReport/data",
+      "method": "GET",
+      "requestUrl": "https://fund.szse.cn/api/report/ShowReport/data?SHOWTYPE=JSON&CATALOGID=1000_lf&TABKEY=tab1&selectJjlb=ETF&PAGENO=36",
+      "requestParams": {
+        "SHOWTYPE": "JSON",
+        "CATALOGID": "1000_lf",
+        "TABKEY": "tab1",
+        "selectJjlb": "ETF",
+        "PAGENO": "36"
+      },
+      "requestedAtNote": "顺序循环抓取，逐请求开始时间未打印；receivedAt 为落盘 UTC 时间（p1 约 05:19:15Z，p40 约 05:19:59Z）",
+      "receivedAt": "2026-12-22T05:19:56.538Z",
+      "httpStatus": 200,
+      "bytes": 24180,
+      "sha256": "137c970b53cd740926857da45189391d407f2bdca3f118c181d9bd6a36ea41ec",
+      "observed": {
+        "pageno": 36,
+        "pagesize": 20,
+        "pagecount": 40,
+        "recordcount": 783,
+        "subname": "2026-12-22"
+      }
+    },
+    {
+      "id": "szse-1000_lf-p37-20261222",
+      "file": "docs/evidence/p1-listing-status-20261222/raw/szse_1000lf_p37_20261222.json",
+      "exchange": "SZSE",
+      "endpoint": "https://fund.szse.cn/api/report/ShowReport/data",
+      "method": "GET",
+      "requestUrl": "https://fund.szse.cn/api/report/ShowReport/data?SHOWTYPE=JSON&CATALOGID=1000_lf&TABKEY=tab1&selectJjlb=ETF&PAGENO=37",
+      "requestParams": {
+        "SHOWTYPE": "JSON",
+        "CATALOGID": "1000_lf",
+        "TABKEY": "tab1",
+        "selectJjlb": "ETF",
+        "PAGENO": "37"
+      },
+      "requestedAtNote": "顺序循环抓取，逐请求开始时间未打印；receivedAt 为落盘 UTC 时间（p1 约 05:19:15Z，p40 约 05:19:59Z）",
+      "receivedAt": "2026-12-22T05:19:57.022Z",
+      "httpStatus": 200,
+      "bytes": 24268,
+      "sha256": "47fe71f97ccf3d3ca9afb23bad30741b48910123a61171fd6c9515f6d4969974",
+      "observed": {
+        "pageno": 37,
+        "pagesize": 20,
+        "pagecount": 40,
+        "recordcount": 783,
+        "subname": "2026-12-22"
+      }
+    },
+    {
+      "id": "szse-1000_lf-p38-20261222",
+      "file": "docs/evidence/p1-listing-status-20261222/raw/szse_1000lf_p38_20261222.json",
+      "exchange": "SZSE",
+      "endpoint": "https://fund.szse.cn/api/report/ShowReport/data",
+      "method": "GET",
+      "requestUrl": "https://fund.szse.cn/api/report/ShowReport/data?SHOWTYPE=JSON&CATALOGID=1000_lf&TABKEY=tab1&selectJjlb=ETF&PAGENO=38",
+      "requestParams": {
+        "SHOWTYPE": "JSON",
+        "CATALOGID": "1000_lf",
+        "TABKEY": "tab1",
+        "selectJjlb": "ETF",
+        "PAGENO": "38"
+      },
+      "requestedAtNote": "顺序循环抓取，逐请求开始时间未打印；receivedAt 为落盘 UTC 时间（p1 约 05:19:15Z，p40 约 05:19:59Z）",
+      "receivedAt": "2026-12-22T05:19:57.897Z",
+      "httpStatus": 200,
+      "bytes": 24217,
+      "sha256": "293ba32f2c34c8060a05dba0e9fa9814f13cf219d3c5a2bf6cbebd54e1d2f80d",
+      "observed": {
+        "pageno": 38,
+        "pagesize": 20,
+        "pagecount": 40,
+        "recordcount": 783,
+        "subname": "2026-12-22"
+      }
+    },
+    {
+      "id": "szse-1000_lf-p39-20261222",
+      "file": "docs/evidence/p1-listing-status-20261222/raw/szse_1000lf_p39_20261222.json",
+      "exchange": "SZSE",
+      "endpoint": "https://fund.szse.cn/api/report/ShowReport/data",
+      "method": "GET",
+      "requestUrl": "https://fund.szse.cn/api/report/ShowReport/data?SHOWTYPE=JSON&CATALOGID=1000_lf&TABKEY=tab1&selectJjlb=ETF&PAGENO=39",
+      "requestParams": {
+        "SHOWTYPE": "JSON",
+        "CATALOGID": "1000_lf",
+        "TABKEY": "tab1",
+        "selectJjlb": "ETF",
+        "PAGENO": "39"
+      },
+      "requestedAtNote": "顺序循环抓取，逐请求开始时间未打印；receivedAt 为落盘 UTC 时间（p1 约 05:19:15Z，p40 约 05:19:59Z）",
+      "receivedAt": "2026-12-22T05:19:58.781Z",
+      "httpStatus": 200,
+      "bytes": 24206,
+      "sha256": "95ba6d16c3ff093efa6c78e3efe26e4c33fcdb1c19d89b90b8320c908a090577",
+      "observed": {
+        "pageno": 39,
+        "pagesize": 20,
+        "pagecount": 40,
+        "recordcount": 783,
+        "subname": "2026-12-22"
+      }
+    },
+    {
+      "id": "szse-1000_lf-p40-20261222",
+      "file": "docs/evidence/p1-listing-status-20261222/raw/szse_1000lf_p40_20261222.json",
+      "exchange": "SZSE",
+      "endpoint": "https://fund.szse.cn/api/report/ShowReport/data",
+      "method": "GET",
+      "requestUrl": "https://fund.szse.cn/api/report/ShowReport/data?SHOWTYPE=JSON&CATALOGID=1000_lf&TABKEY=tab1&selectJjlb=ETF&PAGENO=40",
+      "requestParams": {
+        "SHOWTYPE": "JSON",
+        "CATALOGID": "1000_lf",
+        "TABKEY": "tab1",
+        "selectJjlb": "ETF",
+        "PAGENO": "40"
+      },
+      "requestedAtNote": "顺序循环抓取，逐请求开始时间未打印；receivedAt 为落盘 UTC 时间（p1 约 05:19:15Z，p40 约 05:19:59Z）",
+      "receivedAt": "2026-12-22T05:19:59.230Z",
+      "httpStatus": 200,
+      "bytes": 11810,
+      "sha256": "3ed73356d0cf3189f3ec5a3bf80a0e47288e1f78be5212179d417e1b3adfceda",
+      "observed": {
+        "pageno": 40,
+        "pagesize": 20,
+        "pagecount": 40,
+        "recordcount": 783,
+        "subname": "2026-12-22"
+      }
+    },
+    {
+      "id": "sse-etfgg-562210-20261222",
+      "file": "docs/evidence/p1-listing-status-20261222/raw/sse_etfgg_562210_20261222.json",
+      "exchange": "SSE",
+      "endpoint": "https://query.sse.com.cn/commonQuery.do",
+      "method": "GET",
+      "requestUrl": "https://query.sse.com.cn/commonQuery.do?sqlId=COMMON_SSE_PL_JJXX_ETFGG_L&isPagination=true&pageHelp.pageSize=100&pageHelp.pageNo=1&SECURITY_CODE=562210&BEGIN_DATE=2000-01-01&END_DATE=2026-12-22&DATE_DESC=1",
+      "requestParams": {
+        "sqlId": "COMMON_SSE_PL_JJXX_ETFGG_L",
+        "isPagination": "true",
+        "pageHelp.pageSize": "100",
+        "pageHelp.pageNo": "1",
+        "SECURITY_CODE": "562210",
+        "BEGIN_DATE": "2000-01-01",
+        "END_DATE": "2026-12-22",
+        "DATE_DESC": "1"
+      },
+      "requestHeaders": {
+        "Referer": "https://www.sse.com.cn/disclosure/fund/announcement/"
+      },
+      "requestedAtWindow": "2026-12-22T05:20:05.821Z/2026-12-22T05:20:15.850Z",
+      "responseDateHeader": "Tue, 22 Dec 2026 05:20:07 GMT",
+      "receivedAt": "2026-12-22T05:20:08.234Z",
+      "httpStatus": 200,
+      "bytes": 8032,
+      "sha256": "33b2fc48164b9952c565ce101dac86601f2ac81773743e97038ca6b74b5479e4",
+      "headersFile": "docs/evidence/p1-listing-status-20261222/raw/sse_etfgg_562210_headers.txt"
+    },
+    {
+      "id": "sse-etfgg-530080-20261222",
+      "file": "docs/evidence/p1-listing-status-20261222/raw/sse_etfgg_530080_20261222.json",
+      "exchange": "SSE",
+      "endpoint": "https://query.sse.com.cn/commonQuery.do",
+      "method": "GET",
+      "requestUrl": "https://query.sse.com.cn/commonQuery.do?sqlId=COMMON_SSE_PL_JJXX_ETFGG_L&isPagination=true&pageHelp.pageSize=100&pageHelp.pageNo=1&SECURITY_CODE=530080&BEGIN_DATE=2000-01-01&END_DATE=2026-12-22&DATE_DESC=1",
+      "requestParams": {
+        "sqlId": "COMMON_SSE_PL_JJXX_ETFGG_L",
+        "isPagination": "true",
+        "pageHelp.pageSize": "100",
+        "pageHelp.pageNo": "1",
+        "SECURITY_CODE": "530080",
+        "BEGIN_DATE": "2000-01-01",
+        "END_DATE": "2026-12-22",
+        "DATE_DESC": "1"
+      },
+      "requestHeaders": {
+        "Referer": "https://www.sse.com.cn/disclosure/fund/announcement/"
+      },
+      "requestedAtWindow": "2026-12-22T05:20:05.821Z/2026-12-22T05:20:15.850Z",
+      "responseDateHeader": "Tue, 22 Dec 2026 05:20:09 GMT",
+      "receivedAt": "2026-12-22T05:20:10.706Z",
+      "httpStatus": 200,
+      "bytes": 52970,
+      "sha256": "670b6c9b57a42c84332ddf74d807ff1935c8b092a9edf5202465a155ec3b35c9",
+      "headersFile": "docs/evidence/p1-listing-status-20261222/raw/sse_etfgg_530080_headers.txt"
+    },
+    {
+      "id": "sse-etfgg-563280-20261222",
+      "file": "docs/evidence/p1-listing-status-20261222/raw/sse_etfgg_563280_20261222.json",
+      "exchange": "SSE",
+      "endpoint": "https://query.sse.com.cn/commonQuery.do",
+      "method": "GET",
+      "requestUrl": "https://query.sse.com.cn/commonQuery.do?sqlId=COMMON_SSE_PL_JJXX_ETFGG_L&isPagination=true&pageHelp.pageSize=100&pageHelp.pageNo=1&SECURITY_CODE=563280&BEGIN_DATE=2000-01-01&END_DATE=2026-12-22&DATE_DESC=1",
+      "requestParams": {
+        "sqlId": "COMMON_SSE_PL_JJXX_ETFGG_L",
+        "isPagination": "true",
+        "pageHelp.pageSize": "100",
+        "pageHelp.pageNo": "1",
+        "SECURITY_CODE": "563280",
+        "BEGIN_DATE": "2000-01-01",
+        "END_DATE": "2026-12-22",
+        "DATE_DESC": "1"
+      },
+      "requestHeaders": {
+        "Referer": "https://www.sse.com.cn/disclosure/fund/announcement/"
+      },
+      "requestedAtWindow": "2026-12-22T05:20:05.821Z/2026-12-22T05:20:15.850Z",
+      "responseDateHeader": "Tue, 22 Dec 2026 05:20:12 GMT",
+      "receivedAt": "2026-12-22T05:20:13.174Z",
+      "httpStatus": 200,
+      "bytes": 47410,
+      "sha256": "186a8ad1807a62d14c3ed2472707470585b49f08529ba8630a61584a5ef08e4c",
+      "headersFile": "docs/evidence/p1-listing-status-20261222/raw/sse_etfgg_563280_headers.txt"
+    },
+    {
+      "id": "sse-etfgg-512970-20261222",
+      "file": "docs/evidence/p1-listing-status-20261222/raw/sse_etfgg_512970_20261222.json",
+      "exchange": "SSE",
+      "endpoint": "https://query.sse.com.cn/commonQuery.do",
+      "method": "GET",
+      "requestUrl": "https://query.sse.com.cn/commonQuery.do?sqlId=COMMON_SSE_PL_JJXX_ETFGG_L&isPagination=true&pageHelp.pageSize=100&pageHelp.pageNo=1&SECURITY_CODE=512970&BEGIN_DATE=2000-01-01&END_DATE=2026-12-22&DATE_DESC=1",
+      "requestParams": {
+        "sqlId": "COMMON_SSE_PL_JJXX_ETFGG_L",
+        "isPagination": "true",
+        "pageHelp.pageSize": "100",
+        "pageHelp.pageNo": "1",
+        "SECURITY_CODE": "512970",
+        "BEGIN_DATE": "2000-01-01",
+        "END_DATE": "2026-12-22",
+        "DATE_DESC": "1"
+      },
+      "requestHeaders": {
+        "Referer": "https://www.sse.com.cn/disclosure/fund/announcement/"
+      },
+      "requestedAtWindow": "2026-12-22T05:20:05.821Z/2026-12-22T05:20:15.850Z",
+      "responseDateHeader": "Tue, 22 Dec 2026 05:20:14 GMT",
+      "receivedAt": "2026-12-22T05:20:15.761Z",
+      "httpStatus": 200,
+      "bytes": 157803,
+      "sha256": "6ba6f71d31cae810302a870c6c8c6243dcb8a43be98bf2e2ea30ee9739c933cc",
+      "headersFile": "docs/evidence/p1-listing-status-20261222/raw/sse_etfgg_512970_headers.txt"
+    },
+    {
+      "id": "pdf-562210_20261217_E358.pdf",
+      "file": "docs/evidence/p1-listing-status-20261222/raw/562210_20261217_E358.pdf",
+      "exchange": "SSE",
+      "method": "GET",
+      "requestUrl": "https://www.sse.com.cn/disclosure/fund/announcement/c/new/2026-12-17/562210_20261217_E358.pdf",
+      "requestHeaders": {
+        "Referer": "https://www.sse.com.cn/disclosure/fund/announcement/"
+      },
+      "requestedAtNote": "SSE PDF 批量抓取起始 2026-12-22T05:21:29.390Z、结束 05:21:33.431Z；SZSE PDF 使用 curl -4 --http1.1 重试（IPv6 连接被服务端在重协商阶段断开），responseDateHeader 为响应时间。",
+      "responseDateHeader": "Tue, 22 Dec 2026 05:21:29 GMT",
+      "receivedAt": "2026-12-22T05:21:29.697Z",
+      "httpStatus": 200,
+      "bytes": 57583,
+      "sha256": "027a8b894296321e6a35d66fa1b1a431414941593509cea1b014c500a365b1c8",
+      "headersFile": "docs/evidence/p1-listing-status-20261222/raw/562210_20261217_E358_headers.txt"
+    },
+    {
+      "id": "pdf-530080_20261112_N1G8.pdf",
+      "file": "docs/evidence/p1-listing-status-20261222/raw/530080_20261112_N1G8.pdf",
+      "exchange": "SSE",
+      "method": "GET",
+      "requestUrl": "https://www.sse.com.cn/disclosure/fund/announcement/c/new/2026-11-12/530080_20261112_N1G8.pdf",
+      "requestHeaders": {
+        "Referer": "https://www.sse.com.cn/disclosure/fund/announcement/"
+      },
+      "requestedAtNote": "SSE PDF 批量抓取起始 2026-12-22T05:21:29.390Z、结束 05:21:33.431Z；SZSE PDF 使用 curl -4 --http1.1 重试（IPv6 连接被服务端在重协商阶段断开），responseDateHeader 为响应时间。",
+      "responseDateHeader": "Tue, 22 Dec 2026 05:21:29 GMT",
+      "receivedAt": "2026-12-22T05:21:30.191Z",
+      "httpStatus": 200,
+      "bytes": 183559,
+      "sha256": "e76da2a2aaacdbee18f3ca6ea7ba9cac9c6a93b5286000341fc5075fc9587d9c",
+      "headersFile": "docs/evidence/p1-listing-status-20261222/raw/530080_20261112_N1G8_headers.txt"
+    },
+    {
+      "id": "pdf-530080_20261217_1979.pdf",
+      "file": "docs/evidence/p1-listing-status-20261222/raw/530080_20261217_1979.pdf",
+      "exchange": "SSE",
+      "method": "GET",
+      "requestUrl": "https://www.sse.com.cn/disclosure/fund/announcement/c/new/2026-12-17/530080_20261217_1979.pdf",
+      "requestHeaders": {
+        "Referer": "https://www.sse.com.cn/disclosure/fund/announcement/"
+      },
+      "requestedAtNote": "SSE PDF 批量抓取起始 2026-12-22T05:21:29.390Z、结束 05:21:33.431Z；SZSE PDF 使用 curl -4 --http1.1 重试（IPv6 连接被服务端在重协商阶段断开），responseDateHeader 为响应时间。",
+      "responseDateHeader": "Tue, 22 Dec 2026 05:21:29 GMT",
+      "receivedAt": "2026-12-22T05:21:30.502Z",
+      "httpStatus": 200,
+      "bytes": 209685,
+      "sha256": "67d99d700803d0c357d27627a0e1bbf12a00e4af5f4f3c32552e557bd30bc288",
+      "headersFile": "docs/evidence/p1-listing-status-20261222/raw/530080_20261217_1979_headers.txt"
+    },
+    {
+      "id": "pdf-530080_20261217_YD2Y.pdf",
+      "file": "docs/evidence/p1-listing-status-20261222/raw/530080_20261217_YD2Y.pdf",
+      "exchange": "SSE",
+      "method": "GET",
+      "requestUrl": "https://www.sse.com.cn/disclosure/fund/announcement/c/new/2026-12-17/530080_20261217_YD2Y.pdf",
+      "requestHeaders": {
+        "Referer": "https://www.sse.com.cn/disclosure/fund/announcement/"
+      },
+      "requestedAtNote": "SSE PDF 批量抓取起始 2026-12-22T05:21:29.390Z、结束 05:21:33.431Z；SZSE PDF 使用 curl -4 --http1.1 重试（IPv6 连接被服务端在重协商阶段断开），responseDateHeader 为响应时间。",
+      "responseDateHeader": "Tue, 22 Dec 2026 05:21:30 GMT",
+      "receivedAt": "2026-12-22T05:21:30.831Z",
+      "httpStatus": 200,
+      "bytes": 179563,
+      "sha256": "00e5ca6b249a9ed34e7565eac3ee5a609cfdfe22e7646393063b97cf7c336c38",
+      "headersFile": "docs/evidence/p1-listing-status-20261222/raw/530080_20261217_YD2Y_headers.txt"
+    },
+    {
+      "id": "pdf-563280_20261123_AL3Q.pdf",
+      "file": "docs/evidence/p1-listing-status-20261222/raw/563280_20261123_AL3Q.pdf",
+      "exchange": "SSE",
+      "method": "GET",
+      "requestUrl": "https://www.sse.com.cn/disclosure/fund/announcement/c/new/2026-11-23/563280_20261123_AL3Q.pdf",
+      "requestHeaders": {
+        "Referer": "https://www.sse.com.cn/disclosure/fund/announcement/"
+      },
+      "requestedAtNote": "SSE PDF 批量抓取起始 2026-12-22T05:21:29.390Z、结束 05:21:33.431Z；SZSE PDF 使用 curl -4 --http1.1 重试（IPv6 连接被服务端在重协商阶段断开），responseDateHeader 为响应时间。",
+      "responseDateHeader": "Tue, 22 Dec 2026 05:21:30 GMT",
+      "receivedAt": "2026-12-22T05:21:31.203Z",
+      "httpStatus": 200,
+      "bytes": 103136,
+      "sha256": "add6144400cd67687976a0be022b668687a1e2c9de91557523a83cb6d24e0663",
+      "headersFile": "docs/evidence/p1-listing-status-20261222/raw/563280_20261123_AL3Q_headers.txt"
+    },
+    {
+      "id": "pdf-563280_20261125_ABXY.pdf",
+      "file": "docs/evidence/p1-listing-status-20261222/raw/563280_20261125_ABXY.pdf",
+      "exchange": "SSE",
+      "method": "GET",
+      "requestUrl": "https://www.sse.com.cn/disclosure/fund/announcement/c/new/2026-11-25/563280_20261125_ABXY.pdf",
+      "requestHeaders": {
+        "Referer": "https://www.sse.com.cn/disclosure/fund/announcement/"
+      },
+      "requestedAtNote": "SSE PDF 批量抓取起始 2026-12-22T05:21:29.390Z、结束 05:21:33.431Z；SZSE PDF 使用 curl -4 --http1.1 重试（IPv6 连接被服务端在重协商阶段断开），responseDateHeader 为响应时间。",
+      "responseDateHeader": "Tue, 22 Dec 2026 05:21:30 GMT",
+      "receivedAt": "2026-12-22T05:21:31.441Z",
+      "httpStatus": 200,
+      "bytes": 197087,
+      "sha256": "461b68dc9cc318c1c4980a1c1b413f732abc55344f5af85caf0228cb98acdc4f",
+      "headersFile": "docs/evidence/p1-listing-status-20261222/raw/563280_20261125_ABXY_headers.txt"
+    },
+    {
+      "id": "pdf-512970_20261201_2QI0.pdf",
+      "file": "docs/evidence/p1-listing-status-20261222/raw/512970_20261201_2QI0.pdf",
+      "exchange": "SSE",
+      "method": "GET",
+      "requestUrl": "https://www.sse.com.cn/disclosure/fund/announcement/c/new/2026-12-01/512970_20261201_2QI0.pdf",
+      "requestHeaders": {
+        "Referer": "https://www.sse.com.cn/disclosure/fund/announcement/"
+      },
+      "requestedAtNote": "SSE PDF 批量抓取起始 2026-12-22T05:21:29.390Z、结束 05:21:33.431Z；SZSE PDF 使用 curl -4 --http1.1 重试（IPv6 连接被服务端在重协商阶段断开），responseDateHeader 为响应时间。",
+      "responseDateHeader": "Tue, 22 Dec 2026 05:21:31 GMT",
+      "receivedAt": "2026-12-22T05:21:31.817Z",
+      "httpStatus": 200,
+      "bytes": 102966,
+      "sha256": "7112de9e67c513c6c17c5dd4ec407466c4f22be2a394e1166f41bca8d4ec993e",
+      "headersFile": "docs/evidence/p1-listing-status-20261222/raw/512970_20261201_2QI0_headers.txt"
+    },
+    {
+      "id": "pdf-512970_20261204_RW2T.pdf",
+      "file": "docs/evidence/p1-listing-status-20261222/raw/512970_20261204_RW2T.pdf",
+      "exchange": "SSE",
+      "method": "GET",
+      "requestUrl": "https://www.sse.com.cn/disclosure/fund/announcement/c/new/2026-12-04/512970_20261204_RW2T.pdf",
+      "requestHeaders": {
+        "Referer": "https://www.sse.com.cn/disclosure/fund/announcement/"
+      },
+      "requestedAtNote": "SSE PDF 批量抓取起始 2026-12-22T05:21:29.390Z、结束 05:21:33.431Z；SZSE PDF 使用 curl -4 --http1.1 重试（IPv6 连接被服务端在重协商阶段断开），responseDateHeader 为响应时间。",
+      "responseDateHeader": "Tue, 22 Dec 2026 05:21:31 GMT",
+      "receivedAt": "2026-12-22T05:21:32.248Z",
+      "httpStatus": 200,
+      "bytes": 645032,
+      "sha256": "72f08783e9fb03d90d7441bed26fe32182430826c86703b7cfb695a6e1a05eeb",
+      "headersFile": "docs/evidence/p1-listing-status-20261222/raw/512970_20261204_RW2T_headers.txt"
+    },
+    {
+      "id": "pdf-158091_listing.pdf",
+      "file": "docs/evidence/p1-listing-status-20261222/raw/158091_listing.pdf",
+      "exchange": "SZSE",
+      "method": "GET",
+      "requestUrl": "https://disc.szse.cn/disc/disk03/finalpage/2026-12-17/1e7e5ea6-25d9-40fa-9305-4a62dd0a9656.PDF",
+      "requestHeaders": {
+        "Referer": "https://fund.szse.cn/"
+      },
+      "requestedAtNote": "SSE PDF 批量抓取起始 2026-12-22T05:21:29.390Z、结束 05:21:33.431Z；SZSE PDF 使用 curl -4 --http1.1 重试（IPv6 连接被服务端在重协商阶段断开），responseDateHeader 为响应时间。",
+      "responseDateHeader": "Tue, 22 Dec 2026 05:25:00 GMT",
+      "receivedAt": "2026-12-22T05:25:01.124Z",
+      "httpStatus": 200,
+      "bytes": 51000,
+      "sha256": "65c6e9c74f100c90f2c97eb9d92c3737aa397e1d299257d8fe58afe789476256",
+      "headersFile": "docs/evidence/p1-listing-status-20261222/raw/158091_listing_headers.txt"
+    },
+    {
+      "id": "pdf-158110_listing.pdf",
+      "file": "docs/evidence/p1-listing-status-20261222/raw/158110_listing.pdf",
+      "exchange": "SZSE",
+      "method": "GET",
+      "requestUrl": "https://disc.szse.cn/disc/disk03/finalpage/2026-12-17/bf806963-2870-490c-9cf0-dbd477b648e1.PDF",
+      "requestHeaders": {
+        "Referer": "https://fund.szse.cn/"
+      },
+      "requestedAtNote": "SSE PDF 批量抓取起始 2026-12-22T05:21:29.390Z、结束 05:21:33.431Z；SZSE PDF 使用 curl -4 --http1.1 重试（IPv6 连接被服务端在重协商阶段断开），responseDateHeader 为响应时间。",
+      "responseDateHeader": "Tue, 22 Dec 2026 05:25:00 GMT",
+      "receivedAt": "2026-12-22T05:25:01.585Z",
+      "httpStatus": 200,
+      "bytes": 75519,
+      "sha256": "4bc3f0aecdb51b5765713339d6ceb81d947f010f8a6a9f734c83032c41f53871",
+      "headersFile": "docs/evidence/p1-listing-status-20261222/raw/158110_listing_headers.txt"
+    },
+    {
+      "id": "pdf-159895_termination.pdf",
+      "file": "docs/evidence/p1-listing-status-20261222/raw/159895_termination.pdf",
+      "exchange": "SZSE",
+      "method": "GET",
+      "requestUrl": "https://disc.szse.cn/disc/disk03/finalpage/2026-12-17/9153ec36-7db7-48a4-a3ff-d1c3a8877c45.PDF",
+      "requestHeaders": {
+        "Referer": "https://fund.szse.cn/"
+      },
+      "requestedAtNote": "SSE PDF 批量抓取起始 2026-12-22T05:21:29.390Z、结束 05:21:33.431Z；SZSE PDF 使用 curl -4 --http1.1 重试（IPv6 连接被服务端在重协商阶段断开），responseDateHeader 为响应时间。",
+      "responseDateHeader": "Tue, 22 Dec 2026 05:25:01 GMT",
+      "receivedAt": "2026-12-22T05:25:02.013Z",
+      "httpStatus": 200,
+      "bytes": 69017,
+      "sha256": "4dd82e859fc5d92b6de2c02330a5bfc1791fdcb857986e349f7bbb826f0ef924",
+      "headersFile": "docs/evidence/p1-listing-status-20261222/raw/159895_termination_headers.txt"
+    }
+  ]
+}

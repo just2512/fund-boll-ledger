@@ -1,0 +1,13 @@
+HTTP/1.1 200 OK
+Server: nginx
+Date: Tue, 22 Dec 2026 05:20:17 GMT
+Content-Type: application/json
+Content-Length: 24269
+Connection: keep-alive
+X-Varnish: 75141258 72832081
+Age: 34
+Via: 1.1 varnish-v4
+X-Cache: cached
+Accept-Ranges: bytes
+X-UA-Compatible: IE=EDGE
+

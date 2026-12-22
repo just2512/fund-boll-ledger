@@ -1,0 +1,49 @@
+{
+  "code": "159638",
+  "exchange": "SZSE",
+  "changeType": "fund_name_change",
+  "before": {
+    "shortName": "高端装备ETF嘉实",
+    "fullName": "嘉实中证高端装备细分50交易型开放式指数证券投资基金",
+    "date": "2026-08-27",
+    "title": "关于嘉实中证高端装备细分50交易型开放式指数证券投资基金及其联接基金变更基金名称并修改法律文件的公告",
+    "url": "http://static.cninfo.com.cn/finalpage/2026-08-27/1225512449.PDF",
+    "sourceField": "CNINFO announcement metadata secName; PDF p1 变更事项表 变更前 column (基金全称/场内简称)",
+    "sourceQuote": "变更事项\n变更前\n变更后\n基金全称\n嘉实中证高端装备细分50交易\n型开放式指数证券投资基金\n嘉实中证智选航空航天科技交\n易型开放式指数证券投资基金\n基金简称\n嘉实中证高端装备细分50ETF\n嘉实中证智选航空航天科技\nETF\n场内简称\n高端装备ETF 嘉实\n航空航天ETF 嘉实",
+    "rowSampleKind": "announcement-name-on-current-2026-12-22-szse-row-shell"
+  },
+  "after": {
+    "shortName": "航空航天ETF嘉实",
+    "fullName": "嘉实中证智选航空航天科技交易型开放式指数证券投资基金",
+    "date": "2026-08-27",
+    "title": "关于嘉实中证高端装备细分50交易型开放式指数证券投资基金及其联接基金变更基金名称并修改法律文件的公告",
+    "url": "http://static.cninfo.com.cn/finalpage/2026-08-27/1225512449.PDF",
+    "sourceField": "PDF p1 变更事项表 变更后 column (基金全称/场内简称); SZSE 1000_lf jjjcurl 2026-12-22",
+    "sourceQuote": "变更事项\n变更前\n变更后\n基金全称\n嘉实中证高端装备细分50交易\n型开放式指数证券投资基金\n嘉实中证智选航空航天科技交\n易型开放式指数证券投资基金\n基金简称\n嘉实中证高端装备细分50ETF\n嘉实中证智选航空航天科技\nETF\n场内简称\n高端装备ETF 嘉实\n航空航天ETF 嘉实",
+    "rowSampleKind": "official-announcement-name-confirmed-by-current-2026-12-22-szse-row"
+  },
+  "currentOfficialRow": {
+    "sys_key": "<a href='http://fund.szse.cn/marketdata/trade/index.html?code=159638' target='_blank'><u>159638</u></a>",
+    "jjjcurl": "<a href='http://fund.szse.cn/disclosurelist/index.html?stock=159638&name=航空航天ETF嘉实' target='_blank' title=点击简称查询基金公告><u>航空航天ETF嘉实</u></a>",
+    "jjlb": "ETF",
+    "tzlb": "股票基金",
+    "ssrq": "2022-08-12",
+    "dqgm": "<a href='javascript:void(0);' a-back=1 a-param='/ShowReport/data?SHOWTYPE=JSON&CATALOGID=fund_jjgm&TABKEY=tab1&loading=first&txtDm=159638'>132,634.19</a>",
+    "glrmc": "嘉实基金管理有限公司",
+    "zxjjjz": "<a href='javascript:void(0);' a-back=1 a-param='/ShowReport/data?SHOWTYPE=JSON&CATALOGID=fund_jjjz&TABKEY=tab1&loading=first&txtDm=159638'>查看</a>"
+  },
+  "currentOfficialRowSource": {
+    "endpoint": "https://fund.szse.cn/api/report/ShowReport/data",
+    "requestParams": {
+      "SHOWTYPE": "JSON",
+      "CATALOGID": "1000_lf",
+      "TABKEY": "tab1",
+      "selectJjlb": "ETF",
+      "PAGENO": "26"
+    },
+    "snapshotDate": "2026-12-22",
+    "page": 26,
+    "recordCount": 783
+  },
+  "snapshotCaveat": "No historical SZSE 1000_lf snapshot exists locally for 2026-08-27; the pre-change row shell is the current official row with the announcement name substituted. Names/dates/URLs are official announcement text, not synthesized. Provenance and raw captures: docs/evidence/p1-name-change-20261222/README.md."
+}

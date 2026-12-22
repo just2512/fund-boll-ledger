@@ -1,0 +1,16 @@
+HTTP/1.1 200 OK
+Server: nginx
+Date: Tue, 22 Dec 2026 05:25:00 GMT
+Content-Type: application/pdf
+Content-Length: 75519
+Connection: keep-alive
+Last-Modified: Wed, 16 Dec 2026 11:35:16 GMT
+ETag: "6b227774-126ff"
+X-UA-Compatible: IE=EDGE
+X-Varnish: 46526239
+Age: 0
+Via: 1.1 varnish-v4
+X-cache: MISS
+Accept-Ranges: bytes
+Access-Control-Allow-Origin: *
+
