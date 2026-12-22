@@ -29,7 +29,7 @@ describe('live multi-ETF BOLL historical calibration', () => {
       const request = { code: instrument.code, market: instrument.market };
       const quote = await fetchLatestQuote(request);
       expect(['东方财富', '腾讯行情']).toContain(quote.source);
-      expect(quote.tradingDate).toMatch(/^\\d{4}-\\d{2}-\\d{2}$/);
+      expect(quote.tradingDate).toMatch(/^\d{4}-\d{2}-\d{2}$/);
       expect(quote.quotedAt).toBeTruthy();
       for (const interval of intervals) {
         const normalized = await fetchConfirmedTechnicalHistory(request, interval, quote);
