@@ -109,7 +109,7 @@ describe('RPS UNKNOWN semantics and data quality', () => {
       status: 'UNKNOWN', reason: expect.stringContaining('INVALID_HISTORY'),
     });
     expect(bySymbol.NO_HIGH).toMatchObject({ status: 'UNKNOWN', reason: 'MISSING_HIGH' });
-    expect(bySymbol.GOOD.status).toBe('MATCH');
+    expect(bySymbol.GOOD).toMatchObject({ status: 'NO_MATCH', rps: 50 });
   });
 
   it('honors min_periods for partial highs and keeps high-incomplete returns in the RPS denominator', () => {
