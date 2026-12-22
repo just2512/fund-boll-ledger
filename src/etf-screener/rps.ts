@@ -168,7 +168,16 @@ export function evaluateRpsBreakout(
     const poolLatestDate = pool.reduce((latest, history) =>
       history.bars[history.bars.length - 1].date > latest ? history.bars[history.bars.length - 1].date : latest,
     '');
-    const eligible: Array<{ index: number; history: PreparedHistory; periodReturn: number; rollingHigh: number }> = [];
+    // Sequoia-X ranks every same-date security with a valid trailing return
+    // before applying the rolling-high breakout filter. A missing/insufficient
+    // high series must not change the percentile denominator for other symbols.
+    const returnCandidates: Array<{
+      index: number;
+      history: PreparedHistory;
+      periodReturn: number;
+      rollingHigh?: number;
+      highError?: string;
+    }> = [];
     for (const history of pool) {
       const index = prepared.indexOf(history);
       const bars = history.bars;
@@ -187,32 +196,39 @@ export function evaluateRpsBreakout(
         });
         continue;
       }
-      const latestClose = latest.close;
+
       const referenceClose = bars[bars.length - 1 - resolved.period].close;
-      const periodReturn = (latestClose - referenceClose) / referenceClose;
+      const periodReturn = (latest.close - referenceClose) / referenceClose;
       const highSlice = bars.slice(-resolved.highWindow);
-      if (highSlice.length < resolved.highMinPeriods) {
-        computed.set(index, {
-          symbol: history.symbol, assetType, status: 'UNKNOWN', periodReturn,
-          reason: `INSUFFICIENT_HIGH_HISTORY:required=${resolved.highMinPeriods},available=${highSlice.length}`,
-        });
-        continue;
+      const availableHighs = highSlice.flatMap((bar) =>
+        bar.high === undefined ? [] : [bar.high],
+      );
+      let rollingHigh: number | undefined;
+      let highError: string | undefined;
+      if (availableHighs.length < resolved.highMinPeriods) {
+        highError = availableHighs.length === 0
+          ? 'MISSING_HIGH'
+          : `INSUFFICIENT_HIGH_HISTORY:required=${resolved.highMinPeriods},available=${availableHighs.length}`;
+      } else {
+        rollingHigh = Math.max(...availableHighs);
       }
-      if (highSlice.some((bar) => bar.high === undefined)) {
-        computed.set(index, {
-          symbol: history.symbol, assetType, status: 'UNKNOWN', periodReturn,
-          reason: 'MISSING_HIGH',
-        });
-        continue;
-      }
-      const rollingHigh = Math.max(...highSlice.map((bar) => bar.high as number));
-      eligible.push({ index, history, periodReturn, rollingHigh });
+      returnCandidates.push({ index, history, periodReturn, rollingHigh, highError });
     }
-    const returnValues = eligible.map((entry) => entry.periodReturn);
-    for (const entry of eligible) {
-      const { history, periodReturn, rollingHigh, index } = entry;
-      const latest = history.bars[history.bars.length - 1];
+
+    // The cross-sectional rank denominator is the full set with valid trailing
+    // return on the pool's latest date, independently of high-field readiness.
+    const returnValues = returnCandidates.map((entry) => entry.periodReturn);
+    for (const entry of returnCandidates) {
+      const { history, periodReturn, rollingHigh, highError, index } = entry;
       const rps = percentileRank(periodReturn, returnValues);
+      if (rollingHigh === undefined) {
+        computed.set(index, {
+          symbol: history.symbol, assetType, status: 'UNKNOWN', periodReturn, rps,
+          reason: highError ?? 'MISSING_HIGH',
+        });
+        continue;
+      }
+      const latest = history.bars[history.bars.length - 1];
       const strong = rps >= resolved.threshold;
       const breakout = latest.close >= rollingHigh * resolved.breakoutRatio;
       computed.set(index, {
