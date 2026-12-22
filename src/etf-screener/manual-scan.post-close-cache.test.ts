@@ -15,17 +15,46 @@ vi.mock('../market-data', async (importOriginal) => {
 const TRADING_DATE = '2026-12-14';
 const PREVIOUS_DATE = '2026-12-11';
 
-function weekdaysEnding(endDate: string, count: number): Array<{ date: string; close: number }> {
+function completeBar(date: string, close: number) {
+  return {
+    date,
+    open: close,
+    high: close + 0.01,
+    low: close - 0.01,
+    close,
+    volume: 1000,
+    amount: 100_000,
+  };
+}
+
+type TestBar = ReturnType<typeof completeBar>;
+
+function weekdaysEnding(endDate: string, count: number): TestBar[] {
   const cursor = new Date(`${endDate}T00:00:00.000Z`);
-  const bars: Array<{ date: string; close: number }> = [];
+  const bars: TestBar[] = [];
   while (bars.length < count) {
     const day = cursor.getUTCDay();
     if (day !== 0 && day !== 6) {
-      bars.unshift({ date: cursor.toISOString().slice(0, 10), close: 3 + bars.length * 0.001 });
+      bars.unshift(completeBar(cursor.toISOString().slice(0, 10), 3 + bars.length * 0.001));
     }
     cursor.setUTCDate(cursor.getUTCDate() - 1);
   }
   return bars;
+}
+
+function providerResult(provider: string, bars: Array<{ date: string; close: number }>) {
+  const sourceBars = bars.map((bar) => completeBar(bar.date, bar.close));
+  return {
+    validity: 'VALID',
+    series: {
+      interval: 'daily',
+      asOfDate: bars[bars.length - 1]?.date ?? TRADING_DATE,
+      bars: bars.map((bar) => ({ date: bar.date, close: bar.close })),
+      excludedInProgressBar: false,
+      source: provider,
+    },
+    sourceBars,
+  } as never;
 }
 
 function item(code = '510300', exchange: 'SH' | 'SZ' = 'SH'): ScanUniverseItem {
@@ -120,7 +149,7 @@ describe('post-close warm history cache refresh', () => {
       request?: EastmoneyEtfDailyHistoryRequest,
     ) => {
       expect(request).toBe('2026-12-10');
-      return [oldLast, { date: TRADING_DATE, close: oldLast.close + 0.1 }];
+      return [oldLast, completeBar(TRADING_DATE, oldLast.close + 0.1)];
     });
     const progress = vi.fn();
     const snapshot = await runManualEtfScan(
@@ -178,16 +207,7 @@ describe('post-close warm history cache refresh', () => {
     vi.mocked(fetchNoAdjustTechnicalHistoryFromProvider).mockImplementation(
       async (_request, _quote, provider) => {
         providerCalls.push(provider);
-        return {
-          validity: 'VALID',
-          series: {
-            interval: 'daily',
-            asOfDate: TRADING_DATE,
-            bars: [oldLast, { date: TRADING_DATE, close: oldLast.close + 0.1 }],
-            excludedInProgressBar: false,
-            source: provider,
-          },
-        } as never;
+        return providerResult(provider, [oldLast, { date: TRADING_DATE, close: oldLast.close + 0.1 }]);
       },
     );
     const loadDailyHistory = vi.fn(async () => { throw new Error('primary history unavailable'); });
@@ -216,16 +236,7 @@ describe('post-close warm history cache refresh', () => {
     vi.mocked(fetchNoAdjustTechnicalHistoryFromProvider).mockImplementation(
       async (_request, _quote, provider) => {
         providerCalls.push(provider);
-        return {
-          validity: 'VALID',
-          series: {
-            interval: 'daily',
-            asOfDate: PREVIOUS_DATE,
-            bars: [oldLast],
-            excludedInProgressBar: false,
-            source: provider,
-          },
-        } as never;
+        return providerResult(provider, [oldLast]);
       },
     );
     const snapshot = await runManualEtfScan(
@@ -374,16 +385,7 @@ describe('post-close warm history cache refresh', () => {
     vi.mocked(fetchNoAdjustTechnicalHistoryFromProvider).mockImplementation(
       async (_request, _quote, provider) => {
         providerCalls.push(provider);
-        return {
-          validity: 'VALID',
-          series: {
-            interval: 'daily',
-            asOfDate: PREVIOUS_DATE,
-            bars: [oldLast],
-            excludedInProgressBar: false,
-            source: provider,
-          },
-        } as never;
+        return providerResult(provider, [oldLast]);
       },
     );
 

@@ -23,13 +23,27 @@ const THURSDAY = '2026-12-17';
 const FRIDAY = '2026-12-18';
 const MONDAY = '2026-12-21';
 
-function weekdaysEnding(endDate: string, count: number): Array<{ date: string; close: number }> {
+function completeBar(date: string, close: number) {
+  return {
+    date,
+    open: close,
+    high: close + 0.01,
+    low: close - 0.01,
+    close,
+    volume: 1000,
+    amount: 100_000,
+  };
+}
+
+type TestBar = ReturnType<typeof completeBar>;
+
+function weekdaysEnding(endDate: string, count: number): TestBar[] {
   const cursor = new Date(`${endDate}T00:00:00.000Z`);
-  const bars: Array<{ date: string; close: number }> = [];
+  const bars: TestBar[] = [];
   while (bars.length < count) {
     const day = cursor.getUTCDay();
     if (day !== 0 && day !== 6) {
-      bars.unshift({ date: cursor.toISOString().slice(0, 10), close: 3 + bars.length * 0.001 });
+      bars.unshift(completeBar(cursor.toISOString().slice(0, 10), 3 + bars.length * 0.001));
     }
     cursor.setUTCDate(cursor.getUTCDate() - 1);
   }
@@ -149,7 +163,7 @@ describe('weekend and non-trading-day cache freshness', () => {
       request?: EastmoneyEtfDailyHistoryRequest,
     ) => {
       expect(request).toBe(historyIncrementalStartDate(THURSDAY));
-      return [oldLast, { date: FRIDAY, close: oldLast.close + 0.1 }];
+      return [oldLast, completeBar(FRIDAY, oldLast.close + 0.1)];
     });
     let now = '2026-12-20T05:39:00.000Z'; // Sunday 13:39 Shanghai
     const deps = dependencies(target, repository, loadDailyHistory, () => now);
@@ -211,7 +225,7 @@ describe('weekend and non-trading-day cache freshness', () => {
       request?: EastmoneyEtfDailyHistoryRequest,
     ) => {
       expect(request).toBe(historyIncrementalStartDate(FRIDAY));
-      return [fridayBar, { date: MONDAY, close: fridayBar.close + 0.2 }];
+      return [fridayBar, completeBar(MONDAY, fridayBar.close + 0.2)];
     });
     let now = '2026-12-21T02:00:00.000Z'; // Monday 10:00 Shanghai, new intraday quote
     const intradayQuote = quote(target, MONDAY, '10:00:00');
@@ -347,9 +361,9 @@ describe('weekend and non-trading-day cache freshness', () => {
     const target = item();
     const oldBars = weekdaysEnding(FRIDAY, 70);
     const oldLast = oldBars[oldBars.length - 1]!;
-    const revisedFriday = { date: FRIDAY, close: oldLast.close + 0.5 };
-    const monday = { date: MONDAY, close: oldLast.close + 0.55 };
-    const tuesday = { date: '2026-12-22', close: oldLast.close + 0.6 };
+    const revisedFriday = completeBar(FRIDAY, oldLast.close + 0.5);
+    const monday = completeBar(MONDAY, oldLast.close + 0.55);
+    const tuesday = completeBar('2026-12-22', oldLast.close + 0.6);
     await saveCache(repository, target, 'eastmoney', oldBars, '2026-12-18T08:00:00.000Z');
 
     const loadDailyHistory = vi.fn(async (
