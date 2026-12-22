@@ -60,7 +60,7 @@ async function saveCache(
   const parserVersion = provider === 'eastmoney'
     ? 'eastmoney-kline-v2'
     : provider === 'BaoStock'
-      ? 'baostock-rust-v1'
+      ? 'baostock-rust-v2'
       : 'tencent-kline-v1';
   await repository.save(createHistoryCacheRecord({
     identity: {

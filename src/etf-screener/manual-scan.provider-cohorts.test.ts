@@ -308,19 +308,20 @@ describe('cold provider cohorts', () => {
   it('preserves BaoStock OHLCV from the same confirmed provider series and leaves Tencent close-only', async () => {
     const target = item('510300', 'SH');
     const { values, repository } = repositoryFixture();
-    const deep = weekdaysEnding(TRADING_DATE, 2400);
-    const sourceBars = deep.map((bar, index) => {
-      const close = index === deep.length - 1 ? bar.close + 0.5 : bar.close;
-      return {
-        date: bar.date,
-        open: close - 0.05,
-        high: close + 0.1,
-        low: close - 0.1,
-        close,
-        volume: 1000,
-        amount: 150_000_000,
-      };
-    });
+    const deep = weekdaysEnding(TRADING_DATE, 2400).map((bar, index, bars) => ({
+      ...bar,
+      // A same-source breakout bar; keep normalized and raw closes identical.
+      ...(index === bars.length - 1 ? { close: bar.close + 0.5 } : {}),
+    }));
+    const sourceBars = deep.map((bar) => ({
+      date: bar.date,
+      open: bar.close - 0.05,
+      high: bar.close + 0.1,
+      low: bar.close - 0.1,
+      close: bar.close,
+      volume: 1000,
+      amount: 150_000_000,
+    }));
     const loadDailyHistory = vi.fn(async () => { throw new Error('Eastmoney cold failure'); });
     vi.mocked(fetchNoAdjustTechnicalHistoryFromProvider).mockImplementation(
       async (_request, _quote, provider) => {
