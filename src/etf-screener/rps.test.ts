@@ -88,7 +88,7 @@ describe('RPS trailing return and cross-sectional ranking', () => {
 });
 
 describe('RPS UNKNOWN semantics and data quality', () => {
-  it('returns UNKNOWN for insufficient history, missing latest bar, invalid data and missing high', () => {
+  it('returns UNKNOWN for insufficient history, missing latest bar, invalid close and no usable high data', () => {
     const poolBars = monotonicBars(121, 100, 110);
     const shortWithLatestDate = poolBars.slice(0, 120).map((bar, index) => ({ ...bar, date: dateAt(index + 1) }));
     const results = evaluateRpsBreakout([
@@ -110,6 +110,38 @@ describe('RPS UNKNOWN semantics and data quality', () => {
     });
     expect(bySymbol.NO_HIGH).toMatchObject({ status: 'UNKNOWN', reason: 'MISSING_HIGH' });
     expect(bySymbol.GOOD.status).toBe('MATCH');
+  });
+
+  it('honors min_periods for partial highs and keeps high-incomplete returns in the RPS denominator', () => {
+    const lowReturn = monotonicBars(121, 100, 110);
+    const highReturn = monotonicBars(121, 100, 130).map((bar, index) =>
+      index < 62 ? { date: bar.date, close: bar.close } : bar,
+    );
+
+    const ranked = evaluateRpsBreakout([
+      history('LOW_RETURN', 'etf', lowReturn),
+      history('HIGH_RETURN_NO_HIGH', 'etf', highReturn),
+    ]);
+    const bySymbol = Object.fromEntries(ranked.map((result) => [result.symbol, result]));
+
+    // The high-return symbol has only 59 usable highs in the 120-bar window,
+    // but its valid close return still ranks the pool; it must not turn LOW_RETURN
+    // from the correct 50th percentile into an artificial 100th percentile.
+    expect(bySymbol.LOW_RETURN).toMatchObject({ status: 'NO_MATCH', rps: 50 });
+    expect(bySymbol.HIGH_RETURN_NO_HIGH).toMatchObject({
+      status: 'UNKNOWN',
+      rps: 100,
+      reason: 'INSUFFICIENT_HIGH_HISTORY:required=60,available=59',
+    });
+
+    const exactlyMinimumHighs = monotonicBars(121, 100, 130).map((bar, index) =>
+      index < 61 ? { date: bar.date, close: bar.close } : bar,
+    );
+    const minimumResult = evaluateRpsBreakout([
+      history('MINIMUM_HIGH', 'etf', exactlyMinimumHighs),
+    ]);
+    expect(minimumResult[0]).toMatchObject({ status: 'MATCH', rps: 100 });
+    expect(minimumResult[0].rollingHigh).toBeDefined();
   });
 
   it('ignores bars after asOfDate to prevent future-data leakage', () => {
