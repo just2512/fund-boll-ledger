@@ -30,6 +30,13 @@ export type BollInterval = 'daily' | 'weekly' | 'monthly';
 export interface DailyClose {
   date: string;
   close: string | number;
+  /** Present only when the same provider supplies a full daily OHLCV record. */
+  open?: number;
+  high?: number;
+  low?: number;
+  volume?: number;
+  /** Provider amount in CNY; BaoStock's native contract is yuan. */
+  amount?: number;
 }
 
 export interface MarketQuote {
@@ -569,7 +576,7 @@ interface BaoStockDailyBar {
   amount: string;
 }
 
-/** BaoStock is only a whole-series, no-adjust daily fallback for the ETF scanner. */
+/** BaoStock supplies a whole-series, no-adjust daily fallback with native OHLCV. */
 async function fetchBaoStockCloses(
   code: string,
   market: MarketQuoteRequest['market'],
@@ -611,7 +618,24 @@ async function fetchBaoStockCloses(
       : await invocation;
     if (signal?.aborted) throw new Error('行情请求已取消');
     if (!Array.isArray(bars) || bars.length === 0) throw new Error('BaoStock 未返回可用的 ETF 日线历史');
-    return bars.map((bar) => ({ date: bar.date, close: bar.close }));
+    return bars.map((bar) => {
+      const parse = (value: string, field: string, allowZero = false): number => {
+        const parsed = Number(value);
+        if (!Number.isFinite(parsed) || (allowZero ? parsed < 0 : parsed <= 0)) {
+          throw new Error(`BaoStock ${field} 数值无效：${bar.date}`);
+        }
+        return parsed;
+      };
+      return {
+        date: bar.date,
+        open: parse(bar.open, 'open'),
+        high: parse(bar.high, 'high'),
+        low: parse(bar.low, 'low'),
+        close: parse(bar.close, 'close'),
+        volume: parse(bar.volume, 'volume', true),
+        amount: parse(bar.amount, 'amount', true),
+      };
+    });
   } finally {
     signal?.removeEventListener('abort', cancelRequest);
   }
@@ -871,13 +895,18 @@ export function noAdjustHistoryProviderOrder(
 }
 
 /** Fetch exactly one no-adjust provider. Used by provider-keyed cache and manual scan. */
+export type NoAdjustTechnicalHistoryResult = TechnicalNormalizationResult & {
+  /** Original fields from the same provider, date-aligned to the normalized series. */
+  sourceBars: readonly DailyClose[];
+};
+
 export async function fetchNoAdjustTechnicalHistoryFromProvider(
   request: MarketQuoteRequest,
   quote: HistoryQuoteContext,
   provider: NoAdjustHistoryProvider,
   signal?: AbortSignal,
   startDate = '2000-01-01',
-): Promise<TechnicalNormalizationResult> {
+): Promise<NoAdjustTechnicalHistoryResult> {
   if (signal?.aborted) throw new Error('行情请求已取消');
   if (quote.code !== request.code.trim()) throw new Error('现价代码与历史 K 线请求代码不一致');
   const bars = provider === 'BaoStock'
@@ -885,7 +914,8 @@ export async function fetchNoAdjustTechnicalHistoryFromProvider(
     : await fetchTencentCloses(request.code.trim(), request.market, 'daily', signal, startDate, quote.tradingDate);
   if (signal?.aborted) throw new Error('行情请求已取消');
   if (!bars.length) throw new Error(provider + '未返回有效不复权日线');
-  return normalizeIntervalHistory({ bars, source: provider }, quote, 'daily');
+  const normalized = normalizeIntervalHistory({ bars, source: provider }, quote, 'daily');
+  return { ...normalized, sourceBars: bars };
 }
 
 async function fetchIntervalIndicators(code: string, market: MarketQuoteRequest['market'], quote: MarketQuote, interval: BollInterval, signal?: AbortSignal): Promise<IntervalIndicators> {
