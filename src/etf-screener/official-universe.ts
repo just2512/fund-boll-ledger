@@ -9,8 +9,8 @@ export const SSE_ETF_SCRIPT_URL = 'https://www.sse.com.cn/xhtml/home/2021public/
 export const SSE_ETF_SUBCLASS_CODES = [
   '01', '02', '03', '04', '06', '08', '09', '31', '32', '33', '34', '35', '36', '37', '38',
 ] as const;
-/** subClass=05 is the verified currency-ETF category; it is opt-in, not in the default universe. */
-export const SSE_ETF_CURRENCY_SUBCLASS_CODES = ['05'] as const;
+/** subClass=05 and 07 are the exchange-defined currency-ETF categories; both are opt-in, not in the default universe. */
+export const SSE_ETF_CURRENCY_SUBCLASS_CODES = ['05', '07'] as const;
 export const SSE_ETF_QUERY = {
   sqlId: 'FUND_LIST',
   fundType: '00',
