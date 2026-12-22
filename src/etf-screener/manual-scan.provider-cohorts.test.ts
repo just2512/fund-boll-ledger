@@ -362,6 +362,60 @@ describe('cold provider cohorts', () => {
     }
     expect(fallbackRecords.every((record) => record.parserVersion === 'baostock-rust-v2')).toBe(true);
   });
+
+  it('keeps a successful Tencent fallback close-only in cache and never fabricates OHLCV strategy matches', async () => {
+    const target = item('510300', 'SH');
+    const { values, repository } = repositoryFixture();
+    const deep = weekdaysEnding(TRADING_DATE, 2400);
+    const loadDailyHistory = vi.fn(async () => { throw new Error('Eastmoney cold failure'); });
+    vi.mocked(fetchNoAdjustTechnicalHistoryFromProvider).mockImplementation(
+      async (_request, _quote, provider) => {
+        if (provider === 'BaoStock') throw new Error('BaoStock unavailable in this fixture');
+        if (provider === '腾讯行情') return providerResult('腾讯行情', deep);
+        throw new Error('Unexpected fallback provider: ' + provider);
+      },
+    );
+
+    const snapshot = await runManualEtfScan(
+      new AbortController().signal,
+      () => undefined,
+      dependencies(repository, [target], loadDailyHistory),
+      defaultFilterConfig(),
+    );
+
+    expect(snapshot.rows).toHaveLength(1);
+    const row = snapshot.rows[0];
+    expect(row.historySource).toBe('腾讯行情');
+    expect(row.strategyResults).toEqual([
+      expect.objectContaining({
+        strategyId: 'sequoia-ma-volume',
+        assetType: 'etf',
+        status: 'UNKNOWN',
+        reason: expect.stringContaining('MISSING_FIELD'),
+      }),
+      expect.objectContaining({
+        strategyId: 'sequoia-turtle-trade',
+        assetType: 'etf',
+        status: 'UNKNOWN',
+        reason: expect.stringContaining('MISSING_FIELD'),
+      }),
+    ]);
+
+    const records = [...values.values()] as HistoryCacheRecord[];
+    const tencentRecords = records.filter((record) => record.provider === '腾讯行情');
+    expect(tencentRecords.length).toBeGreaterThan(0);
+    expect(tencentRecords.every((record) => record.parserVersion === 'tencent-kline-v1')).toBe(true);
+    for (const record of tencentRecords) {
+      for (const bar of record.bars) {
+        expect(Object.keys(bar).sort()).toEqual(['close', 'date']);
+        expect(bar.open).toBeUndefined();
+        expect(bar.high).toBeUndefined();
+        expect(bar.low).toBeUndefined();
+        expect(bar.volume).toBeUndefined();
+        expect(bar.amount).toBeUndefined();
+      }
+    }
+  });
 });
 
 const BLACKLIST_MESSAGE = 'BAOSTOCK_BLACKLISTED: 10001011 黑名单用户，请与管理员联系';
