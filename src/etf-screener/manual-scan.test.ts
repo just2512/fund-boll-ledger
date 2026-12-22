@@ -20,10 +20,22 @@ const universeRows: ScanUniverseItem[] = [
   { code: '159915', name: '创业板ETF', exchange: 'SZ', assetClass: 'unknown', marketScope: 'unknown', listingDate: 'unknown', instrumentStatus: 'unknown' },
 ];
 
+function completeBar(date: string, close: number) {
+  return {
+    date,
+    open: close,
+    high: close + 0.01,
+    low: close - 0.01,
+    close,
+    volume: 1000,
+    amount: 100_000,
+  };
+}
+
 function input(item: ScanUniverseItem): ScanInputRow {
   const daily = Array.from({ length: 220 }, (_, index) => {
     const date = new Date(Date.UTC(2025, 0, 1 + index));
-    return { date: date.toISOString().slice(0, 10), close: 3 + index * 0.002 };
+    return completeBar(date.toISOString().slice(0, 10), 3 + index * 0.002);
   }).filter((bar) => {
     const day = new Date(`${bar.date}T00:00:00.000Z`).getUTCDay();
     return day !== 0 && day !== 6;
@@ -587,10 +599,10 @@ describe('manual ETF scan orchestration', () => {
     for (const seed of cacheSeeds) {
       const bars = Array.from({ length: seed.count }, (_, index) => {
         const date = new Date(Date.UTC(2016, index, 15));
-        return { date: date.toISOString().slice(0, 10), close: 4 + index * 0.001 };
+        return completeBar(date.toISOString().slice(0, 10), 4 + index * 0.001);
       });
       const lastClose = 4.5 + seed.count * 0.001;
-      bars.push({ date: previousDate, close: lastClose });
+      bars.push(completeBar(previousDate, lastClose));
       lastCloseByProvider.set(seed.provider, lastClose);
       await repository.save(createHistoryCacheRecord({
         identity: {
@@ -620,18 +632,20 @@ describe('manual ETF scan orchestration', () => {
       async (_request, _quote, provider) => {
         providerCalls.push(provider);
         const overlapClose = lastCloseByProvider.get(provider)!;
+        const sourceBars = [
+          completeBar(previousDate, overlapClose),
+          completeBar(tradingDate, overlapClose + 0.01),
+        ];
         return {
           validity: 'VALID',
           series: {
             interval: 'daily',
             asOfDate: tradingDate,
-            bars: [
-              { date: previousDate, close: overlapClose },
-              { date: tradingDate, close: overlapClose + 0.01 },
-            ],
+            bars: sourceBars.map((bar) => ({ date: bar.date, close: bar.close })),
             excludedInProgressBar: false,
             source: provider,
           },
+          sourceBars,
         } as never;
       },
     );
@@ -715,9 +729,9 @@ describe('manual ETF scan orchestration', () => {
     const monthBars = (startYear: number, count: number) => {
       const bars = Array.from({ length: count }, (_, index) => {
         const date = new Date(Date.UTC(startYear, index, 15));
-        return { date: date.toISOString().slice(0, 10), close: 4 + index * 0.001 };
+        return completeBar(date.toISOString().slice(0, 10), 4 + index * 0.001);
       });
-      bars.push({ date: tradingDate, close: 4.5 });
+      bars.push(completeBar(tradingDate, 4.5));
       return bars;
     };
     const deepBaoStock = monthBars(2016, 120);
@@ -736,16 +750,20 @@ describe('manual ETF scan orchestration', () => {
     let notifyBothStarted!: () => void;
     const bothProvidersStarted = new Promise<void>((resolve) => { notifyBothStarted = resolve; });
     const started = new Set<string>();
-    const normalized = (provider: string, bars: Array<{ date: string; close: number }>) => ({
-      validity: 'VALID' as const,
-      series: {
-        interval: 'daily' as const,
-        asOfDate: tradingDate,
-        bars: bars.map((bar) => ({ date: bar.date, close: bar.close })),
-        excludedInProgressBar: false,
-        source: provider,
-      },
-    });
+    const normalized = (provider: string, bars: Array<{ date: string; close: number }>) => {
+      const sourceBars = bars.map((bar) => completeBar(bar.date, bar.close));
+      return {
+        validity: 'VALID' as const,
+        series: {
+          interval: 'daily' as const,
+          asOfDate: tradingDate,
+          bars: sourceBars.map((bar) => ({ date: bar.date, close: bar.close })),
+          excludedInProgressBar: false,
+          source: provider,
+        },
+        sourceBars,
+      };
+    };
     let tencentSignal: AbortSignal | undefined;
     vi.mocked(fetchNoAdjustTechnicalHistoryFromProvider).mockImplementation(
       async (_request, _quote, provider, signal) => {
@@ -809,9 +827,9 @@ describe('manual ETF scan orchestration', () => {
     const monthBars = (startYear: number, count: number, finalDate: string) => {
       const bars = Array.from({ length: count }, (_, index) => {
         const date = new Date(Date.UTC(startYear, index, 15));
-        return { date: date.toISOString().slice(0, 10), close: 4 + index * 0.001 };
+        return completeBar(date.toISOString().slice(0, 10), 4 + index * 0.001);
       });
-      bars.push({ date: finalDate, close: 4.5 });
+      bars.push(completeBar(finalDate, 4.5));
       return bars;
     };
     const shallowEastmoney = monthBars(2020, 80, tradingDate);
@@ -839,15 +857,17 @@ describe('manual ETF scan orchestration', () => {
             );
           }) as never;
         }
+        const sourceBars = deepBaoStock.map((bar) => completeBar(bar.date, bar.close));
         return {
           validity: 'VALID',
           series: {
             interval: 'daily',
             asOfDate: deepBaoStock[deepBaoStock.length - 1].date,
-            bars: deepBaoStock.map((bar) => ({ date: bar.date, close: bar.close })),
+            bars: sourceBars.map((bar) => ({ date: bar.date, close: bar.close })),
             excludedInProgressBar: false,
             source: provider,
           },
+          sourceBars,
         } as never;
       },
     );

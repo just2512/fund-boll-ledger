@@ -504,7 +504,8 @@ function rowHasSufficientPeriods(row: EtfScanRow, requirements?: HistoryDepthReq
 }
 
 function rowHasRequiredStrategyHistory(row: EtfScanRow): boolean {
-  return !row.strategyResults.some((result) =>
+  const results = row.strategyResults ?? [];
+  return !results.some((result) =>
     result.status === 'UNKNOWN'
     && (result.reason === 'MISSING_OHLCV'
       || result.reason?.startsWith('MISSING_FIELD:')
@@ -1264,6 +1265,8 @@ async function refreshWarmCacheAfterClose(input: {
     }
   }
 
+  if (candidates.length === 0) return undefined;
+
   const hasStrategyReadyCache = candidates.some((candidate) =>
     hasRequiredEtfProductionStrategyHistory(candidate.record.bars),
   );
@@ -1277,8 +1280,6 @@ async function refreshWarmCacheAfterClose(input: {
       // Continue with the best existing cache if every fallback provider is unavailable.
     }
   }
-
-  if (candidates.length === 0) return undefined;
 
   const selected = rankWarmHistoryCandidates(candidates, sufficientCandidates, quote, requirements)!;
   let bestBars = limit(selected.record.bars);

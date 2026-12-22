@@ -104,6 +104,47 @@ function providerResult(provider: string, bars: Array<{ date: string; close: num
   } as never;
 }
 
+interface CompleteTestBar {
+  date: string;
+  open: number;
+  high: number;
+  low: number;
+  close: number;
+  volume: number;
+  amount: number;
+}
+
+function completeTestBar(date: string, close: number): CompleteTestBar {
+  return {
+    date,
+    open: close,
+    high: close + 0.01,
+    low: close - 0.01,
+    close,
+    volume: 1000,
+    amount: 100_000,
+  };
+}
+
+function completeTestBars(bars: Array<{ date: string; close: number }>): CompleteTestBar[] {
+  return bars.map((bar) => completeTestBar(bar.date, bar.close));
+}
+
+function completeProviderResult(provider: string, bars: Array<{ date: string; close: number }>) {
+  const sourceBars = completeTestBars(bars);
+  return {
+    validity: 'VALID',
+    series: {
+      interval: 'daily',
+      asOfDate: bars[bars.length - 1]?.date ?? TRADING_DATE,
+      bars: bars.map((bar) => ({ date: bar.date, close: bar.close })),
+      excludedInProgressBar: false,
+      source: provider,
+    },
+    sourceBars,
+  } as never;
+}
+
 describe('cold provider cohorts', () => {
   beforeEach(() => { vi.mocked(fetchNoAdjustTechnicalHistoryFromProvider).mockReset(); });
 
@@ -151,7 +192,7 @@ describe('cold provider cohorts', () => {
       COLD_HISTORY_PROVIDERS,
     );
     const { repository } = repositoryFixture();
-    const deep = weekdaysEnding(TRADING_DATE, 2400);
+    const deep = completeTestBars(weekdaysEnding(TRADING_DATE, 2400));
     const callsByCode = new Map<string, string[]>();
     const record = (code: string, provider: string) => {
       const calls = callsByCode.get(code) ?? [];
@@ -165,7 +206,7 @@ describe('cold provider cohorts', () => {
     vi.mocked(fetchNoAdjustTechnicalHistoryFromProvider).mockImplementation(
       async (request, _quote, provider) => {
         record(request.code, provider);
-        return providerResult(provider, deep);
+        return completeProviderResult(provider, deep);
       },
     );
     const progress: ManualEtfScanProgress[] = [];
@@ -197,7 +238,7 @@ describe('cold provider cohorts', () => {
   it('retries a failed cold ETF with one fallback provider at a time and never races the same ETF', async () => {
     const target = item('510300', 'SH');
     const { repository } = repositoryFixture();
-    const deep = weekdaysEnding(TRADING_DATE, 2400);
+    const deep = completeTestBars(weekdaysEnding(TRADING_DATE, 2400));
     const calls: string[] = [];
     let active = 0;
     const enter = (provider: string) => {
@@ -213,7 +254,7 @@ describe('cold provider cohorts', () => {
     vi.mocked(fetchNoAdjustTechnicalHistoryFromProvider).mockImplementation(
       async (_request, _quote, provider) => {
         enter(provider);
-        try { return providerResult(provider, deep); } finally { leave(); }
+        try { return completeProviderResult(provider, deep); } finally { leave(); }
       },
     );
     const snapshot = await runManualEtfScan(
@@ -232,7 +273,7 @@ describe('cold provider cohorts', () => {
   it('fails fast on an unavailable Eastmoney TLS backend and falls back to one measured provider', async () => {
     const target = item('510300', 'SH');
     const { repository } = repositoryFixture();
-    const deep = weekdaysEnding(TRADING_DATE, 2400);
+    const deep = completeTestBars(weekdaysEnding(TRADING_DATE, 2400));
     const fallbackProviders: string[] = [];
     const loadDailyHistory = vi.fn(async () => {
       throw new Error('请求失败：EASTMONEY_TLS_BACKEND_UNAVAILABLE: no OpenSSL-compatible curl.exe installed');
@@ -240,7 +281,7 @@ describe('cold provider cohorts', () => {
     vi.mocked(fetchNoAdjustTechnicalHistoryFromProvider).mockImplementation(
       async (_request, _quote, provider) => {
         fallbackProviders.push(provider);
-        return providerResult(provider, deep);
+        return completeProviderResult(provider, deep);
       },
     );
 
@@ -696,7 +737,7 @@ describe('scan-level Eastmoney history capability circuit', () => {
     const items = coldStratum();
     const { values, repository } = repositoryFixture();
     const deep = weekdaysEnding(TRADING_DATE, 2_100);
-    const staleCachedBars = weekdaysEnding('2026-12-11', 2_100);
+    const staleCachedBars = completeTestBars(weekdaysEnding('2026-12-11', 2_100));
     await seedWarmEastmoneyCaches(repository, items, staleCachedBars);
 
     const eastmoneyAttempts: string[] = [];
@@ -755,7 +796,7 @@ describe('scan-level Eastmoney history capability circuit', () => {
     const items = [item('510300', 'SH'), item('510500', 'SH')];
     const { repository } = repositoryFixture();
     const deep = weekdaysEnding('2026-12-11', 2_100);
-    await seedWarmEastmoneyCaches(repository, items, deep);
+    await seedWarmEastmoneyCaches(repository, items, completeTestBars(deep));
 
     const loadDailyHistory = vi.fn(async () => {
       throw new Error('东方财富行情 HTTP 503');
@@ -781,7 +822,7 @@ describe('streaming quote batch coordination', () => {
   it('starts processing a validated quote batch before the remaining quote load completes', async () => {
     const target = item('510300', 'SH');
     const { repository } = repositoryFixture();
-    const previousBars = weekdaysEnding('2026-12-11', 120);
+    const previousBars = completeTestBars(weekdaysEnding('2026-12-11', 120));
     const previousTail = previousBars.at(-1)!;
     await repository.save(createHistoryCacheRecord({
       identity: {
@@ -811,7 +852,7 @@ describe('streaming quote batch coordination', () => {
       notifyHistoryStarted();
       return [
         previousTail,
-        { date: TRADING_DATE, close: previousTail.close + 0.01 },
+        completeTestBar(TRADING_DATE, previousTail.close + 0.01),
       ];
     });
     const deps = {
@@ -845,8 +886,8 @@ describe('warm cache provider outage shortcut', () => {
     const items = ['510300', '510500', '510700', '510900', '511100', '511300', '511500', '511700', '511900']
       .map((code) => item(code, 'SH'));
     const { repository } = repositoryFixture();
-    const deepStale = weekdaysEnding('2026-12-11', 2500);
-    const freshShallow = weekdaysEnding(TRADING_DATE, 1900);
+    const deepStale = completeTestBars(weekdaysEnding('2026-12-11', 2500));
+    const freshShallow = completeTestBars(weekdaysEnding(TRADING_DATE, 1900));
 
     for (const target of items) {
       await repository.save(createHistoryCacheRecord({
@@ -877,7 +918,7 @@ describe('warm cache provider outage shortcut', () => {
       async (request, _quote, provider) => {
         if (provider === 'BaoStock') throw new Error('BAOSTOCK_BLACKLISTED: 10001011 黑名单用户');
         tencentHistoryCalls.push(request.code);
-        return providerResult('腾讯行情', freshShallow);
+        return completeProviderResult('腾讯行情', freshShallow);
       },
     );
 
@@ -965,6 +1006,6 @@ describe('strategy-ready warm-cache fallback', () => {
     expect(snapshot.rows).toHaveLength(1);
     expect(snapshot.rows[0].historySource).toBe('BaoStock');
     expect(providerCalls).toEqual(['BaoStock']);
-    expect(snapshot.rows[0].strategyResults.every((result) => result.status !== 'UNKNOWN')).toBe(true);
+    expect(snapshot.rows[0].strategyResults?.every((result) => result.status !== 'UNKNOWN')).toBe(true);
   });
 });

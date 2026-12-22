@@ -15,13 +15,27 @@ vi.mock('../market-data', async (importOriginal) => {
 const TRADING_DATE = '2026-12-14';
 const PREVIOUS_DATE = '2026-12-11';
 
-function weekdaysEnding(endDate: string, count: number): Array<{ date: string; close: number }> {
+function completeBar(date: string, close: number) {
+  return {
+    date,
+    open: close,
+    high: close + 0.01,
+    low: close - 0.01,
+    close,
+    volume: 1000,
+    amount: 100_000,
+  };
+}
+
+type TestBar = ReturnType<typeof completeBar>;
+
+function weekdaysEnding(endDate: string, count: number): TestBar[] {
   const cursor = new Date(`${endDate}T00:00:00.000Z`);
-  const bars: Array<{ date: string; close: number }> = [];
+  const bars: TestBar[] = [];
   while (bars.length < count) {
     const day = cursor.getUTCDay();
     if (day !== 0 && day !== 6) {
-      bars.unshift({ date: cursor.toISOString().slice(0, 10), close: 3 + bars.length * 0.0001 });
+      bars.unshift(completeBar(cursor.toISOString().slice(0, 10), 3 + bars.length * 0.0001));
     }
     cursor.setUTCDate(cursor.getUTCDate() - 1);
   }
@@ -112,6 +126,7 @@ function dependencies(
 }
 
 function providerResult(provider: string, bars: Array<{ date: string; close: number }>) {
+  const sourceBars = bars.map((bar) => completeBar(bar.date, bar.close));
   return {
     validity: 'VALID',
     series: {
@@ -121,6 +136,7 @@ function providerResult(provider: string, bars: Array<{ date: string; close: num
       excludedInProgressBar: false,
       source: provider,
     },
+    sourceBars,
   } as never;
 }
 
