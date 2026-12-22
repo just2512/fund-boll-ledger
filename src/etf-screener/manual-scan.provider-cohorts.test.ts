@@ -1,4 +1,4 @@
-import { beforeEach, describe, expect, it, vi } from 'vitest';
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { createHistoryCacheRecord, type HistoryCacheRecord } from './history';
 import { runManualEtfScan, type ManualEtfScanDependencies, type ManualEtfScanProgress } from './manual-scan';
 import { createHistoryCacheRepository, type HistoryCacheDriver } from './history-cache-storage';
@@ -17,6 +17,25 @@ import {
 vi.mock('../market-data', async (importOriginal) => {
   const actual = await importOriginal<typeof import('../market-data')>();
   return { ...actual, fetchNoAdjustTechnicalHistoryFromProvider: vi.fn() };
+});
+
+/** Process-local provider cooldowns intentionally survive scans; expire them between isolated tests. */
+afterEach(async () => {
+  const futureNow = Date.now() + 60 * 60 * 1000;
+  const nowSpy = vi.spyOn(Date, 'now').mockReturnValue(futureNow);
+  try {
+    const emptyDependencies: ManualEtfScanDependencies = {
+      loadUniverse: vi.fn(async () => ({ rows: [] })),
+      loadInput: vi.fn(async () => { throw new Error('empty-universe cleanup must not load a symbol'); }),
+    };
+    await expect(runManualEtfScan(
+      new AbortController().signal,
+      () => undefined,
+      emptyDependencies,
+    )).rejects.toThrow('沪深交易所官方 ETF 池为空');
+  } finally {
+    nowSpy.mockRestore();
+  }
 });
 
 const TRADING_DATE = '2026-12-14';
