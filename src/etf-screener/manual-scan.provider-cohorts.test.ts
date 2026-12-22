@@ -416,6 +416,70 @@ describe('cold provider cohorts', () => {
       }
     }
   });
+
+  it('retries a MACD-sufficient Tencent cold cohort when BaoStock can supply the required OHLCV', async () => {
+    const items = ['510300', '510500', '510700'].map((code) => item(code, 'SH'));
+    const assignment = assignColdHistoryCohorts(
+      items.map((target) => ({
+        key: `${target.exchange}:${target.code}`,
+        exchange: target.exchange,
+        assetClass: target.assetClass,
+      })),
+      COLD_HISTORY_PROVIDERS,
+    );
+    expect(assignment.get('SH:510700')).toBe('腾讯行情');
+
+    const deep = weekdaysEnding(TRADING_DATE, 2400);
+    const sourceBars = deep.map((bar) => ({
+      date: bar.date,
+      open: bar.close - 0.05,
+      high: bar.close + 0.1,
+      low: bar.close - 0.1,
+      close: bar.close,
+      volume: 1000,
+      amount: 150_000_000,
+    }));
+    const loadDailyHistory = vi.fn(async (target: ScanUniverseItem) => {
+      if (target.code === '510300') throw new Error('Eastmoney cold failure');
+      throw new Error('Unexpected Eastmoney request: ' + target.code);
+    });
+    vi.mocked(fetchNoAdjustTechnicalHistoryFromProvider).mockImplementation(
+      async (_request, _quote, provider) => {
+        if (provider === '腾讯行情') return providerResult('腾讯行情', deep);
+        if (provider === 'BaoStock') {
+          return {
+            validity: 'VALID',
+            series: {
+              interval: 'daily',
+              asOfDate: deep[deep.length - 1]?.date ?? TRADING_DATE,
+              bars: deep.map((bar) => ({ date: bar.date, close: bar.close })),
+              excludedInProgressBar: false,
+              source: provider,
+            },
+            sourceBars,
+          } as never;
+        }
+        throw new Error('Unexpected fallback provider: ' + provider);
+      },
+    );
+
+    const snapshot = await runManualEtfScan(
+      new AbortController().signal,
+      () => undefined,
+      dependencies(repositoryFixture().repository, items, loadDailyHistory),
+      defaultFilterConfig(),
+    );
+
+    const tencentAssignedRow = snapshot.rows.find((row) => row.code === '510700');
+    expect(tencentAssignedRow?.historySource).toBe('BaoStock');
+    expect(tencentAssignedRow?.strategyResults).toEqual([
+      expect.objectContaining({ strategyId: 'sequoia-ma-volume', status: expect.not.stringMatching(/^UNKNOWN$/) }),
+      expect.objectContaining({ strategyId: 'sequoia-turtle-trade', status: expect.not.stringMatching(/^UNKNOWN$/) }),
+    ]);
+    expect(vi.mocked(fetchNoAdjustTechnicalHistoryFromProvider).mock.calls.some(
+      ([request, _quote, provider]) => request.code === '510700' && provider === 'BaoStock',
+    )).toBe(true);
+  });
 });
 
 const BLACKLIST_MESSAGE = 'BAOSTOCK_BLACKLISTED: 10001011 黑名单用户，请与管理员联系';

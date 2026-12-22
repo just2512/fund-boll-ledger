@@ -20,6 +20,7 @@ import {
   historyIncrementalStartDate,
 } from './history';
 import { updateHistoryCacheRecord } from './history-cache-update';
+import { hasRequiredEtfProductionStrategyHistory } from './etf-production-strategies';
 import {
   createHistoryCacheRepository,
   createIndexedDbHistoryCacheDriver,
@@ -493,7 +494,7 @@ function enrichScanInput(item: ScanUniverseItem, input: ScanInputRow): ScanInput
   };
 }
 
-function rowIsSufficient(row: EtfScanRow, requirements?: HistoryDepthRequirements): boolean {
+function rowHasSufficientPeriods(row: EtfScanRow, requirements?: HistoryDepthRequirements): boolean {
   if (row.periods.daily.status === 'unavailable') return false;
   const enabled = (period: PeriodKey, minimum?: number) => minimum === undefined
     || row.periods[period].status === 'ready';
@@ -502,13 +503,59 @@ function rowIsSufficient(row: EtfScanRow, requirements?: HistoryDepthRequirement
     && enabled('monthly', requirements?.minimumMonthlyBars);
 }
 
+function rowHasRequiredStrategyHistory(row: EtfScanRow): boolean {
+  return !row.strategyResults.some((result) =>
+    result.status === 'UNKNOWN'
+    && (result.reason === 'MISSING_OHLCV'
+      || result.reason?.startsWith('MISSING_FIELD:')
+      || result.reason?.startsWith('INSUFFICIENT_HISTORY:')),
+  );
+}
+
+function rowIsSufficient(row: EtfScanRow, requirements?: HistoryDepthRequirements): boolean {
+  return rowHasSufficientPeriods(row, requirements) && rowHasRequiredStrategyHistory(row);
+}
+
 function rowIsBetter(next: EtfScanRow, current: EtfScanRow | undefined, requirements?: HistoryDepthRequirements): boolean {
   if (!current) return true;
   if (next.periods.daily.status === 'unavailable') return false;
-  const nextSufficient = rowIsSufficient(next, requirements);
-  const currentSufficient = rowIsSufficient(current, requirements);
-  if (nextSufficient !== currentSufficient) return nextSufficient;
+
+  const nextPeriodsSufficient = rowHasSufficientPeriods(next, requirements);
+  const currentPeriodsSufficient = rowHasSufficientPeriods(current, requirements);
+  if (nextPeriodsSufficient !== currentPeriodsSufficient) return nextPeriodsSufficient;
+
+  const nextStrategyReady = rowHasRequiredStrategyHistory(next);
+  const currentStrategyReady = rowHasRequiredStrategyHistory(current);
+  if (nextStrategyReady !== currentStrategyReady) return nextStrategyReady;
+
   return next.periods.daily.barCount > current.periods.daily.barCount;
+}
+
+function hasSufficientEtfScanHistory(
+  bars: readonly DailyBar[],
+  quote: ScanQuote,
+  requirements?: HistoryDepthRequirements,
+): boolean {
+  return hasSufficientTechnicalHistory(bars, quote, requirements)
+    && hasRequiredEtfProductionStrategyHistory(bars);
+}
+
+/** Prefer a source that meets active MACD depth, then one that can execute all wired strategies, then the deepest series. */
+function compareEtfHistoryCandidates(
+  left: readonly DailyBar[],
+  right: readonly DailyBar[],
+  quote: ScanQuote,
+  requirements?: HistoryDepthRequirements,
+): number {
+  const leftPeriodsReady = hasSufficientTechnicalHistory(left, quote, requirements);
+  const rightPeriodsReady = hasSufficientTechnicalHistory(right, quote, requirements);
+  if (leftPeriodsReady !== rightPeriodsReady) return leftPeriodsReady ? -1 : 1;
+
+  const leftStrategiesReady = hasRequiredEtfProductionStrategyHistory(left);
+  const rightStrategiesReady = hasRequiredEtfProductionStrategyHistory(right);
+  if (leftStrategiesReady !== rightStrategiesReady) return leftStrategiesReady ? -1 : 1;
+
+  return right.length - left.length;
 }
 
 interface HistorySourceAttempt {
@@ -551,7 +598,7 @@ async function loadFastestSufficientHistory(
       const row = source === '东方财富'
         ? await runProviderWithHealth('东方财富', providerHealth, () => load(controller.signal))
         : await load(controller.signal);
-      if (hasSufficientTechnicalHistory(row.daily, quote, requirements) && !winnerResolved) {
+      if (hasSufficientEtfScanHistory(row.daily, quote, requirements) && !winnerResolved) {
         winnerResolved = true;
         resolveWinner(row);
       }
@@ -585,7 +632,7 @@ async function loadFastestSufficientHistory(
       (result): result is HistorySourceAttempt & { row: ScanInputRow } => result.row !== undefined,
     );
     if (candidates.length) {
-      candidates.sort((left, right) => right.row.daily.length - left.row.daily.length);
+      candidates.sort((left, right) => compareEtfHistoryCandidates(left.row.daily, right.row.daily, quote, requirements));
       return candidates[0].row;
     }
 
@@ -701,7 +748,7 @@ async function loadFallbackHistory(
         if (counters) counters.cacheHits += 1;
         const reused = { source: provider, bars: [...cached.record.bars] };
         candidates.push(reused);
-        if (hasSufficientTechnicalHistory(reused.bars, quote, requirements) && !firstSufficientResolved) {
+        if (hasSufficientEtfScanHistory(reused.bars, quote, requirements) && !firstSufficientResolved) {
           firstSufficientResolved = true;
           resolveFirstSufficient(reused);
         }
@@ -759,7 +806,7 @@ async function loadFallbackHistory(
 
       const candidate = { source: provider, bars: daily };
       candidates.push(candidate);
-      if (hasSufficientTechnicalHistory(daily, quote, requirements) && !firstSufficientResolved) {
+      if (hasSufficientEtfScanHistory(daily, quote, requirements) && !firstSufficientResolved) {
         firstSufficientResolved = true;
         resolveFirstSufficient(candidate);
       }
@@ -795,7 +842,7 @@ async function loadFallbackHistory(
   if (candidates.length) {
     // If every source is shallow, retain the widest complete single-provider series.
     // The existing evaluator marks periods below the active minBars as unjudgeable.
-    candidates.sort((left, right) => right.bars.length - left.bars.length);
+    candidates.sort((left, right) => compareEtfHistoryCandidates(left.bars, right.bars, quote, requirements));
     const best = candidates[0];
     return buildScanInput(item, quote, best.bars, best.source);
   }
@@ -1504,10 +1551,13 @@ async function loadWithHistoryCache(
   // A recent successful probe is reused before any provider request, including
   // complete but below-minBars caches and fallback cohorts.
   const recentProbed = completeCandidates.filter((candidate) =>
-    hasRecentSuccessfulProbeWithDiagnostics(candidate.record, quote, now(), candidate.provider ?? '东方财富', counters.providerDiagnostics),
+    hasRecentSuccessfulProbeWithDiagnostics(candidate.record, quote, now(), candidate.provider ?? '东方财富', counters.providerDiagnostics)
+      && hasSufficientEtfScanHistory(candidate.record.bars, quote, requirements),
   );
   if (recentProbed.length > 0) {
-    recentProbed.sort((left, right) => right.record.bars.length - left.record.bars.length);
+    recentProbed.sort((left, right) =>
+      compareEtfHistoryCandidates(left.record.bars, right.record.bars, quote, requirements),
+    );
     const best = recentProbed[0];
     counters.cacheMisses += precedingCacheMisses;
     counters.cacheErrors += precedingCacheErrors;
@@ -1518,7 +1568,7 @@ async function loadWithHistoryCache(
   for (const provider of fallbackProviders) {
     const providerCache = fallbackCaches.get(provider);
     if (!providerCache?.valid || !providerCache.record.historyComplete
-      || !hasSufficientTechnicalHistory(providerCache.record.bars, quote, requirements)) continue;
+      || !hasSufficientEtfScanHistory(providerCache.record.bars, quote, requirements)) continue;
     const providerIdentity = cacheIdentity(item, provider, FALLBACK_PARSER_VERSION[provider]);
 
     if (isHistoryCacheFreshForQuote(providerCache.record, quote)) {
@@ -1568,10 +1618,13 @@ async function loadWithHistoryCache(
   // Reuse the deepest such single-source cache instead of requesting providers
   // that cannot offer fresher confirmed data. Cross-provider splicing stays banned.
   const freshComplete = completeCandidates.filter((candidate) =>
-    isHistoryCacheFreshForQuote(candidate.record, quote),
+    isHistoryCacheFreshForQuote(candidate.record, quote)
+      && hasSufficientEtfScanHistory(candidate.record.bars, quote, requirements),
   );
   if (freshComplete.length > 0) {
-    freshComplete.sort((left, right) => right.record.bars.length - left.record.bars.length);
+    freshComplete.sort((left, right) =>
+      compareEtfHistoryCandidates(left.record.bars, right.record.bars, quote, requirements),
+    );
     const best = freshComplete[0];
     counters.cacheMisses += precedingCacheMisses;
     counters.cacheErrors += precedingCacheErrors;
@@ -1587,7 +1640,7 @@ async function loadWithHistoryCache(
       && !hasSufficientTechnicalHistory(candidate.record.bars, quote, requirements),
     );
     if (freshInsufficient.length > 0) {
-      freshInsufficient.sort((left, right) => right.record.bars.length - left.record.bars.length);
+      freshInsufficient.sort((left, right) => compareEtfHistoryCandidates(left.record.bars, right.record.bars, quote, requirements));
       const best = freshInsufficient[0];
       counters.cacheMisses += precedingCacheMisses;
       counters.cacheErrors += precedingCacheErrors;
@@ -1610,7 +1663,7 @@ async function loadWithHistoryCache(
     && candidateCountComplete
     && everyCandidateInsufficient) {
     const ranked = [...completeCandidates].sort(
-      (left, right) => right.record.bars.length - left.record.bars.length,
+      (left, right) => compareEtfHistoryCandidates(left.record.bars, right.record.bars, quote, requirements),
     );
     const best = ranked[0];
     const bestDates = new Set(best.record.bars.map((bar) => bar.date));
