@@ -42,10 +42,13 @@ const szseRaw = {
 describe('official ETF source normalization', () => {
   it('excludes currency ETFs by default and exposes an explicit opt-in query', () => {
     expect(SSE_ETF_SUBCLASS_CODES).not.toContain('05');
-    expect(SSE_ETF_CURRENCY_SUBCLASS_CODES).toEqual(['05']);
-    expect(SSE_ETF_QUERY.subClass).not.toContain('05');
-    expect(SSE_ETF_CURRENCY_QUERY.subClass).toBe('05');
-    expect(SSE_ETF_QUERY_WITH_CURRENCY.subClass.split(',')).toContain('05');
+    expect(SSE_ETF_SUBCLASS_CODES).not.toContain('07');
+    expect(SSE_ETF_CURRENCY_SUBCLASS_CODES).toEqual(['05', '07']);
+    expect(SSE_ETF_QUERY.subClass.split(',')).not.toEqual(expect.arrayContaining(['05', '07']));
+    expect(SSE_ETF_CURRENCY_QUERY.subClass).toBe('05,07');
+    expect(SSE_ETF_QUERY_WITH_CURRENCY.subClass.split(',')).toEqual(
+      expect.arrayContaining(['05', '07']),
+    );
   });
 
   it('parses SSE JSONP page metadata and data rows', () => {
