@@ -327,7 +327,14 @@ describe('cold provider cohorts', () => {
       async (_request, _quote, provider) => {
         if (provider === '腾讯行情') throw new Error('Tencent history unavailable in this fixture');
         return {
-          ...providerResult(provider, deep),
+          validity: 'VALID',
+          series: {
+            interval: 'daily',
+            asOfDate: deep[deep.length - 1]?.date ?? TRADING_DATE,
+            bars: deep.map((bar) => ({ date: bar.date, close: bar.close })),
+            excludedInProgressBar: false,
+            source: provider,
+          },
           sourceBars,
         } as never;
       },
