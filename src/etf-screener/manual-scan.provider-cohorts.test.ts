@@ -1009,3 +1009,409 @@ describe('strategy-ready warm-cache fallback', () => {
     expect(snapshot.rows[0].strategyResults?.every((result) => result.status !== 'UNKNOWN')).toBe(true);
   });
 });
+
+describe('single-scan provider attempt reuse', () => {
+  beforeEach(() => { vi.mocked(fetchNoAdjustTechnicalHistoryFromProvider).mockReset(); });
+
+  type TestCacheProvider = 'eastmoney' | 'BaoStock' | '腾讯行情';
+  const cacheMeta: Record<TestCacheProvider, { provider: string; parserVersion: string }> = {
+    eastmoney: { provider: 'eastmoney', parserVersion: 'eastmoney-kline-v2' },
+    BaoStock: { provider: 'BaoStock', parserVersion: 'baostock-rust-v2' },
+    '腾讯行情': { provider: '腾讯行情', parserVersion: 'tencent-kline-v1' },
+  };
+
+  async function seedCache(
+    repository: ReturnType<typeof createHistoryCacheRepository>,
+    target: ScanUniverseItem,
+    provider: TestCacheProvider,
+    bars: Array<{ date: string; close: number }>,
+    fetchedAt: string,
+  ): Promise<void> {
+    const meta = cacheMeta[provider];
+    await repository.save(createHistoryCacheRecord({
+      identity: {
+        assetType: 'etf',
+        code: target.code,
+        exchange: target.exchange,
+        provider: meta.provider,
+        adjustment: 'none',
+        timeframe: '1d',
+        schemaVersion: 1,
+        parserVersion: meta.parserVersion,
+      },
+      fetchedAt,
+      bars,
+    }));
+  }
+
+  function preCloseDependencies(
+    repository: ReturnType<typeof createHistoryCacheRepository>,
+    items: ScanUniverseItem[],
+    loadDailyHistory: ManualEtfScanDependencies['loadDailyHistory'],
+  ): ManualEtfScanDependencies {
+    const deps = dependencies(repository, items, loadDailyHistory);
+    deps.now = () => `${TRADING_DATE}T02:00:00.000Z`;
+    deps.loadQuotes = vi.fn(async () => new Map(items.map((target) => [
+      `${target.exchange}:${target.code}`,
+      { ...quote(target), quoteTime: `${TRADING_DATE} 10:00:00（北京时间）` },
+    ])));
+    return deps;
+  }
+
+  function repositoryWithoutPreload() {
+    const values = new Map<string, unknown>();
+    const repository = createHistoryCacheRepository({
+      get: vi.fn(async (key: string) => values.get(key)),
+      put: vi.fn(async (key: string, value: HistoryCacheRecord) => { values.set(key, value); }),
+    });
+    return { values, repository };
+  }
+
+  it('does not repeat a failed warm Eastmoney increment in the full fallback race', async () => {
+    const target = item('510300', 'SH');
+    const { repository } = repositoryFixture();
+    await seedCache(
+      repository, target, 'eastmoney',
+      completeTestBars(weekdaysEnding('2026-12-10', 2400)),
+      '2026-12-10T08:00:00.000Z',
+    );
+    const loadDailyHistory = vi.fn(async () => {
+      throw new Error('东方财富行情 HTTP 503');
+    });
+    const providerCalls: string[] = [];
+    let tencentSignal: AbortSignal | undefined;
+    vi.mocked(fetchNoAdjustTechnicalHistoryFromProvider).mockImplementation(
+      async (_request, _quote, provider, signal) => {
+        providerCalls.push(provider);
+        if (provider === 'BaoStock') {
+          return completeProviderResult('BaoStock', weekdaysEnding(TRADING_DATE, 2400));
+        }
+        tencentSignal = signal;
+        return new Promise((_resolve, reject) => {
+          if (signal?.aborted) reject(new Error('Tencent fallback was cancelled'));
+          else signal?.addEventListener('abort', () => reject(new Error('Tencent fallback was cancelled')), { once: true });
+        }) as never;
+      },
+    );
+
+    const snapshot = await runManualEtfScan(
+      new AbortController().signal,
+      () => undefined,
+      preCloseDependencies(repository, [target], loadDailyHistory),
+      defaultFilterConfig(),
+    );
+
+    expect(loadDailyHistory).toHaveBeenCalledTimes(1);
+    expect(providerCalls.filter((provider) => provider === 'BaoStock')).toHaveLength(1);
+    expect(providerCalls.filter((provider) => provider === '腾讯行情')).toHaveLength(1);
+    expect(tencentSignal?.aborted).toBe(true);
+    expect(snapshot.rows[0].historySource).toBe('BaoStock');
+    expect(snapshot.rows[0].periods.daily.status).toBe('ready');
+  });
+
+  it('does not repeat a failed warm BaoStock increment in the fallback race', async () => {
+    const target = item('510300', 'SH');
+    const { repository } = repositoryFixture();
+    await seedCache(
+      repository, target, 'BaoStock',
+      completeTestBars(weekdaysEnding('2026-12-10', 2400)),
+      '2026-12-10T08:00:00.000Z',
+    );
+    const loadDailyHistory = vi.fn(async () => {
+      throw new Error('东方财富行情 HTTP 503');
+    });
+    const providerCalls: string[] = [];
+    vi.mocked(fetchNoAdjustTechnicalHistoryFromProvider).mockImplementation(
+      async (_request, _quote, provider) => {
+        providerCalls.push(provider);
+        if (provider === 'BaoStock') throw new Error('BaoStock 增量请求超时');
+        return providerResult('腾讯行情', weekdaysEnding(TRADING_DATE, 2400));
+      },
+    );
+
+    const snapshot = await runManualEtfScan(
+      new AbortController().signal,
+      () => undefined,
+      preCloseDependencies(repository, [target], loadDailyHistory),
+      defaultFilterConfig(),
+    );
+
+    expect(loadDailyHistory).toHaveBeenCalledTimes(1);
+    expect(providerCalls.filter((provider) => provider === 'BaoStock')).toHaveLength(1);
+    expect(providerCalls.filter((provider) => provider === '腾讯行情')).toHaveLength(1);
+    expect(snapshot.rows[0].historySource).toBe('腾讯行情');
+    expect(snapshot.rows[0].periods.daily.status).toBe('ready');
+  });
+
+  it('reuses a failed warm BaoStock increment before entering the post-close fallback race', async () => {
+    const target = item('510300', 'SH');
+    const { repository } = repositoryFixture();
+    await seedCache(
+      repository, target, 'eastmoney',
+      completeTestBars(weekdaysEnding('2026-12-11', 10)),
+      '2026-12-11T08:00:00.000Z',
+    );
+    await seedCache(
+      repository, target, 'BaoStock',
+      completeTestBars(weekdaysEnding('2026-12-11', 20)),
+      '2026-12-11T08:00:00.000Z',
+    );
+    const loadDailyHistory = vi.fn(async () => {
+      throw new Error('请求失败：EASTMONEY_TLS_BACKEND_UNAVAILABLE: no OpenSSL-compatible curl.exe installed');
+    });
+    const providerCalls: string[] = [];
+    vi.mocked(fetchNoAdjustTechnicalHistoryFromProvider).mockImplementation(
+      async (_request, _quote, provider) => {
+        providerCalls.push(provider);
+        if (provider === 'BaoStock') throw new Error('BaoStock 增量请求超时');
+        return providerResult('腾讯行情', weekdaysEnding(TRADING_DATE, 2400));
+      },
+    );
+
+    const snapshot = await runManualEtfScan(
+      new AbortController().signal,
+      () => undefined,
+      dependencies(repository, [target], loadDailyHistory),
+      defaultFilterConfig(),
+    );
+
+    expect(loadDailyHistory).toHaveBeenCalledTimes(1);
+    expect(providerCalls.filter((provider) => provider === 'BaoStock')).toHaveLength(1);
+    expect(providerCalls.filter((provider) => provider === '腾讯行情')).toHaveLength(1);
+    expect(snapshot.rows[0].historySource).toBe('腾讯行情');
+    expect(snapshot.rows[0].periods.daily.status).toBe('ready');
+  });
+
+  it('reuses a valid insufficient fallback result without repeating the provider request', async () => {
+    const target = item('510300', 'SH');
+    const values = new Map<string, unknown>();
+    let failSaves = false;
+    const repository = createHistoryCacheRepository({
+      get: vi.fn(async (key: string) => values.get(key)),
+      put: vi.fn(async (key: string, value: HistoryCacheRecord) => {
+        if (failSaves) throw new Error('cache write failed');
+        values.set(key, value);
+      }),
+      getAll: vi.fn(async () => [...values.entries()].map(([key, value]) => ({ key, value }))),
+    });
+    const staleEastmoney = weekdaysEnding('2026-12-11', 10);
+    const staleBaoStock = completeTestBars(weekdaysEnding('2026-12-11', 20));
+    await seedCache(repository, target, 'eastmoney', staleEastmoney, '2026-12-11T08:00:00.000Z');
+    await seedCache(repository, target, 'BaoStock', staleBaoStock, '2026-12-11T08:00:00.000Z');
+    const loadDailyHistory = vi.fn(async () => {
+      throw new Error('请求失败：EASTMONEY_TLS_BACKEND_UNAVAILABLE: no OpenSSL-compatible curl.exe installed');
+    });
+    const oldLast = staleBaoStock[staleBaoStock.length - 1];
+    const providerCalls: string[] = [];
+    vi.mocked(fetchNoAdjustTechnicalHistoryFromProvider).mockImplementation(
+      async (_request, _quote, provider) => {
+        providerCalls.push(provider);
+        if (provider === 'BaoStock') {
+          return completeProviderResult('BaoStock', [{ date: oldLast.date, close: oldLast.close }]);
+        }
+        throw new Error('Tencent unavailable');
+      },
+    );
+    failSaves = true;
+    const snapshot = await runManualEtfScan(
+      new AbortController().signal,
+      () => undefined,
+      dependencies(repository, [target], loadDailyHistory),
+      defaultFilterConfig(),
+    );
+
+    expect(loadDailyHistory).toHaveBeenCalledTimes(1);
+    expect(providerCalls.filter((provider) => provider === 'BaoStock')).toHaveLength(1);
+    expect(providerCalls.filter((provider) => provider === '腾讯行情')).toHaveLength(1);
+    expect(snapshot.rows[0].historySource).toBe('BaoStock');
+    // Post-close quote with a calendar-verified open day missing from the reused
+    // series keeps the existing data_error semantics (barCount 0), never ready.
+    expect(snapshot.rows[0].periods.daily.status).toBe('data_error');
+    expect(snapshot.rows[0].strategyResults?.length).toBeGreaterThan(0);
+    for (const result of snapshot.rows[0].strategyResults ?? []) {
+      expect(result.status).toBe('UNKNOWN');
+    }
+  });
+
+  it('keeps the necessary same-source full refresh after overlap rejection without repeating it', async () => {
+    const target = item('510300', 'SH');
+    const { repository } = repositoryFixture();
+    await seedCache(
+      repository, target, 'eastmoney',
+      completeTestBars(weekdaysEnding('2026-12-10', 2400)),
+      '2026-12-10T08:00:00.000Z',
+    );
+    const requests: unknown[] = [];
+    const loadDailyHistory = vi.fn(async (_item: ScanUniverseItem, _signal: AbortSignal, request?: unknown) => {
+      requests.push(request);
+      if (typeof request === 'string') {
+        return [{ date: '2026-12-10', close: 99 }];
+      }
+      throw new Error('全量历史 HTTP 503');
+    });
+    const providerCalls: string[] = [];
+    let tencentSignal: AbortSignal | undefined;
+    vi.mocked(fetchNoAdjustTechnicalHistoryFromProvider).mockImplementation(
+      async (_request, _quote, provider, signal) => {
+        providerCalls.push(provider);
+        if (provider === 'BaoStock') {
+          return completeProviderResult('BaoStock', weekdaysEnding(TRADING_DATE, 2400));
+        }
+        tencentSignal = signal;
+        return new Promise((_resolve, reject) => {
+          if (signal?.aborted) reject(new Error('Tencent fallback was cancelled'));
+          else signal?.addEventListener('abort', () => reject(new Error('Tencent fallback was cancelled')), { once: true });
+        }) as never;
+      },
+    );
+
+    const snapshot = await runManualEtfScan(
+      new AbortController().signal,
+      () => undefined,
+      preCloseDependencies(repository, [target], loadDailyHistory),
+      defaultFilterConfig(),
+    );
+
+    expect(requests).toHaveLength(2);
+    expect(typeof requests[0]).toBe('string');
+    expect(typeof requests[1]).toBe('object');
+    expect(providerCalls.filter((provider) => provider === 'BaoStock')).toHaveLength(1);
+    expect(providerCalls.filter((provider) => provider === '腾讯行情')).toHaveLength(1);
+    expect(tencentSignal?.aborted).toBe(true);
+    expect(snapshot.rows[0].historySource).toBe('BaoStock');
+    expect(snapshot.rows[0].periods.daily.status).toBe('ready');
+  });
+
+  it('cancels the race loser without recording an actively aborted provider as a transport failure', async () => {
+    const items = [item('510300', 'SH'), item('510500', 'SH')];
+    const { repository } = repositoryWithoutPreload();
+    const loadDailyHistory = vi.fn(async () => {
+      throw new Error('Eastmoney HTTP 503');
+    });
+    let releaseBaoStock!: () => void;
+    const baoStockGate = new Promise<void>((resolve) => { releaseBaoStock = resolve; });
+    const tencentSignals: AbortSignal[] = [];
+    const providerCalls: string[] = [];
+    vi.mocked(fetchNoAdjustTechnicalHistoryFromProvider).mockImplementation(
+      async (request, _quote, provider, signal) => {
+        providerCalls.push(provider);
+        if (provider === 'BaoStock') {
+          if (request.code === '510500') await baoStockGate;
+          return completeProviderResult('BaoStock', weekdaysEnding(TRADING_DATE, 2400));
+        }
+        const tencentSignal = signal!;
+        tencentSignals.push(tencentSignal);
+        return new Promise((_resolve, reject) => {
+          const fail = () => reject(new Error('socket closed'));
+          if (tencentSignal.aborted) fail();
+          else tencentSignal.addEventListener('abort', fail, { once: true });
+        }) as never;
+      },
+    );
+    const progress: ManualEtfScanProgress[] = [];
+    const scanning = runManualEtfScan(
+      new AbortController().signal,
+      (value) => progress.push(value),
+      dependencies(repository, items, loadDailyHistory),
+      defaultFilterConfig(),
+    );
+    await vi.waitFor(() => expect(tencentSignals).toHaveLength(2));
+    await new Promise((resolve) => setTimeout(resolve, 0));
+    releaseBaoStock();
+    const snapshot = await scanning;
+
+    expect(loadDailyHistory).toHaveBeenCalledTimes(2);
+    expect(providerCalls.filter((provider) => provider === 'BaoStock')).toHaveLength(2);
+    expect(providerCalls.filter((provider) => provider === '腾讯行情')).toHaveLength(2);
+    expect(tencentSignals.every((signal) => signal.aborted)).toBe(true);
+    expect(snapshot.rows.every((row) => row.historySource === 'BaoStock')).toBe(true);
+    const tencentDiagnostics = progress.at(-1)?.providerDiagnostics?.['腾讯行情'];
+    expect(tencentDiagnostics).toEqual(expect.objectContaining({
+      timeoutErrors: 0,
+      transportErrors: 0,
+      invalidResponses: 0,
+      otherErrors: 0,
+    }));
+  });
+
+  it('stops issuing market requests after user cancellation', async () => {
+    const target = item('510300', 'SH');
+    const { repository } = repositoryFixture();
+    await seedCache(
+      repository, target, 'eastmoney',
+      completeTestBars(weekdaysEnding('2026-12-10', 2400)),
+      '2026-12-10T08:00:00.000Z',
+    );
+    const controller = new AbortController();
+    let notifyStarted!: () => void;
+    const started = new Promise<void>((resolve) => { notifyStarted = resolve; });
+    const loadDailyHistory = vi.fn(async (_item: ScanUniverseItem, signal: AbortSignal) => {
+      notifyStarted();
+      return new Promise<never>((_resolve, reject) => {
+        const fail = () => reject(new Error('请求已取消'));
+        if (signal.aborted) fail();
+        else signal.addEventListener('abort', fail, { once: true });
+      });
+    });
+    const providerCalls: string[] = [];
+    vi.mocked(fetchNoAdjustTechnicalHistoryFromProvider).mockImplementation(
+      async (_request, _quote, provider) => {
+        providerCalls.push(provider);
+        throw new Error('cancelled scan must not request fallback');
+      },
+    );
+    const deps = dependencies(repository, [target], loadDailyHistory);
+    deps.now = () => `${TRADING_DATE}T02:00:00.000Z`;
+    deps.loadQuotes = undefined;
+    const loadQuote = vi.fn(async (current: ScanUniverseItem) => ({
+      ...quote(current),
+      quoteTime: `${TRADING_DATE} 10:00:00（北京时间）`,
+    }));
+    deps.loadQuote = loadQuote;
+
+    const scanning = runManualEtfScan(controller.signal, () => undefined, deps, defaultFilterConfig());
+    await started;
+    controller.abort();
+    await expect(scanning).rejects.toThrow('ETF 扫描已取消');
+    await new Promise((resolve) => setTimeout(resolve, 0));
+
+    expect(loadQuote).toHaveBeenCalledTimes(1);
+    expect(loadDailyHistory).toHaveBeenCalledTimes(1);
+    expect(providerCalls).toEqual([]);
+  });
+
+  it('preserves insufficient-history and UNKNOWN semantics when no provider meets requirements', async () => {
+    const target = item('510300', 'SH');
+    const { repository } = repositoryWithoutPreload();
+    const shallowEastmoney = completeTestBars(weekdaysEnding(TRADING_DATE, 15));
+    const loadDailyHistory = vi.fn(async () => shallowEastmoney);
+    const providerCalls: string[] = [];
+    vi.mocked(fetchNoAdjustTechnicalHistoryFromProvider).mockImplementation(
+      async (_request, _quote, provider) => {
+        providerCalls.push(provider);
+        if (provider === 'BaoStock') {
+          return completeProviderResult('BaoStock', weekdaysEnding(TRADING_DATE, 15));
+        }
+        return providerResult('腾讯行情', weekdaysEnding(TRADING_DATE, 10));
+      },
+    );
+
+    const snapshot = await runManualEtfScan(
+      new AbortController().signal,
+      () => undefined,
+      dependencies(repository, [target], loadDailyHistory),
+      defaultFilterConfig(),
+    );
+
+    expect(loadDailyHistory).toHaveBeenCalledTimes(1);
+    expect(providerCalls.filter((provider) => provider === 'BaoStock')).toHaveLength(1);
+    expect(providerCalls.filter((provider) => provider === '腾讯行情')).toHaveLength(1);
+    expect(snapshot.rows).toHaveLength(1);
+    expect(snapshot.rows[0].periods.daily.status).toBe('insufficient_history');
+    expect(snapshot.rows[0].strategyResults?.length).toBeGreaterThan(0);
+    for (const result of snapshot.rows[0].strategyResults ?? []) {
+      expect(result.status).toBe('UNKNOWN');
+      expect(result.reason).toMatch(/INSUFFICIENT_HISTORY|MISSING_FIELD|MISSING_OHLCV/);
+    }
+  });
+});
