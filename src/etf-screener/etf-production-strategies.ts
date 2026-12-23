@@ -35,6 +35,12 @@ const MAX_REQUIRED_BARS = Math.max(
   ...APPROVED_ETF_STRATEGY_DEFINITIONS.map((definition) => definition.requiredBars),
 );
 
+/** True when the latest raw strategy window contains complete same-source OHLCV. */
+export function hasCompleteEtfProductionStrategyWindow(bars: readonly DailyBar[]): boolean {
+  return bars.length >= MAX_REQUIRED_BARS
+    && bars.slice(-MAX_REQUIRED_BARS).every(hasCompleteOhlcv);
+}
+
 /** True only when the latest confirmed window required by every wired ETF strategy has complete same-source OHLCV. */
 export function hasRequiredEtfProductionStrategyHistory(
   bars: readonly DailyBar[],
@@ -63,8 +69,7 @@ export function hasRequiredEtfProductionStrategyHistory(
     previousDate = bar.date;
   }
 
-  return confirmedBars.length >= MAX_REQUIRED_BARS
-    && confirmedBars.slice(-MAX_REQUIRED_BARS).every(hasCompleteOhlcv);
+  return hasCompleteEtfProductionStrategyWindow(confirmedBars);
 }
 
 const OHLCV_AND_CLOSE_FIELDS = ['open', 'high', 'low', 'close', 'volume', 'amount'] as const;

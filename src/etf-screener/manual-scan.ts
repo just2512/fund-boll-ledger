@@ -20,7 +20,10 @@ import {
   historyIncrementalStartDate,
 } from './history';
 import { updateHistoryCacheRecord } from './history-cache-update';
-import { hasRequiredEtfProductionStrategyHistory } from './etf-production-strategies';
+import {
+  hasCompleteEtfProductionStrategyWindow,
+  hasRequiredEtfProductionStrategyHistory,
+} from './etf-production-strategies';
 import {
   createHistoryCacheRepository,
   createIndexedDbHistoryCacheDriver,
@@ -1051,11 +1054,12 @@ function includesQuoteTradingDate(bars: readonly DailyBar[], quote: ScanQuote): 
 }
 
 /**
- * After close, a warm complete cache must be refreshed through the same source
- * that produced it. Only a bounded incremental request is allowed; if it cannot
- * prove a same-day confirmed bar, try at most one approved fallback provider.
- * Never fall back to the old three-provider race or a full history refetch here:
- * a stale cache remains stale and the snapshot builder will mark it unavailable.
+ * After close, refresh warm complete caches in place through at most one bounded
+ * primary increment and one approved fallback provider. A complete primary cache
+ * or recent complete probe keeps this bounded warm path; when no strategy-ready
+ * cache exists and neither is available, return undefined so loadWithHistoryCache
+ * runs the full outer flow, including Eastmoney checkpoint/resume and the
+ * BaoStock/Tencent fallback race.
  */
 type WarmHistoryCandidate = {
   source: string;
@@ -1270,11 +1274,16 @@ async function refreshWarmCacheAfterClose(input: {
   const hasStrategyReadyCache = candidates.some((candidate) =>
     hasRequiredEtfProductionStrategyHistory(candidate.record.bars, quote),
   );
-  if (!hasStrategyReadyCache) {
-    // No warm source can execute the wired strategies. Let loadWithHistoryCache
-    // continue to its single full race, which includes the Eastmoney checkpoint/
-    // resume path as well as BaoStock and Tencent. A fallback-only race here could
-    // return an old candidate and prevent the primary checkpoint from being resumed.
+  const hasCompletePrimaryCache = cached?.record.historyComplete === true;
+  const hasRecentCompleteProbeCandidate = candidates.some((candidate) =>
+    hasRecentSuccessfulProbe(candidate.record, quote, now())
+      && hasCompleteEtfProductionStrategyWindow(candidate.record.bars),
+  );
+  if (!hasStrategyReadyCache && !hasCompletePrimaryCache && !hasRecentCompleteProbeCandidate) {
+    // No warm source can execute the wired strategies and there is no complete
+    // primary cache or recent complete probe to refresh in place. Let
+    // loadWithHistoryCache continue to its single full race, which includes the
+    // Eastmoney checkpoint/resume path as well as BaoStock and Tencent.
     return undefined;
   }
 
@@ -1570,8 +1579,8 @@ async function loadWithHistoryCache(
   // A recent successful probe is reused before any provider request, including
   // complete but below-minBars caches and fallback cohorts.
   const recentProbed = completeCandidates.filter((candidate) =>
-    hasRecentSuccessfulProbeWithDiagnostics(candidate.record, quote, now(), candidate.provider ?? '东方财富', counters.providerDiagnostics)
-      && hasSufficientEtfScanHistory(candidate.record.bars, quote, requirements),
+    hasSufficientEtfScanHistory(candidate.record.bars, quote, requirements)
+      && hasRecentSuccessfulProbeWithDiagnostics(candidate.record, quote, now(), candidate.provider ?? '东方财富', counters.providerDiagnostics),
   );
   if (recentProbed.length > 0) {
     recentProbed.sort((left, right) =>
