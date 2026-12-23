@@ -495,7 +495,7 @@ function enrichScanInput(item: ScanUniverseItem, input: ScanInputRow): ScanInput
 }
 
 function rowHasSufficientPeriods(row: EtfScanRow, requirements?: HistoryDepthRequirements): boolean {
-  if (row.periods.daily.status === 'unavailable') return false;
+  if (row.periods.daily.status === 'unavailable' || row.periods.daily.status === 'data_error') return false;
   const enabled = (period: PeriodKey, minimum?: number) => minimum === undefined
     || row.periods[period].status === 'ready';
   return enabled('daily', requirements?.minimumDailyBars)
@@ -519,7 +519,7 @@ function rowIsSufficient(row: EtfScanRow, requirements?: HistoryDepthRequirement
 
 function rowIsBetter(next: EtfScanRow, current: EtfScanRow | undefined, requirements?: HistoryDepthRequirements): boolean {
   if (!current) return true;
-  if (next.periods.daily.status === 'unavailable') return false;
+  if (next.periods.daily.status === 'unavailable' || next.periods.daily.status === 'data_error') return false;
 
   const nextPeriodsSufficient = rowHasSufficientPeriods(next, requirements);
   const currentPeriodsSufficient = rowHasSufficientPeriods(current, requirements);
