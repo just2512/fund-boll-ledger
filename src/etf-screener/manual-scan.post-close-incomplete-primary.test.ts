@@ -167,7 +167,7 @@ describe('post-close fallback cache without a complete primary', () => {
     expect(snapshot.rows[0].periods.monthly.status).toBe('insufficient_history');
   });
 
-  it('updates one fallback when the primary is incomplete and the fallback is stale', async () => {
+  it('retries all eligible fallbacks when the only warm history is Tencent close-only', async () => {
     const { repository } = repositoryFixture();
     await saveIncompleteEastmoney(repository);
     const oldBars = weekdaysEnding(PREVIOUS_DATE, 500);
@@ -188,7 +188,7 @@ describe('post-close fallback cache without a complete primary', () => {
       defaultFilterConfig(),
     );
 
-    expect(providerCalls).toEqual(['腾讯行情']);
+    expect(new Set(providerCalls)).toEqual(new Set(['BaoStock', '腾讯行情']));
     expect(loadDailyHistory).not.toHaveBeenCalled();
     expect(snapshot.rows[0].historySource).toBe('腾讯行情');
     expect(snapshot.rows[0].periods.daily.lastBarDate).toBe(TRADING_DATE);
@@ -242,7 +242,7 @@ describe('post-close fallback cache without a complete primary', () => {
       defaultFilterConfig(),
     );
 
-    expect(providerCalls.sort()).toEqual(['BaoStock', '腾讯行情'].sort());
+    expect(new Set(providerCalls)).toEqual(new Set(['BaoStock', '腾讯行情']));
     expect(loadDailyHistory).not.toHaveBeenCalled();
     expect(snapshot.rows[0].periods.daily.status).toBe('data_error');
     expect(snapshot.rows[0].periods.daily.reason).toContain('已核验开市日');
