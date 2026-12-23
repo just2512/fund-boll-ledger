@@ -538,7 +538,7 @@ function hasSufficientEtfScanHistory(
   requirements?: HistoryDepthRequirements,
 ): boolean {
   return hasSufficientTechnicalHistory(bars, quote, requirements)
-    && hasRequiredEtfProductionStrategyHistory(bars);
+    && hasRequiredEtfProductionStrategyHistory(bars, quote);
 }
 
 /** Prefer a source that meets active MACD depth, then one that can execute all wired strategies, then the deepest series. */
@@ -552,8 +552,8 @@ function compareEtfHistoryCandidates(
   const rightPeriodsReady = hasSufficientTechnicalHistory(right, quote, requirements);
   if (leftPeriodsReady !== rightPeriodsReady) return leftPeriodsReady ? -1 : 1;
 
-  const leftStrategiesReady = hasRequiredEtfProductionStrategyHistory(left);
-  const rightStrategiesReady = hasRequiredEtfProductionStrategyHistory(right);
+  const leftStrategiesReady = hasRequiredEtfProductionStrategyHistory(left, quote);
+  const rightStrategiesReady = hasRequiredEtfProductionStrategyHistory(right, quote);
   if (leftStrategiesReady !== rightStrategiesReady) return leftStrategiesReady ? -1 : 1;
 
   return right.length - left.length;
@@ -1247,7 +1247,7 @@ async function refreshWarmCacheAfterClose(input: {
   if (healthySufficient.length === 0) {
     const freshAny = candidates.find((candidate) =>
       isHistoryCacheFreshForQuote(candidate.record, quote)
-        && hasRequiredEtfProductionStrategyHistory(candidate.record.bars),
+        && hasRequiredEtfProductionStrategyHistory(candidate.record.bars, quote),
     );
     if (freshAny) {
       counters.cacheHits += 1;
@@ -1257,7 +1257,7 @@ async function refreshWarmCacheAfterClose(input: {
   if (sufficientCandidates.length === 0) {
     const freshAny = candidates.find((candidate) =>
       isHistoryCacheFreshForQuote(candidate.record, quote)
-        && hasRequiredEtfProductionStrategyHistory(candidate.record.bars),
+        && hasRequiredEtfProductionStrategyHistory(candidate.record.bars, quote),
     );
     if (freshAny) {
       counters.cacheHits += 1;
@@ -1268,7 +1268,7 @@ async function refreshWarmCacheAfterClose(input: {
   if (candidates.length === 0) return undefined;
 
   const hasStrategyReadyCache = candidates.some((candidate) =>
-    hasRequiredEtfProductionStrategyHistory(candidate.record.bars),
+    hasRequiredEtfProductionStrategyHistory(candidate.record.bars, quote),
   );
   if (!hasStrategyReadyCache) {
     try {
@@ -1297,7 +1297,7 @@ async function refreshWarmCacheAfterClose(input: {
   const alternative = candidates.find((candidate) => candidate !== selected
     && hasSufficientEtfScanHistory(candidate.record.bars, quote, requirements))
     ?? candidates.find((candidate) => candidate !== selected
-      && hasRequiredEtfProductionStrategyHistory(candidate.record.bars))
+      && hasRequiredEtfProductionStrategyHistory(candidate.record.bars, quote))
     ?? (hasStrategyReadyCache ? undefined : candidates.find((candidate) => candidate !== selected));
   if (alternative) {
     const alternativeDaily = await updateCandidate(alternative);
