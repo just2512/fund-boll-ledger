@@ -44,7 +44,7 @@ const STALE_FETCHED_AT = '2026-12-11T08:00:00.000Z';
 const NOW = '2026-12-14T08:00:00.000Z';
 const EASTMONEY_PARSER = 'eastmoney-kline-v2';
 const FALLBACK_PARSER: Record<'BaoStock' | '腾讯行情', string> = {
-  BaoStock: 'baostock-rust-v1',
+  BaoStock: 'baostock-rust-v2',
   腾讯行情: 'tencent-kline-v1',
 };
 const REQUIREMENTS: HistoryDepthRequirements = {
@@ -141,12 +141,15 @@ const QUOTE_CHUNKS = Array.from(
   (_, index) => UNIVERSE.slice(index * 50, (index + 1) * 50),
 );
 
-type Scenario = 'same_day_complete' | 'missing_latest_day' | 'partial_cache' | 'cold_start' | 'provider_failure_fallback';
+type Scenario = 'same_day_complete' | 'multi_provider_warm' | 'missing_latest_day' | 'partial_cache' | 'cold_start' | 'provider_failure_fallback';
 type CachePlan = 'fresh' | 'stale' | 'incomplete' | 'none';
+type CacheProvider = 'eastmoney' | 'BaoStock' | '腾讯行情';
 
 function planFor(scenario: Scenario, index: number): CachePlan {
   switch (scenario) {
     case 'same_day_complete':
+      return 'fresh';
+    case 'multi_provider_warm':
       return 'fresh';
     case 'missing_latest_day':
       return 'stale';
@@ -162,12 +165,18 @@ function planFor(scenario: Scenario, index: number): CachePlan {
   }
 }
 
-function seedRecord(item: ScanUniverseItem, plan: CachePlan): HistoryCacheRecord | undefined {
+function seedRecord(
+  item: ScanUniverseItem,
+  plan: CachePlan,
+  provider: CacheProvider = 'eastmoney',
+): HistoryCacheRecord | undefined {
   if (plan === 'none') return undefined;
-  const identity = identityFor(item);
+  const identity = identityFor(item, provider);
   // Synthetic records share one immutable fixture bars array to keep memory bounded;
   // validation still copies every bar exactly as it does for distinct production rows.
-  const bars = plan === 'fresh' ? FRESH_OHLCV_BARS : STALE_OHLCV_BARS;
+  const bars = provider === '腾讯行情'
+    ? FRESH_CLOSE_ONLY_BARS
+    : plan === 'fresh' ? FRESH_OHLCV_BARS : STALE_OHLCV_BARS;
   const lastBarDate = bars[bars.length - 1]!.date;
   return {
     ...identity,
@@ -268,11 +277,16 @@ async function runScenario(scenario: Scenario): Promise<ScenarioResult> {
   const values = new Map<string, unknown>();
   for (const [index, item] of UNIVERSE.entries()) {
     const plan = planFor(scenario, index);
-    const record = seedRecord(item, plan);
-    if (!record) continue;
-    values.set(historyCacheIdentityKey(identityFor(item)), record);
-    sink.cacheRecords += 1;
-    sink.cacheBars += record.barCount;
+    const providers: readonly CacheProvider[] = scenario === 'multi_provider_warm'
+      ? ['eastmoney', 'BaoStock', '腾讯行情']
+      : ['eastmoney'];
+    for (const provider of providers) {
+      const record = seedRecord(item, plan, provider);
+      if (!record) continue;
+      values.set(historyCacheIdentityKey(identityFor(item, provider)), record);
+      sink.cacheRecords += 1;
+      sink.cacheBars += record.barCount;
+    }
   }
 
   const driver: HistoryCacheDriver = {
@@ -532,6 +546,7 @@ describe.skipIf(!process.env.ETF_PERF_BENCH)('ETF history cache refresh benchmar
 
     const allScenarios: Scenario[] = [
       'same_day_complete',
+      'multi_provider_warm',
       'missing_latest_day',
       'partial_cache',
       'cold_start',
@@ -644,8 +659,11 @@ describe.skipIf(!process.env.ETF_PERF_BENCH)('ETF history cache refresh benchmar
       expect(result.progress.failed).toBe(0);
       expect(result.progress.readyRows).toBe(COUNT);
     }
-    if (results.some((result) => result.scenario === 'same_day_complete')) {
-      expect(results.find((result) => result.scenario === 'same_day_complete')!.requests.totalHistoryHttpRequests).toBe(0);
+    if (results.some((result) => result.scenario === 'same_day_complete' || result.scenario === 'multi_provider_warm')) {
+      for (const result of results.filter((entry) =>
+        entry.scenario === 'same_day_complete' || entry.scenario === 'multi_provider_warm')) {
+        expect(result.requests.totalHistoryHttpRequests).toBe(0);
+      }
     }
   }, 600_000);
 });
