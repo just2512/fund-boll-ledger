@@ -1271,14 +1271,11 @@ async function refreshWarmCacheAfterClose(input: {
     hasRequiredEtfProductionStrategyHistory(candidate.record.bars, quote),
   );
   if (!hasStrategyReadyCache) {
-    try {
-      return await loadFallbackHistory(
-        item, quote, requirements, signal, repository, counters, undefined, now, undefined, providerHealth,
-      );
-    } catch (error) {
-      if (signal.aborted) throw new Error('ETF 扫描已取消');
-      // Continue with the best existing cache if every fallback provider is unavailable.
-    }
+    // No warm source can execute the wired strategies. Let loadWithHistoryCache
+    // continue to its single full race, which includes the Eastmoney checkpoint/
+    // resume path as well as BaoStock and Tencent. A fallback-only race here could
+    // return an old candidate and prevent the primary checkpoint from being resumed.
+    return undefined;
   }
 
   const selected = rankWarmHistoryCandidates(candidates, sufficientCandidates, quote, requirements)!;
