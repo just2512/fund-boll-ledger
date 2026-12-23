@@ -131,7 +131,7 @@ describe('ETF production strategy wiring', () => {
 
   it('uses the same confirmed daily cutoff for strategy readiness as MACD', () => {
     const priorBars = maVolumeGoldenCrossBars().slice(0, 20);
-    const today = weekdayDates(22)[21];
+    const today = weekdayDates(21)[20];
     const twentyPriorAndCurrent = [...priorBars, bar(today, 100)];
 
     // Before 15:00 Beijing, today's bar is still in progress and cannot count as bar 21.
