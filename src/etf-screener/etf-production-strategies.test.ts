@@ -3,6 +3,7 @@ import type { DailyBar } from './history';
 import {
   APPROVED_ETF_STRATEGY_DEFINITIONS,
   evaluateEtfProductionStrategies,
+  hasRequiredEtfProductionStrategyHistory,
 } from './etf-production-strategies';
 import {
   MA_VOLUME_STRATEGY_ID,
@@ -126,6 +127,44 @@ describe('ETF production strategy wiring', () => {
       asOfDate: matchedDate,
     });
     expect(result.find((entry) => entry.strategyId === MA_VOLUME_STRATEGY_ID)?.status).toBe('MATCH');
+  });
+
+  it('uses the same confirmed daily cutoff for strategy readiness as MACD', () => {
+    const priorBars = maVolumeGoldenCrossBars().slice(0, 20);
+    const today = weekdayDates(21)[20];
+    const twentyPriorAndCurrent = [...priorBars, bar(today, 100)];
+
+    // Before 15:00 Beijing, today's bar is still in progress and cannot count as bar 21.
+    expect(hasRequiredEtfProductionStrategyHistory(twentyPriorAndCurrent, {
+      tradingDate: today,
+      quotedAt: `${today} 14:59:59`,
+    })).toBe(false);
+
+    // At/after the close, the same bar is confirmed and the 21-bar window is ready.
+    expect(hasRequiredEtfProductionStrategyHistory(twentyPriorAndCurrent, {
+      tradingDate: today,
+      quotedAt: `${today} 15:00:00`,
+    })).toBe(true);
+
+    // The prior 21 bars are enough during the next session before close,
+    // but not after the quote says that session has closed and its bar is still absent.
+    const previousSessionBars = maVolumeGoldenCrossBars();
+    const nextTradingDate = weekdayDates(22)[21];
+    expect(hasRequiredEtfProductionStrategyHistory(previousSessionBars, {
+      tradingDate: nextTradingDate,
+      quotedAt: `${nextTradingDate} 14:59:59`,
+    })).toBe(true);
+    expect(hasRequiredEtfProductionStrategyHistory(previousSessionBars, {
+      tradingDate: nextTradingDate,
+      quotedAt: `${nextTradingDate} 15:00:00`,
+    })).toBe(false);
+
+    // A bar dated after the trusted quote date invalidates readiness rather than filling the window.
+    const lastPriorDate = priorBars[priorBars.length - 1]!.date;
+    expect(hasRequiredEtfProductionStrategyHistory(
+      [...priorBars, bar(today, 100)],
+      { tradingDate: lastPriorDate, quotedAt: `${lastPriorDate} 15:00:00` },
+    )).toBe(false);
   });
 
   it('keeps stock and ETF parameter sets separate in the production definitions', () => {

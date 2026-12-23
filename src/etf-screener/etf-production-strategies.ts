@@ -5,6 +5,7 @@
  * frozen yet. Results always pass through the shared strategy pipeline and
  * readiness gates so missing OHLCV/history remains UNKNOWN, never NO_MATCH.
  */
+import { selectConfirmedMacdBars, type MacdQuoteContext } from '../macd';
 import { hasCompleteOhlcv, type DailyBar } from './history';
 import {
   MA_VOLUME_STRATEGY_DEFINITION,
@@ -34,10 +35,41 @@ const MAX_REQUIRED_BARS = Math.max(
   ...APPROVED_ETF_STRATEGY_DEFINITIONS.map((definition) => definition.requiredBars),
 );
 
-/** True only when the latest window required by every wired ETF strategy has complete same-source OHLCV. */
-export function hasRequiredEtfProductionStrategyHistory(bars: readonly DailyBar[]): boolean {
+/** True when the latest raw strategy window contains complete same-source OHLCV. */
+export function hasCompleteEtfProductionStrategyWindow(bars: readonly DailyBar[]): boolean {
   return bars.length >= MAX_REQUIRED_BARS
     && bars.slice(-MAX_REQUIRED_BARS).every(hasCompleteOhlcv);
+}
+
+/** True only when the latest confirmed window required by every wired ETF strategy has complete same-source OHLCV. */
+export function hasRequiredEtfProductionStrategyHistory(
+  bars: readonly DailyBar[],
+  quote: MacdQuoteContext,
+): boolean {
+  // Reuse the MACD confirmation rule: an in-progress same-day bar must not count
+  // toward the strategy's required history before the Beijing close.
+  const selection = selectConfirmedMacdBars(bars, 'daily', quote);
+  if (!selection.valid) return false;
+  const asOfDate = selection.bars.at(-1)?.date;
+  if (!asOfDate) return false;
+
+  const quotedDate = quote.quotedAt?.match(/^(\d{4}-\d{2}-\d{2})/)?.[1];
+  const timeMatch = quote.quotedAt?.match(/(?:^|\s)(\d{2}):(\d{2})(?::(\d{2}))?/);
+  const quoteConfirmsDailyClose = quotedDate === quote.tradingDate
+    && !!timeMatch
+    && Number(timeMatch[1]) * 60 + Number(timeMatch[2]) >= 15 * 60;
+  // After the quote's own trading day has closed, an older last bar is stale:
+  // it must not win the provider/cache selection merely because 21 prior bars exist.
+  if (quoteConfirmsDailyClose && asOfDate !== quote.tradingDate) return false;
+
+  const confirmedBars = bars.filter((bar) => bar.date <= asOfDate);
+  let previousDate = '';
+  for (const bar of confirmedBars) {
+    if (bar.date <= previousDate) return false;
+    previousDate = bar.date;
+  }
+
+  return hasCompleteEtfProductionStrategyWindow(confirmedBars);
 }
 
 const OHLCV_AND_CLOSE_FIELDS = ['open', 'high', 'low', 'close', 'volume', 'amount'] as const;

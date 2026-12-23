@@ -20,7 +20,10 @@ import {
   historyIncrementalStartDate,
 } from './history';
 import { updateHistoryCacheRecord } from './history-cache-update';
-import { hasRequiredEtfProductionStrategyHistory } from './etf-production-strategies';
+import {
+  hasCompleteEtfProductionStrategyWindow,
+  hasRequiredEtfProductionStrategyHistory,
+} from './etf-production-strategies';
 import {
   createHistoryCacheRepository,
   createIndexedDbHistoryCacheDriver,
@@ -495,7 +498,7 @@ function enrichScanInput(item: ScanUniverseItem, input: ScanInputRow): ScanInput
 }
 
 function rowHasSufficientPeriods(row: EtfScanRow, requirements?: HistoryDepthRequirements): boolean {
-  if (row.periods.daily.status === 'unavailable') return false;
+  if (row.periods.daily.status === 'unavailable' || row.periods.daily.status === 'data_error') return false;
   const enabled = (period: PeriodKey, minimum?: number) => minimum === undefined
     || row.periods[period].status === 'ready';
   return enabled('daily', requirements?.minimumDailyBars)
@@ -519,7 +522,7 @@ function rowIsSufficient(row: EtfScanRow, requirements?: HistoryDepthRequirement
 
 function rowIsBetter(next: EtfScanRow, current: EtfScanRow | undefined, requirements?: HistoryDepthRequirements): boolean {
   if (!current) return true;
-  if (next.periods.daily.status === 'unavailable') return false;
+  if (next.periods.daily.status === 'unavailable' || next.periods.daily.status === 'data_error') return false;
 
   const nextPeriodsSufficient = rowHasSufficientPeriods(next, requirements);
   const currentPeriodsSufficient = rowHasSufficientPeriods(current, requirements);
@@ -538,7 +541,7 @@ function hasSufficientEtfScanHistory(
   requirements?: HistoryDepthRequirements,
 ): boolean {
   return hasSufficientTechnicalHistory(bars, quote, requirements)
-    && hasRequiredEtfProductionStrategyHistory(bars);
+    && hasRequiredEtfProductionStrategyHistory(bars, quote);
 }
 
 /** Prefer a source that meets active MACD depth, then one that can execute all wired strategies, then the deepest series. */
@@ -552,8 +555,8 @@ function compareEtfHistoryCandidates(
   const rightPeriodsReady = hasSufficientTechnicalHistory(right, quote, requirements);
   if (leftPeriodsReady !== rightPeriodsReady) return leftPeriodsReady ? -1 : 1;
 
-  const leftStrategiesReady = hasRequiredEtfProductionStrategyHistory(left);
-  const rightStrategiesReady = hasRequiredEtfProductionStrategyHistory(right);
+  const leftStrategiesReady = hasRequiredEtfProductionStrategyHistory(left, quote);
+  const rightStrategiesReady = hasRequiredEtfProductionStrategyHistory(right, quote);
   if (leftStrategiesReady !== rightStrategiesReady) return leftStrategiesReady ? -1 : 1;
 
   return right.length - left.length;
@@ -1051,11 +1054,12 @@ function includesQuoteTradingDate(bars: readonly DailyBar[], quote: ScanQuote): 
 }
 
 /**
- * After close, a warm complete cache must be refreshed through the same source
- * that produced it. Only a bounded incremental request is allowed; if it cannot
- * prove a same-day confirmed bar, try at most one approved fallback provider.
- * Never fall back to the old three-provider race or a full history refetch here:
- * a stale cache remains stale and the snapshot builder will mark it unavailable.
+ * After close, refresh warm complete caches in place through at most one bounded
+ * primary increment and one approved fallback provider. A complete primary cache
+ * or recent complete probe keeps this bounded warm path; when no strategy-ready
+ * cache exists and neither is available, return undefined so loadWithHistoryCache
+ * runs the full outer flow, including Eastmoney checkpoint/resume and the
+ * BaoStock/Tencent fallback race.
  */
 type WarmHistoryCandidate = {
   source: string;
@@ -1247,7 +1251,7 @@ async function refreshWarmCacheAfterClose(input: {
   if (healthySufficient.length === 0) {
     const freshAny = candidates.find((candidate) =>
       isHistoryCacheFreshForQuote(candidate.record, quote)
-        && hasRequiredEtfProductionStrategyHistory(candidate.record.bars),
+        && hasRequiredEtfProductionStrategyHistory(candidate.record.bars, quote),
     );
     if (freshAny) {
       counters.cacheHits += 1;
@@ -1257,7 +1261,7 @@ async function refreshWarmCacheAfterClose(input: {
   if (sufficientCandidates.length === 0) {
     const freshAny = candidates.find((candidate) =>
       isHistoryCacheFreshForQuote(candidate.record, quote)
-        && hasRequiredEtfProductionStrategyHistory(candidate.record.bars),
+        && hasRequiredEtfProductionStrategyHistory(candidate.record.bars, quote),
     );
     if (freshAny) {
       counters.cacheHits += 1;
@@ -1268,17 +1272,19 @@ async function refreshWarmCacheAfterClose(input: {
   if (candidates.length === 0) return undefined;
 
   const hasStrategyReadyCache = candidates.some((candidate) =>
-    hasRequiredEtfProductionStrategyHistory(candidate.record.bars),
+    hasRequiredEtfProductionStrategyHistory(candidate.record.bars, quote),
   );
-  if (!hasStrategyReadyCache) {
-    try {
-      return await loadFallbackHistory(
-        item, quote, requirements, signal, repository, counters, undefined, now, undefined, providerHealth,
-      );
-    } catch (error) {
-      if (signal.aborted) throw new Error('ETF 扫描已取消');
-      // Continue with the best existing cache if every fallback provider is unavailable.
-    }
+  const hasCompletePrimaryCache = cached?.record.historyComplete === true;
+  const hasRecentCompleteProbeCandidate = candidates.some((candidate) =>
+    hasRecentSuccessfulProbe(candidate.record, quote, now())
+      && hasCompleteEtfProductionStrategyWindow(candidate.record.bars),
+  );
+  if (!hasStrategyReadyCache && !hasCompletePrimaryCache && !hasRecentCompleteProbeCandidate) {
+    // No warm source can execute the wired strategies and there is no complete
+    // primary cache or recent complete probe to refresh in place. Let
+    // loadWithHistoryCache continue to its single full race, which includes the
+    // Eastmoney checkpoint/resume path as well as BaoStock and Tencent.
+    return undefined;
   }
 
   const selected = rankWarmHistoryCandidates(candidates, sufficientCandidates, quote, requirements)!;
@@ -1297,7 +1303,7 @@ async function refreshWarmCacheAfterClose(input: {
   const alternative = candidates.find((candidate) => candidate !== selected
     && hasSufficientEtfScanHistory(candidate.record.bars, quote, requirements))
     ?? candidates.find((candidate) => candidate !== selected
-      && hasRequiredEtfProductionStrategyHistory(candidate.record.bars))
+      && hasRequiredEtfProductionStrategyHistory(candidate.record.bars, quote))
     ?? (hasStrategyReadyCache ? undefined : candidates.find((candidate) => candidate !== selected));
   if (alternative) {
     const alternativeDaily = await updateCandidate(alternative);
@@ -1573,8 +1579,8 @@ async function loadWithHistoryCache(
   // A recent successful probe is reused before any provider request, including
   // complete but below-minBars caches and fallback cohorts.
   const recentProbed = completeCandidates.filter((candidate) =>
-    hasRecentSuccessfulProbeWithDiagnostics(candidate.record, quote, now(), candidate.provider ?? '东方财富', counters.providerDiagnostics)
-      && hasSufficientEtfScanHistory(candidate.record.bars, quote, requirements),
+    hasSufficientEtfScanHistory(candidate.record.bars, quote, requirements)
+      && hasRecentSuccessfulProbeWithDiagnostics(candidate.record, quote, now(), candidate.provider ?? '东方财富', counters.providerDiagnostics),
   );
   if (recentProbed.length > 0) {
     recentProbed.sort((left, right) =>
