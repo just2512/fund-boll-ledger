@@ -146,6 +146,19 @@ describe('ETF production strategy wiring', () => {
       quotedAt: `${today} 15:00:00`,
     })).toBe(true);
 
+    // The prior 21 bars are enough during the next session before close,
+    // but not after the quote says that session has closed and its bar is still absent.
+    const previousSessionBars = maVolumeGoldenCrossBars();
+    const nextTradingDate = weekdayDates(22)[21];
+    expect(hasRequiredEtfProductionStrategyHistory(previousSessionBars, {
+      tradingDate: nextTradingDate,
+      quotedAt: `${nextTradingDate} 14:59:59`,
+    })).toBe(true);
+    expect(hasRequiredEtfProductionStrategyHistory(previousSessionBars, {
+      tradingDate: nextTradingDate,
+      quotedAt: `${nextTradingDate} 15:00:00`,
+    })).toBe(false);
+
     // A bar dated after the trusted quote date invalidates readiness rather than filling the window.
     const lastPriorDate = priorBars[priorBars.length - 1]!.date;
     expect(hasRequiredEtfProductionStrategyHistory(
