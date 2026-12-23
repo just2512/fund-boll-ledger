@@ -414,17 +414,157 @@ describe('Eastmoney ETF scan response parsing', () => {
     expect(quotes.has('SZ:159915')).toBe(false);
   });
 
-  it('rejects malformed and duplicate identities in a batch quote response', () => {
-    expect(() => parseEastmoneyScanQuoteBatch({ data: { diff: [
-      { f12: '510300', f13: '1', f14: 'A', f124: 1796468400 },
-      { f12: '510300', f13: '1', f14: 'A', f124: 1796468400 },
-    ] } }, [{ code: '510300', exchange: 'SH' }])).toThrow('证券重复');
+  it('keeps 49 valid quotes when one of 50 batch rows is not an object', () => {
+    const targets = Array.from({ length: 50 }, (_, index) => ({
+      code: String(510000 + index),
+      exchange: 'SH' as const,
+    }));
+    const diff: unknown[] = targets.map((target) => ({
+      f12: target.code, f13: '1', f14: `ETF-${target.code}`, f124: 1796468400,
+    }));
+    diff[17] = null;
 
-    expect(() => parseEastmoneyScanQuoteBatch({ data: { diff: [
-      { f12: '510300', f13: '9', f14: 'A', f124: 1796468400 },
-    ] } }, [{ code: '510300', exchange: 'SH' }])).toThrow('证券标识无效');
+    const quotes = parseEastmoneyScanQuoteBatch({ data: { diff } }, targets);
+    expect(quotes.size).toBe(49);
+    expect(quotes.has('SH:510017')).toBe(false);
+    expect(quotes.has('SH:510000')).toBe(true);
+    expect(quotes.has('SH:510049')).toBe(true);
+  });
 
+  it('keeps 49 valid quotes when one of 50 batch rows has an invalid security identifier', () => {
+    const targets = Array.from({ length: 50 }, (_, index) => ({
+      code: String(510000 + index),
+      exchange: 'SH' as const,
+    }));
+    const diff: unknown[] = targets.map((target) => ({
+      f12: target.code, f13: '1', f14: `ETF-${target.code}`, f124: 1796468400,
+    }));
+    diff[17] = { f12: 'bad-code', f13: '1', f14: 'invalid', f124: 1796468400 };
+
+    const quotes = parseEastmoneyScanQuoteBatch({ data: { diff } }, targets);
+    expect(quotes.size).toBe(49);
+    expect(quotes.has('SH:510017')).toBe(false);
+    expect(quotes.has('SH:510000')).toBe(true);
+    expect(quotes.has('SH:510049')).toBe(true);
+  });
+
+  it('skips invalid security identifiers and unknown markets without mapping them', () => {
+    const targets = [
+      { code: '510300', exchange: 'SH' as const },
+      { code: '159915', exchange: 'SZ' as const },
+      { code: '510500', exchange: 'SH' as const },
+      { code: '510700', exchange: 'SH' as const },
+    ];
+    const diff = targets.map((target) => ({
+      f12: target.code, f13: target.exchange === 'SH' ? '1' : '0', f14: 'ETF', f124: 1796468400,
+    }));
+    diff[2] = { ...diff[2], f12: '51050', f13: '1' };
+    diff[3] = { ...diff[3], f13: '9' };
+    const quotes = parseEastmoneyScanQuoteBatch({ data: { diff: [
+      ...diff,
+      { f12: '510700', f13: ['1'], f14: 'array-market', f124: 1796468400 },
+      { f12: ['510700'], f13: '1', f14: 'array-code', f124: 1796468400 },
+      { f12: '159915', f13: '1', f14: 'wrong-exchange', f124: 1796468400 },
+      { f12: '159915', f13: '', f14: 'empty-market', f124: 1796468400 },
+    ] } }, targets);
+
+    expect([...quotes.keys()]).toEqual(['SH:510300', 'SZ:159915']);
+    expect(quotes.has('SH:510500')).toBe(false);
+    expect(quotes.has('SH:510700')).toBe(false);
+  });
+
+  it('excludes a duplicate security entirely and blocks later re-insertion', () => {
+    const targets = [
+      { code: '510300', exchange: 'SH' as const },
+      { code: '510500', exchange: 'SH' as const },
+      { code: '159915', exchange: 'SZ' as const },
+    ];
+    const row = (code: string, market: string, f124: unknown = 1796468400) => ({
+      f12: code, f13: market, f14: `ETF-${code}`, f124,
+    });
+    const quotes = parseEastmoneyScanQuoteBatch({ data: { diff: [
+      row('510300', '1'),
+      row('510500', '1'),
+      row('510300', '1', 1796468401),
+      row('510300', '1', 1796468402),
+      row('159915', '0'),
+    ] } }, targets);
+
+    expect([...quotes.keys()]).toEqual(['SH:510500', 'SZ:159915']);
+    expect(quotes.has('SH:510300')).toBe(false);
+  });
+
+  it('excludes a duplicate security when the first duplicate row has an invalid timestamp', () => {
+    const targets = [
+      { code: '510300', exchange: 'SH' as const },
+      { code: '510500', exchange: 'SH' as const },
+    ];
+    const quotes = parseEastmoneyScanQuoteBatch({ data: { diff: [
+      { f12: '510300', f13: '1', f14: 'bad-time', f124: null },
+      { f12: '510300', f13: '1', f14: 'later-valid', f124: 1796468400 },
+      { f12: '510500', f13: '1', f14: 'valid', f124: 1796468400 },
+    ] } }, targets);
+
+    expect([...quotes.keys()]).toEqual(['SH:510500']);
+    expect(quotes.has('SH:510300')).toBe(false);
+  });
+
+  it('excludes only rows with invalid timestamps from a partial batch', () => {
+    const targets = [
+      { code: '510300', exchange: 'SH' as const },
+      { code: '510500', exchange: 'SH' as const },
+      { code: '159915', exchange: 'SZ' as const },
+      { code: '510700', exchange: 'SH' as const },
+    ];
+    const quotes = parseEastmoneyScanQuoteBatch({ data: { diff: [
+      { f12: '510300', f13: '1', f14: 'valid', f124: 1796468400 },
+      { f12: '510500', f13: '1', f14: 'bad-text', f124: 'not-a-timestamp' },
+      { f12: '159915', f13: '0', f14: 'null-time', f124: null },
+      { f12: '510700', f13: '1', f14: 'valid', f124: 1796468400 },
+    ] } }, targets);
+
+    expect([...quotes.keys()]).toEqual(['SH:510300', 'SH:510700']);
+  });
+
+  it('still rejects malformed top-level batch payloads and duplicate request targets', () => {
+    expect(() => parseEastmoneyScanQuoteBatch(null, [])).toThrow('响应无效');
+    expect(() => parseEastmoneyScanQuoteBatch({ data: [] }, [])).toThrow('缺少 data');
     expect(() => parseEastmoneyScanQuoteBatch({ data: {} }, [])).toThrow('data.diff');
+    expect(() => parseEastmoneyScanQuoteBatch({ data: { diff: {} } }, [])).toThrow('data.diff');
+    expect(() => parseEastmoneyScanQuoteBatch({ data: { diff: [] } }, [
+      { code: '510300', exchange: 'SH' },
+      { code: '510300', exchange: 'SH' },
+    ])).toThrow('请求包含重复证券');
+  });
+
+  it('publishes partial valid quotes through onBatch and omits rejected symbols', async () => {
+    const targets = [
+      { code: '510300', exchange: 'SH' as const },
+      { code: '159915', exchange: 'SZ' as const },
+      { code: '510500', exchange: 'SH' as const },
+    ];
+    const fetchMock = vi.fn(async () => new Response(JSON.stringify({
+      data: {
+        diff: [
+          { f12: '510300', f13: '1', f14: 'valid-sh', f124: 1796468400 },
+          { f12: '510500', f13: '9', f14: 'unknown-market', f124: 1796468400 },
+          { f12: '159915', f13: '0', f14: 'valid-sz', f124: 1796468400 },
+        ],
+      },
+    }), { status: 200 }));
+    vi.stubGlobal('fetch', fetchMock);
+    try {
+      const published: ReadonlyMap<string, unknown>[] = [];
+      const quotes = await fetchEastmoneyEtfScanQuotes(targets, undefined, (batch) => published.push(batch));
+
+      expect(fetchMock).toHaveBeenCalledTimes(1);
+      expect(published).toHaveLength(1);
+      expect([...published[0].keys()]).toEqual(['SH:510300', 'SZ:159915']);
+      expect([...quotes.keys()]).toEqual(['SH:510300', 'SZ:159915']);
+      expect(quotes.has('SH:510500')).toBe(false);
+    } finally {
+      vi.unstubAllGlobals();
+    }
   });
 
   it('requests quote batches of at most 50 concurrently within the shared limit', async () => {
