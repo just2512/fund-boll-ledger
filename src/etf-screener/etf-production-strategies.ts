@@ -47,8 +47,8 @@ export function hasRequiredEtfProductionStrategyHistory(
   const asOfDate = selection.bars.at(-1)?.date;
   if (!asOfDate) return false;
 
-  const quotedDate = quote.quotedAt?.match(/^(\\d{4}-\\d{2}-\\d{2})/)?.[1];
-  const timeMatch = quote.quotedAt?.match(/(?:^|\\s)(\\d{2}):(\\d{2})(?::(\\d{2}))?/);
+  const quotedDate = quote.quotedAt?.match(/^(\d{4}-\d{2}-\d{2})/)?.[1];
+  const timeMatch = quote.quotedAt?.match(/(?:^|\s)(\d{2}):(\d{2})(?::(\d{2}))?/);
   const quoteConfirmsDailyClose = quotedDate === quote.tradingDate
     && !!timeMatch
     && Number(timeMatch[1]) * 60 + Number(timeMatch[2]) >= 15 * 60;
