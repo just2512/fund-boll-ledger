@@ -740,4 +740,63 @@ mod tests {
 
         assert_eq!(response_body(&packet).unwrap(), body);
     }
+
+    #[test]
+    fn registry_cancel_flags_the_registered_request_and_removes_it() {
+        let registry = BaoStockRequestRegistry::default();
+        let cancel = Arc::new(AtomicBool::new(false));
+        registry.register("req-1", Arc::clone(&cancel)).unwrap();
+        assert!(registry
+            .register("req-1", Arc::new(AtomicBool::new(false)))
+            .is_err());
+        assert!(!registry.cancel("missing"));
+        assert!(registry.cancel("req-1"));
+        assert!(cancel.load(Ordering::SeqCst));
+        registry.remove("req-1");
+        assert!(!registry.cancel("req-1"));
+    }
+
+    #[test]
+    fn cancelled_worker_exits_before_any_network_io() {
+        let cancel = Arc::new(AtomicBool::new(true));
+        let error = fetch_etf_daily_history(
+            "510300",
+            "sh",
+            "2000-01-01",
+            "2026-12-25",
+            cancel,
+        )
+        .unwrap_err();
+        assert_eq!(error, "BaoStock 请求已取消");
+    }
+
+    #[test]
+    fn blocking_read_loop_observes_cancel_flag_and_exits() {
+        let listener = std::net::TcpListener::bind("127.0.0.1:0").unwrap();
+        let address = listener.local_addr().unwrap();
+        let server = std::thread::spawn(move || {
+            let (mut stream, _) = listener.accept().unwrap();
+            // Keep the socket open without sending a response marker so the
+            // client stays in the polling read loop until cancelled.
+            std::thread::sleep(std::time::Duration::from_millis(600));
+            let _ = stream.write_all(b"late");
+        });
+        let mut client = TcpStream::connect(address).unwrap();
+        client.set_read_timeout(Some(READ_TIMEOUT)).unwrap();
+        let cancel = Arc::new(AtomicBool::new(false));
+        let worker_cancel = Arc::clone(&cancel);
+        let started = std::time::Instant::now();
+        let worker =
+            std::thread::spawn(move || read_until_marker(&mut client, RESPONSE_END, &worker_cancel));
+        std::thread::sleep(std::time::Duration::from_millis(100));
+        cancel.store(true, Ordering::SeqCst);
+        let result = worker.join().unwrap();
+        let elapsed = started.elapsed();
+        assert_eq!(result.unwrap_err(), "BaoStock 请求已取消");
+        assert!(
+            elapsed < std::time::Duration::from_secs(2),
+            "blocking read loop should exit promptly after cancel, took {elapsed:?}"
+        );
+        server.join().unwrap();
+    }
 }
