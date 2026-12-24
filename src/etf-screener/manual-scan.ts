@@ -574,6 +574,50 @@ async function loadTrustedScanQuote(item: ScanUniverseItem, signal: AbortSignal)
     return loadFallbackScanQuote(item, signal, primaryError);
   }
 }
+
+type QuoteResolutionOutcome =
+  | { status: 'success'; quote: ScanQuote }
+  | { status: 'failure'; error: unknown };
+
+/** One scan's per-ETF quote resolutions; never persisted or shared across scans. */
+export type QuoteResolutionScope = Map<string, QuoteResolutionOutcome>;
+
+/**
+ * Resolve one ETF's quote outside the batch prefetch. The per-symbol fallback
+ * chain runs at most once per scan: a settled success or definitive failure is
+ * reused by later scan phases, while a cancelled attempt is never cached.
+ */
+export async function resolveItemScanQuote(
+  item: ScanUniverseItem,
+  signal: AbortSignal,
+  dependencies: Pick<ManualEtfScanDependencies, 'loadQuote'>,
+  quoteScope: QuoteResolutionScope | undefined,
+): Promise<ScanQuote> {
+  if (signal.aborted) throw new Error('ETF 扫描已取消');
+  const key = eastmoneyEtfScanQuoteKey(item);
+  const settled = quoteScope?.get(key);
+  if (settled) {
+    if (settled.status === 'success') return settled.quote;
+    throw settled.error;
+  }
+  try {
+    let quote: ScanQuote;
+    try {
+      quote = eastmoneyQuoteContext(await dependencies.loadQuote!(item, signal));
+    } catch (primaryError) {
+      if (signal.aborted) throw new Error('ETF 扫描已取消');
+      quote = await loadFallbackScanQuote(item, signal, primaryError);
+    }
+    if (signal.aborted) throw new Error('ETF 扫描已取消');
+    if (quoteScope) quoteScope.set(key, { status: 'success', quote });
+    return quote;
+  } catch (error) {
+    if (quoteScope && !providerRequestAborted(error, signal)) {
+      quoteScope.set(key, { status: 'failure', error });
+    }
+    throw error;
+  }
+}
 function buildScanInput(
   item: ScanUniverseItem,
   quote: ScanQuote,
@@ -1494,6 +1538,7 @@ async function loadWithHistoryCache(
   prefetchedQuote?: EastmoneyEtfScanQuote,
   coldProvider?: ColdHistoryProvider,
   providerHealth?: ProviderHealthState,
+  quoteScope?: QuoteResolutionScope,
   attemptScope?: ProviderRequestScope,
 ): Promise<ScanInputRow> {
   attemptScope ??= createProviderRequestScope();
@@ -1518,12 +1563,7 @@ async function loadWithHistoryCache(
   if (prefetchedQuote) {
     quote = eastmoneyQuoteContext(prefetchedQuote);
   } else {
-    try {
-      quote = eastmoneyQuoteContext(await dependencies.loadQuote!(item, signal));
-    } catch (primaryError) {
-      if (signal.aborted) throw new Error('ETF 扫描已取消');
-      quote = await loadFallbackScanQuote(item, signal, primaryError);
-    }
+    quote = await resolveItemScanQuote(item, signal, dependencies, quoteScope);
   }
 
   const now = dependencies.now ?? (() => new Date().toISOString());
@@ -1967,6 +2007,8 @@ export async function runManualEtfScan(
   // validated. Workers can overlap quote acquisition with cache refresh and row
   // calculation instead of waiting for all 1,723 quotes to finish first.
   const prefetchedQuotes = new Map<string, EastmoneyEtfScanQuote>();
+  // Per-ETF quote resolutions outside the batch prefetch, shared by Phase 1 and Phase 2.
+  const quoteScope: QuoteResolutionScope = new Map();
   const quoteResolvers = new Map<string, (quote: EastmoneyEtfScanQuote | undefined) => void>();
   const quoteReady = new Map<string, Promise<EastmoneyEtfScanQuote | undefined>>();
   let quoteLoadPromise: Promise<void> | undefined;
@@ -2023,7 +2065,7 @@ export async function runManualEtfScan(
               set cacheErrors(value: number) { cacheErrors = value; },
               providerDiagnostics,
             }, requirements, prefetchedQuote,
-              coldCohorts?.get(`${item.exchange}:${item.code}`), providerHealth)
+              coldCohorts?.get(`${item.exchange}:${item.code}`), providerHealth, quoteScope)
           : prefetchedQuote
             ? await (async () => {
                 const quote = eastmoneyQuoteContext(prefetchedQuote);
@@ -2136,6 +2178,7 @@ export async function runManualEtfScan(
               prefetchedQuotes?.get(eastmoneyEtfScanQuoteKey(entry.item)),
               entry.provider,
               providerHealth,
+              quoteScope,
             );
             const enriched = enrichScanInput(entry.item, input);
             return {

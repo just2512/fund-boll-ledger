@@ -1,8 +1,14 @@
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { createHistoryCacheRecord, historyIncrementalStartDate } from './history';
-import { isHistoryCacheFreshForQuote, runManualEtfScan, type ManualEtfScanDependencies } from './manual-scan';
+import {
+  isHistoryCacheFreshForQuote,
+  resolveItemScanQuote,
+  runManualEtfScan,
+  type ManualEtfScanDependencies,
+  type QuoteResolutionScope,
+} from './manual-scan';
 import * as scanEngine from './scan-engine';
-import type { EastmoneyEtfDailyHistoryRequest } from './eastmoney-scan-source';
+import type { EastmoneyEtfDailyHistoryRequest, EastmoneyEtfScanQuote } from './eastmoney-scan-source';
 import {
   createHistoryCacheRepository,
   historyCacheIdentityKey,
@@ -12,11 +18,22 @@ import type { HistoryCacheRecord } from './history';
 import type { ScanUniverseItem } from './official-scan-universe';
 import type { ScanInputRow } from './scan-engine';
 import { emptyFilterConfig } from './presets';
-import { fetchNoAdjustTechnicalHistoryFromProvider, hasSufficientTechnicalHistory } from '../market-data';
+import {
+  fetchLatestFallbackQuote,
+  fetchNoAdjustTechnicalHistoryFromProvider,
+  hasSufficientTechnicalHistory,
+  type MarketQuote,
+} from '../market-data';
 
 vi.mock('../market-data', async (importOriginal) => {
   const actual = await importOriginal<typeof import('../market-data')>();
-  return { ...actual, fetchNoAdjustTechnicalHistoryFromProvider: vi.fn() };
+  return {
+    ...actual,
+    fetchNoAdjustTechnicalHistoryFromProvider: vi.fn(),
+    fetchLatestFallbackQuote: vi.fn(async () => {
+      throw new Error('fetchLatestFallbackQuote test stub is not configured');
+    }),
+  };
 });
 
 const universeRows: ScanUniverseItem[] = [
@@ -1312,5 +1329,306 @@ describe('bounded per-ETF cache reads (manifest + batch)', () => {
     expect(snapshot.rows[0].historySource).toBe('东方财富');
     expect(snapshot.rows[0].periods.daily.status).toBe('ready');
     expect(snapshot.rows[0].periods.daily.close).toBe(fresh[fresh.length - 1]!.close);
+  });
+});
+
+describe('single-scan quote resolution reuse (QuoteResolutionScope)', () => {
+  const TRADING = '2026-12-14';
+  const DEFAULT_FALLBACK_FAILURE = '备用报价源不可用';
+  const coldPool: ScanUniverseItem[] = [
+    { code: '510300', name: '沪深300ETF', exchange: 'SH', assetClass: 'unknown', marketScope: 'unknown', listingDate: 'unknown', instrumentStatus: 'unknown' },
+    { code: '510500', name: '中证500ETF', exchange: 'SH', assetClass: 'unknown', marketScope: 'unknown', listingDate: 'unknown', instrumentStatus: 'unknown' },
+    { code: '510700', name: '中证700ETF', exchange: 'SH', assetClass: 'unknown', marketScope: 'unknown', listingDate: 'unknown', instrumentStatus: 'unknown' },
+  ];
+
+  beforeEach(() => {
+    vi.mocked(fetchNoAdjustTechnicalHistoryFromProvider).mockReset();
+    vi.mocked(fetchLatestFallbackQuote).mockReset();
+    vi.mocked(fetchLatestFallbackQuote).mockRejectedValue(new Error(DEFAULT_FALLBACK_FAILURE));
+  });
+
+  function weekdayDatesEnding(endDate: string, count: number): string[] {
+    const cursor = new Date(`${endDate}T00:00:00.000Z`);
+    const dates: string[] = [];
+    while (dates.length < count) {
+      const day = cursor.getUTCDay();
+      if (day !== 0 && day !== 6) dates.unshift(cursor.toISOString().slice(0, 10));
+      cursor.setUTCDate(cursor.getUTCDate() - 1);
+    }
+    return dates;
+  }
+
+  function historyBars(endDate: string, count: number, offset = 0) {
+    return weekdayDatesEnding(endDate, count).map((date, index) => completeBar(date, 3 + offset + index * 0.01));
+  }
+
+  function fixture() {
+    const values = new Map<string, unknown>();
+    const get = vi.fn(async (key: string) => values.get(key));
+    const put = vi.fn(async (key: string, value: HistoryCacheRecord) => { values.set(key, value); });
+    const scan = vi.fn(async (onEntry: (key: string, value: unknown) => void) => {
+      for (const [key, value] of values.entries()) onEntry(key, value);
+    });
+    const getMany = vi.fn(async (keys: readonly string[]) => {
+      const found = new Map<string, unknown>();
+      for (const key of keys) if (values.has(key)) found.set(key, values.get(key));
+      return found;
+    });
+    const driver: HistoryCacheDriver = { get, put, scan, getMany };
+    return { values, driver: { get, put, scan, getMany }, repository: createHistoryCacheRepository(driver) };
+  }
+
+  function quoteFor(item: ScanUniverseItem): EastmoneyEtfScanQuote {
+    return {
+      code: item.code,
+      name: item.name,
+      tradingDate: TRADING,
+      quoteTime: `${TRADING} 15:00:00（北京时间）`,
+      source: '东方财富',
+    };
+  }
+
+  function fallbackQuoteFor(code: string, name: string, quotedAt: string): MarketQuote {
+    return {
+      code,
+      name,
+      price: '1.234',
+      previousClose: '1.230',
+      changePercent: 0.33,
+      source: '腾讯行情',
+      tradingDate: TRADING,
+      quotedAt,
+      fetchedAt: `${TRADING}T06:57:00.000Z`,
+    };
+  }
+
+  function poolDeps(
+    repository: ReturnType<typeof createHistoryCacheRepository>,
+    loadDailyHistory: ManualEtfScanDependencies['loadDailyHistory'],
+    loadQuote: ManualEtfScanDependencies['loadQuote'],
+    loadQuotes: ManualEtfScanDependencies['loadQuotes'],
+  ): ManualEtfScanDependencies {
+    return {
+      loadUniverse: vi.fn(async () => ({ rows: coldPool })),
+      loadInput: vi.fn(async () => { throw new Error('quote reuse tests must not use loadInput'); }),
+      loadQuote,
+      loadQuotes,
+      loadDailyHistory,
+      getHistoryCacheRepository: () => repository,
+      now: () => `${TRADING}T08:00:00.000Z`,
+    };
+  }
+
+  function mockColdProviderHistory() {
+    vi.mocked(fetchNoAdjustTechnicalHistoryFromProvider).mockImplementation(async (_request, _quote, provider) => {
+      const bars = historyBars(TRADING, 60);
+      const closeOnly = bars.map((bar) => ({ date: bar.date, close: bar.close }));
+      return {
+        validity: 'VALID',
+        series: {
+          interval: 'daily', asOfDate: TRADING, bars: closeOnly,
+          excludedInProgressBar: false, source: provider,
+        },
+        sourceBars: provider === 'BaoStock' ? bars : closeOnly,
+      } as never;
+    });
+  }
+
+  it('reuses a phase-1 quote success in the phase-2 retry and keeps source, trading date and quote time', async () => {
+    const { repository } = fixture();
+    const loadQuote = vi.fn(async (item: ScanUniverseItem) => {
+      if (item.code === '510700') throw new Error('东财单只 HTTP 503');
+      return quoteFor(item);
+    });
+    const fallbackQuoteTime = '2026-12-14 14:56:59（北京时间）';
+    vi.mocked(fetchLatestFallbackQuote).mockImplementation(async (request) =>
+      fallbackQuoteFor(request.code, '中证700ETF', fallbackQuoteTime));
+    mockColdProviderHistory();
+    const loadDailyHistory = vi.fn(async (_item: ScanUniverseItem, _signal: AbortSignal) => historyBars(TRADING, 60));
+
+    const snapshot = await runManualEtfScan(
+      new AbortController().signal,
+      () => undefined,
+      poolDeps(repository, loadDailyHistory, loadQuote, vi.fn(async () => new Map())),
+      emptyFilterConfig(),
+    );
+
+    // Per quote-provider mock call counts, not HTTP requests.
+    const loadQuoteCodes = loadQuote.mock.calls.map(([item]) => item.code);
+    expect(loadQuoteCodes.filter((code) => code === '510300')).toHaveLength(1);
+    expect(loadQuoteCodes.filter((code) => code === '510500')).toHaveLength(1);
+    expect(loadQuoteCodes.filter((code) => code === '510700')).toHaveLength(1);
+    expect(loadQuoteCodes).toHaveLength(3);
+    const fallbackCodes = vi.mocked(fetchLatestFallbackQuote).mock.calls.map(([request]) => request.code);
+    expect(fallbackCodes).toEqual(['510700']);
+
+    // Phase 2 really ran for 510700: its assigned Tencent history was close-only,
+    // so the retry loaded Eastmoney history through loadDailyHistory.
+    expect(loadDailyHistory.mock.calls.map(([item]) => item.code).sort()).toEqual(['510300', '510700']);
+    const providerCalls = vi.mocked(fetchNoAdjustTechnicalHistoryFromProvider).mock.calls
+      .map(([request, , provider]) => `${request.code}:${provider}`)
+      .sort();
+    expect(providerCalls).toEqual(['510500:BaoStock', '510700:腾讯行情']);
+
+    const row = snapshot.rows.find((entry) => entry.code === '510700')!;
+    expect(row.historySource).toBe('东方财富');
+    expect(row.periods.daily.status).toBe('ready');
+    expect(row.quoteSource).toBe('腾讯行情');
+    expect(row.tradingDate).toBe(TRADING);
+    expect(row.quoteTime).toBe(fallbackQuoteTime);
+  });
+
+  it('reuses a phase-1 final quote failure in phase-2 retries instead of rerunning the fallback chain', async () => {
+    const { repository } = fixture();
+    const loadQuote = vi.fn(async (_item: ScanUniverseItem) => {
+      throw new Error('东财单只报价失败');
+    });
+    const loadDailyHistory = vi.fn(async (_item: ScanUniverseItem, _signal: AbortSignal) => historyBars(TRADING, 60));
+    mockColdProviderHistory();
+
+    await expect(runManualEtfScan(
+      new AbortController().signal,
+      () => undefined,
+      poolDeps(repository, loadDailyHistory, loadQuote, vi.fn(async () => new Map())),
+      emptyFilterConfig(),
+    )).rejects.toThrow('ETF 行情全部不可用');
+
+    const loadQuoteCodes = loadQuote.mock.calls.map(([item]) => item.code);
+    expect(loadQuoteCodes.filter((code) => code === '510300')).toHaveLength(1);
+    expect(loadQuoteCodes.filter((code) => code === '510500')).toHaveLength(1);
+    expect(loadQuoteCodes.filter((code) => code === '510700')).toHaveLength(1);
+    expect(loadQuoteCodes).toHaveLength(3);
+    const fallbackCodes = vi.mocked(fetchLatestFallbackQuote).mock.calls.map(([request]) => request.code);
+    expect(fallbackCodes.filter((code) => code === '510300')).toHaveLength(1);
+    expect(fallbackCodes.filter((code) => code === '510500')).toHaveLength(1);
+    expect(fallbackCodes.filter((code) => code === '510700')).toHaveLength(1);
+    expect(fallbackCodes).toHaveLength(3);
+    // A final quote failure settles before any history provider is attempted.
+    expect(fetchNoAdjustTechnicalHistoryFromProvider).not.toHaveBeenCalled();
+    expect(loadDailyHistory).not.toHaveBeenCalled();
+  });
+
+  it('keeps batch prefetched quotes through the phase-2 retry without any single-symbol quote request', async () => {
+    const { repository } = fixture();
+    const prefetched = new Map<string, EastmoneyEtfScanQuote>();
+    const batchQuoteTime = '2026-12-14 14:59:01（北京时间）';
+    for (const item of coldPool) {
+      prefetched.set(`${item.exchange}:${item.code}`, {
+        code: item.code,
+        name: item.name,
+        tradingDate: TRADING,
+        quoteTime: item.code === '510700' ? batchQuoteTime : `${TRADING} 15:00:00（北京时间）`,
+        source: item.code === '510700' ? '腾讯行情' : '东方财富',
+      });
+    }
+    const loadQuotes = vi.fn(async () => prefetched);
+    const loadQuote = vi.fn(async (_item: ScanUniverseItem) => {
+      throw new Error('single-symbol quote must not be requested when a batch quote exists');
+    });
+    mockColdProviderHistory();
+    const loadDailyHistory = vi.fn(async (_item: ScanUniverseItem, _signal: AbortSignal) => historyBars(TRADING, 60));
+
+    const snapshot = await runManualEtfScan(
+      new AbortController().signal,
+      () => undefined,
+      poolDeps(repository, loadDailyHistory, loadQuote, loadQuotes),
+      emptyFilterConfig(),
+    );
+
+    expect(loadQuotes).toHaveBeenCalledTimes(1);
+    expect(loadQuote).not.toHaveBeenCalled();
+    expect(fetchLatestFallbackQuote).not.toHaveBeenCalled();
+    const row = snapshot.rows.find((entry) => entry.code === '510700')!;
+    expect(row.historySource).toBe('东方财富');
+    expect(row.periods.daily.status).toBe('ready');
+    expect(row.quoteSource).toBe('腾讯行情');
+    expect(row.tradingDate).toBe(TRADING);
+    expect(row.quoteTime).toBe(batchQuoteTime);
+  });
+
+  it('does not cache a cancelled quote resolution and still resolves on a later live attempt', async () => {
+    const item = coldPool[0]!;
+    const scope: QuoteResolutionScope = new Map();
+
+    // In-flight primary request rejects because the scan was cancelled.
+    const controller = new AbortController();
+    const abortedLoadQuote = vi.fn((_row: ScanUniverseItem, signal: AbortSignal) =>
+      new Promise<EastmoneyEtfScanQuote>((_resolve, reject) => {
+        signal.addEventListener('abort', () => reject(new Error('请求已取消')), { once: true });
+      }));
+    const cancelledByError = resolveItemScanQuote(item, controller.signal, { loadQuote: abortedLoadQuote }, scope);
+    controller.abort();
+    await expect(cancelledByError).rejects.toThrow('ETF 扫描已取消');
+    expect(scope.size).toBe(0);
+
+    // In-flight primary request resolves after the scan was cancelled.
+    const controllerAfterResolve = new AbortController();
+    let resolveInFlight!: (quote: EastmoneyEtfScanQuote) => void;
+    const inFlight = new Promise<EastmoneyEtfScanQuote>((resolve) => { resolveInFlight = resolve; });
+    const lateLoadQuote = vi.fn(() => inFlight);
+    const cancelledByLateResolve = resolveItemScanQuote(
+      item, controllerAfterResolve.signal, { loadQuote: lateLoadQuote }, scope,
+    );
+    controllerAfterResolve.abort();
+    resolveInFlight(quoteFor(item));
+    await expect(cancelledByLateResolve).rejects.toThrow('ETF 扫描已取消');
+    expect(scope.size).toBe(0);
+
+    const liveLoadQuote = vi.fn(async (row: ScanUniverseItem) => quoteFor(row));
+    const quote = await resolveItemScanQuote(item, new AbortController().signal, { loadQuote: liveLoadQuote }, scope);
+    expect(liveLoadQuote).toHaveBeenCalledTimes(1);
+    expect(quote.source).toBe('东方财富');
+    expect(scope.size).toBe(1);
+    expect(scope.get('SH:510300')).toEqual({ status: 'success', quote });
+    expect(fetchLatestFallbackQuote).not.toHaveBeenCalled();
+  });
+
+  it('caches a settled final quote failure and rethrows it without repeating the fallback chain', async () => {
+    const item = coldPool[0]!;
+    const scope: QuoteResolutionScope = new Map();
+    const loadQuote = vi.fn(async (_row: ScanUniverseItem) => {
+      throw new Error('东财单只报价失败');
+    });
+    const expected = '东方财富报价失败：东财单只报价失败；备用报价源失败：' + DEFAULT_FALLBACK_FAILURE;
+
+    await expect(resolveItemScanQuote(item, new AbortController().signal, { loadQuote }, scope))
+      .rejects.toThrow(expected);
+    expect(loadQuote).toHaveBeenCalledTimes(1);
+    expect(fetchLatestFallbackQuote).toHaveBeenCalledTimes(1);
+    expect(scope.size).toBe(1);
+    expect(scope.get('SH:510300')?.status).toBe('failure');
+
+    const secondLoadQuote = vi.fn(async (row: ScanUniverseItem) => quoteFor(row));
+    await expect(resolveItemScanQuote(
+      item, new AbortController().signal, { loadQuote: secondLoadQuote }, scope,
+    )).rejects.toThrow(expected);
+    expect(secondLoadQuote).not.toHaveBeenCalled();
+    expect(fetchLatestFallbackQuote).toHaveBeenCalledTimes(1);
+  });
+
+  it('keys quote resolutions by exchange and code so different securities never share a result', async () => {
+    const shItem = coldPool[0]!;
+    const szItem: ScanUniverseItem = { ...shItem, exchange: 'SZ' };
+    const scope: QuoteResolutionScope = new Map();
+    const loadQuote = vi.fn(async (row: ScanUniverseItem) => {
+      if (row.exchange === 'SH') return quoteFor(row);
+      throw new Error('深市主源失败');
+    });
+    const signal = new AbortController().signal;
+
+    const shQuote = await resolveItemScanQuote(shItem, signal, { loadQuote }, scope);
+    await expect(resolveItemScanQuote(szItem, signal, { loadQuote }, scope))
+      .rejects.toThrow('东方财富报价失败：深市主源失败；备用报价源失败：' + DEFAULT_FALLBACK_FAILURE);
+
+    expect([...scope.keys()].sort()).toEqual(['SH:510300', 'SZ:510300']);
+    expect(scope.get('SH:510300')).toEqual({ status: 'success', quote: shQuote });
+    expect(scope.get('SZ:510300')?.status).toBe('failure');
+    expect(loadQuote).toHaveBeenCalledTimes(2);
+    expect(fetchLatestFallbackQuote).toHaveBeenCalledTimes(1);
+    expect(vi.mocked(fetchLatestFallbackQuote).mock.calls[0]![0]).toEqual({ code: '510300', market: '深市' });
+
+    const again = await resolveItemScanQuote(shItem, new AbortController().signal, { loadQuote }, scope);
+    expect(again).toBe(shQuote);
+    expect(loadQuote).toHaveBeenCalledTimes(2);
   });
 });
