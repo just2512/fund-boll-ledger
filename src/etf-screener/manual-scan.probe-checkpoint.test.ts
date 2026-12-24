@@ -70,7 +70,14 @@ function repositoryFixture() {
       if (failPut) throw new Error('IndexedDB write failed');
       values.set(key, value);
     }),
-    getAll: vi.fn(async () => [...values.entries()].map(([key, value]) => ({ key, value }))),
+    scan: vi.fn(async (onEntry: (key: string, value: unknown) => void) => {
+      for (const [key, value] of values.entries()) onEntry(key, value);
+    }),
+    getMany: vi.fn(async (keys: readonly string[]) => {
+      const found = new Map<string, unknown>();
+      for (const key of keys) if (values.has(key)) found.set(key, values.get(key));
+      return found;
+    }),
   };
   return { values, driver, failWrites: () => { failPut = true; }, repository: createHistoryCacheRepository(driver) };
 }

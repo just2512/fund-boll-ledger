@@ -13,11 +13,17 @@ import {
   validateHistoryCacheRecord,
   type HistoryCacheIdentity,
   type HistoryCacheRecord,
+  type HistoryCacheValidation,
   type DailyBar,
 } from './history';
 import { updateHistoryCacheRecord } from './history-cache-update';
 import { isHistoryCacheFreshForQuote, runManualEtfScan, type ManualEtfScanDependencies } from './manual-scan';
-import { createHistoryCacheRepository, historyCacheIdentityKey, type HistoryCacheDriver } from './history-cache-storage';
+import {
+  createHistoryCacheRepository,
+  historyCacheIdentityKey,
+  type HistoryCacheDriver,
+  type HistoryCacheRepository,
+} from './history-cache-storage';
 import { parseEastmoneyScanQuoteBatch, type EastmoneyEtfDailyHistoryRequest, type EastmoneyEtfScanQuote } from './eastmoney-scan-source';
 import type { ScanUniverseItem } from './official-scan-universe';
 import { defaultFilterConfig } from './presets';
@@ -33,6 +39,26 @@ import type { HistoryDepthRequirements } from '../market-data';
 vi.mock('../market-data', async (importOriginal) => {
   const actual = await importOriginal<typeof import('../market-data')>();
   return { ...actual, fetchNoAdjustTechnicalHistoryFromProvider: vi.fn() };
+});
+
+// Synchronous CPU accounting for cache validation: single-threaded timing is
+// accurate even while four scan workers interleave their awaited cache reads.
+const validationCpu = vi.hoisted(() => ({ loadMs: 0, saveMs: 0, inSave: 0 }));
+vi.mock('./history', async (importOriginal) => {
+  const actual = await importOriginal<typeof import('./history')>();
+  return {
+    ...actual,
+    validateHistoryCacheRecord: (value: unknown, expected: unknown) => {
+      const start = performance.now();
+      try {
+        return actual.validateHistoryCacheRecord(value as never, expected as never);
+      } finally {
+        const elapsed = performance.now() - start;
+        if (validationCpu.inSave > 0) validationCpu.saveMs += elapsed;
+        else validationCpu.loadMs += elapsed;
+      }
+    },
+  };
 });
 
 const COUNT = Number(process.env.ETF_PERF_COUNT ?? 1727);
@@ -202,14 +228,17 @@ function seedRecord(
 
 interface MetricSink {
   loadUniverseMs: number;
-  preloadMs: number;
+  manifestMs: number;
   loadQuotesMs: number;
   historyAwaitMs: number;
   saveMs: number;
   providerAwaitMs: number;
+  itemCacheMs: number;
+  loadMs: number;
   saveCalls: number;
   loadCalls: number;
-  loadAllCalls: number;
+  loadManifestCalls: number;
+  loadManyCalls: number;
   eastmoneyIncrementalCalls: number;
   eastmoneyFullCalls: number;
   eastmoneyHistoryHttpRequests: number;
@@ -218,9 +247,14 @@ interface MetricSink {
   providerHttpRequests: Record<string, number>;
   cacheRecords: number;
   cacheBars: number;
+  cacheRecordsByProvider: Record<string, number>;
   driverGets: number;
+  driverGetMs: number;
+  driverScan: number;
+  driverScanMs: number;
+  driverGetMany: number;
+  driverGetManyMs: number;
   driverPuts: number;
-  driverGetAll: number;
   progressEvents: number;
   cacheHits: number;
   cacheMisses: number;
@@ -232,12 +266,14 @@ interface MetricSink {
 
 function createSink(): MetricSink {
   return {
-    loadUniverseMs: 0, preloadMs: 0, loadQuotesMs: 0, historyAwaitMs: 0, saveMs: 0,
-    providerAwaitMs: 0, saveCalls: 0, loadCalls: 0, loadAllCalls: 0,
+    loadUniverseMs: 0, manifestMs: 0, loadQuotesMs: 0, historyAwaitMs: 0, saveMs: 0,
+    providerAwaitMs: 0, itemCacheMs: 0, loadMs: 0, saveCalls: 0, loadCalls: 0,
+    loadManifestCalls: 0, loadManyCalls: 0,
     eastmoneyIncrementalCalls: 0, eastmoneyFullCalls: 0, eastmoneyHistoryHttpRequests: 0,
     eastmoneyQuoteHttpBatches: 0, providerCalls: {}, providerHttpRequests: {},
-    cacheRecords: 0, cacheBars: 0, driverGets: 0, driverPuts: 0, driverGetAll: 0,
-    progressEvents: 0, cacheHits: 0, cacheMisses: 0, cacheErrors: 0, failed: 0, rows: 0, readyRows: 0,
+    cacheRecords: 0, cacheBars: 0, cacheRecordsByProvider: {},
+    driverGets: 0, driverGetMs: 0, driverScan: 0, driverScanMs: 0, driverGetMany: 0, driverGetManyMs: 0,
+    driverPuts: 0, progressEvents: 0, cacheHits: 0, cacheMisses: 0, cacheErrors: 0, failed: 0, rows: 0, readyRows: 0,
   };
 }
 
@@ -246,11 +282,15 @@ interface ScenarioResult {
   totalMs: number;
   stages: {
     universeMs: number;
-    cachePreloadMs: number;
+    manifestMs: number;
     quotesMs: number;
     historyAwaitMs: number;
     providerAwaitMs: number;
     cacheSaveMs: number;
+    cacheReadMs: number;
+    validationMs: number;
+    saveValidationMs: number;
+    itemCacheWallMs: number;
     unattributedMs: number;
   };
   requests: {
@@ -264,10 +304,19 @@ interface ScenarioResult {
   };
   io: {
     driverGets: number;
-    driverGetAll: number;
+    driverScan: number;
+    driverGetMany: number;
     driverPuts: number;
     cacheRecordsSeeded: number;
     cacheBarsSeeded: number;
+    cacheRecordsByProvider: Record<string, number>;
+  };
+  memory: {
+    peakRssBytes: number;
+    peakHeapUsedBytes: number;
+    heapAfterScanBytes: number;
+    retainedCacheObjects: number;
+    gcRan: boolean;
   };
   progress: { cacheHits: number; cacheMisses: number; cacheErrors: number; failed: number; rows: number; readyRows: number };
 }
@@ -275,6 +324,11 @@ interface ScenarioResult {
 async function runScenario(scenario: Scenario): Promise<ScenarioResult> {
   const sink = createSink();
   const values = new Map<string, unknown>();
+  const trackedValidations: WeakRef<object>[] = [];
+  const trackValidation = (validation: HistoryCacheValidation) => {
+    trackedValidations.push(new WeakRef(validation as object));
+    if (validation.valid) trackedValidations.push(new WeakRef(validation.record as object));
+  };
   for (const [index, item] of UNIVERSE.entries()) {
     const plan = planFor(scenario, index);
     const providers: readonly CacheProvider[] = scenario === 'multi_provider_warm'
@@ -286,45 +340,94 @@ async function runScenario(scenario: Scenario): Promise<ScenarioResult> {
       values.set(historyCacheIdentityKey(identityFor(item, provider)), record);
       sink.cacheRecords += 1;
       sink.cacheBars += record.barCount;
+      sink.cacheRecordsByProvider[provider] = (sink.cacheRecordsByProvider[provider] ?? 0) + 1;
     }
   }
 
   const driver: HistoryCacheDriver = {
     async get(key) {
       sink.driverGets += 1;
-      return values.get(key);
+      const start = performance.now();
+      try {
+        return values.get(key);
+      } finally {
+        sink.driverGetMs += performance.now() - start;
+      }
     },
     async put(key, value) {
       sink.driverPuts += 1;
       values.set(key, value);
     },
-    async getAll() {
-      sink.driverGetAll += 1;
-      return [...values.entries()].map(([key, value]) => ({ key, value }));
+    async scan(onEntry) {
+      sink.driverScan += 1;
+      const start = performance.now();
+      try {
+        for (const [key, value] of values.entries()) onEntry(key, value);
+      } finally {
+        sink.driverScanMs += performance.now() - start;
+      }
+    },
+    async getMany(keys) {
+      sink.driverGetMany += 1;
+      const start = performance.now();
+      try {
+        const found = new Map<string, unknown>();
+        for (const key of keys) if (values.has(key)) found.set(key, values.get(key));
+        return found;
+      } finally {
+        sink.driverGetManyMs += performance.now() - start;
+      }
     },
   };
   const repository = createHistoryCacheRepository(driver);
-  const timedRepository = {
+  const timedRepository: HistoryCacheRepository = {
     async load(identity: HistoryCacheIdentity) {
       sink.loadCalls += 1;
-      return repository.load(identity);
+      const start = performance.now();
+      try {
+        const validation = await repository.load(identity);
+        trackValidation(validation);
+        return validation;
+      } finally {
+        sink.loadMs += performance.now() - start;
+      }
     },
     async save(record: HistoryCacheRecord) {
       sink.saveCalls += 1;
       const start = performance.now();
+      // repository.save validates synchronously before its first await; attribute that
+      // synchronous validation to the save bucket instead of load validation.
+      validationCpu.inSave += 1;
+      let pending: Promise<void>;
       try {
-        await repository.save(record);
+        pending = repository.save(record);
+      } finally {
+        validationCpu.inSave -= 1;
+      }
+      try {
+        await pending!;
       } finally {
         sink.saveMs += performance.now() - start;
       }
     },
-    async loadAll() {
-      sink.loadAllCalls += 1;
+    async loadManifest() {
+      sink.loadManifestCalls += 1;
       const start = performance.now();
       try {
-        return await repository.loadAll!();
+        return await repository.loadManifest!();
       } finally {
-        sink.preloadMs += performance.now() - start;
+        sink.manifestMs += performance.now() - start;
+      }
+    },
+    async loadMany(identities: readonly HistoryCacheIdentity[]) {
+      sink.loadManyCalls += 1;
+      const start = performance.now();
+      try {
+        const loaded = await repository.loadMany!(identities);
+        if (loaded) for (const validation of loaded.values()) trackValidation(validation);
+        return loaded;
+      } finally {
+        sink.itemCacheMs += performance.now() - start;
       }
     },
   };
@@ -458,20 +561,50 @@ async function runScenario(scenario: Scenario): Promise<ScenarioResult> {
     sink.cacheErrors = event.cacheErrors;
     sink.failed = event.failed;
   });
+  let peakRssBytes = 0;
+  let peakHeapUsedBytes = 0;
+  const sampleMemory = () => {
+    const usage = process.memoryUsage();
+    if (usage.rss > peakRssBytes) peakRssBytes = usage.rss;
+    if (usage.heapUsed > peakHeapUsedBytes) peakHeapUsedBytes = usage.heapUsed;
+  };
+  sampleMemory();
+  const sampler = setInterval(sampleMemory, 25);
+  validationCpu.loadMs = 0;
+  validationCpu.saveMs = 0;
   const totalStart = performance.now();
-  const snapshot = await runManualEtfScan(
-    new AbortController().signal,
-    progress,
-    dependencies,
-    defaultFilterConfig(),
-  );
+  let snapshot: Awaited<ReturnType<typeof runManualEtfScan>>;
+  try {
+    snapshot = await runManualEtfScan(
+      new AbortController().signal,
+      progress,
+      dependencies,
+      defaultFilterConfig(),
+    );
+  } finally {
+    clearInterval(sampler);
+    sampleMemory();
+  }
   const totalMs = performance.now() - totalStart;
   // Let fire-and-forget checkpoint/save continuations settle before reading sink totals.
   await new Promise((resolve) => setTimeout(resolve, 0));
+  sampleMemory();
 
   sink.rows = snapshot.rows.length;
   sink.failed = snapshot.rows.filter((row) => row.issues.length > 0).length;
   sink.readyRows = snapshot.rows.filter((row) => row.periods.daily.status === 'ready').length;
+
+  // Drop the simulated store and force GC (when --expose-gc is set) to count the
+  // validated cache objects the repository still holds after the scan returns.
+  values.clear();
+  const gc = (globalThis as { gc?: () => void }).gc;
+  const gcRan = typeof gc === 'function';
+  if (gc) {
+    gc();
+    gc();
+  }
+  const retainedCacheObjects = trackedValidations.filter((ref) => ref.deref() !== undefined).length;
+  const heapAfterScanBytes = process.memoryUsage().heapUsed;
 
   const providerHttpRequests: Record<string, number> = {};
   for (const [provider, calls] of Object.entries(sink.providerCalls)) {
@@ -480,18 +613,25 @@ async function runScenario(scenario: Scenario): Promise<ScenarioResult> {
   const totalHistoryHttpRequests = sink.eastmoneyHistoryHttpRequests
     + Object.values(sink.providerHttpRequests).reduce((sum, value) => sum + value, 0);
 
-  const stagesKnown = sink.loadUniverseMs + sink.preloadMs + sink.loadQuotesMs
-    + sink.historyAwaitMs + sink.providerAwaitMs + sink.saveMs;
+  const validationMs = validationCpu.loadMs;
+  const saveValidationMs = validationCpu.saveMs;
+  const cacheReadMs = sink.driverGetManyMs + sink.driverGetMs;
+  const stagesKnown = sink.loadUniverseMs + sink.manifestMs + sink.loadQuotesMs
+    + sink.historyAwaitMs + sink.providerAwaitMs + sink.saveMs + cacheReadMs + validationMs;
   return {
     scenario,
     totalMs,
     stages: {
       universeMs: sink.loadUniverseMs,
-      cachePreloadMs: sink.preloadMs,
+      manifestMs: sink.manifestMs,
       quotesMs: sink.loadQuotesMs,
       historyAwaitMs: sink.historyAwaitMs,
       providerAwaitMs: sink.providerAwaitMs,
       cacheSaveMs: sink.saveMs,
+      cacheReadMs,
+      validationMs,
+      saveValidationMs,
+      itemCacheWallMs: sink.itemCacheMs,
       unattributedMs: totalMs - stagesKnown,
     },
     requests: {
@@ -505,10 +645,19 @@ async function runScenario(scenario: Scenario): Promise<ScenarioResult> {
     },
     io: {
       driverGets: sink.driverGets,
-      driverGetAll: sink.driverGetAll,
+      driverScan: sink.driverScan,
+      driverGetMany: sink.driverGetMany,
       driverPuts: sink.driverPuts,
       cacheRecordsSeeded: sink.cacheRecords,
       cacheBarsSeeded: sink.cacheBars,
+      cacheRecordsByProvider: sink.cacheRecordsByProvider,
+    },
+    memory: {
+      peakRssBytes,
+      peakHeapUsedBytes,
+      heapAfterScanBytes,
+      retainedCacheObjects,
+      gcRan,
     },
     progress: {
       cacheHits: sink.cacheHits,

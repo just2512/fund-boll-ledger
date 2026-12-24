@@ -65,7 +65,14 @@ function repositoryFixture() {
   const driver: HistoryCacheDriver = {
     get: vi.fn(async (key: string) => values.get(key)),
     put: vi.fn(async (key: string, value: HistoryCacheRecord) => { values.set(key, value); }),
-    getAll: vi.fn(async () => [...values.entries()].map(([key, value]) => ({ key, value }))),
+    scan: vi.fn(async (onEntry: (key: string, value: unknown) => void) => {
+      for (const [key, value] of values.entries()) onEntry(key, value);
+    }),
+    getMany: vi.fn(async (keys: readonly string[]) => {
+      const found = new Map<string, unknown>();
+      for (const key of keys) if (values.has(key)) found.set(key, values.get(key));
+      return found;
+    }),
   };
   return { values, driver, repository: createHistoryCacheRepository(driver) };
 }
@@ -278,7 +285,7 @@ describe('post-close fallback cache without a complete primary', () => {
     expect(snapshot.rows[0].periods.monthly.status).toBe('ready');
   });
 
-  it('preloads the warm cache once instead of issuing per-record reads', async () => {
+  it('streams the manifest once and batch-loads the warm caches per ETF instead of per-record reads', async () => {
     const { driver, repository } = repositoryFixture();
     const experienced = weekdaysEnding(PREVIOUS_DATE, 2400);
     await saveCache(repository, 'eastmoney', experienced, `${PREVIOUS_DATE}T08:00:00.000Z`);
@@ -295,7 +302,8 @@ describe('post-close fallback cache without a complete primary', () => {
       defaultFilterConfig(),
     );
 
-    expect(driver.getAll).toHaveBeenCalledTimes(1);
+    expect(driver.scan).toHaveBeenCalledTimes(1);
+    expect(driver.getMany).toHaveBeenCalled();
     expect(driver.get).not.toHaveBeenCalled();
   });
 
