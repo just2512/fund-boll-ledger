@@ -359,14 +359,17 @@ function createObservedHistoryCacheRepository(
 
 /** Per-ETF lazy cache reader; only the identities the current path needs are loaded. */
 interface ItemCacheReader {
+  /** Warm path: a fallback read batches both fallback provider identities in one transaction. */
   get(identity: HistoryCacheIdentity): Promise<HistoryCacheValidation>;
+  /** Cold cohort path: read only the single provider identity assigned to this round. */
+  getAssigned(identity: HistoryCacheIdentity): Promise<HistoryCacheValidation>;
 }
 
 /**
  * Per-ETF cache reader. Reading the primary identity never touches fallback
- * provider histories; when a path needs a fallback provider, both fallback
- * identities are read together in one driver transaction. Nothing outlives
- * the item pass.
+ * provider histories; when a warm path needs a fallback provider, both fallback
+ * identities are read together in one driver transaction, while a cold cohort
+ * reads only its assigned provider. Nothing outlives the item pass.
  */
 function createItemCacheReader(repository: HistoryCacheRepository, item: ScanUniverseItem): ItemCacheReader {
   const fallbackIdentities = [
@@ -394,17 +397,25 @@ function createItemCacheReader(repository: HistoryCacheRepository, item: ScanUni
       loaded.set(historyCacheIdentityKey(identity), await repository.load(identity));
     }
   };
+  const load = async (
+    identity: HistoryCacheIdentity,
+    candidates: readonly HistoryCacheIdentity[],
+  ): Promise<HistoryCacheValidation> => {
+    const key = historyCacheIdentityKey(identity);
+    const cached = loaded.get(key);
+    if (cached) return cached;
+    const pending = candidates.filter((candidate) => !loaded.has(historyCacheIdentityKey(candidate)));
+    await readIdentities(pending);
+    return loaded.get(key) ?? { valid: false, reason: 'cache_missing' };
+  };
   return {
-    async get(identity) {
+    get(identity) {
       const key = historyCacheIdentityKey(identity);
-      const cached = loaded.get(key);
-      if (cached) return cached;
       const isFallback = fallbackIdentities.some((fallback) => historyCacheIdentityKey(fallback) === key);
-      const identities = isFallback
-        ? fallbackIdentities.filter((fallback) => !loaded.has(historyCacheIdentityKey(fallback)))
-        : [identity];
-      await readIdentities(identities);
-      return loaded.get(key) ?? { valid: false, reason: 'cache_missing' };
+      return load(identity, isFallback ? fallbackIdentities : [identity]);
+    },
+    getAssigned(identity) {
+      return load(identity, [identity]);
     },
   };
 }
@@ -987,7 +998,7 @@ async function loadColdProviderHistory(
   const identity = cacheIdentity(item, provider, FALLBACK_PARSER_VERSION[provider]);
   let cached: HistoryCacheValidation = { valid: false, reason: 'cache_missing' };
   try {
-    cached = await itemCaches.get(identity);
+    cached = await itemCaches.getAssigned(identity);
   } catch {
     counters.cacheErrors += 1;
   }

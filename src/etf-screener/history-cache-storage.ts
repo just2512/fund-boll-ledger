@@ -188,12 +188,25 @@ function isPageCursor(value: unknown): value is string {
  * of validateHistoryCacheRecord (identity, timestamps, bar bounds, page cursor, probe
  * pair, cache key) without walking every bar: bar-level validation still happens in
  * load/loadMany before any series reaches strategies, so a bar-corrupted record that
- * claims completion here is still rejected when it is read.
+ * claims completion here is still rejected when it is read. The stored key must also
+ * equal the identity key derived from the record, so a record filed under another
+ * provider's key never plans that provider as a completed cache.
  */
-function cacheManifestEntryOf(raw: unknown): HistoryCacheManifestEntry | undefined {
+function cacheManifestEntryOf(storedKey: string, raw: unknown): HistoryCacheManifestEntry | undefined {
   if (!raw || typeof raw !== 'object' || Array.isArray(raw)) return undefined;
   const record = raw as Partial<HistoryCacheRecord>;
   if (!isManifestIdentityValid(record)) return undefined;
+  const recordKey = historyCacheIdentityKey({
+    assetType: record.assetType!,
+    code: record.code!,
+    exchange: record.exchange!,
+    provider: record.provider!,
+    adjustment: record.adjustment!,
+    timeframe: record.timeframe!,
+    schemaVersion: record.schemaVersion!,
+    parserVersion: record.parserVersion!,
+  });
+  if (storedKey !== recordKey) return undefined;
   if (!isIsoTimestamp(record.fetchedAt)) return undefined;
   if (!Array.isArray(record.bars) || typeof record.barCount !== 'number'
     || !Number.isSafeInteger(record.barCount) || record.barCount <= 0
@@ -250,7 +263,7 @@ export function createHistoryCacheRepository(driver: HistoryCacheDriver): Histor
       if (!driver.scan) return undefined;
       const manifest = new Map<string, HistoryCacheManifestEntry>();
       await driver.scan((key, raw) => {
-        const entry = cacheManifestEntryOf(raw);
+        const entry = cacheManifestEntryOf(key, raw);
         if (entry) manifest.set(key, entry);
       });
       return manifest;

@@ -221,6 +221,27 @@ describe('bounded manifest and per-ETF cache reads', () => {
     expect((await repository.loadManifest!())?.get(key)).toEqual({ historyComplete: false });
   });
 
+  it('excludes manifest entries whose stored key does not match the record identity', async () => {
+    const driver = memoryDriver();
+    const repository = createHistoryCacheRepository(driver);
+    const eastmoneyKey = historyCacheIdentityKey(identity);
+    const baoStockIdentity: HistoryCacheIdentity = { ...identity, provider: 'BaoStock', parserVersion: 'baostock-rust-v2' };
+    const baoStockKey = historyCacheIdentityKey(baoStockIdentity);
+
+    // A well-formed eastmoney record filed under the BaoStock storage key must not
+    // make BaoStock look like a completed cache during cold-cohort planning.
+    driver.values.set(baoStockKey, record());
+    const misplaced = await repository.loadManifest!();
+    expect(misplaced?.has(baoStockKey)).toBe(false);
+    expect(misplaced?.has(eastmoneyKey)).toBe(false);
+
+    // The same record under its own identity key is accepted; the misplaced entry stays out.
+    driver.values.set(eastmoneyKey, record());
+    const matched = await repository.loadManifest!();
+    expect(matched?.get(eastmoneyKey)).toEqual({ historyComplete: true });
+    expect(matched?.has(baoStockKey)).toBe(false);
+  });
+
   it('validates each batch-loaded record against its own expected identity and omits missing keys', async () => {
     const driver = memoryDriver();
     const repository = createHistoryCacheRepository(driver);

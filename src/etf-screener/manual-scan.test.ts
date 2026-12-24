@@ -1044,19 +1044,18 @@ describe('bounded per-ETF cache reads (manifest + batch)', () => {
 
   function fixture() {
     const values = new Map<string, unknown>();
-    const driver: HistoryCacheDriver = {
-      get: vi.fn(async (key: string) => values.get(key)),
-      put: vi.fn(async (key: string, value: HistoryCacheRecord) => { values.set(key, value); }),
-      scan: vi.fn(async (onEntry: (key: string, value: unknown) => void) => {
-        for (const [key, value] of values.entries()) onEntry(key, value);
-      }),
-      getMany: vi.fn(async (keys: readonly string[]) => {
-        const found = new Map<string, unknown>();
-        for (const key of keys) if (values.has(key)) found.set(key, values.get(key));
-        return found;
-      }),
-    };
-    return { values, driver, repository: createHistoryCacheRepository(driver) };
+    const get = vi.fn(async (key: string) => values.get(key));
+    const put = vi.fn(async (key: string, value: HistoryCacheRecord) => { values.set(key, value); });
+    const scan = vi.fn(async (onEntry: (key: string, value: unknown) => void) => {
+      for (const [key, value] of values.entries()) onEntry(key, value);
+    });
+    const getMany = vi.fn(async (keys: readonly string[]) => {
+      const found = new Map<string, unknown>();
+      for (const key of keys) if (values.has(key)) found.set(key, values.get(key));
+      return found;
+    });
+    const driver: HistoryCacheDriver = { get, put, scan, getMany };
+    return { values, driver: { get, put, scan, getMany }, repository: createHistoryCacheRepository(driver) };
   }
 
   function quoteMap(item: ScanUniverseItem) {
@@ -1186,5 +1185,132 @@ describe('bounded per-ETF cache reads (manifest + batch)', () => {
     const second = await runManualEtfScan(new AbortController().signal, () => undefined, scanDeps, emptyFilterConfig());
     expect(second.rows[0].periods.daily.close).toBe(nextBars[nextBars.length - 1]!.close);
     expect(second.rows[0].periods.daily.close).not.toBe(firstBars[firstBars.length - 1]!.close);
+  });
+
+  it('reads only the assigned provider cache for cold cohorts (BaoStock and Tencent) including phase-2 retries', async () => {
+    const { driver, repository } = fixture();
+    const coldPool: ScanUniverseItem[] = [
+      { code: '510300', name: '沪深300ETF', exchange: 'SH', assetClass: 'unknown', marketScope: 'unknown', listingDate: 'unknown', instrumentStatus: 'unknown' },
+      { code: '510500', name: '中证500ETF', exchange: 'SH', assetClass: 'unknown', marketScope: 'unknown', listingDate: 'unknown', instrumentStatus: 'unknown' },
+      { code: '510700', name: '中证700ETF', exchange: 'SH', assetClass: 'unknown', marketScope: 'unknown', listingDate: 'unknown', instrumentStatus: 'unknown' },
+    ];
+    const loadDailyHistory = vi.fn(async () => historyBars(TRADING, 60));
+    vi.mocked(fetchNoAdjustTechnicalHistoryFromProvider).mockImplementation(async (_request, _quote, provider) => {
+      const bars = historyBars(TRADING, 60);
+      const closeOnly = bars.map((bar) => ({ date: bar.date, close: bar.close }));
+      const sourceBars = provider === 'BaoStock' ? bars : closeOnly;
+      return {
+        validity: 'VALID',
+        series: {
+          interval: 'daily', asOfDate: TRADING, bars: closeOnly,
+          excludedInProgressBar: false, source: provider,
+        },
+        sourceBars,
+      } as never;
+    });
+    const poolDeps: ManualEtfScanDependencies = {
+      loadUniverse: vi.fn(async () => ({ rows: coldPool })),
+      loadInput: vi.fn(async () => { throw new Error('cold cohorts must not use loadInput'); }),
+      loadQuote: vi.fn(async () => { throw new Error('batch quote should be used'); }),
+      loadQuotes: vi.fn(async () => new Map(coldPool.map((item) => [`${item.exchange}:${item.code}`, {
+        code: item.code, name: item.name, tradingDate: TRADING,
+        quoteTime: `${TRADING} 15:00:00（北京时间）`, source: '东方财富' as const,
+      }]))),
+      loadDailyHistory,
+      getHistoryCacheRepository: () => repository,
+      now: () => `${TRADING}T08:00:00.000Z`,
+    };
+
+    const snapshot = await runManualEtfScan(new AbortController().signal, () => undefined, poolDeps, emptyFilterConfig());
+
+    expect(snapshot.rows).toHaveLength(3);
+    // Cold cohorts rotate 东方财富 -> BaoStock -> 腾讯行情 in key order within the SH|unknown stratum.
+    const reads = driver.getMany.mock.calls.map(([keys]) => [...keys]);
+    const readsFor = (code: string) => reads.filter((keys) => keys.some((key) => key.includes(`|${code}|`)));
+    expect(readsFor('510300')).toEqual([[historyCacheIdentityKey(providerIdentity(coldPool[0]!, 'eastmoney'))]]);
+    expect(readsFor('510500')).toEqual([[historyCacheIdentityKey(providerIdentity(coldPool[1]!, 'BaoStock'))]]);
+    // The Tencent close-only row stays insufficient, so phase 2 retries it with the
+    // ranked fallback provider (Eastmoney) — again a single-identity read.
+    expect(readsFor('510700')).toEqual([
+      [historyCacheIdentityKey(providerIdentity(coldPool[2]!, '腾讯行情'))],
+      [historyCacheIdentityKey(providerIdentity(coldPool[2]!, 'eastmoney'))],
+    ]);
+    // No cold-cohort read ever batches both fallback provider identities.
+    expect(reads.every((keys) => keys.length === 1)).toBe(true);
+  });
+
+  it('batch-reads both fallback provider identities in one transaction on the warm path', async () => {
+    const { driver, repository } = fixture();
+    const bars = historyBars(TRADING, 60);
+    const staleFetchedAt = '2026-12-11T08:00:00.000Z';
+    await repository.save(createHistoryCacheRecord({
+      identity: providerIdentity(target, 'eastmoney'), fetchedAt: staleFetchedAt, bars,
+    }));
+    await repository.save(createHistoryCacheRecord({
+      identity: providerIdentity(target, 'BaoStock'), fetchedAt: staleFetchedAt, bars,
+    }));
+    await repository.save(createHistoryCacheRecord({
+      identity: providerIdentity(target, '腾讯行情'), fetchedAt: staleFetchedAt,
+      bars: bars.map(({ date, close }) => ({ date, close })),
+    }));
+    const loadDailyHistory = vi.fn(async () => historyBars(TRADING, 60));
+    vi.mocked(fetchNoAdjustTechnicalHistoryFromProvider).mockImplementation(async (_request, _quote, provider) => {
+      const fresh = historyBars(TRADING, 60);
+      const closeOnly = fresh.map((bar) => ({ date: bar.date, close: bar.close }));
+      return {
+        validity: 'VALID',
+        series: {
+          interval: 'daily', asOfDate: TRADING, bars: closeOnly,
+          excludedInProgressBar: false, source: provider,
+        },
+        sourceBars: provider === 'BaoStock' ? fresh : closeOnly,
+      } as never;
+    });
+
+    const snapshot = await runManualEtfScan(
+      new AbortController().signal,
+      () => undefined,
+      deps(repository, target, loadDailyHistory),
+      emptyFilterConfig(),
+    );
+
+    const emKey = historyCacheIdentityKey(providerIdentity(target, 'eastmoney'));
+    const baoKey = historyCacheIdentityKey(providerIdentity(target, 'BaoStock'));
+    const tencentKey = historyCacheIdentityKey(providerIdentity(target, '腾讯行情'));
+    expect(driver.getMany.mock.calls[0]![0]).toEqual([emKey]);
+    expect(driver.getMany.mock.calls.map(([keys]) => [...keys])).toContainEqual([baoKey, tencentKey]);
+    expect(snapshot.rows[0].periods.daily.status).toBe('ready');
+  });
+
+  it('does not treat a record stored under another provider key as a completed cache', async () => {
+    const { values, driver, repository } = fixture();
+    const bars = historyBars(TRADING, 60);
+    const good = createHistoryCacheRecord({
+      identity: providerIdentity(target, 'eastmoney'),
+      fetchedAt: `${TRADING}T07:30:00.000Z`,
+      bars,
+    });
+    // A well-formed eastmoney record filed under the BaoStock storage key.
+    values.set(historyCacheIdentityKey(providerIdentity(target, 'BaoStock')), good);
+    const fresh = historyBars(TRADING, 60, 1);
+    const loadDailyHistory = vi.fn(async () => fresh);
+    vi.mocked(fetchNoAdjustTechnicalHistoryFromProvider).mockImplementation(async () => {
+      throw new Error('fallback provider unavailable');
+    });
+
+    const snapshot = await runManualEtfScan(
+      new AbortController().signal,
+      () => undefined,
+      deps(repository, target, loadDailyHistory),
+      emptyFilterConfig(),
+    );
+
+    // The misplaced entry is excluded from the manifest, so the item stays cold and
+    // only its assigned Eastmoney cohort identity is read, never the BaoStock key.
+    const readKeys = driver.getMany.mock.calls.flatMap(([keys]) => [...keys]);
+    expect(readKeys).toEqual([historyCacheIdentityKey(providerIdentity(target, 'eastmoney'))]);
+    expect(snapshot.rows[0].historySource).toBe('东方财富');
+    expect(snapshot.rows[0].periods.daily.status).toBe('ready');
+    expect(snapshot.rows[0].periods.daily.close).toBe(fresh[fresh.length - 1]!.close);
   });
 });
