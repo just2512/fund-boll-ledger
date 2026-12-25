@@ -12,6 +12,7 @@ import { mapLimit } from './batch';
 import { buildEtfScanRow, buildEtfScanSnapshotFromRows, type ScanInputRow } from './scan-engine';
 import {
   createHistoryCacheRecord,
+  hasCompleteOhlcv,
   type DailyBar,
   type HistoryCacheIdentity,
   type HistoryCacheRecord,
@@ -441,7 +442,8 @@ interface ScanQuote extends HistoryQuoteContext {
 const FALLBACK_PARSER_VERSION: Record<NoAdjustHistoryProvider, string> = {
   // v2 retains native BaoStock OHLCV; v1 caches contain close-only bars.
   BaoStock: 'baostock-rust-v2',
-  腾讯行情: 'tencent-kline-v1',
+  // v2 parses Tencent unadjusted OHLCV from newfqkline/get bfq; v1 caches contain close-only bars.
+  腾讯行情: 'tencent-kline-v2',
 };
 
 /**
@@ -861,13 +863,13 @@ async function fetchProviderDaily(
         );
         if (result.validity !== 'VALID') throw new Error(provider + '历史无效：' + result.reason);
         // Preserve only fields returned by this provider, and only for dates that
-        // survived confirmation. Tencent stays close-only; no cross-source splicing.
+        // survived confirmation. No cross-source splicing.
         const sourceBars = result.sourceBars ?? result.series.bars;
         const byDate = new Map(sourceBars.map((bar) => [bar.date, bar] as const));
         return result.series.bars.map((confirmed) => {
           const source = byDate.get(confirmed.date);
           if (!source) throw new Error(provider + '确认序列缺少同源原始记录：' + confirmed.date);
-          return {
+          const candidate: DailyBar = {
             date: confirmed.date,
             close: confirmed.close,
             ...(source.open !== undefined ? { open: source.open } : {}),
@@ -876,6 +878,10 @@ async function fetchProviderDaily(
             ...(source.volume !== undefined ? { volume: source.volume } : {}),
             ...(source.amount !== undefined ? { amount: source.amount } : {}),
           };
+          // Publish OHLCV only as a complete, valid same-source bar; partial or
+          // malformed fields fall back to close-only so MACD is preserved and
+          // strategies never treat missing fields as complete OHLCV.
+          return hasCompleteOhlcv(candidate) ? candidate : { date: confirmed.date, close: confirmed.close };
         });
       }, signal));
     if (bars.length === 0) throw new Error(provider + '未返回已确认日线');

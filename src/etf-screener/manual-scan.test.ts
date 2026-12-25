@@ -495,7 +495,7 @@ describe('manual ETF scan orchestration', () => {
     const cacheIdentities = [
       { provider: 'eastmoney', parserVersion: 'eastmoney-kline-v2' },
       { provider: 'BaoStock', parserVersion: 'baostock-rust-v2' },
-      { provider: '腾讯行情', parserVersion: 'tencent-kline-v1' },
+      { provider: '腾讯行情', parserVersion: 'tencent-kline-v2' },
     ] as const;
     for (const cache of cacheIdentities) {
       await repository.save(createHistoryCacheRecord({
@@ -613,7 +613,7 @@ describe('manual ETF scan orchestration', () => {
     const cacheSeeds = [
       { provider: 'eastmoney', parserVersion: 'eastmoney-kline-v2', count: 70 },
       { provider: 'BaoStock', parserVersion: 'baostock-rust-v2', count: 90 },
-      { provider: '腾讯行情', parserVersion: 'tencent-kline-v1', count: 80 },
+      { provider: '腾讯行情', parserVersion: 'tencent-kline-v2', count: 80 },
     ] as const;
     const lastCloseByProvider = new Map<string, number>();
 
@@ -983,7 +983,7 @@ describe('overnight pre-open cache freshness', () => {
       identity: {
         assetType: 'etf', code: '510300', exchange: 'SH',
         provider: '腾讯行情', adjustment: 'none', timeframe: '1d',
-        schemaVersion: 1, parserVersion: 'tencent-kline-v1',
+        schemaVersion: 1, parserVersion: 'tencent-kline-v2',
       },
       fetchedAt,
       bars: [
@@ -1055,7 +1055,7 @@ describe('bounded per-ETF cache reads (manifest + batch)', () => {
       schemaVersion: 1,
       parserVersion: provider === 'eastmoney'
         ? 'eastmoney-kline-v2'
-        : provider === 'BaoStock' ? 'baostock-rust-v2' : 'tencent-kline-v1',
+        : provider === 'BaoStock' ? 'baostock-rust-v2' : 'tencent-kline-v2',
     };
   }
 
@@ -1674,7 +1674,7 @@ describe('cache read failures degrade to cache miss', () => {
       schemaVersion: 1,
       parserVersion: provider === 'eastmoney'
         ? 'eastmoney-kline-v2'
-        : provider === 'BaoStock' ? 'baostock-rust-v2' : 'tencent-kline-v1',
+        : provider === 'BaoStock' ? 'baostock-rust-v2' : 'tencent-kline-v2',
     };
   }
 

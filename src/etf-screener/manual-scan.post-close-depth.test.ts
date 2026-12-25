@@ -78,7 +78,7 @@ async function saveCache(
 ): Promise<void> {
   const parserVersion = provider === 'eastmoney'
     ? 'eastmoney-kline-v2'
-    : provider === 'BaoStock' ? 'baostock-rust-v2' : 'tencent-kline-v1';
+    : provider === 'BaoStock' ? 'baostock-rust-v2' : 'tencent-kline-v2';
   await repository.save(createHistoryCacheRecord({
     identity: {
       assetType: 'etf', code: ITEM.code, exchange: ITEM.exchange, provider,

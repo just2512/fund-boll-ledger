@@ -353,7 +353,7 @@ describe('cold provider cohorts', () => {
     expect(snapshot.rows[0].historySource).not.toBe('百度行情');
   });
 
-  it('preserves BaoStock OHLCV from the same confirmed provider series and leaves Tencent close-only', async () => {
+  it('preserves BaoStock OHLCV from the same confirmed provider series without cross-provider splicing', async () => {
     const target = item('510300', 'SH');
     const { values, repository } = repositoryFixture();
     const deep = weekdaysEnding(TRADING_DATE, 2400).map((bar, index, bars) => ({
@@ -411,7 +411,7 @@ describe('cold provider cohorts', () => {
     expect(fallbackRecords.every((record) => record.parserVersion === 'baostock-rust-v2')).toBe(true);
   });
 
-  it('keeps a successful Tencent fallback close-only in cache and never fabricates OHLCV strategy matches', async () => {
+  it('keeps a legacy close-only Tencent fallback close-only in cache and never fabricates OHLCV strategy matches', async () => {
     const target = item('510300', 'SH');
     const { values, repository } = repositoryFixture();
     const deep = weekdaysEnding(TRADING_DATE, 2400);
@@ -452,7 +452,7 @@ describe('cold provider cohorts', () => {
     const records = [...values.values()] as HistoryCacheRecord[];
     const tencentRecords = records.filter((record) => record.provider === '腾讯行情');
     expect(tencentRecords.length).toBeGreaterThan(0);
-    expect(tencentRecords.every((record) => record.parserVersion === 'tencent-kline-v1')).toBe(true);
+    expect(tencentRecords.every((record) => record.parserVersion === 'tencent-kline-v2')).toBe(true);
     for (const record of tencentRecords) {
       for (const bar of record.bars) {
         expect(Object.keys(bar).sort()).toEqual(['close', 'date']);
@@ -463,6 +463,179 @@ describe('cold provider cohorts', () => {
         expect(bar.amount).toBeUndefined();
       }
     }
+  });
+
+  it('keeps Tencent OHLCV through cache and evaluates strategy readiness when all six fields are present', async () => {
+    const target = item('510300', 'SH');
+    const { values, repository } = repositoryFixture();
+    const deep = weekdaysEnding(TRADING_DATE, 2400).map((bar, index, bars) => ({
+      ...bar,
+      ...(index === bars.length - 1 ? { close: bar.close + 0.5 } : {}),
+    }));
+    const sourceBars = deep.map((bar) => ({
+      date: bar.date,
+      open: bar.close - 0.05,
+      high: bar.close + 0.1,
+      low: bar.close - 0.1,
+      close: bar.close,
+      volume: 1000,
+      amount: 150_000_000,
+    }));
+    const loadDailyHistory = vi.fn(async () => { throw new Error('Eastmoney cold failure'); });
+    vi.mocked(fetchNoAdjustTechnicalHistoryFromProvider).mockImplementation(
+      async (_request, _quote, provider) => {
+        if (provider === 'BaoStock') throw new Error('BaoStock unavailable in this fixture');
+        if (provider === '腾讯行情') {
+          return {
+            validity: 'VALID',
+            series: {
+              interval: 'daily',
+              asOfDate: deep[deep.length - 1]?.date ?? TRADING_DATE,
+              bars: deep.map((bar) => ({ date: bar.date, close: bar.close })),
+              excludedInProgressBar: false,
+              source: provider,
+            },
+            sourceBars,
+          } as never;
+        }
+        throw new Error('Unexpected fallback provider: ' + provider);
+      },
+    );
+
+    const snapshot = await runManualEtfScan(
+      new AbortController().signal,
+      () => undefined,
+      dependencies(repository, [target], loadDailyHistory),
+      defaultFilterConfig(),
+    );
+
+    expect(snapshot.rows).toHaveLength(1);
+    expect(snapshot.rows[0].historySource).toBe('腾讯行情');
+    expect(snapshot.rows[0].strategyResults).toEqual([
+      { strategyId: 'sequoia-ma-volume', assetType: 'etf', status: 'NO_MATCH' },
+      { strategyId: 'sequoia-turtle-trade', assetType: 'etf', status: 'MATCH' },
+    ]);
+    const records = [...values.values()] as HistoryCacheRecord[];
+    const tencentRecords = records.filter((record) => record.provider === '腾讯行情');
+    expect(tencentRecords.length).toBeGreaterThan(0);
+    expect(tencentRecords.every((record) => record.parserVersion === 'tencent-kline-v2')).toBe(true);
+    for (const record of tencentRecords) {
+      for (const bar of record.bars) {
+        expect(Object.keys(bar).sort()).toEqual(['amount', 'close', 'date', 'high', 'low', 'open', 'volume']);
+        expect(bar.amount).toBe(150_000_000);
+      }
+    }
+  });
+
+  it('drops partial same-source OHLCV to close-only so strategies stay MISSING_FIELD', async () => {
+    const target = item('510300', 'SH');
+    const { values, repository } = repositoryFixture();
+    const deep = weekdaysEnding(TRADING_DATE, 2400);
+    const loadDailyHistory = vi.fn(async () => { throw new Error('Eastmoney cold failure'); });
+    vi.mocked(fetchNoAdjustTechnicalHistoryFromProvider).mockImplementation(
+      async (_request, _quote, provider) => {
+        if (provider === 'BaoStock') throw new Error('BaoStock unavailable in this fixture');
+        if (provider === '腾讯行情') {
+          return {
+            validity: 'VALID',
+            series: {
+              interval: 'daily',
+              asOfDate: deep[deep.length - 1]?.date ?? TRADING_DATE,
+              bars: deep.map((bar) => ({ date: bar.date, close: bar.close })),
+              excludedInProgressBar: false,
+              source: provider,
+            },
+            // Only open is present: a malformed partial provider record must not be published as OHLCV.
+            sourceBars: deep.map((bar) => ({ date: bar.date, close: bar.close, open: bar.close - 0.05 })),
+          } as never;
+        }
+        throw new Error('Unexpected fallback provider: ' + provider);
+      },
+    );
+
+    const snapshot = await runManualEtfScan(
+      new AbortController().signal,
+      () => undefined,
+      dependencies(repository, [target], loadDailyHistory),
+      defaultFilterConfig(),
+    );
+
+    expect(snapshot.rows).toHaveLength(1);
+    expect(snapshot.rows[0].historySource).toBe('腾讯行情');
+    expect(snapshot.rows[0].strategyResults?.every((result) => result.status === 'UNKNOWN')).toBe(true);
+    expect(snapshot.rows[0].strategyResults?.every((result) => result.reason?.includes('MISSING_FIELD'))).toBe(true);
+    const tencentRecords = ([...values.values()] as HistoryCacheRecord[]).filter((record) => record.provider === '腾讯行情');
+    expect(tencentRecords.length).toBeGreaterThan(0);
+    for (const record of tencentRecords) {
+      for (const bar of record.bars) expect(Object.keys(bar).sort()).toEqual(['close', 'date']);
+    }
+  });
+
+  it('does not reuse tencent-kline-v1 cache under v2 and keeps the old record untouched', async () => {
+    const target = item('510300', 'SH');
+    const { values, repository } = repositoryFixture();
+    await repository.save(createHistoryCacheRecord({
+      identity: {
+        assetType: 'etf', code: target.code, exchange: target.exchange,
+        provider: '腾讯行情', adjustment: 'none', timeframe: '1d',
+        schemaVersion: 1, parserVersion: 'tencent-kline-v1',
+      },
+      fetchedAt: '2026-12-11T08:00:00.000Z',
+      bars: weekdaysEnding('2026-12-11', 2400),
+      lastSuccessfulProbeAt: '2026-12-14T07:59:00.000Z',
+      lastSuccessfulProbeTradingDate: TRADING_DATE,
+    }));
+    const v1Key = [...values.keys()][0]!;
+    const v1Snapshot = structuredClone(values.get(v1Key));
+    const fresh = weekdaysEnding(TRADING_DATE, 2400);
+    const sourceBars = fresh.map((bar) => ({
+      date: bar.date,
+      open: bar.close - 0.05,
+      high: bar.close + 0.1,
+      low: bar.close - 0.1,
+      close: bar.close,
+      volume: 1000,
+      amount: 150_000_000,
+    }));
+    const loadDailyHistory = vi.fn(async () => { throw new Error('Eastmoney cold failure'); });
+    const providerCalls: string[] = [];
+    vi.mocked(fetchNoAdjustTechnicalHistoryFromProvider).mockImplementation(
+      async (_request, _quote, provider) => {
+        providerCalls.push(provider);
+        if (provider === 'BaoStock') throw new Error('BaoStock unavailable in this fixture');
+        if (provider === '腾讯行情') {
+          return {
+            validity: 'VALID',
+            series: {
+              interval: 'daily',
+              asOfDate: fresh[fresh.length - 1]?.date ?? TRADING_DATE,
+              bars: fresh.map((bar) => ({ date: bar.date, close: bar.close })),
+              excludedInProgressBar: false,
+              source: provider,
+            },
+            sourceBars,
+          } as never;
+        }
+        throw new Error('Unexpected fallback provider: ' + provider);
+      },
+    );
+
+    const snapshot = await runManualEtfScan(
+      new AbortController().signal,
+      () => undefined,
+      dependencies(repository, [target], loadDailyHistory),
+      defaultFilterConfig(),
+    );
+
+    expect(snapshot.rows[0].historySource).toBe('腾讯行情');
+    expect(providerCalls).toContain('腾讯行情');
+    expect(values.get(v1Key)).toEqual(v1Snapshot);
+    const v2Record = [...values.values()].find(
+      (value) => (value as HistoryCacheRecord).parserVersion === 'tencent-kline-v2',
+    ) as HistoryCacheRecord | undefined;
+    expect(v2Record).toBeDefined();
+    expect(v2Record!.provider).toBe('腾讯行情');
+    expect(v2Record!.bars.every((bar) => bar.open !== undefined && bar.amount !== undefined)).toBe(true);
   });
 
   it('retries a MACD-sufficient Tencent cold cohort when BaoStock can supply the required OHLCV', async () => {
@@ -910,7 +1083,7 @@ describe('warm cache provider outage shortcut', () => {
         identity: {
           assetType: 'etf', code: target.code, exchange: target.exchange,
           provider: '腾讯行情', adjustment: 'none', timeframe: '1d',
-          schemaVersion: 1, parserVersion: 'tencent-kline-v1',
+          schemaVersion: 1, parserVersion: 'tencent-kline-v2',
         },
         fetchedAt: '2026-12-14T07:00:00.000Z',
         bars: freshShallow,
@@ -966,7 +1139,7 @@ describe('strategy-ready warm-cache fallback', () => {
         adjustment: 'none',
         timeframe: '1d',
         schemaVersion: 1,
-        parserVersion: 'tencent-kline-v1',
+        parserVersion: 'tencent-kline-v2',
       },
       fetchedAt: '2026-12-11T08:00:00.000Z',
       bars: cachedBars,
@@ -1024,7 +1197,7 @@ describe('single-scan provider attempt reuse', () => {
   const cacheMeta: Record<TestCacheProvider, { provider: string; parserVersion: string }> = {
     eastmoney: { provider: 'eastmoney', parserVersion: 'eastmoney-kline-v2' },
     BaoStock: { provider: 'BaoStock', parserVersion: 'baostock-rust-v2' },
-    '腾讯行情': { provider: '腾讯行情', parserVersion: 'tencent-kline-v1' },
+    '腾讯行情': { provider: '腾讯行情', parserVersion: 'tencent-kline-v2' },
   };
 
   async function seedCache(

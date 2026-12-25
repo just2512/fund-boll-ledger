@@ -1,0 +1,62 @@
+{
+  "capturedAt": "2026-12-25T09:15:43.360Z",
+  "source": "Tencent ifzq.gtimg.cn appstock/app/newfqkline/get with explicit bfq (unadjusted)",
+  "fixtures": [
+    {
+      "file": "day-sh510300-20261225.json",
+      "symbol": "sh510300",
+      "period": "day",
+      "count": 30,
+      "sourceUrl": "https://ifzq.gtimg.cn/appstock/app/newfqkline/get?param=sh510300%2Cday%2C%2C%2C30%2Cbfq&_=1798190138432",
+      "capturedAt": "2026-12-25T09:15:38.432Z",
+      "httpStatus": 200,
+      "bytes": 4790,
+      "rawResponseSha256": "c8f99ddfa00be8e062db2c810e22f4e4a9afd0df0f4f5d58cbb56503524fee5e",
+      "rowCount": 30,
+      "columnCount": 11,
+      "note": "Raw Tencent ifzq newfqkline/get bfq response stored byte-for-byte; captured 2026-12-25 17:15 Beijing time (after daily close), so the latest daily row is the same-day closing bar and the latest week/month row is the period still open at capture."
+    },
+    {
+      "file": "day-sz159915-20261225.json",
+      "symbol": "sz159915",
+      "period": "day",
+      "count": 30,
+      "sourceUrl": "https://ifzq.gtimg.cn/appstock/app/newfqkline/get?param=sz159915%2Cday%2C%2C%2C30%2Cbfq&_=1798190140159",
+      "capturedAt": "2026-12-25T09:15:40.159Z",
+      "httpStatus": 200,
+      "bytes": 4829,
+      "rawResponseSha256": "789d520dca19b0fb239ce5a836090572fa8e521b52f454f3d724ac2f4de1f2c5",
+      "rowCount": 30,
+      "columnCount": 11,
+      "note": "Raw Tencent ifzq newfqkline/get bfq response stored byte-for-byte; captured 2026-12-25 17:15 Beijing time (after daily close), so the latest daily row is the same-day closing bar and the latest week/month row is the period still open at capture."
+    },
+    {
+      "file": "week-sh510300-20261225.json",
+      "symbol": "sh510300",
+      "period": "week",
+      "count": 5,
+      "sourceUrl": "https://ifzq.gtimg.cn/appstock/app/newfqkline/get?param=sh510300%2Cweek%2C%2C%2C5%2Cbfq&_=1798190141746",
+      "capturedAt": "2026-12-25T09:15:41.746Z",
+      "httpStatus": 200,
+      "bytes": 2313,
+      "rawResponseSha256": "bcc7aa7f61f635709d637553ddbab7698c2c6274f74c4cf640e1874462d52aeb",
+      "rowCount": 5,
+      "columnCount": 11,
+      "note": "Raw Tencent ifzq newfqkline/get bfq response stored byte-for-byte; captured 2026-12-25 17:15 Beijing time (after daily close), so the latest daily row is the same-day closing bar and the latest week/month row is the period still open at capture."
+    },
+    {
+      "file": "month-sh510300-20261225.json",
+      "symbol": "sh510300",
+      "period": "month",
+      "count": 5,
+      "sourceUrl": "https://ifzq.gtimg.cn/appstock/app/newfqkline/get?param=sh510300%2Cmonth%2C%2C%2C5%2Cbfq&_=1798190143360",
+      "capturedAt": "2026-12-25T09:15:43.360Z",
+      "httpStatus": 200,
+      "bytes": 2321,
+      "rawResponseSha256": "e4389a91df11092735ba1da994d5d468101e680ae44477c687c53c3d4462be56",
+      "rowCount": 5,
+      "columnCount": 11,
+      "note": "Raw Tencent ifzq newfqkline/get bfq response stored byte-for-byte; captured 2026-12-25 17:15 Beijing time (after daily close), so the latest daily row is the same-day closing bar and the latest week/month row is the period still open at capture."
+    }
+  ]
+}
