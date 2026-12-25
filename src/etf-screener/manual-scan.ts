@@ -1554,7 +1554,10 @@ async function loadWithHistoryCache(
     } catch {
       counters.cacheErrors += 1;
       if (signal.aborted) throw new Error('ETF 扫描已取消');
-      return loadInputWithProviderHealth(dependencies, item, signal, requirements, providerHealth);
+      // A single-record cache read failure degrades to a cache miss so the scan
+      // keeps using the shared quote scope, scoped provider requests and the
+      // normal fallback chain instead of bypassing them through loadInput.
+      cached = { valid: false, reason: 'cache_read_error' };
     }
   }
   if (signal.aborted) throw new Error('ETF 扫描已取消');
