@@ -469,6 +469,17 @@ const PROVIDER_ACCOUNT_OUTAGE_COOLDOWN_MS: Partial<Record<ColdHistoryProvider, n
 };
 const processProviderOutages = new Map<ColdHistoryProvider, { reason: string; retryAt: number }>();
 
+/** Current process-local outage for one provider, dropping an expired finite cooldown. */
+function activeProcessOutage(provider: ColdHistoryProvider, now = Date.now()): string | undefined {
+  const outage = processProviderOutages.get(provider);
+  if (!outage) return undefined;
+  if (outage.retryAt <= now) {
+    processProviderOutages.delete(provider);
+    return undefined;
+  }
+  return outage.reason;
+}
+
 function createProviderHealthState(): ProviderHealthState {
   const now = Date.now();
   const state: ProviderHealthState = new Map();
@@ -505,7 +516,7 @@ async function runProviderWithHealth<T>(
   providerHealth: ProviderHealthState | undefined,
   load: () => Promise<T>,
 ): Promise<T> {
-  const outage = providerHealth?.get(provider);
+  const outage = providerHealth?.get(provider) ?? activeProcessOutage(provider);
   if (outage) throw new Error(provider + '已熔断：' + outage);
   try {
     return await load();
@@ -832,7 +843,7 @@ async function fetchProviderDaily(
   // Account-level outage (e.g. BaoStock blacklist) blocks the whole scan. Queued
   // securities must not log in again. Requests already in flight are allowed to
   // end naturally so their results stay consistent with their own provider.
-  const outage = providerHealth?.get(provider);
+  const outage = providerHealth?.get(provider) ?? activeProcessOutage(provider);
   if (outage) {
     // Count a local circuit skip as an error classification, not a network attempt.
     if (diagnostics) diagnostics[provider].otherErrors += 1;
