@@ -178,11 +178,13 @@ describe('process-local provider account circuit breaker', () => {
       defaultFilterConfig(),
     );
 
-    // Only the first concurrent batch may reach BaoStock; queued symbols are
-    // skipped by the shared scan-level circuit and never attempt another login.
+    // Only the first concurrent batch may reach BaoStock (510500, and at most the
+    // next BaoStock cohort item 511100); queued symbols are skipped by the shared
+    // scan-level circuit and never attempt another login.
     expect(baostockCalls.length).toBeGreaterThanOrEqual(1);
     expect(baostockCalls.length).toBeLessThanOrEqual(2);
-    expect(baostockCalls).not.toContain('511900');
+    expect(baostockCalls).toContain('510500');
+    expect(baostockCalls.every((code) => code === '510500' || code === '511100')).toBe(true);
     expect(tencentCalls.length).toBeGreaterThan(0);
     expect(snapshot.rows).toHaveLength(items.length);
     for (const row of snapshot.rows) expect(row.historySource).toBe('腾讯行情');
@@ -308,17 +310,19 @@ describe('process-local provider account circuit breaker', () => {
     const deep = weekdaysEnding(TRADING_DATE, 2400);
     const items = ['510300', '510500', '510700'].map((code) => item(code, 'SH'));
     const loadDailyHistory = vi.fn(async () => { throw new Error('Eastmoney cold failure'); });
-    for (const errorMessage of [
-      'BaoStock 历史接口 HTTP 503',
-      'BaoStock 全量历史请求超时',
-      'BaoStock 未返回可用的 ETF 日线历史',
-    ]) {
+    const failureModes = [
+      { kind: 'throw' as const, message: 'BaoStock 历史接口 HTTP 503' },
+      { kind: 'throw' as const, message: 'BaoStock 全量历史请求超时' },
+      { kind: 'invalid' as const, message: 'BaoStock 未返回可用的 ETF 日线历史' },
+    ];
+    for (const failure of failureModes) {
       const baostockCalls: string[] = [];
       vi.mocked(fetchNoAdjustTechnicalHistoryFromProvider).mockImplementation(
         async (request, _quote, provider) => {
           if (provider === 'BaoStock') {
             baostockCalls.push(request.code);
-            throw new Error(errorMessage);
+            if (failure.kind === 'throw') throw new Error(failure.message);
+            return { validity: 'INVALID', reason: failure.message } as never;
           }
           return providerResult(provider, deep);
         },
@@ -423,6 +427,8 @@ describe('process-local provider account circuit breaker', () => {
   });
 
   it('G: keeps the blacklist circuit in process memory only and clears it on a fresh module load (restart)', async () => {
+    let now = Date.now() + 60 * 60 * 1000;
+    const nowSpy = vi.spyOn(Date, 'now').mockImplementation(() => now);
     const deep = weekdaysEnding(TRADING_DATE, 2400);
     const items = ['510300', '510500', '510700'].map((code) => item(code, 'SH'));
     const { values, repository } = repositoryFixture();
@@ -455,6 +461,7 @@ describe('process-local provider account circuit breaker', () => {
     // Simulate an application restart: a fresh module instance starts with an empty map.
     vi.resetModules();
     const freshBaostockCalls: string[] = [];
+    let freshBlacklisted = true;
     vi.doMock('../market-data', async (importOriginal) => {
       const actual = await importOriginal<typeof import('../market-data')>();
       return {
@@ -463,6 +470,7 @@ describe('process-local provider account circuit breaker', () => {
           async (request: { code: string }, _quote: unknown, provider: string) => {
             if (provider === 'BaoStock') {
               freshBaostockCalls.push(request.code);
+              if (freshBlacklisted) throw new Error(BLACKLIST_MESSAGE);
               return completeProviderResult('BaoStock', deep);
             }
             return completeProviderResult(provider, deep);
@@ -472,19 +480,27 @@ describe('process-local provider account circuit breaker', () => {
     });
     try {
       const fresh = await import('./manual-scan');
-      const freshSnapshot = await fresh.runManualEtfScan(
+      const freshScan = () => fresh.runManualEtfScan(
         new AbortController().signal,
         () => undefined,
         dependencies(repositoryFixture().repository, items, loadDailyHistory),
         defaultFilterConfig(),
       );
-      // The fresh process re-probes BaoStock (first call is the phase-1 cohort item).
-      expect(freshBaostockCalls[0]).toBe('510500');
-      expect(freshBaostockCalls.length).toBeGreaterThan(0);
-      expect(freshSnapshot.rows.some((row) => row.historySource === 'BaoStock')).toBe(true);
+      // The restarted process probes BaoStock again because its in-memory map is empty.
+      const freshSnapshot = await freshScan();
+      expect(freshBaostockCalls).toEqual(['510500']);
+      expect(freshSnapshot.rows).toHaveLength(items.length);
+
+      // The fresh process then keeps its own lifetime circuit past 15 minutes.
+      freshBlacklisted = false;
+      now += 15 * 60 * 1000 + 1;
+      const freshSecond = await freshScan();
+      expect(freshSecond.rows).toHaveLength(items.length);
+      expect(freshBaostockCalls).toEqual(['510500']);
     } finally {
       vi.doUnmock('../market-data');
       vi.resetModules();
+      nowSpy.mockRestore();
     }
   });
 });
