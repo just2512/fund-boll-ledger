@@ -53,12 +53,12 @@
 - 未提交改动及未跟踪文件。
 
 工作区位置固定：
-- 唯一主仓：`D:\\fund-boll-ledger`
-- 唯一 worktree 根目录：`D:\\fund-boll-ledger-worktrees\\YYYYMMDD\\<task>`
-- 项目配置、缓存、临时文件和构建输出：`D:\\fund-boll-ledger-data\\`
-- 最终需要保留的交付物：`D:\\fund-boll-ledger\\artifacts\\`
+- 唯一主仓：`D:\fund-boll-ledger`
+- 唯一 worktree 根目录：`D:\fund-boll-ledger-worktrees\YYYYMMDD\<task>`
+- 项目配置、缓存、临时文件和构建输出：`D:\fund-boll-ledger-data\`
+- 最终需要保留的交付物：`D:\fund-boll-ledger\artifacts\`
 
-禁止在 `D:\\worktrees`、C 盘或其他任意路径创建本项目 worktree。禁止将项目源码、项目临时文件、Node/Cargo/Playwright 缓存或项目构建输出写入 C 盘。启动 Claude Code 前必须设置 `CLAUDE_CONFIG_DIR`、`CLAUDE_CODE_TMPDIR`、`TEMP`、`TMP`、`npm_config_cache`、`PLAYWRIGHT_BROWSERS_PATH`、`CARGO_HOME`、`RUSTUP_HOME` 和 `CARGO_TARGET_DIR` 到 D 盘已批准目录，并在运行时核验实际值。
+禁止在 `D:\worktrees`、C 盘或其他任意路径创建本项目 worktree。禁止将项目源码、项目临时文件、Node/Cargo/Playwright 缓存或项目构建输出写入 C 盘。启动 Claude Code 前必须设置 `CLAUDE_CONFIG_DIR`、`CLAUDE_CODE_TMPDIR`、`TEMP`、`TMP`、`npm_config_cache`、`PLAYWRIGHT_BROWSERS_PATH`、`CARGO_HOME`、`RUSTUP_HOME` 和 `CARGO_TARGET_DIR` 到 D 盘已批准目录，并在运行时核验实际值。
 
 需要多个 PR 合并验证时，先从准确的 main SHA 创建临时集成分支，将整个依赖链按拓扑集成，再集中验证。临时集成分支的 CI 只证明该集成 SHA，不替代各 PR 精确 head SHA 的 CI 证据。不得把一个 PR 的 CI 结果转借给另一个 SHA。
 
