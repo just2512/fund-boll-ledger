@@ -19,9 +19,9 @@ vi.mock('../market-data', async (importOriginal) => {
   return { ...actual, fetchNoAdjustTechnicalHistoryFromProvider: vi.fn() };
 });
 
-/** Process-local provider cooldowns intentionally survive scans; expire them between isolated tests. */
+/** Process-local provider outages intentionally survive scans; expire them between isolated tests, including the process-lifetime BaoStock blacklist circuit. */
 afterEach(async () => {
-  const futureNow = Date.now() + 60 * 60 * 1000;
+  const futureNow = Number.POSITIVE_INFINITY;
   const nowSpy = vi.spyOn(Date, 'now').mockReturnValue(futureNow);
   try {
     const emptyDependencies: ManualEtfScanDependencies = {
