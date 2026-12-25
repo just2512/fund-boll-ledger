@@ -386,7 +386,7 @@ describe('process-local provider account circuit breaker', () => {
     expect(snapshot.rows.some((row) => row.historySource === 'BaoStock')).toBe(true);
   });
 
-  it('F: keeps the five-minute Eastmoney TLS cooldown and re-probes after expiry', async () => {
+  it('F: keeps the Eastmoney TLS backend outage tripped for the rest of the process while fallback providers fill', async () => {
     let now = Date.now() + 60 * 60 * 1000;
     const nowSpy = vi.spyOn(Date, 'now').mockImplementation(() => now);
     const items = [item('510300', 'SH')];
@@ -410,18 +410,120 @@ describe('process-local provider account circuit breaker', () => {
       defaultFilterConfig(),
     );
     try {
-      await run();
+      const first = await run();
       expect(eastmoneyCalls).toHaveLength(1);
       expect(fallbackCalls.length).toBeGreaterThan(0);
+      expect(first.rows[0]?.periods.daily.status).toBe('ready');
+      expect(first.rows[0]?.historySource).not.toBe('东方财富');
 
-      now += 4 * 60 * 1000;
-      await run();
+      now += 15 * 60 * 1000 + 1;
+      const fallbackBeforeSecond = fallbackCalls.length;
+      const second = await run();
       expect(eastmoneyCalls).toHaveLength(1);
+      expect(fallbackCalls.length).toBeGreaterThan(fallbackBeforeSecond);
+      expect(second.rows[0]?.periods.daily.status).toBe('ready');
 
-      now += 60 * 1000 + 1;
-      await run();
-      expect(eastmoneyCalls).toHaveLength(2);
+      now += 24 * 60 * 60 * 1000;
+      const third = await run();
+      expect(eastmoneyCalls).toHaveLength(1);
+      expect(third.rows).toHaveLength(items.length);
     } finally {
+      nowSpy.mockRestore();
+    }
+  });
+
+  it('F2: keeps ordinary Eastmoney transport failures retryable on the next scan', async () => {
+    const deep = weekdaysEnding(TRADING_DATE, 2400);
+    const items = [item('510300', 'SH')];
+    const failureModes = [
+      'Eastmoney 历史接口 HTTP 503',
+      'curl: (52) Empty reply from server',
+      'Eastmoney 历史请求超时',
+    ];
+    vi.mocked(fetchNoAdjustTechnicalHistoryFromProvider).mockImplementation(
+      async (_request, _quote, provider) => completeProviderResult(provider, deep),
+    );
+    for (const message of failureModes) {
+      const eastmoneyCalls: string[] = [];
+      const loadDailyHistory = vi.fn(async (target: ScanUniverseItem) => {
+        eastmoneyCalls.push(target.code);
+        throw new Error(message);
+      });
+      const run = () => runManualEtfScan(
+        new AbortController().signal,
+        () => undefined,
+        dependencies(repositoryFixture().repository, items, loadDailyHistory),
+        defaultFilterConfig(),
+      );
+      const first = await run();
+      expect(eastmoneyCalls).toHaveLength(1);
+      expect(first.rows[0]?.periods.daily.status).toBe('ready');
+      expect(first.rows[0]?.historySource).not.toBe('东方财富');
+      const second = await run();
+      expect(eastmoneyCalls).toHaveLength(2);
+      expect(second.rows[0]?.periods.daily.status).toBe('ready');
+    }
+  });
+
+  it('G2: re-probes the Eastmoney TLS backend after a fresh module load (restart)', async () => {
+    let now = Date.now() + 60 * 60 * 1000;
+    const nowSpy = vi.spyOn(Date, 'now').mockImplementation(() => now);
+    const deep = weekdaysEnding(TRADING_DATE, 2400);
+    const items = [item('510300', 'SH')];
+    const eastmoneyCalls: string[] = [];
+    const loadDailyHistory = vi.fn(async (target: ScanUniverseItem) => {
+      eastmoneyCalls.push(target.code);
+      throw new Error(EASTMONEY_TLS_MESSAGE);
+    });
+    vi.mocked(fetchNoAdjustTechnicalHistoryFromProvider).mockImplementation(
+      async (_request, _quote, provider) => completeProviderResult(provider, deep),
+    );
+
+    try {
+      const first = await runManualEtfScan(
+        new AbortController().signal,
+        () => undefined,
+        dependencies(repositoryFixture().repository, items, loadDailyHistory),
+        defaultFilterConfig(),
+      );
+      expect(eastmoneyCalls).toHaveLength(1);
+      expect(first.rows[0]?.periods.daily.status).toBe('ready');
+      expect(first.rows[0]?.historySource).not.toBe('东方财富');
+
+      // Same process: the TLS backend outage stays tripped past 15 minutes.
+      now += 15 * 60 * 1000 + 1;
+      const second = await runManualEtfScan(
+        new AbortController().signal,
+        () => undefined,
+        dependencies(repositoryFixture().repository, items, loadDailyHistory),
+        defaultFilterConfig(),
+      );
+      expect(eastmoneyCalls).toHaveLength(1);
+      expect(second.rows[0]?.periods.daily.status).toBe('ready');
+
+      // Application restart: a fresh module instance probes the backend again.
+      vi.resetModules();
+      vi.doMock('../market-data', async (importOriginal) => {
+        const actual = await importOriginal<typeof import('../market-data')>();
+        return {
+          ...actual,
+          fetchNoAdjustTechnicalHistoryFromProvider: vi.fn(
+            async (_request: unknown, _quote: unknown, provider: string) => completeProviderResult(provider, deep),
+          ),
+        };
+      });
+      const fresh = await import('./manual-scan');
+      const freshSnapshot = await fresh.runManualEtfScan(
+        new AbortController().signal,
+        () => undefined,
+        dependencies(repositoryFixture().repository, items, loadDailyHistory),
+        defaultFilterConfig(),
+      );
+      expect(eastmoneyCalls).toHaveLength(2);
+      expect(freshSnapshot.rows[0]?.periods.daily.status).toBe('ready');
+    } finally {
+      vi.doUnmock('../market-data');
+      vi.resetModules();
       nowSpy.mockRestore();
     }
   });

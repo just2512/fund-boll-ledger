@@ -458,13 +458,16 @@ const PROVIDER_ACCOUNT_OUTAGE_PREFIXES: Partial<Record<ColdHistoryProvider, stri
 };
 
 // Account-wide failures are remembered only in this application process; a restart
-// clears them. Eastmoney's TLS backend outage is a transient capability failure with
-// a 5-minute cooldown. BaoStock's explicit account blacklist (BAOSTOCK_BLACKLISTED /
-// 10001011) is an administrator-level rejection: retrying it on a timer has no value,
-// so it stays tripped for the rest of this process and only an application restart
-// probes again. No provider state is written into IndexedDB or user settings.
+// clears them. Eastmoney's history transport requires an OpenSSL-compatible curl.exe
+// and the native executable lookup caches its failure for the process lifetime, so a
+// timed retry of EASTMONEY_TLS_BACKEND_UNAVAILABLE cannot succeed. BaoStock's explicit
+// account blacklist (BAOSTOCK_BLACKLISTED / 10001011) is an administrator-level
+// rejection. Both stay tripped for the rest of this process and only an application
+// restart probes again. Ordinary HTTP failures, curl transport resets, timeouts,
+// per-security invalid data and cancellations never match these markers. No provider
+// state is written into IndexedDB or user settings.
 const PROVIDER_ACCOUNT_OUTAGE_COOLDOWN_MS: Partial<Record<ColdHistoryProvider, number>> = {
-  '东方财富': 5 * 60 * 1000,
+  '东方财富': Number.POSITIVE_INFINITY,
   BaoStock: Number.POSITIVE_INFINITY,
 };
 const processProviderOutages = new Map<ColdHistoryProvider, { reason: string; retryAt: number }>();
