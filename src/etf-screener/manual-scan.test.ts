@@ -1331,6 +1331,95 @@ describe('bounded per-ETF cache reads (manifest + batch)', () => {
     expect(snapshot.rows[0].periods.daily.status).toBe('ready');
     expect(snapshot.rows[0].periods.daily.close).toBe(fresh[fresh.length - 1]!.close);
   });
+
+  function chunkPool(count: number): ScanUniverseItem[] {
+    return Array.from({ length: count }, (_, index): ScanUniverseItem => ({
+      code: String(510000 + index).padStart(6, '0'),
+      name: `ETF${index}`,
+      exchange: 'SH',
+      assetClass: 'unknown',
+      marketScope: 'unknown',
+      listingDate: 'unknown',
+      instrumentStatus: 'unknown',
+    }));
+  }
+
+  function poolDeps(
+    repository: ReturnType<typeof createHistoryCacheRepository>,
+    pool: ScanUniverseItem[],
+    loadDailyHistory: ManualEtfScanDependencies['loadDailyHistory'],
+  ): ManualEtfScanDependencies {
+    return {
+      loadUniverse: vi.fn(async () => ({ rows: pool })),
+      loadInput: vi.fn(async () => { throw new Error('warm cache must not use loadInput'); }),
+      loadQuote: vi.fn(async () => { throw new Error('batch quote should be used'); }),
+      loadQuotes: vi.fn(async () => new Map(pool.map((item) => [`${item.exchange}:${item.code}`, {
+        code: item.code,
+        name: item.name,
+        tradingDate: TRADING,
+        quoteTime: `${TRADING} 15:00:00（北京时间）`,
+        source: '东方财富' as const,
+      }]))),
+      loadDailyHistory,
+      getHistoryCacheRepository: () => repository,
+      now: () => `${TRADING}T08:00:00.000Z`,
+    };
+  }
+
+  it('batches primary cache reads into bounded chunks on a warm scan without touching fallback histories', async () => {
+    const { driver, repository } = fixture();
+    const pool = chunkPool(70);
+    const bars = historyBars(TRADING, 60);
+    for (const item of pool) await seedProvider(repository, item, 'eastmoney', bars);
+    const loadDailyHistory = vi.fn(async () => { throw new Error('fresh warm cache must not request history'); });
+    vi.mocked(fetchNoAdjustTechnicalHistoryFromProvider).mockImplementation(async () => {
+      throw new Error('fresh warm cache must not request fallback history');
+    });
+
+    const snapshot = await runManualEtfScan(
+      new AbortController().signal,
+      () => undefined,
+      poolDeps(repository, pool, loadDailyHistory),
+      emptyFilterConfig(),
+    );
+
+    expect(snapshot.rows.map((row) => row.code)).toEqual(pool.map((item) => item.code));
+    expect(snapshot.rows.every((row) => row.historySource === '东方财富' && row.periods.daily.status === 'ready')).toBe(true);
+    const reads = driver.getMany.mock.calls.map(([keys]) => [...keys]);
+    expect(reads.map((keys) => keys.length)).toEqual([32, 32, 6]);
+    expect(reads.flat().every((key) => key.includes('|eastmoney|'))).toBe(true);
+    expect(new Set(reads.flat()).size).toBe(70);
+    expect(driver.get).not.toHaveBeenCalled();
+    expect(loadDailyHistory).not.toHaveBeenCalled();
+    expect(fetchNoAdjustTechnicalHistoryFromProvider).not.toHaveBeenCalled();
+  });
+
+  it('falls back to per-item primary reads when a chunked batch read fails', async () => {
+    const { driver, repository } = fixture();
+    const pool = chunkPool(40);
+    const bars = historyBars(TRADING, 60);
+    for (const item of pool) await seedProvider(repository, item, 'eastmoney', bars);
+    const baseGetMany = driver.getMany.getMockImplementation()!;
+    driver.getMany.mockImplementation(async (keys: readonly string[]) => {
+      if (keys.length > 1) throw new Error('chunked batch read failed');
+      return baseGetMany(keys);
+    });
+    const loadDailyHistory = vi.fn(async () => { throw new Error('fresh warm cache must not request history'); });
+
+    const snapshot = await runManualEtfScan(
+      new AbortController().signal,
+      () => undefined,
+      poolDeps(repository, pool, loadDailyHistory),
+      emptyFilterConfig(),
+    );
+
+    expect(snapshot.rows.map((row) => row.code)).toEqual(pool.map((item) => item.code));
+    expect(snapshot.rows.every((row) => row.historySource === '东方财富' && row.periods.daily.status === 'ready')).toBe(true);
+    const keyCounts = driver.getMany.mock.calls.map(([keys]) => keys.length);
+    expect(keyCounts.filter((count) => count > 1)).toEqual([32, 8]);
+    expect(keyCounts.filter((count) => count === 1)).toHaveLength(40);
+    expect(keyCounts.reduce((sum, count) => sum + count, 0)).toBe(80);
+  });
 });
 
 describe('single-scan quote resolution reuse (QuoteResolutionScope)', () => {
