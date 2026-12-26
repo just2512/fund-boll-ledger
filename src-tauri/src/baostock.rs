@@ -759,14 +759,8 @@ mod tests {
     #[test]
     fn cancelled_worker_exits_before_any_network_io() {
         let cancel = Arc::new(AtomicBool::new(true));
-        let error = fetch_etf_daily_history(
-            "510300",
-            "sh",
-            "2000-01-01",
-            "2026-12-25",
-            cancel,
-        )
-        .unwrap_err();
+        let error = fetch_etf_daily_history("510300", "sh", "2000-01-01", "2026-12-25", cancel)
+            .unwrap_err();
         assert_eq!(error, "BaoStock 请求已取消");
     }
 
@@ -786,8 +780,9 @@ mod tests {
         let cancel = Arc::new(AtomicBool::new(false));
         let worker_cancel = Arc::clone(&cancel);
         let started = std::time::Instant::now();
-        let worker =
-            std::thread::spawn(move || read_until_marker(&mut client, RESPONSE_END, &worker_cancel));
+        let worker = std::thread::spawn(move || {
+            read_until_marker(&mut client, RESPONSE_END, &worker_cancel)
+        });
         std::thread::sleep(std::time::Duration::from_millis(100));
         cancel.store(true, Ordering::SeqCst);
         let result = worker.join().unwrap();
