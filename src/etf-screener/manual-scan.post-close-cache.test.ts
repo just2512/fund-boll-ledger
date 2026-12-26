@@ -90,7 +90,7 @@ async function saveCache(
     ? 'eastmoney-kline-v2'
     : provider === 'BaoStock'
       ? 'baostock-rust-v2'
-      : 'tencent-kline-v1';
+      : 'tencent-kline-v2';
   await repository.save(createHistoryCacheRecord({
     identity: {
       assetType: 'etf',
