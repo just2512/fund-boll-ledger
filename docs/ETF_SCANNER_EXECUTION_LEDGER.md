@@ -4,7 +4,7 @@
 > 历史源码核验基线 SHA：14ea2a0059cb542839665d8c66cf9e4af7c39bb8  
 > v1.1 文档分支起点 main SHA：607e603b080e0e52243b6bec76c5601769fde580  
 > 当前校准基线 main SHA：00b75ac71c612fc4839d71bb83e9d82269721599\
-> 当前状态：main 已落地 ETF 官方池/分类元数据、历史缓存与 Provider 回退/限流冷却、周月聚合与 MACD、ETF MACD 条件与 MaVolume/TurtleTrade、ETF 同指数分组、手动刷新/取消/失败隔离；RPS 基准池生产接入、股票池/复权、P6 端到端与原生持久化、P7 生产接入、P9 产品数据、当前实时 SSE/SZSE 全池证据仍缺失；未合并 PR 均不计入 main PASS\
+> 当前状态：main 已落地 ETF 官方池/分类元数据、历史缓存与 Provider 回退/限流冷却、周月聚合与 MACD、ETF MACD 条件与 MaVolume/TurtleTrade、ETF 同指数分组、手动刷新/取消/失败隔离；RPS 基准池生产接入、股票池/复权、P6 端到端与原生持久化、P7 生产接入、P9 产品数据、main 精确 SHA 下 SSE 与 SZSE 官方证券池同时完成真实端到端抓取的全池证据仍为 MISSING；未合并 PR 均不计入 main PASS\
 > v1.2 基线 main SHA：c48cbac4434230d3f444cc4d13d73d76f337d2c9  
 > 更新时间：2026-12-27（上次：2026-12-06）
 
@@ -357,13 +357,13 @@ NOT_STARTED / IN_PROGRESS / PASS / FAIL / BLOCKED / MISSING / UNKNOWN。
 | 阶段 / 事项 | 状态 | main 证据与边界 |
 |---|---|---|
 | P0 ETF MACD v2 条件模型、迁移与 UI | PASS（main ETF v1.1 范围） | main `00b75ac` 含 `types.ts`/`filter.ts`/`migration.ts`/`snapshot.ts`/`presets.ts` 与 `ScannerPage.tsx`；合并实现见 `fe2bc71` 等；`filter.test.ts`、`migration.test.ts`、`snapshot.test.ts`、`presets.test.ts` 与 scanner e2e 用例在 main；历史验收记录保留在本台账 P0 节；股票统一资产契约与复权未实现。 |
-| P1 ETF 官方证券池、分类与 P5 元数据 | PASS（main ETF 范围；股票池 MISSING） | main 含官方池抓取/校验/映射合并链（含 #275/#277/#278/#285/#294/#295/#304/#307/#308 等合并记录及 `9dc1949`、`e0ec01f` 等代码）；`official-scan-universe.ts` 调用 `fetchOfficialEtfUniverse`；旧记录 435/498 为 2026-12-18 历史值，当前证据 `docs/evidence/p5-index-provider/field-completion/coverage_completion.json`：`provider_resolved 465/498`、`unresolved 33`、`currency 342`、`returnType 127`、`methodologyVersion 70`、`fxHedged 0`。边界：股票证券池、ST/北交所/退市整理期/新股配置未实现；当前实时 SSE/SZSE 全池端到端证据见第 3 节 MISSING。 |
+| P1 ETF 官方证券池、分类与 P5 元数据 | PASS（main ETF 范围；股票池 MISSING） | main 含官方池抓取/校验/映射合并链（含 #275/#277/#278/#285/#294/#295/#304/#307/#308 等合并记录及 `9dc1949`、`e0ec01f` 等代码）；`official-scan-universe.ts` 调用 `fetchOfficialEtfUniverse`；旧记录 435/498 为 2026-12-18 历史值，当前证据 `docs/evidence/p5-index-provider/field-completion/coverage_completion.json`：`provider_resolved 465/498`、`unresolved 33`、`currency 342`、`returnType 127`、`methodologyVersion 70`、`fxHedged 0`。边界：股票证券池、ST/北交所/退市整理期/新股配置未实现；main 精确 SHA 下 SSE/SZSE 官方证券池全流程端到端证据见第 3 节 MISSING。 |
 | P2 ETF 历史数据、IndexedDB 缓存与 Provider 回退/冷却 | IN_PROGRESS（main ETF 实现/单测已合入；当前实时全池验收 MISSING，不是整体 PASS） | main 含 `697e495`（OHLCV 缓存）、`1d0538e`（#306 Rust HTTP 传输）、`7bd3165`（#309）、`9bc7804`（#311）、`00b75ac`（#312）、`599d476`、`7441f14`、`6b44a96` 等；`history-cache-storage.ts`、`manual-scan.ts`、`official-universe-fetch.ts`、`eastmoney-*.ts` 及 `history.test.ts`、`ohlcv-cache-integration.test.ts`、`manual-scan.*.test.ts` 在 main；`cacheIdentity` 区分 provider/解析版本，未把 v1 close-only 缓存当 v2 命中。边界：main 精确 SHA 的当前实时全池运行与性能验收 MISSING；股票复权未做；#331/#332/#333 等优化仍只在未合并 PR。 |
 | P3 ETF 日线聚合、MACD 与 historyTail | PASS（main ETF 范围） | `aggregate.ts`/`history.ts` 与 `aggregate.test.ts`、`history.test.ts`、`full-history-prefix-invariance.test.ts` 在 main；`c8b1788` 等提交合并；历史 378 组逐根对照证据保留在本台账；股票复权启用门槛未满足。 |
 | P4 ETF MACD 条件 UI 与 Sequoia-X MaVolume/TurtleTrade | PASS（main ETF 范围；RPS 生产策略未启用） | `etf-production-strategies.ts` 的 `APPROVED_ETF_STRATEGY_DEFINITIONS` 仅 `MA_VOLUME_STRATEGY_DEFINITION`、`TURTLE_TRADE_STRATEGY_DEFINITION`；`29b36cb`（#303）、`91989cf`（#305）、`a066ae8`/`a2e320b`（#318 恢复策略范围）已合入；`etf-production-strategies.test.ts`、`sequoia-strategies.test.ts`、`strategy-pipeline.test.ts`、e2e 手动扫描在 main；`rps.ts`/`f43d8ac`、`preview.ts`、`product-compare.ts` 只有纯函数与测试，无生产调用；`ScannerPage.tsx:742` 明示“RPS 基准池与最低覆盖率尚未冻结，暂不启用”；HighTightFlag、股票专属策略未接入。 |
 | P5 ETF 同指数分组与元数据展示 | PASS（main ETF 范围；股票/ETF 统一入口 MISSING） | `group-by-index.ts`、`group-by-index.test.ts`、e2e 分组用例在 main；P5 字段覆盖见上；`types.ts` 有 `AssetType='stock' 或 'etf'`，但 `etf-strategy-adapter.ts:140` 明确无 stock provider/UI，页面没有股票池、统一多选或双池进度；#335 结果渲染隔离仍 OPEN。 |
 | P6 加入基金账本（生产写入路径与单测） | IN_PROGRESS（不是 PASS） | `src/App.tsx:576-586` 已接 `onAddFunds`/`planFundImports`，`import-plan.test.ts` 在 main；但 main 缺端到端账本导入幂等与原生持久化验收证据，#126 仍 OPEN/HOLD，故不记 PASS。 |
-| P8 手动刷新、进度、取消与失败隔离（ETF 交互） | PASS（main 交互与测试范围；全池实时性能验收 MISSING） | `manual-scan.ts`、`ScannerPage.tsx` 与 `manual-scan.progress.test.ts`、`manual-scan.provider-cooldown.test.ts`、`strategy-readiness.test.ts`、`e2e/scanner-manual-refresh.spec.ts` 在 main；全池实时 SSE/SZSE 当前网络不可用，主精确 SHA 全池性能目标未验收。 |
+| P8 手动刷新、进度、取消与失败隔离（ETF 交互） | PASS（main 交互与测试范围；全池实时性能验收 MISSING） | `manual-scan.ts`、`ScannerPage.tsx` 与 `manual-scan.progress.test.ts`、`manual-scan.provider-cooldown.test.ts`、`strategy-readiness.test.ts`、`e2e/scanner-manual-refresh.spec.ts` 在 main；2026-12-26 实际扫描中 SSE 实时请求成功（952 条证券记录），SZSE 全池使用运行时注入分页（非实时官方抓取），`fund.szse.cn` 本机当次请求 Empty reply（具体根因 UNKNOWN），腾讯行情与历史数据正常；局部接口失败不能推导为整体网络故障，main 精确 SHA 下 SSE/SZSE 官方池全流程端到端证据与全池性能验收仍 MISSING。 |
 
 ### 2. 只存在于未合并 PR 的能力（不计入 main PASS）
 
@@ -375,7 +375,7 @@ NOT_STARTED / IN_PROGRESS / PASS / FAIL / BLOCKED / MISSING / UNKNOWN。
 |---|---|---|---|---|---|
 | #319 技术校准 provider 策略 | `1e43a529503305a7a158c881ff74614e67a91a8e` | main | 1 file (+29/-26) | 4 PASS + signed SKIPPED | 无；opt-in live calibration 调整 |
 | #320 P1 官方池证据门禁回归 | `ba5727ec1833f5c4d731e871ac0180017b86f048` | main | 343 files (+12345/-88) | 4 PASS + signed SKIPPED | 无；含大量生成证据文件，评审/数据边界单独处理 |
-| #321 SSE 货币 ETF 07 子类 opt-in | `848c0ad37a65728ffa19d2c06353042e7e50b7f5` | main | 3 files (+10/-7) | 4 PASS + signed SKIPPED | 无；实时 SSE 可用性仍 MISSING |
+| #321 SSE 货币 ETF 07 子类 opt-in | `848c0ad37a65728ffa19d2c06353042e7e50b7f5` | main | 3 files (+10/-7) | 4 PASS + signed SKIPPED | 无；opt-in 子类改动，未合入，其真实数据验收仍 MISSING |
 | #323 RPS min-periods 修复 | `4f8f6aa659151deb2fd674e1b92b65009fbf796b` | main | 2 files (+69/-21) | 4 PASS + signed SKIPPED | 无；RPS 生产接入的前置修复 |
 | #325 HighTightFlag 纯计算 | `26b4b89cc9e0ba6dd0c5721eaf604cb929223e4d` | main | 2 files (+315/-0) | 4 PASS + signed SKIPPED | 无；仅纯函数/测试，无生产调用与股票数据 |
 | #328 Eastmoney 批量行隔离 | `1d1523a25b4a51146e3600cfc20c2b4fe44d0c88` | main | 2 files (+167/-16) | 4 PASS + signed SKIPPED | 无；独立缺陷修复 |
@@ -435,13 +435,14 @@ NOT_STARTED / IN_PROGRESS / PASS / FAIL / BLOCKED / MISSING / UNKNOWN。
   - P5 股票/ETF 统一入口：依赖股票池与 stock adapter；现在只有 `AssetType` 占位，无 stock provider/UI。
   - P6 端到端：依赖 #126 HOLD 与原生持久化/幂等验收证据；#127/#128 也因 HOLD/冲突阻塞。
   - P7 生产预览：依赖可信盘中数据源、可信时间与三周期同源证据；只有 `preview.ts` 纯函数。
-  - P8 全池性能：受当前实时 SSE/SZSE 不可用与无 main 精确 SHA 全池运行阻塞。
+  - P8 全池性能：受 main 精确 SHA 下 SSE/SZSE 官方证券池同时完成真实端到端抓取证据缺失与无全池运行验收阻塞（SSE 2026-12-26 实时请求成功 952 条；SZSE 使用运行时注入分页，非实时官方抓取；`fund.szse.cn` 当次 Empty reply 根因 UNKNOWN；不代表整体网络故障或多源回退失效）。
   - P9 产品比较：依赖产品数据源与算法口径核验；只有 `product-compare.ts` 纯函数。
   - #198 冲突旧文档；#282 Draft 等真实 live 数据；#332/#333 互相重叠且无 PR CI。
 - **MISSING / UNKNOWN**：
-  - **MISSING**：main 精确 SHA 的实时全池 SSE/SZSE 端到端与性能验收；P6 端到端导入幂等/原生持久化；P7 生产接入与数据源；P9 产品数据源；股票池与股票复权；RPS 冻结参数与生产评估；HighTightFlag 生产接入与参数；#336 的纯 cache-miss 远端 CI 路径与 Android signed release；#128 当前冲突修复；#313～#317 链的当前 PR CI。
+  - **MISSING**：main 精确 SHA 下 SSE 与 SZSE 官方证券池同时完成真实端到端抓取的全池证据与性能验收（SSE 2026-12-26 实时请求成功 952 条；SZSE 使用运行时注入分页，非实时官方抓取；`fund.szse.cn` 当次 Empty reply 根因 UNKNOWN；不代表整体网络故障或多源回退失效）；P6 端到端导入幂等/原生持久化；P7 生产接入与数据源；P9 产品数据源；股票池与股票复权；RPS 冻结参数与生产评估；HighTightFlag 生产接入与参数；#336 的纯 cache-miss 远端 CI 路径与 Android signed release；#128 当前冲突修复；#313～#317 链的当前 PR CI。
   - **UNKNOWN**：容差默认 epsRel 的真实全池敏感性仍按历史 P0 记录待真实数据确认；RPS 基准池/最低覆盖率的选择；股票复权口径；#332/#333 合并后的真实测试预期与性能收益。
-  - 已有 2026-12-26 **未合并分支** 证据（`D:\fund-boll-ledger-data\recovery\verification\render-isolation-20261226\`、`D:\fund-boll-ledger-data\recovery\verification\render-fix-20261226\`）：浏览器 A/B harness 在 main 基线上 baseline wall 71.07s、修复跑 18.82s/23.78s；Tauri 修复分支 `487d007` 实跑 cold 87.95s/1,722 行、warm 7.80s/1,722 行。该 Tauri 证据为 branch build，SSE/SZSE 因当前网络不可用使用真实 2026-12-15 证据行做 runtime hydration（warm 35 次腾讯报价为 live）；它只支持 #335 验收讨论，不是 main 精确 SHA PASS，也不是当前实时官方源全流程 PASS。
+  - **2026-12-26 数据证据边界**：SSE 实时请求成功，取得 952 条证券记录；SZSE 全池使用运行时注入分页，不是实时官方接口端到端抓取；`fund.szse.cn` 本机当次请求 Empty reply，具体根因 UNKNOWN；腾讯行情与历史数据正常。局部接口请求失败不能推导为整体网络故障，也不代表多源行情回退失效。当前 main 精确 SHA 下 SSE 和 SZSE 官方证券池同时完成真实端到端抓取的全流程证据仍为 MISSING。
+  - 已有 2026-12-26 **未合并分支** 证据（`D:\fund-boll-ledger-data\recovery\verification\render-isolation-20261226\`、`D:\fund-boll-ledger-data\recovery\verification\render-fix-20261226\`、`D:\fund-boll-ledger-data\recovery\verification\fullscan-20261226-160711\`）：浏览器 A/B harness 在 main 基线上 baseline wall 71.07s、修复跑 18.82s/23.78s；Tauri 修复分支 `487d007` 实跑 cold 87.95s/1,722 行、warm 7.80s/1,722 行。该 Tauri 证据为 branch build，含运行时注入数据（warm 35 次腾讯报价为 live）；它只支持 #335 验收讨论，不是 main 精确 SHA PASS，也不是当前官方源全流程端到端 PASS。
   - Tauri CLI 缓存证据（`D:\fund-boll-ledger-data\recovery\verification\pr336-tauri-cache-20261226\`）：PR #336 第二次运行命中 `Windows-tauri-cli-2.11.4`/`Linux-tauri-cli-2.11.4` 主键并跳过安装，验证 `tauri-cli 2.11.4`；Windows/Android smoke 通过，Android signed release SKIPPED。该证据属于 OPEN PR #336，不计入产品阶段 PASS。
 
 ### 4. 台账直答（六问）
@@ -451,7 +452,7 @@ NOT_STARTED / IN_PROGRESS / PASS / FAIL / BLOCKED / MISSING / UNKNOWN。
 3. **哪些任务已经没有继续存在的必要？** #198（旧文档分支追加，冲突且被本校准取代）；旧“官方接口未定位/Tauri HTTP 缺失”等历史阻塞已被 main 合并覆盖，不再作为当前立项；#313～#317 应合并成一个交付单元，#332/#333 去重整合，不重复排期。
 4. **哪些任务有依赖，可以并行？** 依赖链 A：#322→#324→#326→#327→#329→#330→#331→#332/#333；依赖链 B：#313→#314→#315→#316→#317。可独立并行评审：#319、#321、#323、#325、#328、#334、#335、#336、#322 链根；链内子 PR 必须等前置/整体验收，不能并行合并且当前多为 CI NONE。
 5. **当前最值得启动的下一个产品开发任务是什么？** 先不新增范围，优先评审/整合在途交付（#335/#336 与链 A 的 #331/#332/#333；#313～#317 合并）；若启动新功能，推荐 **P4 ETF 策略收口：冻结 ETF RPS 基准池与最低覆盖率并接入 ETF 生产评估**（前置 #323），因为 main 已有 RPS helpers、官方 ETF 池与历史缓存，UI 明示该阻塞；不同时混入股票池、复权或 HighTightFlag。若目标是稳定性/成本，优先消费 #331/#332/#333 与 #335 的既定收益，而不是另开功能。
-6. **哪些工作缺少真实数据、暂时不能做？** 当前实时 SSE/SZSE 官方源全池运行与复验；股票证券池/复权；RPS 冻结基准池与覆盖率（参数未冻结）；HighTightFlag 的资产适用性与真实股票数据；P7 可信盘中源/可信时间；P9 产品数据源与口径；P6 端到端/原生持久化证据；#282 live parity 与 #313～#317 live tolerance 的当前真实数据；#336 纯 cache-miss 的远端 CI 路径与 Android signed release。
+6. **哪些工作缺少真实数据、暂时不能做？** main 精确 SHA 下 SSE 与 SZSE 官方证券池同时完成真实端到端抓取的全池证据与性能复验；股票证券池/复权；RPS 冻结基准池与覆盖率（参数未冻结）；HighTightFlag 的资产适用性与真实股票数据；P7 可信盘中源/可信时间；P9 产品数据源与口径；P6 端到端/原生持久化证据；#282 live parity 与 #313～#317 live tolerance 的当前真实数据；#336 纯 cache-miss 的远端 CI 路径与 Android signed release。
 
 ### 5. 下一项建议与验收边界
 
