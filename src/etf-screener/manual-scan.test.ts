@@ -1,5 +1,6 @@
-import { beforeEach, describe, expect, it, vi } from 'vitest';
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { createHistoryCacheRecord, historyIncrementalStartDate } from './history';
+import { hasRequiredEtfProductionStrategyHistory } from './etf-production-strategies';
 import {
   isHistoryCacheFreshForQuote,
   resolveItemScanQuote,
@@ -1631,6 +1632,89 @@ describe('single-scan quote resolution reuse (QuoteResolutionScope)', () => {
     expect(again).toBe(shQuote);
     expect(loadQuote).toHaveBeenCalledTimes(2);
   });
+
+  it('does not reuse a cancelled quote resolution across cold retries while reusing settled quote failures and successes', async () => {
+    const { repository } = fixture();
+    const loadQuote = vi.fn(async (row: ScanUniverseItem) => {
+      if (row.code === '510300') throw new Error('行情请求已取消');
+      if (row.code === '510500') throw new Error('东财单只报价失败');
+      return quoteFor(row);
+    });
+    mockColdProviderHistory();
+    const loadDailyHistory = vi.fn(async (_item: ScanUniverseItem, _signal: AbortSignal) => historyBars(TRADING, 60));
+
+    const snapshot = await runManualEtfScan(
+      new AbortController().signal,
+      () => undefined,
+      poolDeps(repository, loadDailyHistory, loadQuote, vi.fn(async () => new Map())),
+      emptyFilterConfig(),
+    );
+
+    const quoteCallsFor = (code: string) =>
+      loadQuote.mock.calls.filter(([row]) => row.code === code).length;
+    // 510300 was assigned Eastmoney and retried through both remaining cohorts (2 rounds).
+    // Its cancellation error must not settle in QuoteResolutionScope, so every retry resolves again.
+    expect(quoteCallsFor('510300')).toBe(3);
+    // 510500's definitive failure settles in phase 1 and is rethrown by both retries.
+    expect(quoteCallsFor('510500')).toBe(1);
+    // 510700's phase-1 success is reused by the phase-2 Eastmoney history retry.
+    expect(quoteCallsFor('510700')).toBe(1);
+
+    const fallbackCallsFor = (code: string) =>
+      vi.mocked(fetchLatestFallbackQuote).mock.calls.filter(([request]) => request.code === code).length;
+    expect(fallbackCallsFor('510300')).toBe(3);
+    expect(fallbackCallsFor('510500')).toBe(1);
+    expect(fallbackCallsFor('510700')).toBe(0);
+
+    expect(snapshot.rows.find((row) => row.code === '510300')?.periods.daily.status).toBe('unavailable');
+    expect(snapshot.rows.find((row) => row.code === '510500')?.periods.daily.status).toBe('unavailable');
+    const retried = snapshot.rows.find((row) => row.code === '510700')!;
+    expect(retried.historySource).toBe('东方财富');
+    expect(retried.periods.daily.status).toBe('ready');
+    expect(retried.quoteSource).toBe('东方财富');
+  });
+
+  it('does not cache a user-cancelled quote resolution during a real scan and resolves quotes again on the next scan', async () => {
+    const { repository } = fixture();
+    const controller = new AbortController();
+    let notifyQuoteStarted!: () => void;
+    const quoteStarted = new Promise<void>((resolve) => { notifyQuoteStarted = resolve; });
+    const cancelledLoadQuote = vi.fn((_row: ScanUniverseItem, signal: AbortSignal) => {
+      notifyQuoteStarted();
+      return new Promise<EastmoneyEtfScanQuote>((_resolve, reject) => {
+        if (signal.aborted) { reject(new Error('行情请求已取消')); return; }
+        signal.addEventListener('abort', () => reject(new Error('行情请求已取消')), { once: true });
+      });
+    });
+    const loadDailyHistory = vi.fn(async (_item: ScanUniverseItem, _signal: AbortSignal) => historyBars(TRADING, 60));
+    const scan = runManualEtfScan(
+      controller.signal,
+      () => undefined,
+      poolDeps(repository, loadDailyHistory, cancelledLoadQuote, vi.fn(async () => new Map())),
+      emptyFilterConfig(),
+    );
+    await quoteStarted;
+    controller.abort();
+    await expect(scan).rejects.toThrow('ETF 扫描已取消');
+    expect(cancelledLoadQuote).toHaveBeenCalled();
+    expect(fetchLatestFallbackQuote).not.toHaveBeenCalled();
+    expect(loadDailyHistory).not.toHaveBeenCalled();
+    expect(fetchNoAdjustTechnicalHistoryFromProvider).not.toHaveBeenCalled();
+
+    mockColdProviderHistory();
+    const laterLoadQuote = vi.fn(async (row: ScanUniverseItem) => quoteFor(row));
+    const second = await runManualEtfScan(
+      new AbortController().signal,
+      () => undefined,
+      poolDeps(repository, loadDailyHistory, laterLoadQuote, vi.fn(async () => new Map())),
+      emptyFilterConfig(),
+    );
+    expect(laterLoadQuote).toHaveBeenCalledTimes(3);
+    expect(second.rows).toHaveLength(3);
+    expect(second.rows.every((row) => row.periods.daily.status === 'ready')).toBe(true);
+    expect(second.rows.every((row) =>
+      row.strategyResults?.every((result) => result.status !== 'UNKNOWN'))).toBe(true);
+  });
 });
 
 describe('cache read failures degrade to cache miss', () => {
@@ -1954,5 +2038,291 @@ describe('cache read failures degrade to cache miss', () => {
     expect(progress.mock.lastCall![0]).toEqual(expect.objectContaining({
       failed: 0, cacheErrors: 1, cacheHits: 1,
     }));
+  });
+});
+
+describe('Tencent bfq legacy fallback through the real manual scan', () => {
+  const TRADING = '2026-12-14';
+  const pool: ScanUniverseItem[] = [
+    { code: '510300', name: '沪深300ETF', exchange: 'SH', assetClass: 'unknown', marketScope: 'unknown', listingDate: 'unknown', instrumentStatus: 'unknown' },
+    { code: '510500', name: '中证500ETF', exchange: 'SH', assetClass: 'unknown', marketScope: 'unknown', listingDate: 'unknown', instrumentStatus: 'unknown' },
+    { code: '510700', name: '中证700ETF', exchange: 'SH', assetClass: 'unknown', marketScope: 'unknown', listingDate: 'unknown', instrumentStatus: 'unknown' },
+  ];
+
+  beforeEach(() => {
+    vi.mocked(fetchNoAdjustTechnicalHistoryFromProvider).mockReset();
+    vi.mocked(fetchLatestFallbackQuote).mockReset();
+    vi.mocked(fetchLatestFallbackQuote).mockRejectedValue(new Error('备用报价源不可用'));
+  });
+
+  afterEach(() => {
+    vi.unstubAllGlobals();
+    vi.mocked(fetchNoAdjustTechnicalHistoryFromProvider).mockReset();
+    vi.mocked(fetchLatestFallbackQuote).mockReset();
+  });
+
+  function weekdayDatesEnding(endDate: string, count: number): string[] {
+    const cursor = new Date(`${endDate}T00:00:00.000Z`);
+    const dates: string[] = [];
+    while (dates.length < count) {
+      const day = cursor.getUTCDay();
+      if (day !== 0 && day !== 6) dates.unshift(cursor.toISOString().slice(0, 10));
+      cursor.setUTCDate(cursor.getUTCDate() - 1);
+    }
+    return dates;
+  }
+
+  function completeHistory(endDate: string, count: number, base: number) {
+    return weekdayDatesEnding(endDate, count).map((date, index) =>
+      completeBar(date, Number((base + index * 0.01).toFixed(2))));
+  }
+
+  function legacyCloseSeries(endDate: string, count: number, base: number) {
+    return weekdayDatesEnding(endDate, count).map((date, index) => ({
+      date,
+      close: Number((base + index * 0.01).toFixed(2)),
+    }));
+  }
+
+  function cacheIdentity(item: ScanUniverseItem, provider: 'eastmoney' | 'BaoStock' | '腾讯行情') {
+    return {
+      assetType: 'etf' as const,
+      code: item.code,
+      exchange: item.exchange,
+      provider,
+      adjustment: 'none' as const,
+      timeframe: '1d' as const,
+      schemaVersion: 1,
+      parserVersion: provider === 'eastmoney'
+        ? 'eastmoney-kline-v2'
+        : provider === 'BaoStock' ? 'baostock-rust-v2' : 'tencent-kline-v2',
+    };
+  }
+
+  function fixture() {
+    const values = new Map<string, unknown>();
+    const get = vi.fn(async (key: string) => values.get(key));
+    const put = vi.fn(async (key: string, value: HistoryCacheRecord) => { values.set(key, value); });
+    const scan = vi.fn(async (onEntry: (key: string, value: unknown) => void) => {
+      for (const [key, value] of values.entries()) onEntry(key, value);
+    });
+    const getMany = vi.fn(async (keys: readonly string[]) => {
+      const found = new Map<string, unknown>();
+      for (const key of keys) if (values.has(key)) found.set(key, values.get(key));
+      return found;
+    });
+    const driver: HistoryCacheDriver = { get, put, scan, getMany };
+    return { values, repository: createHistoryCacheRepository(driver) };
+  }
+
+  function quoteMapFor(items: readonly ScanUniverseItem[]) {
+    return new Map(items.map((item) => [`${item.exchange}:${item.code}`, {
+      code: item.code,
+      name: item.name,
+      tradingDate: TRADING,
+      quoteTime: `${TRADING} 15:00:00（北京时间）`,
+      source: '东方财富' as const,
+    }]));
+  }
+
+  function completeProviderResult(provider: 'BaoStock', bars: ReturnType<typeof completeHistory>) {
+    return {
+      validity: 'VALID' as const,
+      series: {
+        interval: 'daily' as const,
+        asOfDate: bars.at(-1)?.date ?? TRADING,
+        bars: bars.map((bar) => ({ date: bar.date, close: bar.close })),
+        excludedInProgressBar: false,
+        source: provider,
+      },
+      sourceBars: bars,
+    };
+  }
+
+  async function installRealTencentHistory(
+    symbol: string,
+    legacy: Array<{ date: string; close: number }>,
+    urls: string[],
+  ) {
+    const fetchMock = vi.fn<typeof fetch>(async (input) => {
+      const url = decodeURIComponent(String(input));
+      urls.push(url);
+      if (url.includes('newfqkline/get')) {
+        // Structurally unusable bfq payload: a truncated row must make the new parser fail.
+        return new Response(JSON.stringify({
+          code: 0,
+          msg: '',
+          data: { [symbol]: { day: [[TRADING, '6.00', '6.10']] } },
+        }), { status: 200 });
+      }
+      if (url.includes('kline/kline')) {
+        return new Response(JSON.stringify({
+          code: 0,
+          msg: '',
+          data: { [symbol]: { day: legacy.map((bar) => [bar.date, '0', String(bar.close), '0', '0', '1000']) } },
+        }), { status: 200 });
+      }
+      throw new Error('unexpected market fetch: ' + url);
+    });
+    vi.stubGlobal('fetch', fetchMock);
+    const actualMarketData = await vi.importActual<typeof import('../market-data')>('../market-data');
+    return actualMarketData.fetchNoAdjustTechnicalHistoryFromProvider;
+  }
+
+  it('writes malformed-bfq legacy closes under tencent-kline-v2, then publishes a complete fallback provider without splicing', async () => {
+    const { values, repository } = fixture();
+    const legacy = legacyCloseSeries(TRADING, 60, 6);
+    const eastmoneyBars = completeHistory(TRADING, 80, 9);
+    const baostockBars = completeHistory(TRADING, 70, 12);
+    const urls: string[] = [];
+    const actualTencentHistory = await installRealTencentHistory('sh510700', legacy, urls);
+    vi.mocked(fetchNoAdjustTechnicalHistoryFromProvider).mockImplementation(
+      async (request, quote, provider, signal, startDate) => {
+        if (provider === '腾讯行情') {
+          return actualTencentHistory(request, quote, provider, signal, startDate);
+        }
+        if (provider === 'BaoStock') {
+          if (request.code !== '510500') throw new Error('unexpected BaoStock request: ' + request.code);
+          return completeProviderResult('BaoStock', baostockBars) as never;
+        }
+        throw new Error('unexpected fallback provider: ' + provider);
+      },
+    );
+    const loadDailyHistory = vi.fn(async (item: ScanUniverseItem, _signal: AbortSignal) => {
+      if (item.code === '510300' || item.code === '510700') return eastmoneyBars;
+      throw new Error('unexpected Eastmoney history request: ' + item.code);
+    });
+    const deps: ManualEtfScanDependencies = {
+      loadUniverse: vi.fn(async () => ({ rows: pool })),
+      loadInput: vi.fn(async () => { throw new Error('cold cohort scan must not use loadInput'); }),
+      loadQuotes: vi.fn(async () => quoteMapFor(pool)),
+      loadDailyHistory,
+      getHistoryCacheRepository: () => repository,
+      now: () => `${TRADING}T08:00:00.000Z`,
+    };
+
+    const snapshot = await runManualEtfScan(new AbortController().signal, () => undefined, deps, emptyFilterConfig());
+
+    expect(urls).toHaveLength(2);
+    expect(urls[0]).toContain('newfqkline/get');
+    expect(urls[0]).toContain('sh510700');
+    expect(urls[0]).toContain('bfq');
+    expect(urls[1]).toContain('kline/kline');
+    expect(urls[1]).toContain('sh510700');
+
+    const tencentKey = historyCacheIdentityKey(cacheIdentity(pool[2]!, '腾讯行情'));
+    const tencentRecord = values.get(tencentKey) as HistoryCacheRecord | undefined;
+    expect(tencentRecord).toEqual(expect.objectContaining({
+      assetType: 'etf',
+      code: '510700',
+      exchange: 'SH',
+      provider: '腾讯行情',
+      parserVersion: 'tencent-kline-v2',
+      historyComplete: true,
+      barCount: legacy.length,
+      firstBarDate: legacy[0]!.date,
+      lastBarDate: legacy.at(-1)!.date,
+    }));
+    expect(tencentRecord!.bars).toEqual(legacy.map((bar) => ({ date: bar.date, close: bar.close })));
+
+    const loadCodes = loadDailyHistory.mock.calls.map(([item]) => item.code).sort();
+    expect(loadCodes).toEqual(['510300', '510700']);
+    expect(vi.mocked(fetchNoAdjustTechnicalHistoryFromProvider).mock.calls
+      .map(([request, , provider]) => `${request.code}:${provider}`)
+      .sort()).toEqual(['510500:BaoStock', '510700:腾讯行情']);
+
+    const row = snapshot.rows.find((entry) => entry.code === '510700')!;
+    expect(row.historySource).toBe('东方财富');
+    expect(row.periods.daily.status).toBe('ready');
+    expect(row.periods.daily.barCount).toBe(eastmoneyBars.length);
+    expect(row.periods.daily.close).toBe(eastmoneyBars.at(-1)!.close);
+    expect(row.periods.daily.historyTail.map((point) => point.close))
+      .toEqual(eastmoneyBars.slice(-10).map((bar) => bar.close));
+    const legacyCloses = new Set(legacy.map((bar) => bar.close));
+    expect(row.periods.daily.historyTail.some((point) => legacyCloses.has(point.close))).toBe(false);
+    expect(row.strategyResults?.every((result) => result.status !== 'UNKNOWN')).toBe(true);
+  });
+
+  it('does not treat a cached tencent-kline-v2 close-only series as strategy-ready on the next manual scan', async () => {
+    const { values, repository } = fixture();
+    const target = pool[0]!;
+    const legacy = legacyCloseSeries(TRADING, 60, 6);
+    const baostockBars = completeHistory(TRADING, 70, 12);
+    const urls: string[] = [];
+    const actualTencentHistory = await installRealTencentHistory('sh510300', legacy, urls);
+    let baoStockAvailable = false;
+    vi.mocked(fetchNoAdjustTechnicalHistoryFromProvider).mockImplementation(
+      async (request, quote, provider, signal, startDate) => {
+        if (provider === '腾讯行情') {
+          return actualTencentHistory(request, quote, provider, signal, startDate);
+        }
+        if (provider === 'BaoStock') {
+          if (!baoStockAvailable) throw new Error('BaoStock 不可用');
+          return completeProviderResult('BaoStock', baostockBars) as never;
+        }
+        throw new Error('unexpected fallback provider: ' + provider);
+      },
+    );
+    const loadDailyHistory = vi.fn(async () => { throw new Error('Eastmoney 不可用'); });
+    const deps: ManualEtfScanDependencies = {
+      loadUniverse: vi.fn(async () => ({ rows: [target] })),
+      loadInput: vi.fn(async () => { throw new Error('cold cohort scan must not use loadInput'); }),
+      loadQuotes: vi.fn(async () => quoteMapFor([target])),
+      loadDailyHistory,
+      getHistoryCacheRepository: () => repository,
+      now: () => `${TRADING}T08:00:00.000Z`,
+    };
+    const quoteContext = {
+      tradingDate: TRADING,
+      quotedAt: `${TRADING} 15:00:00（北京时间）`,
+    };
+
+    const first = await runManualEtfScan(new AbortController().signal, () => undefined, deps, emptyFilterConfig());
+    const firstRow = first.rows[0]!;
+    expect(firstRow.historySource).toBe('腾讯行情');
+    expect(firstRow.strategyResults).toEqual([
+      expect.objectContaining({ status: 'UNKNOWN', reason: expect.stringContaining('MISSING_FIELD') }),
+      expect.objectContaining({ status: 'UNKNOWN', reason: expect.stringContaining('MISSING_FIELD') }),
+    ]);
+
+    const tencentKey = historyCacheIdentityKey(cacheIdentity(target, '腾讯行情'));
+    const tencentRecord = values.get(tencentKey) as HistoryCacheRecord | undefined;
+    expect(tencentRecord).toEqual(expect.objectContaining({
+      provider: '腾讯行情',
+      parserVersion: 'tencent-kline-v2',
+      historyComplete: true,
+    }));
+    expect(tencentRecord!.bars).toEqual(legacy.map(({ date, close }) => ({ date, close })));
+    expect(hasRequiredEtfProductionStrategyHistory(tencentRecord!.bars, quoteContext)).toBe(false);
+
+    baoStockAvailable = true;
+    const callsBeforeSecondScan = vi.mocked(fetchNoAdjustTechnicalHistoryFromProvider).mock.calls.length;
+    const second = await runManualEtfScan(new AbortController().signal, () => undefined, deps, emptyFilterConfig());
+    const secondRow = second.rows[0]!;
+
+    expect(secondRow.historySource).toBe('BaoStock');
+    expect(secondRow.periods.daily.status).toBe('ready');
+    expect(secondRow.periods.daily.barCount).toBe(baostockBars.length);
+    expect(secondRow.periods.daily.close).toBe(baostockBars.at(-1)!.close);
+    expect(secondRow.periods.daily.historyTail.map((point) => point.close))
+      .toEqual(baostockBars.slice(-10).map((bar) => bar.close));
+    expect(secondRow.strategyResults?.every((result) => result.status !== 'UNKNOWN')).toBe(true);
+    expect(vi.mocked(fetchNoAdjustTechnicalHistoryFromProvider).mock.calls
+      .slice(callsBeforeSecondScan)
+      .map(([request, , provider]) => `${request.code}:${provider}`)).toContain('510300:BaoStock');
+
+    // Each provider keeps its own same-source cache record; the close-only Tencent record is never merged into BaoStock bars.
+    const tencentAfter = values.get(tencentKey) as HistoryCacheRecord;
+    expect(tencentAfter.parserVersion).toBe('tencent-kline-v2');
+    expect(tencentAfter.bars.every((bar) => Object.keys(bar).sort().join(',') === 'close,date')).toBe(true);
+    const baoRecord = values.get(historyCacheIdentityKey(cacheIdentity(target, 'BaoStock'))) as HistoryCacheRecord | undefined;
+    expect(baoRecord).toEqual(expect.objectContaining({
+      provider: 'BaoStock',
+      parserVersion: 'baostock-rust-v2',
+      historyComplete: true,
+    }));
+    expect(baoRecord!.bars.every((bar) =>
+      Object.keys(bar).sort().join(',') === 'amount,close,date,high,low,open,volume')).toBe(true);
+    expect(hasRequiredEtfProductionStrategyHistory(baoRecord!.bars, quoteContext)).toBe(true);
   });
 });
