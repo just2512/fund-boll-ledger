@@ -11,6 +11,7 @@ param(
     ),
     [string[]]$ProtectedPrefixes = @('backup/', 'evidence/'),
     [switch]$CleanBuildOutputs,
+    [switch]$PurgeCargoTarget,
     [string]$Result = '',
     [int]$GhTimeoutSeconds = 15,
     [int]$FetchTimeoutSeconds = 30
@@ -422,121 +423,7 @@ foreach ($jobEntry in @(Get-ChildItem -LiteralPath $jobsRoot -Directory -ErrorAc
     }
 }
 
-# 2) Optionally clean rebuildable build outputs in the current worktree only.
-if ($CleanBuildOutputs) {
-    foreach ($relative in @('dist', 'coverage', 'test-results', 'playwright-report', 'src-tauri\target')) {
-        $target = Join-Path $worktree $relative
-        if (!(Test-Path -LiteralPath $target)) { continue }
-        $item = Get-Item -LiteralPath $target -Force
-        if ($item.Attributes -band [IO.FileAttributes]::ReparsePoint) {
-            $unknownList += "symlink build output not deleted: $target"
-            continue
-        }
-        $resolved = (Resolve-Path -LiteralPath $target).Path.TrimEnd('\')
-        if (!$resolved.StartsWith($worktree + '\', [StringComparison]::OrdinalIgnoreCase)) {
-            $unknownList += "build output outside worktree not deleted: $resolved"
-            continue
-        }
-        try {
-            Remove-Item -LiteralPath $resolved -Recurse -Force -ErrorAction Stop
-            $deleteList += "build output: $resolved"
-        } catch {
-            $msg = "build output cleanup failed: $resolved ($($_.Exception.Message))"
-            $unknownList += $msg
-            $cleanupErrors += $msg
-        }
-    }
-
-    # Branch-scoped Cargo target cleanup: exact manifest path, D cargo-target root, no active users.
-    $cargoRoot = Join-Path $dataRoot 'cargo-target'
-    $safeBranch = Get-BranchStorageSlug ([string]$branch)
-    $legacyBranch = ([string]$branch) -replace '[^A-Za-z0-9._-]', '_'
-    $legacyCargoTarget = ''
-    if ($legacyBranch) {
-        try { $legacyCargoTarget = [IO.Path]::GetFullPath((Join-Path $cargoRoot $legacyBranch)).TrimEnd('\') } catch { $legacyCargoTarget = '' }
-    }
-    if ($safeBranch) {
-        try { $expectedCargoTarget = [IO.Path]::GetFullPath((Join-Path $cargoRoot $safeBranch)).TrimEnd('\') } catch { $expectedCargoTarget = '' }
-        $cargoTargetCleanup.ExpectedPath = $expectedCargoTarget
-    }
-    $recordedCargoTarget = ''
-    if ($manifest.PSObject.Properties['Environment'] -and $manifest.Environment -and $manifest.Environment.PSObject.Properties['CARGO_TARGET_DIR']) {
-        $recordedCargoTarget = [string]$manifest.Environment.CARGO_TARGET_DIR
-    }
-    if (!$recordedCargoTarget) {
-        $cargoTargetCleanup.Status = 'not_recorded'
-        $cargoTargetCleanup.Reason = 'manifest has no Environment.CARGO_TARGET_DIR'
-        $unknownList += "cargo target not cleaned (UNKNOWN): manifest has no Environment.CARGO_TARGET_DIR"
-    } else {
-        $recordedCargoNorm = ''
-        if ([IO.Path]::IsPathRooted($recordedCargoTarget)) {
-            try { $recordedCargoNorm = [IO.Path]::GetFullPath($recordedCargoTarget).TrimEnd('\') } catch { $recordedCargoNorm = '' }
-        }
-        $cargoTargetCleanup.RecordedPath = $recordedCargoNorm
-        $cargoRootNorm = [IO.Path]::GetFullPath($cargoRoot).TrimEnd('\')
-        if ($recordedCargoNorm -and $legacyCargoTarget -and $recordedCargoNorm -ieq $legacyCargoTarget -and $recordedCargoNorm -ine $expectedCargoTarget) {
-            $cargoTargetCleanup.Status = 'kept'
-            $cargoTargetCleanup.Reason = 'legacy branch target path is ambiguous; not deleted'
-            $unknownList += "cargo target kept (UNKNOWN): $recordedCargoNorm (legacy branch target naming; not deleted)"
-        } elseif (!$recordedCargoNorm -or !$expectedCargoTarget -or [IO.Path]::GetPathRoot($recordedCargoNorm) -ne 'D:\' -or !$recordedCargoNorm.StartsWith($cargoRootNorm + '\', [StringComparison]::OrdinalIgnoreCase) -or $recordedCargoNorm -ine $expectedCargoTarget) {
-            $cargoTargetCleanup.Status = 'kept'
-            $cargoTargetCleanup.Reason = "path validation failed (recorded=$recordedCargoTarget expected=$expectedCargoTarget)"
-            $unknownList += "cargo target kept (UNKNOWN): $recordedCargoTarget (expected $expectedCargoTarget)"
-        } elseif (!(Test-Path -LiteralPath $recordedCargoNorm)) {
-            $cargoTargetCleanup.Status = 'already_absent'
-            $cargoTargetCleanup.Reason = 'cargo target already absent'
-            $deleteList += "cargo target already absent: $expectedCargoTarget"
-        } else {
-            $rootItem = Get-Item -LiteralPath (Join-Path $dataRoot 'cargo-target') -Force -ErrorAction SilentlyContinue
-            $targetItem = Get-Item -LiteralPath $recordedCargoNorm -Force -ErrorAction SilentlyContinue
-            if (!$rootItem -or !($rootItem -is [IO.DirectoryInfo]) -or ($rootItem.Attributes -band [IO.FileAttributes]::ReparsePoint) -or !$targetItem -or !($targetItem -is [IO.DirectoryInfo]) -or ($targetItem.Attributes -band [IO.FileAttributes]::ReparsePoint)) {
-                $cargoTargetCleanup.Status = 'kept'
-                $cargoTargetCleanup.Reason = 'cargo target or root is missing/directory mismatch/reparse point'
-                $unknownList += "cargo target kept (UNKNOWN): $recordedCargoNorm (directory/reparse validation)"
-            } else {
-                $otherJobUsers = @($activeJobCargoTargets | Where-Object { $_.Path -ieq $recordedCargoNorm })
-                if ($uncertainOtherJobManifests.Count -gt 0) {
-                    $cargoTargetCleanup.Status = 'kept'
-                    $cargoTargetCleanup.Reason = "other job manifest UNKNOWN ($($uncertainOtherJobManifests.Count) job dirs)"
-                    $unknownList += "cargo target kept (UNKNOWN): $recordedCargoNorm (other job manifest UNKNOWN)"
-                } else {
-                    $inUse = Test-CargoTargetInUse $recordedCargoNorm
-                    if ($otherJobUsers.Count -gt 0) {
-                        $jobIds = @($otherJobUsers | ForEach-Object { $_.JobId }) -join ','
-                        $cargoTargetCleanup.Status = 'kept'
-                        $cargoTargetCleanup.Reason = "used by active job(s): $jobIds"
-                        $unknownList += "cargo target kept (UNKNOWN): $recordedCargoNorm (active job: $jobIds)"
-                    } elseif ($inUse.InUse) {
-                        $cargoTargetCleanup.Status = 'kept'
-                        $cargoTargetCleanup.Reason = "in use or unclear: $($inUse.Reason)"
-                        $unknownList += "cargo target kept (UNKNOWN): $recordedCargoNorm ($($inUse.Reason))"
-                    } else {
-                        $cargoFiles = @(Get-ChildItem -LiteralPath $recordedCargoNorm -Recurse -File -Force -ErrorAction SilentlyContinue)
-                        $cargoBytes = ($cargoFiles | Measure-Object -Property Length -Sum).Sum
-                        if ($null -eq $cargoBytes) { $cargoBytes = 0 }
-                        $cargoTargetCleanup.Files = [int]$cargoFiles.Count
-                        $cargoTargetCleanup.Bytes = [long]$cargoBytes
-                        try {
-                            Remove-Item -LiteralPath $recordedCargoNorm -Recurse -Force -ErrorAction Stop
-                            if (Test-Path -LiteralPath $recordedCargoNorm) { throw 'cargo target path still exists after removal' }
-                            $cargoTargetCleanup.Status = 'deleted'
-                            $cargoTargetCleanup.Reason = 'branch-scoped cargo target removed'
-                            $deleteList += "cargo target: $recordedCargoNorm ($($cargoFiles.Count) files, $cargoBytes bytes)"
-                        } catch {
-                            $cargoTargetCleanup.Status = 'failed'
-                            $cargoTargetCleanup.Reason = $_.Exception.Message
-                            $msg = "cargo target cleanup failed: $recordedCargoNorm ($($_.Exception.Message))"
-                            $unknownList += $msg
-                            $cleanupErrors += $msg
-                        }
-                    }
-                }
-            }
-        }
-    }
-}
-
-# 3) Safely recycle historical worktrees. Never force remove, reset, or clean.
+# 2) Resolve origin/main and open PR state early (needed by safe Cargo target lifecycle).
 $remoteUrl = (@(& git -C $repoRoot remote get-url origin 2>$null) -join '').Trim()
 $repoSlug = ''
 if ($remoteUrl -match 'github\.com[:/](.+?)(?:\.git)?$') { $repoSlug = $Matches[1] }
@@ -567,6 +454,178 @@ if ($originMainOk) {
     $prSet = [pscustomobject]@{ Ok = $false; Branches = @{}; Reason = 'skipped: origin/main unavailable' }
 }
 
+# 3) Optionally clean only cheap-to-regenerate outputs in the current worktree.
+if ($CleanBuildOutputs) {
+    foreach ($relative in @('dist', 'coverage', 'test-results', 'playwright-report')) {
+        $target = Join-Path $worktree $relative
+        if (!(Test-Path -LiteralPath $target)) { continue }
+        $item = Get-Item -LiteralPath $target -Force
+        if ($item.Attributes -band [IO.FileAttributes]::ReparsePoint) {
+            $unknownList += "symlink build output not deleted: $target"
+            continue
+        }
+        $resolved = (Resolve-Path -LiteralPath $target).Path.TrimEnd('\')
+        if (!$resolved.StartsWith($worktree + '\', [StringComparison]::OrdinalIgnoreCase)) {
+            $unknownList += "build output outside worktree not deleted: $resolved"
+            continue
+        }
+        try {
+            Remove-Item -LiteralPath $resolved -Recurse -Force -ErrorAction Stop
+            $deleteList += "build output: $resolved"
+        } catch {
+            $msg = "build output cleanup failed: $resolved ($($_.Exception.Message))"
+            $unknownList += $msg
+            $cleanupErrors += $msg
+        }
+    }
+}
+
+# 4) Branch-scoped Cargo target lifecycle.
+# Normal finish preserves the per-branch Cargo target so subsequent jobs on the same
+# branch reuse Rust incremental artifacts. -PurgeCargoTarget is the only explicit
+# path that can delete it, and only after strict path/job/process/branch checks.
+$cargoRoot = Join-Path $dataRoot 'cargo-target'
+$safeBranch = Get-BranchStorageSlug ([string]$branch)
+$legacyBranch = ([string]$branch) -replace '[^A-Za-z0-9._-]', '_'
+$legacyCargoTarget = ''
+if ($legacyBranch) {
+    try { $legacyCargoTarget = [IO.Path]::GetFullPath((Join-Path $cargoRoot $legacyBranch)).TrimEnd('\') } catch { $legacyCargoTarget = '' }
+}
+$expectedCargoTarget = ''
+if ($safeBranch) {
+    try { $expectedCargoTarget = [IO.Path]::GetFullPath((Join-Path $cargoRoot $safeBranch)).TrimEnd('\') } catch { $expectedCargoTarget = '' }
+    $cargoTargetCleanup.ExpectedPath = $expectedCargoTarget
+}
+$recordedCargoTarget = ''
+if ($manifest.PSObject.Properties['Environment'] -and $manifest.Environment -and $manifest.Environment.PSObject.Properties['CARGO_TARGET_DIR']) {
+    $recordedCargoTarget = [string]$manifest.Environment.CARGO_TARGET_DIR
+}
+if (!$recordedCargoTarget) {
+    $cargoTargetCleanup.Status = 'not_recorded'
+    $cargoTargetCleanup.Reason = 'manifest has no Environment.CARGO_TARGET_DIR'
+    $unknownList += "cargo target not evaluated (UNKNOWN): manifest has no Environment.CARGO_TARGET_DIR"
+} else {
+    $recordedCargoNorm = ''
+    if ([IO.Path]::IsPathRooted($recordedCargoTarget)) {
+        try { $recordedCargoNorm = [IO.Path]::GetFullPath($recordedCargoTarget).TrimEnd('\') } catch { $recordedCargoNorm = '' }
+    }
+    $cargoTargetCleanup.RecordedPath = $recordedCargoNorm
+    $cargoRootNorm = [IO.Path]::GetFullPath($cargoRoot).TrimEnd('\')
+    $legacyIsRecorded = [bool]($recordedCargoNorm -and $legacyCargoTarget -and $recordedCargoNorm -ieq $legacyCargoTarget -and $recordedCargoNorm -ine $expectedCargoTarget)
+    $pathInvalid = [bool](!$recordedCargoNorm -or !$expectedCargoTarget -or [IO.Path]::GetPathRoot($recordedCargoNorm) -ne 'D:\' -or !$recordedCargoNorm.StartsWith($cargoRootNorm + '\', [StringComparison]::OrdinalIgnoreCase) -or $recordedCargoNorm -ine $expectedCargoTarget)
+
+    if (!$PurgeCargoTarget) {
+        if ($legacyIsRecorded) {
+            $cargoTargetCleanup.Status = 'kept'
+            $cargoTargetCleanup.Reason = 'normal task finish preserves branch-scoped cargo target (legacy path recorded; not deleted)'
+            $unknownList += "cargo target kept (UNKNOWN): $recordedCargoNorm (legacy branch target naming; not deleted)"
+        } elseif ($pathInvalid) {
+            $cargoTargetCleanup.Status = 'kept'
+            $cargoTargetCleanup.Reason = 'normal task finish preserves branch-scoped cargo target (recorded path not current branch expected; not deleted)'
+            $unknownList += "cargo target kept (UNKNOWN): $recordedCargoTarget (expected $expectedCargoTarget)"
+        } elseif (!(Test-Path -LiteralPath $recordedCargoNorm)) {
+            $cargoTargetCleanup.Status = 'already_absent'
+            $cargoTargetCleanup.Reason = 'cargo target already absent'
+            $deleteList += "cargo target already absent: $expectedCargoTarget"
+        } else {
+            $cargoTargetCleanup.Status = 'kept'
+            $cargoTargetCleanup.Reason = 'normal task finish preserves branch-scoped cargo target for incremental builds; use -PurgeCargoTarget after branch merge/abandon'
+            $keepList += "cargo target: $recordedCargoNorm (normal finish KEEP)"
+        }
+    } else {
+        if ($legacyIsRecorded) {
+            $cargoTargetCleanup.Status = 'kept'
+            $cargoTargetCleanup.Reason = 'legacy branch target path is ambiguous; purge refused'
+            $unknownList += "cargo target kept (UNKNOWN): $recordedCargoNorm (legacy branch target naming; not deleted)"
+        } elseif ($pathInvalid) {
+            $cargoTargetCleanup.Status = 'kept'
+            $cargoTargetCleanup.Reason = "path validation failed (recorded=$recordedCargoTarget expected=$expectedCargoTarget); purge refused"
+            $unknownList += "cargo target kept (UNKNOWN): $recordedCargoTarget (expected $expectedCargoTarget)"
+        } elseif (!(Test-Path -LiteralPath $recordedCargoNorm)) {
+            $cargoTargetCleanup.Status = 'already_absent'
+            $cargoTargetCleanup.Reason = 'cargo target already absent'
+            $deleteList += "cargo target already absent: $expectedCargoTarget"
+        } else {
+            $rootItem = Get-Item -LiteralPath (Join-Path $dataRoot 'cargo-target') -Force -ErrorAction SilentlyContinue
+            $targetItem = Get-Item -LiteralPath $recordedCargoNorm -Force -ErrorAction SilentlyContinue
+            if (!$rootItem -or !($rootItem -is [IO.DirectoryInfo]) -or ($rootItem.Attributes -band [IO.FileAttributes]::ReparsePoint) -or !$targetItem -or !($targetItem -is [IO.DirectoryInfo]) -or ($targetItem.Attributes -band [IO.FileAttributes]::ReparsePoint)) {
+                $cargoTargetCleanup.Status = 'kept'
+                $cargoTargetCleanup.Reason = 'cargo target or root is missing/directory mismatch/reparse point; purge refused'
+                $unknownList += "cargo target kept (UNKNOWN): $recordedCargoNorm (directory/reparse validation)"
+            } else {
+                $otherJobUsers = @($activeJobCargoTargets | Where-Object { $_.Path -ieq $recordedCargoNorm })
+                if ($uncertainOtherJobManifests.Count -gt 0) {
+                    $cargoTargetCleanup.Status = 'kept'
+                    $cargoTargetCleanup.Reason = "other job manifest UNKNOWN ($($uncertainOtherJobManifests.Count) job dirs); purge refused"
+                    $unknownList += "cargo target kept (UNKNOWN): $recordedCargoNorm (other job manifest UNKNOWN)"
+                } elseif ($otherJobUsers.Count -gt 0) {
+                    $jobIds = @($otherJobUsers | ForEach-Object { $_.JobId }) -join ','
+                    $cargoTargetCleanup.Status = 'kept'
+                    $cargoTargetCleanup.Reason = "used by active job(s): $jobIds; purge refused"
+                    $unknownList += "cargo target kept (UNKNOWN): $recordedCargoNorm (active job: $jobIds)"
+                } else {
+                    $inUse = Test-CargoTargetInUse $recordedCargoNorm
+                    if ($inUse.InUse) {
+                        $cargoTargetCleanup.Status = 'kept'
+                        $cargoTargetCleanup.Reason = "in use or unclear: $($inUse.Reason); purge refused"
+                        $unknownList += "cargo target kept (UNKNOWN): $recordedCargoNorm ($($inUse.Reason))"
+                    } elseif ($protectedReason = Test-ProtectedBranch ([string]$branch)) {
+                        $cargoTargetCleanup.Status = 'kept'
+                        $cargoTargetCleanup.Reason = "protected branch ($protectedReason); purge refused"
+                        $keepList += "cargo target kept (protected branch): $recordedCargoNorm"
+                    } elseif (!$originMainOk) {
+                        $cargoTargetCleanup.Status = 'kept'
+                        $cargoTargetCleanup.Reason = 'origin/main unavailable; purge refused'
+                        $unknownList += "cargo target kept (UNKNOWN): $recordedCargoNorm (origin/main unavailable)"
+                    } elseif (!$prSet.Ok) {
+                        $cargoTargetCleanup.Status = 'kept'
+                        $cargoTargetCleanup.Reason = "open PR query failed: $($prSet.Reason); purge refused"
+                        $unknownList += "cargo target kept (UNKNOWN): $recordedCargoNorm (open PR query failed)"
+                    } elseif ($prSet.Branches.ContainsKey([string]$branch)) {
+                        $cargoTargetCleanup.Status = 'kept'
+                        $cargoTargetCleanup.Reason = 'branch has open PR; purge refused'
+                        $keepList += "cargo target kept (open PR): $recordedCargoNorm [$branch]"
+                    } else {
+                        $mergeCheck = Invoke-GitCapture $repoRoot @('merge-base', '--is-ancestor', [string]$branch, $originMainSha)
+                        if ($mergeCheck.ExitCode -ne 0) {
+                            $cargoTargetCleanup.Status = 'kept'
+                            $cargoTargetCleanup.Reason = 'branch not merged into origin/main; purge refused'
+                            $keepList += "cargo target kept (branch not merged): $recordedCargoNorm [$branch]"
+                        } else {
+                            $uniqueCargoCommits = @(& git -C $repoRoot rev-list ("origin/main.." + [string]$branch) 2>$null)
+                            if ($LASTEXITCODE -ne 0 -or $uniqueCargoCommits.Count -gt 0) {
+                                $cargoTargetCleanup.Status = 'kept'
+                                $cargoTargetCleanup.Reason = 'branch has unique commits not in origin/main; purge refused'
+                                $unknownList += "cargo target kept (UNKNOWN): $recordedCargoNorm (unique commits not in origin/main)"
+                            } else {
+                                $cargoFiles = @(Get-ChildItem -LiteralPath $recordedCargoNorm -Recurse -File -Force -ErrorAction SilentlyContinue)
+                                $cargoBytes = ($cargoFiles | Measure-Object -Property Length -Sum).Sum
+                                if ($null -eq $cargoBytes) { $cargoBytes = 0 }
+                                $cargoTargetCleanup.Files = [int]$cargoFiles.Count
+                                $cargoTargetCleanup.Bytes = [long]$cargoBytes
+                                try {
+                                    Remove-Item -LiteralPath $recordedCargoNorm -Recurse -Force -ErrorAction Stop
+                                    if (Test-Path -LiteralPath $recordedCargoNorm) { throw 'cargo target path still exists after removal' }
+                                    $cargoTargetCleanup.Status = 'deleted'
+                                    $cargoTargetCleanup.Reason = 'branch-scoped cargo target purged after explicit safety checks'
+                                    $deleteList += "cargo target: $recordedCargoNorm ($($cargoFiles.Count) files, $cargoBytes bytes)"
+                                } catch {
+                                    $cargoTargetCleanup.Status = 'failed'
+                                    $cargoTargetCleanup.Reason = $_.Exception.Message
+                                    $msg = "cargo target purge failed: $recordedCargoNorm ($($_.Exception.Message))"
+                                    $unknownList += $msg
+                                    $cleanupErrors += $msg
+                                }
+                            }
+                        }
+                    }
+                }
+            }
+        }
+    }
+}
+
+# 5) Safely recycle historical worktrees. Never force remove, reset, or clean.
 foreach ($wt in @(Parse-Worktrees $repoRoot)) {
     $wtPath = [string]$wt.path
     $entry = [ordered]@{ Path = $wtPath; Branch = [string]$wt.branch; Head = [string]$wt.head; Status = 'keep'; Reason = '' }
