@@ -40,6 +40,19 @@ function Get-CommandPath([string]$Name) {
     return $null
 }
 
+function Get-BranchStorageSlug([string]$BranchName) {
+    $readable = ($BranchName -replace '[^A-Za-z0-9._-]', '_')
+    if (!$readable) { $readable = 'branch' }
+    if ($readable.Length -gt 64) { $readable = $readable.Substring(0, 64) }
+    $sha = [Security.Cryptography.SHA256]::Create()
+    try {
+        $digest = (($sha.ComputeHash([Text.Encoding]::UTF8.GetBytes($BranchName)) | ForEach-Object { $_.ToString('x2') }) -join '').Substring(0, 12)
+    } finally {
+        $sha.Dispose()
+    }
+    return "$readable-$digest"
+}
+
 function Resolve-VerifiedAndroidSdk([string]$ExplicitPath) {
     $originalHome = $env:ANDROID_HOME
     $originalSdkRoot = $env:ANDROID_SDK_ROOT
@@ -141,18 +154,50 @@ if ($statusLines.Count -gt 0 -and !$AllowDirty) {
     throw ("Worktree has unexpected modifications:`r`n" + ($statusLines -join "`r`n"))
 }
 
-# Refuse a second active job on the same worktree/branch and detect planned-file overlap.
+# Refuse a second active job on the same worktree/branch, shared Cargo target, or overlapping files.
 $jobsRoot = Join-Path $dataRoot 'jobs'
 Assert-OnD $jobsRoot 'JobsRoot'
 if (!(Test-Path -LiteralPath $jobsRoot)) { New-Item -ItemType Directory -Force -Path $jobsRoot | Out-Null }
+$safeBranch = Get-BranchStorageSlug $branch
+$cargoTarget = Join-Path $dataRoot ('cargo-target\' + $safeBranch)
+$cargoTargetNorm = [IO.Path]::GetFullPath($cargoTarget).TrimEnd('\')
 $normalizedPlanned = @($PlannedFiles | ForEach-Object { ($_ -replace '\\', '/').Trim() } | Where-Object { $_ })
 foreach ($jobEntry in @(Get-ChildItem -LiteralPath $jobsRoot -Directory -ErrorAction SilentlyContinue)) {
     $manifestPath = Join-Path $jobEntry.FullName 'manifest.json'
-    if (!(Test-Path -LiteralPath $manifestPath)) { continue }
-    try { $other = [IO.File]::ReadAllText($manifestPath) | ConvertFrom-Json } catch { continue }
-    if ($other.Status -ne 'active') { continue }
+    if (!(Test-Path -LiteralPath $manifestPath)) {
+        throw "Other job manifest missing (UNKNOWN): $($jobEntry.FullName)"
+    }
+    try { $other = [IO.File]::ReadAllText($manifestPath) | ConvertFrom-Json } catch {
+        throw "Other job manifest unreadable (UNKNOWN): $($jobEntry.FullName) ($($_.Exception.Message))"
+    }
+    if ($null -eq $other -or $other -isnot [pscustomobject]) {
+        throw "Other job manifest invalid object (UNKNOWN): $($jobEntry.FullName)"
+    }
+    $missingFields = @()
+    foreach ($field in @('JobId', 'Status', 'Worktree', 'Branch')) {
+        $prop = $other.PSObject.Properties[$field]
+        if (!$prop -or [string]::IsNullOrWhiteSpace([string]$prop.Value)) { $missingFields += $field }
+    }
+    $otherCargo = ''
+    if ($other.PSObject.Properties['Environment'] -and $other.Environment -and $other.Environment.PSObject.Properties['CARGO_TARGET_DIR']) {
+        $otherCargo = [string]$other.Environment.CARGO_TARGET_DIR
+    }
+    if ([string]::IsNullOrWhiteSpace($otherCargo)) { $missingFields += 'Environment.CARGO_TARGET_DIR' }
+    if ($missingFields.Count -gt 0) {
+        throw "Other job manifest incomplete (UNKNOWN): $($jobEntry.FullName) missing=$($missingFields -join ',')"
+    }
+    if ($other.Status -ne 'active') {
+        if ($other.Status -notin @('finished', 'cleanup_failed', 'finish_failed')) {
+            throw "Other job manifest status unknown (UNKNOWN): $($jobEntry.FullName) status=$($other.Status)"
+        }
+        continue
+    }
     if ($other.Worktree -ieq $worktree) { throw "Active job already exists for this worktree: $($other.JobId)" }
     if ($other.Branch -ieq $branch) { throw "Active job already exists for this branch: $($other.JobId)" }
+    if ($otherCargo) {
+        try { $otherCargoNorm = [IO.Path]::GetFullPath($otherCargo).TrimEnd('\') } catch { $otherCargoNorm = $otherCargo }
+        if ($otherCargoNorm -ieq $cargoTargetNorm) { throw "Cargo target collision with active job $($other.JobId): $otherCargoNorm" }
+    }
     $otherFiles = @($other.PlannedFiles | ForEach-Object { ($_ -replace '\\', '/').Trim() } | Where-Object { $_ })
     foreach ($file in $normalizedPlanned) {
         if ($otherFiles -contains $file) { throw "Planned file overlaps active job $($other.JobId): $file" }
@@ -177,7 +222,6 @@ foreach ($line in $wtOutput) {
     }
 }
 
-$safeBranch = $branch -replace '[^A-Za-z0-9._-]', '_'
 if (!$JobId) { $JobId = (Get-Date -Format 'yyyyMMdd-HHmmss') + '-' + $safeBranch }
 if ($JobId -notmatch '^[A-Za-z0-9._-]+$') { throw "Invalid JobId: $JobId" }
 $jobDir = Join-Path $jobsRoot $JobId
@@ -192,7 +236,6 @@ $npmCache = Join-Path $dataRoot 'cache\npm'
 $playwrightBrowsers = Join-Path $dataRoot 'cache\ms-playwright'
 $cargoHome = 'D:\ProgramData\cargo'
 $rustupHome = 'D:\ProgramData\rustup'
-$cargoTarget = Join-Path $dataRoot ('cargo-target\' + $safeBranch)
 $androidUser = Join-Path $dataRoot 'android\user'
 $gradleHome = Join-Path $dataRoot 'android\gradle'
 foreach ($required in @($npmCache, $playwrightBrowsers, $cargoHome, $rustupHome)) {

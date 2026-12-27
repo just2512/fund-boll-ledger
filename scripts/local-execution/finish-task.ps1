@@ -74,6 +74,19 @@ function Test-ProcessTreeAlive([object]$ProcessId) {
     return $false
 }
 
+function Get-BranchStorageSlug([string]$BranchName) {
+    $readable = ($BranchName -replace '[^A-Za-z0-9._-]', '_')
+    if (!$readable) { $readable = 'branch' }
+    if ($readable.Length -gt 64) { $readable = $readable.Substring(0, 64) }
+    $sha = [Security.Cryptography.SHA256]::Create()
+    try {
+        $digest = (($sha.ComputeHash([Text.Encoding]::UTF8.GetBytes($BranchName)) | ForEach-Object { $_.ToString('x2') }) -join '').Substring(0, 12)
+    } finally {
+        $sha.Dispose()
+    }
+    return "$readable-$digest"
+}
+
 function Test-CargoTargetInUse([string]$TargetPath) {
     $reasons = @()
     $ownerId = $manifest.OwnerPid
@@ -95,6 +108,8 @@ function Test-CargoTargetInUse([string]$TargetPath) {
     foreach ($proc in $processes) {
         $procName = [IO.Path]::GetFileNameWithoutExtension([string]$proc.Name).ToLowerInvariant()
         $commandLine = [string]$proc.CommandLine
+        # Conservative: Win32_Process does not expose a reliable CWD/CARGO_TARGET_DIR for another
+        # Cargo/Rust process, so any active build process keeps this target as UNKNOWN.
         if ($procName -in @('cargo', 'cargo-tauri', 'rustc', 'rustdoc')) {
             $reasons += "build process $($proc.Name) pid=$($proc.ProcessId)"
             continue
@@ -351,24 +366,59 @@ if ($tempDir -and (Test-Path -LiteralPath $tempDir)) {
 }
 
 # Report other active jobs without touching their temp directories, and remember their worktrees/cargo targets.
+# Missing/corrupt/incomplete other manifests make cleanup UNKNOWN because their active usage cannot be excluded.
 $activeJobWorktrees = @()
 $activeJobCargoTargets = @()
+$uncertainOtherJobManifests = @()
 foreach ($jobEntry in @(Get-ChildItem -LiteralPath $jobsRoot -Directory -ErrorAction SilentlyContinue)) {
     if ($jobEntry.Name -eq $JobId) { continue }
     $otherManifestPath = Join-Path $jobEntry.FullName 'manifest.json'
-    if (!(Test-Path -LiteralPath $otherManifestPath)) { continue }
-    try { $otherManifest = [IO.File]::ReadAllText($otherManifestPath) | ConvertFrom-Json } catch { continue }
-    if ($otherManifest.Status -eq 'active') {
+    if (!(Test-Path -LiteralPath $otherManifestPath)) {
+        $msg = "other job manifest missing (UNKNOWN): $($jobEntry.FullName)"
+        $unknownList += $msg
+        $uncertainOtherJobManifests += $msg
+        continue
+    }
+    try {
+        $otherManifest = [IO.File]::ReadAllText($otherManifestPath) | ConvertFrom-Json
+    } catch {
+        $msg = "other job manifest unreadable (UNKNOWN): $($jobEntry.FullName) ($($_.Exception.Message))"
+        $unknownList += $msg
+        $uncertainOtherJobManifests += $msg
+        continue
+    }
+    if ($null -eq $otherManifest -or $otherManifest -isnot [pscustomobject]) {
+        $msg = "other job manifest invalid object (UNKNOWN): $($jobEntry.FullName)"
+        $unknownList += $msg
+        $uncertainOtherJobManifests += $msg
+        continue
+    }
+    $missingFields = @()
+    foreach ($field in @('JobId', 'Status', 'Worktree', 'Branch')) {
+        $prop = $otherManifest.PSObject.Properties[$field]
+        if (!$prop -or [string]::IsNullOrWhiteSpace([string]$prop.Value)) { $missingFields += $field }
+    }
+    $otherCargo = ''
+    if ($otherManifest.PSObject.Properties['Environment'] -and $otherManifest.Environment -and $otherManifest.Environment.PSObject.Properties['CARGO_TARGET_DIR']) {
+        $otherCargo = [string]$otherManifest.Environment.CARGO_TARGET_DIR
+    }
+    if ([string]::IsNullOrWhiteSpace($otherCargo)) { $missingFields += 'Environment.CARGO_TARGET_DIR' }
+    if ($missingFields.Count -gt 0) {
+        $msg = "other job manifest incomplete (UNKNOWN): $($jobEntry.FullName) missing=$($missingFields -join ',')"
+        $unknownList += $msg
+        $uncertainOtherJobManifests += $msg
+        continue
+    }
+    $otherStatus = [string]$otherManifest.Status
+    if ($otherStatus -eq 'active') {
         $unknownList += "other active job not touched (UNKNOWN): $($otherManifest.JobId)"
         if ($otherManifest.Worktree) { $activeJobWorktrees += [string]$otherManifest.Worktree }
-        $otherCargo = ''
-        if ($otherManifest.PSObject.Properties['Environment'] -and $otherManifest.Environment -and $otherManifest.Environment.PSObject.Properties['CARGO_TARGET_DIR']) {
-            $otherCargo = [string]$otherManifest.Environment.CARGO_TARGET_DIR
-        }
-        if ($otherCargo) {
-            try { $otherCargoNorm = [IO.Path]::GetFullPath($otherCargo).TrimEnd('\') } catch { $otherCargoNorm = $otherCargo }
-            $activeJobCargoTargets += [pscustomobject]@{ JobId = [string]$otherManifest.JobId; Path = $otherCargoNorm }
-        }
+        try { $otherCargoNorm = [IO.Path]::GetFullPath($otherCargo).TrimEnd('\') } catch { $otherCargoNorm = $otherCargo }
+        $activeJobCargoTargets += [pscustomobject]@{ JobId = [string]$otherManifest.JobId; Path = $otherCargoNorm }
+    } elseif ($otherStatus -notin @('finished', 'cleanup_failed', 'finish_failed')) {
+        $msg = "other job manifest status unknown (UNKNOWN): $($jobEntry.FullName) status=$otherStatus"
+        $unknownList += $msg
+        $uncertainOtherJobManifests += $msg
     }
 }
 
@@ -399,7 +449,12 @@ if ($CleanBuildOutputs) {
 
     # Branch-scoped Cargo target cleanup: exact manifest path, D cargo-target root, no active users.
     $cargoRoot = Join-Path $dataRoot 'cargo-target'
-    $safeBranch = ([string]$branch) -replace '[^A-Za-z0-9._-]', '_'
+    $safeBranch = Get-BranchStorageSlug ([string]$branch)
+    $legacyBranch = ([string]$branch) -replace '[^A-Za-z0-9._-]', '_'
+    $legacyCargoTarget = ''
+    if ($legacyBranch) {
+        try { $legacyCargoTarget = [IO.Path]::GetFullPath((Join-Path $cargoRoot $legacyBranch)).TrimEnd('\') } catch { $legacyCargoTarget = '' }
+    }
     if ($safeBranch) {
         try { $expectedCargoTarget = [IO.Path]::GetFullPath((Join-Path $cargoRoot $safeBranch)).TrimEnd('\') } catch { $expectedCargoTarget = '' }
         $cargoTargetCleanup.ExpectedPath = $expectedCargoTarget
@@ -418,7 +473,12 @@ if ($CleanBuildOutputs) {
             try { $recordedCargoNorm = [IO.Path]::GetFullPath($recordedCargoTarget).TrimEnd('\') } catch { $recordedCargoNorm = '' }
         }
         $cargoTargetCleanup.RecordedPath = $recordedCargoNorm
-        if (!$recordedCargoNorm -or !$expectedCargoTarget -or [IO.Path]::GetPathRoot($recordedCargoNorm) -ne 'D:\' -or !$recordedCargoNorm.StartsWith((Join-Path $dataRoot 'cargo-target') + '\', [StringComparison]::OrdinalIgnoreCase) -or $recordedCargoNorm -ine $expectedCargoTarget) {
+        $cargoRootNorm = [IO.Path]::GetFullPath($cargoRoot).TrimEnd('\')
+        if ($recordedCargoNorm -and $legacyCargoTarget -and $recordedCargoNorm -ieq $legacyCargoTarget -and $recordedCargoNorm -ine $expectedCargoTarget) {
+            $cargoTargetCleanup.Status = 'kept'
+            $cargoTargetCleanup.Reason = 'legacy branch target path is ambiguous; not deleted'
+            $unknownList += "cargo target kept (UNKNOWN): $recordedCargoNorm (legacy branch target naming; not deleted)"
+        } elseif (!$recordedCargoNorm -or !$expectedCargoTarget -or [IO.Path]::GetPathRoot($recordedCargoNorm) -ne 'D:\' -or !$recordedCargoNorm.StartsWith($cargoRootNorm + '\', [StringComparison]::OrdinalIgnoreCase) -or $recordedCargoNorm -ine $expectedCargoTarget) {
             $cargoTargetCleanup.Status = 'kept'
             $cargoTargetCleanup.Reason = "path validation failed (recorded=$recordedCargoTarget expected=$expectedCargoTarget)"
             $unknownList += "cargo target kept (UNKNOWN): $recordedCargoTarget (expected $expectedCargoTarget)"
@@ -435,34 +495,40 @@ if ($CleanBuildOutputs) {
                 $unknownList += "cargo target kept (UNKNOWN): $recordedCargoNorm (directory/reparse validation)"
             } else {
                 $otherJobUsers = @($activeJobCargoTargets | Where-Object { $_.Path -ieq $recordedCargoNorm })
-                $inUse = Test-CargoTargetInUse $recordedCargoNorm
-                if ($otherJobUsers.Count -gt 0) {
-                    $jobIds = @($otherJobUsers | ForEach-Object { $_.JobId }) -join ','
+                if ($uncertainOtherJobManifests.Count -gt 0) {
                     $cargoTargetCleanup.Status = 'kept'
-                    $cargoTargetCleanup.Reason = "used by active job(s): $jobIds"
-                    $unknownList += "cargo target kept (UNKNOWN): $recordedCargoNorm (active job: $jobIds)"
-                } elseif ($inUse.InUse) {
-                    $cargoTargetCleanup.Status = 'kept'
-                    $cargoTargetCleanup.Reason = "in use or unclear: $($inUse.Reason)"
-                    $unknownList += "cargo target kept (UNKNOWN): $recordedCargoNorm ($($inUse.Reason))"
+                    $cargoTargetCleanup.Reason = "other job manifest UNKNOWN ($($uncertainOtherJobManifests.Count) job dirs)"
+                    $unknownList += "cargo target kept (UNKNOWN): $recordedCargoNorm (other job manifest UNKNOWN)"
                 } else {
-                    $cargoFiles = @(Get-ChildItem -LiteralPath $recordedCargoNorm -Recurse -File -Force -ErrorAction SilentlyContinue)
-                    $cargoBytes = ($cargoFiles | Measure-Object -Property Length -Sum).Sum
-                    if ($null -eq $cargoBytes) { $cargoBytes = 0 }
-                    $cargoTargetCleanup.Files = [int]$cargoFiles.Count
-                    $cargoTargetCleanup.Bytes = [long]$cargoBytes
-                    try {
-                        Remove-Item -LiteralPath $recordedCargoNorm -Recurse -Force -ErrorAction Stop
-                        if (Test-Path -LiteralPath $recordedCargoNorm) { throw 'cargo target path still exists after removal' }
-                        $cargoTargetCleanup.Status = 'deleted'
-                        $cargoTargetCleanup.Reason = 'branch-scoped cargo target removed'
-                        $deleteList += "cargo target: $recordedCargoNorm ($($cargoFiles.Count) files, $cargoBytes bytes)"
-                    } catch {
-                        $cargoTargetCleanup.Status = 'failed'
-                        $cargoTargetCleanup.Reason = $_.Exception.Message
-                        $msg = "cargo target cleanup failed: $recordedCargoNorm ($($_.Exception.Message))"
-                        $unknownList += $msg
-                        $cleanupErrors += $msg
+                    $inUse = Test-CargoTargetInUse $recordedCargoNorm
+                    if ($otherJobUsers.Count -gt 0) {
+                        $jobIds = @($otherJobUsers | ForEach-Object { $_.JobId }) -join ','
+                        $cargoTargetCleanup.Status = 'kept'
+                        $cargoTargetCleanup.Reason = "used by active job(s): $jobIds"
+                        $unknownList += "cargo target kept (UNKNOWN): $recordedCargoNorm (active job: $jobIds)"
+                    } elseif ($inUse.InUse) {
+                        $cargoTargetCleanup.Status = 'kept'
+                        $cargoTargetCleanup.Reason = "in use or unclear: $($inUse.Reason)"
+                        $unknownList += "cargo target kept (UNKNOWN): $recordedCargoNorm ($($inUse.Reason))"
+                    } else {
+                        $cargoFiles = @(Get-ChildItem -LiteralPath $recordedCargoNorm -Recurse -File -Force -ErrorAction SilentlyContinue)
+                        $cargoBytes = ($cargoFiles | Measure-Object -Property Length -Sum).Sum
+                        if ($null -eq $cargoBytes) { $cargoBytes = 0 }
+                        $cargoTargetCleanup.Files = [int]$cargoFiles.Count
+                        $cargoTargetCleanup.Bytes = [long]$cargoBytes
+                        try {
+                            Remove-Item -LiteralPath $recordedCargoNorm -Recurse -Force -ErrorAction Stop
+                            if (Test-Path -LiteralPath $recordedCargoNorm) { throw 'cargo target path still exists after removal' }
+                            $cargoTargetCleanup.Status = 'deleted'
+                            $cargoTargetCleanup.Reason = 'branch-scoped cargo target removed'
+                            $deleteList += "cargo target: $recordedCargoNorm ($($cargoFiles.Count) files, $cargoBytes bytes)"
+                        } catch {
+                            $cargoTargetCleanup.Status = 'failed'
+                            $cargoTargetCleanup.Reason = $_.Exception.Message
+                            $msg = "cargo target cleanup failed: $recordedCargoNorm ($($_.Exception.Message))"
+                            $unknownList += $msg
+                            $cleanupErrors += $msg
+                        }
                     }
                 }
             }
@@ -579,6 +645,12 @@ foreach ($wt in @(Parse-Worktrees $repoRoot)) {
         $worktreeCleanup += [pscustomobject]$entry
         continue
     }
+    if ($uncertainOtherJobManifests.Count -gt 0) {
+        $entry.Status = 'unknown'; $entry.Reason = 'other job manifest UNKNOWN'
+        $unknownList += "worktree skipped (other job manifest UNKNOWN): $wtPath [$($wt.branch)]"
+        $worktreeCleanup += [pscustomobject]$entry
+        continue
+    }
     $removeResult = Invoke-GitCapture $repoRoot @('worktree', 'remove', $wtPath)
     if ($removeResult.ExitCode -ne 0 -or (Test-Path -LiteralPath $wtPath)) {
         $entry.Status = 'unknown'; $entry.Reason = "worktree remove failed: $($removeResult.Text)"
@@ -672,6 +744,13 @@ foreach ($rawBranch in $allLocalBranches) {
     if ($prSet.Branches.ContainsKey($candidateBranch)) {
         $audit.Reason = 'open PR'
         $skippedBranches += "open PR: $candidateBranch"
+        $branchAudit += [pscustomobject]$audit
+        continue
+    }
+    if ($uncertainOtherJobManifests.Count -gt 0) {
+        $audit.Status = 'unknown'; $audit.Reason = 'other job manifest UNKNOWN'
+        $skippedBranches += "other job manifest UNKNOWN: $candidateBranch"
+        $unknownList += "branch skipped (other job manifest UNKNOWN): $candidateBranch"
         $branchAudit += [pscustomobject]$audit
         continue
     }
