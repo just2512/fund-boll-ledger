@@ -1,0 +1,202 @@
+[CmdletBinding()]
+param(
+    [Parameter(Mandatory = $true)][string]$Task,
+    [string]$ExpectedMainSha = '',
+    [string]$Repo = 'D:\fund-boll-ledger',
+    [string]$WorktreeRoot = 'D:\fund-boll-ledger-worktrees',
+    [string]$DataRoot = 'D:\fund-boll-ledger-data',
+    [string]$JobId = '',
+    [string[]]$PlannedFiles = @(),
+    [string]$Command = '',
+    [switch]$AllowDirty
+)
+
+$ErrorActionPreference = 'Stop'
+
+function Assert-OnD([string]$Path, [string]$Label) {
+    if ([IO.Path]::GetPathRoot($Path) -ne 'D:\') {
+        throw "$Label must be on D: $Path"
+    }
+}
+
+function Write-JsonFile([string]$Path, $Value) {
+    $json = $Value | ConvertTo-Json -Depth 10
+    $utf8NoBom = New-Object System.Text.UTF8Encoding($false)
+    [IO.File]::WriteAllText($Path, $json + "`r`n", $utf8NoBom)
+}
+
+foreach ($pair in @(@($Repo, 'Repo'), @($WorktreeRoot, 'WorktreeRoot'), @($DataRoot, 'DataRoot'))) {
+    if (!(Test-Path -LiteralPath $pair[0])) { throw "$($pair[1]) does not exist: $($pair[0])" }
+    Assert-OnD ((Resolve-Path -LiteralPath $pair[0]).Path) $pair[1]
+}
+
+$repoRoot = (Resolve-Path -LiteralPath $Repo).Path.TrimEnd('\')
+$wtRoot = (Resolve-Path -LiteralPath $WorktreeRoot).Path.TrimEnd('\')
+$dataRoot = (Resolve-Path -LiteralPath $DataRoot).Path.TrimEnd('\')
+
+$loc = (Get-Location).Path
+$topOutput = @(& git -C $loc rev-parse --show-toplevel 2>$null)
+if ($LASTEXITCODE -ne 0 -or $topOutput.Count -eq 0) { throw "Current directory is not a git worktree: $loc" }
+$worktree = (Resolve-Path -LiteralPath $topOutput[0].Trim()).Path.TrimEnd('\')
+Assert-OnD $worktree 'Worktree'
+if ($worktree -ne $repoRoot -and !$worktree.StartsWith($wtRoot + '\', [StringComparison]::OrdinalIgnoreCase)) {
+    throw "Worktree must be repo root or under $wtRoot : $worktree"
+}
+
+$branch = (@(& git -C $worktree branch --show-current 2>$null) -join '').Trim()
+if ($LASTEXITCODE -ne 0 -or !$branch) { throw "Detached or invalid branch in $worktree" }
+
+$mainSha = (@(& git -C $repoRoot rev-parse main 2>$null) -join '').Trim()
+$originMainSha = (@(& git -C $repoRoot rev-parse origin/main 2>$null) -join '').Trim()
+if ($LASTEXITCODE -ne 0 -or !$mainSha -or !$originMainSha) { throw "Cannot resolve main/origin/main in $repoRoot" }
+if ($mainSha -ne $originMainSha) { throw "Local main ($mainSha) differs from origin/main ($originMainSha)" }
+if ($ExpectedMainSha -and $mainSha -ne $ExpectedMainSha) {
+    throw "Baseline mismatch: expected $ExpectedMainSha, actual $mainSha"
+}
+
+$headSha = (@(& git -C $worktree rev-parse HEAD 2>$null) -join '').Trim()
+$statusLines = @(& git -C $worktree status --porcelain)
+if ($statusLines.Count -gt 0 -and !$AllowDirty) {
+    throw ("Worktree has unexpected modifications:`r`n" + ($statusLines -join "`r`n"))
+}
+
+# Refuse a second active job on the same worktree/branch and detect planned-file overlap.
+$jobsRoot = Join-Path $dataRoot 'jobs'
+Assert-OnD $jobsRoot 'JobsRoot'
+if (!(Test-Path -LiteralPath $jobsRoot)) { New-Item -ItemType Directory -Force -Path $jobsRoot | Out-Null }
+$normalizedPlanned = @($PlannedFiles | ForEach-Object { ($_ -replace '\\', '/').Trim() } | Where-Object { $_ })
+foreach ($jobEntry in @(Get-ChildItem -LiteralPath $jobsRoot -Directory -ErrorAction SilentlyContinue)) {
+    $manifestPath = Join-Path $jobEntry.FullName 'manifest.json'
+    if (!(Test-Path -LiteralPath $manifestPath)) { continue }
+    try { $other = [IO.File]::ReadAllText($manifestPath) | ConvertFrom-Json } catch { continue }
+    if ($other.Status -ne 'active') { continue }
+    if ($other.Worktree -ieq $worktree) { throw "Active job already exists for this worktree: $($other.JobId)" }
+    if ($other.Branch -ieq $branch) { throw "Active job already exists for this branch: $($other.JobId)" }
+    $otherFiles = @($other.PlannedFiles | ForEach-Object { ($_ -replace '\\', '/').Trim() } | Where-Object { $_ })
+    foreach ($file in $normalizedPlanned) {
+        if ($otherFiles -contains $file) { throw "Planned file overlaps active job $($other.JobId): $file" }
+    }
+}
+
+# Detect dirty files in other worktrees that overlap planned files.
+$wtOutput = @(& git -C $repoRoot worktree list --porcelain)
+$currentPath = ''
+foreach ($line in $wtOutput) {
+    if ($line -like 'worktree *') { $currentPath = ($line.Substring(9).Trim() -replace '/', '\') }
+    elseif ($line -like 'branch *' -and $currentPath -and $currentPath -ine $worktree) {
+        $otherStatus = @(& git -C $currentPath status --porcelain 2>$null)
+        foreach ($statusLine in $otherStatus) {
+            if ($statusLine.Length -lt 4) { continue }
+            $changed = ($statusLine.Substring(3).Trim() -replace '\\', '/')
+            if ($changed -match ' -> ') { $changed = ($changed -split ' -> ')[-1] }
+            foreach ($file in $normalizedPlanned) {
+                if ($changed -ieq $file) { throw "Planned file conflicts with dirty worktree $currentPath : $file" }
+            }
+        }
+    }
+}
+
+$safeBranch = $branch -replace '[^A-Za-z0-9._-]', '_'
+if (!$JobId) { $JobId = (Get-Date -Format 'yyyyMMdd-HHmmss') + '-' + $safeBranch }
+if ($JobId -notmatch '^[A-Za-z0-9._-]+$') { throw "Invalid JobId: $JobId" }
+$jobDir = Join-Path $jobsRoot $JobId
+if (Test-Path -LiteralPath $jobDir) { throw "Job directory already exists: $jobDir" }
+$tmpDir = Join-Path $jobDir 'tmp'
+$logDir = Join-Path $jobDir 'logs'
+New-Item -ItemType Directory -Force -Path $tmpDir | Out-Null
+New-Item -ItemType Directory -Force -Path $logDir | Out-Null
+Assert-OnD (Resolve-Path -LiteralPath $tmpDir).Path 'JobTemp'
+
+$npmCache = Join-Path $dataRoot 'cache\npm'
+$playwrightBrowsers = Join-Path $dataRoot 'cache\ms-playwright'
+$cargoHome = 'D:\ProgramData\cargo'
+$rustupHome = 'D:\ProgramData\rustup'
+$cargoTarget = Join-Path $dataRoot ('cargo-target\' + $safeBranch)
+$androidUser = Join-Path $dataRoot 'android\user'
+$gradleHome = Join-Path $dataRoot 'android\gradle'
+foreach ($required in @($npmCache, $playwrightBrowsers, $cargoHome, $rustupHome)) {
+    if (!(Test-Path -LiteralPath $required)) { throw "Required D drive location missing: $required" }
+    Assert-OnD $required 'EnvironmentPath'
+}
+foreach ($created in @($cargoTarget, $androidUser, $gradleHome)) {
+    if (!(Test-Path -LiteralPath $created)) { New-Item -ItemType Directory -Force -Path $created | Out-Null }
+    Assert-OnD (Resolve-Path -LiteralPath $created).Path 'EnvironmentPath'
+}
+
+$env:TEMP = (Resolve-Path -LiteralPath $tmpDir).Path
+$env:TMP = $env:TEMP
+$env:CLAUDE_CODE_TMPDIR = $env:TEMP
+$env:FUND_BOLL_LEDGER_JOB_DIR = $jobDir
+$env:npm_config_cache = $npmCache
+$env:PLAYWRIGHT_BROWSERS_PATH = $playwrightBrowsers
+$env:CARGO_HOME = $cargoHome
+$env:RUSTUP_HOME = $rustupHome
+$env:CARGO_TARGET_DIR = $cargoTarget
+$env:ANDROID_USER_HOME = $androidUser
+$env:GRADLE_USER_HOME = $gradleHome
+$env:GRADLE_OPTS = '-Djava.io.tmpdir=' + $env:TEMP
+
+$startedAt = (Get-Date).ToString('o')
+$manifest = [ordered]@{
+    Task = $Task
+    JobId = $JobId
+    Status = 'active'
+    StartedAt = $startedAt
+    EndedAt = $null
+    Repo = $repoRoot
+    Worktree = $worktree
+    Branch = $branch
+    HeadSha = $headSha
+    BaseMainSha = $mainSha
+    PlannedFiles = $normalizedPlanned
+    Command = $Command
+    CommandExitCode = $null
+    LogFile = $null
+    TempDir = $env:TEMP
+    Environment = [ordered]@{
+        TEMP = $env:TEMP
+        TMP = $env:TMP
+        CLAUDE_CODE_TMPDIR = $env:CLAUDE_CODE_TMPDIR
+        npm_config_cache = $env:npm_config_cache
+        PLAYWRIGHT_BROWSERS_PATH = $env:PLAYWRIGHT_BROWSERS_PATH
+        CARGO_HOME = $env:CARGO_HOME
+        RUSTUP_HOME = $env:RUSTUP_HOME
+        CARGO_TARGET_DIR = $env:CARGO_TARGET_DIR
+        ANDROID_USER_HOME = $env:ANDROID_USER_HOME
+        GRADLE_USER_HOME = $env:GRADLE_USER_HOME
+        GRADLE_OPTS = $env:GRADLE_OPTS
+    }
+}
+$manifestPath = Join-Path $jobDir 'manifest.json'
+Write-JsonFile $manifestPath $manifest
+
+Write-Host "Job: $JobId"
+Write-Host "Task: $Task"
+Write-Host "Worktree: $worktree"
+Write-Host "Branch: $branch @ $headSha"
+Write-Host "Main: $mainSha"
+Write-Host "Temp: $($env:TEMP)"
+Write-Host "Cargo target: $($env:CARGO_TARGET_DIR)"
+
+if ($Command) {
+    $logFile = Join-Path $logDir 'command.log'
+    $manifest.LogFile = $logFile
+    Write-JsonFile $manifestPath $manifest
+    $stdoutFile = Join-Path $logDir 'command.stdout.log'
+    $stderrFile = Join-Path $logDir 'command.stderr.log'
+    $wrappedCommand = '(' + $Command + ') > "' + $stdoutFile + '" 2> "' + $stderrFile + '"'
+    & cmd.exe /d /s /c $wrappedCommand
+    $exitCode = $LASTEXITCODE
+    $parts = @()
+    if (Test-Path -LiteralPath $stdoutFile) { $parts += [IO.File]::ReadAllText($stdoutFile, [Text.Encoding]::UTF8) }
+    if (Test-Path -LiteralPath $stderrFile) { $parts += [IO.File]::ReadAllText($stderrFile, [Text.Encoding]::UTF8) }
+    $logText = ($parts -join "`r`n").TrimEnd()
+    $utf8NoBom = New-Object System.Text.UTF8Encoding($false)
+    [IO.File]::WriteAllText($logFile, $logText + "`r`n", $utf8NoBom)
+    $manifest.CommandExitCode = $exitCode
+    Write-JsonFile $manifestPath $manifest
+    if ($logText) { Write-Host $logText }
+    if ($exitCode -ne 0) { throw "Command failed with exit code $exitCode" }
+}
+
+Write-Host "JOB_STARTED $JobId"
