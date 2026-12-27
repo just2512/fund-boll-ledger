@@ -9,6 +9,7 @@ param(
         'evidence/p1-szse80-crossborder',
         'feat/p1-official-classification-audit-20261206'
     ),
+    [string[]]$ProtectedPrefixes = @('backup/', 'evidence/'),
     [switch]$CleanBuildOutputs,
     [string]$Result = ''
 )
@@ -135,11 +136,15 @@ if ($CleanBuildOutputs) {
     }
 }
 
-# 3) Safely delete only merged, clean, non-protected local branches without open PRs.
+# 3) Audit all local branches and safely delete only merged, clean, non-protected branches without open PRs.
 $worktreesBefore = @(Parse-Worktrees $repoRoot)
 $checkedOutBranches = @($worktreesBefore | ForEach-Object { $_.branch } | Where-Object { $_ -and $_ -ne '(detached)' })
 $mergedBranches = @(& git -C $repoRoot branch --merged main --format='%(refname:short)' 2>$null)
 if ($LASTEXITCODE -ne 0) { throw "Cannot list merged branches" }
+$mergedSet = @{}
+foreach ($mergedName in $mergedBranches) { if ($mergedName) { $mergedSet[$mergedName.Trim()] = $true } }
+$allLocalBranches = @(& git -C $repoRoot for-each-ref refs/heads --format='%(refname:short)' 2>$null)
+if ($LASTEXITCODE -ne 0) { throw "Cannot list local branches" }
 
 $remoteUrl = (@(& git -C $repoRoot remote get-url origin 2>$null) -join '').Trim()
 $repoSlug = ''
@@ -148,52 +153,120 @@ $ghAvailable = $null -ne (Get-Command gh -ErrorAction SilentlyContinue)
 
 $deletedBranches = @()
 $skippedBranches = @()
-foreach ($rawBranch in $mergedBranches) {
+$branchAudit = @()
+foreach ($rawBranch in $allLocalBranches) {
     $candidateBranch = $rawBranch.Trim()
-    if (!$candidateBranch -or $candidateBranch -eq 'main') { continue }
+    if (!$candidateBranch) { continue }
+    $branchHead = (@(& git -C $repoRoot rev-parse --verify $candidateBranch 2>$null) -join '').Trim()
+    $audit = [ordered]@{
+        Branch = $candidateBranch
+        Head = $branchHead
+        MergedIntomain = [bool]$mergedSet.ContainsKey($candidateBranch)
+        Status = 'keep'
+        Reason = ''
+    }
+    if ($candidateBranch -eq 'main') {
+        $audit.Reason = 'main branch'
+        $branchAudit += [pscustomobject]$audit
+        continue
+    }
+    $protectedReason = ''
     if ($ProtectedBranches -contains $candidateBranch) {
-        $skippedBranches += "protected: $candidateBranch"
+        $protectedReason = 'protected branch'
+    } else {
+        foreach ($prefix in $ProtectedPrefixes) {
+            if ($candidateBranch.StartsWith($prefix, [StringComparison]::OrdinalIgnoreCase)) {
+                $protectedReason = "protected prefix $prefix"
+                break
+            }
+        }
+    }
+    if ($protectedReason) {
+        $audit.Status = 'keep'
+        $audit.Reason = $protectedReason
+        $branchAudit += [pscustomobject]$audit
+        continue
+    }
+    if (!$mergedSet.ContainsKey($candidateBranch)) {
+        $audit.Status = 'keep'
+        $audit.Reason = 'not merged into main'
+        $branchAudit += [pscustomobject]$audit
         continue
     }
     if ($checkedOutBranches -contains $candidateBranch) {
+        $audit.Status = 'keep'
+        $audit.Reason = 'checked out in worktree'
         $skippedBranches += "checked out in worktree: $candidateBranch"
+        $branchAudit += [pscustomobject]$audit
         continue
     }
     $unique = @(& git -C $repoRoot rev-list main..$candidateBranch 2>$null)
     if ($unique.Count -gt 0) {
+        $audit.Status = 'keep'
+        $audit.Reason = 'unique commits not in main'
         $skippedBranches += "unique commits not in main: $candidateBranch"
+        $branchAudit += [pscustomobject]$audit
         continue
     }
     if (!$ghAvailable -or !$repoSlug) {
+        $audit.Status = 'unknown'
+        $audit.Reason = 'open PR lookup unavailable'
         $skippedBranches += "cannot verify open PR status: $candidateBranch"
         $unknownList += "branch skipped (no open PR check): $candidateBranch"
+        $branchAudit += [pscustomobject]$audit
         continue
     }
-    $prJson = @(& gh pr list --repo $repoSlug --head $candidateBranch --state open --json number 2>$null)
-    if ($LASTEXITCODE -ne 0) {
+    $prText = (@(& gh pr list --repo $repoSlug --head $candidateBranch --state open --json number 2>$null) -join "`n").Trim()
+    $prExit = $LASTEXITCODE
+    if ($prExit -ne 0 -or [string]::IsNullOrWhiteSpace($prText)) {
+        $audit.Status = 'unknown'
+        $audit.Reason = 'open PR lookup failed'
         $skippedBranches += "open PR lookup failed: $candidateBranch"
         $unknownList += "branch skipped (open PR lookup failed): $candidateBranch"
+        $branchAudit += [pscustomobject]$audit
         continue
     }
-    $openPrs = @()
-    if ($prJson.Count -gt 0 -and $prJson[0]) {
+    $prVerified = $false
+    $hasOpenPr = $false
+    if ($prText -eq '[]') {
+        $prVerified = $true
+    } else {
         try {
-            $parsedPrs = $prJson[0] | ConvertFrom-Json
-            if ($null -ne $parsedPrs) { $openPrs = @($parsedPrs) }
-        } catch { $openPrs = @() }
+            $parsedPrs = $prText | ConvertFrom-Json
+            if ($null -ne $parsedPrs -and @($parsedPrs).Count -gt 0) { $hasOpenPr = $true }
+            $prVerified = $true
+        } catch {
+            $prVerified = $false
+        }
     }
-    if ($openPrs.Count -gt 0) {
+    if (!$prVerified) {
+        $audit.Status = 'unknown'
+        $audit.Reason = 'open PR lookup JSON invalid'
+        $skippedBranches += "open PR lookup invalid: $candidateBranch"
+        $unknownList += "branch skipped (open PR lookup invalid): $candidateBranch"
+        $branchAudit += [pscustomobject]$audit
+        continue
+    }
+    if ($hasOpenPr) {
+        $audit.Status = 'keep'
+        $audit.Reason = 'open PR'
         $skippedBranches += "open PR: $candidateBranch"
+        $branchAudit += [pscustomobject]$audit
         continue
     }
     $deleteOutput = @(& git -C $repoRoot branch -d $candidateBranch 2>&1)
     if ($LASTEXITCODE -eq 0) {
+        $audit.Status = 'deleted'
+        $audit.Reason = 'merged into main, no open PR, no worktree checkout'
         $deletedBranches += $candidateBranch
         $deleteList += "branch: $candidateBranch"
     } else {
+        $audit.Status = 'unknown'
+        $audit.Reason = 'git branch -d refused'
         $skippedBranches += "git branch -d refused: $candidateBranch"
         $unknownList += "branch not deleted: $candidateBranch ($($deleteOutput -join ' '))"
     }
+    $branchAudit += [pscustomobject]$audit
 }
 
 # 4) Audit state after cleanup and build KEEP/UNKNOWN lists.
@@ -208,6 +281,7 @@ foreach ($wt in @(Parse-Worktrees $repoRoot)) {
     if ($exists) { $keepList += "worktree: $($wt.path) [$($wt.branch)]" } else { $unknownList += "worktree path missing: $($wt.path)" }
 }
 foreach ($protected in $ProtectedBranches) { $keepList += "protected branch: $protected" }
+foreach ($prefix in $ProtectedPrefixes) { $keepList += "protected branch prefix: $prefix" }
 $mainStatus = @(& git -C $repoRoot status --porcelain)
 $keepList += "main worktree: $repoRoot (untracked/changed entries: $($mainStatus.Count))"
 foreach ($protectedPath in @(
@@ -243,6 +317,8 @@ $manifest | Add-Member -NotePropertyName BranchCleanup -NotePropertyValue ([orde
     Deleted = @($deletedBranches)
     Skipped = @($skippedBranches)
     Protected = @($ProtectedBranches)
+    ProtectedPrefixes = @($ProtectedPrefixes)
+    AllLocalBranches = @($branchAudit)
 }) -Force
 $manifest | Add-Member -NotePropertyName WorktreesAfter -NotePropertyValue @($worktreesAfter) -Force
 $manifest | Add-Member -NotePropertyName Lists -NotePropertyValue ([ordered]@{
@@ -256,6 +332,8 @@ Write-Host "JOB_FINISHED $JobId"
 Write-Host "Worktree: $worktree"
 Write-Host "Branch: $branch @ $headSha"
 Write-Host "Changed entries: $($statusLines.Count)"
+Write-Host "Local branch audit:"
+if ($branchAudit.Count -eq 0) { Write-Host '  (none)' } else { $branchAudit | ForEach-Object { Write-Host "  $($_.Branch): $($_.Status) - $($_.Reason)" } }
 Write-Host "KEEP:"
 if ($keepList.Count -eq 0) { Write-Host '  (none)' } else { $keepList | ForEach-Object { Write-Host "  $_" } }
 Write-Host "DELETE:"

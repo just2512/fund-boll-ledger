@@ -2,6 +2,7 @@
 param(
     [Parameter(Mandatory = $true)][string]$Task,
     [string]$ExpectedMainSha = '',
+    [string]$AndroidSdk = '',
     [string]$Repo = 'D:\fund-boll-ledger',
     [string]$WorktreeRoot = 'D:\fund-boll-ledger-worktrees',
     [string]$DataRoot = 'D:\fund-boll-ledger-data',
@@ -23,6 +24,76 @@ function Write-JsonFile([string]$Path, $Value) {
     $json = $Value | ConvertTo-Json -Depth 10
     $utf8NoBom = New-Object System.Text.UTF8Encoding($false)
     [IO.File]::WriteAllText($Path, $json + "`r`n", $utf8NoBom)
+}
+
+function Get-CommandPath([string]$Name) {
+    $command = Get-Command $Name -ErrorAction SilentlyContinue
+    if ($command) { return $command.Source }
+    return $null
+}
+
+function Resolve-VerifiedAndroidSdk([string]$ExplicitPath) {
+    $originalHome = $env:ANDROID_HOME
+    $originalSdkRoot = $env:ANDROID_SDK_ROOT
+    $originalUserHome = $env:ANDROID_USER_HOME
+    $candidates = @()
+    if ($ExplicitPath) { $candidates += [pscustomobject]@{ Path = $ExplicitPath; Source = '-AndroidSdk' } }
+    if ($originalHome) { $candidates += [pscustomobject]@{ Path = $originalHome; Source = 'ANDROID_HOME' } }
+    if ($originalSdkRoot) { $candidates += [pscustomobject]@{ Path = $originalSdkRoot; Source = 'ANDROID_SDK_ROOT' } }
+    $checks = @()
+    $verified = $null
+    foreach ($candidate in $candidates) {
+        $entry = [ordered]@{
+            Source = $candidate.Source
+            Path = $candidate.Path
+            Exists = $false
+            Adb = $false
+            AdbVersion = $null
+            Platforms = $false
+            BuildTools = $false
+            SdkManager = $false
+            Valid = $false
+        }
+        if ($candidate.Path -and (Test-Path -LiteralPath $candidate.Path)) {
+            $resolved = (Resolve-Path -LiteralPath $candidate.Path).Path
+            $entry.Path = $resolved
+            $entry.Exists = $true
+            $adbPath = Join-Path $resolved 'platform-tools\adb.exe'
+            if (!(Test-Path -LiteralPath $adbPath)) { $adbPath = Join-Path $resolved 'platform-tools\adb' }
+            if (Test-Path -LiteralPath $adbPath) {
+                $entry.Adb = $true
+                $adbOutput = @(& $adbPath version 2>$null)
+                if ($LASTEXITCODE -eq 0 -and (($adbOutput -join ' ') -match 'Android Debug Bridge')) {
+                    $entry.AdbVersion = (($adbOutput | Select-Object -First 1) -join '').Trim()
+                }
+            }
+            $platformsPath = Join-Path $resolved 'platforms'
+            if (Test-Path -LiteralPath $platformsPath) {
+                $entry.Platforms = @(Get-ChildItem -LiteralPath $platformsPath -Directory -ErrorAction SilentlyContinue).Count -gt 0
+            }
+            $buildToolsPath = Join-Path $resolved 'build-tools'
+            if (Test-Path -LiteralPath $buildToolsPath) {
+                $entry.BuildTools = @(Get-ChildItem -LiteralPath $buildToolsPath -Directory -ErrorAction SilentlyContinue).Count -gt 0
+            }
+            $sdkManagerCandidates = @(
+                (Join-Path $resolved 'cmdline-tools\latest\bin\sdkmanager.bat'),
+                (Join-Path $resolved 'cmdline-tools\bin\sdkmanager.bat'),
+                (Join-Path $resolved 'tools\bin\sdkmanager.bat'),
+                (Join-Path $resolved 'cmdline-tools\latest\bin\sdkmanager')
+            )
+            $entry.SdkManager = @($sdkManagerCandidates | Where-Object { Test-Path -LiteralPath $_ }).Count -gt 0
+            $entry.Valid = [bool]($entry.Exists -and $entry.Adb -and $entry.AdbVersion -and $entry.Platforms -and $entry.BuildTools)
+            if ($entry.Valid -and !$verified) { $verified = $entry }
+        }
+        $checks += [pscustomobject]$entry
+    }
+    return [pscustomobject]@{
+        OriginalAndroidHome = $originalHome
+        OriginalAndroidSdkRoot = $originalSdkRoot
+        OriginalAndroidUserHome = $originalUserHome
+        Verified = $verified
+        Checks = $checks
+    }
 }
 
 foreach ($pair in @(@($Repo, 'Repo'), @($WorktreeRoot, 'WorktreeRoot'), @($DataRoot, 'DataRoot'))) {
@@ -132,6 +203,23 @@ $env:PLAYWRIGHT_BROWSERS_PATH = $playwrightBrowsers
 $env:CARGO_HOME = $cargoHome
 $env:RUSTUP_HOME = $rustupHome
 $env:CARGO_TARGET_DIR = $cargoTarget
+$androidSdkResolution = Resolve-VerifiedAndroidSdk $AndroidSdk
+if ($androidSdkResolution.Verified) {
+    $env:ANDROID_HOME = $androidSdkResolution.Verified.Path
+    $env:ANDROID_SDK_ROOT = $androidSdkResolution.Verified.Path
+    $androidSdkStatus = 'VERIFIED'
+} else {
+    $env:ANDROID_HOME = $null
+    $env:ANDROID_SDK_ROOT = $null
+    if (@($androidSdkResolution.Checks).Count -gt 0) { $androidSdkStatus = 'MISSING_INVALID_ENV' }
+    else { $androidSdkStatus = 'MISSING' }
+}
+$androidAdbPath = Get-CommandPath 'adb.exe'
+if (!$androidAdbPath) { $androidAdbPath = Get-CommandPath 'adb' }
+$androidSdkManagerPath = Get-CommandPath 'sdkmanager.bat'
+if (!$androidSdkManagerPath) { $androidSdkManagerPath = Get-CommandPath 'sdkmanager' }
+$gradleCommandPath = Get-CommandPath 'gradle.bat'
+if (!$gradleCommandPath) { $gradleCommandPath = Get-CommandPath 'gradle' }
 $env:ANDROID_USER_HOME = $androidUser
 $env:GRADLE_USER_HOME = $gradleHome
 $env:GRADLE_OPTS = '-Djava.io.tmpdir=' + $env:TEMP
@@ -162,10 +250,28 @@ $manifest = [ordered]@{
         CARGO_HOME = $env:CARGO_HOME
         RUSTUP_HOME = $env:RUSTUP_HOME
         CARGO_TARGET_DIR = $env:CARGO_TARGET_DIR
+        ANDROID_HOME = $env:ANDROID_HOME
+        ANDROID_SDK_ROOT = $env:ANDROID_SDK_ROOT
         ANDROID_USER_HOME = $env:ANDROID_USER_HOME
         GRADLE_USER_HOME = $env:GRADLE_USER_HOME
         GRADLE_OPTS = $env:GRADLE_OPTS
     }
+    Android = [ordered]@{
+        SdkStatus = $androidSdkStatus
+        AndroidHome = $env:ANDROID_HOME
+        AndroidSdkRoot = $env:ANDROID_SDK_ROOT
+        OriginalAndroidHome = $androidSdkResolution.OriginalAndroidHome
+        OriginalAndroidSdkRoot = $androidSdkResolution.OriginalAndroidSdkRoot
+        OriginalAndroidUserHome = $androidSdkResolution.OriginalAndroidUserHome
+        AndroidUserHome = $env:ANDROID_USER_HOME
+        GradleUserHome = $env:GRADLE_USER_HOME
+        AdbCommandPath = $androidAdbPath
+        SdkManagerCommandPath = $androidSdkManagerPath
+        GradleCommandPath = $gradleCommandPath
+        CandidatesChecked = @($androidSdkResolution.Checks)
+        Note = 'Only an explicitly supplied or already configured Windows SDK with adb.exe, platforms and build-tools is accepted; sdk-linux is not treated as a Windows SDK.'
+    }
+    WriteScopeNote = 'Known project temp/build/cache paths are directed to D; shared C tool caches (Tauri NSIS, shared Claude config, global CLI installs) are retained and excluded from any zero-write-C claim.'
 }
 $manifestPath = Join-Path $jobDir 'manifest.json'
 Write-JsonFile $manifestPath $manifest

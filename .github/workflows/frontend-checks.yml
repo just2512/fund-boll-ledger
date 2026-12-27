@@ -52,7 +52,15 @@ jobs:
           cache: npm
       - name: Install locked dependencies
         run: npm ci
-      - name: Install Chromium for Playwright
-        run: npx playwright install --with-deps chromium
+      - name: Verify preinstalled Microsoft Edge
+        run: |
+          set -euo pipefail
+          EDGE_BIN="$(command -v microsoft-edge || command -v microsoft-edge-stable || true)"
+          if [ -z "$EDGE_BIN" ]; then
+            echo "Microsoft Edge is not available on this runner" >&2
+            exit 1
+          fi
+          echo "Microsoft Edge: $EDGE_BIN"
+          "$EDGE_BIN" --version
       - name: Run browser end-to-end tests
         run: npx playwright test
