@@ -9,10 +9,13 @@ param(
     [string]$JobId = '',
     [string[]]$PlannedFiles = @(),
     [string]$Command = '',
+    [switch]$InteractiveClaude,
+    [string[]]$ClaudeArgs = @(),
     [switch]$AllowDirty
 )
 
 $ErrorActionPreference = 'Stop'
+if ($InteractiveClaude -and $Command) { throw 'Use -InteractiveClaude or -Command, not both.' }
 
 function Assert-OnD([string]$Path, [string]$Label) {
     if ([IO.Path]::GetPathRoot($Path) -ne 'D:\') {
@@ -24,6 +27,11 @@ function Write-JsonFile([string]$Path, $Value) {
     $json = $Value | ConvertTo-Json -Depth 10
     $utf8NoBom = New-Object System.Text.UTF8Encoding($false)
     [IO.File]::WriteAllText($Path, $json + "`r`n", $utf8NoBom)
+}
+
+function Append-LifecycleLog([string]$Path, [string]$Message) {
+    $utf8NoBom = New-Object System.Text.UTF8Encoding($false)
+    [IO.File]::AppendAllText($Path, (Get-Date).ToString('o') + ' ' + $Message + "`r`n", $utf8NoBom)
 }
 
 function Get-CommandPath([string]$Name) {
@@ -229,6 +237,7 @@ $manifest = [ordered]@{
     Task = $Task
     JobId = $JobId
     Status = 'active'
+    OwnerPid = $PID
     StartedAt = $startedAt
     EndedAt = $null
     Repo = $repoRoot
@@ -239,6 +248,9 @@ $manifest = [ordered]@{
     PlannedFiles = $normalizedPlanned
     Command = $Command
     CommandExitCode = $null
+    ClaudeExitCode = $null
+    ClaudeEndedAt = $null
+    FinishError = $null
     LogFile = $null
     TempDir = $env:TEMP
     Environment = [ordered]@{
@@ -303,6 +315,71 @@ if ($Command) {
     Write-JsonFile $manifestPath $manifest
     if ($logText) { Write-Host $logText }
     if ($exitCode -ne 0) { throw "Command failed with exit code $exitCode" }
+    Write-Host "JOB_STARTED $JobId"
+    return
+}
+
+if ($InteractiveClaude) {
+    $lifecycleLog = Join-Path $logDir 'lifecycle.log'
+    $manifest.LogFile = $lifecycleLog
+    Write-JsonFile $manifestPath $manifest
+    Write-Host "JOB_STARTED $JobId"
+    $claudeExit = $null
+    $launchError = $null
+    $claudeCommand = Get-Command claude -ErrorAction SilentlyContinue
+    if (!$claudeCommand) {
+        $claudeExit = 127
+        $launchError = 'claude command not found in PATH'
+        Append-LifecycleLog $lifecycleLog "Launch failed: $launchError"
+    } else {
+        $claudePath = $claudeCommand.Source
+        $argText = $ClaudeArgs -join ' '
+        Append-LifecycleLog $lifecycleLog "Starting Claude Code: $claudePath $argText"
+        Write-Host "Launching Claude Code (interactive, inherited terminal): $claudePath"
+        try {
+            & $claudeCommand.Source @ClaudeArgs
+            $claudeExit = $LASTEXITCODE
+            if ($null -eq $claudeExit) { $claudeExit = 0 }
+        } catch {
+            $claudeExit = 1
+            $launchError = $_.Exception.Message
+        }
+    }
+    $manifest.ClaudeExitCode = $claudeExit
+    $manifest.ClaudeEndedAt = (Get-Date).ToString('o')
+    if ($launchError) { $manifest | Add-Member -NotePropertyName ClaudeLaunchError -NotePropertyValue $launchError -Force }
+    Write-JsonFile $manifestPath $manifest
+    Append-LifecycleLog $lifecycleLog ("Claude exit code: $claudeExit" + $(if ($launchError) { "; error: $launchError" } else { '' }))
+
+    $finishScript = Join-Path $PSScriptRoot 'finish-task.ps1'
+    $finishFailed = $false
+    $finishError = $null
+    try {
+        & $finishScript -JobId $JobId -Repo $repoRoot -WorktreeRoot $wtRoot -DataRoot $dataRoot -CleanBuildOutputs
+    } catch {
+        $finishFailed = $true
+        $finishError = $_.Exception.Message
+    }
+    try { $finalManifest = [IO.File]::ReadAllText($manifestPath) | ConvertFrom-Json } catch { $finalManifest = $manifest }
+    if ($finishFailed) {
+        $finalManifest | Add-Member -NotePropertyName FinishError -NotePropertyValue $finishError -Force
+        if ($finalManifest.Status -eq 'active') {
+            $finalManifest | Add-Member -NotePropertyName Status -NotePropertyValue 'finish_failed' -Force
+            $finalManifest | Add-Member -NotePropertyName EndedAt -NotePropertyValue (Get-Date).ToString('o') -Force
+        }
+        Write-JsonFile $manifestPath $finalManifest
+        Append-LifecycleLog $lifecycleLog "Finish failed: $finishError"
+    } else {
+        Append-LifecycleLog $lifecycleLog "Finish completed: Status=$($finalManifest.Status)"
+    }
+    $finalExit = 0
+    if ($claudeExit -ne 0) { $finalExit = $claudeExit }
+    elseif ($finishFailed -or $finalManifest.Status -ne 'finished') { $finalExit = 1 }
+    if ($MyInvocation.InvocationName -eq '.') {
+        $global:LASTEXITCODE = $finalExit
+        return
+    }
+    exit $finalExit
 }
 
 Write-Host "JOB_STARTED $JobId"
