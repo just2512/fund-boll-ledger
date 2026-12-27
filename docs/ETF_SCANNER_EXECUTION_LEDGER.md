@@ -6,7 +6,7 @@
 > 当前校准基线 main SHA：00b75ac71c612fc4839d71bb83e9d82269721599\
 > 当前状态：main 已落地 ETF 官方池/分类元数据、历史缓存与 Provider 回退/限流冷却、周月聚合与 MACD、ETF MACD 条件与 MaVolume/TurtleTrade、ETF 同指数分组、手动刷新/取消/失败隔离；RPS 基准池生产接入、股票池/复权、P6 端到端与原生持久化、P7 生产接入、P9 产品数据、main 精确 SHA 下 SSE 与 SZSE 官方证券池同时完成真实端到端抓取的全池证据仍为 MISSING；未合并 PR 均不计入 main PASS\
 > v1.2 基线 main SHA：c48cbac4434230d3f444cc4d13d73d76f337d2c9  
-> 更新时间：2026-12-27（上次：2026-12-06）
+> 更新时间：2026-12-28（上次：2026-12-27；2026-12-28 增量见文末）
 
 本文件跟踪 A 股股票与沪深场内 ETF 扫描器。状态不能仅凭文档或口头报告更新；PASS 必须有准确 commit SHA、GitHub Actions / 专项验收 URL 和测试范围。
 
@@ -367,9 +367,9 @@ NOT_STARTED / IN_PROGRESS / PASS / FAIL / BLOCKED / MISSING / UNKNOWN。
 
 ### 2. 只存在于未合并 PR 的能力（不计入 main PASS）
 
-截至 2026-12-27，OPEN PR 共 **28** 个。`CI` 记录其当前 head 的检查状态；`NONE` 表示 base 不是 main、未触发 PR CI，不等于失败，也不能当 PASS。`4 PASS + signed SKIPPED` 指 Windows desktop、Browser E2E、Unit tests/build、Android smoke 通过，Android signed release 按条件 SKIPPED。
+截至 2026-12-28，OPEN PR 共 **31** 个（GitHub 当前列表，包含本台账 PR #337、#338 与新建集成 PR #339）。`CI` 记录其当前 head 的检查状态；`NONE` 表示 base 不是 main、未触发 PR CI，不等于失败，也不能当 PASS。`4 PASS + signed SKIPPED` 指 Windows desktop、Browser E2E、Unit tests/build、Android smoke 通过，Android signed release 按条件 SKIPPED。
 
-#### 2.1 基于 main 的独立 PR（9 个）
+#### 2.1 基于 main 的独立 / 集成 PR（12 个，含本 PR #337）
 
 | PR | head SHA | base | 文件 / 差异 | CI | 依赖 / 备注 |
 |---|---|---|---|---|---|
@@ -382,6 +382,9 @@ NOT_STARTED / IN_PROGRESS / PASS / FAIL / BLOCKED / MISSING / UNKNOWN。
 | #334 批次执行契约文档 | `a76931f6d5c6c61b9efb279d581fe58bb959dfd7` | main | 1 file (+160/-0) | Frontend 2 PASS | 无；纯文档，不计产品阶段 |
 | #335 结果表渲染隔离（P0 性能） | `487d007332e208edeabacca989de3bfe600de036` | main | 5 files (+628/-197) | 4 PASS + signed SKIPPED | 无；新增 `ScannerResultsPanel`，未合入 main，不计 main PASS |
 | #336 Tauri CLI 缓存稳定键 | `2ade5cee8ab77cdab338b33623d67fe1c8203bd9` | main | 1 file (+66/-24) | 4 PASS + signed SKIPPED | 无；CI 单文件改动，未合入 main；纯 cache-miss 仅本地测试，signed release SKIPPED |
+| #337 台账校准（本 PR） | 本 PR 文档分支当前 head | main | 1 file (+132/-12 基准) | Frontend 2 PASS（更新前 head c5dbc35）；本次提交后以 GitHub 当前 head 为准 | 仅 `docs/ETF_SCANNER_EXECUTION_LEDGER.md`；2026-12-28 更新 OPEN PR 统计、依赖图与状态日期 |
+| #338 本地执行存储治理 | `8d8c8b1daec70618ce510b3a9028bc6d0d11e1b8` | main | 3 files (+1402/-0) | 4 PASS + signed SKIPPED | 非产品范围；正常 finish 保留 branch Cargo target，新增显式 `-PurgeCargoTarget` 安全条件；未合入 main |
+| #339 行情缓存依赖链集成 | `452e6432e58639e7fc05ab2cac5572fe24903502` | main | 26 files (+5703/-538) | 4 PASS + signed SKIPPED | 集成 #322→#324→#326→#327→#329→#330→#331→#333 + #332；原 PR 保持 OPEN；未合并 main，不计 product PASS |
 
 #### 2.2 依赖链 A：缓存/回退/扫描性能栈（9 个，前一个为后一个 base）
 
@@ -395,7 +398,7 @@ NOT_STARTED / IN_PROGRESS / PASS / FAIL / BLOCKED / MISSING / UNKNOWN。
 | #330 策略准备 ISO 日期快路径 | `329dc2007566c7eaf9e9874ad9bc33191d25c84a` | #329 | 2 files (+32/-15) | NONE | 依赖 #329 |
 | #331 IndexedDB 有界缓存加载 | `2835d0dc674662b0be44a073c8e7c153ccdbf391` | #330 | 9 files (+1019/-155) | NONE | 依赖 #330；针对 main `history-cache-storage.ts`，不与 main 重复 |
 | #332 单次扫描行情/结果复用与缓存块 | `2f543db2f23f81468440f47efe2a86d2d1231b9a` | #331 | 19 files (+2668/-152) | NONE | 依赖 #331；与 #333 在 `src/market-data.ts` 及测试预期上重叠，不能盲目并行合并 |
-| #333 BaoStock 全历史 deadline | `cb3391e4de3af17f1376b058375e34804fb3cf0e` | #331 | 3 files (+713/-54) | NONE | 依赖 #331；与 #332 为兄弟分支且重叠，需重放/解决冲突后验收 |
+| #333 BaoStock 全历史 deadline | `b3bbff99cf11d5e8ac49ee294bf5af6e528f4c0a` | #331 | 3 files (+730/-54) | NONE | 依赖 #331；与 #332 为兄弟分支且重叠；已纳入集成 PR #339（原 PR 仍 OPEN） |
 
 #### 2.3 依赖链 B：P0 live tolerance 证据测试栈（5 个，同一文件）
 
@@ -422,7 +425,7 @@ NOT_STARTED / IN_PROGRESS / PASS / FAIL / BLOCKED / MISSING / UNKNOWN。
 - **已经完成、不要重复立项**：P0 ETF MACD v2 模型/迁移/UI；P1 ETF 官方池与 P5 元数据映射；P2 ETF 缓存/Provider 回退/冷却核心；P3 ETF 聚合/MACD；P4 ETF MaVolume/TurtleTrade；P5 ETF 同指数分组；P8 ETF 手动刷新/取消/失败隔离交互。历史失败记录保留，但旧阻塞不再当作当前未开工项目。
 - **应合并为一个交付单元（重复/叠加，不删除）**：
   - #313→#314→#315→#316→#317：同一 `tolerance-sensitivity.live.test.ts` 五层叠加，只有链根触发过 PR CI；合并为一次 review/merge，不能拆成五个任务重复排期。
-  - #322→#324→#326→#327→#329→#330→#331→#332/#333：链式依赖，只有 #322 有 main-based CI；后续必须按链整体验证。#332 与 #333 是兄弟且重叠，需合并冲突/重放后再验收。
+  - #322→#324→#326→#327→#329→#330→#331→#332/#333：链式依赖，只有 #322 有 main-based CI；2026-12-28 已形成集成 PR #339（base main，head `452e6432e58639e7fc05ab2cac5572fe24903502`，26 files +5703/-538），包含完整 #333 链与 #332；自动合并无文本冲突；原 PR 保持 OPEN、未合并 main，不计 PASS。
   - #331 已是“IndexedDB 有界缓存加载”的在途实现，不要另开同题任务；#335/#336 已在途，不重复实现渲染隔离或 Tauri CLI 缓存。
 - **判为 OBSOLETE / 不再需要**：
   - #198：基于旧 `docs/etf-screener-execution-v1.2` 分支追加台账，冲突且无 CI，事实已被本校准节和 main 合并取代；建议关闭为 superseded（本轮未关闭任何 PR）。
@@ -448,14 +451,23 @@ NOT_STARTED / IN_PROGRESS / PASS / FAIL / BLOCKED / MISSING / UNKNOWN。
 ### 4. 台账直答（六问）
 
 1. **哪些功能已经真正落地？** main 已落地：P0 ETF MACD v2 条件模型/迁移/UI；P1 ETF 官方池与分类/P5 元数据；P3 ETF 聚合与 MACD；P4 ETF MaVolume/TurtleTrade；P5 ETF 同指数分组与元数据；P8 ETF 手动刷新/取消/失败隔离交互。P2 的 ETF 历史缓存/Provider 回退/限流冷却代码与单测已合入，但实时全池验收 MISSING，整体仍 IN_PROGRESS；P6 只有代码路径与单测，不算完成。
-2. **哪些功能只存在于未合并 PR？** 渲染隔离 #335、Tauri CLI 缓存 #336、缓存/回退/性能链 #322～#333、P0 live tolerance 测试栈 #313～#317、RPS min-periods 修复 #323、HighTightFlag 纯计算 #325、Eastmoney 行隔离 #328、SSE 07 opt-in #321、P1 证据门禁 #320、P6/P2/P8 测试与快照 #126/#127/#128、P3 live parity #282 等 28 个 OPEN PR；全部不计入 main PASS。
-3. **哪些任务已经没有继续存在的必要？** #198（旧文档分支追加，冲突且被本校准取代）；旧“官方接口未定位/Tauri HTTP 缺失”等历史阻塞已被 main 合并覆盖，不再作为当前立项；#313～#317 应合并成一个交付单元，#332/#333 去重整合，不重复排期。
+2. **哪些功能只存在于未合并 PR？** 渲染隔离 #335、Tauri CLI 缓存 #336、缓存/回退/性能链 #322～#333（已汇总为集成 PR #339，尚未合并）、P0 live tolerance 测试栈 #313～#317、RPS min-periods 修复 #323、HighTightFlag 纯计算 #325、Eastmoney 行隔离 #328、SSE 07 opt-in #321、P1 证据门禁 #320、P6/P2/P8 测试与快照 #126/#127/#128、P3 live parity #282、#338 本地执行存储治理等 31 个 OPEN PR；全部不计入 main PASS。
+3. **哪些任务已经没有继续存在的必要？** #198（旧文档分支追加，冲突且被本校准取代）；旧“官方接口未定位/Tauri HTTP 缺失”等历史阻塞已被 main 合并覆盖，不再作为当前立项；#313～#317 应合并成一个交付单元；#332/#333 已汇总为 #339 集成 PR，不再单独排期。
 4. **哪些任务有依赖，可以并行？** 依赖链 A：#322→#324→#326→#327→#329→#330→#331→#332/#333；依赖链 B：#313→#314→#315→#316→#317。可独立并行评审：#319、#321、#323、#325、#328、#334、#335、#336、#322 链根；链内子 PR 必须等前置/整体验收，不能并行合并且当前多为 CI NONE。
 5. **当前最值得启动的下一个产品开发任务是什么？** 先不新增范围，优先评审/整合在途交付（#335/#336 与链 A 的 #331/#332/#333；#313～#317 合并）；若启动新功能，推荐 **P4 ETF 策略收口：冻结 ETF RPS 基准池与最低覆盖率并接入 ETF 生产评估**（前置 #323），因为 main 已有 RPS helpers、官方 ETF 池与历史缓存，UI 明示该阻塞；不同时混入股票池、复权或 HighTightFlag。若目标是稳定性/成本，优先消费 #331/#332/#333 与 #335 的既定收益，而不是另开功能。
-6. **哪些工作缺少真实数据、暂时不能做？** main 精确 SHA 下 SSE 与 SZSE 官方证券池同时完成真实端到端抓取的全池证据与性能复验；股票证券池/复权；RPS 冻结基准池与覆盖率（参数未冻结）；HighTightFlag 的资产适用性与真实股票数据；P7 可信盘中源/可信时间；P9 产品数据源与口径；P6 端到端/原生持久化证据；#282 live parity 与 #313～#317 live tolerance 的当前真实数据；#336 纯 cache-miss 的远端 CI 路径与 Android signed release。
+6. **哪些工作缺少真实数据、暂时不能做？** main 精确 SHA 下 SSE 与 SZSE 官方证券池同时完成真实端到端抓取的全池证据与性能复验；股票证券池/复权；RPS 冻结基准池与覆盖率（参数未冻结）；HighTightFlag 的资产适用性与真实股票数据；P7 可信盘中源/可信时间；P9 产品数据源与口径；P6 端到端/原生持久化证据；#282 live parity 与 #313～#317 live tolerance 的当前真实数据；#336 的纯 cache-miss 远端 CI 路径（第二次运行主键 cache-hit 已验证，纯 cache-miss 仅本地行为测试）与 Android signed release。
 
 ### 5. 下一项建议与验收边界
 
-- **近期交付队列（不新增产品代码）**：等待 #335/#336 审核；对链 A 先核对 #322→#331，再处理 #332/#333 重叠；将链 B 压平为一个 PR；独立小修复 #321/#323/#328 可并行 review；#320 单独做数据/生成文件审查；#126/#127/#128 维持 HOLD，先解决 #128 冲突与是否继续的决定。
+- **近期交付队列（不新增产品代码）**：评审 #339 集成 PR（链 A #322→#333 + #332 已合并为一个交付单元）；#335/#336 复核保留等待评审/合并；将链 B 压平为一个 PR；独立小修复 #321/#323/#328 可并行 review；#320 单独做数据/生成文件审查；#126/#127/#128 维持 HOLD，先解决 #128 冲突与是否继续的决定。
 - **推荐的新产品任务**：P4 ETF RPS 生产接入。前置条件：评审/合并 #323；明确 ETF 基准池、最低覆盖率、最短历史长度与同源未复权要求；复用现有官方 ETF 池与历史缓存；验收需有纯函数跨截面排名测试、ETF-only 策略范围测试及真实全池数据证据（实时源不可用时只能用历史证据并显式标记 MISSING）。不把 `HighTightFlag`、股票策略或 P9 一起带入本任务。
 - **CI 候选备注（非 v1.2 产品阶段）**：`frontend-checks.yml` 的 Playwright Chromium 安装当前约 159s，是下一项 CI 优化候选；需要先拆分真实日志（npm/浏览器下载/依赖安装/启动）再决定缓存，未纳入本轮台账修改或产品 PASS。
+
+
+## 2026-12-28：Batch10 依赖链集成、PR 统计与台账状态更新（main 00b75ac）
+
+- 校准日期：2026-12-28；main `00b75ac71c612fc4839d71bb83e9d82269721599`（origin/main 同 SHA）；GitHub OPEN PR 共 **31** 个（包含本 PR #337、#338、新建集成 PR #339）。
+- **#338 本地执行存储治理**（OPEN，base main，head `8d8c8b1daec70618ce510b3a9028bc6d0d11e1b8`，3 files）：正常任务 finish 始终清理 job temp 与便宜重建输出，但 KEEP 当前 branch-scoped `CARGO_TARGET_DIR` 作为增量编译缓存；新增独立 `-PurgeCargoTarget`，仅在 branch 已合并入 origin/main、无独有提交/开放 PR、非保护、无 active/UNKNOWN job、无进程占用、D 盘严格路径匹配且非 reparse 时删除。精确 head CI：Frontend run `52140066981` success；Native run `52140066957` success（Windows installer、Android smoke；signed release SKIPPED）。非产品阶段，不改变 v1.2 产品 PASS 状态。
+- **#339 行情缓存依赖链集成**（OPEN，base main，head `452e6432e58639e7fc05ab2cac5572fe24903502`，26 files +5703/-538）：从 main fast-forward 集成 #333（`b3bbff99cf11d5e8ac49ee294bf5af6e528f4c0a`，完整包含 #322→#324→#326→#327→#329→#330→#331→#333），再 merge #332（`2f543db2f23f81468440f47efe2a86d2d1231b9a`）；自动合并无文本冲突，`src/market-data.ts` 人工核对保留 #333 BaoStock deadline/cancel 与 #332 Tencent bfq OHLCV/legacy fallback。定向测试 17 files/243 passed（1 live parity skipped）+ 策略/Eastmoney 6 files/77 passed；`npm run build` PASS；精确 head CI：Frontend run `52144145562` success、Native run `52144145553` success（Windows installer、Android smoke；signed release SKIPPED）。原 PR #322～#333 均保持 OPEN，未修改/关闭；#339 未合入 main，不计 product PASS。
+- **#335 / #336 复核保留**：#335（head `487d007332e208edeabacca989de3bfe600de036`）精确 head CI 4 PASS + signed SKIPPED；保留真实性能数据（浏览器 harness baseline main 00b75ac wall 71.07s/Task 70.74s；#335 修复 18.82s/23.78s、Task 13.75s/18.09s、Script 50.58s→约 0.41s；1730 progress updates 0 panel render、finish 1 render）及其边界（branch build/浏览器 harness；Tauri 证据含运行时注入 SSE/SZSE 数据、warm 35 次 live 腾讯报价；不是 main 生产同环境全池前后对照）。#336（head `2ade5cee8ab77cdab338b33623d67fe1c8203bd9`）精确 head CI 4 PASS + signed SKIPPED；run `51970919477` Windows 与 `51970919231` Android 第二次运行均 `cache-hit=true`，命中主键 `Windows-tauri-cli-2.11.4`/`Linux-tauri-cli-2.11.4` 且不重复保存缓存；价值限于减少 Tauri CLI 工具重复安装，纯 cache-miss 仅本地行为测试。
+- **P4 ETF RPS 前置检查**：#323（`fix/rps-high-min-periods-20261222`，base main，head `4f8f6aa659151deb2fd674e1b92b65009fbf796b`，2 files +69/-21，OPEN）精确 head CI Frontend `51033019541` success / Native `51033019538` success（4 PASS + signed SKIPPED），diff 已审查：高字段不完整的有效 trailing-return 标仍进入 RPS 分母，`min_periods` 按可用 high 数判断，未弱化 UNKNOWN。main 已有 `src/etf-screener/rps.ts` 纯函数（默认 period=120，需 ≥121 bars；highWindow=120、highMinPeriods=60；threshold=90；breakoutRatio=0.90；stock/etf 按 assetType 分池独立排名；缺失最新 bar/历史不足/high 不足/重复等返回 UNKNOWN），但 **ETF RPS 基准池定义、最低覆盖率阈值、最短历史长度产品配置尚未冻结**（台账显示 UNKNOWN；生产 UI 明示暂不启用；`etf-production-strategies.ts` 仅接 MaVolume/TurtleTrade）。下一批 P4 计划：评审/合并 #323 后，先冻结 ETF 基准池/最低覆盖率/历史与 high 门槛及 UNKNOWN 口径，再以 ETF-only adapter 接入生产评估并保留真实全池数据边界；不混入股票池/复权/HighTightFlag。
