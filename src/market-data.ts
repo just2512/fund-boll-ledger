@@ -71,6 +71,15 @@ export function marketQuoteRequestKey(request: MarketQuoteRequest): string {
 
 const REQUEST_TIMEOUT_MS = 3500;
 const BAOSTOCK_SINGLE_DAY_TIMEOUT_MS = 15_000;
+// Provisional whole-request deadline for a first-time full-history BaoStock
+// request (startDate === '2000-01-01'). Calibration is MISSING: no measured
+// full-request timings (success or p99) exist in this repository. Rust bounds
+// only connect (8 s per address) and each read poll (250 ms); one request is
+// login plus up to MAX_PAGES = 4 pages. 4 × 15 s incremental allowance plus
+// connect margin gives 120 s, leaving headroom for a legitimate multi-page
+// full history while bounding a hung provider. Replace with a measured
+// deadline once real full-request timings are recorded.
+const BAOSTOCK_FULL_HISTORY_TIMEOUT_MS = 120_000;
 const BOLL_PERIOD = 20;
 const BOLL_STANDARD_DEVIATIONS = 2;
 
@@ -591,54 +600,73 @@ async function fetchBaoStockCloses(
   const cancelRequest = () => {
     void invoke<boolean>('cancel_baostock_request', { requestId }).catch(() => false);
   };
-  signal?.addEventListener('abort', cancelRequest, { once: true });
-  try {
-    const endDate = parts.year + '-' + parts.month + '-' + parts.day;
-    const invocation = invoke<BaoStockDailyBar[]>('fetch_baostock_etf_daily_history', {
-      requestId,
-      code,
-      market: marketPrefix(code, market),
-      startDate,
-      endDate,
-    });
-    // Any cache-tail increment is a small bounded request, even when its start
-    // date is moved back one day to prove overlap. A hung provider must not hold
-    // the full scan open; first-time full-history backfills retain their existing path.
-    const bars = startDate !== '2000-01-01'
-      ? await new Promise<BaoStockDailyBar[]>((resolve, reject) => {
-          const timer = setTimeout(() => {
-            cancelRequest();
-            reject(new Error('BaoStock 增量请求超时'));
-          }, BAOSTOCK_SINGLE_DAY_TIMEOUT_MS);
-          invocation.then(
-            (value) => { clearTimeout(timer); resolve(value); },
-            (error) => { clearTimeout(timer); reject(error); },
-          );
-        })
-      : await invocation;
-    if (signal?.aborted) throw new Error('行情请求已取消');
-    if (!Array.isArray(bars) || bars.length === 0) throw new Error('BaoStock 未返回可用的 ETF 日线历史');
-    return bars.map((bar) => {
-      const parse = (value: string, field: string, allowZero = false): number => {
-        const parsed = Number(value);
-        if (!Number.isFinite(parsed) || (allowZero ? parsed < 0 : parsed <= 0)) {
-          throw new Error(`BaoStock ${field} 数值无效：${bar.date}`);
-        }
-        return parsed;
-      };
-      return {
-        date: bar.date,
-        open: parse(bar.open, 'open'),
-        high: parse(bar.high, 'high'),
-        low: parse(bar.low, 'low'),
-        close: parse(bar.close, 'close'),
-        volume: parse(bar.volume, 'volume', true),
-        amount: parse(bar.amount, 'amount', true),
-      };
-    });
-  } finally {
-    signal?.removeEventListener('abort', cancelRequest);
-  }
+  const endDate = parts.year + '-' + parts.month + '-' + parts.day;
+  const invocation = invoke<BaoStockDailyBar[]>('fetch_baostock_etf_daily_history', {
+    requestId,
+    code,
+    market: marketPrefix(code, market),
+    startDate,
+    endDate,
+  });
+  // Any cache-tail increment is a small bounded request, even when its start
+  // date is moved back one day to prove overlap. A first-time full-history
+  // backfill is bounded by the provisional whole-request deadline as well, so
+  // a hung provider cannot hold the scan open. Expiry requests the existing
+  // Rust cancellation; a user abort is reported as cancellation, never as a
+  // timeout.
+  const isFullHistory = startDate === '2000-01-01';
+  const timeoutMs = isFullHistory ? BAOSTOCK_FULL_HISTORY_TIMEOUT_MS : BAOSTOCK_SINGLE_DAY_TIMEOUT_MS;
+  const timeoutMessage = isFullHistory ? 'BaoStock 全量历史请求超时' : 'BaoStock 增量请求超时';
+  const bars = await new Promise<BaoStockDailyBar[]>((resolve, reject) => {
+    let settled = false;
+    let timer: ReturnType<typeof setTimeout> | undefined;
+    function settle(deliver: () => void) {
+      if (settled) return;
+      settled = true;
+      if (timer !== undefined) clearTimeout(timer);
+      signal?.removeEventListener('abort', onAbort);
+      deliver();
+    }
+    function onAbort() {
+      settle(() => {
+        cancelRequest();
+        reject(new Error('行情请求已取消'));
+      });
+    }
+    timer = setTimeout(() => settle(() => {
+      cancelRequest();
+      reject(new Error(timeoutMessage));
+    }), timeoutMs);
+    if (signal?.aborted) {
+      onAbort();
+      return;
+    }
+    signal?.addEventListener('abort', onAbort, { once: true });
+    invocation.then(
+      (value) => settle(() => resolve(value)),
+      (error) => settle(() => reject(error)),
+    );
+  });
+  if (signal?.aborted) throw new Error('行情请求已取消');
+  if (!Array.isArray(bars) || bars.length === 0) throw new Error('BaoStock 未返回可用的 ETF 日线历史');
+  return bars.map((bar) => {
+    const parse = (value: string, field: string, allowZero = false): number => {
+      const parsed = Number(value);
+      if (!Number.isFinite(parsed) || (allowZero ? parsed < 0 : parsed <= 0)) {
+        throw new Error(`BaoStock ${field} 数值无效：${bar.date}`);
+      }
+      return parsed;
+    };
+    return {
+      date: bar.date,
+      open: parse(bar.open, 'open'),
+      high: parse(bar.high, 'high'),
+      low: parse(bar.low, 'low'),
+      close: parse(bar.close, 'close'),
+      volume: parse(bar.volume, 'volume', true),
+      amount: parse(bar.amount, 'amount', true),
+    };
+  });
 }
 
 async function fetchBaiduQuote(code: string, signal?: AbortSignal): Promise<MarketQuote> {
