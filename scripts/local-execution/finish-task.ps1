@@ -11,7 +11,9 @@ param(
     ),
     [string[]]$ProtectedPrefixes = @('backup/', 'evidence/'),
     [switch]$CleanBuildOutputs,
-    [string]$Result = ''
+    [string]$Result = '',
+    [int]$GhTimeoutSeconds = 15,
+    [int]$FetchTimeoutSeconds = 30
 )
 
 $ErrorActionPreference = 'Stop'
@@ -49,6 +51,29 @@ function Test-ProcessAlive([object]$ProcessId) {
     try { return $null -ne (Get-Process -Id $id -ErrorAction Stop) } catch { return $false }
 }
 
+function Test-ProcessTreeAlive([object]$ProcessId) {
+    $rootId = 0
+    if ($null -eq $ProcessId -or ![int]::TryParse([string]$ProcessId, [ref]$rootId) -or $rootId -le 0) { return $false }
+    $queue = New-Object System.Collections.Generic.Queue[int]
+    $seen = @{}
+    $queue.Enqueue($rootId)
+    while ($queue.Count -gt 0) {
+        $current = $queue.Dequeue()
+        if ($seen.ContainsKey($current)) { continue }
+        $seen[$current] = $true
+        if (Test-ProcessAlive $current) { return $true }
+        try {
+            foreach ($child in @(Get-CimInstance -ClassName Win32_Process -Filter "ParentProcessId = $current" -ErrorAction Stop)) {
+                $childId = [int]$child.ProcessId
+                if ($childId -gt 0 -and !$seen.ContainsKey($childId)) { $queue.Enqueue($childId) }
+            }
+        } catch {
+            if ($current -eq $rootId) { return $true }
+        }
+    }
+    return $false
+}
+
 function Test-ProtectedBranch([string]$BranchName) {
     if ($ProtectedBranches -contains $BranchName) { return 'protected branch' }
     foreach ($prefix in $ProtectedPrefixes) {
@@ -57,32 +82,121 @@ function Test-ProtectedBranch([string]$BranchName) {
     return $null
 }
 
-function Get-OpenPrState([string]$BranchName, [string]$RepoSlug, [string]$GhPath) {
-    if (!$RepoSlug -or !$GhPath) { return 'unknown' }
+function Get-OpenPrSet([string]$RepoSlug, [string]$GhPath, [int]$TimeoutSeconds) {
+    if (!$RepoSlug -or !$GhPath) { return [pscustomobject]@{ Ok = $false; Branches = @{}; Reason = 'gh unavailable' } }
     try {
         $psi = New-Object System.Diagnostics.ProcessStartInfo
-        $psi.FileName = $GhPath
-        $psi.Arguments = 'pr list --repo "' + $RepoSlug + '" --head "' + $BranchName + '" --state open --json number'
+        if ($GhPath -match '\.(cmd|bat)$') {
+            $psi.FileName = $env:ComSpec
+            $inner = '"' + $GhPath + '" pr list --repo "' + $RepoSlug + '" --state open --limit 500 --json headRefName'
+            $psi.Arguments = '/d /s /c "' + $inner + '"'
+        } else {
+            $psi.FileName = $GhPath
+            $psi.Arguments = 'pr list --repo "' + $RepoSlug + '" --state open --limit 500 --json headRefName'
+        }
         $psi.UseShellExecute = $false
         $psi.RedirectStandardOutput = $true
         $psi.RedirectStandardError = $true
         $psi.CreateNoWindow = $true
         $process = [System.Diagnostics.Process]::Start($psi)
-        if (!$process.WaitForExit(15000)) {
+        if (!$process.WaitForExit($TimeoutSeconds * 1000)) {
             try { $process.Kill() } catch { }
-            return 'unknown'
+            return [pscustomobject]@{ Ok = $false; Branches = @{}; Reason = 'timeout' }
         }
         $text = $process.StandardOutput.ReadToEnd().Trim()
         $null = $process.StandardError.ReadToEnd()
-        if ($process.ExitCode -ne 0) { return 'unknown' }
-        if ([string]::IsNullOrWhiteSpace($text)) { return 'unknown' }
-        if ($text -match '^\[\s*\]$') { return 'none' }
-        try { $parsed = $text | ConvertFrom-Json } catch { return 'unknown' }
-        if ($null -ne $parsed -and @($parsed).Count -gt 0) { return 'open' }
-        return 'unknown'
+        if ($process.ExitCode -ne 0) { return [pscustomobject]@{ Ok = $false; Branches = @{}; Reason = "exit $($process.ExitCode)" } }
+        if ([string]::IsNullOrWhiteSpace($text)) { return [pscustomobject]@{ Ok = $false; Branches = @{}; Reason = 'empty output' } }
+        if ($text -notmatch '^\[') { return [pscustomobject]@{ Ok = $false; Branches = @{}; Reason = 'invalid JSON' } }
+        if ($text -match '^\[\s*\]$') { return [pscustomobject]@{ Ok = $true; Branches = @{}; Reason = '' } }
+        try { $parsed = $text | ConvertFrom-Json } catch { return [pscustomobject]@{ Ok = $false; Branches = @{}; Reason = 'invalid JSON' } }
+        $branches = @{}
+        foreach ($item in @($parsed)) {
+            if ($null -eq $item -or !$item.PSObject.Properties['headRefName']) {
+                return [pscustomobject]@{ Ok = $false; Branches = @{}; Reason = 'invalid JSON shape' }
+            }
+            $headName = [string]$item.headRefName
+            if ($headName) { $branches[$headName] = $true }
+        }
+        return [pscustomobject]@{ Ok = $true; Branches = $branches; Reason = '' }
     } catch {
-        return 'unknown'
+        return [pscustomobject]@{ Ok = $false; Branches = @{}; Reason = $_.Exception.Message }
     }
+}
+
+function Invoke-GitFetchOriginMain([string]$RepoRoot, [int]$TimeoutSeconds) {
+    try {
+        $gitCommand = Get-Command git -ErrorAction SilentlyContinue
+        if (!$gitCommand) { return [pscustomobject]@{ Ok = $false; Message = 'git unavailable' } }
+        $psi = New-Object System.Diagnostics.ProcessStartInfo
+        $psi.FileName = $gitCommand.Source
+        $psi.Arguments = '-C "' + $RepoRoot + '" fetch --quiet origin main'
+        $psi.UseShellExecute = $false
+        $psi.RedirectStandardOutput = $true
+        $psi.RedirectStandardError = $true
+        $psi.CreateNoWindow = $true
+        $psi.EnvironmentVariables['GIT_TERMINAL_PROMPT'] = '0'
+        $process = [System.Diagnostics.Process]::Start($psi)
+        if (!$process.WaitForExit($TimeoutSeconds * 1000)) {
+            try { $process.Kill() } catch { }
+            return [pscustomobject]@{ Ok = $false; Message = 'fetch timeout' }
+        }
+        $outText = $process.StandardOutput.ReadToEnd().Trim()
+        $errText = $process.StandardError.ReadToEnd().Trim()
+        if ($process.ExitCode -ne 0) {
+            return [pscustomobject]@{ Ok = $false; Message = ($errText + ' ' + $outText).Trim() }
+        }
+        return [pscustomobject]@{ Ok = $true; Message = '' }
+    } catch {
+        return [pscustomobject]@{ Ok = $false; Message = $_.Exception.Message }
+    }
+}
+
+function Invoke-GitCapture([string]$Dir, [string[]]$GitArgs) {
+    $old = $ErrorActionPreference
+    $ErrorActionPreference = 'Continue'
+    try {
+        $raw = @(& git -C $Dir @GitArgs 2>&1)
+        $code = $LASTEXITCODE
+    } finally {
+        $ErrorActionPreference = $old
+    }
+    $lines = @($raw | ForEach-Object { [string]$_ })
+    return [pscustomobject]@{ ExitCode = $code; Output = $lines; Text = ($lines -join ' ') }
+}
+
+function Remove-LocalBranchSafely([string]$BranchName) {
+    $headMerged = Invoke-GitCapture $repoRoot @('merge-base', '--is-ancestor', $BranchName, 'HEAD')
+    if ($headMerged.ExitCode -eq 0) {
+        $directDelete = Invoke-GitCapture $repoRoot @('branch', '-d', $BranchName)
+        if ($directDelete.ExitCode -eq 0) {
+            return [pscustomobject]@{ Ok = $true; Output = $directDelete.Text; Note = '' }
+        }
+    }
+    $upstream = ''
+    $upResult = Invoke-GitCapture $repoRoot @('for-each-ref', '--format=%(upstream:short)', ('refs/heads/' + $BranchName))
+    if ($upResult.ExitCode -eq 0) { $upstream = $upResult.Text.Trim() }
+    if ($upstream -ne 'origin/main') {
+        $setResult = Invoke-GitCapture $repoRoot @('branch', '--set-upstream-to=origin/main', $BranchName)
+        if ($setResult.ExitCode -ne 0) {
+            return [pscustomobject]@{ Ok = $false; Output = ("set upstream failed: " + $setResult.Text); Note = '' }
+        }
+    }
+    $deleteResult = Invoke-GitCapture $repoRoot @('branch', '-d', $BranchName)
+    if ($deleteResult.ExitCode -eq 0) {
+        return [pscustomobject]@{ Ok = $true; Output = $deleteResult.Text; Note = '' }
+    }
+    $note = ''
+    if ($upstream -ne 'origin/main') {
+        if ($upstream) {
+            $restore = Invoke-GitCapture $repoRoot @('branch', ('--set-upstream-to=' + $upstream), $BranchName)
+            if ($restore.ExitCode -ne 0) { $note = 'upstream restore failed: ' + $restore.Text }
+        } else {
+            $restore = Invoke-GitCapture $repoRoot @('branch', '--unset-upstream', $BranchName)
+            if ($restore.ExitCode -ne 0) { $note = 'upstream unset failed: ' + $restore.Text }
+        }
+    }
+    return [pscustomobject]@{ Ok = $false; Output = $deleteResult.Text; Note = $note }
 }
 
 foreach ($pair in @(@($Repo, 'Repo'), @($WorktreeRoot, 'WorktreeRoot'), @($DataRoot, 'DataRoot'))) {
@@ -153,8 +267,25 @@ if ($tempDir -and (Test-Path -LiteralPath $tempDir)) {
         $ownerId = $manifest.OwnerPid
         $ownerAlive = Test-ProcessAlive $ownerId
         $ownerIsSelf = ($null -ne $ownerId -and [string]$ownerId -eq [string]$PID)
-        if ($ownerAlive -and !$ownerIsSelf) {
-            $msg = "job temp kept (UNKNOWN): owner process $ownerId is still running"
+        $claudeId = $null
+        if ($manifest.PSObject.Properties['ClaudePid']) { $claudeId = $manifest.ClaudePid }
+        $claudeAlive = Test-ProcessTreeAlive $claudeId
+        $claudeIsSelf = ($null -ne $claudeId -and [string]$claudeId -eq [string]$PID)
+        $commandId = $null
+        if ($manifest.PSObject.Properties['CommandPid']) { $commandId = $manifest.CommandPid }
+        $commandAlive = Test-ProcessTreeAlive $commandId
+        $commandIsSelf = ($null -ne $commandId -and [string]$commandId -eq [string]$PID)
+        $ownerValid = ($null -ne $ownerId -and [string]$ownerId -match '^[1-9][0-9]*$')
+        $claudeValid = ($null -ne $claudeId -and [string]$claudeId -match '^[1-9][0-9]*$')
+        $commandValid = ($null -ne $commandId -and [string]$commandId -match '^[1-9][0-9]*$')
+        $stateUnclear = $false
+        if (!$ownerIsSelf) {
+            if (!$ownerValid) { $stateUnclear = $true }
+            if ($manifest.PSObject.Properties['ClaudeLaunchAttempted'] -and $manifest.ClaudeLaunchAttempted -eq $true -and !$claudeValid) { $stateUnclear = $true }
+            if ($manifest.PSObject.Properties['CommandLaunchAttempted'] -and $manifest.CommandLaunchAttempted -eq $true -and !$commandValid) { $stateUnclear = $true }
+        }
+        if (($ownerAlive -and !$ownerIsSelf) -or ($claudeAlive -and !$claudeIsSelf) -or ($commandAlive -and !$commandIsSelf) -or $stateUnclear) {
+            $msg = "job temp kept (UNKNOWN): ownerPid=$ownerId ownerAlive=$ownerAlive claudePid=$claudeId claudeAlive=$claudeAlive commandPid=$commandId commandAlive=$commandAlive stateUnclear=$stateUnclear"
             $unknownList += $msg
             $cleanupErrors += $msg
         } else {
@@ -224,11 +355,30 @@ $repoSlug = ''
 if ($remoteUrl -match 'github\.com[:/](.+?)(?:\.git)?$') { $repoSlug = $Matches[1] }
 $ghCommand = Get-Command gh -ErrorAction SilentlyContinue
 $ghPath = if ($ghCommand) { $ghCommand.Source } else { '' }
+$originMainBefore = ''
+$beforeOutput = @(& git -C $repoRoot rev-parse --verify origin/main 2>$null)
+if ($LASTEXITCODE -eq 0 -and $beforeOutput.Count -gt 0) { $originMainBefore = ($beforeOutput | Select-Object -First 1).Trim() }
+$fetchResult = Invoke-GitFetchOriginMain $repoRoot $FetchTimeoutSeconds
 $originMainOk = $false
-try {
-    & git -C $repoRoot rev-parse --verify origin/main *> $null
-    $originMainOk = ($LASTEXITCODE -eq 0)
-} catch { $originMainOk = $false }
+$originMainSha = ''
+if ($fetchResult.Ok) {
+    $afterOutput = @(& git -C $repoRoot rev-parse --verify origin/main 2>$null)
+    if ($LASTEXITCODE -eq 0 -and $afterOutput.Count -gt 0) {
+        $originMainSha = ($afterOutput | Select-Object -First 1).Trim()
+        $originMainOk = [bool]$originMainSha
+    }
+}
+$gitFetchRecord = [ordered]@{
+    FetchOk = [bool]$fetchResult.Ok
+    OriginMainBefore = $originMainBefore
+    OriginMainSha = $originMainSha
+    Message = $fetchResult.Message
+}
+if ($originMainOk) {
+    $prSet = Get-OpenPrSet $repoSlug $ghPath $GhTimeoutSeconds
+} else {
+    $prSet = [pscustomobject]@{ Ok = $false; Branches = @{}; Reason = 'skipped: origin/main unavailable' }
+}
 
 foreach ($wt in @(Parse-Worktrees $repoRoot)) {
     $wtPath = [string]$wt.path
@@ -297,35 +447,36 @@ foreach ($wt in @(Parse-Worktrees $repoRoot)) {
         $worktreeCleanup += [pscustomobject]$entry
         continue
     }
-    $prState = Get-OpenPrState $wt.branch $repoSlug $ghPath
-    if ($prState -eq 'unknown') {
-        $entry.Status = 'unknown'; $entry.Reason = 'open PR state unknown'
-        $unknownList += "worktree skipped (open PR state UNKNOWN): $wtPath [$($wt.branch)]"
+    if (!$prSet.Ok) {
+        $entry.Status = 'unknown'; $entry.Reason = "open PR query failed: $($prSet.Reason)"
+        $unknownList += "worktree skipped (open PR query UNKNOWN): $wtPath [$($wt.branch)]"
         $worktreeCleanup += [pscustomobject]$entry
         continue
     }
-    if ($prState -eq 'open') {
+    if ($prSet.Branches.ContainsKey($wt.branch)) {
         $entry.Reason = 'open PR'
         $worktreeCleanup += [pscustomobject]$entry
         continue
     }
-    $removeOutput = @(& git -C $repoRoot worktree remove $wtPath 2>&1)
-    if ($LASTEXITCODE -ne 0 -or (Test-Path -LiteralPath $wtPath)) {
-        $entry.Status = 'unknown'; $entry.Reason = "worktree remove failed: $($removeOutput -join ' ')"
+    $removeResult = Invoke-GitCapture $repoRoot @('worktree', 'remove', $wtPath)
+    if ($removeResult.ExitCode -ne 0 -or (Test-Path -LiteralPath $wtPath)) {
+        $entry.Status = 'unknown'; $entry.Reason = "worktree remove failed: $($removeResult.Text)"
         $unknownList += "worktree remove failed: $wtPath [$($wt.branch)]"
-        $cleanupErrors += "worktree remove failed: $wtPath ($($removeOutput -join ' '))"
+        $cleanupErrors += "worktree remove failed: $wtPath ($($removeResult.Text))"
         $worktreeCleanup += [pscustomobject]$entry
         continue
     }
     $deletedWorktrees += $wtPath
     $deleteList += "worktree: $wtPath [$($wt.branch)]"
-    $branchDeleteOutput = @(& git -C $repoRoot branch -d $wt.branch 2>&1)
-    if ($LASTEXITCODE -eq 0) {
+    $branchDelete = Remove-LocalBranchSafely $wt.branch
+    if ($branchDelete.Ok) {
         $entry.Status = 'deleted'; $entry.Reason = 'clean, merged into origin/main, no open PR'
         $deletedBranches += $wt.branch
         $deleteList += "branch: $($wt.branch)"
     } else {
-        $entry.Status = 'unknown'; $entry.Reason = "worktree removed; branch -d refused: $($branchDeleteOutput -join ' ')"
+        $reason = "worktree removed; branch -d refused: $($branchDelete.Output)"
+        if ($branchDelete.Note) { $reason += "; $($branchDelete.Note)" }
+        $entry.Status = 'unknown'; $entry.Reason = $reason
         $unknownList += "worktree removed but branch not deleted: $($wt.branch)"
         $cleanupErrors += "branch -d refused after worktree remove: $($wt.branch)"
     }
@@ -390,29 +541,30 @@ foreach ($rawBranch in $allLocalBranches) {
         $branchAudit += [pscustomobject]$audit
         continue
     }
-    $prState = Get-OpenPrState $candidateBranch $repoSlug $ghPath
-    if ($prState -eq 'unknown') {
-        $audit.Status = 'unknown'; $audit.Reason = 'open PR state unknown'
-        $skippedBranches += "open PR state unknown: $candidateBranch"
-        $unknownList += "branch skipped (open PR state UNKNOWN): $candidateBranch"
+    if (!$prSet.Ok) {
+        $audit.Status = 'unknown'; $audit.Reason = "open PR query failed: $($prSet.Reason)"
+        $skippedBranches += "open PR query failed: $candidateBranch"
+        $unknownList += "branch skipped (open PR query UNKNOWN): $candidateBranch"
         $branchAudit += [pscustomobject]$audit
         continue
     }
-    if ($prState -eq 'open') {
+    if ($prSet.Branches.ContainsKey($candidateBranch)) {
         $audit.Reason = 'open PR'
         $skippedBranches += "open PR: $candidateBranch"
         $branchAudit += [pscustomobject]$audit
         continue
     }
-    $deleteOutput = @(& git -C $repoRoot branch -d $candidateBranch 2>&1)
-    if ($LASTEXITCODE -eq 0) {
+    $branchDelete = Remove-LocalBranchSafely $candidateBranch
+    if ($branchDelete.Ok) {
         $audit.Status = 'deleted'; $audit.Reason = 'merged into origin/main, no open PR, no worktree checkout'
         $deletedBranches += $candidateBranch
         $deleteList += "branch: $candidateBranch"
     } else {
-        $audit.Status = 'unknown'; $audit.Reason = 'git branch -d refused'
+        $auditReason = "git branch -d refused: $($branchDelete.Output)"
+        if ($branchDelete.Note) { $auditReason += "; $($branchDelete.Note)" }
+        $audit.Status = 'unknown'; $audit.Reason = $auditReason
         $skippedBranches += "git branch -d refused: $candidateBranch"
-        $unknownList += "branch not deleted: $candidateBranch ($($deleteOutput -join ' '))"
+        $unknownList += "branch not deleted: $candidateBranch ($($branchDelete.Output))"
         $cleanupErrors += "git branch -d refused: $candidateBranch"
     }
     $branchAudit += [pscustomobject]$audit
@@ -465,6 +617,12 @@ $manifest | Add-Member -NotePropertyName HeadShaAtEnd -NotePropertyValue $headSh
 $manifest | Add-Member -NotePropertyName BranchAtEnd -NotePropertyValue $branch -Force
 $manifest | Add-Member -NotePropertyName ChangedFilesAtEnd -NotePropertyValue @($statusLines) -Force
 $manifest | Add-Member -NotePropertyName Result -NotePropertyValue $resultValue -Force
+$manifest | Add-Member -NotePropertyName GitFetch -NotePropertyValue $gitFetchRecord -Force
+$manifest | Add-Member -NotePropertyName OpenPrQuery -NotePropertyValue ([ordered]@{
+    Ok = [bool]$prSet.Ok
+    Count = @($prSet.Branches.Keys).Count
+    Reason = $prSet.Reason
+}) -Force
 $manifest | Add-Member -NotePropertyName Cleanup -NotePropertyValue ([ordered]@{
     JobTemp = $expectedTemp
     CleanBuildOutputs = [bool]$CleanBuildOutputs

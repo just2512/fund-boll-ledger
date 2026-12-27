@@ -60,12 +60,14 @@ function Resolve-VerifiedAndroidSdk([string]$ExplicitPath) {
             Platforms = $false
             BuildTools = $false
             SdkManager = $false
+            OnD = $false
             Valid = $false
         }
         if ($candidate.Path -and (Test-Path -LiteralPath $candidate.Path)) {
             $resolved = (Resolve-Path -LiteralPath $candidate.Path).Path
             $entry.Path = $resolved
             $entry.Exists = $true
+            $entry.OnD = ([IO.Path]::GetPathRoot($resolved) -eq 'D:\')
             $adbPath = Join-Path $resolved 'platform-tools\adb.exe'
             if (!(Test-Path -LiteralPath $adbPath)) { $adbPath = Join-Path $resolved 'platform-tools\adb' }
             if (Test-Path -LiteralPath $adbPath) {
@@ -90,7 +92,7 @@ function Resolve-VerifiedAndroidSdk([string]$ExplicitPath) {
                 (Join-Path $resolved 'cmdline-tools\latest\bin\sdkmanager')
             )
             $entry.SdkManager = @($sdkManagerCandidates | Where-Object { Test-Path -LiteralPath $_ }).Count -gt 0
-            $entry.Valid = [bool]($entry.Exists -and $entry.Adb -and $entry.AdbVersion -and $entry.Platforms -and $entry.BuildTools)
+            $entry.Valid = [bool]($entry.Exists -and $entry.OnD -and $entry.Adb -and $entry.AdbVersion -and $entry.Platforms -and $entry.BuildTools)
             if ($entry.Valid -and !$verified) { $verified = $entry }
         }
         $checks += [pscustomobject]$entry
@@ -249,7 +251,11 @@ $manifest = [ordered]@{
     Command = $Command
     CommandExitCode = $null
     ClaudeExitCode = $null
+    ClaudeLaunchAttempted = $false
+    ClaudePid = $null
     ClaudeEndedAt = $null
+    CommandLaunchAttempted = $false
+    CommandPid = $null
     FinishError = $null
     LogFile = $null
     TempDir = $env:TEMP
@@ -281,7 +287,7 @@ $manifest = [ordered]@{
         SdkManagerCommandPath = $androidSdkManagerPath
         GradleCommandPath = $gradleCommandPath
         CandidatesChecked = @($androidSdkResolution.Checks)
-        Note = 'Only an explicitly supplied or already configured Windows SDK with adb.exe, platforms and build-tools is accepted; sdk-linux is not treated as a Windows SDK.'
+        Note = 'Only an explicitly supplied or already configured D: Windows SDK with adb.exe, platforms and build-tools is accepted; C: paths and sdk-linux are rejected as project SDKs.'
     }
     WriteScopeNote = 'Known project temp/build/cache paths are directed to D; shared C tool caches (Tauri NSIS, shared Claude config, global CLI installs) are retained and excluded from any zero-write-C claim.'
 }
@@ -303,8 +309,18 @@ if ($Command) {
     $stdoutFile = Join-Path $logDir 'command.stdout.log'
     $stderrFile = Join-Path $logDir 'command.stderr.log'
     $wrappedCommand = '(' + $Command + ') > "' + $stdoutFile + '" 2> "' + $stderrFile + '"'
-    & cmd.exe /d /s /c $wrappedCommand
-    $exitCode = $LASTEXITCODE
+    $manifest.CommandLaunchAttempted = $true
+    Write-JsonFile $manifestPath $manifest
+    $psi = New-Object System.Diagnostics.ProcessStartInfo
+    $psi.FileName = $env:ComSpec
+    $psi.Arguments = '/d /s /c "' + $wrappedCommand + '"'
+    $psi.UseShellExecute = $false
+    $psi.CreateNoWindow = $false
+    $commandProcess = [System.Diagnostics.Process]::Start($psi)
+    $manifest.CommandPid = $commandProcess.Id
+    Write-JsonFile $manifestPath $manifest
+    $commandProcess.WaitForExit()
+    $exitCode = $commandProcess.ExitCode
     $parts = @()
     if (Test-Path -LiteralPath $stdoutFile) { $parts += [IO.File]::ReadAllText($stdoutFile, [Text.Encoding]::UTF8) }
     if (Test-Path -LiteralPath $stderrFile) { $parts += [IO.File]::ReadAllText($stderrFile, [Text.Encoding]::UTF8) }
@@ -326,51 +342,76 @@ if ($InteractiveClaude) {
     Write-Host "JOB_STARTED $JobId"
     $claudeExit = $null
     $launchError = $null
-    $claudeCommand = Get-Command claude -ErrorAction SilentlyContinue
-    if (!$claudeCommand) {
-        $claudeExit = 127
-        $launchError = 'claude command not found in PATH'
-        Append-LifecycleLog $lifecycleLog "Launch failed: $launchError"
-    } else {
-        $claudePath = $claudeCommand.Source
-        $argText = $ClaudeArgs -join ' '
-        Append-LifecycleLog $lifecycleLog "Starting Claude Code: $claudePath $argText"
-        Write-Host "Launching Claude Code (interactive, inherited terminal): $claudePath"
-        try {
-            & $claudeCommand.Source @ClaudeArgs
-            $claudeExit = $LASTEXITCODE
-            if ($null -eq $claudeExit) { $claudeExit = 0 }
-        } catch {
-            $claudeExit = 1
-            $launchError = $_.Exception.Message
-        }
-    }
-    $manifest.ClaudeExitCode = $claudeExit
-    $manifest.ClaudeEndedAt = (Get-Date).ToString('o')
-    if ($launchError) { $manifest | Add-Member -NotePropertyName ClaudeLaunchError -NotePropertyValue $launchError -Force }
-    Write-JsonFile $manifestPath $manifest
-    Append-LifecycleLog $lifecycleLog ("Claude exit code: $claudeExit" + $(if ($launchError) { "; error: $launchError" } else { '' }))
-
-    $finishScript = Join-Path $PSScriptRoot 'finish-task.ps1'
     $finishFailed = $false
     $finishError = $null
+    $finalManifest = $manifest
+    $finishScript = Join-Path $PSScriptRoot 'finish-task.ps1'
     try {
-        & $finishScript -JobId $JobId -Repo $repoRoot -WorktreeRoot $wtRoot -DataRoot $dataRoot -CleanBuildOutputs
-    } catch {
-        $finishFailed = $true
-        $finishError = $_.Exception.Message
-    }
-    try { $finalManifest = [IO.File]::ReadAllText($manifestPath) | ConvertFrom-Json } catch { $finalManifest = $manifest }
-    if ($finishFailed) {
-        $finalManifest | Add-Member -NotePropertyName FinishError -NotePropertyValue $finishError -Force
-        if ($finalManifest.Status -eq 'active') {
-            $finalManifest | Add-Member -NotePropertyName Status -NotePropertyValue 'finish_failed' -Force
-            $finalManifest | Add-Member -NotePropertyName EndedAt -NotePropertyValue (Get-Date).ToString('o') -Force
+        $claudeCommand = Get-Command claude -ErrorAction SilentlyContinue
+        if (!$claudeCommand) {
+            $claudeExit = 127
+            $launchError = 'claude command not found in PATH'
+            Append-LifecycleLog $lifecycleLog "Launch failed: $launchError"
+        } else {
+            $claudePath = $claudeCommand.Source
+            $argText = $ClaudeArgs -join ' '
+            Append-LifecycleLog $lifecycleLog "Starting Claude Code: $claudePath $argText"
+            Write-Host "Launching Claude Code (interactive, inherited terminal): $claudePath"
+            $manifest.ClaudeLaunchAttempted = $true
+            Write-JsonFile $manifestPath $manifest
+            if ($claudePath -match '\.ps1$') {
+                & $claudePath @ClaudeArgs
+                $claudeExit = if ($null -eq $LASTEXITCODE) { 0 } else { [int]$LASTEXITCODE }
+            } else {
+                $psi = New-Object System.Diagnostics.ProcessStartInfo
+                $psi.UseShellExecute = $false
+                $psi.CreateNoWindow = $false
+                $quoted = @($ClaudeArgs | ForEach-Object {
+                    if ($_ -match '\s') { '"' + ($_ -replace '"', '\"') + '"' } else { $_ }
+                }) -join ' '
+                if ($claudePath -match '\.(cmd|bat)$') {
+                    $psi.FileName = $env:ComSpec
+                    $inner = '"' + $claudePath + '"' + $(if ($quoted) { ' ' + $quoted } else { '' })
+                    $psi.Arguments = '/d /s /c "' + $inner + '"'
+                } else {
+                    $psi.FileName = $claudePath
+                    $psi.Arguments = $quoted
+                }
+                $process = [System.Diagnostics.Process]::Start($psi)
+                $manifest.ClaudePid = $process.Id
+                Write-JsonFile $manifestPath $manifest
+                $process.WaitForExit()
+                $claudeExit = $process.ExitCode
+            }
         }
-        Write-JsonFile $manifestPath $finalManifest
-        Append-LifecycleLog $lifecycleLog "Finish failed: $finishError"
-    } else {
-        Append-LifecycleLog $lifecycleLog "Finish completed: Status=$($finalManifest.Status)"
+    } catch {
+        if ($null -eq $claudeExit) { $claudeExit = 1 }
+        $launchError = $_.Exception.Message
+    } finally {
+        if ($null -eq $claudeExit) { $claudeExit = 1 }
+        $manifest.ClaudeExitCode = $claudeExit
+        $manifest.ClaudeEndedAt = (Get-Date).ToString('o')
+        if ($launchError) { $manifest['ClaudeLaunchError'] = $launchError }
+        Write-JsonFile $manifestPath $manifest
+        Append-LifecycleLog $lifecycleLog ("Claude exit code: $claudeExit" + $(if ($launchError) { "; error: $launchError" } else { '' }))
+        try {
+            & $finishScript -JobId $JobId -Repo $repoRoot -WorktreeRoot $wtRoot -DataRoot $dataRoot -CleanBuildOutputs
+        } catch {
+            $finishFailed = $true
+            $finishError = $_.Exception.Message
+        }
+        try { $finalManifest = [IO.File]::ReadAllText($manifestPath) | ConvertFrom-Json } catch { $finalManifest = $manifest }
+        if ($finishFailed) {
+            $finalManifest | Add-Member -NotePropertyName FinishError -NotePropertyValue $finishError -Force
+            if ($finalManifest.Status -eq 'active') {
+                $finalManifest | Add-Member -NotePropertyName Status -NotePropertyValue 'finish_failed' -Force
+                $finalManifest | Add-Member -NotePropertyName EndedAt -NotePropertyValue (Get-Date).ToString('o') -Force
+            }
+            Write-JsonFile $manifestPath $finalManifest
+            Append-LifecycleLog $lifecycleLog "Finish failed: $finishError"
+        } else {
+            Append-LifecycleLog $lifecycleLog "Finish completed: Status=$($finalManifest.Status)"
+        }
     }
     $finalExit = 0
     if ($claudeExit -ne 0) { $finalExit = $claudeExit }
