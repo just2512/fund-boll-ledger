@@ -112,7 +112,7 @@ function monthlyCloses(count: number, endMonth = '2026-11'): string[] {
   });
 }
 
-/** Mirrors Tencent's kline row shape `[date, open, close, high, low, volume, amount]`. */
+/** Mirrors legacy Tencent kline row shape `[date, open, close, high, low, volume, amount]`. */
 function tencentDayRows(dates: readonly string[], base = 4): string[][] {
   return dates.map((date, index) => {
     const close = (base + index * 0.0001).toFixed(4);
@@ -123,7 +123,20 @@ function tencentDayRows(dates: readonly string[], base = 4): string[][] {
   });
 }
 
-function tencentHistoryResponse(rows: string[][], symbol = 'sh510300'): Response {
+/** Mirrors Tencent newfqkline/get bfq row shape (11 columns; columns 1/2/3/4/5/8 are OHLCV). */
+function tencentBfqDayRows(dates: readonly string[], base = 4): unknown[][] {
+  return tencentDayRows(dates, base).map((row) => {
+    const [date, open, close, high, low, volume] = row;
+    const amountWan = ((Number(volume) * 100 * Number(close)) / 10000).toFixed(2);
+    return [date, open, close, high, low, volume, {}, '0.00', amountWan, '0.000', '0.000'];
+  });
+}
+
+function tencentRowsForUrl(url: string, dates: readonly string[]): unknown[][] {
+  return url.includes('/newfqkline/get') ? tencentBfqDayRows(dates) : tencentDayRows(dates);
+}
+
+function tencentHistoryResponse(rows: readonly unknown[][], symbol = 'sh510300'): Response {
   return new Response(JSON.stringify({
     code: 0,
     msg: '',
@@ -431,11 +444,10 @@ describe('BaoStock request deadlines', () => {
     const quote = fallbackQuote();
     const shallowEastmoney = monthlyCloses(100);
     const tencentDates = weekdaysEndingOn('2026-12-10', 2000);
-    const tencentRows = tencentDayRows(tencentDates);
     const fetchMock = vi.fn<typeof fetch>(async (input) => {
       const url = decodeURIComponent(String(input));
       if (url.includes('push2his.eastmoney.com')) return eastmoneyHistoryResponse(shallowEastmoney);
-      if (url.includes('ifzq.gtimg.cn')) return tencentHistoryResponse(tencentRows);
+      if (url.includes('ifzq.gtimg.cn')) return tencentHistoryResponse(tencentRowsForUrl(url, tencentDates));
       return new Response('', { status: 404 });
     });
     vi.stubGlobal('fetch', fetchMock);
@@ -479,8 +491,13 @@ describe('BaoStock request deadlines', () => {
     }
     expect(fetchMock).toHaveBeenCalledTimes(2);
     const tencentUrl = decodeURIComponent(String(fetchMock.mock.calls[1][0]));
-    expect(tencentUrl).toContain('ifzq.gtimg.cn/appstock/app/kline/kline');
-    expect(tencentUrl).toContain('param=sh510300,day,,,2000');
+    expect(tencentUrl).toMatch(/ifzq\.gtimg\.cn\/appstock\/app\/(?:newfqkline\/get|kline\/kline)\?/);
+    if (tencentUrl.includes('/newfqkline/get')) {
+      expect(tencentUrl).toContain('param=sh510300,day,,,2000,bfq');
+    } else {
+      expect(tencentUrl).toContain('ifzq.gtimg.cn/appstock/app/kline/kline');
+      expect(tencentUrl).toContain('param=sh510300,day,,,2000');
+    }
   });
 
   it('keeps insufficient Tencent history distinct from a sufficient Tencent takeover after a BaoStock timeout', async () => {
@@ -490,7 +507,7 @@ describe('BaoStock request deadlines', () => {
     const fetchMock = vi.fn<typeof fetch>(async (input) => {
       const url = decodeURIComponent(String(input));
       if (url.includes('push2his.eastmoney.com')) return eastmoneyHistoryResponse(shallowEastmoney);
-      if (url.includes('ifzq.gtimg.cn')) return tencentHistoryResponse(tencentDayRows(tencentDates));
+      if (url.includes('ifzq.gtimg.cn')) return tencentHistoryResponse(tencentRowsForUrl(url, tencentDates));
       return new Response('', { status: 404 });
     });
     vi.stubGlobal('fetch', fetchMock);
