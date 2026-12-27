@@ -88,7 +88,7 @@ function providerIdentity(provider: 'eastmoney' | 'BaoStock' | '腾讯行情') {
     schemaVersion: 1,
     parserVersion: provider === 'eastmoney'
       ? 'eastmoney-kline-v2'
-      : provider === 'BaoStock' ? 'baostock-rust-v2' : 'tencent-kline-v1',
+      : provider === 'BaoStock' ? 'baostock-rust-v2' : 'tencent-kline-v2',
   };
 }
 

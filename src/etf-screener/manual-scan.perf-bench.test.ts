@@ -71,7 +71,7 @@ const NOW = '2026-12-14T08:00:00.000Z';
 const EASTMONEY_PARSER = 'eastmoney-kline-v2';
 const FALLBACK_PARSER: Record<'BaoStock' | '腾讯行情', string> = {
   BaoStock: 'baostock-rust-v2',
-  腾讯行情: 'tencent-kline-v1',
+  腾讯行情: 'tencent-kline-v2',
 };
 const REQUIREMENTS: HistoryDepthRequirements = {
   minimumDailyBars: 160,

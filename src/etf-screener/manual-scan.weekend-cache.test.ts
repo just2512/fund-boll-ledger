@@ -67,7 +67,7 @@ function identityFor(target: ScanUniverseItem, provider: 'eastmoney' | 'BaoStock
     ? 'eastmoney-kline-v2'
     : provider === 'BaoStock'
       ? 'baostock-rust-v1'
-      : 'tencent-kline-v1';
+      : 'tencent-kline-v2';
   return {
     assetType: 'etf',
     code: target.code,

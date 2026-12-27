@@ -55,6 +55,13 @@ function tencentResponse(code = '510300'): Response {
   return new Response('v_sh' + code + '="' + fields.join('~') + '";', { status: 200, headers: { 'Content-Type': 'text/plain; charset=GBK' } });
 }
 
+function tencentBfqRows(rows: Array<Array<string | number>>): Array<Array<unknown>> {
+  return rows.map(([date, open, close, high, low, volume]) => [
+    String(date), String(open), String(close), String(high), String(low), String(volume),
+    {}, '0.00', '500', '0.000', '0.000',
+  ]);
+}
+
 function tencentBatchLine(symbol: string, code: string, name: string): string {
   const fields = Array.from({ length: 50 }, () => '');
   fields[0] = '1'; fields[1] = name; fields[2] = code; fields[3] = '4.125'; fields[4] = '4.000';
@@ -517,7 +524,9 @@ describe('BOLL(20,2)', () => {
       }))
       .mockResolvedValueOnce(eastmoneyResponse({ code: '510300', klines: shallowEastmoney }))
       .mockResolvedValueOnce(new Response(JSON.stringify({
-        data: { sh510300: { day: tencentBars } },
+        code: 0,
+        msg: '',
+        data: { sh510300: { day: tencentBfqRows(tencentBars) } },
       }), { status: 200, headers: { 'Content-Type': 'application/json' } }));
     vi.stubGlobal('fetch', fetchMock);
 
@@ -532,7 +541,8 @@ describe('BOLL(20,2)', () => {
     expect(result.validity).toBe('VALID');
     if (result.validity === 'VALID') expect(result.series.source).toBe('腾讯行情');
     expect(fetchMock).toHaveBeenCalledTimes(3);
-    expect(String(fetchMock.mock.calls[2][0])).toContain('ifzq.gtimg.cn/appstock/app/kline/kline');
+    expect(String(fetchMock.mock.calls[2][0])).toContain('ifzq.gtimg.cn/appstock/app/newfqkline/get');
+    expect(String(decodeURIComponent(String(fetchMock.mock.calls[2][0])))).toContain('sh510300,day,,,2000,bfq');
     expect(vi.mocked(invoke)).not.toHaveBeenCalled();
   });
 
@@ -543,7 +553,7 @@ describe('BOLL(20,2)', () => {
         const [date, close] = line.split(',');
         return [date, close, close, close, close, '1000'];
       });
-      return new Response(JSON.stringify({ code: 0, msg: '', data: { sh510300: { [period]: bars } } }), { status: 200 });
+      return new Response(JSON.stringify({ code: 0, msg: '', data: { sh510300: { [period]: tencentBfqRows(bars) } } }), { status: 200 });
     };
     const fetchMock = vi.fn<typeof fetch>().mockImplementation(async (input: RequestInfo | URL) => {
       const url = decodeURIComponent(String(input));
@@ -640,9 +650,10 @@ describe('extended confirmed market history', () => {
     const symbol = 'sh510300';
     const payload = {
       code: 0,
+      msg: '',
       data: {
         [symbol]: {
-          day: rows.map(({ date, close }) => [date, close, close, close, close, '1000', '1000']),
+          day: tencentBfqRows(rows.map(({ date, close }) => [date, close, close, close, close, '1000'])),
         },
       },
     };
@@ -656,7 +667,7 @@ describe('extended confirmed market history', () => {
       quoteForHistory(),
     );
     const requested = new URL(String(fetchMock.mock.calls[1][0]));
-    expect(requested.searchParams.get('param')).toBe('sh510300,day,,,2000');
+    expect(requested.searchParams.get('param')).toBe('sh510300,day,,,2000,bfq');
     expect(result.validity).toBe('VALID');
     if (result.validity === 'VALID') {
       expect(result.series.source).toBe('腾讯行情');
@@ -701,7 +712,12 @@ describe('Tencent incremental daily-history request window', () => {
 
   const tencentPayload = (dates: string[]) => ({
     code: 0,
-    data: { sh510300: { day: dates.map((date) => [date, '4.000', '4.000', '4.000', '4.000', '1000']) } },
+    msg: '',
+    data: {
+      sh510300: {
+        day: tencentBfqRows(dates.map((date) => [date, '4.000', '4.000', '4.000', '4.000', '1000'])),
+      },
+    },
   });
 
   const datesEndingAt = (endDate: string, count: number): string[] => {
@@ -732,7 +748,7 @@ describe('Tencent incremental daily-history request window', () => {
     await fetchNoAdjustTechnicalHistoryFromProvider(
       { code: '510300', market: '沪市' }, quote('2026-12-11'), '腾讯行情', undefined, '2000-01-01',
     );
-    expect(requestedParam(fetchMock)).toBe('sh510300,day,,,2000');
+    expect(requestedParam(fetchMock)).toBe('sh510300,day,,,2000,bfq');
   });
 
   it('shrinks the incremental window from the cached last bar date to the quote trading date', async () => {
@@ -742,7 +758,7 @@ describe('Tencent incremental daily-history request window', () => {
       { code: '510300', market: '沪市' }, quote('2026-12-11'), '腾讯行情', undefined, '2026-12-01',
     );
     const param = requestedParam(fetchMock);
-    expect(param).toBe('sh510300,day,,,40');
+    expect(param).toBe('sh510300,day,,,40,bfq');
     // The window must cover the whole calendar span so the cached last bar stays in the overlap.
     expect(Number(param.split(',')[4])).toBeGreaterThanOrEqual(11);
   });
@@ -753,7 +769,7 @@ describe('Tencent incremental daily-history request window', () => {
     await fetchNoAdjustTechnicalHistoryFromProvider(
       { code: '510300', market: '沪市' }, quote('2026-12-11'), '腾讯行情', undefined, '2026-12-10',
     );
-    expect(requestedParam(fetchMock)).toBe('sh510300,day,,,30');
+    expect(requestedParam(fetchMock)).toBe('sh510300,day,,,30,bfq');
   });
 
   it('never exceeds the verified 2000-bar Tencent ceiling', async () => {
@@ -761,7 +777,7 @@ describe('Tencent incremental daily-history request window', () => {
     await fetchNoAdjustTechnicalHistoryFromProvider(
       { code: '510300', market: '沪市' }, quote('2026-12-11'), '腾讯行情', undefined, '2000-01-01',
     );
-    expect(requestedParam(fetchMock)).toBe('sh510300,day,,,2000');
+    expect(requestedParam(fetchMock)).toBe('sh510300,day,,,2000,bfq');
   });
 
   it('falls back to the full window when the cached or quote date is invalid or missing', async () => {
@@ -774,16 +790,19 @@ describe('Tencent incremental daily-history request window', () => {
       await fetchNoAdjustTechnicalHistoryFromProvider(
         { code: '510300', market: '沪市' }, quote(tradingDate), '腾讯行情', undefined, startDate,
       );
-      expect(requestedParam(fetchMock)).toBe('sh510300,day,,,2000');
+      expect(requestedParam(fetchMock)).toBe('sh510300,day,,,2000,bfq');
     }
   });
 
   it('parses the incremental response exactly like the full response', async () => {
     const dates = datesEndingAt('2026-12-11', 400);
     const payload = tencentPayload(dates);
-    payload.data.sh510300.day = dates.map((date, index) => [
-      date, '4.000', (4 + index * 0.001).toFixed(3), '4.100', '3.900', '1000',
-    ]);
+    payload.data.sh510300.day = dates.map((date, index) => {
+      const close = (4 + index * 0.001).toFixed(3);
+      const high = (Number(close) + 0.05).toFixed(3);
+      const low = (Number(close) - 0.05).toFixed(3);
+      return [date, close, close, high, low, '1000', {}, '0.00', '500', '0.000', '0.000'];
+    });
     const fetchMock = vi.fn<typeof fetch>().mockResolvedValueOnce(
       new Response(JSON.stringify(payload), { status: 200 }),
     );
