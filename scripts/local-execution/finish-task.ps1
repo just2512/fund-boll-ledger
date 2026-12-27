@@ -74,6 +74,38 @@ function Test-ProcessTreeAlive([object]$ProcessId) {
     return $false
 }
 
+function Test-CargoTargetInUse([string]$TargetPath) {
+    $reasons = @()
+    $ownerId = $manifest.OwnerPid
+    $ownerIsSelf = ($null -ne $ownerId -and [string]$ownerId -eq [string]$PID)
+    if (!$ownerIsSelf -and (Test-ProcessAlive $ownerId)) { $reasons += "ownerPid=$ownerId" }
+    if ($manifest.PSObject.Properties['ClaudePid']) {
+        $claudeId = $manifest.ClaudePid
+        if ($null -ne $claudeId -and [string]$claudeId -ne [string]$PID -and (Test-ProcessTreeAlive $claudeId)) { $reasons += "claudePid=$claudeId" }
+    }
+    if ($manifest.PSObject.Properties['CommandPid']) {
+        $commandId = $manifest.CommandPid
+        if ($null -ne $commandId -and [string]$commandId -ne [string]$PID -and (Test-ProcessTreeAlive $commandId)) { $reasons += "commandPid=$commandId" }
+    }
+    try {
+        $processes = @(Get-CimInstance -ClassName Win32_Process -ErrorAction Stop)
+    } catch {
+        return [pscustomobject]@{ InUse = $true; Reason = "process query failed: $($_.Exception.Message)" }
+    }
+    foreach ($proc in $processes) {
+        $procName = [IO.Path]::GetFileNameWithoutExtension([string]$proc.Name).ToLowerInvariant()
+        $commandLine = [string]$proc.CommandLine
+        if ($procName -in @('cargo', 'cargo-tauri', 'rustc', 'rustdoc')) {
+            $reasons += "build process $($proc.Name) pid=$($proc.ProcessId)"
+            continue
+        }
+        if ($commandLine -and $commandLine.IndexOf($TargetPath, [StringComparison]::OrdinalIgnoreCase) -ge 0) {
+            $reasons += "process using target $($proc.Name) pid=$($proc.ProcessId)"
+        }
+    }
+    return [pscustomobject]@{ InUse = ($reasons.Count -gt 0); Reason = ($reasons -join '; ') }
+}
+
 function Test-ProtectedBranch([string]$BranchName) {
     if ($ProtectedBranches -contains $BranchName) { return 'protected branch' }
     foreach ($prefix in $ProtectedPrefixes) {
@@ -257,6 +289,14 @@ $deletedWorktrees = @()
 $worktreeCleanup = @()
 $skippedBranches = @()
 $branchAudit = @()
+$cargoTargetCleanup = [ordered]@{
+    RecordedPath = $null
+    ExpectedPath = $null
+    Status = 'not_requested'
+    Reason = 'CleanBuildOutputs not requested'
+    Files = 0
+    Bytes = 0
+}
 
 # 1) Clean only this job's temp directory, and refuse if another process still owns it.
 $expectedTemp = Join-Path $jobDir 'tmp'
@@ -310,8 +350,9 @@ if ($tempDir -and (Test-Path -LiteralPath $tempDir)) {
     $deleteList += "job temp already absent: $expectedTemp"
 }
 
-# Report other active jobs without touching their temp directories, and remember their worktrees.
+# Report other active jobs without touching their temp directories, and remember their worktrees/cargo targets.
 $activeJobWorktrees = @()
+$activeJobCargoTargets = @()
 foreach ($jobEntry in @(Get-ChildItem -LiteralPath $jobsRoot -Directory -ErrorAction SilentlyContinue)) {
     if ($jobEntry.Name -eq $JobId) { continue }
     $otherManifestPath = Join-Path $jobEntry.FullName 'manifest.json'
@@ -320,6 +361,14 @@ foreach ($jobEntry in @(Get-ChildItem -LiteralPath $jobsRoot -Directory -ErrorAc
     if ($otherManifest.Status -eq 'active') {
         $unknownList += "other active job not touched (UNKNOWN): $($otherManifest.JobId)"
         if ($otherManifest.Worktree) { $activeJobWorktrees += [string]$otherManifest.Worktree }
+        $otherCargo = ''
+        if ($otherManifest.PSObject.Properties['Environment'] -and $otherManifest.Environment -and $otherManifest.Environment.PSObject.Properties['CARGO_TARGET_DIR']) {
+            $otherCargo = [string]$otherManifest.Environment.CARGO_TARGET_DIR
+        }
+        if ($otherCargo) {
+            try { $otherCargoNorm = [IO.Path]::GetFullPath($otherCargo).TrimEnd('\') } catch { $otherCargoNorm = $otherCargo }
+            $activeJobCargoTargets += [pscustomobject]@{ JobId = [string]$otherManifest.JobId; Path = $otherCargoNorm }
+        }
     }
 }
 
@@ -345,6 +394,78 @@ if ($CleanBuildOutputs) {
             $msg = "build output cleanup failed: $resolved ($($_.Exception.Message))"
             $unknownList += $msg
             $cleanupErrors += $msg
+        }
+    }
+
+    # Branch-scoped Cargo target cleanup: exact manifest path, D cargo-target root, no active users.
+    $cargoRoot = Join-Path $dataRoot 'cargo-target'
+    $safeBranch = ([string]$branch) -replace '[^A-Za-z0-9._-]', '_'
+    if ($safeBranch) {
+        try { $expectedCargoTarget = [IO.Path]::GetFullPath((Join-Path $cargoRoot $safeBranch)).TrimEnd('\') } catch { $expectedCargoTarget = '' }
+        $cargoTargetCleanup.ExpectedPath = $expectedCargoTarget
+    }
+    $recordedCargoTarget = ''
+    if ($manifest.PSObject.Properties['Environment'] -and $manifest.Environment -and $manifest.Environment.PSObject.Properties['CARGO_TARGET_DIR']) {
+        $recordedCargoTarget = [string]$manifest.Environment.CARGO_TARGET_DIR
+    }
+    if (!$recordedCargoTarget) {
+        $cargoTargetCleanup.Status = 'not_recorded'
+        $cargoTargetCleanup.Reason = 'manifest has no Environment.CARGO_TARGET_DIR'
+        $unknownList += "cargo target not cleaned (UNKNOWN): manifest has no Environment.CARGO_TARGET_DIR"
+    } else {
+        $recordedCargoNorm = ''
+        if ([IO.Path]::IsPathRooted($recordedCargoTarget)) {
+            try { $recordedCargoNorm = [IO.Path]::GetFullPath($recordedCargoTarget).TrimEnd('\') } catch { $recordedCargoNorm = '' }
+        }
+        $cargoTargetCleanup.RecordedPath = $recordedCargoNorm
+        if (!$recordedCargoNorm -or !$expectedCargoTarget -or [IO.Path]::GetPathRoot($recordedCargoNorm) -ne 'D:\' -or !$recordedCargoNorm.StartsWith((Join-Path $dataRoot 'cargo-target') + '\', [StringComparison]::OrdinalIgnoreCase) -or $recordedCargoNorm -ine $expectedCargoTarget) {
+            $cargoTargetCleanup.Status = 'kept'
+            $cargoTargetCleanup.Reason = "path validation failed (recorded=$recordedCargoTarget expected=$expectedCargoTarget)"
+            $unknownList += "cargo target kept (UNKNOWN): $recordedCargoTarget (expected $expectedCargoTarget)"
+        } elseif (!(Test-Path -LiteralPath $recordedCargoNorm)) {
+            $cargoTargetCleanup.Status = 'already_absent'
+            $cargoTargetCleanup.Reason = 'cargo target already absent'
+            $deleteList += "cargo target already absent: $expectedCargoTarget"
+        } else {
+            $rootItem = Get-Item -LiteralPath (Join-Path $dataRoot 'cargo-target') -Force -ErrorAction SilentlyContinue
+            $targetItem = Get-Item -LiteralPath $recordedCargoNorm -Force -ErrorAction SilentlyContinue
+            if (!$rootItem -or !($rootItem -is [IO.DirectoryInfo]) -or ($rootItem.Attributes -band [IO.FileAttributes]::ReparsePoint) -or !$targetItem -or !($targetItem -is [IO.DirectoryInfo]) -or ($targetItem.Attributes -band [IO.FileAttributes]::ReparsePoint)) {
+                $cargoTargetCleanup.Status = 'kept'
+                $cargoTargetCleanup.Reason = 'cargo target or root is missing/directory mismatch/reparse point'
+                $unknownList += "cargo target kept (UNKNOWN): $recordedCargoNorm (directory/reparse validation)"
+            } else {
+                $otherJobUsers = @($activeJobCargoTargets | Where-Object { $_.Path -ieq $recordedCargoNorm })
+                $inUse = Test-CargoTargetInUse $recordedCargoNorm
+                if ($otherJobUsers.Count -gt 0) {
+                    $jobIds = @($otherJobUsers | ForEach-Object { $_.JobId }) -join ','
+                    $cargoTargetCleanup.Status = 'kept'
+                    $cargoTargetCleanup.Reason = "used by active job(s): $jobIds"
+                    $unknownList += "cargo target kept (UNKNOWN): $recordedCargoNorm (active job: $jobIds)"
+                } elseif ($inUse.InUse) {
+                    $cargoTargetCleanup.Status = 'kept'
+                    $cargoTargetCleanup.Reason = "in use or unclear: $($inUse.Reason)"
+                    $unknownList += "cargo target kept (UNKNOWN): $recordedCargoNorm ($($inUse.Reason))"
+                } else {
+                    $cargoFiles = @(Get-ChildItem -LiteralPath $recordedCargoNorm -Recurse -File -Force -ErrorAction SilentlyContinue)
+                    $cargoBytes = ($cargoFiles | Measure-Object -Property Length -Sum).Sum
+                    if ($null -eq $cargoBytes) { $cargoBytes = 0 }
+                    $cargoTargetCleanup.Files = [int]$cargoFiles.Count
+                    $cargoTargetCleanup.Bytes = [long]$cargoBytes
+                    try {
+                        Remove-Item -LiteralPath $recordedCargoNorm -Recurse -Force -ErrorAction Stop
+                        if (Test-Path -LiteralPath $recordedCargoNorm) { throw 'cargo target path still exists after removal' }
+                        $cargoTargetCleanup.Status = 'deleted'
+                        $cargoTargetCleanup.Reason = 'branch-scoped cargo target removed'
+                        $deleteList += "cargo target: $recordedCargoNorm ($($cargoFiles.Count) files, $cargoBytes bytes)"
+                    } catch {
+                        $cargoTargetCleanup.Status = 'failed'
+                        $cargoTargetCleanup.Reason = $_.Exception.Message
+                        $msg = "cargo target cleanup failed: $recordedCargoNorm ($($_.Exception.Message))"
+                        $unknownList += $msg
+                        $cleanupErrors += $msg
+                    }
+                }
+            }
         }
     }
 }
@@ -626,6 +747,7 @@ $manifest | Add-Member -NotePropertyName OpenPrQuery -NotePropertyValue ([ordere
 $manifest | Add-Member -NotePropertyName Cleanup -NotePropertyValue ([ordered]@{
     JobTemp = $expectedTemp
     CleanBuildOutputs = [bool]$CleanBuildOutputs
+    CargoTarget = $cargoTargetCleanup
     Errors = @($cleanupErrors)
 }) -Force
 $manifest | Add-Member -NotePropertyName BranchCleanup -NotePropertyValue ([ordered]@{
@@ -655,6 +777,7 @@ if ($cleanupErrors.Count -gt 0) {
 Write-Host "Worktree: $worktree"
 Write-Host "Branch: $branch @ $headSha"
 Write-Host "Changed entries: $($statusLines.Count)"
+Write-Host "Cargo target cleanup: $($cargoTargetCleanup.Status) - $($cargoTargetCleanup.Reason)"
 Write-Host "Worktree cleanup audit:"
 if ($worktreeCleanup.Count -eq 0) { Write-Host '  (none)' } else { $worktreeCleanup | ForEach-Object { Write-Host "  $($_.Path) [$($_.Branch)]: $($_.Status) - $($_.Reason)" } }
 Write-Host "Local branch audit:"
