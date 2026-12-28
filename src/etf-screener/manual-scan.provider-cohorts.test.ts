@@ -313,6 +313,107 @@ describe('cold provider cohorts', () => {
     }
   });
 
+  it('caps Phase 2 fallback retries at 8 workers while keeping Phase 1 at 4 and one provider per ETF', async () => {
+    const items = Array.from({ length: 12 }, (_, index) => item(String(510300 + index), 'SH'));
+    const { values, repository } = repositoryFixture();
+    const deep = completeTestBars(weekdaysEnding(TRADING_DATE, 2400));
+    const callsByCode = new Map<string, string[]>();
+    const activeProvidersByCode = new Map<string, number>();
+    let sameCodeConcurrency = 0;
+    let activePhase1 = 0;
+    let maxPhase1 = 0;
+    let activePhase2 = 0;
+    let maxPhase2 = 0;
+    let releasePhase1!: () => void;
+    const phase1Gate = new Promise<void>((resolve) => { releasePhase1 = resolve; });
+    let releasePhase2!: () => void;
+    const phase2Gate = new Promise<void>((resolve) => { releasePhase2 = resolve; });
+
+    const enter = async (code: string, provider: string): Promise<'phase1' | 'phase2'> => {
+      const calls = callsByCode.get(code) ?? [];
+      const phase = calls.length === 0 ? 'phase1' : 'phase2';
+      if (calls.includes(provider)) throw new Error(`provider repeated for ${code}: ${provider}`);
+      calls.push(provider);
+      callsByCode.set(code, calls);
+      const activeForCode = activeProvidersByCode.get(code) ?? 0;
+      if (activeForCode > 0) sameCodeConcurrency += 1;
+      activeProvidersByCode.set(code, activeForCode + 1);
+      if (phase === 'phase1') {
+        activePhase1 += 1;
+        maxPhase1 = Math.max(maxPhase1, activePhase1);
+        if (activePhase1 === 4) releasePhase1();
+      } else {
+        activePhase2 += 1;
+        maxPhase2 = Math.max(maxPhase2, activePhase2);
+      }
+      try {
+        if (phase === 'phase1') await phase1Gate;
+        else await phase2Gate;
+        return phase;
+      } finally {
+        if (phase === 'phase1') activePhase1 -= 1;
+        else activePhase2 -= 1;
+        activeProvidersByCode.set(code, (activeProvidersByCode.get(code) ?? 1) - 1);
+      }
+    };
+
+    const loadDailyHistory = vi.fn(async (target: ScanUniverseItem) => {
+      const phase = await enter(target.code, '东方财富');
+      if (phase === 'phase1') throw new Error('东方财富行情 HTTP 503');
+      return deep;
+    });
+    vi.mocked(fetchNoAdjustTechnicalHistoryFromProvider).mockImplementation(
+      async (request, _quote, provider) => {
+        const phase = await enter(request.code, provider);
+        if (phase === 'phase1') throw new Error(`${provider} HTTP 503`);
+        return completeProviderResult(provider, deep);
+      },
+    );
+
+    const progress: ManualEtfScanProgress[] = [];
+    const scanPromise = runManualEtfScan(
+      new AbortController().signal,
+      (value) => progress.push(value),
+      dependencies(repository, items, loadDailyHistory),
+      defaultFilterConfig(),
+    );
+    try {
+      const deadline = Date.now() + 1000;
+      while (activePhase2 < 8 && Date.now() < deadline) {
+        await new Promise((resolve) => setTimeout(resolve, 2));
+      }
+    } finally {
+      releasePhase2();
+    }
+    const snapshot = await scanPromise;
+
+    expect(maxPhase1).toBeLessThanOrEqual(4);
+    expect(maxPhase2).toBe(8);
+    expect(sameCodeConcurrency).toBe(0);
+    expect(callsByCode.size).toBe(12);
+    expect([...callsByCode.values()].every((calls) => calls.length === 2 && calls[0] !== calls[1])).toBe(true);
+    expect(snapshot.rows.map((row) => row.code)).toEqual(items.map((target) => target.code));
+    for (const [index, target] of items.entries()) {
+      const calls = callsByCode.get(target.code)!;
+      expect(snapshot.rows[index].historySource).toBe(calls[1]);
+      expect(snapshot.rows[index].periods.daily.status).toBe('ready');
+    }
+    expect(values.size).toBe(12);
+    const expectedCacheProviders = [...callsByCode.values()]
+      .map((calls) => (calls[1] === '东方财富' ? 'eastmoney' : calls[1]))
+      .sort();
+    expect([...values.values()].map((record) => (record as HistoryCacheRecord).provider).sort())
+      .toEqual(expectedCacheProviders);
+    const lastDiagnostics = progress.at(-1)?.providerDiagnostics;
+    for (const provider of COLD_HISTORY_PROVIDERS) {
+      expect(lastDiagnostics?.[provider]).toMatchObject({
+        firstRoundAssigned: 4,
+        firstRoundValid: 0,
+        firstRoundSufficient: 0,
+      });
+    }
+  });
+
   it('retries a failed cold ETF with one fallback provider at a time and never races the same ETF', async () => {
     const target = item('510300', 'SH');
     const { repository } = repositoryFixture();
