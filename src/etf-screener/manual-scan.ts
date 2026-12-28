@@ -2127,27 +2127,36 @@ export async function runManualEtfScan(
   const cacheManifest = await cacheManifestPromise;
   if (signal.aborted) throw new Error('ETF 扫描已取消');
   const coldCohorts = planColdHistoryCohorts(universe.rows, cacheManifest);
+  const allRowsCold = universe.rows.length > 0
+    && coldCohorts !== undefined
+    && coldCohorts.size === universe.rows.length;
 
   // Compact each ETF to its three-period result inside the bounded worker.
   // Never retain every symbol's full daily array until the slowest symbol finishes.
   // Primary cache reads are batched per bounded chunk; only the current chunk's
   // validated records stay in memory and are released before the next chunk.
+  // A fully cold scan has no cached records to batch, so keep one continuous
+  // 4-worker queue instead of letting a slow provider stall the next 32-row chunk.
   const results: Array<BatchResult<EtfScanRow>> = [];
   for (
     let chunkStart = 0;
     chunkStart < universe.rows.length;
-    chunkStart += PRIMARY_CACHE_READ_CHUNK_SIZE
+    chunkStart += allRowsCold ? universe.rows.length : PRIMARY_CACHE_READ_CHUNK_SIZE
   ) {
     if (signal.aborted) break;
-    const chunkRows = universe.rows.slice(chunkStart, chunkStart + PRIMARY_CACHE_READ_CHUNK_SIZE);
-    const primaryIdentities = chunkRows.flatMap((item) => {
+    const chunkRows = allRowsCold
+      ? universe.rows
+      : universe.rows.slice(chunkStart, chunkStart + PRIMARY_CACHE_READ_CHUNK_SIZE);
+    const primaryIdentities = allRowsCold ? [] : chunkRows.flatMap((item) => {
       const identity = primaryCacheIdentityForItem(
         item,
         coldCohorts?.get(`${item.exchange}:${item.code}`),
       );
       return identity ? [identity] : [];
     });
-    let primaryPrefetch = await prefetchPrimaryCacheValidations(repository, primaryIdentities);
+    let primaryPrefetch = allRowsCold
+      ? undefined
+      : await prefetchPrimaryCacheValidations(repository, primaryIdentities);
     if (signal.aborted) break;
     const chunkResults = await mapLimit(
       chunkRows,

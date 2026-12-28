@@ -244,6 +244,75 @@ describe('cold provider cohorts', () => {
     }
   });
 
+  it('keeps a continuous 4-worker queue for fully cold scans instead of stalling on chunk boundaries', async () => {
+    const items = Array.from({ length: 40 }, (_, index) => item(String(510300 + index), 'SH'));
+    const assignment = assignColdHistoryCohorts(
+      items.map((target) => ({ key: `${target.exchange}:${target.code}`, exchange: target.exchange, assetClass: target.assetClass })),
+      COLD_HISTORY_PROVIDERS,
+    );
+    const slowItem = items.find((target) => assignment.get(`SH:${target.code}`) === 'BaoStock');
+    expect(slowItem).toBeDefined();
+    expect(items.indexOf(slowItem!)).toBeLessThan(32);
+    const { repository } = repositoryFixture();
+    const deep = completeTestBars(weekdaysEnding(TRADING_DATE, 2400));
+    const started = new Set<string>();
+    let active = 0;
+    let maxActive = 0;
+    const enter = (code: string) => {
+      started.add(code);
+      active += 1;
+      if (active > maxActive) maxActive = active;
+    };
+    const leave = () => { active -= 1; };
+    let releaseSlow!: () => void;
+    const slowGate = new Promise<void>((resolve) => { releaseSlow = resolve; });
+    const loadDailyHistory = vi.fn(async (target: ScanUniverseItem) => {
+      enter(target.code);
+      try { return deep; } finally { leave(); }
+    });
+    vi.mocked(fetchNoAdjustTechnicalHistoryFromProvider).mockImplementation(
+      async (request, _quote, provider) => {
+        enter(request.code);
+        try {
+          if (request.code === slowItem!.code) await slowGate;
+          return completeProviderResult(provider, deep);
+        } finally { leave(); }
+      },
+    );
+
+    const scanPromise = runManualEtfScan(
+      new AbortController().signal,
+      () => undefined,
+      dependencies(repository, items, loadDailyHistory),
+      defaultFilterConfig(),
+    );
+    let laterStarted = false;
+    try {
+      const slowDeadline = Date.now() + 500;
+      while (!started.has(slowItem!.code)) {
+        if (Date.now() > slowDeadline) throw new Error('slow BaoStock request did not start');
+        await new Promise((resolve) => setTimeout(resolve, 1));
+      }
+      const laterItem = items[39];
+      const laterDeadline = Date.now() + 250;
+      while (Date.now() < laterDeadline) {
+        if (started.has(laterItem.code)) { laterStarted = true; break; }
+        await new Promise((resolve) => setTimeout(resolve, 1));
+      }
+    } finally {
+      releaseSlow();
+    }
+
+    const snapshot = await scanPromise;
+    expect(laterStarted).toBe(true);
+    expect(maxActive).toBeLessThanOrEqual(4);
+    expect(snapshot.rows).toHaveLength(items.length);
+    for (const [index, target] of items.entries()) {
+      expect(snapshot.rows[index].historySource).toBe(assignment.get(`SH:${target.code}`));
+      expect(snapshot.rows[index].periods.daily.status).toBe('ready');
+    }
+  });
+
   it('retries a failed cold ETF with one fallback provider at a time and never races the same ETF', async () => {
     const target = item('510300', 'SH');
     const { repository } = repositoryFixture();
