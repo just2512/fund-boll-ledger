@@ -46,34 +46,83 @@ function Parse-Worktrees([string]$RepoRoot) {
     return $result
 }
 
-function Get-ProcessIdentitySnapshot([int]$ProcessId) {
+function Convert-CimCreationDateToUtcTicks([object]$Value) {
+    if ($null -eq $Value) { return $null }
+    try {
+        if ($Value -is [datetime]) { return ([datetime]$Value).ToUniversalTime().Ticks.ToString() }
+        return ([Management.ManagementDateTimeConverter]::ToDateTime([string]$Value)).ToUniversalTime().Ticks.ToString()
+    } catch { return $null }
+}
+
+function Get-CimProcessLookup([int]$ProcessId) {
+    try {
+        $rows = @(Get-CimInstance -ClassName Win32_Process -Filter "ProcessId = $ProcessId" -ErrorAction Stop)
+    } catch {
+        return [pscustomobject]@{ Status = 'query_failed'; Reason = "Win32_Process query failed: $($_.Exception.Message)"; Identity = $null }
+    }
+    $cim = $null
+    foreach ($row in $rows) { if ($null -ne $row) { $cim = $row; break } }
+    if ($null -eq $cim) {
+        return [pscustomobject]@{ Status = 'not_found'; Reason = "Win32_Process confirmed pid=$ProcessId absent"; Identity = $null }
+    }
+    $exePath = $null
+    if ($cim.ExecutablePath) { $exePath = [string]$cim.ExecutablePath }
+    $processName = $null
+    if ($cim.Name) { $processName = [IO.Path]::GetFileNameWithoutExtension([string]$cim.Name) }
+    $startTicks = Convert-CimCreationDateToUtcTicks $cim.CreationDate
+    return [pscustomobject]@{
+        Status = 'found'; Reason = ''
+        Identity = [pscustomobject]@{ Pid = $ProcessId; CreationTimeUtcTicks = $startTicks; ProcessName = $processName; ExecutablePath = $exePath }
+    }
+}
+
+function Get-ProcessIdentityProbe([int]$ProcessId) {
+    $process = $null
+    $processStatus = 'found'
+    $processReason = ''
     try {
         $process = Get-Process -Id $ProcessId -ErrorAction Stop
+    } catch {
+        $fqid = ''
+        try { $fqid = [string]$_.FullyQualifiedErrorId } catch { $fqid = '' }
+        $message = ''
+        try { $message = [string]$_.Exception.Message } catch { $message = '' }
+        if ($fqid -like 'NoProcessFoundForGivenId*' -or $message -match 'Cannot find a process with the process identifier|No process is associated with the process identifier') {
+            $processStatus = 'not_found'
+            $processReason = "Get-Process confirmed pid=$ProcessId absent"
+        } else {
+            $processStatus = 'query_failed'
+            $processReason = "Get-Process query failed: $message"
+        }
+    }
+    if ($processStatus -eq 'found') {
         $startTicks = $null
-        try { $startTicks = $process.StartTime.ToUniversalTime().Ticks.ToString() } catch { $startTicks = $null }
+        try { if ($process.StartTime) { $startTicks = $process.StartTime.ToUniversalTime().Ticks.ToString() } } catch { $startTicks = $null }
         $exePath = $null
         try { if ($process.Path) { $exePath = [string]$process.Path } } catch { $exePath = $null }
         $processName = $null
         try { if ($process.ProcessName) { $processName = [string]$process.ProcessName } } catch { $processName = $null }
         if (!$exePath -or !$processName -or !$startTicks) {
-            try {
-                $cim = Get-CimInstance -ClassName Win32_Process -Filter "ProcessId = $ProcessId" -ErrorAction Stop
-                if ($cim) {
-                    if (!$exePath -and $cim.ExecutablePath) { $exePath = [string]$cim.ExecutablePath }
-                    if (!$processName -and $cim.Name) { $processName = [IO.Path]::GetFileNameWithoutExtension([string]$cim.Name) }
-                    if (!$startTicks -and $cim.CreationDate) {
-                        try { $startTicks = ([Management.ManagementDateTimeConverter]::ToDateTime($cim.CreationDate)).ToUniversalTime().Ticks.ToString() } catch { }
-                    }
-                }
-            } catch { }
+            $cimLookup = Get-CimProcessLookup $ProcessId
+            if ($cimLookup.Status -eq 'found' -and $null -ne $cimLookup.Identity) {
+                if (!$exePath -and $cimLookup.Identity.ExecutablePath) { $exePath = [string]$cimLookup.Identity.ExecutablePath }
+                if (!$processName -and $cimLookup.Identity.ProcessName) { $processName = [string]$cimLookup.Identity.ProcessName }
+                if (!$startTicks -and $cimLookup.Identity.CreationTimeUtcTicks) { $startTicks = [string]$cimLookup.Identity.CreationTimeUtcTicks }
+            }
         }
         return [pscustomobject]@{
-            Pid = $ProcessId
-            CreationTimeUtcTicks = $startTicks
-            ProcessName = $processName
-            ExecutablePath = $exePath
+            Status = 'found'; Source = 'Get-Process'; Reason = ''
+            Identity = [pscustomobject]@{ Pid = $ProcessId; CreationTimeUtcTicks = $startTicks; ProcessName = $processName; ExecutablePath = $exePath }
         }
-    } catch { return $null }
+    }
+    $cimLookup = Get-CimProcessLookup $ProcessId
+    if ($cimLookup.Status -eq 'found') {
+        return [pscustomobject]@{ Status = 'found'; Source = 'Win32_Process'; Reason = $processReason; Identity = $cimLookup.Identity }
+    }
+    if ($processStatus -eq 'not_found' -and $cimLookup.Status -eq 'not_found') {
+        return [pscustomobject]@{ Status = 'not_found'; Source = 'Get-Process+Win32_Process'; Reason = "pid=$ProcessId absent in Get-Process and Win32_Process"; Identity = $null }
+    }
+    return [pscustomobject]@{ Status = 'query_failed'; Source = 'Get-Process+Win32_Process'; Reason = "$processReason; $($cimLookup.Reason)"; Identity = $null }
 }
 
 function Get-OptionalProperty([object]$Object, [string]$Name) {
@@ -92,9 +141,16 @@ function Get-ProcessLiveness([object]$ProcessId, [object]$ExpectedIdentity) {
     if ($null -eq $ProcessId -or ![int]::TryParse([string]$ProcessId, [ref]$id) -or $id -le 0) {
         return [pscustomobject]@{ Alive = $false; Status = 'invalid'; Reason = 'invalid pid'; Pid = $ProcessId }
     }
-    $actual = Get-ProcessIdentitySnapshot $id
+    $probe = Get-ProcessIdentityProbe $id
+    if ($probe.Status -eq 'not_found') {
+        return [pscustomobject]@{ Alive = $false; Status = 'dead'; Reason = $probe.Reason; Pid = $id }
+    }
+    if ($probe.Status -eq 'query_failed') {
+        return [pscustomobject]@{ Alive = $true; Status = 'unknown'; Reason = "pid=$id process existence could not be confirmed: $($probe.Reason); preserving UNKNOWN"; Pid = $id }
+    }
+    $actual = $probe.Identity
     if ($null -eq $actual) {
-        return [pscustomobject]@{ Alive = $false; Status = 'dead'; Reason = "no process with pid=$id"; Pid = $id }
+        return [pscustomobject]@{ Alive = $true; Status = 'unknown'; Reason = "pid=$id identity lookup returned no data; preserving UNKNOWN"; Pid = $id }
     }
     $expectedTicks = [string](Get-OptionalProperty $ExpectedIdentity 'CreationTimeUtcTicks')
     $expectedPath = [string](Get-OptionalProperty $ExpectedIdentity 'ExecutablePath')
@@ -108,7 +164,16 @@ function Get-ProcessLiveness([object]$ProcessId, [object]$ExpectedIdentity) {
         return [pscustomobject]@{ Alive = $true; Status = 'unknown'; Reason = "pid=$id creation time unavailable; preserving UNKNOWN"; Pid = $id; Actual = $actual }
     }
     if ($actualTicks -ne $expectedTicks) {
-        return [pscustomobject]@{ Alive = $false; Status = 'reused'; Reason = "pid=$id creation time mismatch (expected=$expectedTicks actual=$actualTicks); PID reused by unrelated process"; Pid = $id; Actual = $actual }
+        # Win32_Process CreationDate (CIM) and Get-Process StartTime can differ by a few 100ns ticks.
+        $creationTimeMatches = $false
+        $expectedLong = [long]0
+        $actualLong = [long]0
+        if ([long]::TryParse($expectedTicks, [ref]$expectedLong) -and [long]::TryParse($actualTicks, [ref]$actualLong)) {
+            $creationTimeMatches = ([Math]::Abs($actualLong - $expectedLong) -le 1000)
+        }
+        if (!$creationTimeMatches) {
+            return [pscustomobject]@{ Alive = $false; Status = 'reused'; Reason = "pid=$id creation time mismatch (expected=$expectedTicks actual=$actualTicks); PID reused by unrelated process"; Pid = $id; Actual = $actual }
+        }
     }
     $actualPath = [string]$actual.ExecutablePath
     $actualName = [string]$actual.ProcessName

@@ -58,7 +58,10 @@ function Get-ProcessIdentity([object]$ProcessId) {
                     if (!$exePath -and $cim.ExecutablePath) { $exePath = [string]$cim.ExecutablePath }
                     if (!$processName -and $cim.Name) { $processName = [IO.Path]::GetFileNameWithoutExtension([string]$cim.Name) }
                     if (!$startTicks -and $cim.CreationDate) {
-                        try { $startTicks = ([Management.ManagementDateTimeConverter]::ToDateTime($cim.CreationDate)).ToUniversalTime().Ticks.ToString() } catch { }
+                        try {
+                            if ($cim.CreationDate -is [datetime]) { $startTicks = ([datetime]$cim.CreationDate).ToUniversalTime().Ticks.ToString() }
+                            else { $startTicks = ([Management.ManagementDateTimeConverter]::ToDateTime([string]$cim.CreationDate)).ToUniversalTime().Ticks.ToString() }
+                        } catch { }
                     }
                 }
             } catch { }
