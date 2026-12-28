@@ -155,6 +155,7 @@ function planColdHistoryCohorts(
 }
 
 const DEFAULT_CONCURRENCY = 4;
+const PHASE2_FALLBACK_CONCURRENCY = 8;
 /**
  * Primary histories are read in bounded chunks so one readonly IndexedDB
  * transaction covers several ETFs while only the current chunk's validated
@@ -2282,7 +2283,7 @@ export async function runManualEtfScan(
 
       const retryResults = await mapLimit(
         retries,
-        DEFAULT_CONCURRENCY,
+        PHASE2_FALLBACK_CONCURRENCY,
         async (entry, _index, workerSignal) => {
           try {
             const input = await loadWithHistoryCache(
