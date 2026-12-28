@@ -9,7 +9,7 @@ import {
   type EastmoneyEtfDailyHistoryRequest,
 } from './eastmoney-scan-source';
 import { mapLimit, type BatchResult } from './batch';
-import { buildEtfScanRow, buildEtfScanSnapshotFromRows, type ScanInputRow } from './scan-engine';
+import { buildEtfRpsScanHistory, buildEtfScanRow, buildEtfScanSnapshotFromRows, type ScanInputRow } from './scan-engine';
 import {
   createHistoryCacheRecord,
   hasCompleteOhlcv,
@@ -22,8 +22,10 @@ import {
 } from './history';
 import { updateHistoryCacheRecord } from './history-cache-update';
 import {
+  applyEtfRpsScanResults,
   hasCompleteEtfProductionStrategyWindow,
   hasRequiredEtfProductionStrategyHistory,
+  type EtfRpsScanHistory,
 } from './etf-production-strategies';
 import {
   createHistoryCacheRepository,
@@ -32,6 +34,7 @@ import {
   type HistoryCacheManifest,
   type HistoryCacheRepository,
 } from './history-cache-storage';
+import { RPS_STRATEGY_ID } from './types';
 import type { EtfScanRow, EtfScanSnapshot, FilterConfig, PeriodKey } from './types';
 import {
   COLD_HISTORY_PROVIDERS,
@@ -2070,6 +2073,8 @@ export async function runManualEtfScan(
   const universe = await dependencies.loadUniverse(signal);
   const total = universe.rows.length;
   if (total === 0) throw new Error('沪深交易所官方 ETF 池为空，拒绝生成空扫描结果');
+  const rpsSelected = filterConfig?.strategies?.includes(RPS_STRATEGY_ID) === true;
+  const rpsHistories: Array<EtfRpsScanHistory | undefined> = rpsSelected ? new Array(total) : [];
   const progress = () => onProgress({
     completed, total, failed, cacheHits, cacheMisses, cacheErrors,
     providerDiagnostics: cloneProviderDiagnostics(providerDiagnostics),
@@ -2140,7 +2145,7 @@ export async function runManualEtfScan(
     const chunkResults = await mapLimit(
       chunkRows,
       DEFAULT_CONCURRENCY,
-      async (item, _index, workerSignal) => {
+      async (item, index, workerSignal) => {
         const itemSignal = workerSignal ?? signal;
         try {
           const quoteKey = eastmoneyEtfScanQuoteKey(item);
@@ -2184,7 +2189,11 @@ export async function runManualEtfScan(
 
           // The quote's own date is sufficient for a provisional compact row.
           // A later finalization pass invalidates rows whose date differs from global asOf.
-          return buildEtfScanRow(enrichedInput, enrichedInput.tradingDate);
+          const row = buildEtfScanRow(enrichedInput, enrichedInput.tradingDate);
+          if (rpsSelected) {
+            rpsHistories[chunkStart + index] = buildEtfRpsScanHistory(enrichedInput, row);
+          }
+          return row;
         } catch (error) {
           if (!itemSignal.aborted) failed += 1;
           throw error;
@@ -2281,13 +2290,15 @@ export async function runManualEtfScan(
               quoteScope,
             );
             const enriched = enrichScanInput(entry.item, input);
+            const row = buildEtfScanRow(enriched, enriched.tradingDate);
             return {
               index: entry.index,
               provider: entry.provider,
-              row: buildEtfScanRow(enriched, enriched.tradingDate),
+              row,
+              rpsHistory: rpsSelected ? buildEtfRpsScanHistory(enriched, row) : undefined,
             };
           } catch {
-            return { index: entry.index, provider: entry.provider, row: undefined };
+            return { index: entry.index, provider: entry.provider, row: undefined, rpsHistory: undefined };
           }
         },
         signal,
@@ -2301,6 +2312,7 @@ export async function runManualEtfScan(
         if (retry.row && rowIsBetter(retry.row, currentRow, requirements)) {
           if (!current?.ok) failed = Math.max(0, failed - 1);
           results[retry.index] = { ok: true, value: retry.row };
+          if (rpsSelected) rpsHistories[retry.index] = retry.rpsHistory;
         }
       }
       pending = pending.filter((entry) => {
@@ -2361,10 +2373,11 @@ export async function runManualEtfScan(
     return row;
   });
 
+  const finalRows = rpsSelected ? applyEtfRpsScanResults(rows, rpsHistories, asOf) : rows;
   return buildEtfScanSnapshotFromRows({
     mode: 'confirmed',
     asOf,
     adjustment: 'none',
-    rows,
+    rows: finalRows,
   });
 }

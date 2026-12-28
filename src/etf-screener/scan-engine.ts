@@ -6,7 +6,11 @@
  */
 import { TECHNICAL_FORMULA_VERSION } from '../technical-state/config';
 import { buildPeriodSnapshot } from './snapshot';
-import { evaluateEtfProductionStrategies } from './etf-production-strategies';
+import {
+  ETF_RPS_POOL_CONFIG,
+  evaluateEtfProductionStrategies,
+  type EtfRpsScanHistory,
+} from './etf-production-strategies';
 import type { MacdQuoteContext } from '../macd';
 import { AGGREGATION_VERSION, COMPARISON_POLICY_VERSION, EMA_SEED_POLICY, SCAN_SNAPSHOT_SCHEMA_VERSION, SOURCE_UNIVERSE_VERSION } from './presets';
 import type { DailyBar } from './history';
@@ -122,6 +126,37 @@ export function buildEtfScanRow(input: ScanInputRow, expectedTradingDate?: strin
     strategyResults,
     fetchedAt: new Date().toISOString(),
     issues: [],
+  };
+}
+
+/**
+ * Retain only the minimal last 121 confirmed daily bars needed by scan-level RPS.
+ * Full history arrays never leave the bounded worker.
+ */
+export function buildEtfRpsScanHistory(input: ScanInputRow, row: EtfScanRow): EtfRpsScanHistory {
+  const hasProvenance = Boolean(input.historySource && input.quoteSource && row.tradingDate);
+  const confirmedCutoff = row.periods.daily.lastBarDate;
+  const selected = !hasProvenance
+    ? []
+    : confirmedCutoff
+      ? input.daily.filter((bar) => bar.date <= confirmedCutoff)
+      : input.daily;
+  const recent = selected.slice(-ETF_RPS_POOL_CONFIG.minimumCloseBars);
+  return {
+    code: row.code,
+    exchange: row.exchange,
+    symbol: `${row.exchange}:${row.code}`,
+    assetType: 'etf',
+    provider: input.historySource ?? null,
+    quoteSource: input.quoteSource ?? null,
+    adjustment: 'none',
+    tradingDate: row.tradingDate ?? null,
+    dailyStatus: row.periods.daily.status,
+    bars: recent.map((bar) => ({
+      date: bar.date,
+      close: bar.close,
+      ...(bar.high !== undefined ? { high: bar.high } : {}),
+    })),
   };
 }
 

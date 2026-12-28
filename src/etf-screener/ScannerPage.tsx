@@ -3,7 +3,7 @@ import type { Fund } from '../types';
 import type { ApprovedStrategyId, EtfScanSnapshot, FilterConfig, Operand, PeriodKey, Rule } from './types';
 import { APPROVED_STRATEGY_IDS } from './types';
 import { validateFilterConfig, type OverallVerdict, type PeriodVerdict } from './filter';
-import { APPROVED_ETF_STRATEGY_DEFINITIONS } from './etf-production-strategies';
+import { ETF_SELECTABLE_STRATEGY_DEFINITIONS } from './etf-production-strategies';
 import { ScanResultDetails } from './ScanResultDetails';
 import { evaluateEtfRowWithStrategyPipeline } from './etf-strategy-adapter';
 import { migrateFilterConfig } from './migration';
@@ -694,7 +694,7 @@ export default function ScannerPage({ funds, onAddFunds, onRefreshScan, onRefres
   const statusLabel = (o: OverallVerdict) => ({ match: '匹配', no_match: '不匹配', unjudgeable: '无法判断', invalid_config: '配置无效' }[o]);
   const num = (v: number | undefined, d = 4) => (v === undefined ? '—' : v.toFixed(d));
   const strategyName = (strategyId: string) =>
-    APPROVED_ETF_STRATEGY_DEFINITIONS.find((definition) => definition.id === strategyId)?.name ?? strategyId;
+    ETF_SELECTABLE_STRATEGY_DEFINITIONS.find((definition) => definition.id === strategyId)?.name ?? strategyId;
   const strategyStatusLabel = (status: string) => ({ MATCH: '匹配', NO_MATCH: '不匹配', UNKNOWN: '无法判断', 'N/A': 'N/A' }[status] ?? status);
   const strategyText = (row: import('./types').EtfScanRow) => {
     if (!row.strategyResults || row.strategyResults.length === 0) return '—';
@@ -722,7 +722,7 @@ export default function ScannerPage({ funds, onAddFunds, onRefreshScan, onRefres
         <div className="scanner-strategies" data-testid="scanner-strategies">
           <div className="scanner-strategy-head"><strong>策略</strong><span className="scanner-minbars-label">所选策略与已启用技术条件同时满足；参数按资产独立</span></div>
           <div className="scanner-strategy-options">
-            {APPROVED_ETF_STRATEGY_DEFINITIONS.map((definition) => {
+            {ETF_SELECTABLE_STRATEGY_DEFINITIONS.map((definition) => {
               const strategyId = definition.id as ApprovedStrategyId;
               const checked = (config.strategies ?? []).includes(strategyId);
               return (
@@ -739,7 +739,7 @@ export default function ScannerPage({ funds, onAddFunds, onRefreshScan, onRefres
               );
             })}
           </div>
-          <p className="scanner-minbars-label">RPS 基准池与最低覆盖率尚未冻结，暂不启用。</p>
+          <p className="scanner-minbars-label">RPS 以官方 ETF 全池为基准池（最低覆盖率 85%），选中后按全池横截面排名并与已启用条件 AND；默认不选中。</p>
         </div>
         <div className="scanner-periods">
           {(['monthly', 'weekly', 'daily'] as PeriodKey[]).map((period) => (
