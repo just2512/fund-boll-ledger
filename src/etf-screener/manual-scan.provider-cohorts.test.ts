@@ -3,7 +3,9 @@ import { createHistoryCacheRecord, type HistoryCacheRecord } from './history';
 import { runManualEtfScan, type ManualEtfScanDependencies, type ManualEtfScanProgress } from './manual-scan';
 import { createHistoryCacheRepository, type HistoryCacheDriver } from './history-cache-storage';
 import type { ScanUniverseItem } from './official-scan-universe';
-import { defaultFilterConfig } from './presets';
+import { defaultFilterConfig, emptyFilterConfig } from './presets';
+import { RPS_STRATEGY_ID } from './types';
+import { MA_VOLUME_STRATEGY_ID } from './sequoia-strategies';
 import { eastmoneyEtfScanQuoteKey } from './eastmoney-scan-source';
 import { fetchNoAdjustTechnicalHistoryFromProvider } from '../market-data';
 import {
@@ -1600,5 +1602,130 @@ describe('single-scan provider attempt reuse', () => {
       expect(result.status).toBe('UNKNOWN');
       expect(result.reason).toMatch(/INSUFFICIENT_HISTORY|MISSING_FIELD|MISSING_OHLCV/);
     }
+  });
+});
+
+describe('RPS history depth requirements across provider selection', () => {
+  beforeEach(() => { vi.mocked(fetchNoAdjustTechnicalHistoryFromProvider).mockReset(); });
+
+  function rpsOnlyConfig() {
+    return { ...emptyFilterConfig(), strategies: [RPS_STRATEGY_ID] as const };
+  }
+
+  it('continues cold cohort Phase 2 fallback when the primary has 120 bars and a fallback has 121', async () => {
+    const target = item('510300', 'SH');
+    const { repository } = repositoryFixture();
+    const shallow = completeTestBars(weekdaysEnding(TRADING_DATE, 120));
+    const fallbackBars = weekdaysEnding(TRADING_DATE, 121);
+    const fallbackCalls: string[] = [];
+    const loadDailyHistory = vi.fn(async () => shallow);
+    vi.mocked(fetchNoAdjustTechnicalHistoryFromProvider).mockImplementation(
+      async (_request, _quote, provider) => {
+        fallbackCalls.push(provider);
+        return completeProviderResult(provider, fallbackBars);
+      },
+    );
+
+    const snapshot = await runManualEtfScan(
+      new AbortController().signal,
+      () => undefined,
+      dependencies(repository, [target], loadDailyHistory),
+      rpsOnlyConfig(),
+    );
+
+    expect(loadDailyHistory).toHaveBeenCalledTimes(1);
+    expect(fallbackCalls).toEqual(['BaoStock']);
+    expect(snapshot.rows[0].historySource).toBe('BaoStock');
+    expect(snapshot.rows[0].periods.daily.barCount).toBe(121);
+    const rps = snapshot.rows[0].strategyResults?.find((result) => result.strategyId === RPS_STRATEGY_ID);
+    expect(rps).toBeDefined();
+    expect(rps?.status).not.toBe('UNKNOWN');
+    expect(rps?.poolTotal).toBe(1);
+    expect(rps?.poolRankable).toBe(1);
+  });
+
+  it('returns UNKNOWN when every provider stays below the RPS 121-bar requirement', async () => {
+    const target = item('510300', 'SH');
+    const { repository } = repositoryFixture();
+    const loadDailyHistory = vi.fn(async () => completeTestBars(weekdaysEnding(TRADING_DATE, 120)));
+    const fallbackCalls: string[] = [];
+    vi.mocked(fetchNoAdjustTechnicalHistoryFromProvider).mockImplementation(
+      async (_request, _quote, provider) => {
+        fallbackCalls.push(provider);
+        return completeProviderResult(provider, weekdaysEnding(TRADING_DATE, 100));
+      },
+    );
+
+    const snapshot = await runManualEtfScan(
+      new AbortController().signal,
+      () => undefined,
+      dependencies(repository, [target], loadDailyHistory),
+      rpsOnlyConfig(),
+    );
+
+    expect(loadDailyHistory).toHaveBeenCalledTimes(1);
+    expect(fallbackCalls).toEqual(['BaoStock', '腾讯行情']);
+    expect(snapshot.rows[0].periods.daily.status).toBe('ready');
+    expect(snapshot.rows[0].periods.daily.barCount).toBe(120);
+    const rps = snapshot.rows[0].strategyResults?.find((result) => result.strategyId === RPS_STRATEGY_ID);
+    expect(rps?.status).toBe('UNKNOWN');
+    expect(rps?.reason).toContain('RPS_POOL_COVERAGE_INSUFFICIENT');
+    expect(rps?.rps).toBeUndefined();
+  });
+
+  it('does not add the 121-bar requirement when RPS is not selected', async () => {
+    const target = item('510300', 'SH');
+    const { repository } = repositoryFixture();
+    const shallow = completeTestBars(weekdaysEnding(TRADING_DATE, 120));
+    const loadDailyHistory = vi.fn(async () => shallow);
+    const fallbackCalls: string[] = [];
+    vi.mocked(fetchNoAdjustTechnicalHistoryFromProvider).mockImplementation(
+      async (_request, _quote, provider) => {
+        fallbackCalls.push(provider);
+        return completeProviderResult(provider, weekdaysEnding(TRADING_DATE, 121));
+      },
+    );
+
+    const snapshot = await runManualEtfScan(
+      new AbortController().signal,
+      () => undefined,
+      dependencies(repository, [target], loadDailyHistory),
+      { ...emptyFilterConfig(), strategies: [MA_VOLUME_STRATEGY_ID] },
+    );
+
+    expect(loadDailyHistory).toHaveBeenCalledTimes(1);
+    expect(fallbackCalls).toEqual([]);
+    expect(snapshot.rows[0].historySource).toBe('东方财富');
+    expect(snapshot.rows[0].periods.daily.barCount).toBe(120);
+    expect(snapshot.rows[0].strategyResults?.some((result) => result.strategyId === RPS_STRATEGY_ID)).toBe(false);
+  });
+
+  it('does not accept a READY daily row below a custom MACD minBars above 35 during Phase 2', async () => {
+    const target = item('510300', 'SH');
+    const { repository } = repositoryFixture();
+    const loadDailyHistory = vi.fn(async () => completeTestBars(weekdaysEnding(TRADING_DATE, 80)));
+    const fallbackCalls: string[] = [];
+    vi.mocked(fetchNoAdjustTechnicalHistoryFromProvider).mockImplementation(
+      async (_request, _quote, provider) => {
+        fallbackCalls.push(provider);
+        return completeProviderResult(provider, weekdaysEnding(TRADING_DATE, 100));
+      },
+    );
+    const config = emptyFilterConfig();
+    config.daily = { enabled: true, minBars: 100, combine: 'and', rules: [] };
+    config.strategies = [MA_VOLUME_STRATEGY_ID];
+
+    const snapshot = await runManualEtfScan(
+      new AbortController().signal,
+      () => undefined,
+      dependencies(repository, [target], loadDailyHistory),
+      config,
+    );
+
+    expect(loadDailyHistory).toHaveBeenCalledTimes(1);
+    expect(fallbackCalls).toEqual(['BaoStock']);
+    expect(snapshot.rows[0].historySource).toBe('BaoStock');
+    expect(snapshot.rows[0].periods.daily.status).toBe('ready');
+    expect(snapshot.rows[0].periods.daily.barCount).toBe(100);
   });
 });

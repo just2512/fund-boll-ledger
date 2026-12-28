@@ -22,6 +22,7 @@ import {
 } from './history';
 import { updateHistoryCacheRecord } from './history-cache-update';
 import {
+  ETF_RPS_POOL_CONFIG,
   applyEtfRpsScanResults,
   hasCompleteEtfProductionStrategyWindow,
   hasRequiredEtfProductionStrategyHistory,
@@ -725,7 +726,7 @@ function enrichScanInput(item: ScanUniverseItem, input: ScanInputRow): ScanInput
 function rowHasSufficientPeriods(row: EtfScanRow, requirements?: HistoryDepthRequirements): boolean {
   if (row.periods.daily.status === 'unavailable' || row.periods.daily.status === 'data_error') return false;
   const enabled = (period: PeriodKey, minimum?: number) => minimum === undefined
-    || row.periods[period].status === 'ready';
+    || (row.periods[period].status === 'ready' && row.periods[period].barCount >= minimum);
   return enabled('daily', requirements?.minimumDailyBars)
     && enabled('weekly', requirements?.minimumWeeklyBars)
     && enabled('monthly', requirements?.minimumMonthlyBars);
@@ -2027,11 +2028,17 @@ async function loadWithHistoryCache(
   );
 }
 
-/** Only enabled MACD periods constrain current history depth. */
+/** Enabled MACD periods and selected scan-level RPS constrain current history depth. */
 function requirementsFromFilterConfig(config?: FilterConfig): HistoryDepthRequirements | undefined {
   if (!config) return undefined;
+  const rpsSelected = config.strategies?.includes(RPS_STRATEGY_ID) === true;
+  const dailyMinimums = [
+    ...(config.daily.enabled ? [config.daily.minBars] : []),
+    ...(rpsSelected ? [ETF_RPS_POOL_CONFIG.minimumCloseBars] : []),
+  ];
+  const minimumDailyBars = dailyMinimums.length > 0 ? Math.max(...dailyMinimums) : undefined;
   return {
-    ...(config.daily.enabled ? { minimumDailyBars: config.daily.minBars } : {}),
+    ...(minimumDailyBars !== undefined ? { minimumDailyBars } : {}),
     ...(config.weekly.enabled ? { minimumWeeklyBars: config.weekly.minBars } : {}),
     ...(config.monthly.enabled ? { minimumMonthlyBars: config.monthly.minBars } : {}),
   };

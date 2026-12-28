@@ -4,7 +4,8 @@ import { runManualEtfScan, type ManualEtfScanDependencies } from './manual-scan'
 import { createHistoryCacheRepository, type HistoryCacheDriver } from './history-cache-storage';
 import type { EastmoneyEtfDailyHistoryRequest } from './eastmoney-scan-source';
 import type { ScanUniverseItem } from './official-scan-universe';
-import { defaultFilterConfig } from './presets';
+import { defaultFilterConfig, emptyFilterConfig } from './presets';
+import { RPS_STRATEGY_ID } from './types';
 import { fetchNoAdjustTechnicalHistoryFromProvider, hasSufficientTechnicalHistory } from '../market-data';
 
 vi.mock('../market-data', async (importOriginal) => {
@@ -285,5 +286,40 @@ describe('post-close history depth selection', () => {
 
     expect(loadDailyHistory).toHaveBeenCalledTimes(1);
     expect(snapshot.rows[0].periods.monthly.status).toBe('ready');
+  });
+
+  it('respects the RPS 121-bar depth on the warm-cache after-close path', async () => {
+    const { repository } = repositoryFixture();
+    await saveCache(repository, 'eastmoney', weekdaysEnding(TRADING_DATE, 120), `${TRADING_DATE}T08:00:00.000Z`);
+    await saveCache(repository, 'BaoStock', weekdaysEnding(TRADING_DATE, 121), `${TRADING_DATE}T08:00:00.000Z`);
+    const providerCalls: string[] = [];
+    vi.mocked(fetchNoAdjustTechnicalHistoryFromProvider).mockImplementation(
+      async (_request, _quote, provider) => {
+        providerCalls.push(provider);
+        throw new Error('fresh sufficient warm cache must be reused');
+      },
+    );
+    const loadDailyHistory = vi.fn(async () => {
+      throw new Error('fresh sufficient warm cache must not request Eastmoney increment');
+    });
+    const config = { ...emptyFilterConfig(), strategies: [RPS_STRATEGY_ID] as const };
+
+    const snapshot = await runManualEtfScan(
+      new AbortController().signal,
+      () => undefined,
+      dependencies(repository, loadDailyHistory),
+      config,
+    );
+
+    expect(providerCalls).toEqual([]);
+    expect(loadDailyHistory).not.toHaveBeenCalled();
+    expect(snapshot.rows[0].historySource).toBe('BaoStock');
+    expect(snapshot.rows[0].periods.daily.status).toBe('ready');
+    expect(snapshot.rows[0].periods.daily.barCount).toBe(121);
+    const rps = snapshot.rows[0].strategyResults?.find((result) => result.strategyId === RPS_STRATEGY_ID);
+    expect(rps).toBeDefined();
+    expect(rps?.status).not.toBe('UNKNOWN');
+    expect(rps?.poolTotal).toBe(1);
+    expect(rps?.poolRankable).toBe(1);
   });
 });

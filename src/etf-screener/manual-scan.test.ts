@@ -19,6 +19,7 @@ import type { HistoryCacheRecord } from './history';
 import type { ScanUniverseItem } from './official-scan-universe';
 import type { ScanInputRow } from './scan-engine';
 import { emptyFilterConfig } from './presets';
+import { RPS_STRATEGY_ID } from './types';
 import {
   fetchLatestFallbackQuote,
   fetchNoAdjustTechnicalHistoryFromProvider,
@@ -469,6 +470,42 @@ describe('manual ETF scan orchestration', () => {
       universeRows[0],
       expect.any(AbortSignal),
       { minimumMonthlyBars: 100 },
+    );
+  });
+
+  it('adds the RPS 121-bar daily requirement only when selected and merges it with custom MACD minBars', async () => {
+    const loadInput = vi.fn(async (item: ScanUniverseItem) => input(item));
+    const deps = dependencies(loadInput);
+
+    const rpsConfig = emptyFilterConfig();
+    rpsConfig.strategies = [RPS_STRATEGY_ID];
+    rpsConfig.daily = { enabled: true, minBars: 80, combine: 'and', rules: [] };
+    await runManualEtfScan(new AbortController().signal, () => undefined, deps, rpsConfig);
+    expect(loadInput).toHaveBeenCalledWith(
+      universeRows[0],
+      expect.any(AbortSignal),
+      { minimumDailyBars: 121 },
+    );
+
+    loadInput.mockClear();
+    const higherConfig = emptyFilterConfig();
+    higherConfig.strategies = [RPS_STRATEGY_ID];
+    higherConfig.daily = { enabled: true, minBars: 160, combine: 'and', rules: [] };
+    await runManualEtfScan(new AbortController().signal, () => undefined, deps, higherConfig);
+    expect(loadInput).toHaveBeenCalledWith(
+      universeRows[0],
+      expect.any(AbortSignal),
+      { minimumDailyBars: 160 },
+    );
+
+    loadInput.mockClear();
+    const nonRpsConfig = emptyFilterConfig();
+    nonRpsConfig.daily = { enabled: true, minBars: 80, combine: 'and', rules: [] };
+    await runManualEtfScan(new AbortController().signal, () => undefined, deps, nonRpsConfig);
+    expect(loadInput).toHaveBeenCalledWith(
+      universeRows[0],
+      expect.any(AbortSignal),
+      { minimumDailyBars: 80 },
     );
   });
 
