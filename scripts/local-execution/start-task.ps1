@@ -192,11 +192,11 @@ if ($statusLines.Count -gt 0 -and !$AllowDirty) {
 # Refuse a second active job on the same worktree/branch, shared Cargo target, or overlapping files.
 $jobsRoot = Join-Path $dataRoot 'jobs'
 Assert-OnD $jobsRoot 'JobsRoot'
-if (!(Test-Path -LiteralPath $jobsRoot)) { New-Item -ItemType Directory -Force -Path $jobsRoot | Out-Null }
 $safeBranch = Get-BranchStorageSlug $branch
 $cargoTarget = Join-Path $dataRoot ('cargo-target\' + $safeBranch)
 $cargoTargetNorm = [IO.Path]::GetFullPath($cargoTarget).TrimEnd('\')
 $normalizedPlanned = @($PlannedFiles | ForEach-Object { ($_ -replace '\\', '/').Trim() } | Where-Object { $_ })
+if (Test-Path -LiteralPath $jobsRoot) {
 foreach ($jobEntry in @(Get-ChildItem -LiteralPath $jobsRoot -Directory -ErrorAction SilentlyContinue)) {
     $manifestPath = Join-Path $jobEntry.FullName 'manifest.json'
     if (!(Test-Path -LiteralPath $manifestPath)) {
@@ -238,6 +238,7 @@ foreach ($jobEntry in @(Get-ChildItem -LiteralPath $jobsRoot -Directory -ErrorAc
         if ($otherFiles -contains $file) { throw "Planned file overlaps active job $($other.JobId): $file" }
     }
 }
+}
 
 # Detect dirty files in other worktrees that overlap planned files.
 $wtOutput = @(& git -C $repoRoot worktree list --porcelain)
@@ -261,11 +262,6 @@ if (!$JobId) { $JobId = (Get-Date -Format 'yyyyMMdd-HHmmss') + '-' + $safeBranch
 if ($JobId -notmatch '^[A-Za-z0-9._-]+$') { throw "Invalid JobId: $JobId" }
 $jobDir = Join-Path $jobsRoot $JobId
 if (Test-Path -LiteralPath $jobDir) { throw "Job directory already exists: $jobDir" }
-$tmpDir = Join-Path $jobDir 'tmp'
-$logDir = Join-Path $jobDir 'logs'
-New-Item -ItemType Directory -Force -Path $tmpDir | Out-Null
-New-Item -ItemType Directory -Force -Path $logDir | Out-Null
-Assert-OnD (Resolve-Path -LiteralPath $tmpDir).Path 'JobTemp'
 
 $npmCache = Join-Path $dataRoot 'cache\npm'
 $playwrightBrowsers = Join-Path $dataRoot 'cache\ms-playwright'
@@ -273,32 +269,25 @@ $cargoHome = 'D:\ProgramData\cargo'
 $rustupHome = 'D:\ProgramData\rustup'
 $androidUser = Join-Path $dataRoot 'android\user'
 $gradleHome = Join-Path $dataRoot 'android\gradle'
+
+# All read-only preflight checks run before any job/tmp/log directory is created.
 foreach ($required in @($npmCache, $playwrightBrowsers, $cargoHome, $rustupHome)) {
     if (!(Test-Path -LiteralPath $required)) { throw "Required D drive location missing: $required" }
     Assert-OnD $required 'EnvironmentPath'
 }
-foreach ($created in @($cargoTarget, $androidUser, $gradleHome)) {
-    if (!(Test-Path -LiteralPath $created)) { New-Item -ItemType Directory -Force -Path $created | Out-Null }
-    Assert-OnD (Resolve-Path -LiteralPath $created).Path 'EnvironmentPath'
+foreach ($existingEnvironmentPath in @($cargoTarget, $androidUser, $gradleHome)) {
+    if (Test-Path -LiteralPath $existingEnvironmentPath) {
+        Assert-OnD (Resolve-Path -LiteralPath $existingEnvironmentPath).Path 'EnvironmentPath'
+    }
 }
-
-$env:TEMP = (Resolve-Path -LiteralPath $tmpDir).Path
-$env:TMP = $env:TEMP
-$env:CLAUDE_CODE_TMPDIR = $env:TEMP
-$env:FUND_BOLL_LEDGER_JOB_DIR = $jobDir
-$env:npm_config_cache = $npmCache
-$env:PLAYWRIGHT_BROWSERS_PATH = $playwrightBrowsers
-$env:CARGO_HOME = $cargoHome
-$env:RUSTUP_HOME = $rustupHome
-$env:CARGO_TARGET_DIR = $cargoTarget
 $androidSdkResolution = Resolve-VerifiedAndroidSdk $AndroidSdk
 if ($androidSdkResolution.Verified) {
-    $env:ANDROID_HOME = $androidSdkResolution.Verified.Path
-    $env:ANDROID_SDK_ROOT = $androidSdkResolution.Verified.Path
+    $resolvedAndroidHome = $androidSdkResolution.Verified.Path
+    $resolvedAndroidSdkRoot = $androidSdkResolution.Verified.Path
     $androidSdkStatus = 'VERIFIED'
 } else {
-    $env:ANDROID_HOME = $null
-    $env:ANDROID_SDK_ROOT = $null
+    $resolvedAndroidHome = $null
+    $resolvedAndroidSdkRoot = $null
     if (@($androidSdkResolution.Checks).Count -gt 0) { $androidSdkStatus = 'MISSING_INVALID_ENV' }
     else { $androidSdkStatus = 'MISSING' }
 }
@@ -308,72 +297,169 @@ $androidSdkManagerPath = Get-CommandPath 'sdkmanager.bat'
 if (!$androidSdkManagerPath) { $androidSdkManagerPath = Get-CommandPath 'sdkmanager' }
 $gradleCommandPath = Get-CommandPath 'gradle.bat'
 if (!$gradleCommandPath) { $gradleCommandPath = Get-CommandPath 'gradle' }
-$env:ANDROID_USER_HOME = $androidUser
-$env:GRADLE_USER_HOME = $gradleHome
-$env:GRADLE_OPTS = '-Djava.io.tmpdir=' + $env:TEMP
+$ownerProcess = Get-ProcessIdentity -ProcessId $PID
 
-$startedAt = (Get-Date).ToString('o')
-$manifest = [ordered]@{
-    Task = $Task
-    JobId = $JobId
-    Status = 'active'
-    OwnerPid = $PID
-    OwnerProcess = Get-ProcessIdentity -ProcessId $PID
-    StartedAt = $startedAt
-    EndedAt = $null
-    Repo = $repoRoot
-    Worktree = $worktree
-    Branch = $branch
-    HeadSha = $headSha
-    BaseMainSha = $mainSha
-    PlannedFiles = $normalizedPlanned
-    Command = $Command
-    CommandExitCode = $null
-    ClaudeExitCode = $null
-    ClaudeLaunchAttempted = $false
-    ClaudePid = $null
-    ClaudeProcess = $null
-    ClaudeEndedAt = $null
-    CommandLaunchAttempted = $false
-    CommandPid = $null
-    CommandProcess = $null
-    FinishError = $null
-    LogFile = $null
-    TempDir = $env:TEMP
-    Environment = [ordered]@{
-        TEMP = $env:TEMP
-        TMP = $env:TMP
-        CLAUDE_CODE_TMPDIR = $env:CLAUDE_CODE_TMPDIR
-        npm_config_cache = $env:npm_config_cache
-        PLAYWRIGHT_BROWSERS_PATH = $env:PLAYWRIGHT_BROWSERS_PATH
-        CARGO_HOME = $env:CARGO_HOME
-        RUSTUP_HOME = $env:RUSTUP_HOME
-        CARGO_TARGET_DIR = $env:CARGO_TARGET_DIR
-        ANDROID_HOME = $env:ANDROID_HOME
-        ANDROID_SDK_ROOT = $env:ANDROID_SDK_ROOT
-        ANDROID_USER_HOME = $env:ANDROID_USER_HOME
-        GRADLE_USER_HOME = $env:GRADLE_USER_HOME
-        GRADLE_OPTS = $env:GRADLE_OPTS
-    }
-    Android = [ordered]@{
-        SdkStatus = $androidSdkStatus
-        AndroidHome = $env:ANDROID_HOME
-        AndroidSdkRoot = $env:ANDROID_SDK_ROOT
-        OriginalAndroidHome = $androidSdkResolution.OriginalAndroidHome
-        OriginalAndroidSdkRoot = $androidSdkResolution.OriginalAndroidSdkRoot
-        OriginalAndroidUserHome = $androidSdkResolution.OriginalAndroidUserHome
-        AndroidUserHome = $env:ANDROID_USER_HOME
-        GradleUserHome = $env:GRADLE_USER_HOME
-        AdbCommandPath = $androidAdbPath
-        SdkManagerCommandPath = $androidSdkManagerPath
-        GradleCommandPath = $gradleCommandPath
-        CandidatesChecked = @($androidSdkResolution.Checks)
-        Note = 'Only an explicitly supplied or already configured D: Windows SDK with adb.exe, platforms and build-tools is accepted; C: paths and sdk-linux are rejected as project SDKs.'
-    }
-    WriteScopeNote = 'Known project temp/build/cache paths are directed to D; shared C tool caches (Tauri NSIS, shared Claude config, global CLI installs) are retained and excluded from any zero-write-C claim.'
-}
+$tmpDir = Join-Path $jobDir 'tmp'
+$logDir = Join-Path $jobDir 'logs'
 $manifestPath = Join-Path $jobDir 'manifest.json'
-Write-JsonFile $manifestPath $manifest
+$createdJobDir = $false
+$createdJobDirPath = ''
+$initChildProcessStarted = $false
+try {
+    if (!(Test-Path -LiteralPath $jobsRoot)) { New-Item -ItemType Directory -Force -Path $jobsRoot -ErrorAction Stop | Out-Null }
+    $jobsRootResolved = (Resolve-Path -LiteralPath $jobsRoot).Path.TrimEnd('\')
+    Assert-OnD $jobsRootResolved 'JobsRoot'
+    if (Test-Path -LiteralPath $jobDir) { throw "Job directory already exists: $jobDir" }
+    New-Item -ItemType Directory -Path $jobDir -ErrorAction Stop | Out-Null
+    $createdJobDir = $true
+    $createdJobDirPath = (Resolve-Path -LiteralPath $jobDir).Path.TrimEnd('\')
+    $expectedCreatedJobDir = [IO.Path]::GetFullPath((Join-Path $jobsRootResolved $JobId)).TrimEnd('\')
+    if ($createdJobDirPath -ine $expectedCreatedJobDir -or !$createdJobDirPath.StartsWith($jobsRootResolved + '\', [StringComparison]::OrdinalIgnoreCase)) {
+        throw "Job directory path verification failed: $createdJobDirPath (expected $expectedCreatedJobDir)"
+    }
+    New-Item -ItemType Directory -Force -Path $tmpDir -ErrorAction Stop | Out-Null
+    New-Item -ItemType Directory -Force -Path $logDir -ErrorAction Stop | Out-Null
+    $tmpDirResolved = (Resolve-Path -LiteralPath $tmpDir).Path.TrimEnd('\')
+    Assert-OnD $tmpDirResolved 'JobTemp'
+
+    $env:TEMP = $tmpDirResolved
+    $env:TMP = $env:TEMP
+    $env:CLAUDE_CODE_TMPDIR = $env:TEMP
+    $env:FUND_BOLL_LEDGER_JOB_DIR = $jobDir
+    $env:npm_config_cache = $npmCache
+    $env:PLAYWRIGHT_BROWSERS_PATH = $playwrightBrowsers
+    $env:CARGO_HOME = $cargoHome
+    $env:RUSTUP_HOME = $rustupHome
+    $env:CARGO_TARGET_DIR = $cargoTarget
+    $env:ANDROID_HOME = $resolvedAndroidHome
+    $env:ANDROID_SDK_ROOT = $resolvedAndroidSdkRoot
+    $env:ANDROID_USER_HOME = $androidUser
+    $env:GRADLE_USER_HOME = $gradleHome
+    $env:GRADLE_OPTS = '-Djava.io.tmpdir=' + $env:TEMP
+
+    $startedAt = (Get-Date).ToString('o')
+    $manifest = [ordered]@{
+        Task = $Task
+        JobId = $JobId
+        Status = 'active'
+        OwnerPid = $PID
+        OwnerProcess = $ownerProcess
+        StartedAt = $startedAt
+        EndedAt = $null
+        Repo = $repoRoot
+        Worktree = $worktree
+        Branch = $branch
+        HeadSha = $headSha
+        BaseMainSha = $mainSha
+        PlannedFiles = $normalizedPlanned
+        Command = $Command
+        CommandExitCode = $null
+        ClaudeExitCode = $null
+        ClaudeLaunchAttempted = $false
+        ClaudePid = $null
+        ClaudeProcess = $null
+        ClaudeEndedAt = $null
+        CommandLaunchAttempted = $false
+        CommandPid = $null
+        CommandProcess = $null
+        FinishError = $null
+        LogFile = $null
+        TempDir = $env:TEMP
+        Environment = [ordered]@{
+            TEMP = $env:TEMP
+            TMP = $env:TMP
+            CLAUDE_CODE_TMPDIR = $env:CLAUDE_CODE_TMPDIR
+            npm_config_cache = $env:npm_config_cache
+            PLAYWRIGHT_BROWSERS_PATH = $env:PLAYWRIGHT_BROWSERS_PATH
+            CARGO_HOME = $env:CARGO_HOME
+            RUSTUP_HOME = $env:RUSTUP_HOME
+            CARGO_TARGET_DIR = $env:CARGO_TARGET_DIR
+            ANDROID_HOME = $env:ANDROID_HOME
+            ANDROID_SDK_ROOT = $env:ANDROID_SDK_ROOT
+            ANDROID_USER_HOME = $env:ANDROID_USER_HOME
+            GRADLE_USER_HOME = $env:GRADLE_USER_HOME
+            GRADLE_OPTS = $env:GRADLE_OPTS
+        }
+        Android = [ordered]@{
+            SdkStatus = $androidSdkStatus
+            AndroidHome = $env:ANDROID_HOME
+            AndroidSdkRoot = $env:ANDROID_SDK_ROOT
+            OriginalAndroidHome = $androidSdkResolution.OriginalAndroidHome
+            OriginalAndroidSdkRoot = $androidSdkResolution.OriginalAndroidSdkRoot
+            OriginalAndroidUserHome = $androidSdkResolution.OriginalAndroidUserHome
+            AndroidUserHome = $env:ANDROID_USER_HOME
+            GradleUserHome = $env:GRADLE_USER_HOME
+            AdbCommandPath = $androidAdbPath
+            SdkManagerCommandPath = $androidSdkManagerPath
+            GradleCommandPath = $gradleCommandPath
+            CandidatesChecked = @($androidSdkResolution.Checks)
+            Note = 'Only an explicitly supplied or already configured D: Windows SDK with adb.exe, platforms and build-tools is accepted; C: paths and sdk-linux are rejected as project SDKs.'
+        }
+        WriteScopeNote = 'Known project temp/build/cache paths are directed to D; shared C tool caches (Tauri NSIS, shared Claude config, global CLI installs) are retained and excluded from any zero-write-C claim.'
+    }
+    Write-JsonFile $manifestPath $manifest
+
+    foreach ($created in @($cargoTarget, $androidUser, $gradleHome)) {
+        if (!(Test-Path -LiteralPath $created)) { New-Item -ItemType Directory -Force -Path $created -ErrorAction Stop | Out-Null }
+        Assert-OnD (Resolve-Path -LiteralPath $created -ErrorAction Stop).Path 'EnvironmentPath'
+    }
+} catch {
+    $initializationError = $_
+    $rollbackStatus = 'kept'
+    $rollbackReason = 'jobDir was not created'
+    if ($createdJobDir) {
+        $rollbackStatus = 'kept'
+        $rollbackReason = 'rollback conditions not met'
+        try {
+            $jobsRootResolved = (Resolve-Path -LiteralPath $jobsRoot).Path.TrimEnd('\')
+            $expectedJobDir = [IO.Path]::GetFullPath((Join-Path $jobsRootResolved $JobId)).TrimEnd('\')
+            $targetItem = Get-Item -LiteralPath $createdJobDirPath -Force -ErrorAction Stop
+            $pathOk = ($createdJobDirPath -ieq $expectedJobDir) -and
+                $createdJobDirPath.StartsWith($jobsRootResolved + '\', [StringComparison]::OrdinalIgnoreCase) -and
+                ([IO.Path]::GetPathRoot($createdJobDirPath) -eq 'D:\') -and
+                ($targetItem -is [IO.DirectoryInfo]) -and
+                !($targetItem.Attributes -band [IO.FileAttributes]::ReparsePoint)
+            $manifestOk = $false
+            $launchOk = $false
+            if ($pathOk -and (Test-Path -LiteralPath $manifestPath)) {
+                try {
+                    $rollbackManifest = [IO.File]::ReadAllText($manifestPath) | ConvertFrom-Json
+                    if ($null -ne $rollbackManifest -and $rollbackManifest -is [pscustomobject]) {
+                        $manifestOk = ([string]$rollbackManifest.OwnerPid -eq [string]$PID) -and ([string]$rollbackManifest.JobId -eq [string]$JobId)
+                        $claudeAttempt = $true
+                        $commandAttempt = $true
+                        if ($rollbackManifest.PSObject.Properties['ClaudeLaunchAttempted']) { $claudeAttempt = [bool]$rollbackManifest.ClaudeLaunchAttempted }
+                        if ($rollbackManifest.PSObject.Properties['CommandLaunchAttempted']) { $commandAttempt = [bool]$rollbackManifest.CommandLaunchAttempted }
+                        $claudePidValue = $null
+                        if ($rollbackManifest.PSObject.Properties['ClaudePid']) { $claudePidValue = $rollbackManifest.ClaudePid }
+                        $commandPidValue = $null
+                        if ($rollbackManifest.PSObject.Properties['CommandPid']) { $commandPidValue = $rollbackManifest.CommandPid }
+                        $launchOk = (-not $claudeAttempt) -and (-not $commandAttempt) -and ($null -eq $claudePidValue) -and ($null -eq $commandPidValue) -and (-not $initChildProcessStarted)
+                    }
+                } catch {
+                    $manifestOk = $false
+                    $launchOk = $false
+                }
+            }
+            if ($pathOk -and $manifestOk -and $launchOk) {
+                Remove-Item -LiteralPath $createdJobDirPath -Recurse -Force -ErrorAction Stop
+                if (Test-Path -LiteralPath $createdJobDirPath) { throw 'jobDir still exists after rollback removal' }
+                $rollbackStatus = 'removed'
+                $rollbackReason = 'own new jobDir removed before any launch; preflight/init failed'
+            } elseif (!$pathOk) {
+                $rollbackReason = 'target path does not strictly match created jobDir under D jobs root'
+            } elseif (!$manifestOk) {
+                $rollbackReason = 'manifest missing/unreadable or not owned by current process'
+            } else {
+                $rollbackReason = 'launch attempted or child process state unknown'
+            }
+        } catch {
+            $rollbackStatus = 'kept'
+            $rollbackReason = "rollback failed: $($_.Exception.Message)"
+        }
+    }
+    throw (New-Object System.Exception("Initialization failed: $($initializationError.Exception.Message); jobDir rollback=$rollbackStatus ($rollbackReason)", $initializationError.Exception))
+}
 
 Write-Host "Job: $JobId"
 Write-Host "Task: $Task"
