@@ -46,15 +46,106 @@ function Parse-Worktrees([string]$RepoRoot) {
     return $result
 }
 
-function Test-ProcessAlive([object]$ProcessId) {
-    $id = 0
-    if ($null -eq $ProcessId -or ![int]::TryParse([string]$ProcessId, [ref]$id) -or $id -le 0) { return $false }
-    try { return $null -ne (Get-Process -Id $id -ErrorAction Stop) } catch { return $false }
+function Get-ProcessIdentitySnapshot([int]$ProcessId) {
+    try {
+        $process = Get-Process -Id $ProcessId -ErrorAction Stop
+        $startTicks = $null
+        try { $startTicks = $process.StartTime.ToUniversalTime().Ticks.ToString() } catch { $startTicks = $null }
+        $exePath = $null
+        try { if ($process.Path) { $exePath = [string]$process.Path } } catch { $exePath = $null }
+        $processName = $null
+        try { if ($process.ProcessName) { $processName = [string]$process.ProcessName } } catch { $processName = $null }
+        if (!$exePath -or !$processName -or !$startTicks) {
+            try {
+                $cim = Get-CimInstance -ClassName Win32_Process -Filter "ProcessId = $ProcessId" -ErrorAction Stop
+                if ($cim) {
+                    if (!$exePath -and $cim.ExecutablePath) { $exePath = [string]$cim.ExecutablePath }
+                    if (!$processName -and $cim.Name) { $processName = [IO.Path]::GetFileNameWithoutExtension([string]$cim.Name) }
+                    if (!$startTicks -and $cim.CreationDate) {
+                        try { $startTicks = ([Management.ManagementDateTimeConverter]::ToDateTime($cim.CreationDate)).ToUniversalTime().Ticks.ToString() } catch { }
+                    }
+                }
+            } catch { }
+        }
+        return [pscustomobject]@{
+            Pid = $ProcessId
+            CreationTimeUtcTicks = $startTicks
+            ProcessName = $processName
+            ExecutablePath = $exePath
+        }
+    } catch { return $null }
 }
 
-function Test-ProcessTreeAlive([object]$ProcessId) {
+function Get-OptionalProperty([object]$Object, [string]$Name) {
+    if ($null -eq $Object) { return $null }
+    $property = $Object.PSObject.Properties[$Name]
+    if ($property) { return $property.Value }
+    return $null
+}
+
+function Get-ManifestProcessIdentity([object]$Manifest, [string]$Name) {
+    return Get-OptionalProperty $Manifest $Name
+}
+
+function Get-ProcessLiveness([object]$ProcessId, [object]$ExpectedIdentity) {
+    $id = 0
+    if ($null -eq $ProcessId -or ![int]::TryParse([string]$ProcessId, [ref]$id) -or $id -le 0) {
+        return [pscustomobject]@{ Alive = $false; Status = 'invalid'; Reason = 'invalid pid'; Pid = $ProcessId }
+    }
+    $actual = Get-ProcessIdentitySnapshot $id
+    if ($null -eq $actual) {
+        return [pscustomobject]@{ Alive = $false; Status = 'dead'; Reason = "no process with pid=$id"; Pid = $id }
+    }
+    $expectedTicks = [string](Get-OptionalProperty $ExpectedIdentity 'CreationTimeUtcTicks')
+    $expectedPath = [string](Get-OptionalProperty $ExpectedIdentity 'ExecutablePath')
+    $expectedName = [string](Get-OptionalProperty $ExpectedIdentity 'ProcessName')
+    $hasExpectedIdentity = ($null -ne $ExpectedIdentity) -and (![string]::IsNullOrWhiteSpace($expectedTicks) -or ![string]::IsNullOrWhiteSpace($expectedPath) -or ![string]::IsNullOrWhiteSpace($expectedName))
+    if (!$hasExpectedIdentity) {
+        return [pscustomobject]@{ Alive = $true; Status = 'unknown'; Reason = "pid=$id exists but manifest has no verifiable process identity; preserving UNKNOWN"; Pid = $id; Actual = $actual }
+    }
+    $actualTicks = [string]$actual.CreationTimeUtcTicks
+    if ([string]::IsNullOrWhiteSpace($expectedTicks) -or [string]::IsNullOrWhiteSpace($actualTicks)) {
+        return [pscustomobject]@{ Alive = $true; Status = 'unknown'; Reason = "pid=$id creation time unavailable; preserving UNKNOWN"; Pid = $id; Actual = $actual }
+    }
+    if ($actualTicks -ne $expectedTicks) {
+        return [pscustomobject]@{ Alive = $false; Status = 'reused'; Reason = "pid=$id creation time mismatch (expected=$expectedTicks actual=$actualTicks); PID reused by unrelated process"; Pid = $id; Actual = $actual }
+    }
+    $actualPath = [string]$actual.ExecutablePath
+    $actualName = [string]$actual.ProcessName
+    if (![string]::IsNullOrWhiteSpace($expectedPath)) {
+        if ([string]::IsNullOrWhiteSpace($actualPath)) {
+            if (![string]::IsNullOrWhiteSpace($expectedName) -and $actualName -ieq $expectedName) {
+                return [pscustomobject]@{ Alive = $true; Status = 'unknown'; Reason = "pid=$id executable path unavailable though process name matched; preserving UNKNOWN"; Pid = $id; Actual = $actual }
+            }
+            if (![string]::IsNullOrWhiteSpace($expectedName) -and $actualName -ine $expectedName) {
+                return [pscustomobject]@{ Alive = $false; Status = 'reused'; Reason = "pid=$id executable name mismatch (expected=$expectedName actual=$actualName); PID reused by unrelated process"; Pid = $id; Actual = $actual }
+            }
+            return [pscustomobject]@{ Alive = $true; Status = 'unknown'; Reason = "pid=$id executable identity unavailable; preserving UNKNOWN"; Pid = $id; Actual = $actual }
+        }
+        if ($actualPath -ine $expectedPath) {
+            return [pscustomobject]@{ Alive = $false; Status = 'reused'; Reason = "pid=$id executable path mismatch (expected=$expectedPath actual=$actualPath); PID reused by unrelated process"; Pid = $id; Actual = $actual }
+        }
+        return [pscustomobject]@{ Alive = $true; Status = 'alive'; Reason = "pid=$id identity confirmed (creation time + executable path)"; Pid = $id; Actual = $actual }
+    }
+    if (![string]::IsNullOrWhiteSpace($expectedName)) {
+        if ($actualName -ieq $expectedName) {
+            return [pscustomobject]@{ Alive = $true; Status = 'alive'; Reason = "pid=$id identity confirmed (creation time + executable name)"; Pid = $id; Actual = $actual }
+        }
+        return [pscustomobject]@{ Alive = $false; Status = 'reused'; Reason = "pid=$id executable name mismatch (expected=$expectedName actual=$actualName); PID reused by unrelated process"; Pid = $id; Actual = $actual }
+    }
+    return [pscustomobject]@{ Alive = $true; Status = 'unknown'; Reason = "pid=$id executable identity missing; preserving UNKNOWN"; Pid = $id; Actual = $actual }
+}
+
+function Test-ProcessAlive([object]$ProcessId, [object]$ExpectedIdentity = $null) {
+    return [bool](Get-ProcessLiveness -ProcessId $ProcessId -ExpectedIdentity $ExpectedIdentity).Alive
+}
+
+function Test-ProcessTreeAlive([object]$ProcessId, [object]$ExpectedIdentity = $null) {
+    $rootProbe = Get-ProcessLiveness -ProcessId $ProcessId -ExpectedIdentity $ExpectedIdentity
+    if ($rootProbe.Status -eq 'alive' -or $rootProbe.Status -eq 'unknown') { return $true }
+    if ($rootProbe.Status -eq 'reused' -or $rootProbe.Status -eq 'invalid') { return $false }
     $rootId = 0
-    if ($null -eq $ProcessId -or ![int]::TryParse([string]$ProcessId, [ref]$rootId) -or $rootId -le 0) { return $false }
+    if (!$rootProbe.Pid -or ![int]::TryParse([string]$rootProbe.Pid, [ref]$rootId) -or $rootId -le 0) { return $false }
     $queue = New-Object System.Collections.Generic.Queue[int]
     $seen = @{}
     $queue.Enqueue($rootId)
@@ -62,7 +153,10 @@ function Test-ProcessTreeAlive([object]$ProcessId) {
         $current = $queue.Dequeue()
         if ($seen.ContainsKey($current)) { continue }
         $seen[$current] = $true
-        if (Test-ProcessAlive $current) { return $true }
+        if ($current -ne $rootId) {
+            $childProbe = Get-ProcessLiveness -ProcessId $current -ExpectedIdentity $null
+            if ($childProbe.Alive) { return $true }
+        }
         try {
             foreach ($child in @(Get-CimInstance -ClassName Win32_Process -Filter "ParentProcessId = $current" -ErrorAction Stop)) {
                 $childId = [int]$child.ProcessId
@@ -92,14 +186,15 @@ function Test-CargoTargetInUse([string]$TargetPath) {
     $reasons = @()
     $ownerId = $manifest.OwnerPid
     $ownerIsSelf = ($null -ne $ownerId -and [string]$ownerId -eq [string]$PID)
-    if (!$ownerIsSelf -and (Test-ProcessAlive $ownerId)) { $reasons += "ownerPid=$ownerId" }
+    $ownerProbe = Get-ProcessLiveness -ProcessId $ownerId -ExpectedIdentity (Get-ManifestProcessIdentity $manifest 'OwnerProcess')
+    if (!$ownerIsSelf -and $ownerProbe.Alive) { $reasons += "ownerPid=$ownerId status=$($ownerProbe.Status) reason=$($ownerProbe.Reason)" }
     if ($manifest.PSObject.Properties['ClaudePid']) {
         $claudeId = $manifest.ClaudePid
-        if ($null -ne $claudeId -and [string]$claudeId -ne [string]$PID -and (Test-ProcessTreeAlive $claudeId)) { $reasons += "claudePid=$claudeId" }
+        if ($null -ne $claudeId -and [string]$claudeId -ne [string]$PID -and (Test-ProcessTreeAlive $claudeId (Get-ManifestProcessIdentity $manifest 'ClaudeProcess'))) { $reasons += "claudePid=$claudeId" }
     }
     if ($manifest.PSObject.Properties['CommandPid']) {
         $commandId = $manifest.CommandPid
-        if ($null -ne $commandId -and [string]$commandId -ne [string]$PID -and (Test-ProcessTreeAlive $commandId)) { $reasons += "commandPid=$commandId" }
+        if ($null -ne $commandId -and [string]$commandId -ne [string]$PID -and (Test-ProcessTreeAlive $commandId (Get-ManifestProcessIdentity $manifest 'CommandProcess'))) { $reasons += "commandPid=$commandId" }
     }
     try {
         $processes = @(Get-CimInstance -ClassName Win32_Process -ErrorAction Stop)
@@ -321,15 +416,19 @@ if ($tempDir -and (Test-Path -LiteralPath $tempDir)) {
     $resolvedTemp = (Resolve-Path -LiteralPath $tempDir).Path.TrimEnd('\')
     if ($resolvedTemp -ieq $expectedTemp) {
         $ownerId = $manifest.OwnerPid
-        $ownerAlive = Test-ProcessAlive $ownerId
+        $ownerIdentity = Get-ManifestProcessIdentity $manifest 'OwnerProcess'
+        $ownerProbe = Get-ProcessLiveness -ProcessId $ownerId -ExpectedIdentity $ownerIdentity
+        $ownerAlive = [bool]$ownerProbe.Alive
         $ownerIsSelf = ($null -ne $ownerId -and [string]$ownerId -eq [string]$PID)
         $claudeId = $null
         if ($manifest.PSObject.Properties['ClaudePid']) { $claudeId = $manifest.ClaudePid }
-        $claudeAlive = Test-ProcessTreeAlive $claudeId
+        $claudeIdentity = Get-ManifestProcessIdentity $manifest 'ClaudeProcess'
+        $claudeAlive = Test-ProcessTreeAlive $claudeId $claudeIdentity
         $claudeIsSelf = ($null -ne $claudeId -and [string]$claudeId -eq [string]$PID)
         $commandId = $null
         if ($manifest.PSObject.Properties['CommandPid']) { $commandId = $manifest.CommandPid }
-        $commandAlive = Test-ProcessTreeAlive $commandId
+        $commandIdentity = Get-ManifestProcessIdentity $manifest 'CommandProcess'
+        $commandAlive = Test-ProcessTreeAlive $commandId $commandIdentity
         $commandIsSelf = ($null -ne $commandId -and [string]$commandId -eq [string]$PID)
         $ownerValid = ($null -ne $ownerId -and [string]$ownerId -match '^[1-9][0-9]*$')
         $claudeValid = ($null -ne $claudeId -and [string]$claudeId -match '^[1-9][0-9]*$')
@@ -340,8 +439,14 @@ if ($tempDir -and (Test-Path -LiteralPath $tempDir)) {
             if ($manifest.PSObject.Properties['ClaudeLaunchAttempted'] -and $manifest.ClaudeLaunchAttempted -eq $true -and !$claudeValid) { $stateUnclear = $true }
             if ($manifest.PSObject.Properties['CommandLaunchAttempted'] -and $manifest.CommandLaunchAttempted -eq $true -and !$commandValid) { $stateUnclear = $true }
         }
+        $processIdentityAudit = @(
+            [ordered]@{ Role = 'owner'; Pid = $ownerId; Status = $ownerProbe.Status; Reason = $ownerProbe.Reason; Alive = $ownerAlive; IsSelf = $ownerIsSelf },
+            [ordered]@{ Role = 'claude'; Pid = $claudeId; Status = if ($claudeAlive) { 'alive_or_unknown' } else { 'dead' }; Alive = $claudeAlive; IsSelf = $claudeIsSelf },
+            [ordered]@{ Role = 'command'; Pid = $commandId; Status = if ($commandAlive) { 'alive_or_unknown' } else { 'dead' }; Alive = $commandAlive; IsSelf = $commandIsSelf }
+        )
+        $manifest | Add-Member -NotePropertyName 'ProcessIdentityAudit' -NotePropertyValue @($processIdentityAudit) -Force
         if (($ownerAlive -and !$ownerIsSelf) -or ($claudeAlive -and !$claudeIsSelf) -or ($commandAlive -and !$commandIsSelf) -or $stateUnclear) {
-            $msg = "job temp kept (UNKNOWN): ownerPid=$ownerId ownerAlive=$ownerAlive claudePid=$claudeId claudeAlive=$claudeAlive commandPid=$commandId commandAlive=$commandAlive stateUnclear=$stateUnclear"
+            $msg = "job temp kept (UNKNOWN): ownerPid=$ownerId ownerAlive=$ownerAlive ownerStatus=$($ownerProbe.Status) ownerReason=$($ownerProbe.Reason) claudePid=$claudeId claudeAlive=$claudeAlive commandPid=$commandId commandAlive=$commandAlive stateUnclear=$stateUnclear"
             $unknownList += $msg
             $cleanupErrors += $msg
         } else {

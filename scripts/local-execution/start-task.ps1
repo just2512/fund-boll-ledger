@@ -40,6 +40,38 @@ function Get-CommandPath([string]$Name) {
     return $null
 }
 
+function Get-ProcessIdentity([object]$ProcessId) {
+    $id = 0
+    if ($null -eq $ProcessId -or ![int]::TryParse([string]$ProcessId, [ref]$id) -or $id -le 0) { return $null }
+    try {
+        $process = Get-Process -Id $id -ErrorAction Stop
+        $startTicks = $null
+        try { $startTicks = $process.StartTime.ToUniversalTime().Ticks.ToString() } catch { $startTicks = $null }
+        $exePath = $null
+        try { if ($process.Path) { $exePath = [string]$process.Path } } catch { $exePath = $null }
+        $processName = $null
+        try { if ($process.ProcessName) { $processName = [string]$process.ProcessName } } catch { $processName = $null }
+        if (!$exePath -or !$processName -or !$startTicks) {
+            try {
+                $cim = Get-CimInstance -ClassName Win32_Process -Filter "ProcessId = $id" -ErrorAction Stop
+                if ($cim) {
+                    if (!$exePath -and $cim.ExecutablePath) { $exePath = [string]$cim.ExecutablePath }
+                    if (!$processName -and $cim.Name) { $processName = [IO.Path]::GetFileNameWithoutExtension([string]$cim.Name) }
+                    if (!$startTicks -and $cim.CreationDate) {
+                        try { $startTicks = ([Management.ManagementDateTimeConverter]::ToDateTime($cim.CreationDate)).ToUniversalTime().Ticks.ToString() } catch { }
+                    }
+                }
+            } catch { }
+        }
+        return [ordered]@{
+            Pid = $id
+            CreationTimeUtcTicks = $startTicks
+            ProcessName = $processName
+            ExecutablePath = $exePath
+        }
+    } catch { return $null }
+}
+
 function Get-BranchStorageSlug([string]$BranchName) {
     $readable = ($BranchName -replace '[^A-Za-z0-9._-]', '_')
     if (!$readable) { $readable = 'branch' }
@@ -283,6 +315,7 @@ $manifest = [ordered]@{
     JobId = $JobId
     Status = 'active'
     OwnerPid = $PID
+    OwnerProcess = Get-ProcessIdentity -ProcessId $PID
     StartedAt = $startedAt
     EndedAt = $null
     Repo = $repoRoot
@@ -296,9 +329,11 @@ $manifest = [ordered]@{
     ClaudeExitCode = $null
     ClaudeLaunchAttempted = $false
     ClaudePid = $null
+    ClaudeProcess = $null
     ClaudeEndedAt = $null
     CommandLaunchAttempted = $false
     CommandPid = $null
+    CommandProcess = $null
     FinishError = $null
     LogFile = $null
     TempDir = $env:TEMP
@@ -361,6 +396,7 @@ if ($Command) {
     $psi.CreateNoWindow = $false
     $commandProcess = [System.Diagnostics.Process]::Start($psi)
     $manifest.CommandPid = $commandProcess.Id
+    $manifest.CommandProcess = Get-ProcessIdentity -ProcessId $commandProcess.Id
     Write-JsonFile $manifestPath $manifest
     $commandProcess.WaitForExit()
     $exitCode = $commandProcess.ExitCode
@@ -422,6 +458,7 @@ if ($InteractiveClaude) {
                 }
                 $process = [System.Diagnostics.Process]::Start($psi)
                 $manifest.ClaudePid = $process.Id
+                $manifest.ClaudeProcess = Get-ProcessIdentity -ProcessId $process.Id
                 Write-JsonFile $manifestPath $manifest
                 $process.WaitForExit()
                 $claudeExit = $process.ExitCode
