@@ -18,6 +18,7 @@ param(
 )
 
 $ErrorActionPreference = 'Stop'
+. (Join-Path $PSScriptRoot 'storage-guard.ps1')
 
 function Assert-OnD([string]$Path, [string]$Label) {
     if ([IO.Path]::GetPathRoot($Path) -ne 'D:\') { throw "$Label must be on D: $Path" }
@@ -332,6 +333,65 @@ function Get-OpenPrSet([string]$RepoSlug, [string]$GhPath, [int]$TimeoutSeconds)
     }
 }
 
+function Get-ClosedUnmergedPrSet([string]$RepoSlug, [string]$GhPath, [int]$TimeoutSeconds) {
+    if (!$RepoSlug -or !$GhPath) { return [pscustomobject]@{ Ok = $false; Branches = @{}; Reason = 'gh unavailable' } }
+    try {
+        $psi = New-Object System.Diagnostics.ProcessStartInfo
+        if ($GhPath -match '\.(cmd|bat)$') {
+            $psi.FileName = $env:ComSpec
+            $inner = '"' + $GhPath + '" pr list --repo "' + $RepoSlug + '" --state closed --limit 500 --json headRefName,mergedAt'
+            $psi.Arguments = '/d /s /c "' + $inner + '"'
+        } else {
+            $psi.FileName = $GhPath
+            $psi.Arguments = 'pr list --repo "' + $RepoSlug + '" --state closed --limit 500 --json headRefName,mergedAt'
+        }
+        $psi.UseShellExecute = $false
+        $psi.RedirectStandardOutput = $true
+        $psi.RedirectStandardError = $true
+        $psi.CreateNoWindow = $true
+        $process = [System.Diagnostics.Process]::Start($psi)
+        if (!$process.WaitForExit($TimeoutSeconds * 1000)) {
+            try { $process.Kill() } catch { }
+            return [pscustomobject]@{ Ok = $false; Branches = @{}; Reason = 'timeout' }
+        }
+        $text = $process.StandardOutput.ReadToEnd().Trim()
+        $null = $process.StandardError.ReadToEnd()
+        if ($process.ExitCode -ne 0) { return [pscustomobject]@{ Ok = $false; Branches = @{}; Reason = "exit $($process.ExitCode)" } }
+        if ([string]::IsNullOrWhiteSpace($text)) { return [pscustomobject]@{ Ok = $false; Branches = @{}; Reason = 'empty output' } }
+        if ($text -notmatch '^\[') { return [pscustomobject]@{ Ok = $false; Branches = @{}; Reason = 'invalid JSON' } }
+        if ($text -match '^\[\s*\]$') { return [pscustomobject]@{ Ok = $true; Branches = @{}; Reason = '' } }
+        try { $parsed = $text | ConvertFrom-Json } catch { return [pscustomobject]@{ Ok = $false; Branches = @{}; Reason = 'invalid JSON' } }
+        $branches = @{}
+        foreach ($item in @($parsed)) {
+            if ($null -eq $item -or !$item.PSObject.Properties['headRefName'] -or !$item.PSObject.Properties['mergedAt']) {
+                return [pscustomobject]@{ Ok = $false; Branches = @{}; Reason = 'invalid JSON shape' }
+            }
+            $headName = [string]$item.headRefName
+            $mergedAt = $item.mergedAt
+            $isMerged = ($null -ne $mergedAt -and ![string]::IsNullOrWhiteSpace([string]$mergedAt))
+            if ($headName -and !$isMerged) { $branches[$headName] = $true }
+        }
+        return [pscustomobject]@{ Ok = $true; Branches = $branches; Reason = '' }
+    } catch {
+        return [pscustomobject]@{ Ok = $false; Branches = @{}; Reason = $_.Exception.Message }
+    }
+}
+
+function Test-WorktreeInUse([string]$WorktreePath) {
+    try {
+        $processes = @(Get-CimInstance -ClassName Win32_Process -ErrorAction Stop)
+    } catch {
+        return [pscustomobject]@{ InUse = $true; Reason = "process query failed: $($_.Exception.Message)" }
+    }
+    foreach ($proc in $processes) {
+        $commandLine = [string]$proc.CommandLine
+        if ($commandLine -and $commandLine.IndexOf($WorktreePath, [StringComparison]::OrdinalIgnoreCase) -ge 0) {
+            return [pscustomobject]@{ InUse = $true; Reason = "process referencing worktree $($proc.Name) pid=$($proc.ProcessId)" }
+        }
+    }
+    return [pscustomobject]@{ InUse = $false; Reason = '' }
+}
+
 function Invoke-GitFetchOriginMain([string]$RepoRoot, [int]$TimeoutSeconds) {
     try {
         $gitCommand = Get-Command git -ErrorAction SilentlyContinue
@@ -412,10 +472,12 @@ function Remove-HistoricalBranchCargoTarget {
         [string]$BranchName,
         [string[]]$ActiveJobBranches,
         [object[]]$ActiveJobCargoTargets,
-        [int]$UncertainJobManifestCount
+        [int]$UncertainJobManifestCount,
+        [string]$Lifecycle = 'merged'
     )
     $record = [ordered]@{
         Branch = $BranchName
+        Lifecycle = $Lifecycle
         ExpectedPath = $null
         LegacyPath = $null
         Status = 'kept'
@@ -484,7 +546,11 @@ function Remove-HistoricalBranchCargoTarget {
         Remove-Item -LiteralPath $expected -Recurse -Force -ErrorAction Stop
         if (Test-Path -LiteralPath $expected) { throw 'historical cargo target still exists after removal' }
         $record.Status = 'deleted'
-        $record.Reason = 'historical branch merged, worktree/branch cleaned, exact branch cargo target removed'
+        if ($Lifecycle -eq 'merged') {
+            $record.Reason = 'historical branch merged, worktree/branch cleaned, exact branch cargo target removed'
+        } else {
+            $record.Reason = "historical branch ($Lifecycle) cargo target removed after safety checks"
+        }
     } catch {
         $record.Status = 'failed'
         $record.Reason = $_.Exception.Message
@@ -559,13 +625,22 @@ $cargoTargetCleanup = [ordered]@{
     Bytes = 0
 }
 $historicalCargoTargetCleanups = @()
+$abandonedBranches = @{}
+$abandonedWorktreeBranches = @{}
+$abandonedBranchAudit = @()
+$cDriveBefore = $null
+if ($manifest.PSObject.Properties['CDriveGuard'] -and $null -ne $manifest.CDriveGuard -and $manifest.CDriveGuard.PSObject.Properties['Before']) {
+    $cDriveBefore = $manifest.CDriveGuard.Before
+}
 
 # 1) Clean only this job's temp directory, and refuse if another process still owns it.
 $expectedTemp = Join-Path $jobDir 'tmp'
 $tempDir = [string]$manifest.TempDir
 if ($tempDir -and (Test-Path -LiteralPath $tempDir)) {
     $resolvedTemp = (Resolve-Path -LiteralPath $tempDir).Path.TrimEnd('\')
-    if ($resolvedTemp -ieq $expectedTemp) {
+    $tempItem = Get-Item -LiteralPath $resolvedTemp -Force -ErrorAction SilentlyContinue
+    $tempPathIsSafe = [bool]($tempItem -and ($tempItem -is [IO.DirectoryInfo]) -and !($tempItem.Attributes -band [IO.FileAttributes]::ReparsePoint) -and $tempItem.FullName.TrimEnd('\') -ieq $expectedTemp)
+    if ($resolvedTemp -ieq $expectedTemp -and $tempPathIsSafe) {
         $ownerId = $manifest.OwnerPid
         $ownerIdentity = Get-ManifestProcessIdentity $manifest 'OwnerProcess'
         $ownerProbe = Get-ProcessLiveness -ProcessId $ownerId -ExpectedIdentity $ownerIdentity
@@ -614,7 +689,11 @@ if ($tempDir -and (Test-Path -LiteralPath $tempDir)) {
             }
         }
     } else {
-        $msg = "job temp path not deleted (unexpected path): $resolvedTemp"
+        if ($resolvedTemp -ieq $expectedTemp) {
+            $msg = "job temp kept (UNKNOWN): directory metadata mismatch or reparse point: $resolvedTemp"
+        } else {
+            $msg = "job temp path not deleted (unexpected path): $resolvedTemp"
+        }
         $unknownList += $msg
         $cleanupErrors += $msg
     }
@@ -710,6 +789,17 @@ if ($originMainOk) {
     $prSet = Get-OpenPrSet $repoSlug $ghPath $GhTimeoutSeconds
 } else {
     $prSet = [pscustomobject]@{ Ok = $false; Branches = @{}; Reason = 'skipped: origin/main unavailable' }
+}
+if ($originMainOk) {
+    $closedPrSet = Get-ClosedUnmergedPrSet $repoSlug $ghPath $GhTimeoutSeconds
+} else {
+    $closedPrSet = [pscustomobject]@{ Ok = $false; Branches = @{}; Reason = 'skipped: origin/main unavailable' }
+}
+$abandonedBranches = @{}
+if ($originMainOk -and $prSet.Ok -and $closedPrSet.Ok) {
+    foreach ($abandonedName in @($closedPrSet.Branches.Keys)) {
+        if (!$prSet.Branches.ContainsKey($abandonedName)) { $abandonedBranches[$abandonedName] = $true }
+    }
 }
 
 # 3) Optionally clean only cheap-to-regenerate outputs in the current worktree.
@@ -921,6 +1011,27 @@ foreach ($wt in @(Parse-Worktrees $repoRoot)) {
         $worktreeCleanup += [pscustomobject]$entry
         continue
     }
+    $resolvedWt = (Resolve-Path -LiteralPath $wtPath).Path.TrimEnd('\')
+    if (!$resolvedWt.StartsWith($wtRoot + '\', [StringComparison]::OrdinalIgnoreCase)) {
+        $entry.Status = 'unknown'; $entry.Reason = 'resolved worktree outside WorktreeRoot'
+        $unknownList += "worktree skipped (resolved path outside WorktreeRoot): $wtPath"
+        $worktreeCleanup += [pscustomobject]$entry
+        continue
+    }
+    try {
+        $wtItem = Get-Item -LiteralPath $wtPath -Force -ErrorAction Stop
+    } catch {
+        $entry.Status = 'unknown'; $entry.Reason = "worktree metadata unavailable: $($_.Exception.Message)"
+        $unknownList += "worktree metadata unavailable: $wtPath ($($_.Exception.Message))"
+        $worktreeCleanup += [pscustomobject]$entry
+        continue
+    }
+    if (!($wtItem -is [IO.DirectoryInfo]) -or ($wtItem.Attributes -band [IO.FileAttributes]::ReparsePoint) -or $wtItem.FullName.TrimEnd('\') -ine $resolvedWt) {
+        $entry.Status = 'unknown'; $entry.Reason = 'worktree path metadata mismatch or reparse point'
+        $unknownList += "worktree skipped (directory mismatch/reparse point): $wtPath"
+        $worktreeCleanup += [pscustomobject]$entry
+        continue
+    }
     $wtStatus = @(& git -C $wtPath status --porcelain 2>$null)
     if ($LASTEXITCODE -ne 0) {
         $entry.Status = 'unknown'; $entry.Reason = 'worktree status failed'
@@ -939,15 +1050,32 @@ foreach ($wt in @(Parse-Worktrees $repoRoot)) {
         $worktreeCleanup += [pscustomobject]$entry
         continue
     }
+    $isMergedCandidate = $false
+    $isAbandonedCandidate = $false
     & git -C $repoRoot merge-base --is-ancestor $wt.branch origin/main *> $null
-    if ($LASTEXITCODE -ne 0) {
-        $entry.Reason = 'branch not merged into origin/main'
-        $worktreeCleanup += [pscustomobject]$entry
-        continue
-    }
-    $unique = @(& git -C $repoRoot rev-list "origin/main..$($wt.branch)" 2>$null)
-    if ($unique.Count -gt 0) {
-        $entry.Reason = 'unique commits not in origin/main'
+    if ($LASTEXITCODE -eq 0) {
+        $unique = @(& git -C $repoRoot rev-list "origin/main..$($wt.branch)" 2>$null)
+        if ($LASTEXITCODE -ne 0) {
+            $entry.Status = 'unknown'; $entry.Reason = 'unique commit check failed'
+            $unknownList += "worktree skipped (unique commit check UNKNOWN): $wtPath [$($wt.branch)]"
+            $worktreeCleanup += [pscustomobject]$entry
+            continue
+        }
+        if ($unique.Count -gt 0) {
+            $entry.Reason = 'unique commits not in origin/main'
+            $worktreeCleanup += [pscustomobject]$entry
+            continue
+        }
+        $isMergedCandidate = $true
+    } elseif ($abandonedBranches.ContainsKey([string]$wt.branch)) {
+        $isAbandonedCandidate = $true
+    } else {
+        if ($prSet.Ok -and !$prSet.Branches.ContainsKey([string]$wt.branch) -and !$closedPrSet.Ok) {
+            $entry.AbandonedState = 'unknown'
+            $entry.Reason = 'branch not merged into origin/main; abandoned state UNKNOWN'
+        } else {
+            $entry.Reason = 'branch not merged into origin/main'
+        }
         $worktreeCleanup += [pscustomobject]$entry
         continue
     }
@@ -962,9 +1090,22 @@ foreach ($wt in @(Parse-Worktrees $repoRoot)) {
         $worktreeCleanup += [pscustomobject]$entry
         continue
     }
+    if ($isAbandonedCandidate -and !$closedPrSet.Ok) {
+        $entry.Status = 'unknown'; $entry.Reason = "closed PR query failed: $($closedPrSet.Reason)"
+        $unknownList += "worktree skipped (closed PR query UNKNOWN): $wtPath [$($wt.branch)]"
+        $worktreeCleanup += [pscustomobject]$entry
+        continue
+    }
     if ($uncertainOtherJobManifests.Count -gt 0) {
         $entry.Status = 'unknown'; $entry.Reason = 'other job manifest UNKNOWN'
         $unknownList += "worktree skipped (other job manifest UNKNOWN): $wtPath [$($wt.branch)]"
+        $worktreeCleanup += [pscustomobject]$entry
+        continue
+    }
+    $wtInUse = Test-WorktreeInUse $wtPath
+    if ($wtInUse.InUse) {
+        $entry.Status = 'unknown'; $entry.Reason = "in use or unclear: $($wtInUse.Reason)"
+        $unknownList += "worktree skipped (in use or process query UNKNOWN): $wtPath [$($wt.branch)] ($($wtInUse.Reason))"
         $worktreeCleanup += [pscustomobject]$entry
         continue
     }
@@ -977,13 +1118,41 @@ foreach ($wt in @(Parse-Worktrees $repoRoot)) {
         continue
     }
     $deletedWorktrees += $wtPath
-    $deleteList += "worktree: $wtPath [$($wt.branch)]"
-    $branchDelete = Remove-LocalBranchSafely $wt.branch
-    if ($branchDelete.Ok) {
-        $entry.Status = 'deleted'; $entry.Reason = 'clean, merged into origin/main, no open PR'
-        $deletedBranches += $wt.branch
-        $deleteList += "branch: $($wt.branch)"
-        $historicalCargo = Remove-HistoricalBranchCargoTarget -BranchName ([string]$wt.branch) -ActiveJobBranches $activeJobBranches -ActiveJobCargoTargets $activeJobCargoTargets -UncertainJobManifestCount $uncertainOtherJobManifests.Count
+    if ($isMergedCandidate) { $deleteList += "worktree: $wtPath [$($wt.branch)]" }
+    else { $deleteList += "abandoned worktree (branch kept): $wtPath [$($wt.branch)]" }
+    $branchReadyForCargoCleanup = $false
+    if ($isMergedCandidate) {
+        $branchDelete = Remove-LocalBranchSafely $wt.branch
+        if ($branchDelete.Ok) {
+            $entry.Status = 'deleted'; $entry.Reason = 'clean, merged into origin/main, no open PR'
+            $deletedBranches += $wt.branch
+            $deleteList += "branch: $($wt.branch)"
+            $branchReadyForCargoCleanup = $true
+        } else {
+            $reason = "worktree removed; branch -d refused: $($branchDelete.Output)"
+            if ($branchDelete.Note) { $reason += "; $($branchDelete.Note)" }
+            $entry.Status = 'unknown'; $entry.Reason = $reason
+            $unknownList += "worktree removed but branch not deleted: $($wt.branch)"
+            $cleanupErrors += "branch -d refused after worktree remove: $($wt.branch)"
+        }
+    } else {
+        $entry.Status = 'deleted'; $entry.Reason = 'clean abandoned branch worktree removed (PR closed without merge); branch kept'
+        $entry.BranchKept = $true
+        $abandonedWorktreeBranches[[string]$wt.branch] = $true
+        $abandonedBranchAudit += [pscustomobject][ordered]@{
+            Branch = [string]$wt.branch
+            Lifecycle = 'abandoned'
+            Worktree = 'removed'
+            BranchStatus = 'kept'
+            Reason = 'PR closed without merge; worktree removed, branch ref retained'
+        }
+        $keepList += "abandoned branch kept: $($wt.branch) [closed unmerged PR; worktree removed]"
+        $branchReadyForCargoCleanup = $true
+    }
+    if ($branchReadyForCargoCleanup) {
+        $lifecycleName = 'merged'
+        if (!$isMergedCandidate) { $lifecycleName = 'abandoned' }
+        $historicalCargo = Remove-HistoricalBranchCargoTarget -BranchName ([string]$wt.branch) -ActiveJobBranches $activeJobBranches -ActiveJobCargoTargets $activeJobCargoTargets -UncertainJobManifestCount $uncertainOtherJobManifests.Count -Lifecycle $lifecycleName
         $historicalCargoTargetCleanups += $historicalCargo
         $entry.CargoTarget = $historicalCargo
         if ($historicalCargo.Status -eq 'deleted') {
@@ -1000,12 +1169,6 @@ foreach ($wt in @(Parse-Worktrees $repoRoot)) {
         if ($historicalCargo.LegacyPath -and (Test-Path -LiteralPath $historicalCargo.LegacyPath)) {
             $keepList += "legacy historical cargo target: $($historicalCargo.LegacyPath) [$($wt.branch)] (legacy slug KEEP)"
         }
-    } else {
-        $reason = "worktree removed; branch -d refused: $($branchDelete.Output)"
-        if ($branchDelete.Note) { $reason += "; $($branchDelete.Note)" }
-        $entry.Status = 'unknown'; $entry.Reason = $reason
-        $unknownList += "worktree removed but branch not deleted: $($wt.branch)"
-        $cleanupErrors += "branch -d refused after worktree remove: $($wt.branch)"
     }
     $worktreeCleanup += [pscustomobject]$entry
 }
@@ -1050,8 +1213,68 @@ foreach ($rawBranch in $allLocalBranches) {
         $branchAudit += [pscustomobject]$audit
         continue
     }
+    if ($activeJobBranches -contains $candidateBranch) {
+        $audit.Status = 'unknown'; $audit.Reason = 'active job references branch'
+        $skippedBranches += "active job references branch: $candidateBranch"
+        $unknownList += "branch skipped (active job reference): $candidateBranch"
+        $branchAudit += [pscustomobject]$audit
+        continue
+    }
     if (!$mergedSet.ContainsKey($candidateBranch)) {
-        $audit.Reason = 'not merged into origin/main'
+        if (!$prSet.Ok) {
+            $audit.Lifecycle = 'unknown'
+            $audit.AbandonedState = 'unknown'
+            $audit.Reason = 'not merged into origin/main; open PR state UNKNOWN'
+            $audit.Reason += " ($($prSet.Reason))"
+        } elseif ($prSet.Branches.ContainsKey($candidateBranch)) {
+            $audit.Lifecycle = 'open_pr'
+            $audit.Reason = 'not merged into origin/main; open PR'
+            $skippedBranches += "open PR: $candidateBranch"
+        } elseif ($abandonedBranches.ContainsKey($candidateBranch)) {
+            $audit.Lifecycle = 'abandoned'
+            $audit.Reason = 'abandoned candidate: PR closed without merge; branch kept (never delete unmerged branch)'
+            if (!$abandonedWorktreeBranches.ContainsKey($candidateBranch)) {
+                $keepList += "abandoned branch kept: $candidateBranch"
+            }
+            if ($abandonedWorktreeBranches.ContainsKey($candidateBranch)) {
+                $existingCargo = @($historicalCargoTargetCleanups | Where-Object { $_.Branch -eq $candidateBranch } | Select-Object -First 1)
+                if ($existingCargo.Count -gt 0) { $audit.CargoTarget = $existingCargo[0] }
+            } else {
+                $historicalCargo = Remove-HistoricalBranchCargoTarget -BranchName $candidateBranch -ActiveJobBranches $activeJobBranches -ActiveJobCargoTargets $activeJobCargoTargets -UncertainJobManifestCount $uncertainOtherJobManifests.Count -Lifecycle 'abandoned'
+                $historicalCargoTargetCleanups += $historicalCargo
+                $audit.CargoTarget = $historicalCargo
+                if ($historicalCargo.Status -eq 'deleted') {
+                    $deleteList += "historical cargo target: $($historicalCargo.ExpectedPath) [$candidateBranch] ($($historicalCargo.Files) files, $($historicalCargo.Bytes) bytes)"
+                } elseif ($historicalCargo.Status -eq 'already_absent') {
+                    $deleteList += "historical cargo target already absent: $($historicalCargo.ExpectedPath) [$candidateBranch]"
+                } elseif ($historicalCargo.Status -eq 'failed') {
+                    $unknownList += "historical cargo target cleanup failed: $($historicalCargo.ExpectedPath) [$candidateBranch] ($($historicalCargo.Reason))"
+                    $cleanupErrors += "historical cargo target cleanup failed: $($historicalCargo.ExpectedPath) [$candidateBranch]"
+                } else {
+                    $unknownList += "historical cargo target kept (UNKNOWN): $($historicalCargo.ExpectedPath) [$candidateBranch] ($($historicalCargo.Reason))"
+                    $keepList += "historical cargo target: $($historicalCargo.ExpectedPath) [$candidateBranch] (KEEP)"
+                }
+                if ($historicalCargo.LegacyPath -and (Test-Path -LiteralPath $historicalCargo.LegacyPath)) {
+                    $keepList += "legacy historical cargo target: $($historicalCargo.LegacyPath) [$candidateBranch] (legacy slug KEEP)"
+                }
+                $abandonedBranchAudit += [pscustomobject][ordered]@{
+                    Branch = $candidateBranch
+                    Lifecycle = 'abandoned'
+                    Worktree = 'kept_or_absent'
+                    BranchStatus = 'kept'
+                    Reason = 'PR closed without merge; branch ref retained'
+                    CargoTargetStatus = $historicalCargo.Status
+                }
+            }
+        } elseif (!$closedPrSet.Ok) {
+            $audit.Lifecycle = 'unknown'
+            $audit.AbandonedState = 'unknown'
+            $audit.Reason = 'not merged into origin/main; abandoned state UNKNOWN'
+            $audit.Reason += " ($($closedPrSet.Reason))"
+        } else {
+            $audit.Lifecycle = 'unmerged'
+            $audit.Reason = 'not merged into origin/main'
+        }
         $branchAudit += [pscustomobject]$audit
         continue
     }
@@ -1090,9 +1313,27 @@ foreach ($rawBranch in $allLocalBranches) {
     }
     $branchDelete = Remove-LocalBranchSafely $candidateBranch
     if ($branchDelete.Ok) {
+        $audit.Lifecycle = 'merged'
         $audit.Status = 'deleted'; $audit.Reason = 'merged into origin/main, no open PR, no worktree checkout'
         $deletedBranches += $candidateBranch
         $deleteList += "branch: $candidateBranch"
+        $historicalCargo = Remove-HistoricalBranchCargoTarget -BranchName $candidateBranch -ActiveJobBranches $activeJobBranches -ActiveJobCargoTargets $activeJobCargoTargets -UncertainJobManifestCount $uncertainOtherJobManifests.Count -Lifecycle 'merged'
+        $historicalCargoTargetCleanups += $historicalCargo
+        $audit.CargoTarget = $historicalCargo
+        if ($historicalCargo.Status -eq 'deleted') {
+            $deleteList += "historical cargo target: $($historicalCargo.ExpectedPath) [$candidateBranch] ($($historicalCargo.Files) files, $($historicalCargo.Bytes) bytes)"
+        } elseif ($historicalCargo.Status -eq 'already_absent') {
+            $deleteList += "historical cargo target already absent: $($historicalCargo.ExpectedPath) [$candidateBranch]"
+        } elseif ($historicalCargo.Status -eq 'failed') {
+            $unknownList += "historical cargo target cleanup failed: $($historicalCargo.ExpectedPath) [$candidateBranch] ($($historicalCargo.Reason))"
+            $cleanupErrors += "historical cargo target cleanup failed: $($historicalCargo.ExpectedPath) [$candidateBranch]"
+        } else {
+            $unknownList += "historical cargo target kept (UNKNOWN): $($historicalCargo.ExpectedPath) [$candidateBranch] ($($historicalCargo.Reason))"
+            $keepList += "historical cargo target: $($historicalCargo.ExpectedPath) [$candidateBranch] (KEEP)"
+        }
+        if ($historicalCargo.LegacyPath -and (Test-Path -LiteralPath $historicalCargo.LegacyPath)) {
+            $keepList += "legacy historical cargo target: $($historicalCargo.LegacyPath) [$candidateBranch] (legacy slug KEEP)"
+        }
     } else {
         $auditReason = "git branch -d refused: $($branchDelete.Output)"
         if ($branchDelete.Note) { $auditReason += "; $($branchDelete.Note)" }
@@ -1120,11 +1361,19 @@ foreach ($prefix in $ProtectedPrefixes) { $keepList += "protected branch prefix:
 $mainStatus = @(& git -C $repoRoot status --porcelain)
 $keepList += "main worktree: $repoRoot (untracked/changed entries: $($mainStatus.Count))"
 foreach ($protectedPath in @(
+    'C:\Users\Jerry\AppData\Local\com.just2512.fundbollledger',
     'C:\Users\Jerry\AppData\Local\com.just2512.fundbollledger\EBWebView',
+    'C:\Users\Jerry\AppData\Roaming\com.just2512.fundbollledger',
     'C:\Users\Jerry\.claude',
     'C:\Users\Jerry\.claude.json',
+    'C:\Users\Jerry\.fund-boll-ledger',
+    'D:\ProgramData\cargo',
+    'D:\ProgramData\rustup',
+    'D:\fund-boll-ledger-data\cache',
+    'D:\fund-boll-ledger-data\android',
     'D:\fund-boll-ledger-data\claude',
     'D:\fund-boll-ledger-data\recovery',
+    'D:\fund-boll-ledger-data\migration-backup',
     'D:\fund-boll-ledger\artifacts'
 )) {
     if (Test-Path -LiteralPath $protectedPath) { $keepList += "protected data: $protectedPath" }
@@ -1132,6 +1381,36 @@ foreach ($protectedPath in @(
 $legacyTemp = Join-Path $dataRoot 'tmp'
 if (Test-Path -LiteralPath $legacyTemp) { $unknownList += "legacy shared temp remains untouched: $legacyTemp" }
 foreach ($skip in $skippedBranches) { $unknownList += "branch skip: $skip" }
+
+# Real C: file system boundary evidence: compare the start-task baseline with the state after the job.
+# This is a known-path snapshot, not a whole-disk zero-write proof; unreadable paths stay UNKNOWN.
+$cDriveAfter = $null
+$cDriveComparison = $null
+$cDriveBaselineCapturedAt = $null
+if ($null -ne $cDriveBefore) { $cDriveBaselineCapturedAt = $cDriveBefore.CapturedAt }
+try {
+    $cDriveAfter = Get-CDriveGuardSnapshot
+    $cDriveComparison = Compare-CDriveGuardSnapshots -Before $cDriveBefore -After $cDriveAfter
+} catch {
+    $cDriveComparison = [pscustomobject][ordered]@{
+        Status = 'unknown'
+        ChangedPaths = @()
+        UnreadablePaths = @()
+        Reason = "C: guard snapshot failed: $($_.Exception.Message)"
+    }
+}
+if ($cDriveComparison.Status -eq 'unchanged') {
+    $keepList += "c-drive guard: $($cDriveComparison.Reason) ($(@($cDriveAfter.Paths).Count) known C: paths)"
+} elseif ($cDriveComparison.Status -eq 'changed') {
+    $unknownList += "c-drive guard CHANGED (UNKNOWN): $($cDriveComparison.ChangedPaths -join '; ')"
+} else {
+    $unknownList += "c-drive guard UNKNOWN: $($cDriveComparison.Reason) $($cDriveComparison.UnreadablePaths -join '; ')"
+}
+if ($manifest.PSObject.Properties['WriteScopeWarnings']) {
+    foreach ($writeWarning in @($manifest.WriteScopeWarnings)) {
+        if ($writeWarning) { $unknownList += "write scope warning (UNKNOWN): $writeWarning" }
+    }
+}
 
 $resultValue = $Result
 if (!$resultValue) {
@@ -1157,6 +1436,17 @@ $manifest | Add-Member -NotePropertyName OpenPrQuery -NotePropertyValue ([ordere
     Count = @($prSet.Branches.Keys).Count
     Reason = $prSet.Reason
 }) -Force
+$manifest | Add-Member -NotePropertyName ClosedPrQuery -NotePropertyValue ([ordered]@{
+    Ok = [bool]$closedPrSet.Ok
+    UnmergedClosedCount = @($closedPrSet.Branches.Keys).Count
+    Reason = $closedPrSet.Reason
+}) -Force
+$manifest | Add-Member -NotePropertyName CDriveGuard -NotePropertyValue ([ordered]@{
+    BaselineCapturedAt = $cDriveBaselineCapturedAt
+    Before = $cDriveBefore
+    After = $cDriveAfter
+    Comparison = $cDriveComparison
+}) -Force
 $manifest | Add-Member -NotePropertyName Cleanup -NotePropertyValue ([ordered]@{
     JobTemp = $expectedTemp
     CleanBuildOutputs = [bool]$CleanBuildOutputs
@@ -1170,6 +1460,7 @@ $manifest | Add-Member -NotePropertyName BranchCleanup -NotePropertyValue ([orde
     Protected = @($ProtectedBranches)
     ProtectedPrefixes = @($ProtectedPrefixes)
     AllLocalBranches = @($branchAudit)
+    Abandoned = @($abandonedBranchAudit)
 }) -Force
 $manifest | Add-Member -NotePropertyName WorktreeCleanup -NotePropertyValue ([ordered]@{
     Deleted = @($deletedWorktrees)
@@ -1192,6 +1483,7 @@ Write-Host "Worktree: $worktree"
 Write-Host "Branch: $branch @ $headSha"
 Write-Host "Changed entries: $($statusLines.Count)"
 Write-Host "Cargo target cleanup: $($cargoTargetCleanup.Status) - $($cargoTargetCleanup.Reason)"
+Write-Host "C drive guard: $($cDriveComparison.Status) - $($cDriveComparison.Reason)"
 Write-Host "Worktree cleanup audit:"
 if ($worktreeCleanup.Count -eq 0) { Write-Host '  (none)' } else { $worktreeCleanup | ForEach-Object { Write-Host "  $($_.Path) [$($_.Branch)]: $($_.Status) - $($_.Reason)" } }
 Write-Host "Local branch audit:"

@@ -15,6 +15,7 @@ param(
 )
 
 $ErrorActionPreference = 'Stop'
+. (Join-Path $PSScriptRoot 'storage-guard.ps1')
 if ($InteractiveClaude -and $Command) { throw 'Use -InteractiveClaude or -Command, not both.' }
 
 function Assert-OnD([string]$Path, [string]$Label) {
@@ -342,6 +343,60 @@ $ownerProcess = Get-ProcessIdentity -ProcessId $PID
 $tmpDir = Join-Path $jobDir 'tmp'
 $logDir = Join-Path $jobDir 'logs'
 $manifestPath = Join-Path $jobDir 'manifest.json'
+
+# Verify every write-scope environment path lands on D before creating any job files.
+# C: critical paths are snapshotted from the real file system as before/after evidence,
+# not inferred from configuration; unreadable paths remain UNKNOWN.
+$writeScopeAudit = @()
+$writeScopeWarnings = @()
+$writeScopeCandidates = @(
+    [pscustomobject]@{ Name = 'TEMP'; Value = $tmpDir },
+    [pscustomobject]@{ Name = 'TMP'; Value = $tmpDir },
+    [pscustomobject]@{ Name = 'CLAUDE_CODE_TMPDIR'; Value = $tmpDir },
+    [pscustomobject]@{ Name = 'npm_config_cache'; Value = $npmCache },
+    [pscustomobject]@{ Name = 'PLAYWRIGHT_BROWSERS_PATH'; Value = $playwrightBrowsers },
+    [pscustomobject]@{ Name = 'CARGO_HOME'; Value = $cargoHome },
+    [pscustomobject]@{ Name = 'RUSTUP_HOME'; Value = $rustupHome },
+    [pscustomobject]@{ Name = 'CARGO_TARGET_DIR'; Value = $cargoTarget },
+    [pscustomobject]@{ Name = 'ANDROID_USER_HOME'; Value = $androidUser },
+    [pscustomobject]@{ Name = 'GRADLE_USER_HOME'; Value = $gradleHome },
+    [pscustomobject]@{ Name = 'GRADLE_OPTS'; Value = ('-Djava.io.tmpdir=' + $tmpDir) }
+)
+if ($resolvedAndroidHome) {
+    $writeScopeCandidates += [pscustomobject]@{ Name = 'ANDROID_HOME'; Value = $resolvedAndroidHome }
+    $writeScopeCandidates += [pscustomobject]@{ Name = 'ANDROID_SDK_ROOT'; Value = $resolvedAndroidSdkRoot }
+}
+foreach ($candidate in $writeScopeCandidates) {
+    if ($candidate.Name -eq 'GRADLE_OPTS') {
+        if (!$candidate.Value.StartsWith('-Djava.io.tmpdir=D:\', [StringComparison]::OrdinalIgnoreCase)) {
+            throw "Write-scope path for GRADLE_OPTS must be on D: $($candidate.Value)"
+        }
+        $writeScopeAudit += [ordered]@{ Name = $candidate.Name; Value = $candidate.Value; OnD = $true }
+        continue
+    }
+    $normalized = ''
+    try { $normalized = [IO.Path]::GetFullPath([string]$candidate.Value) } catch { throw "Invalid write-scope path for $($candidate.Name): $($candidate.Value)" }
+    $onD = ([IO.Path]::GetPathRoot($normalized) -eq 'D:\')
+    $writeScopeAudit += [ordered]@{ Name = $candidate.Name; Value = $normalized; OnD = $onD }
+    if (!$onD) { throw "Write-scope path for $($candidate.Name) must be on D: $normalized" }
+}
+$claudeConfigDir = [Environment]::GetEnvironmentVariable('CLAUDE_CONFIG_DIR', 'Process')
+if ($claudeConfigDir) {
+    $normalizedClaudeConfig = ''
+    try { $normalizedClaudeConfig = [IO.Path]::GetFullPath($claudeConfigDir) } catch { $normalizedClaudeConfig = $claudeConfigDir }
+    $claudeConfigOnD = ([IO.Path]::GetPathRoot($normalizedClaudeConfig) -eq 'D:\')
+    $writeScopeAudit += [ordered]@{ Name = 'CLAUDE_CONFIG_DIR'; Value = $normalizedClaudeConfig; OnD = $claudeConfigOnD }
+    if (!$claudeConfigOnD) {
+        $writeScopeWarnings += "CLAUDE_CONFIG_DIR points outside D: $normalizedClaudeConfig (shared Claude config is excluded from any zero-write-C claim)"
+    }
+}
+$cDriveBaseline = $null
+try { $cDriveBaseline = Get-CDriveGuardSnapshot } catch {
+    $writeScopeWarnings += "C: drive baseline snapshot failed: $($_.Exception.Message)"
+}
+$cDriveBaselineCapturedAt = $null
+if ($null -ne $cDriveBaseline) { $cDriveBaselineCapturedAt = $cDriveBaseline.CapturedAt }
+
 $createdJobDir = $false
 $createdJobDirPath = ''
 $initChildProcessStarted = $false
@@ -434,6 +489,12 @@ try {
             GradleCommandPath = $gradleCommandPath
             CandidatesChecked = @($androidSdkResolution.Checks)
             Note = 'Only an explicitly supplied or already configured D: Windows SDK with adb.exe, platforms and build-tools is accepted; C: paths and sdk-linux are rejected as project SDKs.'
+        }
+        WriteScopeEnv = @($writeScopeAudit)
+        WriteScopeWarnings = @($writeScopeWarnings)
+        CDriveGuard = [ordered]@{
+            BaselineCapturedAt = $cDriveBaselineCapturedAt
+            Before = $cDriveBaseline
         }
         WriteScopeNote = 'Known project temp/build/cache paths are directed to D; shared C tool caches (Tauri NSIS, shared Claude config, global CLI installs) are retained and excluded from any zero-write-C claim.'
     }
