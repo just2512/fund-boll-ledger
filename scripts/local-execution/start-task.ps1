@@ -34,6 +34,46 @@ function Append-LifecycleLog([string]$Path, [string]$Message) {
     [IO.File]::AppendAllText($Path, (Get-Date).ToString('o') + ' ' + $Message + "`r`n", $utf8NoBom)
 }
 
+function Invoke-JobFinish([string]$FinishScript, [string]$JobId, [string]$RepoRoot, [string]$WorktreeRoot, [string]$DataRoot, [object]$Manifest, [string]$ManifestPath, [string]$Result = '') {
+    $finishFailed = $false
+    $finishError = $null
+    $finalManifest = $Manifest
+    $finishArgs = @{
+        JobId = $JobId
+        Repo = $RepoRoot
+        WorktreeRoot = $WorktreeRoot
+        DataRoot = $DataRoot
+        CleanBuildOutputs = $true
+    }
+    if ($Result) { $finishArgs.Result = $Result }
+    try {
+        $null = & $FinishScript @finishArgs
+    } catch {
+        $finishFailed = $true
+        $finishError = $_.Exception.Message
+    }
+    try { $finalManifest = [IO.File]::ReadAllText($ManifestPath) | ConvertFrom-Json } catch { $finalManifest = $Manifest }
+    if ($finishFailed) {
+        if ($finalManifest -is [System.Collections.IDictionary]) {
+            $finalManifest['FinishError'] = $finishError
+            $finalManifest['Status'] = 'finish_failed'
+            if (!$finalManifest.Contains('EndedAt') -or [string]::IsNullOrWhiteSpace([string]$finalManifest['EndedAt'])) {
+                $finalManifest['EndedAt'] = (Get-Date).ToString('o')
+            }
+        } else {
+            $finalManifest | Add-Member -NotePropertyName FinishError -NotePropertyValue $finishError -Force
+            $finalManifest | Add-Member -NotePropertyName Status -NotePropertyValue 'finish_failed' -Force
+            $ended = $null
+            if ($finalManifest.PSObject.Properties['EndedAt']) { $ended = $finalManifest.EndedAt }
+            if ([string]::IsNullOrWhiteSpace([string]$ended)) {
+                $finalManifest | Add-Member -NotePropertyName EndedAt -NotePropertyValue (Get-Date).ToString('o') -Force
+            }
+        }
+        try { Write-JsonFile $ManifestPath $finalManifest } catch { }
+    }
+    return [pscustomobject]@{ Failed = $finishFailed; Error = $finishError; FinalManifest = $finalManifest }
+}
+
 function Get-CommandPath([string]$Name) {
     $command = Get-Command $Name -ErrorAction SilentlyContinue
     if ($command) { return $command.Source }
@@ -483,24 +523,70 @@ if ($Command) {
     $psi.Arguments = '/d /s /c "' + $wrappedCommand + '"'
     $psi.UseShellExecute = $false
     $psi.CreateNoWindow = $false
-    $commandProcess = [System.Diagnostics.Process]::Start($psi)
-    $manifest.CommandPid = $commandProcess.Id
-    $manifest.CommandProcess = Get-ProcessIdentity -ProcessId $commandProcess.Id
-    Write-JsonFile $manifestPath $manifest
-    $commandProcess.WaitForExit()
-    $exitCode = $commandProcess.ExitCode
-    $parts = @()
-    if (Test-Path -LiteralPath $stdoutFile) { $parts += [IO.File]::ReadAllText($stdoutFile, [Text.Encoding]::UTF8) }
-    if (Test-Path -LiteralPath $stderrFile) { $parts += [IO.File]::ReadAllText($stderrFile, [Text.Encoding]::UTF8) }
-    $logText = ($parts -join "`r`n").TrimEnd()
-    $utf8NoBom = New-Object System.Text.UTF8Encoding($false)
-    [IO.File]::WriteAllText($logFile, $logText + "`r`n", $utf8NoBom)
-    $manifest.CommandExitCode = $exitCode
-    Write-JsonFile $manifestPath $manifest
-    if ($logText) { Write-Host $logText }
-    if ($exitCode -ne 0) { throw "Command failed with exit code $exitCode" }
-    Write-Host "JOB_STARTED $JobId"
-    return
+    $commandProcess = $null
+    $commandExit = $null
+    $launchError = $null
+    $logError = $null
+    $runError = $null
+    $finishResult = $null
+    $finishScript = Join-Path $PSScriptRoot 'finish-task.ps1'
+    try {
+        try {
+            $commandProcess = [System.Diagnostics.Process]::Start($psi)
+        } catch {
+            $launchError = $_.Exception.Message
+            $manifest['CommandLaunchError'] = $launchError
+            Write-JsonFile $manifestPath $manifest
+        }
+        if (!$launchError) {
+            $manifest['CommandPid'] = $commandProcess.Id
+            $manifest['CommandProcess'] = Get-ProcessIdentity -ProcessId $commandProcess.Id
+            Write-JsonFile $manifestPath $manifest
+            try {
+                $commandProcess.WaitForExit()
+                $commandExit = $commandProcess.ExitCode
+            } catch {
+                $runError = $_.Exception.Message
+                $manifest['CommandExecutionError'] = $runError
+                $commandExit = 1
+            }
+            $manifest['CommandExitCode'] = $commandExit
+            $manifest['CommandEndedAt'] = (Get-Date).ToString('o')
+            Write-JsonFile $manifestPath $manifest
+            try {
+                $parts = @()
+                if (Test-Path -LiteralPath $stdoutFile) { $parts += [IO.File]::ReadAllText($stdoutFile, [Text.Encoding]::UTF8) }
+                if (Test-Path -LiteralPath $stderrFile) { $parts += [IO.File]::ReadAllText($stderrFile, [Text.Encoding]::UTF8) }
+                $logText = ($parts -join "`r`n").TrimEnd()
+                $utf8NoBom = New-Object System.Text.UTF8Encoding($false)
+                [IO.File]::WriteAllText($logFile, $logText + "`r`n", $utf8NoBom)
+                if ($logText) { Write-Host $logText }
+            } catch {
+                $logError = $_.Exception.Message
+                $manifest['CommandLogError'] = $logError
+                Write-JsonFile $manifestPath $manifest
+            }
+        }
+    } catch {
+        $runError = $_.Exception.Message
+        $manifest['CommandExecutionError'] = $runError
+        try { Write-JsonFile $manifestPath $manifest } catch { }
+    } finally {
+        if ($null -eq $commandExit) { $commandExit = 1 }
+        $launchResult = ''
+        if ($launchError) { $launchResult = 'CommandLaunchError' }
+        $finishResult = Invoke-JobFinish -FinishScript $finishScript -JobId $JobId -Repo $repoRoot -WorktreeRoot $wtRoot -DataRoot $dataRoot -Manifest $manifest -ManifestPath $manifestPath -Result $launchResult
+    }
+    $finishFailed = [bool]$finishResult.Failed
+    $finalManifest = $finishResult.FinalManifest
+    $finalExit = 0
+    if ($commandExit -ne 0) { $finalExit = [int]$commandExit }
+    elseif ($launchError -or $logError -or $runError -or $finishFailed -or $finalManifest.Status -ne 'finished') { $finalExit = 1 }
+    if ($MyInvocation.InvocationName -eq '.') {
+        $global:LASTEXITCODE = $finalExit
+        return
+    }
+    exit $finalExit
 }
 
 if ($InteractiveClaude) {
@@ -510,9 +596,7 @@ if ($InteractiveClaude) {
     Write-Host "JOB_STARTED $JobId"
     $claudeExit = $null
     $launchError = $null
-    $finishFailed = $false
-    $finishError = $null
-    $finalManifest = $manifest
+    $finishResult = $null
     $finishScript = Join-Path $PSScriptRoot 'finish-task.ps1'
     try {
         $claudeCommand = Get-Command claude -ErrorAction SilentlyContinue
@@ -564,24 +648,18 @@ if ($InteractiveClaude) {
         Write-JsonFile $manifestPath $manifest
         Append-LifecycleLog $lifecycleLog ("Claude exit code: $claudeExit" + $(if ($launchError) { "; error: $launchError" } else { '' }))
         try {
-            & $finishScript -JobId $JobId -Repo $repoRoot -WorktreeRoot $wtRoot -DataRoot $dataRoot -CleanBuildOutputs
+            $finishResult = Invoke-JobFinish -FinishScript $finishScript -JobId $JobId -Repo $repoRoot -WorktreeRoot $wtRoot -DataRoot $dataRoot -Manifest $manifest -ManifestPath $manifestPath
         } catch {
-            $finishFailed = $true
-            $finishError = $_.Exception.Message
+            $finishResult = [pscustomobject]@{ Failed = $true; Error = $_.Exception.Message; FinalManifest = $manifest }
         }
-        try { $finalManifest = [IO.File]::ReadAllText($manifestPath) | ConvertFrom-Json } catch { $finalManifest = $manifest }
-        if ($finishFailed) {
-            $finalManifest | Add-Member -NotePropertyName FinishError -NotePropertyValue $finishError -Force
-            if ($finalManifest.Status -eq 'active') {
-                $finalManifest | Add-Member -NotePropertyName Status -NotePropertyValue 'finish_failed' -Force
-                $finalManifest | Add-Member -NotePropertyName EndedAt -NotePropertyValue (Get-Date).ToString('o') -Force
-            }
-            Write-JsonFile $manifestPath $finalManifest
-            Append-LifecycleLog $lifecycleLog "Finish failed: $finishError"
+        if ($finishResult.Failed) {
+            Append-LifecycleLog $lifecycleLog "Finish failed: $($finishResult.Error)"
         } else {
-            Append-LifecycleLog $lifecycleLog "Finish completed: Status=$($finalManifest.Status)"
+            Append-LifecycleLog $lifecycleLog "Finish completed: Status=$($finishResult.FinalManifest.Status)"
         }
     }
+    $finishFailed = [bool]$finishResult.Failed
+    $finalManifest = $finishResult.FinalManifest
     $finalExit = 0
     if ($claudeExit -ne 0) { $finalExit = $claudeExit }
     elseif ($finishFailed -or $finalManifest.Status -ne 'finished') { $finalExit = 1 }

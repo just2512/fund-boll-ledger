@@ -9,6 +9,7 @@ on:
       - 'scripts/build-android.ps1'
       - 'scripts/configure-android-window-insets.mjs'
       - 'scripts/verify-upgrade-contract.mjs'
+      - 'scripts/local-execution/**'
       - 'package.json'
       - 'package-lock.json'
       - '.github/workflows/native-build.yml'
@@ -20,6 +21,7 @@ on:
       - 'scripts/build-android.ps1'
       - 'scripts/configure-android-window-insets.mjs'
       - 'scripts/verify-upgrade-contract.mjs'
+      - 'scripts/local-execution/**'
       - 'package.json'
       - 'package-lock.json'
       - '.github/workflows/native-build.yml'
@@ -36,6 +38,9 @@ jobs:
     runs-on: windows-latest
     steps:
       - uses: actions/checkout@v4
+      - name: Test local execution command lifecycle
+        shell: powershell
+        run: .\scripts\local-execution\start-task.lifecycle.test.ps1
       - uses: actions/setup-node@v4
         with:
           node-version: 22
