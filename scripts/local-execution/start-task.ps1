@@ -11,6 +11,8 @@ param(
     [string]$Command = '',
     [switch]$InteractiveClaude,
     [string[]]$ClaudeArgs = @(),
+    [string]$ClaudeCommand = '',
+    [string]$ClaudePromptFile = '',
     [switch]$AllowDirty
 )
 
@@ -660,26 +662,41 @@ if ($InteractiveClaude) {
     $finishResult = $null
     $finishScript = Join-Path $PSScriptRoot 'finish-task.ps1'
     try {
-        $claudeCommand = Get-Command claude -ErrorAction SilentlyContinue
-        if (!$claudeCommand) {
+        $claudeInfo = $null
+        if ($ClaudeCommand) {
+            if (Test-Path -LiteralPath $ClaudeCommand) {
+                $claudePath = (Resolve-Path -LiteralPath $ClaudeCommand).Path
+                $claudeInfo = [pscustomobject]@{ Source = $claudePath }
+            } else {
+                $claudeInfo = Get-Command $ClaudeCommand -ErrorAction SilentlyContinue
+            }
+        } else {
+            $claudeInfo = Get-Command claude -ErrorAction SilentlyContinue
+        }
+        if (!$claudeInfo) {
             $claudeExit = 127
             $launchError = 'claude command not found in PATH'
             Append-LifecycleLog $lifecycleLog "Launch failed: $launchError"
         } else {
-            $claudePath = $claudeCommand.Source
-            $argText = $ClaudeArgs -join ' '
+            $claudePath = [string]$claudeInfo.Source
+            $effectiveClaudeArgs = @($ClaudeArgs)
+            if ($ClaudePromptFile) {
+                if (!(Test-Path -LiteralPath $ClaudePromptFile)) { throw "ClaudePromptFile not found: $ClaudePromptFile" }
+                $effectiveClaudeArgs += @('-p', ('Read and execute the task instructions in this file: ' + $ClaudePromptFile))
+            }
+            $argText = $effectiveClaudeArgs -join ' '
             Append-LifecycleLog $lifecycleLog "Starting Claude Code: $claudePath $argText"
             Write-Host "Launching Claude Code (interactive, inherited terminal): $claudePath"
             $manifest.ClaudeLaunchAttempted = $true
             Write-JsonFile $manifestPath $manifest
             if ($claudePath -match '\.ps1$') {
-                & $claudePath @ClaudeArgs
+                & $claudePath @effectiveClaudeArgs
                 $claudeExit = if ($null -eq $LASTEXITCODE) { 0 } else { [int]$LASTEXITCODE }
             } else {
                 $psi = New-Object System.Diagnostics.ProcessStartInfo
                 $psi.UseShellExecute = $false
                 $psi.CreateNoWindow = $false
-                $quoted = @($ClaudeArgs | ForEach-Object {
+                $quoted = @($effectiveClaudeArgs | ForEach-Object {
                     if ($_ -match '\s') { '"' + ($_ -replace '"', '\"') + '"' } else { $_ }
                 }) -join ' '
                 if ($claudePath -match '\.(cmd|bat)$') {
