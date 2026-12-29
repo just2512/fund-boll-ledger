@@ -176,6 +176,12 @@ describe('P2 history cache manifest', () => {
     expect(validateHistoryCacheRecord({ ...makeRecord(), barCount: 1, firstBarDate: '2026-13-40', lastBarDate: '2026-13-40', bars: [{ date: '2026-13-40', close: 1 }] }, cacheIdentity()))
       .toMatchObject({ valid: false, reason: 'bar_invalid:0' });
   });
+  it('keeps validated bars shared with the input record to avoid duplicating preload memory', () => {
+    const saved = makeRecord();
+    const validation = validateHistoryCacheRecord(saved, cacheIdentity());
+    expect(validation).toMatchObject({ valid: true });
+    if (validation.valid) expect(validation.record.bars).toBe(saved.bars);
+  });
   it('refuses empty, unordered, non-positive and invalid timestamp records', () => {
     expect(() => createHistoryCacheRecord({ identity: cacheIdentity(), fetchedAt: '2026-12-07T00:00:00.000Z', bars: [] })).toThrow(/空历史序列/);
     expect(() => createHistoryCacheRecord({ identity: cacheIdentity(), fetchedAt: 'bad', bars: cacheBars })).toThrow(/ISO 8601/);

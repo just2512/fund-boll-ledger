@@ -309,8 +309,14 @@ export function validateHistoryCacheRecord(value: unknown, expected: HistoryCach
     if (previous !== undefined && bar.date <= previous) return { valid: false, reason: 'bars_not_strictly_ascending' };
     previous = bar.date;
   }
-  const first = (value.bars[0] as CachedDailyBar).date;
-  const last = (value.bars[value.bars.length - 1] as CachedDailyBar).date;
+  // Validated bars stay shared with the input record instead of being copied
+  // bar-by-bar: preloading the full warm cache previously held both the raw
+  // IndexedDB records and a full second copy of every bar. Callers treat
+  // validated records as read-only; createHistoryCacheRecord still copies input
+  // bars when constructing new records.
+  const bars = value.bars as CachedDailyBar[];
+  const first = bars[0].date;
+  const last = bars[bars.length - 1].date;
   if (value.firstBarDate !== first || value.lastBarDate !== last) return { valid: false, reason: 'date_bounds_mismatch' };
   // Older cache records predate page checkpoints; treat them as completed histories.
   const historyComplete = value.historyComplete === undefined ? true : value.historyComplete;
@@ -342,7 +348,7 @@ export function validateHistoryCacheRecord(value: unknown, expected: HistoryCach
       valid: true,
       record: {
         ...(value as unknown as HistoryCacheRecord), historyComplete,
-        bars: (value.bars as CachedDailyBar[]).map(copyDailyBar),
+        bars,
         lastSuccessfulProbeAt: probeAt,
         lastSuccessfulProbeTradingDate: normalizedProbeDate,
       },
@@ -353,7 +359,7 @@ export function validateHistoryCacheRecord(value: unknown, expected: HistoryCach
     valid: true,
     record: {
       ...(value as unknown as HistoryCacheRecord), historyComplete,
-      bars: (value.bars as CachedDailyBar[]).map(copyDailyBar),
+      bars,
     },
   };
 }
