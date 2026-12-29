@@ -69,6 +69,25 @@ describe('scanner history cache repository', () => {
     expect(driver.put).not.toHaveBeenCalled();
   });
 
+  it('returns equivalent validation through load and loadAll', async () => {
+    const driver = memoryDriver();
+    const repository = createHistoryCacheRepository(driver);
+    await repository.save(record());
+    const key = [...driver.values.keys()][0];
+    const single = await repository.load(identity);
+    const batch = await repository.loadAll!();
+    expect(single).toMatchObject({ valid: true });
+    expect(batch!.get(key)).toEqual(single);
+
+    const corrupted = structuredClone(driver.values.get(key)) as HistoryCacheRecord;
+    corrupted.bars[0].close = 0;
+    driver.values.set(key, corrupted);
+    const invalidSingle = await repository.load(identity);
+    const invalidBatch = await repository.loadAll!();
+    expect(invalidSingle).toEqual({ valid: false, reason: 'bar_invalid:0' });
+    expect(invalidBatch!.get(key)).toEqual(invalidSingle);
+  });
+
 
   it('reuses one open connection across cache reads and writes', async () => {
     const values = new Map<string, unknown>();
@@ -151,11 +170,11 @@ describe('scanner history cache repository', () => {
   });
 });
 
-describe('manifest validation memo', () => {
+describe('validation lifecycle without cross-read memo', () => {
   const validate = vi.mocked(validateHistoryCacheRecord);
   beforeEach(() => validate.mockClear());
 
-  it('reuses a validated manifest across loadAll and invalidates on fingerprint change', async () => {
+  it('revalidates every loadAll without retaining earlier bars or manifests', async () => {
     const driver = memoryDriver();
     const repository = createHistoryCacheRepository(driver);
     await repository.save(record());
@@ -174,8 +193,7 @@ describe('manifest validation memo', () => {
     const secondValidation = second!.get(key);
     expect(secondValidation).toEqual(firstValidation);
     expect(secondValidation).not.toBe(firstValidation);
-    expect(validate).toHaveBeenCalledTimes(1);
-    // The memo reuses the validated manifest without retaining earlier bars.
+    expect(validate).toHaveBeenCalledTimes(2);
     expect((secondValidation as { valid: true; record: HistoryCacheRecord }).record.bars).toBe(fresh.bars);
 
     driver.values.set(key, {
@@ -185,7 +203,7 @@ describe('manifest validation memo', () => {
     });
     const third = await repository.loadAll!();
     expect(third!.get(key)).toMatchObject({ valid: false, reason: 'bar_count_mismatch' });
-    expect(validate).toHaveBeenCalledTimes(2);
+    expect(validate).toHaveBeenCalledTimes(3);
   });
 
   it('rejects bar corruption even when the manifest fingerprint is unchanged', async () => {
@@ -207,10 +225,31 @@ describe('manifest validation memo', () => {
     expect(rejected!.get(key)).toEqual({ valid: false, reason: 'bar_invalid:0' });
     expect(validate).toHaveBeenCalledTimes(2);
 
-    // Restoring the valid bars invalidates the failure memo and revalidates.
+    // Restoring the valid bars revalidates instead of reusing the failure.
     driver.values.set(key, structuredClone(record()));
     const recovered = await repository.loadAll!();
     expect(recovered!.get(key)).toMatchObject({ valid: true });
+    expect(validate).toHaveBeenCalledTimes(3);
+  });
+
+  it('does not retain invalid records across repeated load calls', async () => {
+    const driver = memoryDriver();
+    const repository = createHistoryCacheRepository(driver);
+    await repository.save(record());
+    const key = [...driver.values.keys()][0];
+    validate.mockClear();
+
+    driver.values.set(key, { ...record(), barCount: 99 });
+    await expect(repository.load(identity)).resolves.toEqual({
+      valid: false, reason: 'bar_count_mismatch',
+    });
+    await expect(repository.load(identity)).resolves.toEqual({
+      valid: false, reason: 'bar_count_mismatch',
+    });
+    expect(validate).toHaveBeenCalledTimes(2);
+
+    driver.values.set(key, record());
+    await expect(repository.load(identity)).resolves.toMatchObject({ valid: true });
     expect(validate).toHaveBeenCalledTimes(3);
   });
 });

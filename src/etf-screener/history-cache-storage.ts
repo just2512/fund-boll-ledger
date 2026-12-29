@@ -134,98 +134,20 @@ export function createIndexedDbHistoryCacheDriver(
   };
 }
 
-const DIGEST_OFFSET_BASIS = 2166136261;
-const DIGEST_PRIME = 16777619;
-const DIGEST_MISSING_FIELD = 0x9e3779b9;
-const digestNumber = new Float64Array(1);
-const digestWords = new Uint32Array(digestNumber.buffer);
-
-function mixDigestNumber(hash: number, value: unknown): number {
-  if (value === undefined) return Math.imul(hash ^ DIGEST_MISSING_FIELD, DIGEST_PRIME);
-  if (typeof value !== 'number') return Number.NaN;
-  digestNumber[0] = value;
-  return Math.imul(Math.imul(hash ^ digestWords[0], DIGEST_PRIME) ^ digestWords[1], DIGEST_PRIME);
-}
-
-/** Compact bar-content digest: lets the memo reject changed bars without retaining them. */
-function barsDigest(raw: unknown): string | undefined {
-  if (raw === null || typeof raw !== 'object') return undefined;
-  const bars = (raw as { bars?: unknown }).bars;
-  if (!Array.isArray(bars) || bars.length === 0) return undefined;
-  let hash = DIGEST_OFFSET_BASIS;
-  for (const value of bars) {
-    if (value === null || typeof value !== 'object') return undefined;
-    const bar = value as Record<string, unknown>;
-    const date = bar.date;
-    if (typeof date !== 'string' || date.length !== 10) return undefined;
-    for (let index = 0; index < date.length; index += 1) {
-      hash = Math.imul(hash ^ date.charCodeAt(index), DIGEST_PRIME);
-    }
-    hash = mixDigestNumber(hash, bar.close);
-    hash = mixDigestNumber(hash, bar.open);
-    hash = mixDigestNumber(hash, bar.high);
-    hash = mixDigestNumber(hash, bar.low);
-    hash = mixDigestNumber(hash, bar.volume);
-    hash = mixDigestNumber(hash, bar.amount);
-    if (Number.isNaN(hash)) return undefined;
-  }
-  return `${hash >>> 0}:${bars.length}`;
-}
-
-type ValidationMemoEntry =
-  | { fingerprint: string; digest: string; valid: true; record: Omit<HistoryCacheRecord, 'bars'> }
-  | { fingerprint: string; digest: string; valid: false; reason: string };
-
-/** Manifest validation is mandatory on both reads and writes; invalid legacy data is never reused. */
+/**
+ * Manifest validation is mandatory on both reads and writes; invalid legacy data is never reused.
+ * The repository keeps no per-record state: memoizing across reads would either retain the
+ * preloaded bars (retaining the whole warm cache between scans) or trust a non-cryptographic
+ * content digest whose collision could reuse a stale validation. Each read revalidates with the
+ * optimized single-pass validator instead.
+ */
 export function createHistoryCacheRepository(driver: HistoryCacheDriver): HistoryCacheRepository {
-  // Cache records are immutable once written: every update gets a new fetchedAt
-  // (or a new barCount/date/probe manifest). Reuse a completed validation across
-  // loadAll calls only while that manifest fingerprint and bar digest are
-  // unchanged, so repeat scans do not re-validate millions of already-checked
-  // bars on the main thread. Only the scalar record shell is memoized: keeping
-  // the preloaded bars here retained the whole warm cache between scans.
-  const validationMemo = new Map<string, ValidationMemoEntry>();
-  const fingerprintOf = (raw: unknown): string => {
-    const record = raw !== null && typeof raw === 'object'
-      ? raw as Partial<HistoryCacheRecord>
-      : undefined;
-    return JSON.stringify([
-      record?.fetchedAt, record?.barCount, record?.firstBarDate, record?.lastBarDate,
-      record?.historyComplete, record?.nextPageEnd, record?.lastSuccessfulProbeAt,
-      record?.lastSuccessfulProbeTradingDate, record?.cacheKey,
-    ]);
-  };
-  const validateWithMemo = (
-    key: string,
-    raw: unknown,
-    expected: HistoryCacheIdentity,
-  ): HistoryCacheValidation => {
-    const fingerprint = fingerprintOf(raw);
-    const digest = barsDigest(raw);
-    const memoized = digest === undefined ? undefined : validationMemo.get(key);
-    if (memoized && memoized.fingerprint === fingerprint && memoized.digest === digest) {
-      if (!memoized.valid) return { valid: false, reason: memoized.reason };
-      const record = raw as HistoryCacheRecord;
-      return { valid: true, record: { ...memoized.record, bars: record.bars } };
-    }
-    const validation = validateHistoryCacheRecord(raw, expected);
-    if (digest === undefined) {
-      validationMemo.delete(key);
-    } else if (validation.valid) {
-      const { bars: _bars, ...record } = validation.record;
-      validationMemo.set(key, { fingerprint, digest, valid: true, record });
-    } else {
-      validationMemo.set(key, { fingerprint, digest, valid: false, reason: validation.reason });
-    }
-    return validation;
-  };
-
   return {
     async load(identity) {
       const key = historyCacheIdentityKey(identity);
       const raw = await driver.get(key);
       if (raw === undefined) return { valid: false, reason: 'cache_missing' };
-      return validateWithMemo(key, raw, identity);
+      return validateHistoryCacheRecord(raw, identity);
     },
     async save(record) {
       const validation = validateHistoryCacheRecord(record, record);
@@ -252,7 +174,7 @@ export function createHistoryCacheRepository(driver: HistoryCacheDriver): Histor
           schemaVersion: Number(record.schemaVersion),
           parserVersion: String(record.parserVersion ?? ''),
         };
-        loaded.set(entry.key, validateWithMemo(entry.key, entry.value, identity));
+        loaded.set(entry.key, validateHistoryCacheRecord(entry.value, identity));
       }
       return loaded;
     },
