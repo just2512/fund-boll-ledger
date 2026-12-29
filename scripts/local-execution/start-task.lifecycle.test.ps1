@@ -205,23 +205,33 @@ try {
         Add-CaseResult 'command_launch_failure' $false $launchDetails $_.Exception.Message
     }
 
-    # 4) Real finish failure: command locks a file in its job temp so finish temp cleanup fails.
+    # 4) Real finish failure: a WMI-detached cmd keeps the job temp directory as its current
+    # directory, so finish-task's real temp cleanup fails while the command process tree is exited.
+    $holderReadyFile = Join-Path $baseDir 'holder.ready'
+    $holderPidFile = Join-Path $baseDir 'holder.pid'
+    $finishFailJob = 'batch22-finish-fail'
+    $finishFailTmpPath = Join-Path $dataRoot ('jobs\' + $finishFailJob + '\tmp')
+    $holderBatch = Join-Path $baseDir 'hold-job-temp.cmd'
+    $holderBatchBody = "@echo off`r`ncd /d `"$finishFailTmpPath`"`r`necho ready> `"$holderReadyFile`"`r`nping -n 46 127.0.0.1 > nul`r`n"
+    [IO.File]::WriteAllText($holderBatch, $holderBatchBody, [Text.Encoding]::ASCII)
     $lockScript = Join-Path $baseDir 'lock-job-temp.ps1'
     $lockScriptBody = @'
 $path = Join-Path $env:TEMP 'locked-by-batch22-test.txt'
 Set-Content -LiteralPath $path -Value 'locked' -Encoding ASCII
-$acl = [System.IO.File]::GetAccessControl($path)
-$me = [System.Security.Principal.WindowsIdentity]::GetCurrent().Name
-$rule = New-Object System.Security.AccessControl.FileSystemAccessRule($me, 'Delete', 'Deny')
-$acl.AddAccessRule($rule)
-[System.IO.File]::SetAccessControl($path, $acl)
-exit 0
+$cmd = 'cmd.exe /c "' + '__HOLDER_BATCH__' + '"'
+$result = Invoke-CimMethod -ClassName Win32_Process -MethodName Create -Arguments @{ CommandLine = $cmd }
+if ($result.ReturnValue -ne 0) { exit 3 }
+Set-Content -LiteralPath '__PID_FILE__' -Value $result.ProcessId -Encoding ASCII
+for ($i = 0; $i -lt 100; $i++) {
+    if (Test-Path -LiteralPath '__READY__') { exit 0 }
+    Start-Sleep -Milliseconds 100
+}
+exit 4
 '@
+    $lockScriptBody = $lockScriptBody.Replace('__HOLDER_BATCH__', $holderBatch).Replace('__PID_FILE__', $holderPidFile).Replace('__READY__', $holderReadyFile)
     [IO.File]::WriteAllText($lockScript, $lockScriptBody, (New-Object System.Text.UTF8Encoding($false)))
-    $finishFailJob = 'batch22-finish-fail'
-    $finishFail = Invoke-StartTaskCase $finishFailJob ("powershell.exe -NoProfile -ExecutionPolicy Bypass -File " + $lockScript)
+    $finishFail = Invoke-StartTaskCase $finishFailJob ("powershell.exe -NoProfile -ExecutionPolicy Bypass -File `"" + $lockScript + "`"")
     $finishFailManifest = Get-Manifest $finishFailJob
-    $finishFailTmpPath = Join-Path $dataRoot ('jobs\' + $finishFailJob + '\tmp')
     $finishFailTmp = Get-DirStats $finishFailTmpPath
     $finishFailDetails = [ordered]@{
         exitCode = $finishFail.ExitCode
@@ -236,19 +246,25 @@ exit 0
         Assert-True ([string]$finishFailDetails.status -eq 'finish_failed') "expected finish_failed status, got $($finishFailDetails.status)"
         Assert-True ($finishFailDetails.commandExitCode -eq 0) "expected CommandExitCode 0, got $($finishFailDetails.commandExitCode)"
         Assert-True (![string]::IsNullOrWhiteSpace([string]$finishFailDetails.finishError)) 'expected FinishError recorded'
-        Assert-True ($finishFailTmp.exists -and $finishFailTmp.files -ge 1) 'expected temp preserved when finish cleanup fails'
+        Assert-True ($finishFailTmp.exists) 'expected job temp directory preserved when finish cleanup fails'
         Add-CaseResult 'finish_failure' $true $finishFailDetails
     } catch {
         Add-CaseResult 'finish_failure' $false $finishFailDetails $_.Exception.Message
     } finally {
-        $lockedFile = Join-Path $finishFailTmpPath 'locked-by-batch22-test.txt'
-        if (Test-Path -LiteralPath $lockedFile) {
-            $acl = [System.IO.File]::GetAccessControl($lockedFile)
-            $me = [System.Security.Principal.WindowsIdentity]::GetCurrent().Name
-            $rule = New-Object System.Security.AccessControl.FileSystemAccessRule($me, 'Delete', 'Deny')
-            $acl.RemoveAccessRule($rule) | Out-Null
-            [System.IO.File]::SetAccessControl($lockedFile, $acl)
+        foreach ($pidFile in @($holderPidFile)) {
+            if (Test-Path -LiteralPath $pidFile) {
+                try {
+                    $holderPid = [int]((Get-Content -LiteralPath $pidFile -Raw).Trim())
+                    & taskkill.exe /F /T /PID $holderPid 2>$null | Out-Null
+                } catch { }
+            }
         }
+        try {
+            $holderProcesses = @(Get-CimInstance -ClassName Win32_Process -ErrorAction SilentlyContinue | Where-Object { $_.CommandLine -and $_.CommandLine -like "*hold-job-temp.cmd*" })
+            foreach ($holderProcess in $holderProcesses) {
+                try { & taskkill.exe /F /T /PID ([int]$holderProcess.ProcessId) 2>$null | Out-Null } catch { }
+            }
+        } catch { }
         if (Test-Path -LiteralPath $finishFailTmpPath) { Remove-Item -LiteralPath $finishFailTmpPath -Recurse -Force -ErrorAction SilentlyContinue }
     }
 
@@ -299,6 +315,10 @@ exit 0
         $orphanProcesses = @(Get-CimInstance -ClassName Win32_Process -Filter "Name = 'powershell.exe'" -ErrorAction SilentlyContinue | Where-Object { $_.CommandLine -and $_.CommandLine -like "*$unknownChildMarker*" })
         foreach ($orphan in $orphanProcesses) {
             try { Stop-Process -Id ([int]$orphan.ProcessId) -Force -ErrorAction SilentlyContinue } catch { }
+        }
+        $holderCmds = @(Get-CimInstance -ClassName Win32_Process -ErrorAction SilentlyContinue | Where-Object { $_.CommandLine -and $_.CommandLine -like "*hold-job-temp.cmd*" })
+        foreach ($holderCmd in $holderCmds) {
+            try { & taskkill.exe /F /T /PID ([int]$holderCmd.ProcessId) 2>$null | Out-Null } catch { }
         }
     } catch { }
     if (Test-Path -LiteralPath $baseDir) {
