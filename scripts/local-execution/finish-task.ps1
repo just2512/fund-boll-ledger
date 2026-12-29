@@ -33,7 +33,16 @@ function Write-JsonFile([string]$Path, $Value) {
 function Parse-Worktrees([string]$RepoRoot) {
     $result = @()
     $current = @{}
-    foreach ($line in @(& git -C $RepoRoot worktree list --porcelain)) {
+    $previous = $ErrorActionPreference
+    $ErrorActionPreference = 'Continue'
+    try {
+        $wtLines = @(& git -C $RepoRoot worktree list --porcelain 2>$null)
+    } catch {
+        $wtLines = @()
+    } finally {
+        $ErrorActionPreference = $previous
+    }
+    foreach ($line in $wtLines) {
         if ([string]::IsNullOrWhiteSpace($line)) {
             if ($current.Count -gt 0) { $result += [pscustomobject]$current; $current = @{} }
             continue
@@ -433,7 +442,32 @@ function Invoke-GitCapture([string]$Dir, [string[]]$GitArgs) {
     return [pscustomobject]@{ ExitCode = $code; Output = $lines; Text = ($lines -join ' ') }
 }
 
+function Invoke-GitQuiet([string]$Dir, [string[]]$GitArgs) {
+    $old = $ErrorActionPreference
+    $ErrorActionPreference = 'Continue'
+    try {
+        $raw = @(& git -C $Dir @GitArgs 2>$null)
+        $code = $LASTEXITCODE
+    } catch {
+        $raw = @()
+        $code = 1
+    } finally {
+        $ErrorActionPreference = $old
+    }
+    $lines = @($raw | ForEach-Object { [string]$_ })
+    return [pscustomobject]@{ ExitCode = $code; Output = $lines; Text = ($lines -join ' ') }
+}
+
+function Test-LocalBranchExists([string]$BranchName) {
+    if ([string]::IsNullOrWhiteSpace($BranchName)) { return $false }
+    $probe = Invoke-GitQuiet $repoRoot @('show-ref', '--verify', '--quiet', ('refs/heads/' + $BranchName))
+    return ($probe.ExitCode -eq 0)
+}
+
 function Remove-LocalBranchSafely([string]$BranchName) {
+    if (!(Test-LocalBranchExists $BranchName)) {
+        return [pscustomobject]@{ Ok = $true; Output = 'branch already absent'; Note = '' }
+    }
     $headMerged = Invoke-GitCapture $repoRoot @('merge-base', '--is-ancestor', $BranchName, 'HEAD')
     if ($headMerged.ExitCode -eq 0) {
         $directDelete = Invoke-GitCapture $repoRoot @('branch', '-d', $BranchName)
@@ -706,6 +740,8 @@ if ($tempDir -and (Test-Path -LiteralPath $tempDir)) {
 $activeJobWorktrees = @()
 $activeJobBranches = @()
 $activeJobCargoTargets = @()
+$preservedJobWorktrees = @()
+$preservedJobBranches = @()
 $uncertainOtherJobManifests = @()
 foreach ($jobEntry in @(Get-ChildItem -LiteralPath $jobsRoot -Directory -ErrorAction SilentlyContinue)) {
     if ($jobEntry.Name -eq $JobId) { continue }
@@ -746,6 +782,14 @@ foreach ($jobEntry in @(Get-ChildItem -LiteralPath $jobsRoot -Directory -ErrorAc
         $uncertainOtherJobManifests += $msg
         continue
     }
+    $preserveOtherWorktree = $false
+    if ($otherManifest.PSObject.Properties['PreserveWorktreeOnFinish']) {
+        $preserveOtherWorktree = [bool]$otherManifest.PreserveWorktreeOnFinish
+    }
+    if ($preserveOtherWorktree) {
+        if ($otherManifest.Worktree) { $preservedJobWorktrees += [string]$otherManifest.Worktree }
+        if ($otherManifest.Branch) { $preservedJobBranches += [string]$otherManifest.Branch }
+    }
     $otherStatus = [string]$otherManifest.Status
     if ($otherStatus -eq 'active') {
         $unknownList += "other active job not touched (UNKNOWN): $($otherManifest.JobId)"
@@ -757,6 +801,28 @@ foreach ($jobEntry in @(Get-ChildItem -LiteralPath $jobsRoot -Directory -ErrorAc
         $msg = "other job manifest status unknown (UNKNOWN): $($jobEntry.FullName) status=$otherStatus"
         $unknownList += $msg
         $uncertainOtherJobManifests += $msg
+    }
+}
+
+# Scheduler reservation markers protect scheduled worktrees/branches even before
+# their job manifests exist (race between worktree creation and worker manifest write).
+$reservationRoot = Join-Path $dataRoot 'parallel-delivery'
+if (Test-Path -LiteralPath $reservationRoot) {
+    foreach ($runEntry in @(Get-ChildItem -LiteralPath $reservationRoot -Directory -ErrorAction SilentlyContinue)) {
+        $reservationFile = Join-Path $runEntry.FullName 'reservation.json'
+        if (!(Test-Path -LiteralPath $reservationFile)) { continue }
+        try {
+            $reservation = [IO.File]::ReadAllText($reservationFile, [Text.Encoding]::UTF8) | ConvertFrom-Json
+            foreach ($reservedTask in @($reservation.Tasks)) {
+                if ($null -eq $reservedTask) { continue }
+                if ($reservedTask.PSObject.Properties['Worktree'] -and $reservedTask.Worktree) { $preservedJobWorktrees += [string]$reservedTask.Worktree }
+                if ($reservedTask.PSObject.Properties['Branch'] -and $reservedTask.Branch) { $preservedJobBranches += [string]$reservedTask.Branch }
+            }
+        } catch {
+            $msg = "parallel-delivery reservation unreadable (UNKNOWN): $reservationFile ($($_.Exception.Message))"
+            $unknownList += $msg
+            $uncertainOtherJobManifests += $msg
+        }
     }
 }
 
@@ -940,8 +1006,9 @@ if (!$recordedCargoTarget) {
                             $cargoTargetCleanup.Reason = 'branch not merged into origin/main; purge refused'
                             $keepList += "cargo target kept (branch not merged): $recordedCargoNorm [$branch]"
                         } else {
-                            $uniqueCargoCommits = @(& git -C $repoRoot rev-list ("origin/main.." + [string]$branch) 2>$null)
-                            if ($LASTEXITCODE -ne 0 -or $uniqueCargoCommits.Count -gt 0) {
+                            $uniqueCargoProbe = Invoke-GitQuiet $repoRoot @('rev-list', ("origin/main.." + [string]$branch))
+                            $uniqueCargoCommits = @($uniqueCargoProbe.Output)
+                            if ($uniqueCargoProbe.ExitCode -ne 0 -or $uniqueCargoCommits.Count -gt 0) {
                                 $cargoTargetCleanup.Status = 'kept'
                                 $cargoTargetCleanup.Reason = 'branch has unique commits not in origin/main; purge refused'
                                 $unknownList += "cargo target kept (UNKNOWN): $recordedCargoNorm (unique commits not in origin/main)"
@@ -999,6 +1066,12 @@ foreach ($wt in @(Parse-Worktrees $repoRoot)) {
         $worktreeCleanup += [pscustomobject]$entry
         continue
     }
+    if (($preservedJobWorktrees -contains $wtPath) -or ($preservedJobBranches -contains [string]$wt.branch)) {
+        $entry.Status = 'unknown'; $entry.Reason = 'preserved parallel-delivery job worktree'
+        $unknownList += "worktree skipped (preserved job): $wtPath [$($wt.branch)]"
+        $worktreeCleanup += [pscustomobject]$entry
+        continue
+    }
     $protectedReason = Test-ProtectedBranch $wt.branch
     if ($protectedReason) {
         $entry.Reason = $protectedReason
@@ -1032,14 +1105,18 @@ foreach ($wt in @(Parse-Worktrees $repoRoot)) {
         $worktreeCleanup += [pscustomobject]$entry
         continue
     }
-    $wtStatus = @(& git -C $wtPath status --porcelain 2>$null)
-    if ($LASTEXITCODE -ne 0) {
+    $wtStatus = Invoke-GitQuiet $wtPath @('status', '--porcelain')
+    if ($wtStatus.ExitCode -ne 0) {
+        if (!(Test-Path -LiteralPath $wtPath)) {
+            $deleteList += "worktree already absent (removed concurrently): $wtPath [$($wt.branch)]"
+            continue
+        }
         $entry.Status = 'unknown'; $entry.Reason = 'worktree status failed'
         $unknownList += "worktree status failed: $wtPath"
         $worktreeCleanup += [pscustomobject]$entry
         continue
     }
-    if ($wtStatus.Count -gt 0) {
+    if ($wtStatus.Output.Count -gt 0) {
         $entry.Reason = 'dirty worktree (tracked/untracked changes)'
         $worktreeCleanup += [pscustomobject]$entry
         continue
@@ -1052,16 +1129,16 @@ foreach ($wt in @(Parse-Worktrees $repoRoot)) {
     }
     $isMergedCandidate = $false
     $isAbandonedCandidate = $false
-    & git -C $repoRoot merge-base --is-ancestor $wt.branch origin/main *> $null
-    if ($LASTEXITCODE -eq 0) {
-        $unique = @(& git -C $repoRoot rev-list "origin/main..$($wt.branch)" 2>$null)
-        if ($LASTEXITCODE -ne 0) {
+    $mergedProbe = Invoke-GitQuiet $repoRoot @('merge-base', '--is-ancestor', $wt.branch, 'origin/main')
+    if ($mergedProbe.ExitCode -eq 0) {
+        $uniqueProbe = Invoke-GitQuiet $repoRoot @('rev-list', ("origin/main..$($wt.branch)"))
+        if ($uniqueProbe.ExitCode -ne 0) {
             $entry.Status = 'unknown'; $entry.Reason = 'unique commit check failed'
             $unknownList += "worktree skipped (unique commit check UNKNOWN): $wtPath [$($wt.branch)]"
             $worktreeCleanup += [pscustomobject]$entry
             continue
         }
-        if ($unique.Count -gt 0) {
+        if ($uniqueProbe.Output.Count -gt 0) {
             $entry.Reason = 'unique commits not in origin/main'
             $worktreeCleanup += [pscustomobject]$entry
             continue
@@ -1110,7 +1187,7 @@ foreach ($wt in @(Parse-Worktrees $repoRoot)) {
         continue
     }
     $removeResult = Invoke-GitCapture $repoRoot @('worktree', 'remove', $wtPath)
-    if ($removeResult.ExitCode -ne 0 -or (Test-Path -LiteralPath $wtPath)) {
+    if ($removeResult.ExitCode -ne 0 -and (Test-Path -LiteralPath $wtPath)) {
         $entry.Status = 'unknown'; $entry.Reason = "worktree remove failed: $($removeResult.Text)"
         $unknownList += "worktree remove failed: $wtPath [$($wt.branch)]"
         $cleanupErrors += "worktree remove failed: $wtPath ($($removeResult.Text))"
@@ -1176,19 +1253,35 @@ foreach ($wt in @(Parse-Worktrees $repoRoot)) {
 # 4) Audit all remaining local branches and safely delete merged, non-protected branches without open PRs.
 $mergedBranches = @()
 if ($originMainOk) {
-    $mergedBranches = @(& git -C $repoRoot branch --merged origin/main --format='%(refname:short)' 2>$null)
-    if ($LASTEXITCODE -ne 0) { throw 'Cannot list merged branches' }
+    $mergedProbeAll = Invoke-GitQuiet $repoRoot @('branch', '--merged', 'origin/main', '--format=%(refname:short)')
+    if ($mergedProbeAll.ExitCode -ne 0) { throw 'Cannot list merged branches' }
+    $mergedBranches = @($mergedProbeAll.Output)
 }
 $mergedSet = @{}
 foreach ($mergedName in $mergedBranches) { if ($mergedName) { $mergedSet[$mergedName.Trim()] = $true } }
-$allLocalBranches = @(& git -C $repoRoot for-each-ref refs/heads --format='%(refname:short)' 2>$null)
-if ($LASTEXITCODE -ne 0) { throw 'Cannot list local branches' }
+$allLocalProbe = Invoke-GitQuiet $repoRoot @('for-each-ref', 'refs/heads', '--format=%(refname:short)')
+if ($allLocalProbe.ExitCode -ne 0) { throw 'Cannot list local branches' }
+$allLocalBranches = @($allLocalProbe.Output)
 $checkedOutNow = @((Parse-Worktrees $repoRoot) | ForEach-Object { $_.branch } | Where-Object { $_ })
 
 foreach ($rawBranch in $allLocalBranches) {
     $candidateBranch = $rawBranch.Trim()
     if (!$candidateBranch) { continue }
-    $branchHead = (@(& git -C $repoRoot rev-parse --verify $candidateBranch 2>$null) -join '').Trim()
+    $headProbe = Invoke-GitQuiet $repoRoot @('rev-parse', '--verify', '--quiet', $candidateBranch)
+    $branchHead = (($headProbe.Output -join '') -replace '\s', '')
+    if ($headProbe.ExitCode -ne 0 -or !$branchHead) {
+        if (!(Test-LocalBranchExists $candidateBranch)) {
+            $goneAudit = [ordered]@{
+                Branch = $candidateBranch
+                Head = $null
+                MergedIntoOriginMain = $false
+                Status = 'gone'
+                Reason = 'branch removed concurrently'
+            }
+            $branchAudit += [pscustomobject]$goneAudit
+            continue
+        }
+    }
     $audit = [ordered]@{
         Branch = $candidateBranch
         Head = $branchHead
@@ -1217,6 +1310,13 @@ foreach ($rawBranch in $allLocalBranches) {
         $audit.Status = 'unknown'; $audit.Reason = 'active job references branch'
         $skippedBranches += "active job references branch: $candidateBranch"
         $unknownList += "branch skipped (active job reference): $candidateBranch"
+        $branchAudit += [pscustomobject]$audit
+        continue
+    }
+    if ($preservedJobBranches -contains $candidateBranch) {
+        $audit.Status = 'unknown'; $audit.Reason = 'preserved parallel-delivery job branch'
+        $skippedBranches += "preserved job branch: $candidateBranch"
+        $unknownList += "branch skipped (preserved job branch): $candidateBranch"
         $branchAudit += [pscustomobject]$audit
         continue
     }
@@ -1284,7 +1384,14 @@ foreach ($rawBranch in $allLocalBranches) {
         $branchAudit += [pscustomobject]$audit
         continue
     }
-    $unique = @(& git -C $repoRoot rev-list "origin/main..$candidateBranch" 2>$null)
+    $uniqueProbe = Invoke-GitQuiet $repoRoot @('rev-list', ("origin/main..$candidateBranch"))
+    if ($uniqueProbe.ExitCode -ne 0) {
+        $audit.Status = 'unknown'; $audit.Reason = 'unique commit check failed'
+        $unknownList += "branch skipped (unique commit check UNKNOWN): $candidateBranch"
+        $branchAudit += [pscustomobject]$audit
+        continue
+    }
+    $unique = @($uniqueProbe.Output)
     if ($unique.Count -gt 0) {
         $audit.Reason = 'unique commits not in origin/main'
         $skippedBranches += "unique commits not in origin/main: $candidateBranch"

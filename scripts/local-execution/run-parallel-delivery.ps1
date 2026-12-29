@@ -6,6 +6,10 @@ param(
     [string]$DataRoot = 'D:\fund-boll-ledger-data',
     [string]$ExpectedMainSha = '',
     [string]$ClaudeExecutable = '',
+    [string]$RepoSlug = '',
+    [string]$GhExecutable = '',
+    [double]$PrQueryTimeoutSeconds = 30,
+    [switch]$AllowUnknownOpenPr,
     [int]$MaxConcurrency = 3,
     [int]$DefaultMaxAttempts = 3,
     [double]$RetryBaseDelaySeconds = 2,
@@ -17,6 +21,9 @@ $ErrorActionPreference = 'Continue'
 $startTaskPath = Join-Path $PSScriptRoot 'start-task.ps1'
 if (!(Test-Path -LiteralPath $startTaskPath)) { throw "start-task.ps1 missing: $startTaskPath" }
 if ($MaxConcurrency -lt 1) { throw 'MaxConcurrency must be >= 1' }
+if ($TotalTimeoutSeconds -le 0) { throw 'TotalTimeoutSeconds must be > 0' }
+if ($PrQueryTimeoutSeconds -le 0) { throw 'PrQueryTimeoutSeconds must be > 0' }
+if ($RepoSlug -and $RepoSlug -notmatch '^[A-Za-z0-9._-]+/[A-Za-z0-9._-]+$') { throw "Invalid RepoSlug: $RepoSlug" }
 
 function Assert-OnD([string]$Path, [string]$Label) {
     if ([IO.Path]::GetPathRoot($Path) -ne 'D:\') { throw "$Label must be on D: $Path" }
@@ -49,6 +56,27 @@ function Get-StringArray($Value) {
 
 function Normalize-RepoPath([string]$Path) {
     return (($Path -replace '\\', '/').Trim() -replace '^\./', '')
+}
+
+function Stop-ProcessTree([object]$Process) {
+    if ($null -eq $Process) { return [pscustomobject]@{ Signalled = $false; Exited = $true; Pid = $null } }
+    $pidValue = $null
+    try { $pidValue = [int]$Process.Id } catch { $pidValue = $null }
+    try {
+        if ($Process.HasExited) { return [pscustomobject]@{ Signalled = $false; Exited = $true; Pid = $pidValue } }
+    } catch {
+        return [pscustomobject]@{ Signalled = $false; Exited = $false; Pid = $pidValue }
+    }
+    if ($pidValue) {
+        try { & taskkill.exe /F /T /PID ([string]$pidValue) 2>$null | Out-Null } catch { }
+    }
+    $exited = $false
+    try { $exited = $Process.WaitForExit(5000) } catch { $exited = $false }
+    if (!$exited) {
+        try { if (!$Process.HasExited) { $Process.Kill() } } catch { }
+        try { $exited = $Process.WaitForExit(2000) } catch { $exited = $false }
+    }
+    return [pscustomobject]@{ Signalled = $true; Exited = [bool]$exited; Pid = $pidValue }
 }
 
 function Test-ProductionChangedFile([string]$Path) {
@@ -110,17 +138,203 @@ function Read-TextTail([string]$Path, [int]$MaxChars = 16000) {
     } catch { return '' }
 }
 
+function Get-ClaudeFailureText([string]$StdOut, [string]$StdErr) {
+    $lines = New-Object System.Collections.ArrayList
+    $insideClaude = $false
+    foreach ($line in @([string]$StdOut -split "`r?`n")) {
+        if ($line -match '^Launching Claude Code') { $insideClaude = $true; continue }
+        if ($line -match '^JOB_FINISHED') { $insideClaude = $false; continue }
+        if ($insideClaude) { $null = $lines.Add($line) }
+    }
+    $text = ($lines -join "`n")
+    if ($StdErr) { $text = $text + "`n" + $StdErr }
+    return $text
+}
+
 function Test-RetryableText([string]$Text) {
     if ([string]::IsNullOrWhiteSpace($Text)) { return $false }
+    # Context-bound transient failure patterns only: bare numbers such as line 403
+    # in a compiler error must not trigger retries. Callers pass only Claude output,
+    # not finish-task audit lists that may contain unrelated task names like retry-429.
     $patterns = @(
-        'API Error', 'HTTP 403', 'HTTP 429', '\b403\b', '\b429\b', 'rate limit', 'rate_limit',
-        'too many requests', 'temporarily unavailable', 'temporary', 'timeout', 'timed out',
-        '\b524\b', '\b503\b', '\b502\b', 'connection reset', 'ECONNRESET', 'overloaded', 'fetch failed'
+        'API Error', 'HTTP\s+(?:403|429|5\d\d)\b', '(?:status|code)[\s:=]+(?:403|429|5\d\d)\b',
+        '\b429\b', 'rate[ _-]?limit', 'too many requests', 'temporarily unavailable',
+        'service unavailable', '\bECONNRESET\b', 'connection reset', 'overloaded',
+        'fetch failed', 'timed out', 'request timeout'
     )
     foreach ($pattern in $patterns) {
         if ($Text -match $pattern) { return $true }
     }
     return $false
+}
+
+function Resolve-GhPath([string]$ExplicitPath) {
+    if ($ExplicitPath) {
+        if (Test-Path -LiteralPath $ExplicitPath) { return (Resolve-Path -LiteralPath $ExplicitPath).Path }
+        $explicitCmd = Get-Command $ExplicitPath -ErrorAction SilentlyContinue
+        if ($explicitCmd) { return [string]$explicitCmd.Source }
+        return ''
+    }
+    $ghCmd = Get-Command gh -ErrorAction SilentlyContinue
+    if ($ghCmd) { return [string]$ghCmd.Source }
+    return ''
+}
+
+function Invoke-GhPrList([string]$GhPath, [string]$Slug, [int]$Limit, [double]$TimeoutSeconds) {
+    $prArgs = 'pr list --repo "' + $Slug + '" --state open --limit ' + $Limit + ' --json headRefName,headRefOid,number'
+    $psi = New-Object System.Diagnostics.ProcessStartInfo
+    if ($GhPath -match '\.ps1$') {
+        $psi.FileName = $script:powershellExe
+        $psi.Arguments = '-NoProfile -ExecutionPolicy Bypass -File "' + $GhPath + '" ' + $prArgs
+    } elseif ($GhPath -match '\.(cmd|bat)$') {
+        $psi.FileName = $env:ComSpec
+        $psi.Arguments = '/d /s /c "' + ('"' + $GhPath + '" ' + $prArgs) + '"'
+    } else {
+        $psi.FileName = $GhPath
+        $psi.Arguments = $prArgs
+    }
+    $psi.WorkingDirectory = $repoRoot
+    $psi.UseShellExecute = $false
+    $psi.RedirectStandardOutput = $true
+    $psi.RedirectStandardError = $true
+    $psi.CreateNoWindow = $true
+    try {
+        $psi.EnvironmentVariables['GH_PROMPT_DISABLED'] = '1'
+        $psi.EnvironmentVariables['GIT_TERMINAL_PROMPT'] = '0'
+        $process = [System.Diagnostics.Process]::Start($psi)
+    } catch {
+        return [pscustomobject]@{ Ok = $false; StdOut = ''; StdErr = ''; Reason = 'gh_start_failed:' + $_.Exception.Message }
+    }
+    $outTask = $process.StandardOutput.ReadToEndAsync()
+    $errTask = $process.StandardError.ReadToEndAsync()
+    $timeoutMs = [int]([Math]::Max(1, [Math]::Round($TimeoutSeconds * 1000)))
+    $exited = $false
+    try { $exited = $process.WaitForExit($timeoutMs) } catch { $exited = $false }
+    if (!$exited) {
+        $kill = Stop-ProcessTree $process
+        return [pscustomobject]@{ Ok = $false; StdOut = ''; StdErr = ''; Reason = "gh_timeout:$TimeoutSeconds"; KillExited = $kill.Exited }
+    }
+    $stdout = ''
+    $stderr = ''
+    try { $stdout = [string]$outTask.Result } catch { $stdout = '' }
+    try { $stderr = [string]$errTask.Result } catch { $stderr = '' }
+    if ($process.ExitCode -ne 0) {
+        return [pscustomobject]@{ Ok = $false; StdOut = $stdout; StdErr = $stderr; Reason = "gh_exit_$($process.ExitCode)" }
+    }
+    return [pscustomobject]@{ Ok = $true; StdOut = $stdout; StdErr = $stderr; Reason = '' }
+}
+
+function Convert-GhPrListOutput([string]$Text, [int]$Limit) {
+    $result = [ordered]@{
+        Status = 'unknown'
+        Ok = $false
+        Reason = ''
+        Count = 0
+        Truncated = $false
+        Branches = @{}
+    }
+    $trim = ''
+    if ($null -ne $Text) { $trim = $Text.Trim() }
+    if ([string]::IsNullOrWhiteSpace($trim)) { $result.Reason = 'invalid_json:empty_output'; return [pscustomobject]$result }
+    if ($trim[0] -ne '[' -or $trim[$trim.Length - 1] -ne ']') { $result.Reason = 'invalid_json:root_not_array'; return [pscustomobject]$result }
+    if ($trim -match '^\[\s*\]$') {
+        $result.Status = 'ok'; $result.Ok = $true; $result.Count = 0
+        return [pscustomobject]$result
+    }
+    try {
+        $parsed = $trim | ConvertFrom-Json -ErrorAction Stop
+    } catch {
+        $result.Reason = 'invalid_json:parse_failed'
+        return [pscustomobject]$result
+    }
+    if ($null -eq $parsed -or $parsed -isnot [System.Array]) {
+        $result.Reason = 'invalid_json:root_not_array'
+        return [pscustomobject]$result
+    }
+    $items = @($parsed)
+    $result.Count = $items.Count
+    if ($items.Count -ge $Limit) {
+        $result.Reason = "truncated_limit_reached:$($items.Count)>=$Limit"
+        $result.Truncated = $true
+        return [pscustomobject]$result
+    }
+    $branches = @{}
+    foreach ($item in $items) {
+        if ($null -eq $item -or $item -isnot [System.Management.Automation.PSCustomObject]) {
+            $result.Reason = 'invalid_item:not_object'
+            return [pscustomobject]$result
+        }
+        foreach ($field in @('headRefName', 'headRefOid', 'number')) {
+            if (!$item.PSObject.Properties[$field]) {
+                $result.Reason = "invalid_item:missing_$field"
+                return [pscustomobject]$result
+            }
+        }
+        $nameValue = $item.PSObject.Properties['headRefName'].Value
+        $oidValue = $item.PSObject.Properties['headRefOid'].Value
+        $numberValue = $item.PSObject.Properties['number'].Value
+        if ($nameValue -isnot [string] -or [string]::IsNullOrWhiteSpace([string]$nameValue) -or ([string]$nameValue) -match '\s') {
+            $result.Reason = 'invalid_item:headRefName'
+            return [pscustomobject]$result
+        }
+        if ($oidValue -isnot [string] -or ([string]$oidValue) -notmatch '^[0-9a-fA-F]{40}$') {
+            $result.Reason = 'invalid_item:headRefOid'
+            return [pscustomobject]$result
+        }
+        $numberInt = 0
+        if (($numberValue -is [int] -or $numberValue -is [long]) -and [int]::TryParse([string]$numberValue, [ref]$numberInt) -and $numberInt -gt 0) {
+            # valid
+        } else {
+            $result.Reason = 'invalid_item:number'
+            return [pscustomobject]$result
+        }
+        $name = [string]$nameValue
+        $branches[$name] = [ordered]@{ Number = $numberInt; Head = [string]$oidValue }
+    }
+    $result.Status = 'ok'
+    $result.Ok = $true
+    $result.Reason = ''
+    $result.Branches = $branches
+    return [pscustomobject]$result
+}
+
+function Get-OpenPrQuery([string]$Slug, [string]$GhPath, [int]$Limit, [double]$TimeoutSeconds) {
+    $query = [ordered]@{
+        Applicable = [bool]$Slug
+        Status = 'unknown'
+        Ok = $false
+        Reason = ''
+        Limit = $Limit
+        Count = 0
+        Truncated = $false
+        Branches = @{}
+    }
+    if (!$Slug) {
+        $query.Status = 'not_applicable'
+        $query.Reason = 'origin is not a GitHub remote'
+        return [pscustomobject]$query
+    }
+    if ($Slug -notmatch '^[A-Za-z0-9._-]+/[A-Za-z0-9._-]+$') {
+        $query.Reason = 'invalid_repo_slug'
+        return [pscustomobject]$query
+    }
+    if (!$GhPath) {
+        $query.Reason = 'gh_unavailable'
+        return [pscustomobject]$query
+    }
+    $run = Invoke-GhPrList $GhPath $Slug $Limit $TimeoutSeconds
+    if (!$run.Ok) {
+        $query.Reason = $run.Reason
+        return [pscustomobject]$query
+    }
+    $parsed = Convert-GhPrListOutput $run.StdOut $Limit
+    $query.Status = $parsed.Status
+    $query.Ok = [bool]$parsed.Ok
+    $query.Reason = $parsed.Reason
+    $query.Count = [int]$parsed.Count
+    $query.Truncated = [bool]$parsed.Truncated
+    $query.Branches = $parsed.Branches
+    return [pscustomobject]$query
 }
 
 foreach ($pair in @(@($Repo, 'Repo'), @($WorktreeRoot, 'WorktreeRoot'), @($DataRoot, 'DataRoot'))) {
@@ -169,32 +383,15 @@ function Fail-Task([object]$Task, [string]$Reason) {
 
 Add-SchedulerEvent 'scheduler_start' '' "runId=$runId main=$mainSha tasks=$TasksPath"
 
+$script:powershellExe = Join-Path $env:SystemRoot 'System32\WindowsPowerShell\v1.0\powershell.exe'
+$prQueryLimit = 200
 $repoSlug = ''
 $remoteUrl = ((& git -C $repoRoot remote get-url origin 2>$null) -join '').Trim()
-if ($remoteUrl -match 'github\.com[:/](.+?)(?:\.git)?$') { $repoSlug = $Matches[1] }
-$openPrQuery = [ordered]@{ Ok = $false; Reason = ''; Branches = @{} }
-if ($repoSlug) {
-    $ghCommand = Get-Command gh -ErrorAction SilentlyContinue
-    if ($ghCommand) {
-        try {
-            $prOutput = @(& $ghCommand.Source pr list --repo $repoSlug --state open --limit 200 --json headRefName,headRefOid,number 2>$null)
-            $prExit = $LASTEXITCODE
-            if ($prExit -eq 0) {
-                $prText = ($prOutput -join "`n").Trim()
-                if (!$prText) { $prText = '[]' }
-                $parsedPrs = $prText | ConvertFrom-Json
-                $branches = @{}
-                foreach ($pr in @($parsedPrs)) {
-                    if ($pr.headRefName) { $branches[[string]$pr.headRefName] = [ordered]@{ Number = $pr.number; Head = [string]$pr.headRefOid } }
-                }
-                $openPrQuery.Ok = $true
-                $openPrQuery.Branches = $branches
-            } else {
-                $openPrQuery.Reason = "gh pr list exit $prExit"
-            }
-        } catch { $openPrQuery.Reason = $_.Exception.Message }
-    } else { $openPrQuery.Reason = 'gh unavailable' }
-} else { $openPrQuery.Reason = 'origin is not a GitHub remote' }
+if ($remoteUrl -match 'github\.com[:/](.+?)(?:\.git)?$') { $repoSlug = $Matches[1].Trim() }
+if ($RepoSlug) { $repoSlug = $RepoSlug.Trim() }
+$ghPath = Resolve-GhPath $GhExecutable
+$openPrQuery = Get-OpenPrQuery $repoSlug $ghPath $prQueryLimit $PrQueryTimeoutSeconds
+Add-SchedulerEvent 'open_pr_query' '' ("applicable=$($openPrQuery.Applicable) status=$($openPrQuery.Status) reason=$($openPrQuery.Reason) count=$($openPrQuery.Count) truncated=$($openPrQuery.Truncated)")
 
 $localBranches = @(& git -C $repoRoot for-each-ref refs/heads --format='%(refname:short)' 2>$null)
 $worktreeMap = @{}
@@ -339,19 +536,105 @@ foreach ($file in $fileOwners.Keys) {
         }
     }
 }
+$branchOwners = @{}
+$worktreeOwners = @{}
+foreach ($task in @($tasks | Where-Object { !$_.ValidationError })) {
+    if (!$branchOwners.ContainsKey($task.Branch)) { $branchOwners[$task.Branch] = New-Object System.Collections.ArrayList }
+    $null = $branchOwners[$task.Branch].Add($task.Id)
+    if (!$worktreeOwners.ContainsKey($task.Worktree)) { $worktreeOwners[$task.Worktree] = New-Object System.Collections.ArrayList }
+    $null = $worktreeOwners[$task.Worktree].Add($task.Id)
+}
+foreach ($branchKey in @($branchOwners.Keys)) {
+    $owners = @($branchOwners[$branchKey] | Select-Object -Unique)
+    if ($owners.Count -gt 1) {
+        foreach ($ownerId in $owners) {
+            $ownerTask = $tasks | Where-Object { $_.Id -eq $ownerId } | Select-Object -First 1
+            if ($ownerTask -and !$ownerTask.ValidationError) {
+                $ownerTask.ValidationError = "duplicate_task_branch:$branchKey ($($owners -join ','))"
+                Fail-Task $ownerTask $ownerTask.ValidationError
+            }
+        }
+    }
+}
+foreach ($worktreeKey in @($worktreeOwners.Keys)) {
+    $owners = @($worktreeOwners[$worktreeKey] | Select-Object -Unique)
+    if ($owners.Count -gt 1) {
+        foreach ($ownerId in $owners) {
+            $ownerTask = $tasks | Where-Object { $_.Id -eq $ownerId } | Select-Object -First 1
+            if ($ownerTask -and !$ownerTask.ValidationError) {
+                $ownerTask.ValidationError = "duplicate_task_worktree:$worktreeKey ($($owners -join ','))"
+                Fail-Task $ownerTask $ownerTask.ValidationError
+            }
+        }
+    }
+}
+foreach ($task in @($tasks | Where-Object { !$_.ValidationError })) {
+    if (!$task.ReuseExistingWorktree) {
+        if ($localBranches -contains $task.Branch) {
+            $task.ValidationError = "local_branch_exists:$($task.Branch)"
+            Fail-Task $task $task.ValidationError
+            continue
+        }
+        if ($worktreeMap.ContainsKey($task.Worktree)) {
+            $task.ValidationError = "worktree_already_registered:$($task.Worktree)"
+            Fail-Task $task $task.ValidationError
+            continue
+        }
+        if (Test-Path -LiteralPath $task.Worktree) {
+            $task.ValidationError = "worktree_path_exists:$($task.Worktree)"
+            Fail-Task $task $task.ValidationError
+            continue
+        }
+    }
+}
 foreach ($task in @($tasks)) {
     if ($task.ValidationError -and $task.Status -eq 'Pending') { Fail-Task $task $task.ValidationError }
-    if ($openPrQuery.Ok -and $openPrQuery.Branches.ContainsKey($task.Branch) -and !$task.AllowExistingOpenPr -and !$task.ValidationError) {
-        Fail-Task $task "branch_has_open_pr:$($task.Branch)"
+    if ($openPrQuery.Status -eq 'ok' -and $openPrQuery.Branches.ContainsKey($task.Branch) -and !$task.AllowExistingOpenPr -and !$task.ValidationError -and $task.Status -eq 'Pending') {
+        $task.ValidationError = "branch_has_open_pr:$($task.Branch)"
+        Fail-Task $task $task.ValidationError
+    }
+}
+if ($openPrQuery.Applicable -and $openPrQuery.Status -ne 'ok') {
+    if ($AllowUnknownOpenPr) {
+        Add-SchedulerEvent 'open_pr_query_override' '' ("status=$($openPrQuery.Status) reason=$($openPrQuery.Reason) override=AllowUnknownOpenPr")
+    } else {
+        $blockReason = "open_pr_query_unknown:$($openPrQuery.Reason)"
+        foreach ($task in @($tasks)) {
+            if ($task.Status -eq 'Pending') {
+                if (!$task.ValidationError) { $task.ValidationError = $blockReason }
+                Fail-Task $task $blockReason
+            }
+        }
+        Add-SchedulerEvent 'open_pr_block' '' ("status=$($openPrQuery.Status) reason=$($openPrQuery.Reason) blocked=" + @($tasks | Where-Object { ([string]$_.Error) -like 'open_pr_query_unknown:*' }).Count)
     }
 }
 Add-SchedulerEvent 'queue_loaded' '' ("tasks=" + $tasks.Count + " valid=" + @($tasks | Where-Object { $_.Status -eq 'Pending' }).Count)
 
 $deadline = (Get-Date).AddSeconds($TotalTimeoutSeconds)
-$script:powershellExe = Join-Path $env:SystemRoot 'System32\WindowsPowerShell\v1.0\powershell.exe'
+# Reservation marker: protects every scheduled worktree/branch from concurrent finish-task recycling
+# even before the worker's own job manifest exists.
+$reservationPath = Join-Path $runDir 'reservation.json'
+$reservationTasks = @($tasks | Where-Object { $_.Worktree -and $_.Branch } | ForEach-Object {
+    [ordered]@{ TaskId = $_.Id; Worktree = $_.Worktree; Branch = $_.Branch }
+})
+try {
+    $reservationTmp = $reservationPath + '.tmp'
+    Write-JsonFile $reservationTmp ([ordered]@{
+        RunId = $runId
+        CreatedAt = (Get-Date).ToString('o')
+        OwnerPid = $PID
+        Tasks = $reservationTasks
+    })
+    Move-Item -LiteralPath $reservationTmp -Destination $reservationPath -Force -ErrorAction Stop
+    Add-SchedulerEvent 'reservation_written' '' ("path=$reservationPath tasks=$($reservationTasks.Count)")
+} catch {
+    $reservationPath = $null
+    Add-SchedulerEvent 'reservation_write_failed' '' $_.Exception.Message
+}
 
 function Start-WorkerAttempt([object]$Task) {
     if ((Get-Date) -gt $deadline) { Fail-Task $Task 'total_timeout'; return }
+    $isRetry = ($Task.Attempts -gt 0)
     if (!$Task.WorktreeReady) {
         if ($Task.ReuseExistingWorktree) {
             if (!(Test-Path -LiteralPath $Task.Worktree) -or !(Test-Path -LiteralPath $Task.Worktree -PathType Container)) {
@@ -383,8 +666,16 @@ function Start-WorkerAttempt([object]$Task) {
             $localBranches += $Task.Branch
         }
     }
+    if ($isRetry) {
+        $rawRetryDirty = @(& git -C $Task.Worktree status --porcelain 2>$null)
+        if ($LASTEXITCODE -ne 0) { Fail-Task $Task 'retry_worktree_status_failed'; return }
+        $retryDirty = @($rawRetryDirty | Where-Object { [string]$_ })
+        if ($retryDirty.Count -gt 0 -and !$Task.AllowDirty) {
+            Fail-Task $Task ('retry_worktree_dirty:' + (($retryDirty | Select-Object -First 5) -join '; '))
+            return
+        }
+    }
     $Task.Attempts += 1
-    $script:attemptSeq += 1
     $safeId = ($Task.Id -replace '[^A-Za-z0-9._-]', '_')
     if ($safeId.Length -gt 48) { $safeId = $safeId.Substring(0, 48) }
     $jobId = "pd-$safeId-$runShort-a$($Task.Attempts)"
@@ -420,8 +711,7 @@ function Start-WorkerAttempt([object]$Task) {
         PromptFile = $promptFile
     })
     $launcherPath = Join-Path $promptDir ("launch-$safeId-a$($Task.Attempts).ps1")
-    $dirtyNow = @(& git -C $Task.Worktree status --porcelain 2>$null)
-    $allowDirtyNow = [bool]($Task.AllowDirty -or ($Task.Attempts -gt 1 -and $dirtyNow.Count -gt 0))
+    $allowDirtyNow = [bool]$Task.AllowDirty
     $plannedLiteral = @($Task.PlannedFiles | ForEach-Object { ConvertTo-PsSingleQuoted $_ }) -join ', '
     $launcherLines = @(
         ('$startTask = ' + (ConvertTo-PsSingleQuoted $startTaskPath)),
@@ -436,6 +726,7 @@ function Start-WorkerAttempt([object]$Task) {
         '  InteractiveClaude = $true',
         ('  ClaudePromptFile = ' + (ConvertTo-PsSingleQuoted $promptFile)),
         ('  AllowDirty = $' + $allowDirtyNow.ToString().ToLowerInvariant()),
+        '  PreserveWorktreeOnFinish = $true',
         '}',
         $(if ($ClaudeExecutable) { ('  $argMap.ClaudeCommand = ' + (ConvertTo-PsSingleQuoted $ClaudeExecutable)) } else { '# default claude command' }),
         '& $startTask @argMap',
@@ -530,10 +821,10 @@ function Complete-WorkerAttempt([object]$Task) {
     if ($newCommit) { $Task.CommitSha = $head }
     Add-SchedulerEvent 'worker_exit' $Task.Id ("attempt=$($Task.Attempts) exit=$($Task.WorkerExitCode) manifest=$manifestStatus head=$head changed=$($changed.Count) production=$($productionFiles.Count) dirty=$($dirtyLines.Count)")
 
-    $logText = ($result.StdOut + "`n" + $result.StdErr + "`n" + (Read-TextTail (Join-Path $dataRoot ('jobs\' + $Task.CurrentJobId + '\logs\lifecycle.log'))) + "`n" + (Read-TextTail $Task.WorkerLog) + "`n" + (Read-TextTail $Task.WorkerErrLog))
+    $claudeFailureText = Get-ClaudeFailureText $result.StdOut $result.StdErr
     $attemptFailed = ($Task.WorkerExitCode -ne 0) -or ($manifestStatus -and $manifestStatus -notin @('finished')) -or !$newCommit -or ($productionFiles.Count -eq 0) -or ($dirtyLines.Count -gt 0)
-    $retryable = ($Task.WorkerExitCode -ne 0 -or ($manifestStatus -and $manifestStatus -notin @('finished'))) -and (Test-RetryableText $logText)
-    if ($attemptFailed -and $retryable -and !$newCommit -and $Task.Attempts -lt $Task.MaxAttempts) {
+    $retryable = ($Task.WorkerExitCode -ne 0 -or ($manifestStatus -and $manifestStatus -notin @('finished'))) -and (Test-RetryableText $claudeFailureText)
+    if ($attemptFailed -and $retryable -and !$newCommit -and ($dirtyLines.Count -eq 0) -and $Task.Attempts -lt $Task.MaxAttempts) {
         $delay = $Task.RetryBaseDelaySeconds * [Math]::Pow(2, $Task.Attempts - 1)
         if ($delay -gt $RetryMaxDelaySeconds) { $delay = $RetryMaxDelaySeconds }
         if ($delay -lt 0) { $delay = 0 }
@@ -552,7 +843,9 @@ function Complete-WorkerAttempt([object]$Task) {
         return
     }
     if ($attemptFailed) {
-        if ($Task.WorkerExitCode -ne 0 -or ($manifestStatus -and $manifestStatus -notin @('finished'))) {
+        if ($dirtyLines.Count -gt 0) {
+            Fail-Task $Task ('uncommitted_changes:' + ($dirtyLines -join ';'))
+        } elseif ($Task.WorkerExitCode -ne 0 -or ($manifestStatus -and $manifestStatus -notin @('finished'))) {
             Fail-Task $Task ("worker_failed:exit=$($Task.WorkerExitCode);manifest=$manifestStatus")
         } elseif (!$newCommit) {
             Fail-Task $Task 'no_production_commit:no_new_commit'
@@ -626,11 +919,15 @@ try {
         if ($now -gt $deadline) {
             foreach ($task in $tasks) {
                 if ($task.Status -in @('Pending', 'Retrying', 'Running', 'Verifying')) {
-                    if ($task.Status -eq 'Running' -and $task.RunState -and $task.RunState.Process -and !$task.RunState.Process.HasExited) {
-                        try { & taskkill.exe /F /T /PID $task.RunState.Process.Id 2>$null | Out-Null } catch { }
+                    if ($task.Status -eq 'Running' -and $task.RunState -and $task.RunState.Process) {
+                        $kill = Stop-ProcessTree $task.RunState.Process
+                        Add-SchedulerEvent 'timeout_kill' $task.Id ("role=worker pid=$($kill.Pid) signalled=$($kill.Signalled) exited=$($kill.Exited)")
+                        $task.RunState = $null
                     }
-                    if ($task.Status -eq 'Verifying' -and $task.VerifyState -and $task.VerifyState.Capture -and $task.VerifyState.Capture.Process -and !$task.VerifyState.Capture.Process.HasExited) {
-                        try { & taskkill.exe /F /T /PID $task.VerifyState.Capture.Process.Id 2>$null | Out-Null } catch { }
+                    if ($task.Status -eq 'Verifying' -and $task.VerifyState -and $task.VerifyState.Capture -and $task.VerifyState.Capture.Process) {
+                        $kill = Stop-ProcessTree $task.VerifyState.Capture.Process
+                        Add-SchedulerEvent 'timeout_kill' $task.Id ("role=verify pid=$($kill.Pid) signalled=$($kill.Signalled) exited=$($kill.Exited)")
+                        $task.VerifyState = $null
                     }
                     Fail-Task $task 'total_timeout'
                 }
@@ -638,15 +935,42 @@ try {
             break
         }
         foreach ($task in $tasks) {
-            if ($task.Status -eq 'Running') { Complete-WorkerAttempt $task }
-            elseif ($task.Status -eq 'Verifying') { Poll-Verification $task }
+            try {
+                if ($task.Status -eq 'Running') { Complete-WorkerAttempt $task }
+                elseif ($task.Status -eq 'Verifying') { Poll-Verification $task }
+            } catch {
+                $taskError = $_.Exception.Message
+                Add-SchedulerEvent 'task_exception' $task.Id $taskError
+                if ($task.RunState -and $task.RunState.Process) {
+                    $kill = Stop-ProcessTree $task.RunState.Process
+                    Add-SchedulerEvent 'task_exception_kill' $task.Id ("role=worker pid=$($kill.Pid) exited=$($kill.Exited)")
+                    $task.RunState = $null
+                }
+                if ($task.VerifyState -and $task.VerifyState.Capture -and $task.VerifyState.Capture.Process) {
+                    $kill = Stop-ProcessTree $task.VerifyState.Capture.Process
+                    Add-SchedulerEvent 'task_exception_kill' $task.Id ("role=verify pid=$($kill.Pid) exited=$($kill.Exited)")
+                    $task.VerifyState = $null
+                }
+                Fail-Task $task ("task_exception:" + $taskError)
+            }
         }
         Step-Dependencies
         foreach ($task in $tasks) {
             if ($task.Status -eq 'Retrying' -and $task.NextRetryAt -and (Get-Date) -ge $task.NextRetryAt) {
                 if ((Get-RunningWorkerCount) -lt $MaxConcurrency) {
                     Add-SchedulerEvent 'retry_start' $task.Id ("attempt=" + ($task.Attempts + 1))
-                    Start-WorkerAttempt $task
+                    try {
+                        Start-WorkerAttempt $task
+                    } catch {
+                        $taskError = $_.Exception.Message
+                        Add-SchedulerEvent 'task_start_exception' $task.Id $taskError
+                        if ($task.RunState -and $task.RunState.Process) {
+                            $kill = Stop-ProcessTree $task.RunState.Process
+                            Add-SchedulerEvent 'task_exception_kill' $task.Id ("role=worker pid=$($kill.Pid) exited=$($kill.Exited)")
+                            $task.RunState = $null
+                        }
+                        Fail-Task $task ("worker_start_exception:" + $taskError)
+                    }
                 }
             }
         }
@@ -662,7 +986,18 @@ try {
                     if (!$dep -or $dep.Status -ne 'Pass') { $depsOk = $false; break }
                 }
                 if (!$depsOk) { continue }
-                Start-WorkerAttempt $task
+                try {
+                    Start-WorkerAttempt $task
+                } catch {
+                    $taskError = $_.Exception.Message
+                    Add-SchedulerEvent 'task_start_exception' $task.Id $taskError
+                    if ($task.RunState -and $task.RunState.Process) {
+                        $kill = Stop-ProcessTree $task.RunState.Process
+                        Add-SchedulerEvent 'task_exception_kill' $task.Id ("role=worker pid=$($kill.Pid) exited=$($kill.Exited)")
+                        $task.RunState = $null
+                    }
+                    Fail-Task $task ("worker_start_exception:" + $taskError)
+                }
                 $dispatched = $true
                 break
             }
@@ -672,12 +1007,28 @@ try {
         Start-Sleep -Milliseconds 120
     }
 } catch {
+    $schedulerError = $_.Exception.Message
     foreach ($task in $tasks) {
-        if ($task.Status -in @('Pending', 'Retrying', 'Running', 'Verifying')) { Fail-Task $task ("scheduler_exception:" + $_.Exception.Message) }
+        if ($task.Status -in @('Pending', 'Retrying', 'Running', 'Verifying')) {
+            if ($task.Status -eq 'Running' -and $task.RunState -and $task.RunState.Process) {
+                $kill = Stop-ProcessTree $task.RunState.Process
+                Add-SchedulerEvent 'exception_kill' $task.Id ("role=worker pid=$($kill.Pid) exited=$($kill.Exited)")
+                $task.RunState = $null
+            }
+            if ($task.Status -eq 'Verifying' -and $task.VerifyState -and $task.VerifyState.Capture -and $task.VerifyState.Capture.Process) {
+                $kill = Stop-ProcessTree $task.VerifyState.Capture.Process
+                Add-SchedulerEvent 'exception_kill' $task.Id ("role=verify pid=$($kill.Pid) exited=$($kill.Exited)")
+                $task.VerifyState = $null
+            }
+            Fail-Task $task ("scheduler_exception:" + $schedulerError)
+        }
     }
-    Add-SchedulerEvent 'scheduler_exception' '' $_.Exception.Message
+    Add-SchedulerEvent 'scheduler_exception' '' $schedulerError
 }
 
+if ($reservationPath -and (Test-Path -LiteralPath $reservationPath)) {
+    try { Remove-Item -LiteralPath $reservationPath -Force -ErrorAction Stop } catch { Add-SchedulerEvent 'reservation_cleanup_failed' '' $_.Exception.Message }
+}
 $finishedAt = (Get-Date).ToString('o')
 $allPass = (@($tasks | Where-Object { $_.Status -ne 'Pass' }).Count -eq 0)
 $summary = [ordered]@{
@@ -691,6 +1042,7 @@ $summary = [ordered]@{
     TasksPath = $TasksPath
     MaxConcurrency = $MaxConcurrency
     OpenPrQuery = $openPrQuery
+    AllowUnknownOpenPr = [bool]$AllowUnknownOpenPr
     AllPass = $allPass
     Tasks = @($tasks | ForEach-Object {
         [ordered]@{
@@ -701,6 +1053,7 @@ $summary = [ordered]@{
             Worktree = $_.Worktree
             Attempts = $_.Attempts
             MaxAttempts = $_.MaxAttempts
+            JobId = $_.CurrentJobId
             CommitSha = $_.CommitSha
             BaseHead = $_.BaseHead
             ChangedFiles = @($_.ChangedFiles)

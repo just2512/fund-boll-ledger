@@ -2,14 +2,24 @@ $ErrorActionPreference = 'Stop'
 
 $schedulerPath = Join-Path $PSScriptRoot 'run-parallel-delivery.ps1'
 if (!(Test-Path -LiteralPath $schedulerPath)) { throw "scheduler missing: $schedulerPath" }
+$startTaskPath = Join-Path $PSScriptRoot 'start-task.ps1'
+if (!(Test-Path -LiteralPath $startTaskPath)) { throw "start-task missing: $startTaskPath" }
 
 $baseDir = Join-Path 'D:\fund-boll-ledger-data\local-execution-tests' ('parallel-run-' + [guid]::NewGuid().ToString('N'))
 $repoDir = Join-Path $baseDir 'repo'
-$remoteDir = Join-Path $baseDir 'remote.git'
+$remoteDir = Join-Path $baseDir 'remotes\github.com\test-owner\test-repo.git'
+$plainRemoteDir = Join-Path $baseDir 'plain-remote.git'
 $wtRoot = Join-Path $baseDir 'worktrees'
 $dataRoot = Join-Path $baseDir 'data'
+$fakeDir = Join-Path $baseDir 'fake'
+$fakeBinDir = Join-Path $baseDir 'bin'
 $traceFile = Join-Path $baseDir 'trace.log'
+$ghTraceFile = Join-Path $baseDir 'gh-calls.log'
 $createdGlobalDirs = @()
+$savedEnvironment = @{}
+$script:checks = [ordered]@{}
+$script:failures = @()
+$script:runRecords = @()
 
 function Invoke-Checked([string]$FilePath, [string[]]$Arguments) {
     $previous = $ErrorActionPreference
@@ -35,14 +45,139 @@ function Get-Prop([object]$Object, [string]$Name) {
     return $null
 }
 
+function Check([string]$Name, [bool]$Condition, [string]$Message) {
+    $script:checks[$Name] = $Condition
+    if (!$Condition) { $script:failures += "$Name`: $Message" }
+}
+
+function Get-BranchStorageSlug([string]$BranchName) {
+    $readable = ($BranchName -replace '[^A-Za-z0-9._-]', '_')
+    if (!$readable) { $readable = 'branch' }
+    if ($readable.Length -gt 64) { $readable = $readable.Substring(0, 64) }
+    $sha = [Security.Cryptography.SHA256]::Create()
+    try {
+        $digest = (($sha.ComputeHash([Text.Encoding]::UTF8.GetBytes($BranchName)) | ForEach-Object { $_.ToString('x2') }) -join '').Substring(0, 12)
+    } finally {
+        $sha.Dispose()
+    }
+    return "$readable-$digest"
+}
+
+function Get-TraceLines {
+    if (!(Test-Path -LiteralPath $traceFile)) { return @() }
+    return @(Get-Content -LiteralPath $traceFile | Where-Object { $_.Trim() })
+}
+
+function Test-GitRef([string]$BranchName) {
+    $previous = $ErrorActionPreference
+    $ErrorActionPreference = 'Continue'
+    try {
+        $null = & git -C $repoDir rev-parse --verify --quiet ("refs/heads/" + $BranchName) 2>$null
+        return ($LASTEXITCODE -eq 0)
+    } finally {
+        $ErrorActionPreference = $previous
+    }
+}
+
+function Get-BranchHead([string]$BranchName) {
+    $previous = $ErrorActionPreference
+    $ErrorActionPreference = 'Continue'
+    try {
+        $out = @(& git -C $repoDir rev-parse --verify --quiet ("refs/heads/" + $BranchName) 2>$null)
+        if ($LASTEXITCODE -ne 0) { return '' }
+        return (($out -join '') -replace '\s', '')
+    } finally {
+        $ErrorActionPreference = $previous
+    }
+}
+
+function Test-CommitExists([string]$Sha) {
+    if (!$Sha) { return $false }
+    $previous = $ErrorActionPreference
+    $ErrorActionPreference = 'Continue'
+    try {
+        $null = & git -C $repoDir cat-file -e ($Sha + '^{commit}') 2>$null
+        return ($LASTEXITCODE -eq 0)
+    } finally {
+        $ErrorActionPreference = $previous
+    }
+}
+
+function Invoke-SchedulerRun([string]$Name, [object[]]$Tasks, [string[]]$ExtraArgs = @(), [hashtable]$EnvOverrides = @{}) {
+    $tasksPath = Join-Path $baseDir ("tasks-$Name.json")
+    $tasksJson = ConvertTo-Json -InputObject @($Tasks) -Depth 8
+    [IO.File]::WriteAllText($tasksPath, $tasksJson + "`r`n", (New-Object System.Text.UTF8Encoding($false)))
+    $existing = @{}
+    foreach ($f in @(Get-ChildItem -LiteralPath (Join-Path $dataRoot 'parallel-delivery') -Recurse -Filter 'summary.json' -File -ErrorAction SilentlyContinue)) {
+        $existing[$f.FullName] = $true
+    }
+    $saved = @{}
+    foreach ($key in $EnvOverrides.Keys) {
+        $saved[$key] = [Environment]::GetEnvironmentVariable($key, 'Process')
+        [Environment]::SetEnvironmentVariable($key, [string]$EnvOverrides[$key], 'Process')
+    }
+    $schedulerArgs = @(
+        '-NoProfile', '-ExecutionPolicy', 'Bypass', '-File', $schedulerPath,
+        '-TasksPath', $tasksPath,
+        '-Repo', $repoDir,
+        '-WorktreeRoot', $wtRoot,
+        '-DataRoot', $dataRoot,
+        '-ExpectedMainSha', $script:mainSha,
+        '-ClaudeExecutable', $script:fakeClaudePath
+    ) + $ExtraArgs
+    $startedAt = Get-Date
+    $previous = $ErrorActionPreference
+    $ErrorActionPreference = 'Continue'
+    try {
+        $output = @(& powershell.exe @schedulerArgs 2>&1 | ForEach-Object { [string]$_ })
+        $exitCode = $LASTEXITCODE
+    } finally {
+        $ErrorActionPreference = $previous
+        foreach ($key in $saved.Keys) {
+            [Environment]::SetEnvironmentVariable($key, $saved[$key], 'Process')
+        }
+    }
+    $elapsed = ((Get-Date) - $startedAt).TotalSeconds
+    $newSummaries = @(Get-ChildItem -LiteralPath (Join-Path $dataRoot 'parallel-delivery') -Recurse -Filter 'summary.json' -File -ErrorAction SilentlyContinue | Where-Object { !$existing.ContainsKey($_.FullName) } | Sort-Object LastWriteTime -Descending)
+    if ($newSummaries.Count -eq 0) {
+        throw "summary.json missing for run $Name; scheduler exit=$exitCode output=$($output -join ' | ')"
+    }
+    $summary = [IO.File]::ReadAllText($newSummaries[0].FullName, [Text.Encoding]::UTF8) | ConvertFrom-Json
+    $byId = @{}
+    foreach ($task in @($summary.Tasks)) { $byId[[string]$task.Id] = $task }
+    $record = [ordered]@{
+        name = $Name
+        exitCode = $exitCode
+        elapsedSeconds = [Math]::Round($elapsed, 3)
+        summaryPath = $newSummaries[0].FullName
+        openPrStatus = [string]$summary.OpenPrQuery.Status
+        openPrReason = [string]$summary.OpenPrQuery.Reason
+        taskCount = @($summary.Tasks).Count
+    }
+    $script:runRecords += [pscustomobject]$record
+    return [pscustomobject]@{
+        Name = $Name
+        ExitCode = $exitCode
+        Elapsed = $elapsed
+        Output = $output
+        Summary = $summary
+        SummaryPath = $newSummaries[0].FullName
+        ById = $byId
+    }
+}
+
 try {
-    New-Item -ItemType Directory -Force -Path $baseDir, $wtRoot, (Join-Path $dataRoot 'cache\npm'), (Join-Path $dataRoot 'cache\ms-playwright'), (Join-Path $baseDir 'fake') | Out-Null
+    New-Item -ItemType Directory -Force -Path $baseDir, $remoteDir, $plainRemoteDir, $wtRoot, $fakeDir, $fakeBinDir, (Join-Path $dataRoot 'cache\npm'), (Join-Path $dataRoot 'cache\ms-playwright') | Out-Null
     foreach ($globalDir in @('D:\ProgramData\cargo', 'D:\ProgramData\rustup')) {
         if (!(Test-Path -LiteralPath $globalDir)) {
             New-Item -ItemType Directory -Force -Path $globalDir | Out-Null
             $createdGlobalDirs += $globalDir
         }
     }
+
+    $remoteUrl = $remoteDir -replace '\\', '/'
+    $plainRemoteUrl = $plainRemoteDir -replace '\\', '/'
+    Assert-True ($remoteUrl -match 'github\.com/') "test remote URL must look like a GitHub remote: $remoteUrl"
 
     Invoke-Checked 'git' @('init', $repoDir) | Out-Null
     Invoke-Checked 'git' @('-C', $repoDir, 'symbolic-ref', 'HEAD', 'refs/heads/main') | Out-Null
@@ -52,11 +187,16 @@ try {
     Invoke-Checked 'git' @('-C', $repoDir, 'add', 'README.md') | Out-Null
     Invoke-Checked 'git' @('-C', $repoDir, 'commit', '-m', 'init') | Out-Null
     Invoke-Checked 'git' @('init', '--bare', $remoteDir) | Out-Null
-    Invoke-Checked 'git' @('-C', $repoDir, 'remote', 'add', 'origin', $remoteDir) | Out-Null
+    Invoke-Checked 'git' @('init', '--bare', $plainRemoteDir) | Out-Null
+    Invoke-Checked 'git' @('-C', $repoDir, 'remote', 'add', 'origin', $remoteUrl) | Out-Null
     Invoke-Checked 'git' @('-C', $repoDir, 'push', '-u', 'origin', 'main') | Out-Null
     $mainSha = (Invoke-Checked 'git' @('-C', $repoDir, 'rev-parse', 'main')).Trim()
+    $script:mainSha = $mainSha
+    $actualRemoteUrl = (Invoke-Checked 'git' @('-C', $repoDir, 'remote', 'get-url', 'origin')).Trim()
+    Assert-True ($actualRemoteUrl -match 'github\.com[:/](.+?)(?:\.git)?$') "origin URL not recognized as GitHub-like: $actualRemoteUrl"
 
-    $fakeClaude = Join-Path $baseDir 'fake\fake-claude.ps1'
+    $fakeClaude = Join-Path $fakeDir 'fake-claude.ps1'
+    $script:fakeClaudePath = $fakeClaude
     $fakeClaudeBody = @'
 $rawArgs = ($args | ForEach-Object { [string]$_ }) -join ' '
 $match = [regex]::Match($rawArgs, '([A-Za-z]:\\[^\s"]+\.md)')
@@ -67,8 +207,6 @@ if (!(Test-Path -LiteralPath $metaPath)) { Write-Output "FAKE_CLAUDE_NO_META: $m
 $meta = [IO.File]::ReadAllText($metaPath, [Text.Encoding]::UTF8) | ConvertFrom-Json
 $taskId = [string]$meta.TaskId
 $attempt = [int]$meta.Attempt
-$traceDir = $env:PARALLEL_TEST_DIR
-$traceFile = Join-Path $traceDir 'trace.log'
 $traceDir = $env:PARALLEL_TEST_DIR
 $traceFile = Join-Path $traceDir 'trace.log'
 function Trace([string]$Message) {
@@ -83,14 +221,20 @@ function Commit-File([string]$RelativePath, [string]$Content) {
     & git -c user.email=fake-worker@example.invalid -c user.name='Fake Worker' commit -m "feat: $taskId" | Out-Null
     if ($LASTEXITCODE -ne 0) { Write-Output "FAKE_COMMIT_FAILED $taskId"; exit 5 }
 }
-$commitTasks = @('ok-a', 'ok-b', 'dep-ok', 'ci-task', 'slow-blocker', 'queued-ci')
-if ($commitTasks -contains $taskId) {
+$fastCommitTasks = @('ci-task', 'queued-ci', 'dep-ok')
+$slowCommitTasks = @('ok-a', 'ok-b', 'ok-c', 'slow-blocker', 'tail-ok')
+if ($slowCommitTasks -contains $taskId) {
     Trace 'START'
-    if ($taskId -eq 'ok-a' -or $taskId -eq 'ok-b') { Start-Sleep -Milliseconds 1800 }
-    elseif ($taskId -eq 'slow-blocker') { Start-Sleep -Milliseconds 2200 }
-    elseif ($taskId -eq 'dep-ok') { Start-Sleep -Milliseconds 150 }
-    elseif ($taskId -eq 'queued-ci') { Start-Sleep -Milliseconds 150 }
-    elseif ($taskId -eq 'ci-task') { Start-Sleep -Milliseconds 150 }
+    if ($taskId -in @('ok-a', 'ok-b', 'ok-c')) { Start-Sleep -Milliseconds 3500 }
+    elseif ($taskId -eq 'slow-blocker') { Start-Sleep -Milliseconds 3500 }
+    elseif ($taskId -eq 'tail-ok') { Start-Sleep -Milliseconds 2000 }
+    Commit-File ("src/" + $taskId + "-production.ts") ("export const value = '$taskId';`n")
+    Trace 'END'
+    exit 0
+}
+if ($fastCommitTasks -contains $taskId) {
+    Trace 'START'
+    Start-Sleep -Milliseconds 150
     Commit-File ("src/" + $taskId + "-production.ts") ("export const value = '$taskId';`n")
     Trace 'END'
     exit 0
@@ -115,97 +259,184 @@ if ($taskId -eq 'retry-exhausted') {
     Write-Output 'API Error: HTTP 429 rate limit exceeded'
     exit 1
 }
+if ($taskId -eq 'nonretry-403') {
+    Trace "NONRETRY_403_ATTEMPT_$attempt"
+    Write-Output 'compile error at src/app.ts:403:7'
+    exit 2
+}
+if ($taskId -eq 'retry-dirty') {
+    Trace "DIRTY_ATTEMPT_$attempt"
+    $dirtyPath = Join-Path (Get-Location).Path 'src/dirty-residue.ts'
+    New-Item -ItemType Directory -Force -Path (Split-Path -Path $dirtyPath -Parent) | Out-Null
+    [IO.File]::WriteAllText($dirtyPath, "export const dirty = true;`n", (New-Object System.Text.UTF8Encoding($false)))
+    Write-Output 'API Error: 429 Too Many Requests'
+    exit 4
+}
 if ($taskId -eq 'no-prod') {
+    Trace 'START'
+    Start-Sleep -Milliseconds 1000
     Trace 'COMMIT_DOCS_ONLY'
     Commit-File 'docs/noop.md' "only docs`n"
+    Trace 'END'
     exit 0
 }
-if ($taskId -eq 'conflict-a' -or $taskId -eq 'conflict-b') {
-    Trace 'SHOULD_NOT_RUN'
-    exit 9
+if ($taskId -eq 'timeout-slow') {
+    Trace 'START'
+    [IO.File]::WriteAllText((Join-Path $env:PARALLEL_TEST_DIR 'timeout-slow.pid'), [string]$PID, (New-Object System.Text.UTF8Encoding($false)))
+    Start-Sleep -Seconds 30
+    Trace 'END'
+    exit 0
 }
-Trace 'UNKNOWN_TASK'
-exit 8
+Trace 'SHOULD_NOT_RUN'
+exit 9
 '@
     [IO.File]::WriteAllText($fakeClaude, $fakeClaudeBody, (New-Object System.Text.UTF8Encoding($false)))
 
-    $tasks = @(
+    $fakeGh = Join-Path $fakeDir 'fake-gh.ps1'
+    $fakeGhBody = @'
+$mode = [string]$env:FAKE_GH_MODE
+$traceDir = $env:PARALLEL_TEST_DIR
+if ($traceDir) {
+    $callLine = (Get-Date).ToString('o') + "`t" + $mode + "`t" + (($args | ForEach-Object { [string]$_ }) -join ' ') + "`r`n"
+    [IO.File]::AppendAllText((Join-Path $traceDir 'gh-calls.log'), $callLine, (New-Object System.Text.UTF8Encoding($false)))
+}
+$sha = ('a' * 40)
+switch ($mode) {
+    'ok' {
+        Write-Output ('[{"headRefName":"worker/open-pr","headRefOid":"' + $sha + '","number":101}]')
+        exit 0
+    }
+    'exit1' {
+        Write-Output 'gh: network error'
+        exit 1
+    }
+    'invalid-json' {
+        Write-Output '[{not-json'
+        exit 0
+    }
+    'missing-fields' {
+        Write-Output '[{"headRefName":"worker/missing"}]'
+        exit 0
+    }
+    'invalid-oid' {
+        Write-Output '[{"headRefName":"worker/bad","headRefOid":"not-a-sha","number":7}]'
+        exit 0
+    }
+    'truncated' {
+        $builder = New-Object System.Text.StringBuilder
+        [void]$builder.Append('[')
+        for ($i = 0; $i -lt 200; $i++) {
+            if ($i -gt 0) { [void]$builder.Append(',') }
+            [void]$builder.Append('{"headRefName":"worker/trunc-' + $i + '","headRefOid":"' + $sha + '","number":' + ($i + 1) + '}')
+        }
+        [void]$builder.Append(']')
+        Write-Output $builder.ToString()
+        exit 0
+    }
+    'timeout' {
+        if ($traceDir) { [IO.File]::WriteAllText((Join-Path $traceDir 'fake-gh-timeout.pid'), [string]$PID, (New-Object System.Text.UTF8Encoding($false))) }
+        Start-Sleep -Seconds 20
+        exit 0
+    }
+    default {
+        Write-Output '[]'
+        exit 0
+    }
+}
+'@
+    [IO.File]::WriteAllText($fakeGh, $fakeGhBody, (New-Object System.Text.UTF8Encoding($false)))
+    $ghCmd = Join-Path $fakeBinDir 'gh.cmd'
+    $ghCmdBody = "@echo off`r`npowershell.exe -NoProfile -ExecutionPolicy Bypass -File `"$fakeGh`" %*`r`n"
+    [IO.File]::WriteAllText($ghCmd, $ghCmdBody, (New-Object System.Text.UTF8Encoding($false)))
+
+    foreach ($envName in @('PARALLEL_TEST_DIR', 'PATH', 'FAKE_GH_MODE')) {
+        $savedEnvironment[$envName] = [Environment]::GetEnvironmentVariable($envName, 'Process')
+    }
+    $env:PARALLEL_TEST_DIR = $baseDir
+    $env:FAKE_GH_MODE = 'ok'
+    $env:PATH = $fakeBinDir + ';' + $env:PATH
+
+    # Pre-existing branch / worktree / directory conflicts that the scheduler must reject before creation.
+    Invoke-Checked 'git' @('-C', $repoDir, 'branch', 'worker/existing-branch', $mainSha) | Out-Null
+    Invoke-Checked 'git' @('-C', $repoDir, 'worktree', 'add', '-b', 'worker/wt-collision-registered', (Join-Path $wtRoot 'parallel-wt-collision'), $mainSha) | Out-Null
+    New-Item -ItemType Directory -Force -Path (Join-Path $wtRoot 'parallel-path-exists') | Out-Null
+
+    $mainTasks = @(
         [ordered]@{ id = 'ok-a'; title = 'OK A'; branch = 'worker/ok-a'; plannedFiles = @('src/ok-a-production.ts'); prompt = 'Create src/ok-a-production.ts and commit it.'; testCommand = "if (!(Test-Path -LiteralPath 'src/ok-a-production.ts')) { exit 1 }; exit 0" },
         [ordered]@{ id = 'ok-b'; title = 'OK B'; branch = 'worker/ok-b'; plannedFiles = @('src/ok-b-production.ts'); prompt = 'Create src/ok-b-production.ts and commit it.'; testCommand = 'exit 0' },
-        [ordered]@{ id = 'ci-task'; title = 'CI Wait Task'; branch = 'worker/ci-task'; plannedFiles = @('src/ci-task-production.ts'); prompt = 'Create src/ci-task-production.ts and commit it.'; ciWaitCommand = 'Start-Sleep -Milliseconds 1800; exit 0' },
+        [ordered]@{ id = 'ok-c'; title = 'OK C'; branch = 'worker/ok-c'; plannedFiles = @('src/ok-c-production.ts'); prompt = 'Create src/ok-c-production.ts and commit it.'; testCommand = 'exit 0' },
+        [ordered]@{ id = 'ci-task'; title = 'CI Wait Task'; branch = 'worker/ci-task'; plannedFiles = @('src/ci-task-production.ts'); prompt = 'Create src/ci-task-production.ts and commit it.'; ciWaitCommand = 'Start-Sleep -Milliseconds 4000; exit 0' },
         [ordered]@{ id = 'slow-blocker'; title = 'Slow Blocker'; branch = 'worker/slow-blocker'; plannedFiles = @('src/slow-blocker-production.ts'); prompt = 'Create src/slow-blocker-production.ts and commit it.' },
+        [ordered]@{ id = 'no-prod'; title = 'No Production Commit'; branch = 'worker/no-prod'; plannedFiles = @('docs/noop.md'); prompt = 'Only commits docs.' },
         [ordered]@{ id = 'queued-ci'; title = 'Queued During CI Wait'; branch = 'worker/queued-ci'; plannedFiles = @('src/queued-ci-production.ts'); prompt = 'Create src/queued-ci-production.ts and commit it.' },
         [ordered]@{ id = 'dep-ok'; title = 'Dependent Task'; branch = 'worker/dep-ok'; dependsOn = @('ok-a'); plannedFiles = @('src/dep-ok-production.ts'); prompt = 'Create src/dep-ok-production.ts and commit it.' },
         [ordered]@{ id = 'retry-429'; title = 'Retry 429'; branch = 'worker/retry-429'; plannedFiles = @('src/retry-429-production.ts'); prompt = 'Retry after 429 then commit src/retry-429-production.ts.'; maxAttempts = 3; retryBaseDelaySeconds = 0.4 },
         [ordered]@{ id = 'retry-exhausted'; title = 'Retry Exhausted'; branch = 'worker/retry-exhausted'; plannedFiles = @('src/retry-exhausted-production.ts'); prompt = 'Always returns 429.'; maxAttempts = 2; retryBaseDelaySeconds = 0.2 },
-        [ordered]@{ id = 'no-prod'; title = 'No Production Commit'; branch = 'worker/no-prod'; plannedFiles = @('docs/noop.md'); prompt = 'Only commits docs.' },
+        [ordered]@{ id = 'nonretry-403'; title = 'Non Retryable Compiler Error'; branch = 'worker/nonretry-403'; plannedFiles = @('src/nonretry-403-production.ts'); prompt = 'Fails with a compiler line number containing 403.'; maxAttempts = 2; retryBaseDelaySeconds = 0.2 },
+        [ordered]@{ id = 'retry-dirty'; title = 'Retry With Dirty Residue'; branch = 'worker/retry-dirty'; plannedFiles = @('src/retry-dirty-production.ts'); prompt = 'Leaves dirty files and returns 429.'; maxAttempts = 3; retryBaseDelaySeconds = 0.3 },
+        [ordered]@{ id = 'tail-ok'; title = 'Tail OK'; branch = 'worker/tail-ok'; dependsOn = @('retry-429'); plannedFiles = @('src/tail-ok-production.ts'); prompt = 'Create src/tail-ok-production.ts and commit it.' },
+        [ordered]@{ id = 'open-pr'; title = 'Open PR Branch'; branch = 'worker/open-pr'; plannedFiles = @('src/open-pr-production.ts'); prompt = 'Must be rejected because an open PR exists.' },
+        [ordered]@{ id = 'existing-branch'; title = 'Existing Branch'; branch = 'worker/existing-branch'; plannedFiles = @('src/existing-branch-production.ts'); prompt = 'Must be rejected because a local branch exists.' },
+        [ordered]@{ id = 'wt-collision'; title = 'Worktree Collision'; branch = 'worker/wt-collision-branch'; plannedFiles = @('src/wt-collision-production.ts'); prompt = 'Must be rejected because the worktree path is registered.' },
+        [ordered]@{ id = 'path-exists'; title = 'Path Exists'; branch = 'worker/path-exists'; plannedFiles = @('src/path-exists-production.ts'); prompt = 'Must be rejected because the worktree path exists.' },
         [ordered]@{ id = 'conflict-a'; title = 'Conflict A'; branch = 'worker/conflict-a'; plannedFiles = @('src/shared-production.ts'); prompt = 'Conflict test A.' },
         [ordered]@{ id = 'conflict-b'; title = 'Conflict B'; branch = 'worker/conflict-b'; plannedFiles = @('src/shared-production.ts'); prompt = 'Conflict test B.' }
     )
-    $tasksPath = Join-Path $baseDir 'tasks.json'
-    [IO.File]::WriteAllText($tasksPath, (($tasks | ConvertTo-Json -Depth 8) + "`r`n"), (New-Object System.Text.UTF8Encoding($false)))
 
-    $oldParallelDir = $env:PARALLEL_TEST_DIR
-    $env:PARALLEL_TEST_DIR = $baseDir
-    $startedAt = Get-Date
-    $schedulerArgs = @(
-        '-NoProfile', '-ExecutionPolicy', 'Bypass', '-File', $schedulerPath,
-        '-TasksPath', $tasksPath,
-        '-Repo', $repoDir,
-        '-WorktreeRoot', $wtRoot,
-        '-DataRoot', $dataRoot,
-        '-ExpectedMainSha', $mainSha,
-        '-ClaudeExecutable', $fakeClaude,
-        '-MaxConcurrency', '2',
+    $mainRun = Invoke-SchedulerRun -Name 'main' -Tasks $mainTasks -EnvOverrides @{ FAKE_GH_MODE = 'ok' } -ExtraArgs @(
+        '-RepoSlug', 'test-owner/test-repo',
+        '-GhExecutable', $fakeGh,
+        '-MaxConcurrency', '3',
         '-DefaultMaxAttempts', '2',
         '-RetryBaseDelaySeconds', '0.4',
         '-RetryMaxDelaySeconds', '1',
         '-TotalTimeoutSeconds', '180'
     )
-    $previous = $ErrorActionPreference
-    $ErrorActionPreference = 'Continue'
-    try {
-        $schedulerOutput = @(& powershell.exe @schedulerArgs 2>&1 | ForEach-Object { [string]$_ })
-        $schedulerExit = $LASTEXITCODE
-    } finally {
-        $ErrorActionPreference = $previous
-        $env:PARALLEL_TEST_DIR = $oldParallelDir
-    }
-    $elapsed = ((Get-Date) - $startedAt).TotalSeconds
-    $summaryFiles = @(Get-ChildItem -LiteralPath (Join-Path $dataRoot 'parallel-delivery') -Recurse -Filter 'summary.json' -File -ErrorAction SilentlyContinue | Sort-Object LastWriteTime -Descending)
-    if ($summaryFiles.Count -eq 0) { throw "summary.json missing; scheduler exit=$schedulerExit output=$($schedulerOutput -join ' | ')" }
-    $summary = [IO.File]::ReadAllText($summaryFiles[0].FullName, [Text.Encoding]::UTF8) | ConvertFrom-Json
-    $byId = @{}
-    foreach ($task in @($summary.Tasks)) { $byId[[string]$task.Id] = $task }
-    $traceLines = @()
-    if (Test-Path -LiteralPath $traceFile) { $traceLines = @(Get-Content -LiteralPath $traceFile | Where-Object { $_.Trim() }) }
+    $summary = $mainRun.Summary
+    $byId = $mainRun.ById
+    $schedulerExit = $mainRun.ExitCode
+    $elapsed = $mainRun.Elapsed
+    $traceLines = @(Get-TraceLines)
+    $eventList = @($summary.Events)
 
-    $checks = [ordered]@{}
-    $failures = @()
-    function Check([string]$Name, [bool]$Condition, [string]$Message) {
-        $script:checks[$Name] = $Condition
-        if (!$Condition) { $script:failures += "$Name`: $Message" }
-    }
-
-    Check 'scheduler_exit_nonzero_for_failures' ($schedulerExit -eq 1) "expected exit 1 with intentional failures, got $schedulerExit"
+    Check 'main_exit_nonzero_for_failures' ($schedulerExit -eq 1) "expected exit 1 with intentional failures, got $schedulerExit"
+    Check 'main_open_pr_query_ok' ([string]$summary.OpenPrQuery.Status -eq 'ok' -and [bool]$summary.OpenPrQuery.Ok -and [bool]$summary.OpenPrQuery.Applicable -and $summary.OpenPrQuery.Branches.PSObject.Properties['worker/open-pr']) 'GitHub PR query must succeed and return worker/open-pr'
     Check 'ok_a_pass' ($byId['ok-a'].Status -eq 'Pass' -and ([string]$byId['ok-a'].CommitSha).Length -eq 40 -and @($byId['ok-a'].ProductionFiles) -contains 'src/ok-a-production.ts' -and $byId['ok-a'].TestExitCode -eq 0) 'ok-a should PASS with production commit and test exit 0'
     Check 'ok_b_pass' ($byId['ok-b'].Status -eq 'Pass' -and ([string]$byId['ok-b'].CommitSha).Length -eq 40) 'ok-b should PASS with production commit'
-    Check 'parallel_overlap' ($true) 'placeholder'
-    $startA = @($traceLines | Where-Object { $_ -match "`tok-a`t1`tSTART$" } | Select-Object -First 1)
-    $endA = @($traceLines | Where-Object { $_ -match "`tok-a`t1`tEND$" } | Select-Object -First 1)
-    $startB = @($traceLines | Where-Object { $_ -match "`tok-b`t1`tSTART$" } | Select-Object -First 1)
-    $endB = @($traceLines | Where-Object { $_ -match "`tok-b`t1`tEND$" } | Select-Object -First 1)
-    $overlap = $false
-    if ($startA.Count -eq 1 -and $endA.Count -eq 1 -and $startB.Count -eq 1 -and $endB.Count -eq 1) {
-        $sA = [datetime]::Parse($startA[0].Split("`t")[0])
-        $eA = [datetime]::Parse($endA[0].Split("`t")[0])
-        $sB = [datetime]::Parse($startB[0].Split("`t")[0])
-        $eB = [datetime]::Parse($endB[0].Split("`t")[0])
-        $overlap = ($sA -lt $eB -and $sB -lt $eA)
+    Check 'ok_c_pass' ($byId['ok-c'].Status -eq 'Pass' -and ([string]$byId['ok-c'].CommitSha).Length -eq 40) 'ok-c should PASS with production commit'
+
+    $workerIntervals = @{}
+    foreach ($id in @('ok-a', 'ok-b', 'ok-c')) {
+        $startLine = @($traceLines | Where-Object { $_ -match ("`t$id`t1`tSTART$") } | Select-Object -First 1)
+        $endLine = @($traceLines | Where-Object { $_ -match ("`t$id`t1`tEND$") } | Select-Object -First 1)
+        if ($startLine.Count -eq 1 -and $endLine.Count -eq 1) {
+            $workerIntervals[$id] = [pscustomobject]@{
+                Start = [datetime]::Parse($startLine[0].Split("`t")[0])
+                End = [datetime]::Parse($endLine[0].Split("`t")[0])
+            }
+        }
     }
-    Check 'parallel_overlap' $overlap 'ok-a and ok-b worker intervals must overlap'
+    $threeWayOverlap = $false
+    if ($workerIntervals.Count -eq 3) {
+        $latestStart = @($workerIntervals.Values | ForEach-Object { $_.Start } | Sort-Object)[-1]
+        $earliestEnd = @($workerIntervals.Values | ForEach-Object { $_.End } | Sort-Object)[0]
+        $threeWayOverlap = ($latestStart -lt $earliestEnd)
+    }
+    Check 'three_workers_simultaneous' $threeWayOverlap 'ok-a, ok-b and ok-c worker intervals must have a common overlapping window'
+    Check 'three_workers_commit_files' (@($byId['ok-a'].ProductionFiles) -contains 'src/ok-a-production.ts' -and @($byId['ok-b'].ProductionFiles) -contains 'src/ok-b-production.ts' -and @($byId['ok-c'].ProductionFiles) -contains 'src/ok-c-production.ts') 'each simultaneous worker must produce its own production file'
+
+    Check 'fail_worker_rejected' ($byId['no-prod'].Status -eq 'Fail' -and ([string]$byId['no-prod'].Error) -match '^no_production_commit:') 'no-prod must FAIL for no production commit'
+    Check 'others_continue_after_failure' ($byId['slow-blocker'].Status -eq 'Pass' -and $byId['ok-a'].Status -eq 'Pass' -and $byId['ok-b'].Status -eq 'Pass' -and $byId['ok-c'].Status -eq 'Pass') 'passing workers must continue and PASS after another worker fails'
+    $noProdFailIndex = -1
+    $slowPassIndex = -1
+    for ($i = 0; $i -lt $eventList.Count; $i++) {
+        $ev = $eventList[$i]
+        if ($ev.Type -eq 'task_fail' -and $ev.TaskId -eq 'no-prod' -and $noProdFailIndex -lt 0) { $noProdFailIndex = $i }
+        if ($ev.Type -eq 'task_pass' -and $ev.TaskId -eq 'slow-blocker' -and $slowPassIndex -lt 0) { $slowPassIndex = $i }
+    }
+    Check 'failure_before_other_pass' ($noProdFailIndex -ge 0 -and $slowPassIndex -gt $noProdFailIndex) "no-prod fail index=$noProdFailIndex slow-blocker pass index=$slowPassIndex"
+
     Check 'depends_order' ($byId['dep-ok'].Status -eq 'Pass') 'dep-ok should PASS after dependency'
-    $eventList = @($summary.Events)
     $depStartIndex = -1
     $okAPassIndex = -1
     for ($i = 0; $i -lt $eventList.Count; $i++) {
@@ -214,13 +445,27 @@ exit 8
         if ($ev.Type -eq 'worker_start' -and $ev.TaskId -eq 'dep-ok' -and $depStartIndex -lt 0) { $depStartIndex = $i }
     }
     Check 'depends_started_after_dependency_pass' ($okAPassIndex -ge 0 -and $depStartIndex -gt $okAPassIndex) "dep-ok start=$depStartIndex ok-a pass=$okAPassIndex"
+
     Check 'retry_429_recovered' ($byId['retry-429'].Status -eq 'Pass' -and $byId['retry-429'].Attempts -eq 2 -and @($byId['retry-429'].Retries).Count -eq 1 -and $byId['retry-429'].Retries[0].ExitCode -eq 3) 'retry-429 must PASS on attempt 2 with one retry record'
     Check 'retry_exhausted_bounded' ($byId['retry-exhausted'].Status -eq 'Fail' -and $byId['retry-exhausted'].Attempts -eq 2 -and @($byId['retry-exhausted'].Retries).Count -eq 1 -and ([string]$byId['retry-exhausted'].Error) -match 'worker_failed') 'retry-exhausted must FAIL after bounded attempts=2'
-    Check 'no_prod_fails' ($byId['no-prod'].Status -eq 'Fail' -and ([string]$byId['no-prod'].Error) -match 'no_production_commit') 'no-prod must FAIL for no production commit'
+    Check 'nonretry_403_no_retry' ($byId['nonretry-403'].Status -eq 'Fail' -and $byId['nonretry-403'].Attempts -eq 1 -and @($byId['nonretry-403'].Retries).Count -eq 0 -and ([string]$byId['nonretry-403'].Error) -match 'worker_failed') 'line number 403 in compiler output must not trigger a retry'
+    $dirtyAttempt1 = @($traceLines | Where-Object { $_ -match "`tretry-dirty`t1`tDIRTY_ATTEMPT_1$" }).Count
+    $dirtyAttempt2 = @($traceLines | Where-Object { $_ -match "`tretry-dirty`t" }).Count
+    Check 'retry_dirty_not_retried' ($byId['retry-dirty'].Status -eq 'Fail' -and $byId['retry-dirty'].Attempts -eq 1 -and @($byId['retry-dirty'].Retries).Count -eq 0 -and ([string]$byId['retry-dirty'].Error) -match '^uncommitted_changes:' -and $dirtyAttempt1 -eq 1 -and $dirtyAttempt2 -eq 1) 'retry-dirty must fail once without retrying dirty residue'
+    Check 'retry_dirty_scene_preserved' (Test-Path -LiteralPath (Join-Path ([string]$byId['retry-dirty'].Worktree) 'src\dirty-residue.ts')) 'dirty residue from failed attempt must be preserved'
+
     Check 'conflict_rejected' ($byId['conflict-a'].Status -eq 'Fail' -and $byId['conflict-b'].Status -eq 'Fail' -and ([string]$byId['conflict-a'].Error) -match 'file_ownership_conflict' -and ([string]$byId['conflict-b'].Error) -match 'file_ownership_conflict') 'overlapping planned files must be rejected'
     Check 'conflict_not_run' (-not (@($traceLines | Where-Object { $_ -match 'conflict-a|conflict-b' }).Count -gt 0)) 'conflict tasks must not launch a worker'
+
+    Check 'open_pr_branch_rejected' ($byId['open-pr'].Status -eq 'Fail' -and ([string]$byId['open-pr'].Error) -match '^branch_has_open_pr:worker/open-pr$' -and $byId['open-pr'].Attempts -eq 0 -and !(Test-Path -LiteralPath ([string]$byId['open-pr'].Worktree)) -and !(Test-GitRef 'worker/open-pr')) 'open PR branch must be rejected before worktree creation'
+    Check 'existing_branch_rejected' ($byId['existing-branch'].Status -eq 'Fail' -and ([string]$byId['existing-branch'].Error) -match '^local_branch_exists:' -and $byId['existing-branch'].Attempts -eq 0 -and !(Test-Path -LiteralPath ([string]$byId['existing-branch'].Worktree))) 'existing local branch must be rejected before worktree creation'
+    Check 'worktree_registered_rejected' ($byId['wt-collision'].Status -eq 'Fail' -and ([string]$byId['wt-collision'].Error) -match '^worktree_already_registered:' -and $byId['wt-collision'].Attempts -eq 0 -and !(Test-GitRef 'worker/wt-collision-branch')) 'registered worktree path must be rejected before branch/worktree creation'
+    Check 'worktree_path_exists_rejected' ($byId['path-exists'].Status -eq 'Fail' -and ([string]$byId['path-exists'].Error) -match '^worktree_path_exists:' -and $byId['path-exists'].Attempts -eq 0 -and !(Test-GitRef 'worker/path-exists')) 'existing directory at worktree path must be rejected before branch creation'
+    Check 'validation_tasks_not_run' (-not (@($traceLines | Where-Object { $_ -match '`t(open-pr|existing-branch|wt-collision|path-exists)`t' }).Count -gt 0)) 'rejected tasks must not launch a worker'
+
     Check 'ci_task_pass' ($byId['ci-task'].Status -eq 'Pass' -and $byId['ci-task'].CiExitCode -eq 0) 'ci-task should PASS with ciWaitCommand exit 0'
-    Check 'queued_during_ci_wait' ($byId['queued-ci'].Status -eq 'Pass') 'queued-ci should PASS'
+    Check 'queued_during_ci_wait_pass' ($byId['queued-ci'].Status -eq 'Pass') 'queued-ci should PASS'
+    Check 'tail_ok_pass' ($byId['tail-ok'].Status -eq 'Pass') 'tail-ok should PASS after its dependency'
     $ciVerifyStart = -1
     $queuedWorkerStart = -1
     $ciVerifyExit = -1
@@ -232,24 +477,165 @@ exit 8
     }
     Check 'ci_wait_overlap_scheduling' ($ciVerifyStart -ge 0 -and $queuedWorkerStart -gt $ciVerifyStart -and $ciVerifyExit -gt $queuedWorkerStart) "ciVerifyStart=$ciVerifyStart queuedStart=$queuedWorkerStart ciVerifyExit=$ciVerifyExit"
 
+    $preservedTaskIds = @('ok-a', 'ok-b', 'ok-c', 'ci-task', 'slow-blocker', 'queued-ci', 'dep-ok', 'retry-429', 'tail-ok', 'no-prod', 'retry-exhausted', 'nonretry-403', 'retry-dirty')
+    $runShort = ([string]$summary.RunId).Substring(([string]$summary.RunId).Length - 6)
+    foreach ($id in $preservedTaskIds) {
+        $task = $byId[$id]
+        $details = @()
+        $ok = $true
+        if (!$task) { $ok = $false; $details += 'task_missing' }
+        else {
+            $wtPath = [string]$task.Worktree
+            if (!(Test-Path -LiteralPath $wtPath)) { $ok = $false; $details += "worktree_missing=$wtPath" }
+            if (!(Test-GitRef ([string]$task.Branch))) { $ok = $false; $details += "branch_missing=$($task.Branch)" }
+            $jobId = [string]$task.JobId
+            if (!$jobId -or !(Test-Path -LiteralPath (Join-Path $dataRoot ('jobs\' + $jobId + '\manifest.json')))) { $ok = $false; $details += "job_manifest_missing=$jobId" }
+            $safeId = ($id -replace '[^A-Za-z0-9._-]', '_')
+            for ($attemptIndex = 1; $attemptIndex -le [int]$task.Attempts; $attemptIndex++) {
+                $attemptJobId = "pd-$safeId-$runShort-a$attemptIndex"
+                if (!(Test-Path -LiteralPath (Join-Path $dataRoot ('jobs\' + $attemptJobId + '\manifest.json')))) { $ok = $false; $details += "attempt_job_missing=$attemptJobId" }
+            }
+            $cargoTarget = Join-Path $dataRoot ('cargo-target\' + (Get-BranchStorageSlug ([string]$task.Branch)))
+            if (!(Test-Path -LiteralPath $cargoTarget)) { $ok = $false; $details += "cargo_target_missing=$cargoTarget" }
+            $commit = [string]$task.CommitSha
+            if ($commit) {
+                if ($commit.Length -ne 40 -or !(Test-CommitExists $commit)) { $ok = $false; $details += "commit_missing=$commit" }
+                $branchHead = Get-BranchHead ([string]$task.Branch)
+                if ($branchHead -ne $commit) { $ok = $false; $details += "branch_head=$branchHead expected=$commit" }
+                if (!(Test-Path -LiteralPath (Join-Path $dataRoot ('jobs\' + $jobId + '\manifest.json')))) { $ok = $false; $details += 'manifest_missing_for_commit' }
+                else {
+                    $manifestObj = [IO.File]::ReadAllText((Join-Path $dataRoot ('jobs\' + $jobId + '\manifest.json')), [Text.Encoding]::UTF8) | ConvertFrom-Json
+                    if (-not (Get-Prop $manifestObj 'PreserveWorktreeOnFinish')) { $ok = $false; $details += 'preserve_flag_missing' }
+                }
+            } else {
+                $branchHead = Get-BranchHead ([string]$task.Branch)
+                if ($branchHead -ne $mainSha) { $ok = $false; $details += "branch_head=$branchHead expected_main=$mainSha" }
+            }
+        }
+        Check ("asset_preserved_" + ($id -replace '[^A-Za-z0-9]', '_')) $ok ("asset missing: " + ($details -join '; '))
+    }
+
+    $ghCalls = @()
+    if (Test-Path -LiteralPath $ghTraceFile) { $ghCalls = @(Get-Content -LiteralPath $ghTraceFile | Where-Object { $_.Trim() }) }
+    $ghOkCalls = @($ghCalls | Where-Object { $_ -match "`tok`t" -and $_ -match 'test-owner/test-repo' })
+    Check 'gh_pr_query_invoked_with_repo_slug' ($ghOkCalls.Count -ge 1) "expected fake gh calls with test-owner/test-repo, saw $($ghCalls.Count) calls"
+
+    # PR query failures / incomplete output must block every task (including allowExistingOpenPr) without creating worktrees.
+    $prCases = @(
+        [pscustomobject]@{ Name = 'pr-exit1'; Mode = 'exit1'; ReasonPattern = '^gh_exit_1$'; Timeout = $false },
+        [pscustomobject]@{ Name = 'pr-invalid-json'; Mode = 'invalid-json'; ReasonPattern = '^invalid_json'; Timeout = $false },
+        [pscustomobject]@{ Name = 'pr-missing-fields'; Mode = 'missing-fields'; ReasonPattern = '^invalid_item:missing_headRefOid$'; Timeout = $false },
+        [pscustomobject]@{ Name = 'pr-invalid-oid'; Mode = 'invalid-oid'; ReasonPattern = '^invalid_item:headRefOid$'; Timeout = $false },
+        [pscustomobject]@{ Name = 'pr-truncated'; Mode = 'truncated'; ReasonPattern = '^truncated_limit_reached'; Timeout = $false },
+        [pscustomobject]@{ Name = 'pr-timeout'; Mode = 'timeout'; ReasonPattern = '^gh_timeout'; Timeout = $true }
+    )
+    foreach ($case in $prCases) {
+        $prefix = $case.Name
+        $caseTasks = @(
+            [ordered]@{ id = "$prefix-a"; title = "$prefix A"; branch = "worker/$prefix-a"; plannedFiles = @("src/$prefix-a-production.ts"); prompt = 'Blocked by unknown open PR state.' },
+            [ordered]@{ id = "$prefix-b"; title = "$prefix B"; branch = "worker/$prefix-b"; plannedFiles = @("src/$prefix-b-production.ts"); prompt = 'Blocked even with allowExistingOpenPr.'; allowExistingOpenPr = $true }
+        )
+        $prExtra = @(
+            '-RepoSlug', 'test-owner/test-repo',
+            '-GhExecutable', $fakeGh,
+            '-MaxConcurrency', '2',
+            '-DefaultMaxAttempts', '1',
+            '-TotalTimeoutSeconds', '60'
+        )
+        if ($case.Timeout) { $prExtra += @('-PrQueryTimeoutSeconds', '1') }
+        $traceCountBeforePr = @(Get-TraceLines).Count
+        $prRun = Invoke-SchedulerRun -Name $case.Name -Tasks $caseTasks -ExtraArgs $prExtra -EnvOverrides @{ FAKE_GH_MODE = $case.Mode }
+        $status = [string]$prRun.Summary.OpenPrQuery.Status
+        $reason = [string]$prRun.Summary.OpenPrQuery.Reason
+        Check ("pr_unknown_" + $case.Mode + "_unknown_status") ($prRun.ExitCode -eq 1 -and $status -eq 'unknown' -and [bool]$prRun.Summary.OpenPrQuery.Applicable -and !([bool]$prRun.Summary.OpenPrQuery.Ok) -and $reason -match $case.ReasonPattern) "exit=$($prRun.ExitCode) status=$status reason=$reason expected=$($case.ReasonPattern)"
+        if ($case.Mode -eq 'truncated') {
+            Check 'pr_unknown_truncated_flag' ([bool]$prRun.Summary.OpenPrQuery.Truncated -and [int]$prRun.Summary.OpenPrQuery.Count -ge 200) "truncated=$($prRun.Summary.OpenPrQuery.Truncated) count=$($prRun.Summary.OpenPrQuery.Count)"
+        }
+        if ($case.Mode -eq 'timeout') {
+            $ghPidFile = Join-Path $baseDir 'fake-gh-timeout.pid'
+            $ghPid = 0
+            if (Test-Path -LiteralPath $ghPidFile) { $ghPid = [int]((Get-Content -LiteralPath $ghPidFile -Raw).Trim()) }
+            $ghAlive = $false
+            if ($ghPid -gt 0) { $ghAlive = [bool](Get-Process -Id $ghPid -ErrorAction SilentlyContinue) }
+            Check 'pr_unknown_timeout_kills_gh' ($ghPid -gt 0 -and !$ghAlive -and $prRun.Elapsed -lt 20) "ghPid=$ghPid alive=$ghAlive elapsed=$($prRun.Elapsed)"
+        }
+        $a = $prRun.ById["$prefix-a"]
+        $b = $prRun.ById["$prefix-b"]
+        Check ("pr_unknown_" + $case.Mode + "_blocks_both") ($a.Status -eq 'Fail' -and $b.Status -eq 'Fail' -and ([string]$a.Error) -match '^open_pr_query_unknown:' -and ([string]$b.Error) -match '^open_pr_query_unknown:' -and $a.Attempts -eq 0 -and $b.Attempts -eq 0) "a=$($a.Status):$($a.Error) b=$($b.Status):$($b.Error)"
+        Check ("pr_unknown_" + $case.Mode + "_no_worktree_or_branch") (!(Test-Path -LiteralPath ([string]$a.Worktree)) -and !(Test-Path -LiteralPath ([string]$b.Worktree)) -and !(Test-GitRef "worker/$prefix-a") -and !(Test-GitRef "worker/$prefix-b")) 'blocked tasks must not create worktrees or branches'
+        $newPrTrace = @(Get-TraceLines | Select-Object -Skip $traceCountBeforePr)
+        $caseTrace = @($newPrTrace | Where-Object { $_ -match ("`t($prefix-a|$prefix-b)`t") }).Count
+        $caseJobs = @(Get-ChildItem -LiteralPath (Join-Path $dataRoot 'jobs') -Directory -Filter "pd-$prefix-*" -ErrorAction SilentlyContinue).Count
+        Check ("pr_unknown_" + $case.Mode + "_no_worker_or_job") ($caseTrace -eq 0 -and $newPrTrace.Count -eq 0 -and $caseJobs -eq 0) "trace=$($newPrTrace.Count) jobs=$caseJobs"
+    }
+
+    # Non-GitHub remote keeps not_applicable semantics; total timeout kills the worker tree and bounds runtime.
+    Invoke-Checked 'git' @('-C', $repoDir, 'remote', 'set-url', 'origin', $plainRemoteUrl) | Out-Null
+    $ghCallsBeforeTimeout = 0
+    if (Test-Path -LiteralPath $ghTraceFile) { $ghCallsBeforeTimeout = @(Get-Content -LiteralPath $ghTraceFile | Where-Object { $_.Trim() }).Count }
+    $traceCountBeforeTimeout = @(Get-TraceLines).Count
+    $timeoutTasks = @(
+        [ordered]@{ id = 'timeout-slow'; title = 'Timeout Slow'; branch = 'worker/timeout-slow'; plannedFiles = @('src/timeout-slow-production.ts'); prompt = 'Sleeps beyond total timeout.'; maxAttempts = 1 },
+        [ordered]@{ id = 'timeout-pending'; title = 'Timeout Pending'; branch = 'worker/timeout-pending'; plannedFiles = @('src/timeout-pending-production.ts'); prompt = 'Stays pending until timeout.'; maxAttempts = 1 }
+    )
+    $timeoutRun = Invoke-SchedulerRun -Name 'timeout' -Tasks $timeoutTasks -EnvOverrides @{ FAKE_GH_MODE = 'ok' } -ExtraArgs @(
+        '-MaxConcurrency', '1',
+        '-DefaultMaxAttempts', '1',
+        '-RetryBaseDelaySeconds', '0.2',
+        '-RetryMaxDelaySeconds', '1',
+        '-TotalTimeoutSeconds', '8',
+        '-PrQueryTimeoutSeconds', '1'
+    )
+    $tSlow = $timeoutRun.ById['timeout-slow']
+    $tPending = $timeoutRun.ById['timeout-pending']
+    Check 'timeout_non_github_not_applicable' ([string]$timeoutRun.Summary.OpenPrQuery.Status -eq 'not_applicable' -and !([bool]$timeoutRun.Summary.OpenPrQuery.Applicable) -and !([bool]$timeoutRun.Summary.OpenPrQuery.Ok) -and $timeoutRun.Summary.OpenPrQuery.Reason -match 'not a GitHub remote') "status=$($timeoutRun.Summary.OpenPrQuery.Status) reason=$($timeoutRun.Summary.OpenPrQuery.Reason)"
+    $ghCallsAfterTimeout = 0
+    if (Test-Path -LiteralPath $ghTraceFile) { $ghCallsAfterTimeout = @(Get-Content -LiteralPath $ghTraceFile | Where-Object { $_.Trim() }).Count }
+    Check 'timeout_not_applicable_skips_gh' ($ghCallsAfterTimeout -eq $ghCallsBeforeTimeout) "gh calls before=$ghCallsBeforeTimeout after=$ghCallsAfterTimeout"
+    Check 'timeout_exit_and_bound' ($timeoutRun.ExitCode -eq 1 -and $timeoutRun.Elapsed -ge 2.0 -and $timeoutRun.Elapsed -lt 25) "exit=$($timeoutRun.ExitCode) elapsed=$($timeoutRun.Elapsed)"
+    Check 'timeout_task_failed' ($tSlow.Status -eq 'Fail' -and ([string]$tSlow.Error) -eq 'total_timeout' -and $tSlow.Attempts -eq 1 -and $tPending.Status -eq 'Fail' -and ([string]$tPending.Error) -eq 'total_timeout' -and $tPending.Attempts -eq 0) "slow=$($tSlow.Status):$($tSlow.Error) pending=$($tPending.Status):$($tPending.Error)"
+    $timeoutPidFile = Join-Path $baseDir 'timeout-slow.pid'
+    $timeoutPid = 0
+    if (Test-Path -LiteralPath $timeoutPidFile) { $timeoutPid = [int]((Get-Content -LiteralPath $timeoutPidFile -Raw).Trim()) }
+    $timeoutAlive = $false
+    if ($timeoutPid -gt 0) { $timeoutAlive = [bool](Get-Process -Id $timeoutPid -ErrorAction SilentlyContinue) }
+    Check 'timeout_kills_worker_process' ($timeoutPid -gt 0 -and !$timeoutAlive) "workerPid=$timeoutPid alive=$timeoutAlive"
+    $timeoutKillEvents = @($timeoutRun.Summary.Events | Where-Object { $_.Type -eq 'timeout_kill' -and $_.TaskId -eq 'timeout-slow' })
+    Check 'timeout_kill_event_confirmed' ($timeoutKillEvents.Count -eq 1 -and ([string]$timeoutKillEvents[0].Message) -match 'exited=True') "timeout kill events=$($timeoutKillEvents.Count) message=$($timeoutKillEvents[0].Message)"
+    $newTimeoutTrace = @(Get-TraceLines | Select-Object -Skip $traceCountBeforeTimeout)
+    $slowTraceStart = @($newTimeoutTrace | Where-Object { $_ -match "`ttimeout-slow`t1`tSTART$" }).Count
+    $slowTraceEnd = @($newTimeoutTrace | Where-Object { $_ -match "`ttimeout-slow`t1`tEND$" }).Count
+    Check 'timeout_worker_never_finished' ($slowTraceStart -eq 1 -and $slowTraceEnd -eq 0) "START=$slowTraceStart END=$slowTraceEnd"
+    $timeoutJobManifest = Join-Path $dataRoot ('jobs\' + [string]$tSlow.JobId + '\manifest.json')
+    $timeoutManifestStatus = ''
+    if (Test-Path -LiteralPath $timeoutJobManifest) {
+        try { $timeoutManifestStatus = [string](([IO.File]::ReadAllText($timeoutJobManifest, [Text.Encoding]::UTF8) | ConvertFrom-Json).Status) } catch { $timeoutManifestStatus = 'unreadable' }
+    }
+    $timeoutCargo = Join-Path $dataRoot ('cargo-target\' + (Get-BranchStorageSlug 'worker/timeout-slow'))
+    Check 'timeout_scene_preserved' ((Test-Path -LiteralPath ([string]$tSlow.Worktree)) -and (Test-GitRef 'worker/timeout-slow') -and (Test-Path -LiteralPath $timeoutJobManifest) -and (Test-Path -LiteralPath $timeoutCargo)) "worktree=$($tSlow.Worktree) jobStatus=$timeoutManifestStatus cargo=$timeoutCargo"
+    Check 'timeout_pending_no_worktree' (!(Test-Path -LiteralPath ([string]$tPending.Worktree)) -and !(Test-GitRef 'worker/timeout-pending')) 'pending task timed out before any worktree or branch creation'
+
     $result = [ordered]@{
         test = 'parallel-delivery-scheduler'
-        passed = ($failures.Count -eq 0)
-        schedulerExitCode = $schedulerExit
-        elapsedSeconds = [Math]::Round($elapsed, 3)
-        summaryPath = $summaryFiles[0].FullName
-        checks = $checks
-        failures = $failures
+        passed = ($script:failures.Count -eq 0)
+        mainSchedulerExitCode = $schedulerExit
+        mainElapsedSeconds = [Math]::Round($elapsed, 3)
+        runs = @($script:runRecords)
+        checks = $script:checks
+        failures = $script:failures
         tasks = @($summary.Tasks | ForEach-Object {
             [ordered]@{
-                id = $_.Id; status = $_.Status; attempts = $_.Attempts; commit = $_.CommitSha; error = $_.Error; testExitCode = $_.TestExitCode; ciExitCode = $_.CiExitCode
+                id = $_.Id; status = $_.Status; attempts = $_.Attempts; commit = $_.CommitSha; error = $_.Error; testExitCode = $_.TestExitCode; ciExitCode = $_.CiExitCode; jobId = $_.JobId
             }
         })
     }
     Write-Output ($result | ConvertTo-Json -Depth 10)
-    if ($failures.Count -gt 0) { exit 1 }
+    if ($script:failures.Count -gt 0) { exit 1 }
     exit 0
 } finally {
+    foreach ($key in $savedEnvironment.Keys) {
+        try { [Environment]::SetEnvironmentVariable($key, $savedEnvironment[$key], 'Process') } catch { }
+    }
     try {
         $processes = @(Get-CimInstance Win32_Process -ErrorAction SilentlyContinue | Where-Object { $_.CommandLine -and $_.CommandLine.Contains($baseDir) })
         foreach ($proc in $processes) {

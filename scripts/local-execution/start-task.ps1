@@ -13,7 +13,8 @@ param(
     [string[]]$ClaudeArgs = @(),
     [string]$ClaudeCommand = '',
     [string]$ClaudePromptFile = '',
-    [switch]$AllowDirty
+    [switch]$AllowDirty,
+    [switch]$PreserveWorktreeOnFinish
 )
 
 $ErrorActionPreference = 'Stop'
@@ -449,6 +450,7 @@ try {
         HeadSha = $headSha
         BaseMainSha = $mainSha
         PlannedFiles = $normalizedPlanned
+        PreserveWorktreeOnFinish = [bool]$PreserveWorktreeOnFinish
         Command = $Command
         CommandExitCode = $null
         ClaudeExitCode = $null
