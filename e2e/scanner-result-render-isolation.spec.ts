@@ -282,3 +282,88 @@ test('进度更新不触发 1,730 行结果表重新渲染', async ({ page }) =>
   expect(observation.probe.commits).toBeGreaterThan(100);
   await expect(page.getByTestId('results').locator('tbody tr')).toHaveCount(1730);
 });
+
+test('展开/收起单行详情只重新渲染该行', async ({ page }) => {
+  test.setTimeout(120_000);
+  await page.addInitScript(() => {
+    const probe = { rowRenders: 0, panelRenders: 0 };
+    (window as any).__ROW_RENDER_PROBE__ = probe;
+
+    const nameOf = (fiber: any): string => {
+      const type = fiber && fiber.elementType;
+      if (!type) return '';
+      if (typeof type === 'string') return type;
+      if (type.displayName) return type.displayName;
+      if (type.type) return type.type.displayName || type.type.name || '';
+      return type.name || '';
+    };
+    const countRendered = (root: any, target: string): number => {
+      let count = 0;
+      const stack: any[] = [root.current];
+      while (stack.length > 0) {
+        const node = stack.pop();
+        if (!node) continue;
+        if (nameOf(node) === target && (node.flags & 1) !== 0) count += 1;
+        if (node.child) stack.push(node.child);
+        if (node.sibling) stack.push(node.sibling);
+      }
+      return count;
+    };
+    const hook = {
+      supportsFiber: true,
+      isDisabled: false,
+      inject() { return 1; },
+      onCommitFiberRoot(_id: number, root: any) {
+        probe.rowRenders += countRendered(root, 'ScannerResultRow');
+        probe.panelRenders += countRendered(root, 'ScannerResultsPanel');
+      },
+    };
+    Object.defineProperty(window, '__REACT_DEVTOOLS_GLOBAL_HOOK__', {
+      value: hook,
+      configurable: true,
+    });
+  });
+
+  await page.goto(harnessUrl);
+  await expect(page.getByRole('heading', { name: '扫描结果' })).toBeVisible();
+
+  await page.locator('.scanner-period-head input[type="checkbox"]').nth(0).check();
+  const monthlyRules = page.getByTestId('rules-monthly');
+  await monthlyRules.getByRole('button', { name: '＋ 加规则' }).click();
+  await monthlyRules.getByLabel('MACD 筛选条件').last().selectOption('dif-positive');
+
+  const snapshot = makeSnapshot(1730);
+  await page.locator('.scanner-actions input[type=file]').setInputFiles({
+    name: 'scan.json',
+    mimeType: 'application/json',
+    buffer: Buffer.from(JSON.stringify(snapshot)),
+  });
+  await expect(page.getByText(/已加载快照：1730 只 ETF/)).toBeVisible();
+  await expect(page.getByTestId('results').locator('tbody tr')).toHaveCount(1730);
+
+  await page.evaluate(() => {
+    const probe = (window as any).__ROW_RENDER_PROBE__;
+    probe.rowRenders = 0;
+    probe.panelRenders = 0;
+  });
+  const firstRow = page.getByTestId('results').locator('tbody tr').first();
+  const topLevelRowCount = () => page.getByTestId('results').evaluate((table) => table.querySelectorAll(':scope > tbody > tr').length);
+  await firstRow.getByRole('button', { name: '查看详情' }).click();
+  await expect(page.getByTestId('scanner-result-details')).toBeVisible();
+  await expect.poll(topLevelRowCount).toBe(1731);
+  const afterExpand = await page.evaluate(() => ({ ...(window as any).__ROW_RENDER_PROBE__ }));
+  expect(afterExpand.rowRenders).toBe(1);
+  expect(afterExpand.panelRenders).toBe(1);
+
+  await page.evaluate(() => {
+    const probe = (window as any).__ROW_RENDER_PROBE__;
+    probe.rowRenders = 0;
+    probe.panelRenders = 0;
+  });
+  await firstRow.getByRole('button', { name: '收起详情' }).click();
+  await expect(page.getByTestId('scanner-result-details')).toHaveCount(0);
+  await expect.poll(topLevelRowCount).toBe(1730);
+  const afterCollapse = await page.evaluate(() => ({ ...(window as any).__ROW_RENDER_PROBE__ }));
+  expect(afterCollapse.rowRenders).toBe(1);
+  expect(afterCollapse.panelRenders).toBe(1);
+});
