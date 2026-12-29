@@ -146,7 +146,7 @@ function planColdHistoryCohorts(
 const DEFAULT_CONCURRENCY = 4;
 let indexedDbHistoryCacheRepository: HistoryCacheRepository | undefined;
 
-function getDefaultHistoryCacheRepository(): HistoryCacheRepository {
+export function getDefaultHistoryCacheRepository(): HistoryCacheRepository {
   indexedDbHistoryCacheRepository ??= createHistoryCacheRepository(createIndexedDbHistoryCacheDriver());
   return indexedDbHistoryCacheRepository;
 }
@@ -301,7 +301,7 @@ async function loadCachedRecord(
   return repository.load(identity);
 }
 
-function cacheIdentity(item: ScanUniverseItem, provider = EASTMONEY_CACHE_PROVIDER, parserVersion = EASTMONEY_CACHE_PARSER_VERSION): HistoryCacheIdentity {
+export function cacheIdentity(item: ScanUniverseItem, provider = EASTMONEY_CACHE_PROVIDER, parserVersion = EASTMONEY_CACHE_PARSER_VERSION): HistoryCacheIdentity {
   return {
     assetType: 'etf',
     code: item.code,
@@ -319,7 +319,7 @@ interface ScanQuote extends HistoryQuoteContext {
   quotedAt?: string;
 }
 
-const FALLBACK_PARSER_VERSION: Record<NoAdjustHistoryProvider, string> = {
+export const FALLBACK_PARSER_VERSION: Record<NoAdjustHistoryProvider, string> = {
   BaoStock: 'baostock-rust-v1',
   腾讯行情: 'tencent-kline-v1',
 };
