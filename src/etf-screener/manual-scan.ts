@@ -115,21 +115,18 @@ function planColdHistoryCohorts(
   preloaded: PreloadedHistoryCaches,
 ): ReadonlyMap<string, ColdHistoryProvider> | undefined {
   if (!preloaded) return undefined;
-  const fallbackProviders: NoAdjustHistoryProvider[] = ['BaoStock', '腾讯行情'];
   const coldItems: ColdHistoryItem[] = [];
   for (const item of items) {
     const eastmoneyIdentity = cacheIdentity(item);
-    const identities = [
-      eastmoneyIdentity,
-      ...fallbackProviders.map((provider) =>
-        cacheIdentity(item, provider, FALLBACK_PARSER_VERSION[provider])),
-    ];
-    const complete = identities.some((identity) => {
-      const cached = preloaded.get(historyCacheIdentityKey(identity));
+    const eastmoney = preloaded.get(historyCacheIdentityKey(eastmoneyIdentity));
+    const eastmoneyComplete = Boolean(eastmoney?.valid && eastmoney.record.historyComplete);
+    const fallbackComplete = !eastmoneyComplete && FALLBACK_HISTORY_PROVIDERS.some((provider) => {
+      const cached = preloaded.get(historyCacheIdentityKey(
+        cacheIdentity(item, provider, FALLBACK_PARSER_VERSION[provider]),
+      ));
       return Boolean(cached?.valid && cached.record.historyComplete);
     });
-    if (complete) continue;
-    const eastmoney = preloaded.get(historyCacheIdentityKey(eastmoneyIdentity));
+    if (eastmoneyComplete || fallbackComplete) continue;
     coldItems.push({
       key: `${item.exchange}:${item.code}`,
       exchange: item.exchange,
@@ -319,10 +316,31 @@ interface ScanQuote extends HistoryQuoteContext {
   quotedAt?: string;
 }
 
+const FALLBACK_HISTORY_PROVIDERS: readonly NoAdjustHistoryProvider[] = ['BaoStock', '腾讯行情'];
 const FALLBACK_PARSER_VERSION: Record<NoAdjustHistoryProvider, string> = {
   BaoStock: 'baostock-rust-v1',
   腾讯行情: 'tencent-kline-v1',
 };
+
+/**
+ * True when the preloaded snapshot may hold a complete fallback-provider cache
+ * for this item, or when no snapshot exists to prove otherwise. When false, a
+ * fresh primary cache is the only complete warm candidate: refreshWarmCacheAfterClose
+ * would return that same cache without any provider request, so the expensive
+ * sufficiency scan is redundant.
+ */
+function hasCompleteFallbackHistoryCache(
+  item: ScanUniverseItem,
+  preloaded: PreloadedHistoryCaches,
+): boolean {
+  if (!preloaded) return true;
+  return FALLBACK_HISTORY_PROVIDERS.some((provider) => {
+    const cached = preloaded.get(historyCacheIdentityKey(
+      cacheIdentity(item, provider, FALLBACK_PARSER_VERSION[provider]),
+    ));
+    return Boolean(cached?.valid && cached.record.historyComplete);
+  });
+}
 
 /**
  * Scan-level account health, shared by every history path of one runManualEtfScan
@@ -1388,7 +1406,8 @@ async function loadWithHistoryCache(
   if (isAfterCloseQuote(quote)) {
     if (cached.valid && cached.record.historyComplete
       && isHistoryCacheFreshForQuote(cached.record, quote)
-      && hasSufficientTechnicalHistory(cached.record.bars, quote, requirements)) {
+      && (!hasCompleteFallbackHistoryCache(item, preloadedCaches)
+        || hasSufficientTechnicalHistory(cached.record.bars, quote, requirements))) {
       counters.cacheHits += 1;
       return buildScanInput(item, quote, cached.record.bars, '东方财富');
     }
