@@ -1,5 +1,12 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
-import { createHistoryCacheRecord, type HistoryCacheIdentity, type HistoryCacheRecord } from './history';
+import {
+  createHistoryCacheRecord,
+  historyCacheIdentityFromRecord,
+  validateHistoryCacheHeader,
+  validateHistoryCacheRecord,
+  type HistoryCacheIdentity,
+  type HistoryCacheRecord,
+} from './history';
 import { runManualEtfScan, type ManualEtfScanDependencies } from './manual-scan';
 import { createHistoryCacheRepository, historyCacheIdentityKey, type HistoryCacheDriver } from './history-cache-storage';
 import {
@@ -14,6 +21,22 @@ import { fetchNoAdjustTechnicalHistoryFromProvider } from '../market-data';
 vi.mock('../market-data', async (importOriginal) => {
   const actual = await importOriginal<typeof import('../market-data')>();
   return { ...actual, fetchNoAdjustTechnicalHistoryFromProvider: vi.fn() };
+});
+
+const historyCalls = vi.hoisted(() => ({ fullValidate: 0, headerValidate: 0 }));
+vi.mock('./history', async (importOriginal) => {
+  const actual = await importOriginal<typeof import('./history')>();
+  return {
+    ...actual,
+    validateHistoryCacheRecord: (...args: Parameters<typeof actual.validateHistoryCacheRecord>) => {
+      historyCalls.fullValidate += 1;
+      return actual.validateHistoryCacheRecord(...args);
+    },
+    validateHistoryCacheHeader: (...args: Parameters<typeof actual.validateHistoryCacheHeader>) => {
+      historyCalls.headerValidate += 1;
+      return actual.validateHistoryCacheHeader(...args);
+    },
+  };
 });
 
 const TRADING_DATE = '2026-12-14';
@@ -158,6 +181,8 @@ function dependencies(
 describe('lazy history cache preload', () => {
   beforeEach(() => {
     vi.mocked(fetchNoAdjustTechnicalHistoryFromProvider).mockReset();
+    historyCalls.fullValidate = 0;
+    historyCalls.headerValidate = 0;
   });
 
   afterEach(async () => {
@@ -222,6 +247,96 @@ describe('lazy history cache preload', () => {
 
     preload.releaseKeys([validKey]);
     expect(preload.validate(identityFor(target))).toEqual({ valid: false, reason: 'cache_missing' });
+  });
+
+  it('shares one header validator between preload validation and full record validation', () => {
+    const target = item();
+    const bars = weekdaysEnding(TRADING_DATE, 40);
+    const base = recordFor(target, 'eastmoney', bars, AFTER_CLOSE_FETCHED_AT);
+    const identity = identityFor(target);
+    const incomplete = recordFor(target, 'eastmoney', bars, AFTER_CLOSE_FETCHED_AT, {
+      historyComplete: false,
+      nextPageEnd: '20200101',
+    });
+
+    for (const validRecord of [base, incomplete]) {
+      const header = validateHistoryCacheHeader(validRecord, identity);
+      const full = validateHistoryCacheRecord(validRecord, identity);
+      expect(header.valid).toBe(true);
+      expect(full.valid).toBe(true);
+      if (header.valid && full.valid) {
+        expect(header.header.historyComplete).toBe(full.record.historyComplete);
+      }
+    }
+
+    const invalidCases: Array<[string, unknown, HistoryCacheIdentity, string]> = [
+      ['identity mismatch', { ...base, code: '510500' }, identity, 'identity_mismatch:code'],
+      ['invalid expected identity', base, { ...identity, code: 'bad' }, 'expected_identity_invalid'],
+      ['fetchedAt missing', { ...base, fetchedAt: undefined }, identity, 'fetched_at_missing'],
+      ['fetchedAt invalid', { ...base, fetchedAt: 'not-an-iso-time' }, identity, 'fetched_at_invalid'],
+      ['barCount mismatch', { ...base, barCount: base.barCount + 1 }, identity, 'bar_count_mismatch'],
+      ['date bounds mismatch', { ...base, lastBarDate: PREVIOUS_DATE }, identity, 'date_bounds_mismatch'],
+      ['historyComplete invalid', { ...base, historyComplete: 'yes' }, identity, 'history_complete_invalid'],
+      ['incomplete without cursor', { ...base, historyComplete: false }, identity, 'page_cursor_invalid'],
+      ['incomplete with invalid cursor date', { ...base, historyComplete: false, nextPageEnd: '20261340' }, identity, 'page_cursor_invalid'],
+      ['incomplete with too-new cursor', { ...base, historyComplete: false, nextPageEnd: '20261231' }, identity, 'page_cursor_invalid'],
+      ['complete with page cursor', { ...base, nextPageEnd: '20200101' }, identity, 'completed_cache_has_page_cursor'],
+      ['probe fields incomplete', { ...base, lastSuccessfulProbeAt: AFTER_CLOSE_FETCHED_AT }, identity, 'probe_fields_incomplete'],
+      ['probe at invalid', {
+        ...base, lastSuccessfulProbeAt: 'bad', lastSuccessfulProbeTradingDate: TRADING_DATE,
+      }, identity, 'probe_at_invalid'],
+      ['probe date invalid', {
+        ...base, lastSuccessfulProbeAt: AFTER_CLOSE_FETCHED_AT, lastSuccessfulProbeTradingDate: PREVIOUS_DATE,
+      }, identity, 'probe_date_invalid'],
+      ['cacheKey mismatch', { ...base, cacheKey: 'bad-cache-key' }, identity, 'cache_key_mismatch'],
+    ];
+    for (const [name, value, expected, reason] of invalidCases) {
+      const header = validateHistoryCacheHeader(value, expected);
+      const full = validateHistoryCacheRecord(value, expected);
+      expect(header, name).toMatchObject({ valid: false, reason });
+      expect(full, name).toMatchObject({ valid: false, reason });
+    }
+
+    // Header validation intentionally does not walk inner bars; full validation
+    // still rejects corrupt OHLCV/close values before any series is used.
+    const corruptBars = bars.map((bar, index) => index === 5 ? { ...bar, close: -1 } : bar);
+    const corruptRecord = { ...base, bars: corruptBars };
+    expect(validateHistoryCacheHeader(corruptRecord, identity).valid).toBe(true);
+    expect(validateHistoryCacheRecord(corruptRecord, identity)).toMatchObject({
+      valid: false, reason: 'bar_invalid:5',
+    });
+
+    const badFirstDate = { ...base, bars: bars.map((bar, index) => index === 0 ? { ...bar, date: 'bad' } : bar) };
+    expect(validateHistoryCacheHeader(badFirstDate, identity)).toMatchObject({
+      valid: false, reason: 'bar_invalid:0',
+    });
+    expect(validateHistoryCacheRecord(badFirstDate, identity)).toMatchObject({
+      valid: false, reason: 'bar_invalid:0',
+    });
+    expect(historyCacheIdentityFromRecord(corruptRecord)).toEqual(identity);
+  });
+
+  it('builds the manifest from headers without invoking full bar validation', async () => {
+    const complete = item('510300');
+    const incomplete = item('510500');
+    const values = new Map<string, unknown>();
+    seedRecord(values, recordFor(complete, 'eastmoney', weekdaysEnding(TRADING_DATE, 40), AFTER_CLOSE_FETCHED_AT));
+    seedRecord(values, recordFor(incomplete, '腾讯行情', weekdaysEnding(TRADING_DATE, 40), AFTER_CLOSE_FETCHED_AT, {
+      historyComplete: false,
+      nextPageEnd: '20200101',
+    }));
+    historyCalls.fullValidate = 0;
+    historyCalls.headerValidate = 0;
+
+    const preload = await createHistoryCachePreload(driverFor(values));
+    expect(preload).toBeDefined();
+    if (!preload) return;
+    expect(preload.manifest.size).toBe(2);
+    expect(historyCalls.fullValidate).toBe(0);
+    expect(historyCalls.headerValidate).toBe(2);
+
+    expect(preload.validate(identityFor(complete))).toMatchObject({ valid: true });
+    expect(historyCalls.fullValidate).toBe(1);
   });
 
   it('reuses a fresh complete primary cache without touching fallback provider caches', async () => {
