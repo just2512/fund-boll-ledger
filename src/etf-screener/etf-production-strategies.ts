@@ -5,6 +5,7 @@
  * frozen yet. Results always pass through the shared strategy pipeline and
  * readiness gates so missing OHLCV/history remains UNKNOWN, never NO_MATCH.
  */
+import { isIsoDate } from '../iso-date';
 import { hasCompleteOhlcv, type DailyBar } from './history';
 import {
   MA_VOLUME_STRATEGY_DEFINITION,
@@ -42,17 +43,6 @@ export interface EtfProductionStrategyInput {
   asOfDate?: string;
   /** Set when the scan row's confirmed sequence is unavailable or has a calendar data error. */
   stale?: boolean;
-}
-
-function isCalendarDate(value: string): boolean {
-  if (!/^\d{4}-\d{2}-\d{2}$/.test(value)) return false;
-  const parsed = new Date(value + 'T00:00:00.000Z');
-  return Number.isFinite(parsed.getTime()) && parsed.toISOString().slice(0, 10) === value;
-}
-
-function selectBars(daily: readonly DailyBar[], asOfDate?: string): readonly DailyBar[] {
-  if (asOfDate === undefined || !isCalendarDate(asOfDate)) return daily;
-  return daily.filter((bar) => bar.date <= asOfDate);
 }
 
 /**
@@ -111,7 +101,15 @@ function executeProductionStrategy(
 export function evaluateEtfProductionStrategyPipeline(
   input: EtfProductionStrategyInput,
 ): StrategyPipelineOutput {
-  const selected = selectBars(input.daily, input.asOfDate);
+  const asOfDateValid = input.asOfDate === undefined || isIsoDate(input.asOfDate);
+  const selected = input.asOfDate !== undefined && asOfDateValid
+    ? input.daily.filter((bar) => bar.date <= input.asOfDate!)
+    : input.daily;
+  // A valid as-of date is already applied to selected; omit it from executor input
+  // so the strategy layer does not filter and validate the same series again.
+  const strategyInput = asOfDateValid && input.asOfDate !== undefined
+    ? { ...input, daily: selected, asOfDate: undefined }
+    : input;
   return runStrategyPipeline({
     assetType: 'etf',
     definitions: APPROVED_ETF_STRATEGY_DEFINITIONS,
@@ -125,7 +123,7 @@ export function evaluateEtfProductionStrategyPipeline(
       adjustment: 'none',
     },
     combine: 'AND',
-    execute: (definition, assetType) => executeProductionStrategy(definition, assetType, input),
+    execute: (definition, assetType) => executeProductionStrategy(definition, assetType, strategyInput),
   });
 }
 
