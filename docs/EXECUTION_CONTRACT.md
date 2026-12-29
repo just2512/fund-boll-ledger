@@ -187,8 +187,8 @@
 
 ### 10.4 个人项目的执行边界
 
-1. 本地 Claude Code 会话作为主控入口，可使用其 Worker / Agent 能力和 Worktree 启动并行任务；不要求用户逐个启动窗口。
-2. 不增加后台调度服务、消息队列、任务数据库、仪表盘、多人权限或复杂编排器；一个入口、独立 Worktree、必要脚本和 PR 即可。
+1. 唯一调度入口复用 `scripts/local-execution/run-parallel-delivery.ps1`，通过现有 `start-task.ps1` / `finish-task.ps1` 生命周期启动 Claude Code Worker；实现当前由 PR #338 提供，未进入 main 前不得声称入口已在主线可用，也不得另建第二套调度器。用户不需要逐个启动窗口。
+2. 不增加后台调度服务、消息队列、任务数据库、仪表盘、多人权限或复杂编排器；一个入口、独立 Worktree 和必要脚本即可。fake-worker 测试不能代替真实 Claude Code 多 Worker 实跑；真实并发代码提交未验证前必须保持 MISSING。
 3. 并行 Worker 数量与 ETF 行情请求并发无关；不得借并行开发提高 Provider 并发、放宽限流、减少证券 / K 线数量或降低数据质量门槛。
 4. 不 force push，不使用破坏性清理；不删除未合并或状态未知的工作分支。每轮逐条报告 PASS / FAIL / BLOCKED / MISSING / UNKNOWN，不得用平均结果掩盖失败。
 
