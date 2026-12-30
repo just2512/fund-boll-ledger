@@ -6,6 +6,7 @@ import {
   resolveItemScanQuote,
   runManualEtfScan,
   type ManualEtfScanDependencies,
+  type ManualEtfScanProgress,
   type QuoteResolutionScope,
 } from './manual-scan';
 import * as scanEngine from './scan-engine';
@@ -2450,5 +2451,53 @@ describe('Tencent bfq legacy fallback through the real manual scan', () => {
     expect(baoRecord!.bars.every((bar) =>
       Object.keys(bar).sort().join(',') === 'amount,close,date,high,low,open,volume')).toBe(true);
     expect(hasRequiredEtfProductionStrategyHistory(baoRecord!.bars, quoteContext)).toBe(true);
+  });
+
+  it('keeps a newly listed first-day ETF as an insufficient row instead of failing when providers return only today\'s open bar', async () => {
+    const { values, repository } = fixture();
+    const target = pool[0]!;
+    const quoteTime = `${TRADING} 10:00:00（北京时间）`;
+    vi.mocked(fetchNoAdjustTechnicalHistoryFromProvider).mockImplementation(async () => ({
+      validity: 'INSUFFICIENT',
+      reason: '最新 K 线尚未收盘，且没有可用的已确认历史 K 线',
+      interval: 'daily',
+      sourceBars: [{ date: TRADING, open: 1, high: 1.01, low: 0.99, close: 1, volume: 100, amount: 1000 }],
+    }) as never);
+    const loadDailyHistory = vi.fn(async () => { throw new Error('Eastmoney TLS unavailable'); });
+    const deps: ManualEtfScanDependencies = {
+      loadUniverse: vi.fn(async () => ({ rows: [target] })),
+      loadInput: vi.fn(async () => { throw new Error('cold cohort scan must not use loadInput'); }),
+      loadQuotes: vi.fn(async () => new Map([[`${target.exchange}:${target.code}`, {
+        code: target.code,
+        name: target.name,
+        tradingDate: TRADING,
+        quoteTime,
+        source: '腾讯行情' as const,
+      }]])),
+      loadDailyHistory,
+      getHistoryCacheRepository: () => repository,
+      now: () => `${TRADING}T02:00:00.000Z`,
+    };
+    const progress: ManualEtfScanProgress[] = [];
+
+    const snapshot = await runManualEtfScan(
+      new AbortController().signal,
+      (value) => progress.push(value),
+      deps,
+      emptyFilterConfig(),
+    );
+    const row = snapshot.rows[0]!;
+
+    expect(row.tradingDate).toBe(TRADING);
+    expect(row.quoteSource).toBe('腾讯行情');
+    expect(['东方财富', 'BaoStock', '腾讯行情']).toContain(row.historySource);
+    expect(row.issues).toEqual([]);
+    expect(row.periods.daily.status).toBe('unavailable');
+    expect(row.periods.daily.barCount).toBe(0);
+    expect(row.periods.daily.reason).toBe('没有可用的历史 K 线');
+    expect(row.strategyResults?.every((result) => result.status === 'UNKNOWN')).toBe(true);
+    expect(progress.at(-1)).toEqual(expect.objectContaining({ failed: 0, cacheErrors: 0 }));
+    // No confirmed bar exists yet, so an empty series must not be written to cache.
+    expect(values.size).toBe(0);
   });
 });

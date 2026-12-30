@@ -57,6 +57,20 @@
       "rowCount": 5,
       "columnCount": 11,
       "note": "Raw Tencent ifzq newfqkline/get bfq response stored byte-for-byte; captured 2026-12-25 17:15 Beijing time (after daily close), so the latest daily row is the same-day closing bar and the latest week/month row is the period still open at capture."
+    },
+    {
+      "file": "day-sh589670-20261230.json",
+      "symbol": "sh589670",
+      "period": "day",
+      "count": 2000,
+      "sourceUrl": "https://ifzq.gtimg.cn/appstock/app/newfqkline/get?param=sh589670%2Cday%2C%2C%2C2000%2Cbfq&_=1798599999999",
+      "capturedAt": "2026-12-30T04:41:30.323Z",
+      "httpStatus": 200,
+      "bytes": 1817,
+      "rawResponseSha256": "ba131f34f58fa484e51a6078936eb2afc3d311b99417e6d25d48dd218057bb2b",
+      "rowCount": 1,
+      "columnCount": 11,
+      "note": "Raw Tencent ifzq newfqkline/get bfq response for newly listed 589670 captured 2026-12-30 12:41 Beijing time (intraday); single in-progress bar with an object placeholder at column 6."
     }
   ]
 }

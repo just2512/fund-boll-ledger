@@ -92,13 +92,13 @@ afterEach(() => {
 
 describe('Tencent newfqkline bfq OHLCV history', () => {
   it('keeps real Tencent raw fixtures verifiable by URL, captured time and SHA256', () => {
-    expect(provenance.fixtures).toHaveLength(4);
+    expect(provenance.fixtures).toHaveLength(5);
     for (const meta of provenance.fixtures) {
       expect(meta.sourceUrl).toContain('ifzq.gtimg.cn/appstock/app/newfqkline/get');
       expect(decodeURIComponent(meta.sourceUrl)).toContain(`,${meta.period},,,${meta.count},bfq`);
       expect(meta.httpStatus).toBe(200);
       expect(meta.columnCount).toBe(11);
-      expect(meta.capturedAt).toMatch(/^2026-12-25T/);
+      expect(meta.capturedAt).toMatch(/^2026-12-\d{2}T/);
       fixtureText(meta.file);
     }
   });
@@ -148,6 +148,41 @@ describe('Tencent newfqkline bfq OHLCV history', () => {
       volume: 9364673,
       amount: 3_743_613_600,
     });
+  });
+
+  it('parses the real 589670 first-listing response and keeps its pre-close single bar unconfirmed', async () => {
+    const raw = fixtureText('day-sh589670-20261230');
+    stubFetch(() => new Response(raw, { status: 200 }));
+
+    const intraday = await fetchNoAdjustTechnicalHistoryFromProvider(
+      { code: '589670', market: '沪市' },
+      quoteFor('589670', '2026-12-30', '2026-12-30 10:04:05（北京时间）'),
+      '腾讯行情',
+      undefined,
+      '2000-01-01',
+    );
+    expect(intraday.validity).toBe('INSUFFICIENT');
+    expect(intraday.sourceBars).toEqual([{
+      date: '2026-12-30',
+      open: 0.971,
+      close: 0.955,
+      high: 0.981,
+      low: 0.955,
+      volume: 538926,
+      amount: 52_360_000,
+    }]);
+    expect(hasCompleteOhlcv(dailyBar(intraday.sourceBars[0]!))).toBe(true);
+
+    const closed = await fetchNoAdjustTechnicalHistoryFromProvider(
+      { code: '589670', market: '沪市' },
+      quoteFor('589670', '2026-12-30', '2026-12-30 15:00:00（北京时间）'),
+      '腾讯行情',
+      undefined,
+      '2000-01-01',
+    );
+    expect(closed.validity).toBe('VALID');
+    if (closed.validity !== 'VALID') return;
+    expect(closed.series.bars).toEqual([{ date: '2026-12-30', close: 0.955 }]);
   });
 
   it('maps real SZ daily bfq rows with the same share-hand and yuan-wan units', async () => {
