@@ -1,10 +1,10 @@
 /** Production ETF strategy wiring for the v1.2 approved strategy set.
  *
- * MaVolume and TurtleTrade run per single-security row through the shared
- * strategy pipeline and readiness gates. RPS is a scan-level cross-sectional
- * strategy evaluated once after every official ETF row is available; it is
- * never evaluated by the single-security executor. Missing OHLCV/history
- * remains UNKNOWN, never NO_MATCH.
+ * MaVolume, TurtleTrade and HighTightFlag (ETF-only) run per single-security
+ * row through the shared strategy pipeline and readiness gates. RPS is a
+ * scan-level cross-sectional strategy evaluated once after every official ETF
+ * row is available; it is never evaluated by the single-security executor.
+ * Missing OHLCV/history remains UNKNOWN, never NO_MATCH.
  */
 import { selectConfirmedMacdBars, type MacdQuoteContext } from '../macd';
 import { isIsoDate } from '../iso-date';
@@ -16,12 +16,16 @@ import {
   type RpsSecurityHistory,
 } from './rps';
 import {
+  HIGH_TIGHT_FLAG_STRATEGY_DEFINITION,
+  HIGH_TIGHT_FLAG_STRATEGY_ID,
   MA_VOLUME_STRATEGY_DEFINITION,
   MA_VOLUME_STRATEGY_ID,
   TURTLE_TRADE_STRATEGY_DEFINITION,
   TURTLE_TRADE_STRATEGY_ID,
+  evaluateHighTightFlagStrategy,
   evaluateMaVolumeStrategy,
   evaluateTurtleTradeStrategy,
+  type HighTightFlagParameters,
   type MaVolumeParameters,
   type TurtleTradeParameters,
 } from './sequoia-strategies';
@@ -42,6 +46,7 @@ import type {
 export const APPROVED_ETF_STRATEGY_DEFINITIONS: readonly StrategyDefinition[] = [
   MA_VOLUME_STRATEGY_DEFINITION,
   TURTLE_TRADE_STRATEGY_DEFINITION,
+  HIGH_TIGHT_FLAG_STRATEGY_DEFINITION,
 ];
 
 export const ETF_RPS_POOL_CONFIG = Object.freeze({
@@ -168,6 +173,15 @@ function executeProductionStrategy(
       ...(parameters ? { parameters } : {}),
     });
   }
+  if (definition.id === HIGH_TIGHT_FLAG_STRATEGY_ID) {
+    const parameters = definition.parametersByAsset.etf as unknown as HighTightFlagParameters | undefined;
+    return evaluateHighTightFlagStrategy({
+      bars: input.daily,
+      assetType,
+      ...(input.asOfDate !== undefined ? { asOfDate: input.asOfDate } : {}),
+      ...(parameters ? { parameters } : {}),
+    });
+  }
   return {
     strategyId: definition.id,
     assetType,
@@ -176,7 +190,7 @@ function executeProductionStrategy(
   };
 }
 
-/** Execute both approved ETF strategies through readiness -> executor -> aggregation. */
+/** Execute all approved single-security ETF strategies through readiness -> executor -> aggregation. */
 export function evaluateEtfProductionStrategyPipeline(
   input: EtfProductionStrategyInput,
 ): StrategyPipelineOutput {

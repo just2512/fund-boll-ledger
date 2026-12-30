@@ -3,6 +3,7 @@
  * Sequoia-X source (commit 1bc54e5617b25f3c2c27ffb67750f45e4292bc32):
  * - sequoia_x/strategy/ma_volume.py
  * - sequoia_x/strategy/turtle_trade.py
+ * - sequoia_x/strategy/high_tight_flag.py (via ./high-tight-flag, ETF-only)
  *
  * Pure calculation only: no UI, storage, provider, scheduler, or generic DSL.
  */
@@ -10,9 +11,12 @@ import {
   hasCompleteOhlcv,
   type DailyBar,
 } from './history';
+import { evaluateHighTightFlag } from './high-tight-flag';
 import { isIsoDate } from '../iso-date';
+import { HIGH_TIGHT_FLAG_STRATEGY_ID } from './types';
 import type { AssetType, StrategyDefinition, StrategyResult } from './types';
 
+export { HIGH_TIGHT_FLAG_STRATEGY_ID };
 export const MA_VOLUME_STRATEGY_ID = 'sequoia-ma-volume';
 export const TURTLE_TRADE_STRATEGY_ID = 'sequoia-turtle-trade';
 
@@ -104,6 +108,49 @@ export const TURTLE_TRADE_STRATEGY_DEFINITION: StrategyDefinition = {
   parametersByAsset: {
     stock: TURTLE_TRADE_PARAMETERS_BY_ASSET.stock,
     etf: TURTLE_TRADE_PARAMETERS_BY_ASSET.etf,
+  },
+};
+
+export interface HighTightFlagParameters {
+  momentumWindow: number;
+  consolidationWindow: number;
+  volumeWindow: number;
+  momentumMultiplier: number;
+  consolidationRatio: number;
+  highLevelRatio: number;
+  volumeShrinkRatio: number;
+}
+
+/** Sequoia-X high_tight_flag.py exact source constants; there are no externalized parameters. */
+export const HIGH_TIGHT_FLAG_SOURCE_PARAMETERS: Readonly<HighTightFlagParameters> = {
+  momentumWindow: 40,
+  consolidationWindow: 10,
+  volumeWindow: 20,
+  momentumMultiplier: 1.6,
+  consolidationRatio: 1.15,
+  highLevelRatio: 0.8,
+  volumeShrinkRatio: 0.6,
+};
+
+/**
+ * ETF-only applicability: the five conditions use only same-source unadjusted
+ * daily high/low/volume ratios (see high-tight-flag.ts evidence comment) and no
+ * stock-only input. Stock has no parameter set and inherits nothing.
+ */
+export const HIGH_TIGHT_FLAG_PARAMETERS_BY_ASSET: Readonly<Record<'etf', Readonly<HighTightFlagParameters>>> = {
+  etf: { ...HIGH_TIGHT_FLAG_SOURCE_PARAMETERS },
+};
+
+export const HIGH_TIGHT_FLAG_STRATEGY_DEFINITION: StrategyDefinition = {
+  id: HIGH_TIGHT_FLAG_STRATEGY_ID,
+  name: 'Sequoia-X 高紧旗形',
+  algorithmVersion: 'sequoia-high-tight-flag-v1',
+  supportedAssets: ['etf'],
+  requiredFields: ['close', 'high', 'low', 'volume'],
+  requiredIndicators: [],
+  requiredBars: HIGH_TIGHT_FLAG_SOURCE_PARAMETERS.momentumWindow,
+  parametersByAsset: {
+    etf: HIGH_TIGHT_FLAG_PARAMETERS_BY_ASSET.etf,
   },
 };
 
@@ -241,4 +288,36 @@ export function evaluateTurtleTradeStrategy(
     assetType,
     status: breakout && liquid && bullish && trulyUp ? 'MATCH' : 'NO_MATCH',
   };
+}
+
+/**
+ * ETF-only adapter around the verified Sequoia-X HighTightFlag pure helper.
+ * The helper fixes the five source thresholds, so there is no override to
+ * apply; the asset parameter object exists for readiness/asset separation.
+ */
+export function evaluateHighTightFlagStrategy(
+  input: StrategyEvaluationInput<HighTightFlagParameters>,
+): StrategyResult {
+  const { assetType, asOfDate } = input;
+  if (assetType !== 'etf') {
+    return {
+      strategyId: HIGH_TIGHT_FLAG_STRATEGY_ID,
+      assetType,
+      status: 'N/A',
+      reason: 'STRATEGY_NOT_SUPPORTED_FOR_ASSET',
+    };
+  }
+  const result = evaluateHighTightFlag({
+    bars: input.bars,
+    ...(asOfDate !== undefined ? { asOfDate } : {}),
+  });
+  if (result.status === 'UNKNOWN') {
+    return {
+      strategyId: HIGH_TIGHT_FLAG_STRATEGY_ID,
+      assetType,
+      status: 'UNKNOWN',
+      reason: result.reason ?? 'HIGH_TIGHT_FLAG_UNKNOWN',
+    };
+  }
+  return { strategyId: HIGH_TIGHT_FLAG_STRATEGY_ID, assetType, status: result.status };
 }
