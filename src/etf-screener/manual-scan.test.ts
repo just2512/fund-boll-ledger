@@ -6,6 +6,7 @@ import {
   resolveItemScanQuote,
   runManualEtfScan,
   type ManualEtfScanDependencies,
+  type ManualEtfScanPerformance,
   type ManualEtfScanProgress,
   type QuoteResolutionScope,
 } from './manual-scan';
@@ -2500,5 +2501,159 @@ describe('Tencent bfq legacy fallback through the real manual scan', () => {
     expect(progress.at(-1)).toEqual(expect.objectContaining({ failed: 0, cacheErrors: 0 }));
     // No confirmed bar exists yet, so an empty series must not be written to cache.
     expect(values.size).toBe(0);
+  });
+});
+
+describe('manual ETF scan progress coalescing and performance statistics', () => {
+  const pool = (count: number): ScanUniverseItem[] => Array.from({ length: count }, (_, index) => ({
+    code: String(510000 + index),
+    name: `ETF${index}`,
+    exchange: 'SH',
+    assetClass: 'unknown',
+    marketScope: 'unknown',
+    listingDate: 'unknown',
+    instrumentStatus: 'unknown',
+  }));
+
+  it('coalesces per-ETF progress callbacks while keeping the first completion and final totals exact', async () => {
+    const rows = pool(40);
+    const deps: ManualEtfScanDependencies = {
+      loadUniverse: vi.fn(async () => ({ rows })),
+      loadInput: vi.fn(async (item) => input(item)),
+    };
+    const progress: ManualEtfScanProgress[] = [];
+    const snapshot = await runManualEtfScan(new AbortController().signal, (value) => progress.push(value), deps);
+
+    expect(snapshot.rows).toHaveLength(40);
+    expect(snapshot.rows.map((row) => row.code)).toEqual(rows.map((row) => row.code));
+    expect(progress[0]).toEqual(expect.objectContaining({ completed: 0, total: 40, failed: 0 }));
+    expect(progress.some((value) => value.completed === 1)).toBe(true);
+    expect(progress.length).toBeLessThan(40);
+    expect(progress.at(-1)).toEqual(expect.objectContaining({ completed: 40, total: 40, failed: 0 }));
+    for (let index = 1; index < progress.length; index += 1) {
+      expect(progress[index].completed).toBeGreaterThan(progress[index - 1].completed);
+    }
+  });
+
+  it('bounds progress callbacks by the minimum interval when completions are spread over time', async () => {
+    const rows = pool(12);
+    let clock = 0;
+    Object.defineProperty(performance, 'now', { value: () => clock, configurable: true, writable: true });
+    try {
+      const deps: ManualEtfScanDependencies = {
+        loadUniverse: vi.fn(async () => ({ rows })),
+        loadInput: vi.fn(async (item) => {
+          clock += 100;
+          return input(item);
+        }),
+      };
+      const progress: Array<{ completed: number; at: number }> = [];
+      await runManualEtfScan(new AbortController().signal, (value) => progress.push({ completed: value.completed, at: clock }), deps);
+
+      expect(progress[0]).toEqual({ completed: 0, at: 0 });
+      expect(progress.at(-1)?.completed).toBe(12);
+      // 13 state changes (initial + 12 items) are delivered as a bounded subset.
+      expect(progress.length).toBeLessThan(13);
+      expect(progress.length).toBeGreaterThanOrEqual(3);
+      for (let index = 2; index < progress.length; index += 1) {
+        const previous = progress[index - 1];
+        const current = progress[index];
+        if (previous.completed === 1 || current.completed === 12) continue;
+        expect(current.at - previous.at).toBeGreaterThanOrEqual(250);
+      }
+    } finally {
+      Reflect.deleteProperty(performance, 'now');
+    }
+  });
+
+  it('reports opt-in stage and cache timings without changing scan results', async () => {
+    const rows = pool(4);
+    const baseInput = input(rows[0]);
+    const tradingDate = baseInput.daily[baseInput.daily.length - 1].date;
+    const values = new Map<string, unknown>();
+    const driver: HistoryCacheDriver = {
+      get: vi.fn(async (key: string) => values.get(key)),
+      put: vi.fn(async (key: string, value: HistoryCacheRecord) => { values.set(key, value); }),
+      getMany: vi.fn(async (keys: readonly string[]) => {
+        const found = new Map<string, unknown>();
+        for (const key of keys) if (values.has(key)) found.set(key, values.get(key));
+        return found;
+      }),
+    };
+    const repository = createHistoryCacheRepository(driver);
+    for (const item of rows) {
+      await repository.save(createHistoryCacheRecord({
+        identity: {
+          assetType: 'etf', code: item.code, exchange: item.exchange,
+          provider: 'eastmoney', adjustment: 'none', timeframe: '1d',
+          schemaVersion: 1, parserVersion: 'eastmoney-kline-v2',
+        },
+        fetchedAt: `${tradingDate}T04:00:00.000Z`,
+        bars: baseInput.daily,
+      }));
+    }
+    const quote = {
+      code: rows[0].code,
+      name: rows[0].name,
+      tradingDate,
+      quoteTime: `${tradingDate} 14:59:00（北京时间）`,
+      source: '腾讯行情' as const,
+    };
+    const run = async (onPerformance?: (value: ManualEtfScanPerformance) => void) => {
+      const deps: ManualEtfScanDependencies = {
+        loadUniverse: vi.fn(async () => ({ rows })),
+        loadInput: vi.fn(async (item) => input(item)),
+        loadQuote: vi.fn(async () => { throw new Error('prefetched quote must be used'); }),
+        loadQuotes: vi.fn(async () => new Map(rows.map((item) => [
+          `${item.exchange}:${item.code}`,
+          { ...quote, code: item.code, name: item.name },
+        ]))),
+        loadDailyHistory: vi.fn(async () => { throw new Error('same-day fresh cache must not request history'); }),
+        getHistoryCacheRepository: () => repository,
+        now: () => `${tradingDate}T05:00:00.000Z`,
+        ...(onPerformance ? { onPerformance } : {}),
+      };
+      const progress: ManualEtfScanProgress[] = [];
+      const snapshot = await runManualEtfScan(
+        new AbortController().signal,
+        (value) => progress.push(value),
+        deps,
+        emptyFilterConfig(),
+      );
+      return { snapshot, progress };
+    };
+
+    const baseline = await run();
+    let stats: ManualEtfScanPerformance | undefined;
+    const measured = await run((value) => { stats = value; });
+
+    const comparable = (rows: readonly typeof measured.snapshot.rows[number][]) =>
+      JSON.stringify(rows.map((row) => ({ ...row, fetchedAt: undefined })));
+    expect(comparable(measured.snapshot.rows)).toBe(comparable(baseline.snapshot.rows));
+    expect(measured.snapshot.rows.every((row) => row.periods.daily.status === 'ready')).toBe(true);
+    expect(measured.progress.at(-1)).toEqual(expect.objectContaining({
+      completed: 4, total: 4, failed: 0, cacheHits: 4, cacheMisses: 0, cacheErrors: 0,
+    }));
+    expect(stats).toBeDefined();
+    const performanceStats = stats!;
+    expect(performanceStats.totalMs).toBeGreaterThanOrEqual(0);
+    expect(performanceStats.universeMs).toBeGreaterThanOrEqual(0);
+    expect(performanceStats.manifestMs).toBeGreaterThanOrEqual(0);
+    expect(performanceStats.primaryPrefetchMs).toBeGreaterThanOrEqual(0);
+    expect(performanceStats.itemsMs).toBeGreaterThanOrEqual(0);
+    expect(performanceStats.phase2Ms).toBeGreaterThanOrEqual(0);
+    expect(performanceStats.finalizeMs).toBeGreaterThanOrEqual(0);
+    expect(performanceStats.progress.requested).toBe(5);
+    expect(performanceStats.progress.emitted).toBeGreaterThanOrEqual(2);
+    expect(performanceStats.progress.emitted).toBeLessThanOrEqual(performanceStats.progress.requested);
+    expect(performanceStats.progress.requested - performanceStats.progress.emitted)
+      .toBe(performanceStats.progress.coalesced);
+    expect(performanceStats.progress.onProgressMs).toBeGreaterThanOrEqual(0);
+    expect(performanceStats.cache.loadManifestCalls).toBe(1);
+    expect(performanceStats.cache.loadManyCalls).toBe(1);
+    expect(performanceStats.cache.loadManifestMs).toBeGreaterThanOrEqual(0);
+    expect(performanceStats.cache.loadManyMs).toBeGreaterThanOrEqual(0);
+    expect(performanceStats.cache.saveCalls).toBe(0);
+    expect(performanceStats.cache.loadCalls).toBe(0);
   });
 });
