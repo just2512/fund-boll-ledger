@@ -148,6 +148,54 @@ function New-MigratedPair {
     }
 }
 
+function Write-JsonFile {
+    param(
+        [Parameter(Mandatory = $true)][string]$Path,
+        [Parameter(Mandatory = $true)]$Value
+    )
+    $parent = Split-Path -Parent $Path
+    if (-not [string]::IsNullOrEmpty($parent)) {
+        [void][System.IO.Directory]::CreateDirectory($parent)
+    }
+    $json = $Value | ConvertTo-Json -Depth 8
+    $encoding = New-Object System.Text.UTF8Encoding($false)
+    [System.IO.File]::WriteAllText($Path, $json, $encoding)
+}
+
+function New-ProcessSnapshot {
+    param(
+        [Parameter(Mandatory = $true)][string]$Path,
+        [Parameter(Mandatory = $true)][object[]]$Processes
+    )
+    Write-JsonFile -Path $Path -Value ([ordered]@{ processes = @($Processes) })
+}
+
+function New-EvidenceFile {
+    param(
+        [Parameter(Mandatory = $true)][string]$Path,
+        [Parameter(Mandatory = $true)][bool]$AllPass,
+        [Parameter(Mandatory = $true)]$Checks
+    )
+    Write-JsonFile -Path $Path -Value ([ordered]@{ allPass = $AllPass; checks = $Checks })
+}
+
+function Invoke-MigratedPostUseCase {
+    param([Parameter(Mandatory = $true)][string]$CaseName)
+    $pair = New-MigratedPair -CaseName $CaseName
+    $evidence = Join-Path $pair.CaseDir 'persistence-after-restart.json'
+    New-EvidenceFile -Path $evidence -AllPass $true -Checks ([ordered]@{
+        ledgerDigestMatches = $true
+        filterConfigMatches = $true
+    })
+    return [pscustomobject]@{
+        CaseDir = $pair.CaseDir
+        Source = $pair.Source
+        Target = $pair.Target
+        Manifest = $pair.Manifest
+        Evidence = $evidence
+    }
+}
+
 try {
     Invoke-TestCase -Name 'Inspect 输出文件数/字节/逐文件 SHA-256 清单且不写源' -Body {
         $caseDir = Join-Path $tempRoot 'inspect'
@@ -420,6 +468,270 @@ try {
         Assert-Equal 0 $result.ExitCode "RemoveSource 应成功：$($result.Output)"
         Assert-True (-not (Test-Path -LiteralPath $pair.Source)) '注入的测试源应被清理'
         Assert-Equal $targetBefore (Get-TreeSnapshot -Root $pair.Target) '目标必须保持不变'
+        Assert-True (Test-Path -LiteralPath $pair.Manifest -PathType Leaf) '迁移清单应保留'
+        Assert-Equal $manifestBefore (Get-Content -LiteralPath $pair.Manifest -Raw) '迁移清单内容不得改变'
+        Assert-True (Test-Path -LiteralPath $sentinel -PathType Leaf) '源目录之外的兄弟文件不得被触碰'
+    }
+
+    Invoke-TestCase -Name 'Migrate 进程命令行引用源 profile 路径（WebView2/正斜杠）时拒绝' -Body {
+        $caseDir = Join-Path $tempRoot 'process-cmdline-source'
+        $source = Join-Path $caseDir 'source'
+        $target = Join-Path $caseDir 'target'
+        $manifest = Join-Path $caseDir 'migration-manifest.json'
+        $snapshot = Join-Path $caseDir 'processes.json'
+        New-FixtureFiles -Root $source -Seed 23
+        $sourceBefore = Get-TreeSnapshot -Root $source
+        $sourceWithForwardSlashes = ((Resolve-Path -LiteralPath $source).Path.Replace('\', '/')).ToUpperInvariant()
+        New-ProcessSnapshot -Path $snapshot -Processes @([ordered]@{
+            name = 'msedgewebview2.exe'
+            processId = 4242
+            parentProcessId = 1000
+            commandLine = '"C:\Program Files (x86)\Microsoft\EdgeWebView\Application\msedgewebview2.exe" --user-data-dir="' + $sourceWithForwardSlashes + '" --webview-exe-name=fund-boll-ledger.exe'
+        })
+
+        $result = Invoke-MigrationScript -ScriptArguments @(
+            '-Action', 'Migrate',
+            '-SourcePath', $source,
+            '-TargetPath', $target,
+            '-ManifestPath', $manifest,
+            '-ProcessNames', $script:NoProcess,
+            '-ProcessSnapshotPath', $snapshot
+        )
+        Assert-True ($result.ExitCode -ne 0) '命令行引用源 profile 必须非零退出'
+        Assert-True ($result.Output -match 'profile') "应输出 profile 原因：$($result.Output)"
+        Assert-True (-not (Test-Path -LiteralPath $target)) '拒绝时不得创建目标'
+        Assert-Equal $sourceBefore (Get-TreeSnapshot -Root $source) '拒绝时不得修改源'
+    }
+
+    Invoke-TestCase -Name 'Migrate 进程名匹配（注入快照）时拒绝' -Body {
+        $caseDir = Join-Path $tempRoot 'process-name'
+        $source = Join-Path $caseDir 'source'
+        $target = Join-Path $caseDir 'target'
+        $manifest = Join-Path $caseDir 'migration-manifest.json'
+        $snapshot = Join-Path $caseDir 'processes.json'
+        New-FixtureFiles -Root $source -Seed 29
+        $sourceBefore = Get-TreeSnapshot -Root $source
+        New-ProcessSnapshot -Path $snapshot -Processes @([ordered]@{
+            name = 'fund-boll-ledger.exe'
+            processId = 4243
+            parentProcessId = 1000
+            commandLine = 'D:\fund-boll-ledger-data\app-install\fund-boll-ledger.exe'
+        })
+
+        $result = Invoke-MigrationScript -ScriptArguments @(
+            '-Action', 'Migrate',
+            '-SourcePath', $source,
+            '-TargetPath', $target,
+            '-ManifestPath', $manifest,
+            '-ProcessSnapshotPath', $snapshot
+        )
+        Assert-True ($result.ExitCode -ne 0) '进程名匹配必须非零退出'
+        Assert-True ($result.Output -match 'fund-boll-ledger') "应输出进程名原因：$($result.Output)"
+        Assert-True (-not (Test-Path -LiteralPath $target)) '拒绝时不得创建目标'
+        Assert-Equal $sourceBefore (Get-TreeSnapshot -Root $source) '拒绝时不得修改源'
+    }
+
+    Invoke-TestCase -Name 'RemoveSource 进程命令行引用目标 profile 路径时拒绝且不删除源' -Body {
+        $pair = New-MigratedPair -CaseName 'process-cmdline-target'
+        $snapshot = Join-Path $pair.CaseDir 'processes.json'
+        $sourceBefore = Get-TreeSnapshot -Root $pair.Source
+        $targetBefore = Get-TreeSnapshot -Root $pair.Target
+        $targetWithForwardSlashes = ((Resolve-Path -LiteralPath $pair.Target).Path.Replace('\', '/')).ToLowerInvariant()
+        New-ProcessSnapshot -Path $snapshot -Processes @([ordered]@{
+            name = 'msedgewebview2.exe'
+            processId = 4244
+            parentProcessId = 1000
+            commandLine = 'msedgewebview2.exe --user-data-dir=' + $targetWithForwardSlashes + ' --embedded-browser-webview=1'
+        })
+
+        $result = Invoke-MigrationScript -ScriptArguments @(
+            '-Action', 'RemoveSource',
+            '-ConfirmSourceRemoval',
+            '-AcceptVerifiedPostUseTarget',
+            '-SourcePath', $pair.Source,
+            '-TargetPath', $pair.Target,
+            '-ManifestPath', $pair.Manifest,
+            '-ProcessNames', $script:NoProcess,
+            '-ProcessSnapshotPath', $snapshot
+        )
+        Assert-True ($result.ExitCode -ne 0) '命令行引用目标 profile 必须非零退出'
+        Assert-Equal $sourceBefore (Get-TreeSnapshot -Root $pair.Source) '拒绝时不得删除源'
+        Assert-Equal $targetBefore (Get-TreeSnapshot -Root $pair.Target) '拒绝时不得修改目标'
+    }
+
+    Invoke-TestCase -Name 'RemoveSource post-use 模式缺少 -ConfirmSourceRemoval 时拒绝' -Body {
+        $pair = Invoke-MigratedPostUseCase -CaseName 'postuse-needs-confirm'
+        $sourceBefore = Get-TreeSnapshot -Root $pair.Source
+
+        $result = Invoke-MigrationScript -ScriptArguments @(
+            '-Action', 'RemoveSource',
+            '-AcceptVerifiedPostUseTarget',
+            '-PostUseVerificationEvidencePath', $pair.Evidence,
+            '-SourcePath', $pair.Source,
+            '-TargetPath', $pair.Target,
+            '-ManifestPath', $pair.Manifest,
+            '-ProcessNames', $script:NoProcess
+        )
+        Assert-True ($result.ExitCode -ne 0) 'post-use 缺少确认必须非零退出'
+        Assert-Equal $sourceBefore (Get-TreeSnapshot -Root $pair.Source) '未确认不得删除源'
+    }
+
+    Invoke-TestCase -Name 'RemoveSource post-use 模式目标缺少 IndexedDB 时拒绝' -Body {
+        $pair = Invoke-MigratedPostUseCase -CaseName 'postuse-no-indexeddb'
+        $indexedDb = Join-Path $pair.Target 'EBWebView\Default\IndexedDB'
+        Remove-Item -LiteralPath $indexedDb -Recurse -Force
+        $sourceBefore = Get-TreeSnapshot -Root $pair.Source
+        $targetBefore = Get-TreeSnapshot -Root $pair.Target
+
+        $result = Invoke-MigrationScript -ScriptArguments @(
+            '-Action', 'RemoveSource',
+            '-ConfirmSourceRemoval',
+            '-AcceptVerifiedPostUseTarget',
+            '-PostUseVerificationEvidencePath', $pair.Evidence,
+            '-SourcePath', $pair.Source,
+            '-TargetPath', $pair.Target,
+            '-ManifestPath', $pair.Manifest,
+            '-ProcessNames', $script:NoProcess
+        )
+        Assert-True ($result.ExitCode -ne 0) '目标缺少 IndexedDB 必须非零退出'
+        Assert-True ($result.Output -match 'IndexedDB') "应输出 IndexedDB 原因：$($result.Output)"
+        Assert-Equal $sourceBefore (Get-TreeSnapshot -Root $pair.Source) '拒绝时不得删除源'
+        Assert-Equal $targetBefore (Get-TreeSnapshot -Root $pair.Target) '拒绝时不得修改目标'
+    }
+
+    Invoke-TestCase -Name 'RemoveSource post-use 模式目标不在 D 盘时拒绝' -Body {
+        $caseDir = Join-Path $tempRoot 'postuse-target-not-d'
+        $source = Join-Path $caseDir 'source'
+        New-FixtureFiles -Root $source -Seed 31
+        $sourceBefore = Get-TreeSnapshot -Root $source
+
+        $result = Invoke-MigrationScript -ScriptArguments @(
+            '-Action', 'RemoveSource',
+            '-ConfirmSourceRemoval',
+            '-AcceptVerifiedPostUseTarget',
+            '-SourcePath', $source,
+            '-TargetPath', 'C:\Users\Jerry\AppData\Local\com.just2512.fundbollledger-unused-target',
+            '-ManifestPath', (Join-Path $caseDir 'manifest.json'),
+            '-ProcessNames', $script:NoProcess
+        )
+        Assert-True ($result.ExitCode -ne 0) '目标不在 D 盘必须非零退出'
+        Assert-Equal $sourceBefore (Get-TreeSnapshot -Root $source) '拒绝时不得删除源'
+    }
+
+    Invoke-TestCase -Name 'RemoveSource post-use 模式证据 allPass=false 或 checks 含 false 时拒绝' -Body {
+        $pair = Invoke-MigratedPostUseCase -CaseName 'postuse-bad-evidence'
+        [System.IO.File]::WriteAllText((Join-Path $pair.Target 'top.txt'), 'drifted-after-use')
+        $sourceBefore = Get-TreeSnapshot -Root $pair.Source
+        $targetBefore = Get-TreeSnapshot -Root $pair.Target
+
+        $allPassFalse = Join-Path $pair.CaseDir 'evidence-allpass-false.json'
+        New-EvidenceFile -Path $allPassFalse -AllPass $false -Checks ([ordered]@{ ledgerDigestMatches = $true })
+        $result1 = Invoke-MigrationScript -ScriptArguments @(
+            '-Action', 'RemoveSource',
+            '-ConfirmSourceRemoval',
+            '-AcceptVerifiedPostUseTarget',
+            '-PostUseVerificationEvidencePath', $allPassFalse,
+            '-SourcePath', $pair.Source,
+            '-TargetPath', $pair.Target,
+            '-ManifestPath', $pair.Manifest,
+            '-ProcessNames', $script:NoProcess
+        )
+        Assert-True ($result1.ExitCode -ne 0) 'allPass=false 必须非零退出'
+        Assert-True ($result1.Output -match 'allPass') "应输出 allPass 原因：$($result1.Output)"
+        Assert-Equal $sourceBefore (Get-TreeSnapshot -Root $pair.Source) 'allPass=false 不得删除源'
+        Assert-Equal $targetBefore (Get-TreeSnapshot -Root $pair.Target) 'allPass=false 不得修改目标'
+
+        $checkFalse = Join-Path $pair.CaseDir 'evidence-check-false.json'
+        New-EvidenceFile -Path $checkFalse -AllPass $true -Checks ([ordered]@{
+            ledgerDigestMatches = $true
+            historyCacheCount = $false
+        })
+        $result2 = Invoke-MigrationScript -ScriptArguments @(
+            '-Action', 'RemoveSource',
+            '-ConfirmSourceRemoval',
+            '-AcceptVerifiedPostUseTarget',
+            '-PostUseVerificationEvidencePath', $checkFalse,
+            '-SourcePath', $pair.Source,
+            '-TargetPath', $pair.Target,
+            '-ManifestPath', $pair.Manifest,
+            '-ProcessNames', $script:NoProcess
+        )
+        Assert-True ($result2.ExitCode -ne 0) 'checks 含 false 必须非零退出'
+        Assert-True ($result2.Output -match 'historyCacheCount') "应输出失败检查项：$($result2.Output)"
+        Assert-Equal $sourceBefore (Get-TreeSnapshot -Root $pair.Source) 'checks=false 不得删除源'
+        Assert-Equal $targetBefore (Get-TreeSnapshot -Root $pair.Target) 'checks=false 不得修改目标'
+    }
+
+    Invoke-TestCase -Name 'RemoveSource post-use 模式证据文件缺失时拒绝' -Body {
+        $pair = Invoke-MigratedPostUseCase -CaseName 'postuse-missing-evidence'
+        [System.IO.File]::WriteAllText((Join-Path $pair.Target 'top.txt'), 'drifted-after-use')
+        $sourceBefore = Get-TreeSnapshot -Root $pair.Source
+
+        $result = Invoke-MigrationScript -ScriptArguments @(
+            '-Action', 'RemoveSource',
+            '-ConfirmSourceRemoval',
+            '-AcceptVerifiedPostUseTarget',
+            '-PostUseVerificationEvidencePath', (Join-Path $pair.CaseDir 'not-exists.json'),
+            '-SourcePath', $pair.Source,
+            '-TargetPath', $pair.Target,
+            '-ManifestPath', $pair.Manifest,
+            '-ProcessNames', $script:NoProcess
+        )
+        Assert-True ($result.ExitCode -ne 0) '证据缺失必须非零退出'
+        Assert-Equal $sourceBefore (Get-TreeSnapshot -Root $pair.Source) '拒绝时不得删除源'
+    }
+
+    Invoke-TestCase -Name 'RemoveSource post-use 模式源文件变化时拒绝' -Body {
+        $pair = Invoke-MigratedPostUseCase -CaseName 'postuse-source-changed'
+        [System.IO.File]::WriteAllText((Join-Path $pair.Target 'top.txt'), 'drifted-after-use')
+        [System.IO.File]::WriteAllText((Join-Path $pair.Source 'top.txt'), 'source-changed-after-manifest')
+        $sourceBefore = Get-TreeSnapshot -Root $pair.Source
+        $targetBefore = Get-TreeSnapshot -Root $pair.Target
+
+        $result = Invoke-MigrationScript -ScriptArguments @(
+            '-Action', 'RemoveSource',
+            '-ConfirmSourceRemoval',
+            '-AcceptVerifiedPostUseTarget',
+            '-PostUseVerificationEvidencePath', $pair.Evidence,
+            '-SourcePath', $pair.Source,
+            '-TargetPath', $pair.Target,
+            '-ManifestPath', $pair.Manifest,
+            '-ProcessNames', $script:NoProcess
+        )
+        Assert-True ($result.ExitCode -ne 0) '源变化必须非零退出'
+        Assert-Equal $sourceBefore (Get-TreeSnapshot -Root $pair.Source) '拒绝时不得删除源'
+        Assert-Equal $targetBefore (Get-TreeSnapshot -Root $pair.Target) '拒绝时不得修改目标'
+    }
+
+    Invoke-TestCase -Name 'RemoveSource post-use 模式成功：删除注入测试源、保留已使用的 D 目标' -Body {
+        $pair = Invoke-MigratedPostUseCase -CaseName 'postuse-success'
+        $targetTop = Join-Path $pair.Target 'top.txt'
+        [System.IO.File]::WriteAllText($targetTop, 'drifted-after-real-use')
+        [System.IO.File]::WriteAllText((Join-Path $pair.Target 'extra-post-use.txt'), 'extra-after-use')
+        Remove-Item -LiteralPath (Join-Path $pair.Target 'Local State') -Force
+        $levelDb = Join-Path $pair.Target 'EBWebView\Default\IndexedDB\http_tauri.localhost_0.indexeddb.leveldb'
+        [System.IO.File]::WriteAllBytes((Join-Path $levelDb '000004.ldb'), [byte[]](1..64))
+        $sentinel = Join-Path $pair.CaseDir 'sentinel.txt'
+        [System.IO.File]::WriteAllText($sentinel, 'keep-me')
+        $targetBefore = Get-TreeSnapshot -Root $pair.Target
+        $manifestBefore = Get-Content -LiteralPath $pair.Manifest -Raw
+
+        $result = Invoke-MigrationScript -ScriptArguments @(
+            '-Action', 'RemoveSource',
+            '-ConfirmSourceRemoval',
+            '-AcceptVerifiedPostUseTarget',
+            '-PostUseVerificationEvidencePath', $pair.Evidence,
+            '-SourcePath', $pair.Source,
+            '-TargetPath', $pair.Target,
+            '-ManifestPath', $pair.Manifest,
+            '-ProcessNames', $script:NoProcess
+        )
+        Assert-Equal 0 $result.ExitCode "post-use RemoveSource 应成功：$($result.Output)"
+        Assert-True ($result.Output -match 'extra=2') "应记录 extra 差异统计：$($result.Output)"
+        Assert-True ($result.Output -match 'changed=1') "应记录 changed 差异统计：$($result.Output)"
+        Assert-True ($result.Output -match 'missing=1') "应记录 missing 差异统计：$($result.Output)"
+        Assert-True (-not (Test-Path -LiteralPath $pair.Source)) '注入的测试源应被清理'
+        Assert-Equal $targetBefore (Get-TreeSnapshot -Root $pair.Target) 'D 目标必须保持不变'
         Assert-True (Test-Path -LiteralPath $pair.Manifest -PathType Leaf) '迁移清单应保留'
         Assert-Equal $manifestBefore (Get-Content -LiteralPath $pair.Manifest -Raw) '迁移清单内容不得改变'
         Assert-True (Test-Path -LiteralPath $sentinel -PathType Leaf) '源目录之外的兄弟文件不得被触碰'
