@@ -253,17 +253,17 @@ describe('P9 产品比较 UI：默认不选中、用户明确触发才请求', (
     expect(outcome.results.get('159915')).toEqual({ code: '159915', ok: false, error: '资料请求失败：网络不可用' });
   });
 
-  it('fetchSelectedIndexLevels：仅核验组请求，透传组口径与 signal；口径不一致/抛错转失败', async () => {
+  it('fetchSelectedIndexLevels：仅核验组请求，按产品总收益口径请求 total_return；口径不一致/抛错转失败', async () => {
     const success: IndexLevelResult = {
       ok: true,
       series: REAL_INDEX_000300,
       metadata: {
         indexProvider: 'CSI',
         indexCode: '000300',
-        seriesCode: '000300',
-        returnType: 'price_return',
-        sourceId: 'tencent',
-        url: 'https://web.ifzq.gtimg.cn/param=sh000300',
+        seriesCode: 'H00300',
+        returnType: 'total_return',
+        sourceId: 'csindex',
+        url: 'https://www.csindex.com.cn/csindex-home/perf/index-perf?indexCode=H00300',
         fetchedAt: '2026-12-30T00:00:00.000Z',
       },
     };
@@ -272,8 +272,9 @@ describe('P9 产品比较 UI：默认不选中、用户明确触发才请求', (
     const group = groupOf([scanRow('510300', '沪深300ETF', bench()), scanRow('510310', '沪深300ETF', bench())]);
     const result = await fetchSelectedIndexLevels(group, { fetchIndexLevels, signal: controller.signal });
     expect(result).toEqual(success);
+    // group.returnType 是基准价格口径，但产品序列为复权净值总收益 → 必须请求 total_return 序列。
     expect(fetchIndexLevels).toHaveBeenCalledWith(
-      { indexProvider: 'CSI', indexCode: '000300', returnType: 'price_return' },
+      { indexProvider: 'CSI', indexCode: '000300', returnType: 'total_return' },
       { signal: controller.signal },
     );
 
@@ -282,14 +283,12 @@ describe('P9 产品比较 UI：默认不选中、用户明确触发才请求', (
     expect(skipped.ok).toBe(false);
     expect(fetchIndexLevels).toHaveBeenCalledTimes(1);
 
-    const mismatchGroup: IndexGroup = {
-      ...groupOf([
-        scanRow('510300', '沪深300ETF', bench({ returnType: 'total_return' })),
-        scanRow('510310', '沪深300ETF', bench({ returnType: 'total_return' })),
-      ]),
-      returnType: 'total_return',
+    const priceResponse: IndexLevelResult = {
+      ...success,
+      metadata: { ...success.metadata, seriesCode: '000300', returnType: 'price_return' },
     };
-    const mismatch = await fetchSelectedIndexLevels(mismatchGroup, { fetchIndexLevels });
+    const priceMock = vi.fn<FetchIndexLevels>().mockResolvedValue(priceResponse);
+    const mismatch = await fetchSelectedIndexLevels(group, { fetchIndexLevels: priceMock });
     expect(mismatch.ok).toBe(false);
     if (mismatch.ok) return;
     expect(mismatch.error).toContain('口径不一致');
@@ -300,6 +299,69 @@ describe('P9 产品比较 UI：默认不选中、用户明确触发才请求', (
     expect(thrown.ok).toBe(false);
     if (thrown.ok) return;
     expect(thrown.error).toContain('network down');
+  });
+
+  it('verified 000016 价格基准组：请求并接受 H00016 全收益序列并完成 TD/TE', async () => {
+    const h00016: LevelPoint[] = [
+      L('2026-11-26', 4800), L('2026-11-27', 4820), L('2026-11-30', 4810),
+      L('2026-12-01', 4840), L('2026-12-02', 4860), L('2026-12-03', 4850),
+    ];
+    const totalReturn: IndexLevelResult = {
+      ok: true,
+      series: h00016,
+      metadata: {
+        indexProvider: 'CSI',
+        indexCode: '000016',
+        seriesCode: 'H00016',
+        returnType: 'total_return',
+        sourceId: 'csindex',
+        url: 'https://www.csindex.com.cn/csindex-home/perf/index-perf?indexCode=H00016',
+        fetchedAt: '2026-12-30T00:00:00.000Z',
+      },
+    };
+    const fetchIndexLevels = vi.fn<FetchIndexLevels>().mockResolvedValue(totalReturn);
+    const bench000016 = (): EtfBenchmarkMetadata => bench({
+      indexCode: '000016',
+      indexName: '上证50指数',
+      indexMethodologyVersion: '版本号V1.1',
+      returnType: 'price_return',
+      currency: '人民币',
+      fxHedged: false,
+    });
+    const group: IndexGroup = {
+      indexProvider: 'CSI',
+      indexCode: '000016',
+      indexMethodologyVersion: '版本号V1.1',
+      returnType: 'price_return',
+      currency: '人民币',
+      fxHedged: false,
+      rows: [scanRow('510050', '上证50ETF', bench000016()), scanRow('510100', '上证50ETF', bench000016())],
+    };
+    expect(isVerifiedComparableGroup(group)).toBe(true);
+    const result = await fetchSelectedIndexLevels(group, { fetchIndexLevels });
+    expect(result.ok).toBe(true);
+    if (!result.ok) return;
+    expect(fetchIndexLevels).toHaveBeenCalledWith(
+      { indexProvider: 'CSI', indexCode: '000016', returnType: 'total_return' },
+      { signal: undefined },
+    );
+
+    const etfSeries: LevelPoint[] = [
+      L('2026-11-26', 2.7), L('2026-11-27', 2.72), L('2026-11-30', 2.73),
+      L('2026-12-01', 2.77), L('2026-12-02', 2.79), L('2026-12-03', 2.78),
+    ];
+    const results = new Map<string, FundProductFetchResult>([
+      ['510050', { code: '510050', ok: true, profile: profile({ code: '510050', name: '上证50ETF', totalReturnSeries: etfSeries }) }],
+    ]);
+    const view = buildProductCompareView(results, {
+      levels: result.series,
+      indexCode: group.indexCode,
+      indexReturnType: result.metadata.returnType,
+      requiredReturnType: 'total_return',
+    });
+    expect(view.rows[0].result.trackingDeviation).toBeDefined();
+    expect(view.rows[0].result.trackingError).toBeDefined();
+    expect(view.rows[0].result.missing.some((m) => m.field === 'trackingDeviation' || m.field === 'trackingError')).toBe(false);
   });
 
   it('资料源漏返回某只代码时标记该只失败，不伪造成功', async () => {

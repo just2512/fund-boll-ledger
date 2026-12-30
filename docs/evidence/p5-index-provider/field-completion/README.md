@@ -72,3 +72,12 @@
 - 复核发现 `HSSSHID` 原候选英文名截断（缺少末尾 `Index`），以官方 PDF 标题与正文完整名称 `Hang Seng Shanghai-Shenzhen-Hong Kong Innovative Drug Select 50 Index` 纠正；其余 16 条英文名一致。中文全称取自官方 zh-hk factsheet 标题，写入 canonical `indexFullName`。
 - 确定性合并脚本 `scripts/merge-p5-hsi-provider-evidence.mjs` 逐条验证 17 条证据、精确代码/官方名称/发布机构、SHA256 与 URL HTTP 200，仅写入 `indexProvider`、`indexFullName`、`providerEvidence`；不改 `returnType`、`currency`、`methodologyVersion`、`fxHedged` 或其他字段。
 - canonical `indexProvider` 从 435/498 提升至 **452/498**（provider unresolved 63→46）；分母保持 498，仅这 17 条变化。使用既有 `scripts/generate-p5-metadata-map.mjs` 更新生成 map（`indexCodes=452`、`returnTypes=127`、`fxHedged=0`）；未改 UI、DB、provider、回测、调度或通知。
+
+## 2026-12-31：fxHedged 官方定义证据合并（000016 / 000010 / 000688）
+
+- 来源：`docs/evidence/p5-index-provider/fxhedged-audit-20261230/audit.json` 与 `raw/` 官方原始字节。
+- 三个指数在 canonical 中已有 provider=CSI、currency=人民币、methodologyVersion、returnType=price_return（均为官方证据）；本批仅补充 `fxHedged=false` 及结构化 `fxHedgedEvidence`。
+- 逐码证据链：中证官方 `index-basic-info` JSON 明确 `currencyCn=人民币` / `currencyEn=CNY`；官方编制方案 PDF 第 1 页样本空间为沪市/科创板上市证券，第 2 页公式仅以「证券价格×调整股本数（×权重因子）」计算调整市值；对全部页面全文检索「汇率 / 对冲 / 外币 / hedge / currency / CNY / RMB」命中 0；据此审计证明该指数为纯人民币在岸股票价格指数、无外汇敞口或对冲安排。
+- 确定性合并通过 `node scripts/generate-p5-metadata-map.mjs --merge-fxhedged` 完成：先校验原始文件 bytes/SHA256、provider/currency 与证据 schema，再写入 canonical。`fxHedged` 从 0/498 提升至 **3/498**；`--check` PASS（`indexCodes=465`、`returnTypes=127`、`fxHedged=3`、`completeSixFields=3`）。
+- `399006` 复核仍缺 currency / methodologyVersion / fxHedged（CNI 官方无对应字段与版本标记），保持 MISSING 与 `pending`；未降低六字段分组门。
+- 生产链路同步：`official-scan-universe.ts` 仅当生成元数据六字段齐全时标 `verified`；`index-level-source.ts` 新增 000016/000010/000688 官方价格与 H/N 全收益/净收益序列映射（实测 HTTP 200）；P9 UI 对复权净值总收益产品序列统一请求 `total_return` 指数序列（不再用组基准价格口径请求价格指数）。

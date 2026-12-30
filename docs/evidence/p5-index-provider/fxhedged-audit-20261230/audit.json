@@ -1,0 +1,296 @@
+{
+  "task": "p5-fxhedged-audit-20261230",
+  "auditedAt": "2026-12-30",
+  "baseCommit": "a1343dbe7552099713b1f55969fee598ab87a5e5",
+  "denominator": 498,
+  "derivedCodesMerged": [
+    "000016",
+    "000010",
+    "000688"
+  ],
+  "candidateChecks": {
+    "399006": {
+      "status": "NOT_ELIGIBLE_FOR_MERGE",
+      "provider": "CNI",
+      "returnType": "price_return",
+      "currency": null,
+      "methodologyVersion": null,
+      "fxHedged": null,
+      "evidence": "Rechecked existing CNI audits (cni-currency-audit-20261218, cni-fulltext-currency-audit-20261218): CNI master list and selectIndexByCode expose no currency field; gz_399006.pdf has no currency/version marker; 399006 remains unresolved in group gate."
+    },
+    "950580": {
+      "status": "CHECKED_NOT_MERGED_THIS_BATCH",
+      "currency": "人民币",
+      "currencyEvidence": "csindex_basic_info_950580.json currencyCn=人民币",
+      "methodology": "canonical methodologyFallback SSE PDF V1.0 exists; scope limited to 000016/000010/000688 this batch"
+    }
+  },
+  "derivationRule": "fxHedged=false only when official currency field plus official index definition (sample space + index formula) establish a pure onshore RMB equity index with no FX conversion or hedging terms in the full methodology text. No inference from name, code prefix, or ETF trading currency.",
+  "entries": {
+    "000016": {
+      "indexCode": "000016",
+      "indexProvider": "CSI",
+      "indexFullName": "上证50指数",
+      "fxHedged": false,
+      "currency": "人民币",
+      "basis": "official_definition_rmb_onshore_no_fx",
+      "currencyEvidence": {
+        "sourceKind": "official_api_json",
+        "url": "https://www.csindex.com.cn/csindex-home/indexInfo/index-basic-info/000016",
+        "httpStatus": 200,
+        "fieldPath": "data.currencyCn / data.currencyEn / data.indexEnDesc",
+        "excerpt": "\"currencyCn\":\"人民币\",\"currencyEn\":\"CNY\"",
+        "file": "docs/evidence/p5-index-provider/fxhedged-audit-20261230/raw/csindex_basic_info_000016.json",
+        "bytes": 1181,
+        "sha256": "44bd88a3dc069ab09206ceca301a362db8ab2dab3529d2cd498369081e22b88b"
+      },
+      "methodology": {
+        "url": "https://oss-ch.csindex.com.cn/static/html/csindex/public/uploads/indices/detail/files/zh_CN/000016_Index_Methodology_cn.pdf",
+        "httpStatus": 200,
+        "page": 1,
+        "excerpt": "上证50 指数以上证180 指数样本为样本空间，挑选上海证券市场规模大、流动性好的最具代表性的50 只证券作为样本，综合反映上海证券市场最具市场影响力的一批龙头企业的整体表现。",
+        "formulaPage": 2,
+        "formulaExcerpt": "其中，调整市值＝∑(证券价格×调整股本数)。",
+        "versionMarker": "版本号V1.1",
+        "file": "docs/evidence/p5-index-provider/fxhedged-audit-20261230/raw/000016_methodology.pdf",
+        "bytes": 138004,
+        "sha256": "e8f1ce6045b7f91305fb28a1c898f61fceae8e2159ce665742d12fa4f8ceb5df"
+      },
+      "supportingEvidence": [
+        {
+          "sourceKind": "official_factsheet_pdf",
+          "url": "https://oss-ch.csindex.com.cn/static/html/csindex/public/uploads/indices/detail/files/zh_CN/000016factsheet.pdf",
+          "httpStatus": 200,
+          "page": 1,
+          "excerpt": "货币\n人民币",
+          "file": "docs/evidence/p5-index-provider/fxhedged-audit-20261230/raw/000016_factsheet.pdf",
+          "bytes": 448733,
+          "sha256": "c7196daa6a4a06ef706da7c0ca746bc7c52e9962c9b094129450bd63f2d4b051"
+        }
+      ],
+      "fxTermSearch": {
+        "scope": "full PyMuPDF text extraction of all 2 methodology pages",
+        "terms": [
+          "汇率",
+          "对冲",
+          "外币",
+          "hedge",
+          "Hedge",
+          "currency",
+          "Currency",
+          "CNY",
+          "RMB"
+        ],
+        "hits": 0
+      },
+      "reasoning": "官方中证基本信息接口明确 currencyCn=人民币、currencyEn=CNY；官方编制方案第1页定义样本空间为沪市上证180指数样本（A股），第2页指数公式仅以“证券价格×调整股本数”计算调整市值，全文无汇率、对冲、外币或汇率转换条款；因此该指数为纯人民币在岸股票价格指数、不具备任何外汇敞口或汇率对冲安排，fxHedged=false。未从指数名称/代码前缀/ETF交易币种推断。",
+      "reviewedAt": "2026-12-30"
+    },
+    "000010": {
+      "indexCode": "000010",
+      "indexProvider": "CSI",
+      "indexFullName": "上证180指数",
+      "fxHedged": false,
+      "currency": "人民币",
+      "basis": "official_definition_rmb_onshore_no_fx",
+      "currencyEvidence": {
+        "sourceKind": "official_api_json",
+        "url": "https://www.csindex.com.cn/csindex-home/indexInfo/index-basic-info/000010",
+        "httpStatus": 200,
+        "fieldPath": "data.currencyCn / data.currencyEn / data.indexEnDesc",
+        "excerpt": "\"currencyCn\":\"人民币\",\"currencyEn\":\"CNY\"",
+        "file": "docs/evidence/p5-index-provider/fxhedged-audit-20261230/raw/csindex_basic_info_000010.json",
+        "bytes": 1142,
+        "sha256": "bbd8084e937af0b9deb182c53c03246e16d8c424a085d2f21562be9bcef55745"
+      },
+      "methodology": {
+        "url": "https://oss-ch.csindex.com.cn/static/html/csindex/public/uploads/indices/detail/files/zh_CN/000010_Index_Methodology_cn.pdf",
+        "httpStatus": 200,
+        "page": 1,
+        "excerpt": "指数样本空间由同时满足以下条件的非ST、*ST 沪市A 股和红筹企业发行的存托凭证组成：",
+        "formulaPage": 2,
+        "formulaExcerpt": "其中，调整市值＝∑(证券价格×调整股本数×权重因子)。",
+        "versionMarker": "版本号V1.2",
+        "file": "docs/evidence/p5-index-provider/fxhedged-audit-20261230/raw/000010_methodology.pdf",
+        "bytes": 141563,
+        "sha256": "7d253eb8fe936ba84b02bfa0dd1f588a38ea4880fd41ac5001031f90768d6c71"
+      },
+      "supportingEvidence": [],
+      "fxTermSearch": {
+        "scope": "full PyMuPDF text extraction of all 2 methodology pages",
+        "terms": [
+          "汇率",
+          "对冲",
+          "外币",
+          "hedge",
+          "Hedge",
+          "currency",
+          "Currency",
+          "CNY",
+          "RMB"
+        ],
+        "hits": 0
+      },
+      "reasoning": "官方中证基本信息接口明确 currencyCn=人民币、currencyEn=CNY；官方编制方案第1页定义样本空间为沪市A股及红筹企业存托凭证，第2页指数公式仅以“证券价格×调整股本数×权重因子”计算调整市值，全文无汇率、对冲、外币或汇率转换条款；因此该指数为纯人民币在岸股票价格指数、不具备任何外汇敞口或汇率对冲安排，fxHedged=false。未从名称/代码前缀/ETF交易币种推断。",
+      "reviewedAt": "2026-12-30"
+    },
+    "000688": {
+      "indexCode": "000688",
+      "indexProvider": "CSI",
+      "indexFullName": "上证科创板50成份指数",
+      "fxHedged": false,
+      "currency": "人民币",
+      "basis": "official_definition_rmb_onshore_no_fx",
+      "currencyEvidence": {
+        "sourceKind": "official_api_json",
+        "url": "https://www.csindex.com.cn/csindex-home/indexInfo/index-basic-info/000688",
+        "httpStatus": 200,
+        "fieldPath": "data.currencyCn / data.currencyEn / data.indexEnDesc",
+        "excerpt": "\"currencyCn\":\"人民币\",\"currencyEn\":\"CNY\"",
+        "file": "docs/evidence/p5-index-provider/fxhedged-audit-20261230/raw/csindex_basic_info_000688.json",
+        "bytes": 1281,
+        "sha256": "c4497ec365805fde54ffb108c17be6f0f68b3d8bc3c687d6b836617bd4bb82a7"
+      },
+      "methodology": {
+        "url": "https://oss-ch.csindex.com.cn/static/html/csindex/public/uploads/indices/detail/files/zh_CN/000688_Index_Methodology_cn.pdf",
+        "httpStatus": 200,
+        "page": 1,
+        "excerpt": "上证科创板50 成份指数样本空间由满足以下条件的科创板上市证券（含股票、红筹企业发行的存托凭证）组成：",
+        "formulaPage": 2,
+        "formulaExcerpt": "其中，调整市值＝∑(证券价格×调整股本数×权重因子)。",
+        "versionMarker": "版本号V1.1",
+        "file": "docs/evidence/p5-index-provider/fxhedged-audit-20261230/raw/000688_methodology.pdf",
+        "bytes": 319007,
+        "sha256": "db40c56b33808d2f9263acb9424a9a51c8d0b760c0141c8c8b77dd7376719772"
+      },
+      "supportingEvidence": [],
+      "fxTermSearch": {
+        "scope": "full PyMuPDF text extraction of all 3 methodology pages",
+        "terms": [
+          "汇率",
+          "对冲",
+          "外币",
+          "hedge",
+          "Hedge",
+          "currency",
+          "Currency",
+          "CNY",
+          "RMB"
+        ],
+        "hits": 0
+      },
+      "reasoning": "官方中证基本信息接口明确 currencyCn=人民币、currencyEn=CNY；官方编制方案第1页定义样本空间为上海证券交易所科创板上市证券，第2页指数公式仅以“证券价格×调整股本数×权重因子”计算调整市值，全文无汇率、对冲、外币或汇率转换条款；因此该指数为纯人民币在岸股票价格指数、不具备任何外汇敞口或汇率对冲安排，fxHedged=false。未从名称/代码前缀/ETF交易币种推断。",
+      "reviewedAt": "2026-12-30"
+    }
+  },
+  "indexSeriesEvidence": {
+    "000016": {
+      "priceReturn": {
+        "seriesCode": "000016",
+        "csindexUrl": "https://www.csindex.com.cn/csindex-home/perf/index-perf?indexCode=000016&startDate=20261220&endDate=20261231",
+        "httpStatus": 200,
+        "tencentUrl": "https://web.ifzq.gtimg.cn/appstock/app/fqkline/get?param=sh000016,day,,,5,qfq",
+        "httpStatusTencent": 200,
+        "nameCn": "上证50指数",
+        "nameEn": "SSE 50 Index",
+        "file": "docs/evidence/p5-index-provider/fxhedged-audit-20261230/raw/csindex_perf_000016.json",
+        "bytes": 3014,
+        "sha256": "7af0f231b1f0670aef84ad4c1474fe5ae0bfe62cdddbc701f1f45241af2bcfeb"
+      },
+      "totalReturn": {
+        "seriesCode": "H00016",
+        "csindexUrl": "https://www.csindex.com.cn/csindex-home/perf/index-perf?indexCode=H00016&startDate=20261220&endDate=20261231",
+        "httpStatus": 200,
+        "nameCn": "上证50全收益指数",
+        "nameEn": "SSE 50 Total Return Index",
+        "sseMappingRef": "docs/evidence/p5-index-provider/returntype-gap-audit-20261218/raw/sse_zslb_full_20261218.json#indexCode=000016.tIndexCode",
+        "file": "docs/evidence/p5-index-provider/fxhedged-audit-20261230/raw/csindex_perf_H00016.json",
+        "bytes": 3190,
+        "sha256": "6a2c41150eab5dfb44e6076d75eba5d942f35f152c6df8ecc5ca00c5cd942371"
+      },
+      "netTotalReturn": {
+        "seriesCode": "N00016",
+        "csindexUrl": "https://www.csindex.com.cn/csindex-home/perf/index-perf?indexCode=N00016&startDate=20261220&endDate=20261231",
+        "httpStatus": 200,
+        "nameCn": "上证50净收益指数",
+        "nameEn": "SSE 50 Net Total Return Index",
+        "sseMappingRef": "docs/evidence/p5-index-provider/returntype-gap-audit-20261218/raw/sse_zslb_full_20261218.json#indexCode=000016.nIndexCode",
+        "file": "docs/evidence/p5-index-provider/fxhedged-audit-20261230/raw/csindex_perf_N00016.json",
+        "bytes": 3307,
+        "sha256": "69549bc532b71b98f05e2088f6ed54da12631d638c341217ee22a7f88247ae0b"
+      }
+    },
+    "000010": {
+      "priceReturn": {
+        "seriesCode": "000010",
+        "csindexUrl": "https://www.csindex.com.cn/csindex-home/perf/index-perf?indexCode=000010&startDate=20261220&endDate=20261231",
+        "httpStatus": 200,
+        "tencentUrl": "https://web.ifzq.gtimg.cn/appstock/app/fqkline/get?param=sh000010,day,,,5,qfq",
+        "httpStatusTencent": 200,
+        "nameCn": "上证180指数",
+        "nameEn": "SSE 180 Index",
+        "file": "docs/evidence/p5-index-provider/fxhedged-audit-20261230/raw/csindex_perf_000010.json",
+        "bytes": 3076,
+        "sha256": "f2e0622277cbecce505e1426b8fe5d9773583aa8803f8fb54cc59614a9e2b05a"
+      },
+      "totalReturn": {
+        "seriesCode": "H00010",
+        "csindexUrl": "https://www.csindex.com.cn/csindex-home/perf/index-perf?indexCode=H00010&startDate=20261220&endDate=20261231",
+        "httpStatus": 200,
+        "nameCn": "上证180全收益指数",
+        "nameEn": "SSE 180 Total Return Index",
+        "sseMappingRef": "docs/evidence/p5-index-provider/returntype-gap-audit-20261218/raw/sse_zslb_full_20261218.json#indexCode=000010.tIndexCode",
+        "file": "docs/evidence/p5-index-provider/fxhedged-audit-20261230/raw/csindex_perf_H00010.json",
+        "bytes": 3256,
+        "sha256": "1145bd3ad039c79d2d1a865376de25a21947dea1b4c3fb0221832f76f35b3dec"
+      },
+      "netTotalReturn": {
+        "seriesCode": "N00010",
+        "csindexUrl": "https://www.csindex.com.cn/csindex-home/perf/index-perf?indexCode=N00010&startDate=20261220&endDate=20261231",
+        "httpStatus": 200,
+        "nameCn": "上证180净收益指数",
+        "nameEn": "SSE 180 Net Total Return Index",
+        "sseMappingRef": "docs/evidence/p5-index-provider/returntype-gap-audit-20261218/raw/sse_zslb_full_20261218.json#indexCode=000010.nIndexCode",
+        "file": "docs/evidence/p5-index-provider/fxhedged-audit-20261230/raw/csindex_perf_N00010.json",
+        "bytes": 3372,
+        "sha256": "2f3a6a16955b1cf775c39f9b003dde9ed69d7da88e8f07f360149084de9b0248"
+      }
+    },
+    "000688": {
+      "priceReturn": {
+        "seriesCode": "000688",
+        "csindexUrl": "https://www.csindex.com.cn/csindex-home/perf/index-perf?indexCode=000688&startDate=20261220&endDate=20261231",
+        "httpStatus": 200,
+        "tencentUrl": "https://web.ifzq.gtimg.cn/appstock/app/fqkline/get?param=sh000688,day,,,5,qfq",
+        "httpStatusTencent": 200,
+        "nameCn": "上证科创板50成份指数",
+        "nameEn": "SSE Science and Technology Innovation Board 50 Index",
+        "file": "docs/evidence/p5-index-provider/fxhedged-audit-20261230/raw/csindex_perf_000688.json",
+        "bytes": 3515,
+        "sha256": "4bb859aa2ed514e430e65355bc60ac49e4bba34c3c911b2de0d6bc6dff3c45ee"
+      },
+      "totalReturn": {
+        "seriesCode": "000688CNY01",
+        "csindexUrl": "https://www.csindex.com.cn/csindex-home/perf/index-perf?indexCode=000688CNY01&startDate=20261220&endDate=20261231",
+        "httpStatus": 200,
+        "nameCn": "上证科创板50成份全收益指数",
+        "nameEn": "SSE Science and Technology Innovation Board 50 Total Return Index",
+        "sseMappingRef": "docs/evidence/p5-index-provider/returntype-gap-audit-20261218/raw/sse_zslb_full_20261218.json#indexCode=000688.tIndexCode",
+        "file": "docs/evidence/p5-index-provider/fxhedged-audit-20261230/raw/csindex_perf_000688CNY01.json",
+        "bytes": 3780,
+        "sha256": "dfd8108338470da1d1aed16cf512ba3f301214b84f59b88ed8cdad1d3a311688"
+      },
+      "netTotalReturn": {
+        "seriesCode": "N00688",
+        "csindexUrl": "https://www.csindex.com.cn/csindex-home/perf/index-perf?indexCode=N00688&startDate=20261220&endDate=20261231",
+        "httpStatus": 200,
+        "nameCn": "上证科创板50成份净收益指数",
+        "nameEn": "SSE Science and Technology Innovation Board 50 Net Total Return Index",
+        "sseMappingRef": "docs/evidence/p5-index-provider/returntype-gap-audit-20261218/raw/sse_zslb_full_20261218.json#indexCode=000688.nIndexCode",
+        "file": "docs/evidence/p5-index-provider/fxhedged-audit-20261230/raw/csindex_perf_N00688.json",
+        "bytes": 3856,
+        "sha256": "81a6ae0b249fb26842caeaafe01efdce12b8a5c05323ccd07c1f1d72d013a473"
+      }
+    }
+  }
+}
