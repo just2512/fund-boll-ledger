@@ -57,6 +57,18 @@
         },
         {
           "url": "https://sp0.baidu.com/*"
+        },
+        {
+          "url": "https://fund.eastmoney.com/pingzhongdata/*"
+        },
+        {
+          "url": "https://fundf10.eastmoney.com/jjfl_*"
+        },
+        {
+          "url": "https://www.csindex.com.cn/csindex-home/perf/index-perf*"
+        },
+        {
+          "url": "https://www.cnindex.com.cn/market/market/getIndexDailyData*"
         }
       ]
     }
