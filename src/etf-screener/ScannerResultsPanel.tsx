@@ -3,6 +3,7 @@ import { ETF_SELECTABLE_STRATEGY_DEFINITIONS } from './etf-production-strategies
 import { ScanResultDetails } from './ScanResultDetails';
 import type { OverallVerdict, PeriodVerdict } from './filter';
 import { groupByIndex } from './group-by-index';
+import { ProductComparePanel } from './ProductComparePanel';
 import { dedupKey } from './import-plan';
 import type { EtfScanRow, EtfScanSnapshot, PeriodKey } from './types';
 
@@ -214,11 +215,13 @@ function ScannerResultsPanel({
                     {groupedTableHead}
                     <tbody>{g.rows.map((row) => rowEv.get(`${row.exchange}:${row.code}`)).filter(Boolean).map((f) => renderRow({ ...f!, showProductAttributes: true }))}</tbody>
                   </table>
+                  <ProductComparePanel group={g} />
                 </section>
               ))}
               {groupedView.unresolved.length > 0 && (
                 <section className="scanner-group scanner-group-unresolved">
                   <h3>指数信息待核实 <small>缺失 / 冲突 / 待核验</small></h3>
+                  <p className="product-compare-note" data-testid="product-compare-unverified-note">以下标的指数信息未通过核验，不提供同指数产品比较；不会按名称或代码前缀猜测同组或请求产品资料。</p>
                   <table className="scanner-table">
                     {groupedTableHead}
                     <tbody>{groupedView.unresolved.map((row) => rowEv.get(`${row.exchange}:${row.code}`)).filter(Boolean).map((f) => renderRow({ ...f!, showProductAttributes: true }))}</tbody>
