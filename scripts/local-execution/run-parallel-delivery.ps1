@@ -90,6 +90,21 @@ function Test-ProductionChangedFile([string]$Path) {
     return $true
 }
 
+function Enter-ExecutionFileLock([string]$LockPath, [double]$TimeoutSeconds) {
+    $lockDeadline = (Get-Date).AddSeconds($TimeoutSeconds)
+    while ($true) {
+        try {
+            return [IO.File]::Open($LockPath, [IO.FileMode]::OpenOrCreate, [IO.FileAccess]::ReadWrite, [IO.FileShare]::None)
+        } catch [System.IO.IOException] {
+            if ((Get-Date) -ge $lockDeadline) { return $null }
+            Start-Sleep -Milliseconds 50
+        } catch [System.UnauthorizedAccessException] {
+            if ((Get-Date) -ge $lockDeadline) { return $null }
+            Start-Sleep -Milliseconds 50
+        }
+    }
+}
+
 function Get-ProcessCapture([string]$FilePath, [string]$Arguments, [string]$WorkingDirectory) {
     $psi = New-Object System.Diagnostics.ProcessStartInfo
     $psi.FileName = $FilePath
@@ -345,6 +360,7 @@ if (!(Test-Path -LiteralPath $TasksPath)) { throw "Task queue not found: $TasksP
 $repoRoot = (Resolve-Path -LiteralPath $Repo).Path.TrimEnd('\')
 $wtRoot = (Resolve-Path -LiteralPath $WorktreeRoot).Path.TrimEnd('\')
 $dataRoot = (Resolve-Path -LiteralPath $DataRoot).Path.TrimEnd('\')
+$worktreeInitLockPath = Join-Path $dataRoot 'worktree-init.lock'
 
 $mainSha = ((& git -C $repoRoot rev-parse main 2>$null) -join '').Trim()
 $originMainSha = ((& git -C $repoRoot rev-parse origin/main 2>$null) -join '').Trim()
@@ -654,8 +670,19 @@ function Start-WorkerAttempt([object]$Task) {
             if (Test-Path -LiteralPath $Task.Worktree) { Fail-Task $Task "worktree_path_exists:$($Task.Worktree)"; return }
             $exists = @(& git -C $repoRoot cat-file -e ($Task.BaseSha + '^{commit}') 2>$null)
             if ($LASTEXITCODE -ne 0) { Fail-Task $Task "base_sha_invalid:$($Task.BaseSha)"; return }
-            $addOut = @(& git -C $repoRoot worktree add -b $Task.Branch $Task.Worktree $Task.BaseSha 2>&1)
-            if ($LASTEXITCODE -ne 0 -or !(Test-Path -LiteralPath $Task.Worktree)) {
+            # Hold a cross-process lock while git registers and checks out the new worktree, so a
+            # concurrent start-task scan never observes a half-checked-out worktree as dirty.
+            $initLock = Enter-ExecutionFileLock $worktreeInitLockPath 120
+            if ($null -eq $initLock) { Fail-Task $Task 'worktree_init_lock_timeout'; return }
+            $addOut = @()
+            $addExit = 1
+            try {
+                $addOut = @(& git -C $repoRoot worktree add -b $Task.Branch $Task.Worktree $Task.BaseSha 2>&1)
+                $addExit = $LASTEXITCODE
+            } finally {
+                try { $initLock.Dispose() } catch { }
+            }
+            if ($addExit -ne 0 -or !(Test-Path -LiteralPath $Task.Worktree)) {
                 Fail-Task $Task ("worktree_create_failed:" + (($addOut | ForEach-Object { [string]$_ }) -join ' ')); return
             }
             $baseHead = ((& git -C $Task.Worktree rev-parse HEAD 2>$null) -join '').Trim()

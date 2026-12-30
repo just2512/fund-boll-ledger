@@ -285,21 +285,43 @@ foreach ($jobEntry in @(Get-ChildItem -LiteralPath $jobsRoot -Directory -ErrorAc
 }
 
 # Detect dirty files in other worktrees that overlap planned files.
-$wtOutput = @(& git -C $repoRoot worktree list --porcelain)
-$currentPath = ''
-foreach ($line in $wtOutput) {
-    if ($line -like 'worktree *') { $currentPath = ($line.Substring(9).Trim() -replace '/', '\') }
-    elseif ($line -like 'branch *' -and $currentPath -and $currentPath -ine $worktree) {
-        $otherStatus = @(& git -C $currentPath status --porcelain 2>$null)
-        foreach ($statusLine in $otherStatus) {
-            if ($statusLine.Length -lt 4) { continue }
-            $changed = ($statusLine.Substring(3).Trim() -replace '\\', '/')
-            if ($changed -match ' -> ') { $changed = ($changed -split ' -> ')[-1] }
-            foreach ($file in $normalizedPlanned) {
-                if ($changed -ieq $file) { throw "Planned file conflicts with dirty worktree $currentPath : $file" }
+# Coordinate with the scheduler's `git worktree add`: until that process finishes its checkout, the
+# new worktree is already registered but reports all tracked files as deleted, which is not a real
+# dirty change. The lock is an exclusive file handle, so it is released automatically on crash.
+$worktreeInitLockPath = Join-Path $dataRoot 'worktree-init.lock'
+$worktreeInitLockDeadline = (Get-Date).AddSeconds(120)
+$worktreeInitLock = $null
+while ($true) {
+    try {
+        $worktreeInitLock = [IO.File]::Open($worktreeInitLockPath, [IO.FileMode]::OpenOrCreate, [IO.FileAccess]::ReadWrite, [IO.FileShare]::None)
+        break
+    } catch [System.IO.IOException] {
+        if ((Get-Date) -ge $worktreeInitLockDeadline) { throw "Timed out waiting for worktree initialization lock: $worktreeInitLockPath" }
+        Start-Sleep -Milliseconds 50
+    } catch [System.UnauthorizedAccessException] {
+        if ((Get-Date) -ge $worktreeInitLockDeadline) { throw "Timed out waiting for worktree initialization lock: $worktreeInitLockPath" }
+        Start-Sleep -Milliseconds 50
+    }
+}
+try {
+    $wtOutput = @(& git -C $repoRoot worktree list --porcelain)
+    $currentPath = ''
+    foreach ($line in $wtOutput) {
+        if ($line -like 'worktree *') { $currentPath = ($line.Substring(9).Trim() -replace '/', '\') }
+        elseif ($line -like 'branch *' -and $currentPath -and $currentPath -ine $worktree) {
+            $otherStatus = @(& git -C $currentPath status --porcelain 2>$null)
+            foreach ($statusLine in $otherStatus) {
+                if ($statusLine.Length -lt 4) { continue }
+                $changed = ($statusLine.Substring(3).Trim() -replace '\\', '/')
+                if ($changed -match ' -> ') { $changed = ($changed -split ' -> ')[-1] }
+                foreach ($file in $normalizedPlanned) {
+                    if ($changed -ieq $file) { throw "Planned file conflicts with dirty worktree $currentPath : $file" }
+                }
             }
         }
     }
+} finally {
+    try { $worktreeInitLock.Dispose() } catch { }
 }
 
 if (!$JobId) { $JobId = (Get-Date -Format 'yyyyMMdd-HHmmss') + '-' + $safeBranch }

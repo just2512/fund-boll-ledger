@@ -50,7 +50,7 @@ function Get-Prop([object]$Object, [string]$Name) {
     return $null
 }
 
-function Invoke-StartTaskCase([string]$JobId, [string]$Command, [hashtable]$EnvOverride = @{}) {
+function Invoke-StartTaskCase([string]$JobId, [string]$Command, [hashtable]$EnvOverride = @{}, [string[]]$PlannedFiles = @()) {
     $saved = @{}
     foreach ($key in $EnvOverride.Keys) {
         $saved[$key] = [Environment]::GetEnvironmentVariable($key, 'Process')
@@ -67,6 +67,9 @@ function Invoke-StartTaskCase([string]$JobId, [string]$Command, [hashtable]$EnvO
             '-JobId', $JobId,
             '-Command', $Command
         )
+        if ($PlannedFiles.Count -gt 0) {
+            $startArgs += @('-PlannedFiles', ($PlannedFiles -join ','))
+        }
         $previousErrorAction = $ErrorActionPreference
         $ErrorActionPreference = 'Continue'
         Push-Location -LiteralPath $wtDir
@@ -114,13 +117,17 @@ try {
     Invoke-Checked 'git' @('-C', $repoDir, 'config', 'user.email', 'batch22-test@example.invalid') | Out-Null
     Invoke-Checked 'git' @('-C', $repoDir, 'config', 'user.name', 'Batch22 Test') | Out-Null
     [IO.File]::WriteAllText((Join-Path $repoDir 'README.md'), "batch22 lifecycle test`n", (New-Object System.Text.UTF8Encoding($false)))
-    Invoke-Checked 'git' @('-C', $repoDir, 'add', 'README.md') | Out-Null
+    New-Item -ItemType Directory -Force -Path (Join-Path $repoDir 'src') | Out-Null
+    [IO.File]::WriteAllText((Join-Path $repoDir 'src\tracked.ts'), "export const tracked = true;`n", (New-Object System.Text.UTF8Encoding($false)))
+    Invoke-Checked 'git' @('-C', $repoDir, 'add', 'README.md', 'src/tracked.ts') | Out-Null
     Invoke-Checked 'git' @('-C', $repoDir, 'commit', '-m', 'init') | Out-Null
     Invoke-Checked 'git' @('init', '--bare', $remoteDir) | Out-Null
     Invoke-Checked 'git' @('-C', $repoDir, 'remote', 'add', 'origin', $remoteDir) | Out-Null
     Invoke-Checked 'git' @('-C', $repoDir, 'push', '-u', 'origin', 'main') | Out-Null
     Invoke-Checked 'git' @('-C', $repoDir, 'worktree', 'add', '-b', 'test-branch', $wtDir) | Out-Null
     $script:mainSha = (Invoke-Checked 'git' @('-C', $repoDir, 'rev-parse', 'main')).Trim()
+    $otherWt = Join-Path $wtRoot 'other'
+    Invoke-Checked 'git' @('-C', $repoDir, 'worktree', 'add', '-b', 'other-branch', $otherWt, $script:mainSha) | Out-Null
 
     # 1) Command success -> finish completes, status finished, temp removed.
     $successJob = 'batch22-success'
@@ -309,6 +316,70 @@ exit 4
             }
         } catch { }
         if (Test-Path -LiteralPath $unknownTmpPath) { Remove-Item -LiteralPath $unknownTmpPath -Recurse -Force -ErrorAction SilentlyContinue }
+    }
+
+    # 6) Other-worktree scan: clean worktree allowed; real dirty changes (modified/deleted/untracked
+    # planned files) still rejected before any job directory or command is created.
+    $cleanJob = 'batch22-other-clean'
+    $cleanCase = Invoke-StartTaskCase $cleanJob 'echo other-clean' @{} @('README.md')
+    $cleanManifest = Get-Manifest $cleanJob
+    $cleanDetails = [ordered]@{
+        exitCode = $cleanCase.ExitCode
+        status = [string](Get-Prop $cleanManifest 'Status')
+        output = $cleanCase.Output
+    }
+    try {
+        Assert-True ($cleanCase.ExitCode -eq 0) "expected exit 0 with clean other worktree, got $($cleanCase.ExitCode); output=$($cleanCase.Output)"
+        Assert-True ([string]$cleanDetails.status -eq 'finished') "expected finished status, got $($cleanDetails.status)"
+        Add-CaseResult 'clean_other_worktree_allowed' $true $cleanDetails
+    } catch {
+        Add-CaseResult 'clean_other_worktree_allowed' $false $cleanDetails $_.Exception.Message
+    }
+
+    $dirtyCases = @(
+        [pscustomobject]@{ Name = 'dirty_modified_rejected'; JobId = 'batch22-dirty-modified'; Planned = 'README.md'; Setup = { param($dir) Add-Content -LiteralPath (Join-Path $dir 'README.md') -Value 'dirty-edit' }; Cleanup = { param($dir) Invoke-Checked 'git' @('-C', $dir, 'checkout', '--', 'README.md') | Out-Null } },
+        [pscustomobject]@{ Name = 'dirty_deleted_rejected'; JobId = 'batch22-dirty-deleted'; Planned = 'README.md'; Setup = { param($dir) Remove-Item -LiteralPath (Join-Path $dir 'README.md') -Force }; Cleanup = { param($dir) Invoke-Checked 'git' @('-C', $dir, 'checkout', '--', 'README.md') | Out-Null } },
+        [pscustomobject]@{ Name = 'dirty_untracked_rejected'; JobId = 'batch22-dirty-untracked'; Planned = 'src/untracked-planned.ts'; Setup = { param($dir) $p = Join-Path $dir 'src\untracked-planned.ts'; New-Item -ItemType Directory -Force -Path (Split-Path -Path $p -Parent) | Out-Null; [IO.File]::WriteAllText($p, "export const untracked = true;`n", (New-Object System.Text.UTF8Encoding($false))) }; Cleanup = { param($dir) Remove-Item -LiteralPath (Join-Path $dir 'src\untracked-planned.ts') -Force -ErrorAction SilentlyContinue } }
+    )
+    foreach ($dirty in $dirtyCases) {
+        $markerPath = Join-Path $baseDir ($dirty.JobId + '.started')
+        $jobDir = Join-Path $dataRoot ('jobs\' + $dirty.JobId)
+        $dirtyDetails = [ordered]@{ exitCode = $null; output = ''; jobDirExists = $true; markerExists = $true }
+        try {
+            & $dirty.Setup $otherWt
+            $dirtyResult = Invoke-StartTaskCase $dirty.JobId ('echo SHOULD_NOT_RUN> "' + $markerPath + '"') @{} @($dirty.Planned)
+            $dirtyDetails.exitCode = $dirtyResult.ExitCode
+            $dirtyDetails.output = $dirtyResult.Output
+            $dirtyDetails.jobDirExists = (Test-Path -LiteralPath $jobDir)
+            $dirtyDetails.markerExists = (Test-Path -LiteralPath $markerPath)
+            Assert-True ($dirtyResult.ExitCode -ne 0) "expected non-zero exit, got $($dirtyResult.ExitCode)"
+            Assert-True ($dirtyResult.Output -match 'Planned file conflicts with dirty worktree') "expected dirty worktree conflict message, got: $($dirtyResult.Output)"
+            Assert-True (!$dirtyDetails.jobDirExists) 'job directory must not be created for rejected launch'
+            Assert-True (!$dirtyDetails.markerExists) 'command must not run for rejected launch'
+            Add-CaseResult $dirty.Name $true $dirtyDetails
+        } catch {
+            Add-CaseResult $dirty.Name $false $dirtyDetails $_.Exception.Message
+        } finally {
+            try { & $dirty.Cleanup $otherWt } catch { }
+            if (Test-Path -LiteralPath $markerPath) { Remove-Item -LiteralPath $markerPath -Force -ErrorAction SilentlyContinue }
+        }
+    }
+
+    $lockFree = $false
+    $lockPath = Join-Path $dataRoot 'worktree-init.lock'
+    try {
+        $lockStream = [IO.File]::Open($lockPath, [IO.FileMode]::OpenOrCreate, [IO.FileAccess]::ReadWrite, [IO.FileShare]::None)
+        $lockStream.Dispose()
+        $lockFree = $true
+    } catch {
+        $lockFree = $false
+    }
+    $lockDetails = [ordered]@{ lockPath = $lockPath; lockFree = $lockFree }
+    try {
+        Assert-True $lockFree "worktree-init.lock still exclusively held at $lockPath"
+        Add-CaseResult 'worktree_init_lock_released' $true $lockDetails
+    } catch {
+        Add-CaseResult 'worktree_init_lock_released' $false $lockDetails $_.Exception.Message
     }
 } finally {
     try {

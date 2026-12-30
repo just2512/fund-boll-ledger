@@ -15,6 +15,7 @@ $fakeDir = Join-Path $baseDir 'fake'
 $fakeBinDir = Join-Path $baseDir 'bin'
 $traceFile = Join-Path $baseDir 'trace.log'
 $ghTraceFile = Join-Path $baseDir 'gh-calls.log'
+$realGitPath = (Get-Command git -CommandType Application -ErrorAction Stop | Select-Object -First 1).Source
 $createdGlobalDirs = @()
 $savedEnvironment = @{}
 $script:checks = [ordered]@{}
@@ -184,7 +185,9 @@ try {
     Invoke-Checked 'git' @('-C', $repoDir, 'config', 'user.email', 'parallel-test@example.invalid') | Out-Null
     Invoke-Checked 'git' @('-C', $repoDir, 'config', 'user.name', 'Parallel Test') | Out-Null
     [IO.File]::WriteAllText((Join-Path $repoDir 'README.md'), "parallel delivery test`n", (New-Object System.Text.UTF8Encoding($false)))
-    Invoke-Checked 'git' @('-C', $repoDir, 'add', 'README.md') | Out-Null
+    New-Item -ItemType Directory -Force -Path (Join-Path $repoDir 'src') | Out-Null
+    [IO.File]::WriteAllText((Join-Path $repoDir 'src\race-shared.ts'), "export const shared = true;`n", (New-Object System.Text.UTF8Encoding($false)))
+    Invoke-Checked 'git' @('-C', $repoDir, 'add', 'README.md', 'src/race-shared.ts') | Out-Null
     Invoke-Checked 'git' @('-C', $repoDir, 'commit', '-m', 'init') | Out-Null
     Invoke-Checked 'git' @('init', '--bare', $remoteDir) | Out-Null
     Invoke-Checked 'git' @('init', '--bare', $plainRemoteDir) | Out-Null
@@ -221,7 +224,7 @@ function Commit-File([string]$RelativePath, [string]$Content) {
     & git -c user.email=fake-worker@example.invalid -c user.name='Fake Worker' commit -m "feat: $taskId" | Out-Null
     if ($LASTEXITCODE -ne 0) { Write-Output "FAKE_COMMIT_FAILED $taskId"; exit 5 }
 }
-$fastCommitTasks = @('ci-task', 'queued-ci', 'dep-ok')
+$fastCommitTasks = @('ci-task', 'queued-ci', 'dep-ok', 'race-a', 'race-b', 'reuse-ok', 'after-fail-ok')
 $slowCommitTasks = @('ok-a', 'ok-b', 'ok-c', 'slow-blocker', 'tail-ok')
 if ($slowCommitTasks -contains $taskId) {
     Trace 'START'
@@ -514,6 +517,232 @@ switch ($mode) {
         }
         Check ("asset_preserved_" + ($id -replace '[^A-Za-z0-9]', '_')) $ok ("asset missing: " + ($details -join '; '))
     }
+
+    # --- New-worktree initialization race coverage ---
+    # A fake git shim reproduces the Batch 28 window: `git worktree add` registers the new
+    # worktree before checkout completes, so a concurrent `git status` in that worktree reports every
+    # tracked file as deleted. The shim holds that partial state for 5s while worker A runs.
+    $raceBinDir = Join-Path $baseDir 'race-bin'
+    $raceShimSource = Join-Path $baseDir 'race-git-shim.cs'
+    $raceGitExe = Join-Path $raceBinDir 'git.exe'
+    $raceTrace = Join-Path $baseDir 'race-git-trace.log'
+    $failTraceFile = Join-Path $baseDir 'fail-git-trace.log'
+    New-Item -ItemType Directory -Force -Path $raceBinDir | Out-Null
+    $raceShimBody = @'
+using System;
+using System.Collections.Generic;
+using System.Diagnostics;
+using System.IO;
+using System.Text;
+using System.Threading;
+
+class FakeGitShim {
+    static string QuoteArg(string a) {
+        if (a.Length > 0 && a.IndexOfAny(new char[] { ' ', '\t', '"', '^' }) < 0) return a;
+        StringBuilder sb = new StringBuilder("\"");
+        int bs = 0;
+        foreach (char c in a) {
+            if (c == '\\') { bs++; }
+            else if (c == '"') { sb.Append('\\', bs * 2 + 1); sb.Append('"'); bs = 0; }
+            else { if (bs > 0) { sb.Append('\\', bs); bs = 0; } sb.Append(c); }
+        }
+        if (bs > 0) sb.Append('\\', bs * 2);
+        sb.Append('"');
+        return sb.ToString();
+    }
+    static string Join(IEnumerable<string> args) {
+        List<string> parts = new List<string>();
+        foreach (string a in args) parts.Add(QuoteArg(a));
+        return string.Join(" ", parts.ToArray());
+    }
+    static void Trace(string traceFile, string line) {
+        if (string.IsNullOrEmpty(traceFile)) return;
+        try {
+            File.AppendAllText(traceFile, DateTime.Now.ToString("o") + "\t" + line + "\r\n", new UTF8Encoding(false));
+        } catch { }
+    }
+    static int Run(string exe, IEnumerable<string> args, bool captureStdout, out string stdout) {
+        ProcessStartInfo psi = new ProcessStartInfo();
+        psi.FileName = exe;
+        psi.Arguments = Join(args);
+        psi.UseShellExecute = false;
+        psi.RedirectStandardOutput = captureStdout;
+        Process p = Process.Start(psi);
+        if (captureStdout) stdout = p.StandardOutput.ReadToEnd();
+        else stdout = "";
+        p.WaitForExit();
+        return p.ExitCode;
+    }
+    static int Main(string[] argv) {
+        string realGit = Environment.GetEnvironmentVariable("FAKE_GIT_REAL");
+        string traceFile = Environment.GetEnvironmentVariable("FAKE_GIT_TRACE");
+        string slowBranch = Environment.GetEnvironmentVariable("FAKE_GIT_SLOW_BRANCH");
+        string mode = Environment.GetEnvironmentVariable("FAKE_GIT_SLOW_MODE");
+        int delayMs = 5000;
+        int parsed;
+        if (int.TryParse(Environment.GetEnvironmentVariable("FAKE_GIT_SLOW_MS"), out parsed)) delayMs = parsed;
+        Trace(traceFile, string.Join(" ", argv));
+        int worktreeIdx = -1;
+        for (int i = 0; i < argv.Length - 1; i++) {
+            if (argv[i] == "worktree" && argv[i + 1] == "add") { worktreeIdx = i; break; }
+        }
+        bool isSlow = false;
+        string branch = "";
+        string path = "";
+        if (worktreeIdx >= 0 && !string.IsNullOrEmpty(slowBranch)) {
+            int j = worktreeIdx + 2;
+            while (j < argv.Length) {
+                if (argv[j] == "-b" && j + 1 < argv.Length) { branch = argv[j + 1]; j += 2; continue; }
+                if (argv[j].StartsWith("-")) { j++; continue; }
+                path = argv[j];
+                break;
+            }
+            if (branch == slowBranch) isSlow = true;
+        }
+        if (!isSlow) {
+            string ignoredOut;
+            return Run(realGit, argv, false, out ignoredOut);
+        }
+        Trace(traceFile, "ADD_START branch=" + branch + " path=" + path);
+        if (mode == "fail") {
+            Trace(traceFile, "ADD_FAIL branch=" + branch);
+            Console.Error.WriteLine("fatal: simulated worktree init failure for " + branch);
+            return 1;
+        }
+        List<string> addArgs = new List<string>();
+        for (int i = 0; i < argv.Length; i++) {
+            addArgs.Add(argv[i]);
+            if (i == worktreeIdx + 1) addArgs.Add("--no-checkout");
+        }
+        string outText;
+        int rc = Run(realGit, addArgs, false, out outText);
+        if (rc != 0) { Trace(traceFile, "ADD_FAIL branch=" + branch + " rc=" + rc); return rc; }
+        string partialStatus;
+        Run(realGit, new string[] { "-C", path, "status", "--porcelain" }, true, out partialStatus);
+        Trace(traceFile, "ADD_PARTIAL branch=" + branch + " status=" + partialStatus.Replace("\r", "").Replace("\n", ";"));
+        Thread.Sleep(delayMs);
+        rc = Run(realGit, new string[] { "-C", path, "reset", "--hard", "HEAD", "--quiet" }, false, out outText);
+        if (rc != 0) { Trace(traceFile, "ADD_FAIL branch=" + branch + " reset_rc=" + rc); return rc; }
+        Trace(traceFile, "ADD_END branch=" + branch);
+        return 0;
+    }
+}
+'@
+    [IO.File]::WriteAllText($raceShimSource, $raceShimBody, (New-Object System.Text.UTF8Encoding($false)))
+    $runtimeDir = [Runtime.InteropServices.RuntimeEnvironment]::GetRuntimeDirectory()
+    $cscPath = Join-Path $runtimeDir 'csc.exe'
+    if (!(Test-Path -LiteralPath $cscPath)) { throw "csc.exe missing: $cscPath" }
+    Invoke-Checked $cscPath @('-nologo', ('-out:' + $raceGitExe), $raceShimSource) | Out-Null
+
+    $raceTasks = @(
+        [ordered]@{ id = 'race-a'; title = 'Race A'; branch = 'worker/race-a'; plannedFiles = @('src/race-a-production.ts', 'src/race-shared.ts'); prompt = 'Create src/race-a-production.ts and commit it.'; maxAttempts = 1 },
+        [ordered]@{ id = 'race-b'; title = 'Race B'; branch = 'worker/race-b'; plannedFiles = @('src/race-b-production.ts'); prompt = 'Create src/race-b-production.ts and commit it.'; maxAttempts = 1 }
+    )
+    $raceRun = Invoke-SchedulerRun -Name 'worktree-init-race' -Tasks $raceTasks -EnvOverrides @{
+        FAKE_GH_MODE = 'ok'
+        PATH = ($raceBinDir + ';' + $env:PATH)
+        FAKE_GIT_TRACE = $raceTrace
+        FAKE_GIT_REAL = $realGitPath
+        FAKE_GIT_SLOW_BRANCH = 'worker/race-b'
+        FAKE_GIT_SLOW_MODE = 'race'
+        FAKE_GIT_SLOW_MS = '5000'
+    } -ExtraArgs @(
+        '-RepoSlug', 'test-owner/test-repo',
+        '-GhExecutable', $fakeGh,
+        '-MaxConcurrency', '2',
+        '-DefaultMaxAttempts', '1',
+        '-TotalTimeoutSeconds', '120'
+    )
+    $raceA = $raceRun.ById['race-a']
+    $raceB = $raceRun.ById['race-b']
+    $raceTraceLines = @()
+    if (Test-Path -LiteralPath $raceTrace) { $raceTraceLines = @(Get-Content -LiteralPath $raceTrace | Where-Object { $_.Trim() }) }
+    $addStartIdx = -1
+    $addEndIdx = -1
+    $addPartialLine = ''
+    for ($i = 0; $i -lt $raceTraceLines.Count; $i++) {
+        $line = $raceTraceLines[$i]
+        if ($addStartIdx -lt 0 -and $line -match "`tADD_START branch=worker/race-b ") { $addStartIdx = $i }
+        if ($line -match "`tADD_PARTIAL branch=worker/race-b ") { $addPartialLine = $line }
+        if ($addEndIdx -lt 0 -and $line -match "`tADD_END branch=worker/race-b$") { $addEndIdx = $i }
+    }
+    $workerPreflightInWindow = 0
+    $scanListInWindow = 0
+    $scanListAfterEnd = 0
+    for ($i = 0; $i -lt $raceTraceLines.Count; $i++) {
+        $line = $raceTraceLines[$i]
+        if ($addStartIdx -ge 0 -and $addEndIdx -gt $addStartIdx -and $i -gt $addStartIdx -and $i -lt $addEndIdx) {
+            if ($line -match 'race-a' -and $line -match '--show-toplevel') { $workerPreflightInWindow++ }
+            if ($line -match 'worktree list --porcelain') { $scanListInWindow++ }
+        }
+        if ($addEndIdx -ge 0 -and $i -gt $addEndIdx -and $line -match 'worktree list --porcelain') { $scanListAfterEnd++ }
+    }
+    $raceTraceAll = @(Get-TraceLines)
+    $raceAStart = @($raceTraceAll | Where-Object { $_ -match "`trace-a`t1`tSTART$" } | Select-Object -First 1)
+    $raceAStartAfterInitEnd = $false
+    if ($raceAStart.Count -eq 1 -and $addEndIdx -ge 0) {
+        $startTime = [datetime]::Parse($raceAStart[0].Split("`t")[0])
+        $initEndTime = [datetime]::Parse($raceTraceLines[$addEndIdx].Split("`t")[0])
+        $raceAStartAfterInitEnd = ($startTime -gt $initEndTime)
+    }
+    Check 'race_both_pass' ($raceA.Status -eq 'Pass' -and $raceB.Status -eq 'Pass' -and @($raceA.ProductionFiles) -contains 'src/race-a-production.ts' -and @($raceB.ProductionFiles) -contains 'src/race-b-production.ts') "race-a=$($raceA.Status):$($raceA.Error) race-b=$($raceB.Status):$($raceB.Error)"
+    Check 'race_partial_state_observed' ($addStartIdx -ge 0 -and $addEndIdx -gt $addStartIdx -and $addPartialLine -match 'src/race-shared\.ts') "partial=$addPartialLine"
+    Check 'race_window_had_worker_preflight' ($workerPreflightInWindow -ge 1) "worker A preflight calls inside init window=$workerPreflightInWindow"
+    Check 'race_scan_blocked_during_init' ($scanListInWindow -eq 0 -and $scanListAfterEnd -ge 1) "scan worktree-list calls inside window=$scanListInWindow after end=$scanListAfterEnd"
+    Check 'race_worker_a_started_after_init_end' $raceAStartAfterInitEnd 'race-a worker must start only after race-b worktree initialization finished'
+
+    # --- Existing clean worktree reuse ---
+    $reuseWt = Join-Path $wtRoot 'parallel-reuse-ok'
+    Invoke-Checked 'git' @('-C', $repoDir, 'worktree', 'add', '-b', 'worker/reuse-ok', $reuseWt, $mainSha) | Out-Null
+    $reuseTasks = @(
+        [ordered]@{ id = 'reuse-ok'; title = 'Reuse Clean Worktree'; branch = 'worker/reuse-ok'; worktree = $reuseWt; reuseExistingWorktree = $true; plannedFiles = @('src/reuse-ok-production.ts'); prompt = 'Create src/reuse-ok-production.ts and commit it.'; maxAttempts = 1 }
+    )
+    $reuseRun = Invoke-SchedulerRun -Name 'reuse-clean-worktree' -Tasks $reuseTasks -EnvOverrides @{ FAKE_GH_MODE = 'ok' } -ExtraArgs @(
+        '-RepoSlug', 'test-owner/test-repo',
+        '-GhExecutable', $fakeGh,
+        '-MaxConcurrency', '1',
+        '-DefaultMaxAttempts', '1',
+        '-TotalTimeoutSeconds', '120'
+    )
+    $reuseTask = $reuseRun.ById['reuse-ok']
+    Check 'reuse_clean_worktree_pass' ($reuseTask.Status -eq 'Pass' -and $reuseTask.Attempts -eq 1 -and ([string]$reuseTask.CommitSha).Length -eq 40 -and @($reuseTask.ProductionFiles) -contains 'src/reuse-ok-production.ts' -and (Test-Path -LiteralPath $reuseWt)) "status=$($reuseTask.Status) error=$($reuseTask.Error)"
+
+    # --- Worktree initialization failure: failed task must not leave a held lock that blocks the next task ---
+    $failTasks = @(
+        [ordered]@{ id = 'init-fail'; title = 'Init Fail'; branch = 'worker/init-fail'; plannedFiles = @('src/init-fail-production.ts'); prompt = 'Worktree initialization must fail.'; maxAttempts = 1 },
+        [ordered]@{ id = 'after-fail-ok'; title = 'After Fail OK'; branch = 'worker/after-fail-ok'; plannedFiles = @('src/after-fail-ok-production.ts'); prompt = 'Create src/after-fail-ok-production.ts and commit it.'; maxAttempts = 1 }
+    )
+    $failRun = Invoke-SchedulerRun -Name 'worktree-init-failure' -Tasks $failTasks -EnvOverrides @{
+        FAKE_GH_MODE = 'ok'
+        PATH = ($raceBinDir + ';' + $env:PATH)
+        FAKE_GIT_TRACE = $failTraceFile
+        FAKE_GIT_REAL = $realGitPath
+        FAKE_GIT_SLOW_BRANCH = 'worker/init-fail'
+        FAKE_GIT_SLOW_MODE = 'fail'
+    } -ExtraArgs @(
+        '-RepoSlug', 'test-owner/test-repo',
+        '-GhExecutable', $fakeGh,
+        '-MaxConcurrency', '1',
+        '-DefaultMaxAttempts', '1',
+        '-TotalTimeoutSeconds', '120'
+    )
+    $initFailTask = $failRun.ById['init-fail']
+    $afterFailTask = $failRun.ById['after-fail-ok']
+    $lockFree = $false
+    $lockPath = Join-Path $dataRoot 'worktree-init.lock'
+    try {
+        $lockStream = [IO.File]::Open($lockPath, [IO.FileMode]::OpenOrCreate, [IO.FileAccess]::ReadWrite, [IO.FileShare]::None)
+        $lockStream.Dispose()
+        $lockFree = $true
+    } catch {
+        $lockFree = $false
+    }
+    $failTraceLines = @()
+    if (Test-Path -LiteralPath $failTraceFile) { $failTraceLines = @(Get-Content -LiteralPath $failTraceFile | Where-Object { $_.Trim() }) }
+    $initFailAttempted = @($failTraceLines | Where-Object { $_ -match "`tADD_FAIL branch=worker/init-fail" }).Count
+    Check 'init_fail_task_failed' ($initFailTask.Status -eq 'Fail' -and ([string]$initFailTask.Error) -match '^worktree_create_failed:' -and $initFailTask.Attempts -eq 0 -and !(Test-Path -LiteralPath ([string]$initFailTask.Worktree)) -and !(Test-GitRef 'worker/init-fail') -and $initFailAttempted -ge 1) "status=$($initFailTask.Status) error=$($initFailTask.Error) attempted=$initFailAttempted"
+    Check 'init_fail_recovery_next_task_pass' ($afterFailTask.Status -eq 'Pass' -and @($afterFailTask.ProductionFiles) -contains 'src/after-fail-ok-production.ts') "after-fail-ok=$($afterFailTask.Status):$($afterFailTask.Error)"
+    Check 'init_fail_lock_released' $lockFree "worktree-init.lock still exclusively held at $lockPath"
 
     $ghCalls = @()
     if (Test-Path -LiteralPath $ghTraceFile) { $ghCalls = @(Get-Content -LiteralPath $ghTraceFile | Where-Object { $_.Trim() }) }
