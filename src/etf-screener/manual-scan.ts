@@ -942,11 +942,19 @@ async function fetchProviderDaily(
   }
 
   return runScopedProviderRequest(attemptScope, requestKey, signal, async () => {
+    let confirmedSeriesEmpty = false;
     const bars = await runProviderWithHealth(provider, providerHealth, () =>
       observeProviderHistory(provider, diagnostics, async () => {
         const result = await fetchNoAdjustTechnicalHistoryFromProvider(
           marketRequest(item), quote, provider, signal, startDate,
         );
+        if (result.validity === 'INSUFFICIENT') {
+          // A newly listed ETF can have only today's still-open bar, so the provider
+          // response is valid but has no confirmed daily bar yet. Keep the quote and
+          // report an honest insufficient row instead of failing the whole security.
+          confirmedSeriesEmpty = true;
+          return [];
+        }
         if (result.validity !== 'VALID') throw new Error(provider + '历史无效：' + result.reason);
         // Preserve only fields returned by this provider, and only for dates that
         // survived confirmation. No cross-source splicing.
@@ -970,7 +978,7 @@ async function fetchProviderDaily(
           return hasCompleteOhlcv(candidate) ? candidate : { date: confirmed.date, close: confirmed.close };
         });
       }, signal));
-    if (bars.length === 0) throw new Error(provider + '未返回已确认日线');
+    if (bars.length === 0 && !confirmedSeriesEmpty) throw new Error(provider + '未返回已确认日线');
     return bars;
   });
 }
@@ -1058,11 +1066,13 @@ async function loadFallbackHistory(
           daily = saveRecord.bars.slice(-MAX_CACHED_DAILY_BARS);
         } else {
           daily = (await fetchProviderDaily(item, quote, provider, controller.signal, '2000-01-01', counters?.providerDiagnostics, providerHealth, attemptScope)).slice(-MAX_CACHED_DAILY_BARS);
-          saveRecord = createHistoryCacheRecord({
-            identity,
-            fetchedAt: now(),
-            bars: daily,
-          });
+          saveRecord = daily.length > 0
+            ? createHistoryCacheRecord({
+                identity,
+                fetchedAt: now(),
+                bars: daily,
+              })
+            : undefined;
         }
       } else {
         if (counters) {
@@ -1071,11 +1081,13 @@ async function loadFallbackHistory(
         }
         daily = (await fetchProviderDaily(item, quote, provider, controller.signal, '2000-01-01', counters?.providerDiagnostics, providerHealth, attemptScope))
           .slice(-MAX_CACHED_DAILY_BARS);
-        saveRecord = createHistoryCacheRecord({
-          identity,
-          fetchedAt: now(),
-          bars: daily,
-        });
+        saveRecord = daily.length > 0
+          ? createHistoryCacheRecord({
+              identity,
+              fetchedAt: now(),
+              bars: daily,
+            })
+          : undefined;
       }
 
       if (controller.signal.aborted) throw new Error('ETF 扫描已取消');
@@ -1187,14 +1199,16 @@ async function loadColdProviderHistory(
       .slice(-MAX_CACHED_DAILY_BARS);
   }
   if (signal.aborted) throw new Error('ETF 扫描已取消');
-  try {
-    await repository.save(createHistoryCacheRecord({
-      identity,
-      fetchedAt: now(),
-      bars: daily,
-    }));
-  } catch {
-    counters.cacheErrors += 1;
+  if (daily.length > 0) {
+    try {
+      await repository.save(createHistoryCacheRecord({
+        identity,
+        fetchedAt: now(),
+        bars: daily,
+      }));
+    } catch {
+      counters.cacheErrors += 1;
+    }
   }
   return buildScanInput(item, quote, daily, provider);
 }
