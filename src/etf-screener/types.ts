@@ -9,9 +9,15 @@ export type AssetType = 'stock' | 'etf';
 export type StrategyOutcome = 'MATCH' | 'NO_MATCH' | 'UNKNOWN' | 'N/A';
 export type StrategyCombine = 'AND' | 'OR';
 
-/** v1.2 approved ETF strategy ids: two single-security strategies plus scan-level RPS. */
+/** v1.2 approved ETF strategy ids: three single-security strategies plus scan-level RPS. */
+export const HIGH_TIGHT_FLAG_STRATEGY_ID = 'sequoia-high-tight-flag' as const;
 export const RPS_STRATEGY_ID = 'sequoia-rps-breakout' as const;
-export const APPROVED_STRATEGY_IDS = ['sequoia-ma-volume', 'sequoia-turtle-trade', RPS_STRATEGY_ID] as const;
+export const APPROVED_STRATEGY_IDS = [
+  'sequoia-ma-volume',
+  'sequoia-turtle-trade',
+  HIGH_TIGHT_FLAG_STRATEGY_ID,
+  RPS_STRATEGY_ID,
+] as const;
 export type ApprovedStrategyId = typeof APPROVED_STRATEGY_IDS[number];
 
 export interface StrategyDefinition {
