@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useRef, useState } from 'react';
+import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import type { Fund } from '../types';
 import type { ApprovedStrategyId, EtfScanSnapshot, FilterConfig, Operand, PeriodKey, Rule } from './types';
 import { APPROVED_STRATEGY_IDS } from './types';
@@ -640,13 +640,13 @@ export default function ScannerPage({ funds, onAddFunds, onRefreshScan, onRefres
     setNotice(`已提交 ${matched.length} 只匹配 ETF 的加入请求；实际写入按最新账本去重，需确认的资料不会自动创建。`);
   };
 
-  const handlePanelAddFunds = (nextRows: EtfScanSnapshot['rows']) => {
+  const handlePanelAddFunds = useCallback((nextRows: EtfScanSnapshot['rows']) => {
     if (isPreviewMode) {
       setNotice('盘中预览为临时数据，不可加入基金；请先退出预览。');
       return;
     }
     onAddFunds(nextRows);
-  };
+  }, [isPreviewMode, onAddFunds]);
 
   return (
     <div className="scanner-page">
