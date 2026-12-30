@@ -330,7 +330,37 @@ export function createHistoryCacheRecord(args: {
       : {}),
   };
 }
-export function validateHistoryCacheRecord(value: unknown, expected: HistoryCacheIdentity): HistoryCacheValidation {
+/** Header fields shared by full cache validation and the lazy preload manifest. */
+export interface HistoryCacheHeader {
+  historyComplete: boolean;
+  lastSuccessfulProbeAt?: string;
+  lastSuccessfulProbeTradingDate?: string;
+}
+
+export type HistoryCacheHeaderValidation =
+  | { valid: true; header: HistoryCacheHeader }
+  | { valid: false; reason: string };
+
+/** Lift the identity shape from a raw record without validating it yet. */
+export function historyCacheIdentityFromRecord(value: unknown): HistoryCacheIdentity | undefined {
+  if (!isCacheRecord(value)) return undefined;
+  const record = value as Partial<HistoryCacheRecord>;
+  return {
+    assetType: record.assetType as HistoryCacheIdentity['assetType'],
+    code: record.code as string,
+    exchange: record.exchange as HistoryCacheIdentity['exchange'],
+    provider: record.provider as string,
+    adjustment: record.adjustment as HistoryCacheIdentity['adjustment'],
+    timeframe: record.timeframe as HistoryCacheIdentity['timeframe'],
+    schemaVersion: record.schemaVersion as number,
+    parserVersion: record.parserVersion as string,
+  };
+}
+
+function validateHistoryCacheHeaderPrefix(
+  value: unknown,
+  expected: HistoryCacheIdentity,
+): { valid: true; bars: unknown[] } | { valid: false; reason: string } {
   try { assertCacheIdentity(expected); } catch { return { valid: false, reason: 'expected_identity_invalid' }; }
   if (!isCacheRecord(value)) return { valid: false, reason: 'record_not_object' };
   if (value.assetType !== expected.assetType) return { valid: false, reason: 'identity_mismatch:assetType' };
@@ -343,12 +373,106 @@ export function validateHistoryCacheRecord(value: unknown, expected: HistoryCach
   if (value.parserVersion !== expected.parserVersion) return { valid: false, reason: 'identity_mismatch:parserVersion' };
   if (typeof value.fetchedAt !== 'string') return { valid: false, reason: 'fetched_at_missing' };
   const fetched = new Date(value.fetchedAt);
-  if (!Number.isFinite(fetched.getTime()) || fetched.toISOString() !== value.fetchedAt) return { valid: false, reason: 'fetched_at_invalid' };
+  if (!Number.isFinite(fetched.getTime()) || fetched.toISOString() !== value.fetchedAt) {
+    return { valid: false, reason: 'fetched_at_invalid' };
+  }
   if (!Array.isArray(value.bars) || typeof value.barCount !== 'number'
     || !Number.isSafeInteger(value.barCount) || value.barCount <= 0 || value.barCount !== value.bars.length) {
     return { valid: false, reason: 'bar_count_mismatch' };
   }
-  const rawBars = value.bars;
+  return { valid: true, bars: value.bars };
+}
+
+function validateHistoryCacheHeaderSuffix(
+  value: Record<string, unknown>,
+  expected: HistoryCacheIdentity,
+  firstBarDate: string,
+  lastBarDate: string,
+): { valid: true; header: HistoryCacheHeader } | { valid: false; reason: string } {
+  if (value.firstBarDate !== firstBarDate || value.lastBarDate !== lastBarDate) {
+    return { valid: false, reason: 'date_bounds_mismatch' };
+  }
+  // Older cache records predate page checkpoints; treat them as completed histories.
+  const historyComplete = value.historyComplete === undefined ? true : value.historyComplete;
+  if (typeof historyComplete !== 'boolean') return { valid: false, reason: 'history_complete_invalid' };
+  if (!historyComplete) {
+    if (!isPageCursor(value.nextPageEnd) || value.nextPageEnd >= firstBarDate.replace(/-/g, '')) {
+      return { valid: false, reason: 'page_cursor_invalid' };
+    }
+  } else if (value.nextPageEnd !== undefined) {
+    return { valid: false, reason: 'completed_cache_has_page_cursor' };
+  }
+  const probeAt = value.lastSuccessfulProbeAt;
+  const probeDate = value.lastSuccessfulProbeTradingDate;
+  if ((probeAt === undefined) !== (probeDate === undefined)) {
+    return { valid: false, reason: 'probe_fields_incomplete' };
+  }
+  if (probeAt !== undefined) {
+    if (typeof probeAt !== 'string') return { valid: false, reason: 'probe_at_invalid' };
+    const probe = new Date(probeAt);
+    if (!Number.isFinite(probe.getTime()) || probe.toISOString() !== probeAt) {
+      return { valid: false, reason: 'probe_at_invalid' };
+    }
+    if (!isCacheDate(probeDate) || probeDate < lastBarDate) {
+      return { valid: false, reason: 'probe_date_invalid' };
+    }
+    const normalizedProbeDate: string = probeDate;
+    if (value.cacheKey !== cacheManifestKey(expected, lastBarDate)) {
+      return { valid: false, reason: 'cache_key_mismatch' };
+    }
+    return {
+      valid: true,
+      header: {
+        historyComplete,
+        lastSuccessfulProbeAt: probeAt,
+        lastSuccessfulProbeTradingDate: normalizedProbeDate,
+      },
+    };
+  }
+  if (value.cacheKey !== cacheManifestKey(expected, lastBarDate)) {
+    return { valid: false, reason: 'cache_key_mismatch' };
+  }
+  return { valid: true, header: { historyComplete } };
+}
+
+/**
+ * Header-only validation for preload planning. This is the single owner of
+ * identity/timestamp/row-count/date-bounds/page-cursor/probe/cache-key rules;
+ * it validates the header plus the first/last bar dates but deliberately does
+ * not walk every bar. Callers must still run validateHistoryCacheRecord before
+ * using a series, which rejects corrupt inner bars.
+ */
+export function validateHistoryCacheHeader(
+  value: unknown,
+  expected: HistoryCacheIdentity,
+): HistoryCacheHeaderValidation {
+  const prefix = validateHistoryCacheHeaderPrefix(value, expected);
+  if (!prefix.valid) return prefix;
+  const bars = prefix.bars;
+  const firstRaw = bars[0] as unknown;
+  if (!isCacheRecord(firstRaw) || !isCacheDate(firstRaw.date)) {
+    return { valid: false, reason: 'bar_invalid:0' };
+  }
+  const lastIndex = bars.length - 1;
+  const lastRaw = bars[lastIndex] as unknown;
+  if (!isCacheRecord(lastRaw) || !isCacheDate(lastRaw.date)) {
+    return { valid: false, reason: `bar_invalid:${lastIndex}` };
+  }
+  const suffix = validateHistoryCacheHeaderSuffix(
+    value as Record<string, unknown>,
+    expected,
+    firstRaw.date,
+    lastRaw.date,
+  );
+  if (!suffix.valid) return suffix;
+  return { valid: true, header: suffix.header };
+}
+
+/** Manifest validation is mandatory on both reads and writes; invalid legacy data is never reused. */
+export function validateHistoryCacheRecord(value: unknown, expected: HistoryCacheIdentity): HistoryCacheValidation {
+  const prefix = validateHistoryCacheHeaderPrefix(value, expected);
+  if (!prefix.valid) return { valid: false, reason: prefix.reason };
+  const rawBars = prefix.bars;
   let previous: string | undefined;
   for (let index = 0; index < rawBars.length; index += 1) {
     const rawBar = rawBars[index] as unknown;
@@ -376,48 +500,25 @@ export function validateHistoryCacheRecord(value: unknown, expected: HistoryCach
   const bars = rawBars as CachedDailyBar[];
   const first = bars[0].date;
   const last = bars[bars.length - 1].date;
-  if (value.firstBarDate !== first || value.lastBarDate !== last) return { valid: false, reason: 'date_bounds_mismatch' };
-  // Older cache records predate page checkpoints; treat them as completed histories.
-  const historyComplete = value.historyComplete === undefined ? true : value.historyComplete;
-  if (typeof historyComplete !== 'boolean') return { valid: false, reason: 'history_complete_invalid' };
-  if (!historyComplete) {
-    if (!isPageCursor(value.nextPageEnd) || value.nextPageEnd >= first.replace(/-/g, '')) {
-      return { valid: false, reason: 'page_cursor_invalid' };
-    }
-  } else if (value.nextPageEnd !== undefined) {
-    return { valid: false, reason: 'completed_cache_has_page_cursor' };
-  }
-  const probeAt = value.lastSuccessfulProbeAt;
-  const probeDate = value.lastSuccessfulProbeTradingDate;
-  if ((probeAt === undefined) !== (probeDate === undefined)) {
-    return { valid: false, reason: 'probe_fields_incomplete' };
-  }
-  if (probeAt !== undefined) {
-    if (typeof probeAt !== 'string') return { valid: false, reason: 'probe_at_invalid' };
-    const probe = new Date(probeAt);
-    if (!Number.isFinite(probe.getTime()) || probe.toISOString() !== probeAt) {
-      return { valid: false, reason: 'probe_at_invalid' };
-    }
-    if (!isCacheDate(probeDate) || probeDate < last) {
-      return { valid: false, reason: 'probe_date_invalid' };
-    }
-    const normalizedProbeDate: string = probeDate;
-    if (value.cacheKey !== cacheManifestKey(expected, last)) return { valid: false, reason: 'cache_key_mismatch' };
+  const suffix = validateHistoryCacheHeaderSuffix(value as Record<string, unknown>, expected, first, last);
+  if (!suffix.valid) return { valid: false, reason: suffix.reason };
+  const { header } = suffix;
+  if (header.lastSuccessfulProbeAt !== undefined && header.lastSuccessfulProbeTradingDate !== undefined) {
     return {
       valid: true,
       record: {
-        ...(value as unknown as HistoryCacheRecord), historyComplete,
+        ...(value as unknown as HistoryCacheRecord),
+        historyComplete: header.historyComplete,
         bars,
-        lastSuccessfulProbeAt: probeAt,
-        lastSuccessfulProbeTradingDate: normalizedProbeDate,
+        lastSuccessfulProbeAt: header.lastSuccessfulProbeAt,
+        lastSuccessfulProbeTradingDate: header.lastSuccessfulProbeTradingDate,
       },
     };
   }
-  if (value.cacheKey !== cacheManifestKey(expected, last)) return { valid: false, reason: 'cache_key_mismatch' };
   return {
     valid: true,
     record: {
-      ...(value as unknown as HistoryCacheRecord), historyComplete,
+      ...(value as unknown as HistoryCacheRecord), historyComplete: header.historyComplete,
       bars,
     },
   };

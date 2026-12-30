@@ -107,10 +107,6 @@ export const TURTLE_TRADE_STRATEGY_DEFINITION: StrategyDefinition = {
   },
 };
 
-function isCalendarDate(value: string): boolean {
-  return isIsoDate(value);
-}
-
 function mean(values: readonly number[]): number {
   return values.reduce((sum, value) => sum + value, 0) / values.length;
 }
@@ -133,14 +129,14 @@ type PreparedSeries =
  * not silently sorted away.
  */
 function prepareSeries(bars: readonly DailyBar[], asOfDate?: string): PreparedSeries {
-  if (asOfDate !== undefined && !isCalendarDate(asOfDate)) {
+  if (asOfDate !== undefined && !isIsoDate(asOfDate)) {
     return { ok: false, reason: 'INVALID_AS_OF_DATE' };
   }
   const selected = asOfDate === undefined ? bars : bars.filter((bar) => bar.date <= asOfDate);
   if (selected.length === 0) return { ok: true, bars: [] };
   let previous: string | undefined;
   for (const bar of selected) {
-    if (!isCalendarDate(bar.date)) return { ok: false, reason: `INVALID_HISTORY:${String(bar.date)}` };
+    if (!isIsoDate(bar.date)) return { ok: false, reason: `INVALID_HISTORY:${String(bar.date)}` };
     if (!Number.isFinite(bar.close) || bar.close <= 0) return { ok: false, reason: `INVALID_HISTORY:${bar.date}` };
     if (previous !== undefined && bar.date <= previous) {
       return { ok: false, reason: `INVALID_HISTORY:duplicate_or_unordered:${bar.date}` };

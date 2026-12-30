@@ -3,7 +3,7 @@
  * 纯函数：日线 → 日/周/月聚合 → 复用 macd.ts 计算 dif/dea/histogram 及
  * 最近 10 根指标历史尾部（historyTail，供 lag / cross 判断）。不网络、不写文件。
  */
-import { calculateMacdFromConfirmedSeries, calculateMacdHistoryFromConfirmedSeries, MIN_MACD_BARS, selectConfirmedMacdBars, type MacdQuoteContext } from '../macd';
+import { calculateMacdSnapshotFromConfirmedSeries, MIN_MACD_BARS, selectConfirmedMacdBars, type MacdQuoteContext } from '../macd';
 import type { ConfirmedTechnicalSeries, TechnicalInterval } from '../technical-state/types';
 import { aggregateWeekly, aggregateMonthly } from './aggregate';
 import type { DailyBar } from './history';
@@ -91,14 +91,13 @@ export function buildPeriodSnapshot(
     excludedInProgressBar: selection.excludedInProgressBar,
   };
 
-  const history = calculateMacdHistoryFromConfirmedSeries(series);
-  const macd = calculateMacdFromConfirmedSeries(series, history);
+  const { state: macd, history } = calculateMacdSnapshotFromConfirmedSeries(series, HISTORY_TAIL_LENGTH);
   if (macd.availability !== 'ready') {
     const status: PeriodDataStatus = macd.availability === 'insufficient-history' ? 'insufficient_history' : 'data_error';
     return { ...base, status, reason: macd.error };
   }
 
-  const tail = history.slice(-HISTORY_TAIL_LENGTH).map((point): MacdHistorySnapshotPoint => ({
+  const tail = history.map((point): MacdHistorySnapshotPoint => ({
     date: point.date,
     close: point.close,
     dif: point.dif as number,

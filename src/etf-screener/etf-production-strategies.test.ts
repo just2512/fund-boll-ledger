@@ -122,6 +122,18 @@ describe('ETF production strategy wiring', () => {
     ]);
   });
 
+  it('rejects an invalid asOfDate calendar date through both strategies', () => {
+    const bars = maVolumeGoldenCrossBars();
+    expect(evaluateEtfProductionStrategies({
+      daily: bars,
+      instrumentStatus: 'active',
+      asOfDate: '2025-13-40',
+    })).toEqual([
+      expect.objectContaining({ strategyId: MA_VOLUME_STRATEGY_ID, status: 'UNKNOWN', reason: 'INVALID_AS_OF_DATE' }),
+      expect.objectContaining({ strategyId: TURTLE_TRADE_STRATEGY_ID, status: 'UNKNOWN', reason: 'INVALID_AS_OF_DATE' }),
+    ]);
+  });
+
   it('uses asOfDate so future bars cannot leak into production evaluation', () => {
     const bars = maVolumeGoldenCrossBars();
     const matchedDate = bars[bars.length - 1].date;

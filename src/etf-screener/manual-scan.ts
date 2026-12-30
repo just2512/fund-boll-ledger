@@ -29,12 +29,15 @@ import {
   type EtfRpsScanHistory,
 } from './etf-production-strategies';
 import {
-  createHistoryCacheRepository,
   createIndexedDbHistoryCacheDriver,
   historyCacheIdentityKey,
   type HistoryCacheManifest,
   type HistoryCacheRepository,
 } from './history-cache-storage';
+import {
+  createPreloadableHistoryCacheRepository,
+  type PreloadableHistoryCacheRepository,
+} from './manual-scan-cache-preload';
 import { RPS_STRATEGY_ID } from './types';
 import type { EtfScanRow, EtfScanSnapshot, FilterConfig, PeriodKey } from './types';
 import {
@@ -119,6 +122,35 @@ export interface ManualEtfScanDependencies {
   now?: () => string;
 }
 
+type CachePlanEntry = { historyComplete: boolean };
+
+function planColdHistoryCohortsWith(
+  items: readonly ScanUniverseItem[],
+  lookup: (key: string) => CachePlanEntry | undefined,
+): ReadonlyMap<string, ColdHistoryProvider> {
+  const coldItems: ColdHistoryItem[] = [];
+  for (const item of items) {
+    const eastmoneyKey = historyCacheIdentityKey(cacheIdentity(item));
+    const eastmoney = lookup(eastmoneyKey);
+    const eastmoneyComplete = eastmoney?.historyComplete === true;
+    const fallbackComplete = !eastmoneyComplete && FALLBACK_HISTORY_PROVIDERS.some((provider) => {
+      const key = historyCacheIdentityKey(
+        cacheIdentity(item, provider, FALLBACK_PARSER_VERSION[provider]),
+      );
+      return lookup(key)?.historyComplete === true;
+    });
+    if (eastmoneyComplete || fallbackComplete) continue;
+    coldItems.push({
+      key: `${item.exchange}:${item.code}`,
+      exchange: item.exchange,
+      assetClass: item.assetClass,
+      ...(eastmoney?.historyComplete === false ? { preferredProvider: '东方财富' as const } : {}),
+    });
+  }
+  if (coldItems.length === 0) return new Map();
+  return assignColdHistoryCohorts(coldItems, COLD_HISTORY_PROVIDERS);
+}
+
 /**
  * Classify cold rows once from the streamed cache manifest, before workers start.
  * The manifest carries only header metadata; per-ETF cache reads are fully validated.
@@ -128,30 +160,7 @@ function planColdHistoryCohorts(
   manifest: HistoryCacheManifest | undefined,
 ): ReadonlyMap<string, ColdHistoryProvider> | undefined {
   if (!manifest) return undefined;
-  const fallbackProviders: NoAdjustHistoryProvider[] = ['BaoStock', '腾讯行情'];
-  const coldItems: ColdHistoryItem[] = [];
-  for (const item of items) {
-    const eastmoneyIdentity = cacheIdentity(item);
-    const identities = [
-      eastmoneyIdentity,
-      ...fallbackProviders.map((provider) =>
-        cacheIdentity(item, provider, FALLBACK_PARSER_VERSION[provider])),
-    ];
-    const complete = identities.some((identity) =>
-      manifest.get(historyCacheIdentityKey(identity))?.historyComplete === true);
-    if (complete) continue;
-    const eastmoney = manifest.get(historyCacheIdentityKey(eastmoneyIdentity));
-    coldItems.push({
-      key: `${item.exchange}:${item.code}`,
-      exchange: item.exchange,
-      assetClass: item.assetClass,
-      ...(eastmoney?.historyComplete === false
-        ? { preferredProvider: '东方财富' as const }
-        : {}),
-    });
-  }
-  if (coldItems.length === 0) return new Map();
-  return assignColdHistoryCohorts(coldItems, COLD_HISTORY_PROVIDERS);
+  return planColdHistoryCohortsWith(items, (key) => manifest.get(key));
 }
 
 const DEFAULT_CONCURRENCY = 4;
@@ -165,7 +174,7 @@ const PRIMARY_CACHE_READ_CHUNK_SIZE = 32;
 let indexedDbHistoryCacheRepository: HistoryCacheRepository | undefined;
 
 function getDefaultHistoryCacheRepository(): HistoryCacheRepository {
-  indexedDbHistoryCacheRepository ??= createHistoryCacheRepository(createIndexedDbHistoryCacheDriver());
+  indexedDbHistoryCacheRepository ??= createPreloadableHistoryCacheRepository(createIndexedDbHistoryCacheDriver());
   return indexedDbHistoryCacheRepository;
 }
 
@@ -366,6 +375,11 @@ function createObservedHistoryCacheRepository(
   };
   if (repository.loadManifest) observed.loadManifest = () => repository.loadManifest!();
   if (repository.loadMany) observed.loadMany = (identities) => repository.loadMany!(identities);
+  const preloadable = repository as PreloadableHistoryCacheRepository;
+  if (preloadable.openHistoryCachePreload) {
+    (observed as PreloadableHistoryCacheRepository).openHistoryCachePreload =
+      () => preloadable.openHistoryCachePreload!();
+  }
   return observed;
 }
 
@@ -487,12 +501,31 @@ interface ScanQuote extends HistoryQuoteContext {
   quotedAt?: string;
 }
 
+const FALLBACK_HISTORY_PROVIDERS: readonly NoAdjustHistoryProvider[] = ['BaoStock', '腾讯行情'];
 const FALLBACK_PARSER_VERSION: Record<NoAdjustHistoryProvider, string> = {
   // v2 retains native BaoStock OHLCV; v1 caches contain close-only bars.
   BaoStock: 'baostock-rust-v2',
   // v2 parses Tencent unadjusted OHLCV from newfqkline/get bfq; v1 caches contain close-only bars.
   腾讯行情: 'tencent-kline-v2',
 };
+
+/**
+ * True when the cache manifest may hold a complete fallback-provider cache for
+ * this item, or when no manifest exists to prove otherwise. When false, a fresh
+ * post-close primary cache is the only complete warm candidate: the refresh
+ * path would return that same cache without any provider request, so the
+ * sufficiency scan is redundant.
+ */
+function hasCompleteFallbackHistoryCache(
+  item: ScanUniverseItem,
+  manifest: HistoryCacheManifest | undefined,
+): boolean {
+  if (!manifest) return true;
+  return FALLBACK_HISTORY_PROVIDERS.some((provider) =>
+    manifest.get(historyCacheIdentityKey(
+      cacheIdentity(item, provider, FALLBACK_PARSER_VERSION[provider]),
+    ))?.historyComplete === true);
+}
 
 /**
  * Scan-level account health, shared by every history path of one runManualEtfScan
@@ -769,6 +802,11 @@ function hasSufficientEtfScanHistory(
 ): boolean {
   return hasSufficientTechnicalHistory(bars, quote, requirements)
     && hasRequiredEtfProductionStrategyHistory(bars, quote);
+}
+
+/** True when every bar carries complete same-source OHLCV, even below the strategy window. */
+function hasCompleteOhlcvSeries(bars: readonly DailyBar[]): boolean {
+  return bars.length > 0 && bars.every(hasCompleteOhlcv);
 }
 
 /** Prefer a source that meets active MACD depth, then one that can execute all wired strategies, then the deepest series. */
@@ -1613,6 +1651,7 @@ async function loadWithHistoryCache(
   quoteScope?: QuoteResolutionScope,
   attemptScope?: ProviderRequestScope,
   prefetchedPrimary?: HistoryCacheValidation,
+  cacheManifest?: HistoryCacheManifest,
 ): Promise<ScanInputRow> {
   attemptScope ??= createProviderRequestScope();
   const itemCaches = createItemCacheReader(repository, item);
@@ -1743,7 +1782,8 @@ async function loadWithHistoryCache(
   if (isAfterCloseQuote(quote)) {
     if (cached.valid && cached.record.historyComplete
       && isHistoryCacheFreshForQuote(cached.record, quote)
-      && hasSufficientEtfScanHistory(cached.record.bars, quote, requirements)) {
+      && (!hasCompleteFallbackHistoryCache(item, cacheManifest)
+        || hasSufficientEtfScanHistory(cached.record.bars, quote, requirements))) {
       counters.cacheHits += 1;
       return buildScanInput(item, quote, cached.record.bars, '东方财富');
     }
@@ -1912,7 +1952,8 @@ async function loadWithHistoryCache(
   // that cannot offer fresher confirmed data. Cross-provider splicing stays banned.
   const freshComplete = completeCandidates.filter((candidate) =>
     isHistoryCacheFreshForQuote(candidate.record, quote)
-      && hasSufficientEtfScanHistory(candidate.record.bars, quote, requirements),
+      && (hasSufficientEtfScanHistory(candidate.record.bars, quote, requirements)
+        || hasCompleteOhlcvSeries(candidate.record.bars)),
   );
   if (freshComplete.length > 0) {
     freshComplete.sort((left, right) =>
@@ -2183,7 +2224,7 @@ export async function runManualEtfScan(
                 providerDiagnostics,
               }, requirements, prefetchedQuote,
                 coldCohorts?.get(`${item.exchange}:${item.code}`), providerHealth, quoteScope,
-                undefined, prefetchedPrimary)
+                undefined, prefetchedPrimary, cacheManifest)
             : prefetchedQuote
               ? await (async () => {
                   const quote = eastmoneyQuoteContext(prefetchedQuote);
@@ -2305,6 +2346,7 @@ export async function runManualEtfScan(
               entry.provider,
               providerHealth,
               quoteScope,
+              undefined, undefined, cacheManifest,
             );
             const enriched = enrichScanInput(entry.item, input);
             const row = buildEtfScanRow(enriched, enriched.tradingDate);
