@@ -12,6 +12,13 @@ import { loadScannerFilterConfig, saveScannerFilterConfig } from '../storage';
 import { knownMarketFundKeys } from './import-plan';
 import { compileHistogramChange, identifyHistogramChange, type HistogramChangeKind } from './histogram-change';
 import type { OfficialUniverseReconciliation } from './official-universe-reconciliation';
+import {
+  canStartConfirmedRefresh,
+  canStartManualPreview,
+  previewWriteBlocked,
+  resolvePreviewDisplaySnapshot,
+  runManualIntradayPreview,
+} from './preview-runtime';
 import ScannerResultsPanel, {
   PERIOD_LABEL,
   type EvaluatedScanRow,
@@ -329,6 +336,9 @@ export default function ScannerPage({ funds, onAddFunds, onRefreshScan, onRefres
   const saveSeqRef = useRef(0);
   const [snapshot, setSnapshot] = useState<EtfScanSnapshot | null>(null);
   const [snapshotStale, setSnapshotStale] = useState(false);
+  const [previewSnapshot, setPreviewSnapshot] = useState<EtfScanSnapshot | null>(null);
+  const [previewing, setPreviewing] = useState(false);
+  const previewControllerRef = useRef<AbortController | null>(null);
   const [notice, setNotice] = useState('');
   const fileRef = useRef<HTMLInputElement | null>(null);
   const scanControllerRef = useRef<AbortController | null>(null);
@@ -455,14 +465,16 @@ export default function ScannerPage({ funds, onAddFunds, onRefreshScan, onRefres
     weekly: config.weekly.minBars,
     daily: config.daily.minBars,
   }), [config]);
-  const rows = snapshot?.rows ?? EMPTY_SCAN_ROWS;
+  const displaySnapshot = resolvePreviewDisplaySnapshot(snapshot, previewSnapshot);
+  const isPreviewMode = previewSnapshot !== null;
+  const rows = displaySnapshot?.rows ?? EMPTY_SCAN_ROWS;
 
   const evaluated = useMemo<EvaluatedScanRow[]>(() => rows.map((row) => ({
     row,
     ev: isConfigValid
-      ? evaluateEtfRowWithStrategyPipeline(row, config, snapshot?.adjustment ?? 'none')
+      ? evaluateEtfRowWithStrategyPipeline(row, config, displaySnapshot?.adjustment ?? 'none')
       : { overall: 'invalid_config' as OverallVerdict, periods: { monthly: 'disabled', weekly: 'disabled', daily: 'disabled' } as Record<PeriodKey, PeriodVerdict> },
-  })), [rows, config, isConfigValid, snapshot?.adjustment]);
+  })), [rows, config, isConfigValid, displaySnapshot?.adjustment]);
 
   const summary = useMemo<ScannerSummary>(() => {
     const counts = { total: evaluated.length, match: 0, no_match: 0, unjudgeable: 0, invalid_config: !isConfigValid };
@@ -497,6 +509,8 @@ export default function ScannerPage({ funds, onAddFunds, onRefreshScan, onRefres
     if (!file) return;
     try {
       const snap = parseSnapshot(await file.text());
+      previewControllerRef.current?.abort();
+      setPreviewSnapshot(null);
       setSnapshot(snap);
       setSnapshotStale(false);
       setNotice(`已加载快照：${snap.rows.length} 只 ETF（asOf ${snap.asOf}，${snap.mode === 'confirmed' ? '确认' : '预览'}模式）`);
@@ -505,6 +519,10 @@ export default function ScannerPage({ funds, onAddFunds, onRefreshScan, onRefres
 
   const handleRefreshScan = async () => {
     if (!onRefreshScan || scanning) return;
+    if (previewing || previewSnapshot) {
+      setNotice('请先退出盘中预览（或等待预览结束）再手动刷新扫描。');
+      return;
+    }
     if (loadStatus !== 'ready' || !isConfigValid) {
       setNotice(`配置无效：${configErrors.join('；')}`);
       return;
@@ -540,6 +558,42 @@ export default function ScannerPage({ funds, onAddFunds, onRefreshScan, onRefres
 
   const cancelScan = () => scanControllerRef.current?.abort();
 
+  const handlePreview = async () => {
+    if (previewControllerRef.current || !canStartManualPreview({ previewing, scanning })) return;
+    const controller = new AbortController();
+    previewControllerRef.current = controller;
+    setPreviewing(true);
+    setNotice('正在手动刷新盘中预览（临时数据，不写入缓存或账本）…');
+    try {
+      const next = await runManualIntradayPreview(controller.signal);
+      if (!controller.signal.aborted) {
+        setPreviewSnapshot(next);
+        setNotice(`盘中预览完成：${next.rows.length} 只 ETF（asOf ${next.asOf}，临时数据，未覆盖确认结果/缓存）`);
+      }
+    } catch (error) {
+      if (!controller.signal.aborted) {
+        // 预览失败必须回到原 confirmed 快照，且不得把 confirmed 标记为过期或覆盖。
+        setPreviewSnapshot(null);
+        setNotice(`盘中预览失败：${errorMessage(error)}；已保留原确认结果，未覆盖缓存或账本`);
+      }
+    } finally {
+      if (previewControllerRef.current === controller) previewControllerRef.current = null;
+      setPreviewing(false);
+    }
+  };
+
+  const cancelPreview = () => {
+    if (!previewControllerRef.current) return;
+    previewControllerRef.current.abort();
+    setNotice('盘中预览已取消；已保留原确认结果');
+  };
+
+  const exitPreview = () => {
+    if (previewing) return;
+    setPreviewSnapshot(null);
+    setNotice('已退出盘中预览，恢复确认结果。');
+  };
+
   const handleOfficialUniverseCheck = async () => {
     if (!onRefreshOfficialUniverse || officialChecking) return;
     const controller = new AbortController();
@@ -567,10 +621,15 @@ export default function ScannerPage({ funds, onAddFunds, onRefreshScan, onRefres
 
   useEffect(() => () => {
     scanControllerRef.current?.abort();
+    previewControllerRef.current?.abort();
     officialControllerRef.current?.abort();
   }, []);
 
   const addMatched = () => {
+    if (isPreviewMode) {
+      setNotice('盘中预览为临时数据，不可加入基金；请先退出预览。');
+      return;
+    }
     if (snapshotStale) {
       setNotice('上次成功结果已过期，请重新刷新扫描后再加入基金。');
       return;
@@ -579,6 +638,14 @@ export default function ScannerPage({ funds, onAddFunds, onRefreshScan, onRefres
     if (matched.length === 0) { setNotice('当前没有 match 行可加入'); return; }
     onAddFunds(matched);
     setNotice(`已提交 ${matched.length} 只匹配 ETF 的加入请求；实际写入按最新账本去重，需确认的资料不会自动创建。`);
+  };
+
+  const handlePanelAddFunds = (nextRows: EtfScanSnapshot['rows']) => {
+    if (isPreviewMode) {
+      setNotice('盘中预览为临时数据，不可加入基金；请先退出预览。');
+      return;
+    }
+    onAddFunds(nextRows);
   };
 
   return (
@@ -650,16 +717,27 @@ export default function ScannerPage({ funds, onAddFunds, onRefreshScan, onRefres
           <div className="scanner-actions">
             {onRefreshScan && (scanning
               ? <button type="button" className="button ghost" onClick={cancelScan}>取消扫描</button>
-              : <button type="button" className="button primary" onClick={() => void handleRefreshScan()} disabled={!isConfigValid}>手动刷新扫描</button>)}
+              : <button type="button" className="button primary" onClick={() => void handleRefreshScan()} disabled={!isConfigValid || !canStartConfirmedRefresh({ scanning, previewing, hasPreview: previewSnapshot !== null })}>手动刷新扫描</button>)}
+            {onRefreshScan && (previewing
+              ? <button type="button" className="button ghost" onClick={cancelPreview}>取消盘中预览</button>
+              : <button type="button" className="button ghost" onClick={() => void handlePreview()} disabled={!canStartManualPreview({ previewing, scanning })}>刷新盘中预览</button>)}
+            {onRefreshScan && previewSnapshot && !previewing && (
+              <button type="button" className="button ghost" onClick={exitPreview}>退出预览</button>
+            )}
             {onRefreshOfficialUniverse && (officialChecking
               ? <button type="button" className="button ghost" onClick={() => officialControllerRef.current?.abort()}>取消官方名单核验</button>
               : <button type="button" className="button ghost" onClick={() => void handleOfficialUniverseCheck()}>核验交易所官方名单</button>)}
             <button type="button" className="button ghost" onClick={() => fileRef.current?.click()}>加载快照 JSON</button>
-            <button type="button" className="button primary" onClick={addMatched} disabled={!isConfigValid || summary?.match === 0 || snapshotStale}>加入匹配基金</button>
+            <button type="button" className="button primary" onClick={addMatched} disabled={!isConfigValid || summary?.match === 0 || previewWriteBlocked(isPreviewMode, snapshotStale)}>加入匹配基金</button>
             <input ref={fileRef} type="file" accept=".json,application/json" hidden onChange={(e) => void handleFile(e.target.files?.[0])} />
           </div>
         </div>
         {notice && <p className="scanner-notice">{notice}</p>}
+        {isPreviewMode && previewSnapshot && (
+          <p className="scanner-notice" role="status" data-testid="preview-banner">
+            盘中预览（临时数据，未覆盖确认结果/缓存）：asOf {previewSnapshot.asOf}，共 {previewSnapshot.rows.length} 只；预览模式下不可加入基金，退出预览可恢复之前的确认结果。
+          </p>
+        )}
         {officialStatus && <p className="scanner-notice" role="status" data-testid="official-universe-status">{officialStatus}</p>}
         {officialResult && (
           <section className="scanner-issues" aria-label="官方名单与东方财富代码差异" data-testid="official-universe-diff">
@@ -691,7 +769,7 @@ export default function ScannerPage({ funds, onAddFunds, onRefreshScan, onRefres
             <p>该差异报告只展示来源差异；不将官方名单成员资格解释为 active，不修改当前扫描池，也不触发扫描。</p>
           </section>
         )}
-        {snapshotStale && snapshot && <p className="scanner-notice" role="status" data-testid="scanner-stale">上次成功扫描结果已过期，仅保留查看；请重新刷新后再加入基金。</p>}
+        {snapshotStale && snapshot && !isPreviewMode && <p className="scanner-notice" role="status" data-testid="scanner-stale">上次成功扫描结果已过期，仅保留查看；请重新刷新后再加入基金。</p>}
         {scanProgress && <p className="scanner-notice" role="status">{scanning ? '扫描进度' : '上次扫描'}：{scanProgress.completed}/{scanProgress.total || '…'}，失败 {scanProgress.failed}{typeof scanProgress.cacheHits === 'number' && <>，缓存命中 {scanProgress.cacheHits}、未命中 {scanProgress.cacheMisses ?? 0}、缓存异常 {scanProgress.cacheErrors ?? 0}</>}</p>}
         {scanProgress?.providerDiagnostics && <details className="scanner-notice" data-testid="provider-history-diagnostics">
           <summary>历史数据源诊断</summary>
@@ -708,17 +786,17 @@ export default function ScannerPage({ funds, onAddFunds, onRefreshScan, onRefres
             })}
           </ul>
         </details>}
-        {!snapshot ? (
+        {!displaySnapshot ? (
           <p className="scanner-empty">{onRefreshScan ? '尚未扫描。点击“手动刷新扫描”获取当前 ETF 行情。' : '尚未加载快照。用 scripts/etf-screener 生成 confirmed JSON 后在此加载。'}</p>
         ) : (
           <ScannerResultsPanel
-            snapshot={snapshot}
+            snapshot={displaySnapshot}
             summary={summary}
             evaluated={evaluated}
             existingKeys={existingKeys}
-            snapshotStale={snapshotStale}
+            snapshotStale={previewWriteBlocked(isPreviewMode, snapshotStale)}
             requiredBars={requiredBars}
-            onAddFunds={onAddFunds}
+            onAddFunds={handlePanelAddFunds}
             onNotice={setNotice}
           />
         )}

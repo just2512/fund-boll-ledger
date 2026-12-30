@@ -173,7 +173,7 @@ const PHASE2_FALLBACK_CONCURRENCY = 8;
 const PRIMARY_CACHE_READ_CHUNK_SIZE = 32;
 let indexedDbHistoryCacheRepository: HistoryCacheRepository | undefined;
 
-function getDefaultHistoryCacheRepository(): HistoryCacheRepository {
+export function getDefaultHistoryCacheRepository(): HistoryCacheRepository {
   indexedDbHistoryCacheRepository ??= createPreloadableHistoryCacheRepository(createIndexedDbHistoryCacheDriver());
   return indexedDbHistoryCacheRepository;
 }
@@ -446,7 +446,7 @@ function createItemCacheReader(repository: HistoryCacheRepository, item: ScanUni
   };
 }
 
-function cacheIdentity(item: ScanUniverseItem, provider = EASTMONEY_CACHE_PROVIDER, parserVersion = EASTMONEY_CACHE_PARSER_VERSION): HistoryCacheIdentity {
+export function cacheIdentity(item: ScanUniverseItem, provider = EASTMONEY_CACHE_PROVIDER, parserVersion = EASTMONEY_CACHE_PARSER_VERSION): HistoryCacheIdentity {
   return {
     assetType: 'etf',
     code: item.code,
@@ -501,8 +501,8 @@ interface ScanQuote extends HistoryQuoteContext {
   quotedAt?: string;
 }
 
-const FALLBACK_HISTORY_PROVIDERS: readonly NoAdjustHistoryProvider[] = ['BaoStock', '腾讯行情'];
-const FALLBACK_PARSER_VERSION: Record<NoAdjustHistoryProvider, string> = {
+export const FALLBACK_HISTORY_PROVIDERS: readonly NoAdjustHistoryProvider[] = ['BaoStock', '腾讯行情'];
+export const FALLBACK_PARSER_VERSION: Record<NoAdjustHistoryProvider, string> = {
   // v2 retains native BaoStock OHLCV; v1 caches contain close-only bars.
   BaoStock: 'baostock-rust-v2',
   // v2 parses Tencent unadjusted OHLCV from newfqkline/get bfq; v1 caches contain close-only bars.
