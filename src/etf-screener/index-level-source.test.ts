@@ -77,9 +77,12 @@ const CSINDEX_H00300 = {
 const PRICE_REQUEST: IndexLevelRequest = { indexProvider: 'CSI', indexCode: '000300', returnType: 'price_return' };
 
 describe('P9 指数水平源：代码 / market / secid / 口径映射', () => {
-  it('仅暴露已核实映射；000300=CSI/沪、399006=CNI/深，H/N 由中证官方清单核验', () => {
+  it('仅暴露已核实映射；000300/000016/000010/000688=CSI/沪、399006=CNI/深，H/N 由中证官方清单核验', () => {
     expect(VERIFIED_INDEX_MAPPINGS.map((m) => `${m.indexProvider}/${m.indexCode}`)).toEqual([
       'CSI/000300',
+      'CSI/000016',
+      'CSI/000010',
+      'CSI/000688',
       'CNI/399006',
     ]);
     const price = resolveIndexTarget(PRICE_REQUEST);
@@ -98,6 +101,38 @@ describe('P9 指数水平源：代码 / market / secid / 口径映射', () => {
     expect(sz.target.sources.map((s) => s.sourceId)).toEqual(['eastmoney', 'tencent']);
     expect(new URL(sz.target.sources[0].url).searchParams.get('secid')).toBe('0.399006');
     expect(sz.target.sources[1].url).toContain('param=sz399006,day');
+  });
+
+  it('已核实 CSI 000016/000010/000688：价格与全收益/净收益序列映射逐项正确', () => {
+    const cases: Array<{ code: string; total: string; net: string }> = [
+      { code: '000016', total: 'H00016', net: 'N00016' },
+      { code: '000010', total: 'H00010', net: 'N00010' },
+      { code: '000688', total: '000688CNY01', net: 'N00688' },
+    ];
+    for (const { code, total, net } of cases) {
+      const price = resolveIndexTarget({ indexProvider: 'CSI', indexCode: code, returnType: 'price_return' });
+      expect(price.ok).toBe(true);
+      if (!price.ok) continue;
+      expect(price.target.seriesCode).toBe(code);
+      expect(price.target.sources.map((s) => s.sourceId)).toEqual(['eastmoney', 'tencent', 'csindex']);
+      expect(new URL(price.target.sources[0].url).searchParams.get('secid')).toBe(`1.${code}`);
+      expect(price.target.sources[1].url).toContain(`param=sh${code},day`);
+      expect(new URL(price.target.sources[2].url).searchParams.get('indexCode')).toBe(code);
+
+      const totalTarget = resolveIndexTarget({ indexProvider: 'CSI', indexCode: code, returnType: 'total_return' });
+      expect(totalTarget.ok).toBe(true);
+      if (totalTarget.ok) {
+        expect(totalTarget.target.seriesCode).toBe(total);
+        expect(totalTarget.target.sources.map((s) => s.sourceId)).toEqual(['csindex']);
+        expect(new URL(totalTarget.target.sources[0].url).searchParams.get('indexCode')).toBe(total);
+      }
+      const netTarget = resolveIndexTarget({ indexProvider: 'CSI', indexCode: code, returnType: 'net_total_return' });
+      expect(netTarget.ok).toBe(true);
+      if (netTarget.ok) {
+        expect(netTarget.target.seriesCode).toBe(net);
+        expect(new URL(netTarget.target.sources[0].url).searchParams.get('indexCode')).toBe(net);
+      }
+    }
   });
 
   it('total_return / net_total_return 使用已核实总收益代码且只用核实来源，不回退价格指数', () => {
@@ -437,6 +472,48 @@ describe('P9 指数水平源：fetch 回退、取消、超时与错误隔离', (
     expect(rejected.ok).toBe(false);
     if (rejected.ok) return;
     expect(rejected.error).toContain('代码不一致');
+  });
+
+  it('CSI 000016 total_return：请求 H00016 全收益序列并严格解析，价格 H 代码响应不混用', async () => {
+    const h00016Payload = {
+      code: '200',
+      msg: 'Success',
+      data: [
+        { tradeDate: '20261126', indexCode: 'H00016', close: 4800.1 },
+        { tradeDate: '20261127', indexCode: 'H00016', close: 4820.2 },
+      ],
+    };
+    const urls: string[] = [];
+    const fetchImpl = vi.fn<IndexLevelFetch>(async (input) => {
+      urls.push(String(input));
+      return jsonResponse(h00016Payload);
+    });
+    const result = await fetchIndexLevels(
+      { indexProvider: 'CSI', indexCode: '000016', returnType: 'total_return' },
+      { fetchImpl },
+    );
+    expect(result.ok).toBe(true);
+    if (!result.ok) return;
+    expect(urls).toHaveLength(1);
+    expect(new URL(urls[0]).searchParams.get('indexCode')).toBe('H00016');
+    expect(result.metadata).toMatchObject({
+      indexProvider: 'CSI',
+      indexCode: '000016',
+      seriesCode: 'H00016',
+      returnType: 'total_return',
+      sourceId: 'csindex',
+    });
+    expect(result.series).toEqual([
+      { date: '2026-11-26', value: 4800.1 },
+      { date: '2026-11-27', value: 4820.2 },
+    ]);
+
+    const price000016 = await fetchIndexLevels(
+      { indexProvider: 'CSI', indexCode: '000016', returnType: 'total_return' },
+      { fetchImpl: async () => jsonResponse(CSINDEX_000300) },
+    );
+    expect(price000016.ok).toBe(false);
+    if (!price000016.ok) expect(price000016.error).toContain('代码不一致');
   });
 
   it('未核实总收益口径直接失败且不发起任何请求', async () => {

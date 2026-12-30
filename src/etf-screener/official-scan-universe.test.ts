@@ -321,3 +321,111 @@ describe('P5 canonical evidence mapping', () => {
     expect(grouping.unresolved).toHaveLength(1);
   });
 });
+
+describe('P5 verified metadata gate', () => {
+  function scanRowFrom(item: ReturnType<typeof mapOfficialEtfListingsToScanUniverse>[number]): EtfScanRow {
+    return {
+      ...item,
+      periods: {},
+      fetchedAt: '2026-12-30T00:00:00.000Z',
+      issues: [],
+    } as unknown as EtfScanRow;
+  }
+
+  it('real evidence complete for 000016/000010/000688 → verified and enters groups', () => {
+    const mappings: Array<[string, string, string]> = [
+      ['510050', '000016', '上证50指数'],
+      ['510100', '000016', '上证50指数'],
+      ['510040', '000010', '上证180指数'],
+      ['510180', '000010', '上证180指数'],
+      ['588000', '000688', '上证科创板50成份指数'],
+      ['588080', '000688', '上证科创板50成份指数'],
+    ];
+    const mapped = mapOfficialEtfListingsToScanUniverse(
+      mappings.map(([code, indexCode, indexName]) => listing({ code, benchmark: benchmark(indexCode, indexName) })),
+    );
+    expect(mapped.every((item) => item.benchmark?.verification === 'verified')).toBe(true);
+    expect(mapped[0].benchmark).toMatchObject({
+      verification: 'verified',
+      indexCode: '000016',
+      indexProvider: 'CSI',
+      indexMethodologyVersion: '版本号V1.1',
+      returnType: 'price_return',
+      currency: '人民币',
+      fxHedged: false,
+    });
+    expect(mapped[0].benchmark?.evidenceSource).toContain('fxhedged-audit-20261230/audit.json#000016');
+    const grouping = groupByIndex(mapped.map(scanRowFrom));
+    expect(grouping.groups.map((group) => `${group.indexProvider}/${group.indexCode}`)).toEqual([
+      'CSI/000016',
+      'CSI/000010',
+      'CSI/000688',
+    ]);
+    expect(grouping.groups.map((group) => group.rows.length)).toEqual([2, 2, 2]);
+    expect(grouping.unresolved).toHaveLength(0);
+  });
+
+  it('missing any one of the six fields → pending and unresolved (no guessing)', () => {
+    const complete = {
+      indexProvider: 'CSI',
+      indexMethodologyVersion: '版本号V1.1',
+      returnType: 'price_return' as const,
+      currency: '人民币',
+      fxHedged: false,
+    };
+    const cases: Array<Record<string, unknown>> = [
+      { ...complete, indexProvider: undefined },
+      { ...complete, indexMethodologyVersion: undefined },
+      { ...complete, returnType: undefined },
+      { ...complete, returnType: 'unknown' },
+      { ...complete, currency: undefined },
+      { ...complete, fxHedged: undefined },
+      { ...complete, indexProvider: '' },
+      { ...complete, indexMethodologyVersion: '' },
+      { ...complete, currency: ' ' },
+    ];
+    for (const metadata of cases) {
+      const [row] = mapOfficialEtfListingsToScanUniverse(
+        [listing({ code: '510050', benchmark: benchmark('000016', '上证50指数') })],
+        {},
+        { index: { '000016': metadata as never }, fund: {} },
+      );
+      expect(row.benchmark?.verification).toBe('pending');
+      const scanRow = scanRowFrom(row);
+      const grouping = groupByIndex([scanRow]);
+      expect(grouping.groups).toHaveLength(0);
+      expect(grouping.unresolved).toHaveLength(1);
+    }
+  });
+
+  it('missing index code or name/prefix lookalike never becomes verified from metadata guessing', () => {
+    const metadata = {
+      indexProvider: 'CSI',
+      indexMethodologyVersion: '版本号V1.1',
+      returnType: 'price_return' as const,
+      currency: '人民币',
+      fxHedged: false,
+    };
+    const [noCode] = mapOfficialEtfListingsToScanUniverse(
+      [listing({ code: '510050', shortName: '上证50ETF', benchmark: benchmark(null, '上证50指数') })],
+      {},
+      { index: { '000016': metadata }, fund: {} },
+    );
+    expect(noCode.benchmark?.verification).toBe('pending');
+    expect(noCode.benchmark?.indexProvider).toBeUndefined();
+
+    const [renamed] = mapOfficialEtfListingsToScanUniverse(
+      [listing({ code: '510050', shortName: '500ETF', benchmark: benchmark('000905', '上证50指数') })],
+      {},
+      { index: { '000016': metadata }, fund: {} },
+    );
+    expect(renamed.benchmark?.verification).toBe('pending');
+
+    const [pending399006] = mapOfficialEtfListingsToScanUniverse([
+      listing({ code: '159915', exchange: 'SZSE', benchmark: benchmark('399006', '创业板指数') }),
+    ]);
+    expect(pending399006.benchmark?.verification).toBe('pending');
+    expect(pending399006.benchmark?.currency).toBeUndefined();
+    expect(pending399006.benchmark?.fxHedged).toBeUndefined();
+  });
+});

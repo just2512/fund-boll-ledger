@@ -48,15 +48,44 @@ const productionP5Metadata: P5MetadataMaps = {
 };
 
 const INDEX_EVIDENCE_PATH = 'docs/evidence/p5-index-provider/field-completion/coverage_completion.json';
+const FX_HEDGED_EVIDENCE_PATH = 'docs/evidence/p5-index-provider/fxhedged-audit-20261230/audit.json';
 const FUND_EVIDENCE_PATH = 'docs/evidence/p5-fund-documents/field-extraction/field_extraction.json';
+const GROUP_RETURN_TYPES = new Set(['price_return', 'total_return', 'net_total_return']);
+
+function nonEmptyString(value: unknown): value is string {
+  return typeof value === 'string' && value.trim() !== '' && value !== 'unknown';
+}
+
+/**
+ * A benchmark can be marked verified only when the generated index metadata
+ * carries all six group-key fields from the evidence-backed map:
+ * indexProvider, indexCode, indexMethodologyVersion, returnType, currency, fxHedged.
+ * Missing / unknown / non-boolean values stay pending; nothing is guessed.
+ */
+export function hasCompleteVerifiedIndexMetadata(
+  indexCode: string | null | undefined,
+  indexMetadata: P5IndexMetadata | undefined,
+): boolean {
+  if (!indexCode || !indexMetadata) return false;
+  if (!nonEmptyString(indexMetadata.indexProvider)) return false;
+  if (!nonEmptyString(indexMetadata.indexMethodologyVersion)) return false;
+  if (typeof indexMetadata.returnType !== 'string' || !GROUP_RETURN_TYPES.has(indexMetadata.returnType)) return false;
+  if (!nonEmptyString(indexMetadata.currency)) return false;
+  if (typeof indexMetadata.fxHedged !== 'boolean') return false;
+  return true;
+}
 
 function toScanUniverseItem(row: OfficialEtfListing, metadata: P5MetadataMaps): ScanUniverseItem {
   const sourceUpdatedAt = row.sourceEvidence.responseSnapshotDate;
   const indexCode = row.benchmark.indexCode;
   const indexMetadata = indexCode ? metadata.index[indexCode] : undefined;
   const fundMetadata = metadata.fund[row.code];
+  const verified = hasCompleteVerifiedIndexMetadata(indexCode, indexMetadata);
   const evidenceRefs = [
     ...(indexMetadata && indexCode ? [`${INDEX_EVIDENCE_PATH}#${indexCode}`] : []),
+    ...(indexMetadata && indexCode && typeof indexMetadata.fxHedged === 'boolean'
+      ? [`${FX_HEDGED_EVIDENCE_PATH}#${indexCode}`]
+      : []),
     ...(fundMetadata ? [`${FUND_EVIDENCE_PATH}#${row.code}`] : []),
   ];
   return {
@@ -69,7 +98,7 @@ function toScanUniverseItem(row: OfficialEtfListing, metadata: P5MetadataMaps): 
     // Official list membership is not proof of active/trading status.
     instrumentStatus: 'unknown',
     benchmark: {
-      verification: 'pending',
+      verification: verified ? 'verified' : 'pending',
       ...(indexCode ? { indexCode } : {}),
       ...(row.benchmark.indexName ? { indexName: row.benchmark.indexName } : {}),
       ...(indexMetadata ?? {}),

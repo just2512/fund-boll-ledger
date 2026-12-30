@@ -26,6 +26,8 @@ import type { IndexGroup } from './group-by-index';
 
 export const MISSING = 'MISSING';
 export const MIN_COMPARE_SELECTION = 2;
+/** 产品复权净值总收益（totalReturnSeries）与指数比较只能用同口径总收益指数序列；不用组基准价格口径。 */
+export const COMPARE_INDEX_RETURN_TYPE: IndexReturnType = 'total_return';
 export const PRODUCT_COMPARE_DISCLAIMER = '仅并排展示已核验产品资料与指标，不排名、不推荐、不使用 MACD 打分。';
 
 export type FetchFundProductProfiles = (
@@ -220,8 +222,10 @@ export async function fetchSelectedProductProfiles(
 }
 
 /**
- * 用户点击后获取该已核验组的同口径指数水平：未核验组不请求；透传 AbortSignal；
- * 返回结果代码/机构/口径与组不一致时视为不可用（不混用口径）。单源失败在数据源层隔离。
+ * 用户点击后获取该已核验组的同口径指数水平：未核验组不请求；透传 AbortSignal。
+ * 产品序列 totalReturnSeries 是复权净值总收益，因此始终请求 total_return 指数序列
+ * （如 CSI/000016 → H00016、CNI/399006 → 399606），不使用 group.returnType 的价格口径；
+ * 返回代码/机构/口径与请求不一致时视为不可用（不混用价格/总收益口径）。
  */
 export async function fetchSelectedIndexLevels(
   group: IndexGroup,
@@ -230,10 +234,11 @@ export async function fetchSelectedIndexLevels(
   if (!isVerifiedComparableGroup(group)) {
     return { ok: false, code: group.indexCode, error: '该指数组未通过核验，不请求指数水平' };
   }
+  const requiredReturnType = COMPARE_INDEX_RETURN_TYPE;
   const request: IndexLevelRequest = {
     indexProvider: group.indexProvider,
     indexCode: group.indexCode,
-    returnType: group.returnType,
+    returnType: requiredReturnType,
   };
   try {
     const result = await options.fetchIndexLevels(request, { signal: options.signal });
@@ -244,12 +249,12 @@ export async function fetchSelectedIndexLevels(
     if (
       meta.indexProvider !== group.indexProvider
       || meta.indexCode !== group.indexCode
-      || meta.returnType !== group.returnType
+      || meta.returnType !== requiredReturnType
     ) {
       return {
         ok: false,
         code: group.indexCode,
-        error: `指数水平口径不一致：需要 ${group.indexProvider}/${group.indexCode}/${group.returnType}，收到 ${meta.indexProvider}/${meta.indexCode}/${meta.returnType}（不混用价格/总收益口径）`,
+        error: `指数水平口径不一致：需要 ${group.indexProvider}/${group.indexCode}/${requiredReturnType}，收到 ${meta.indexProvider}/${meta.indexCode}/${meta.returnType}（不混用价格/总收益口径）`,
       };
     }
     return result;
@@ -395,11 +400,11 @@ export function ProductComparePanel({
             levels: indexResult.series,
             indexCode: group.indexCode,
             indexReturnType: indexResult.metadata.returnType,
-            requiredReturnType: group.returnType,
+            requiredReturnType: COMPARE_INDEX_RETURN_TYPE,
           }
         : {
             indexCode: group.indexCode,
-            requiredReturnType: group.returnType,
+            requiredReturnType: COMPARE_INDEX_RETURN_TYPE,
             unavailableReason: indexResult.error,
           });
       setPhase('done');

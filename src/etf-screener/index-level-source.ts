@@ -121,6 +121,42 @@ export const VERIFIED_INDEX_MAPPINGS: readonly VerifiedIndexMapping[] = Object.f
     netTotalReturn: Object.freeze({ seriesCode: 'N00300', sourceId: 'csindex' as const, csindexCode: 'N00300' }),
   }),
   Object.freeze({
+    indexProvider: 'CSI',
+    indexCode: '000016',
+    priceReturn: Object.freeze({
+      seriesCode: '000016',
+      eastmoneySecid: '1.000016',
+      tencentSymbol: 'sh000016',
+      csindexCode: '000016',
+    }),
+    totalReturn: Object.freeze({ seriesCode: 'H00016', sourceId: 'csindex' as const, csindexCode: 'H00016' }),
+    netTotalReturn: Object.freeze({ seriesCode: 'N00016', sourceId: 'csindex' as const, csindexCode: 'N00016' }),
+  }),
+  Object.freeze({
+    indexProvider: 'CSI',
+    indexCode: '000010',
+    priceReturn: Object.freeze({
+      seriesCode: '000010',
+      eastmoneySecid: '1.000010',
+      tencentSymbol: 'sh000010',
+      csindexCode: '000010',
+    }),
+    totalReturn: Object.freeze({ seriesCode: 'H00010', sourceId: 'csindex' as const, csindexCode: 'H00010' }),
+    netTotalReturn: Object.freeze({ seriesCode: 'N00010', sourceId: 'csindex' as const, csindexCode: 'N00010' }),
+  }),
+  Object.freeze({
+    indexProvider: 'CSI',
+    indexCode: '000688',
+    priceReturn: Object.freeze({
+      seriesCode: '000688',
+      eastmoneySecid: '1.000688',
+      tencentSymbol: 'sh000688',
+      csindexCode: '000688',
+    }),
+    totalReturn: Object.freeze({ seriesCode: '000688CNY01', sourceId: 'csindex' as const, csindexCode: '000688CNY01' }),
+    netTotalReturn: Object.freeze({ seriesCode: 'N00688', sourceId: 'csindex' as const, csindexCode: 'N00688' }),
+  }),
+  Object.freeze({
     indexProvider: 'CNI',
     indexCode: '399006',
     priceReturn: Object.freeze({
