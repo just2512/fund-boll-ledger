@@ -3,9 +3,12 @@
     [string]$TargetPath = 'D:\fund-boll-ledger-data\app-data\com.just2512.fundbollledger',
     [string]$ManifestPath = 'D:\fund-boll-ledger-data\app-data\com.just2512.fundbollledger.migration-manifest.json',
     [string[]]$ProcessNames = @('fund-boll-ledger'),
+    [string]$ProcessSnapshotPath = '',
     [ValidateSet('Inspect', 'Migrate', 'RemoveSource')]
     [string]$Action = 'Migrate',
-    [switch]$ConfirmSourceRemoval
+    [switch]$ConfirmSourceRemoval,
+    [switch]$AcceptVerifiedPostUseTarget,
+    [string]$PostUseVerificationEvidencePath = ''
 )
 
 Set-StrictMode -Version 2.0
@@ -68,18 +71,151 @@ function Assert-PathsNotSameOrNested {
     }
 }
 
-function Assert-NoRunningProcess {
-    param([string[]]$Names)
-    if ($null -eq $Names) {
-        return
+function Get-NormalizedPathText {
+    param([string]$Text)
+    if ($null -eq $Text) {
+        return ''
     }
-    foreach ($name in $Names) {
-        if ([string]::IsNullOrWhiteSpace($name)) {
-            continue
+    $normalized = $Text -replace '/', '\'
+    $normalized = $normalized -replace '\\+', '\'
+    return $normalized.ToLowerInvariant()
+}
+
+function Get-ProcessSnapshot {
+    param([string]$SnapshotPath)
+    if (-not [string]::IsNullOrWhiteSpace($SnapshotPath)) {
+        if (-not (Test-Path -LiteralPath $SnapshotPath -PathType Leaf)) {
+            throw "进程快照注入文件不存在：$SnapshotPath"
         }
-        $running = @(Get-Process -Name $name -ErrorAction SilentlyContinue)
-        if ($running.Count -gt 0) {
-            throw "检测到运行中的进程 $name，请先关闭应用后重试。"
+        $raw = [System.IO.File]::ReadAllText($SnapshotPath)
+        try {
+            $parsed = $raw | ConvertFrom-Json
+        } catch {
+            throw "进程快照不是有效 JSON：$SnapshotPath（$($_.Exception.Message)）"
+        }
+        $items = @()
+        if ($null -ne $parsed) {
+            $processesProp = $parsed.PSObject.Properties['processes']
+            if ($null -ne $processesProp) {
+                $items = @($processesProp.Value)
+            } else {
+                $items = @($parsed)
+            }
+        }
+        $result = New-Object System.Collections.ArrayList
+        foreach ($entry in $items) {
+            if ($null -eq $entry) {
+                continue
+            }
+            $name = ''
+            $commandLine = ''
+            $processId = 0
+            $parentProcessId = 0
+            $nameProp = $entry.PSObject.Properties['name']
+            if ($null -ne $nameProp -and $null -ne $nameProp.Value) { $name = [string]$nameProp.Value }
+            $cmdProp = $entry.PSObject.Properties['commandLine']
+            if ($null -ne $cmdProp -and $null -ne $cmdProp.Value) { $commandLine = [string]$cmdProp.Value }
+            $pidProp = $entry.PSObject.Properties['processId']
+            if ($null -ne $pidProp -and $null -ne $pidProp.Value) { $processId = [int]$pidProp.Value }
+            $ppidProp = $entry.PSObject.Properties['parentProcessId']
+            if ($null -ne $ppidProp -and $null -ne $ppidProp.Value) { $parentProcessId = [int]$ppidProp.Value }
+            [void]$result.Add([pscustomobject]@{
+                name = $name
+                commandLine = $commandLine
+                processId = $processId
+                parentProcessId = $parentProcessId
+            })
+        }
+        return @($result.ToArray())
+    }
+
+    $live = @(Get-CimInstance -ClassName Win32_Process -ErrorAction Stop)
+    $result = New-Object System.Collections.ArrayList
+    foreach ($entry in $live) {
+        [void]$result.Add([pscustomobject]@{
+            name = [string]$entry.Name
+            commandLine = [string]$entry.CommandLine
+            processId = [int]$entry.ProcessId
+            parentProcessId = [int]$entry.ParentProcessId
+        })
+    }
+    return @($result.ToArray())
+}
+
+function Get-SelfProcessChainIds {
+    param($Processes)
+    $ids = New-Object System.Collections.Generic.HashSet[int]
+    if ($null -eq $Processes) {
+        return $ids
+    }
+    $byId = @{}
+    foreach ($process in $Processes) {
+        $byId[[int]$process.processId] = $process
+    }
+    $current = [int]$PID
+    $guard = 0
+    while ($byId.ContainsKey($current) -and $guard -lt 64) {
+        [void]$ids.Add($current)
+        $current = [int]$byId[$current].parentProcessId
+        $guard++
+    }
+    return $ids
+}
+
+function Assert-NoRunningProcess {
+    param(
+        [string[]]$Names,
+        [string[]]$ProfilePaths,
+        [string]$SnapshotPath
+    )
+    $processes = @(Get-ProcessSnapshot -SnapshotPath $SnapshotPath)
+    $excludedIds = New-Object System.Collections.Generic.HashSet[int]
+    if ([string]::IsNullOrWhiteSpace($SnapshotPath)) {
+        $excludedIds = Get-SelfProcessChainIds -Processes $processes
+    }
+
+    if ($null -ne $Names) {
+        foreach ($name in $Names) {
+            if ([string]::IsNullOrWhiteSpace($name)) {
+                continue
+            }
+            $expectedName = ($name -replace '\.exe$', '')
+            foreach ($process in $processes) {
+                if ($excludedIds.Contains([int]$process.processId)) {
+                    continue
+                }
+                $processName = ([string]$process.name) -replace '\.exe$', ''
+                if ($processName -ieq $expectedName) {
+                    throw "检测到运行中的进程 $name（PID=$($process.processId)），请先关闭应用后重试。"
+                }
+            }
+        }
+    }
+
+    if ($null -ne $ProfilePaths) {
+        $normalizedPaths = New-Object System.Collections.ArrayList
+        foreach ($path in $ProfilePaths) {
+            if ([string]::IsNullOrWhiteSpace($path)) {
+                continue
+            }
+            $normalized = (Get-NormalizedPathText -Text $path).TrimEnd('\')
+            if (-not [string]::IsNullOrEmpty($normalized)) {
+                [void]$normalizedPaths.Add($normalized)
+            }
+        }
+        foreach ($process in $processes) {
+            if ($excludedIds.Contains([int]$process.processId)) {
+                continue
+            }
+            $commandText = Get-NormalizedPathText -Text ([string]$process.commandLine)
+            if ([string]::IsNullOrEmpty($commandText)) {
+                continue
+            }
+            foreach ($normalizedPath in $normalizedPaths) {
+                if ($commandText.Contains($normalizedPath)) {
+                    throw "检测到进程 $($process.name)（PID=$($process.processId)）命令行引用了项目 profile 路径，拒绝执行。命令：$($process.commandLine)"
+                }
+            }
         }
     }
 }
@@ -275,14 +411,15 @@ function Invoke-Migrate {
         [Parameter(Mandatory = $true)][string]$SourceFull,
         [Parameter(Mandatory = $true)][string]$TargetFull,
         [Parameter(Mandatory = $true)][string]$ManifestFull,
-        [string[]]$Names
+        [string[]]$Names,
+        [string]$SnapshotPath
     )
     Assert-TargetOnDDrive -TargetFull $TargetFull
     Assert-PathsNotSameOrNested -SourceFull $SourceFull -TargetFull $TargetFull
     if (-not (Test-Path -LiteralPath $SourceFull -PathType Container)) {
         throw "源目录不存在：$SourceFull"
     }
-    Assert-NoRunningProcess -Names $Names
+    Assert-NoRunningProcess -Names $Names -ProfilePaths @($SourceFull, $TargetFull) -SnapshotPath $SnapshotPath
 
     Write-Log "盘点源目录：$SourceFull"
     $sourceManifest = Get-DirectoryManifest -RootPath $SourceFull
@@ -395,13 +532,98 @@ function Assert-ManifestMatchesPaths {
     }
 }
 
+function Get-ManifestDiffStats {
+    param($Expected, $Actual)
+    $expectedByPath = @{}
+    foreach ($file in (Get-FilesList -Manifest $Expected)) {
+        $expectedByPath[[string]$file.relativePath] = $file
+    }
+    $actualByPath = @{}
+    foreach ($file in (Get-FilesList -Manifest $Actual)) {
+        $actualByPath[[string]$file.relativePath] = $file
+    }
+    $extra = 0
+    $changed = 0
+    $missing = 0
+    foreach ($key in @($expectedByPath.Keys)) {
+        if (-not $actualByPath.ContainsKey($key)) {
+            $missing++
+            continue
+        }
+        $expectedFile = $expectedByPath[$key]
+        $actualFile = $actualByPath[$key]
+        if ([int64]$expectedFile.size -ne [int64]$actualFile.size -or [string]$expectedFile.sha256 -ne [string]$actualFile.sha256) {
+            $changed++
+        }
+    }
+    foreach ($key in @($actualByPath.Keys)) {
+        if (-not $expectedByPath.ContainsKey($key)) {
+            $extra++
+        }
+    }
+    return [pscustomobject]@{
+        extra = $extra
+        changed = $changed
+        missing = $missing
+    }
+}
+
+function Assert-TargetHasWebViewLedgerData {
+    param([Parameter(Mandatory = $true)][string]$TargetFull)
+    $indexedDb = Join-Path -Path $TargetFull -ChildPath 'EBWebView\Default\IndexedDB'
+    if (-not (Test-Path -LiteralPath $indexedDb -PathType Container)) {
+        throw "目标目录缺少 WebView2 IndexedDB 目录，拒绝 post-use 清理：$indexedDb"
+    }
+    $dbFiles = @(Get-ChildItem -LiteralPath $indexedDb -Recurse -File -Force -ErrorAction Stop |
+        Where-Object { $_.Extension -in @('.ldb', '.log', '.db', '.sqlite', '.sqlite3') })
+    if ($dbFiles.Count -eq 0) {
+        throw "目标目录 IndexedDB 下未发现账本数据库文件，拒绝 post-use 清理：$indexedDb"
+    }
+}
+
+function Assert-PostUseVerificationEvidence {
+    param([Parameter(Mandatory = $true)][string]$Path)
+    if (-not (Test-Path -LiteralPath $Path -PathType Leaf)) {
+        throw "post-use 验证证据不存在：$Path"
+    }
+    $raw = [System.IO.File]::ReadAllText($Path)
+    try {
+        $parsed = $raw | ConvertFrom-Json
+    } catch {
+        throw "post-use 验证证据不是有效 JSON：$Path（$($_.Exception.Message)）"
+    }
+    if ($null -eq $parsed) {
+        throw "post-use 验证证据为空：$Path"
+    }
+    $allPassProp = $parsed.PSObject.Properties['allPass']
+    if ($null -eq $allPassProp -or -not ($allPassProp.Value -is [bool]) -or -not [bool]$allPassProp.Value) {
+        throw "post-use 验证证据 allPass 必须为 true：$Path"
+    }
+    $checksProp = $parsed.PSObject.Properties['checks']
+    if ($null -eq $checksProp -or $null -eq $checksProp.Value) {
+        throw "post-use 验证证据缺少 checks：$Path"
+    }
+    $checkEntries = @($checksProp.Value.PSObject.Properties)
+    if ($checkEntries.Count -eq 0) {
+        throw "post-use 验证证据 checks 为空：$Path"
+    }
+    foreach ($check in $checkEntries) {
+        if (-not ($check.Value -is [bool]) -or -not [bool]$check.Value) {
+            throw "post-use 验证证据检查项未通过：$($check.Name)（$Path）"
+        }
+    }
+}
+
 function Invoke-RemoveSource {
     param(
         [Parameter(Mandatory = $true)][string]$SourceFull,
         [Parameter(Mandatory = $true)][string]$TargetFull,
         [Parameter(Mandatory = $true)][string]$ManifestFull,
         [string[]]$Names,
-        [bool]$Confirm
+        [string]$SnapshotPath,
+        [bool]$Confirm,
+        [bool]$PostUseMode,
+        [string]$VerificationEvidencePath
     )
     if (-not $Confirm) {
         throw 'RemoveSource 必须显式传入 -ConfirmSourceRemoval。'
@@ -415,19 +637,36 @@ function Invoke-RemoveSource {
     if (-not (Test-Path -LiteralPath $TargetFull -PathType Container)) {
         throw "目标目录不存在，拒绝删除源：$TargetFull"
     }
-    Assert-NoRunningProcess -Names $Names
+    Assert-NoRunningProcess -Names $Names -ProfilePaths @($SourceFull, $TargetFull) -SnapshotPath $SnapshotPath
 
     $manifest = Read-ManifestFile -Path $ManifestFull
     Assert-ManifestMatchesPaths -Manifest $manifest -SourceFull $SourceFull -TargetFull $TargetFull
     $manifestSource = $manifest.PSObject.Properties['source'].Value
     $manifestTarget = $manifest.PSObject.Properties['target'].Value
 
-    Write-Log '核对迁移清单、当前源目录、当前目标目录三者一致性...'
+    Write-Log '核对迁移清单与当前源目录一致性...'
     $currentSource = Get-DirectoryManifest -RootPath $SourceFull
-    $currentTarget = Get-DirectoryManifest -RootPath $TargetFull
     Test-ManifestsEqual -Expected $manifestSource -Actual $currentSource -Label '当前源目录'
-    Test-ManifestsEqual -Expected $manifestTarget -Actual $currentTarget -Label '当前目标目录'
-    Test-ManifestsEqual -Expected $manifestSource -Actual $manifestTarget -Label '清单源/目标'
+    if ($PostUseMode) {
+        Write-Log 'post-use 模式：源已与 manifest.source 逐文件一致；校验 D 目标 WebView2/账本数据与验证证据...'
+        Assert-TargetHasWebViewLedgerData -TargetFull $TargetFull
+        if (-not [string]::IsNullOrWhiteSpace($VerificationEvidencePath)) {
+            Assert-PostUseVerificationEvidence -Path $VerificationEvidencePath
+        }
+        $currentTarget = Get-DirectoryManifest -RootPath $TargetFull
+        $diff = Get-ManifestDiffStats -Expected $manifestTarget -Actual $currentTarget
+        Write-Log "post-use 目标差异统计（相对 manifest.target，仅记录不修改目标）：extra=$($diff.extra) changed=$($diff.changed) missing=$($diff.missing)"
+        if (-not [string]::IsNullOrWhiteSpace($VerificationEvidencePath)) {
+            Write-Log "post-use 验证证据已通过：$VerificationEvidencePath（allPass=true，checks 全为 true）"
+        } else {
+            Write-Log 'post-use 模式未提供验证证据 JSON（由 -AcceptVerifiedPostUseTarget 显式确认）'
+        }
+    } else {
+        Write-Log '核对迁移清单、当前源目录、当前目标目录三者一致性...'
+        $currentTarget = Get-DirectoryManifest -RootPath $TargetFull
+        Test-ManifestsEqual -Expected $manifestTarget -Actual $currentTarget -Label '当前目标目录'
+        Test-ManifestsEqual -Expected $manifestSource -Actual $manifestTarget -Label '清单源/目标'
+    }
 
     $sourcePrefix = $SourceFull.TrimEnd('\') + '\'
     $manifestFiles = Get-FilesList -Manifest $manifestSource
@@ -470,11 +709,13 @@ try {
             Invoke-Inspect -SourceFull $sourceFull -TargetFull $targetFull -ManifestFull $manifestFull
         }
         'Migrate' {
-            Invoke-Migrate -SourceFull $sourceFull -TargetFull $targetFull -ManifestFull $manifestFull -Names $ProcessNames
+            Invoke-Migrate -SourceFull $sourceFull -TargetFull $targetFull -ManifestFull $manifestFull -Names $ProcessNames `
+                -SnapshotPath $ProcessSnapshotPath
         }
         'RemoveSource' {
             Invoke-RemoveSource -SourceFull $sourceFull -TargetFull $targetFull -ManifestFull $manifestFull `
-                -Names $ProcessNames -Confirm ([bool]$ConfirmSourceRemoval)
+                -Names $ProcessNames -SnapshotPath $ProcessSnapshotPath -Confirm ([bool]$ConfirmSourceRemoval) `
+                -PostUseMode ([bool]$AcceptVerifiedPostUseTarget) -VerificationEvidencePath $PostUseVerificationEvidencePath
         }
     }
 } catch {
