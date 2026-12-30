@@ -35,6 +35,8 @@ export interface ScannerResultsPanelProps {
   evaluated: readonly EvaluatedScanRow[];
   existingKeys: ReadonlySet<string>;
   snapshotStale: boolean;
+  /** 盘中预览临时快照：禁止写入基金，文案与过期确认结果区分。 */
+  previewMode?: boolean;
   requiredBars: Record<PeriodKey, number>;
   onAddFunds: (rows: EtfScanRow[]) => void;
   onNotice: (message: string) => void;
@@ -76,6 +78,7 @@ function ScannerResultsPanel({
   evaluated,
   existingKeys,
   snapshotStale,
+  previewMode = false,
   requiredBars,
   onAddFunds,
   onNotice,
@@ -95,9 +98,13 @@ function ScannerResultsPanel({
   }, []);
 
   const requestAddRow = useCallback((row: EtfScanRow) => {
+    if (previewMode) {
+      onNotice('盘中预览为临时数据，不可加入基金；请先退出预览。');
+      return;
+    }
     onAddFunds([row]);
     onNotice(`${row.code} 加入请求已提交；写入时会按最新账本去重，需确认的资料不会自动创建。`);
-  }, [onAddFunds, onNotice]);
+  }, [onAddFunds, onNotice, previewMode]);
 
   const searched = useMemo(() => evaluated.filter(({ row }) => {
     if (!search) return true;
@@ -121,7 +128,7 @@ function ScannerResultsPanel({
     showProductAttributes?: boolean;
   }) => {
     const already = existingKeys.has(dedupKey(row.exchange, row.code));
-    const addDisabled = already || snapshotStale;
+    const addDisabled = already || snapshotStale || previewMode;
     const rowKey = `${row.exchange}:${row.code}`;
     const detailsExpanded = expandedRowKeys.has(rowKey);
     const issueReasons = [
@@ -155,7 +162,7 @@ function ScannerResultsPanel({
           <td>
             <div className="row-actions">
               <button type="button" className="text-button" aria-expanded={detailsExpanded} onClick={() => toggleRowDetails(rowKey)}>{detailsExpanded ? '收起详情' : '查看详情'}</button>
-              <button type="button" className="text-button" disabled={addDisabled} onClick={() => requestAddRow(row)}>{already ? '已加入' : snapshotStale ? '数据过期' : '加入'}</button>
+              <button type="button" className="text-button" disabled={addDisabled} onClick={() => requestAddRow(row)}>{already ? '已加入' : previewMode ? '预览不可加入' : snapshotStale ? '数据过期' : '加入'}</button>
             </div>
           </td>
         </tr>

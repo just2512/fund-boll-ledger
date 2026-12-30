@@ -2410,6 +2410,7 @@ describe('Tencent bfq legacy fallback through the real manual scan', () => {
     expect(firstRow.strategyResults).toEqual([
       expect.objectContaining({ status: 'UNKNOWN', reason: expect.stringContaining('MISSING_FIELD') }),
       expect.objectContaining({ status: 'UNKNOWN', reason: expect.stringContaining('MISSING_FIELD') }),
+      expect.objectContaining({ status: 'UNKNOWN', reason: expect.stringContaining('MISSING_FIELD') }),
     ]);
 
     const tencentKey = historyCacheIdentityKey(cacheIdentity(target, '腾讯行情'));

@@ -290,20 +290,26 @@ describe('Tencent newfqkline bfq OHLCV history', () => {
     const quote = quoteFor('510300');
 
     expect(hasRequiredEtfProductionStrategyHistory(closeOnly, quote)).toBe(false);
-    expect(hasRequiredEtfProductionStrategyHistory(daily, quote)).toBe(true);
+    // The real fixture contains 30 confirmed bars; the newly wired 40-bar HighTightFlag
+    // raises the all-strategy history gate to 40 bars while still allowing per-strategy evaluation.
+    expect(hasRequiredEtfProductionStrategyHistory(daily, quote)).toBe(false);
 
     const unknown = evaluateEtfProductionStrategies({ daily: closeOnly, instrumentStatus: 'unknown', asOfDate: '2026-12-25' });
-    expect(unknown).toHaveLength(2);
+    expect(unknown).toHaveLength(3);
     for (const strategy of unknown) {
       expect(strategy.status).toBe('UNKNOWN');
       expect(strategy.reason ?? '').toContain('MISSING_FIELD');
     }
     const judgeable = evaluateEtfProductionStrategies({ daily, instrumentStatus: 'unknown', asOfDate: '2026-12-25' });
-    expect(judgeable).toHaveLength(2);
-    for (const strategy of judgeable) {
+    expect(judgeable).toHaveLength(3);
+    for (const strategy of judgeable.filter((item) => item.strategyId !== 'sequoia-high-tight-flag')) {
       expect(['MATCH', 'NO_MATCH']).toContain(strategy.status);
       expect(strategy.reason ?? '').not.toContain('MISSING_FIELD');
     }
+    expect(judgeable.find((item) => item.strategyId === 'sequoia-high-tight-flag')).toMatchObject({
+      status: 'UNKNOWN',
+      reason: 'INSUFFICIENT_HISTORY:required=40,available=30',
+    });
   });
 
   it('rejects qfq/hfq payloads instead of treating adjusted rows as unadjusted history', async () => {

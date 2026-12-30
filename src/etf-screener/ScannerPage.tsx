@@ -794,7 +794,8 @@ export default function ScannerPage({ funds, onAddFunds, onRefreshScan, onRefres
             summary={summary}
             evaluated={evaluated}
             existingKeys={existingKeys}
-            snapshotStale={previewWriteBlocked(isPreviewMode, snapshotStale)}
+            snapshotStale={snapshotStale}
+            previewMode={isPreviewMode}
             requiredBars={requiredBars}
             onAddFunds={handlePanelAddFunds}
             onNotice={setNotice}
