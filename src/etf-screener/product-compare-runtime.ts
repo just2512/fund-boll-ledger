@@ -18,6 +18,7 @@ import {
   trackingDeviation,
   trackingError,
   type LevelPoint,
+  type IndexReturnType,
   type TrackingDeviationResult,
 } from './product-compare';
 import type { FundProductIssue, FundProductProfile } from './fund-product-source';
@@ -40,6 +41,12 @@ export interface ProductCompareInput {
    */
   readonly indexLevels?: readonly LevelPoint[];
   readonly indexCode?: string;
+  /** 指数水平序列的收益口径（来自 index-level-source 元数据）。 */
+  readonly indexReturnType?: IndexReturnType;
+  /** 该组要求的收益口径；与 indexReturnType 不一致时 TD/TE 不计算（不混用价格/总收益口径）。 */
+  readonly requiredIndexReturnType?: IndexReturnType;
+  /** 指数水平获取/校验失败的明确原因；只在缺少 indexLevels 时用于 MISSING 说明。 */
+  readonly indexLevelsUnavailableReason?: string;
   /** 观察窗口；缺省取 ETF 与指数序列的最早/最晚日期。 */
   readonly window?: CompareWindow;
   /** 最小观测门槛（默认 2，对齐 product-compare.ts 的样本 <2 → MISSING 约定）。 */
@@ -230,7 +237,18 @@ export function compareProductProfile(input: ProductCompareInput): ProductCompar
     addMissing('trackingDeviation', '缺少复权净值总收益水平序列（totalReturnSeries）');
     addMissing('trackingError', '缺少复权净值总收益水平序列（totalReturnSeries）');
   } else if (!indexSeries || indexSeries.length === 0) {
-    const reason = '缺少同口径指数水平序列（需传入同指数编制机构/代码/收益口径的指数总收益水平 LevelPoint[]，并与复权净值总收益水平日期对齐）';
+    const unavailable = input.indexLevelsUnavailableReason?.trim();
+    const reason = unavailable
+      ? `缺少同口径指数水平序列（${unavailable}）；无法与复权净值总收益水平对齐`
+      : '缺少同口径指数水平序列（需传入同指数编制机构/代码/收益口径的指数总收益水平 LevelPoint[]，并与复权净值总收益水平日期对齐）';
+    addMissing('trackingDeviation', reason);
+    addMissing('trackingError', reason);
+  } else if (
+    input.indexReturnType !== undefined
+    && input.requiredIndexReturnType !== undefined
+    && input.indexReturnType !== input.requiredIndexReturnType
+  ) {
+    const reason = `指数收益口径不一致：需要 ${input.requiredIndexReturnType}，收到 ${input.indexReturnType}（价格/总收益口径不混用）`;
     addMissing('trackingDeviation', reason);
     addMissing('trackingError', reason);
   } else if (!window) {

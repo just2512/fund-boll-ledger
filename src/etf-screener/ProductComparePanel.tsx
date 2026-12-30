@@ -14,7 +14,13 @@ import {
   type FundProductBatchOptions,
   type FundProductFetchResult,
 } from './fund-product-source';
-import { dailyReturns, type LevelPoint } from './product-compare';
+import { dailyReturns, type IndexReturnType, type LevelPoint } from './product-compare';
+import {
+  fetchIndexLevels as defaultFetchIndexLevels,
+  type IndexLevelFetchOptions,
+  type IndexLevelRequest,
+  type IndexLevelResult,
+} from './index-level-source';
 import { compareProductProfile, type ProductCompareResult } from './product-compare-runtime';
 import type { IndexGroup } from './group-by-index';
 
@@ -26,6 +32,11 @@ export type FetchFundProductProfiles = (
   codes: readonly string[],
   options?: FundProductBatchOptions,
 ) => Promise<Map<string, FundProductFetchResult>>;
+
+export type FetchIndexLevels = (
+  request: IndexLevelRequest,
+  options?: IndexLevelFetchOptions,
+) => Promise<IndexLevelResult>;
 
 export interface CompareSelectionGate {
   /** 选中且属于当前已验证组的代码（去重，保持选择顺序）。 */
@@ -106,6 +117,16 @@ export function formatTrackingError(result: ProductCompareResult): string {
   return `${formatPercent(result.trackingError)}（${result.annualizationTradingDays} 交易日年化）`;
 }
 
+export interface ProductCompareIndexContext {
+  /** 同口径指数水平序列；缺失时 TD/TE 显式 MISSING。 */
+  readonly levels?: readonly LevelPoint[];
+  readonly indexCode?: string;
+  /** 指数序列返回的收益口径；与 requiredReturnType 不一致时 TD/TE 不计算。 */
+  readonly indexReturnType?: IndexReturnType;
+  readonly requiredReturnType?: IndexReturnType;
+  readonly unavailableReason?: string;
+}
+
 export interface ProductCompareViewRow {
   readonly code: string;
   readonly name: string;
@@ -123,17 +144,29 @@ export interface ProductCompareView {
   readonly failures: readonly ProductCompareFailure[];
 }
 
-/** 把抓取结果转成展示行；保持输入（选择）顺序，不排序、不排名；单只失败/抛错隔离。 */
-export function buildProductCompareView(results: ReadonlyMap<string, FundProductFetchResult>): ProductCompareView {
+/** 把抓取结果转成展示行；保持输入（选择）顺序，不排序、不排名；单只失败/抛错隔离。
+ *  传入同口径指数水平时 TD/TE 由 compareProductProfile 按既有公式计算，缺失时显式 MISSING。 */
+export function buildProductCompareView(
+  results: ReadonlyMap<string, FundProductFetchResult>,
+  index?: ProductCompareIndexContext,
+): ProductCompareView {
   const rows: ProductCompareViewRow[] = [];
   const failures: ProductCompareFailure[] = [];
+  const levels = index?.levels && index.levels.length > 0 ? index.levels : undefined;
   for (const entry of results.values()) {
     if (!entry.ok) {
       failures.push({ code: entry.code, error: entry.error });
       continue;
     }
     try {
-      const result = compareProductProfile({ profile: entry.profile });
+      const result = compareProductProfile({
+        profile: entry.profile,
+        indexLevels: levels,
+        indexCode: index?.indexCode,
+        indexReturnType: index?.indexReturnType,
+        requiredIndexReturnType: index?.requiredReturnType,
+        indexLevelsUnavailableReason: levels ? undefined : index?.unavailableReason,
+      });
       rows.push({
         code: entry.code,
         name: entry.profile.name,
@@ -183,6 +216,49 @@ export async function fetchSelectedProductProfiles(
       results.set(code, { code, ok: false, error: `资料请求失败：${message}` });
     }
     return { requested: gate.codes, results };
+  }
+}
+
+/**
+ * 用户点击后获取该已核验组的同口径指数水平：未核验组不请求；透传 AbortSignal；
+ * 返回结果代码/机构/口径与组不一致时视为不可用（不混用口径）。单源失败在数据源层隔离。
+ */
+export async function fetchSelectedIndexLevels(
+  group: IndexGroup,
+  options: { readonly fetchIndexLevels: FetchIndexLevels; readonly signal?: AbortSignal },
+): Promise<IndexLevelResult> {
+  if (!isVerifiedComparableGroup(group)) {
+    return { ok: false, code: group.indexCode, error: '该指数组未通过核验，不请求指数水平' };
+  }
+  const request: IndexLevelRequest = {
+    indexProvider: group.indexProvider,
+    indexCode: group.indexCode,
+    returnType: group.returnType,
+  };
+  try {
+    const result = await options.fetchIndexLevels(request, { signal: options.signal });
+    if (!result || !result.ok) {
+      return result ?? { ok: false, code: group.indexCode, error: '指数水平源未返回结果' };
+    }
+    const meta = result.metadata;
+    if (
+      meta.indexProvider !== group.indexProvider
+      || meta.indexCode !== group.indexCode
+      || meta.returnType !== group.returnType
+    ) {
+      return {
+        ok: false,
+        code: group.indexCode,
+        error: `指数水平口径不一致：需要 ${group.indexProvider}/${group.indexCode}/${group.returnType}，收到 ${meta.indexProvider}/${meta.indexCode}/${meta.returnType}（不混用价格/总收益口径）`,
+      };
+    }
+    return result;
+  } catch (error) {
+    return {
+      ok: false,
+      code: group.indexCode,
+      error: `指数水平请求失败：${error instanceof Error ? error.message : String(error)}`,
+    };
   }
 }
 
@@ -248,15 +324,22 @@ export interface ProductComparePanelProps {
   group: IndexGroup;
   /** 测试注入；默认调用 fund-product-source 的 fetchFundProductProfiles。 */
   fetchProfiles?: FetchFundProductProfiles;
+  /** 测试注入；默认调用 index-level-source 的 fetchIndexLevels。 */
+  fetchIndexLevels?: FetchIndexLevels;
 }
 
-export function ProductComparePanel({ group, fetchProfiles = fetchFundProductProfiles }: ProductComparePanelProps) {
+export function ProductComparePanel({
+  group,
+  fetchProfiles = fetchFundProductProfiles,
+  fetchIndexLevels = defaultFetchIndexLevels,
+}: ProductComparePanelProps) {
   const verified = isVerifiedComparableGroup(group);
   const rowsByCode = useMemo(() => new Map(group.rows.map((row) => [row.code, row])), [group.rows]);
   const allowedCodes = useMemo(() => [...rowsByCode.keys()], [rowsByCode]);
   const [selected, setSelected] = useState<ReadonlySet<string>>(() => new Set<string>());
   const [phase, setPhase] = useState<'idle' | 'loading' | 'done'>('idle');
   const [results, setResults] = useState<ReadonlyMap<string, FundProductFetchResult>>(() => new Map());
+  const [indexContext, setIndexContext] = useState<ProductCompareIndexContext | undefined>(undefined);
   const [requestError, setRequestError] = useState<string | undefined>(undefined);
   const abortRef = useRef<AbortController | null>(null);
   const mountedRef = useRef(true);
@@ -271,13 +354,14 @@ export function ProductComparePanel({ group, fetchProfiles = fetchFundProductPro
   }, []);
 
   const gate = useMemo(() => evaluateCompareSelection(selected, allowedCodes), [selected, allowedCodes]);
-  const view = useMemo(() => buildProductCompareView(results), [results]);
+  const view = useMemo(() => buildProductCompareView(results, indexContext), [results, indexContext]);
 
   const handleToggle = useCallback((code: string) => {
     abortRef.current?.abort();
     abortRef.current = null;
     setSelected((current) => toggleSelectedCode(current, code));
     setResults(new Map());
+    setIndexContext(undefined);
     setPhase('idle');
     setRequestError(undefined);
   }, []);
@@ -291,13 +375,33 @@ export function ProductComparePanel({ group, fetchProfiles = fetchFundProductPro
     setPhase('loading');
     setRequestError(undefined);
     setResults(new Map());
+    setIndexContext(undefined);
     try {
-      const outcome = await fetchSelectedProductProfiles(selected, allowedCodes, {
-        fetchProfiles,
-        signal: controller.signal,
-      });
+      // 同一次点击并行获取所选产品资料与该组同口径指数水平；指数失败只让 TD/TE MISSING。
+      const [outcome, indexResult] = await Promise.all([
+        fetchSelectedProductProfiles(selected, allowedCodes, {
+          fetchProfiles,
+          signal: controller.signal,
+        }),
+        fetchSelectedIndexLevels(group, {
+          fetchIndexLevels,
+          signal: controller.signal,
+        }),
+      ]);
       if (controller.signal.aborted || !mountedRef.current) return;
       setResults(outcome.results);
+      setIndexContext(indexResult.ok
+        ? {
+            levels: indexResult.series,
+            indexCode: group.indexCode,
+            indexReturnType: indexResult.metadata.returnType,
+            requiredReturnType: group.returnType,
+          }
+        : {
+            indexCode: group.indexCode,
+            requiredReturnType: group.returnType,
+            unavailableReason: indexResult.error,
+          });
       setPhase('done');
     } catch (error) {
       if (controller.signal.aborted || !mountedRef.current) return;
@@ -306,7 +410,7 @@ export function ProductComparePanel({ group, fetchProfiles = fetchFundProductPro
     } finally {
       if (abortRef.current === controller) abortRef.current = null;
     }
-  }, [allowedCodes, fetchProfiles, phase, selected]);
+  }, [allowedCodes, fetchIndexLevels, fetchProfiles, group, phase, selected]);
 
   if (!verified) {
     return (

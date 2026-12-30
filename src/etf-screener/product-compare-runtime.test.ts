@@ -5,6 +5,7 @@ import {
   type FundProductProfile,
 } from './fund-product-source';
 import type { LevelPoint } from './product-compare';
+import { parseTencentIndexKlines } from './index-level-source';
 import {
   ANNUALIZATION_TRADING_DAYS,
   P9_UNVERIFIED_FIELDS,
@@ -150,6 +151,71 @@ describe('P9 产品比较运行时：口径、门槛与 MISSING', () => {
     const expectedAnnualized = (series[series.length - 1].value / series[0].value) ** (252 / 4) - 1;
     expect(result.annualizedReturn).toBeCloseTo(expectedAnnualized, 12);
     expect(result.missing).toEqual([]);
+  });
+
+  it('指数水平不可用原因传入时 TD/TE 显式 MISSING 并保留原因，年化/费用不受影响', () => {
+    const result = compareProductProfile({
+      profile: PROFILE_510300,
+      indexLevelsUnavailableReason: '指数水平获取失败（eastmoney: HTTP 503；tencent: HTTP 503）',
+    });
+    expect(result.trackingDeviation).toBeUndefined();
+    expect(result.trackingError).toBeUndefined();
+    expect(result.annualizedReturn).toBeDefined();
+    const tdReason = result.missing.find((m) => m.field === 'trackingDeviation')?.reason;
+    const teReason = result.missing.find((m) => m.field === 'trackingError')?.reason;
+    expect(tdReason).toContain('同口径指数水平');
+    expect(tdReason).toContain('指数水平获取失败');
+    expect(teReason).toContain('复权净值总收益水平');
+    expect(teReason).toContain('指数水平获取失败');
+  });
+
+  it('价格/总收益口径不一致时拒绝计算 TD/TE；口径一致才计算', () => {
+    const mismatched = compareProductProfile({
+      profile: makeProfile(),
+      indexLevels: INDEX_5,
+      indexReturnType: 'price_return',
+      requiredIndexReturnType: 'total_return',
+    });
+    expect(mismatched.trackingDeviation).toBeUndefined();
+    expect(mismatched.trackingError).toBeUndefined();
+    expect(mismatched.annualizedReturn).toBeDefined();
+    expect(mismatched.missing.find((m) => m.field === 'trackingDeviation')?.reason).toContain('口径不一致');
+    expect(mismatched.missing.find((m) => m.field === 'trackingError')?.reason).toContain('价格/总收益口径不混用');
+
+    const matched = compareProductProfile({
+      profile: makeProfile(),
+      indexLevels: INDEX_5,
+      indexReturnType: 'price_return',
+      requiredIndexReturnType: 'price_return',
+    });
+    expect(matched.trackingDeviation?.signed).toBeCloseTo(0.02, 12);
+    expect(matched.trackingError).toBeCloseTo(expectedTe(makeProfile().totalReturnSeries!, INDEX_5), 12);
+    expect(matched.missing).toEqual([]);
+  });
+
+  it('真实 510300 profile + 真实 000300 指数日线：TD/TE 真计算并对齐日期', () => {
+    const indexPayload = JSON.parse(
+      readFileSync(new URL('./__fixtures__/p9-index-levels/000300.day.json', import.meta.url), 'utf8'),
+    ) as unknown;
+    const index = parseTencentIndexKlines(indexPayload, 'sh000300');
+    const etf = PROFILE_510300.totalReturnSeries!;
+    const result = compareProductProfile({
+      profile: PROFILE_510300,
+      indexLevels: index,
+      indexCode: '000300',
+      indexReturnType: 'price_return',
+      requiredIndexReturnType: 'price_return',
+    });
+    const etfTotal = etf[etf.length - 1].value / etf[0].value - 1;
+    const indexTotal = index[index.length - 1].value / index[0].value - 1;
+    expect(result.trackingDeviation).toBeDefined();
+    expect(result.trackingDeviation!.signed).toBeCloseTo(etfTotal - indexTotal, 12);
+    expect(result.trackingDeviation!.n).toBe(24);
+    expect(result.trackingDeviation!.startDate).toBe('2026-11-26');
+    expect(result.trackingDeviation!.endDate).toBe('2026-12-29');
+    expect(result.trackingError).toBeCloseTo(expectedTe(etf, index), 12);
+    expect(result.annualizedReturn).toBeDefined();
+    expect(result.missing.some((m) => m.field === 'trackingDeviation' || m.field === 'trackingError')).toBe(false);
   });
 
   it('窗口限制：TD/TE/年化仅使用窗口内数据', () => {
