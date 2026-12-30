@@ -1,0 +1,18 @@
+{
+  "app": {
+    "windows": [
+      {
+        "label": "main",
+        "title": "基金阶梯账本",
+        "width": 1220,
+        "height": 850,
+        "minWidth": 900,
+        "minHeight": 640,
+        "center": true,
+        "resizable": true,
+        "visible": true,
+        "create": false
+      }
+    ]
+  }
+}
