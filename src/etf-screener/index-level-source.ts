@@ -13,6 +13,10 @@
  * 3. 中证指数官网 `csindex-home/perf/index-perf`：实测 000300（价格）、H00300（全收益）、
  *    N00300（净收益）HTTP 200 日线；全收益/净收益代码映射来自
  *    docs/evidence/p5-index-provider（000300 的 H/N 变体经官方 basic-info 与衍生指数清单核验）。
+ * 4. 国证指数官网 `market/market/getIndexDailyData`：实测 399606（创业板全收益，创业板R /
+ *    ChiNext TRI）HTTP 200 日线（2026-12-30 实测 2026-11-26..2026-12-29 共 24 行、全历史 4029 行）；
+ *    399006 为创业板价格指数，全收益映射 399606 来自国证官方编制方案。该接口对 399606 返回
+ *    `data.item` 列名 + `data.data` 行数组；timestamp 为 UTC+8 交易日午夜毫秒 epoch，需 +8h 再取日期。
  *
  * 请求经现有 fetchWithTransientRetry → fetchWithTauriTransport（eastmoney-request.ts），
  * 不新增依赖；支持 AbortSignal 与超时；单源 HTTP/网络/解析失败只记录该源错误并尝试下一个
@@ -33,7 +37,7 @@ export const INDEX_RETURN_TYPES: readonly IndexReturnType[] = Object.freeze([
   'net_total_return',
 ]);
 
-export type IndexLevelSourceId = 'eastmoney' | 'tencent' | 'csindex';
+export type IndexLevelSourceId = 'eastmoney' | 'tencent' | 'csindex' | 'cnindex';
 
 export interface IndexLevelRequest {
   readonly indexProvider: string;
@@ -93,9 +97,14 @@ interface VerifiedIndexMapping {
     readonly tencentSymbol: string;
     readonly csindexCode?: string;
   };
-  readonly totalReturn?: { readonly seriesCode: string; readonly csindexCode: string };
-  readonly netTotalReturn?: { readonly seriesCode: string; readonly csindexCode: string };
+  readonly totalReturn?: VerifiedReturnMapping;
+  readonly netTotalReturn?: VerifiedReturnMapping;
 }
+
+/** 已核实的总收益/净收益序列映射；sourceId 指定唯一允许的数据源与解析器。 */
+type VerifiedReturnMapping =
+  | { readonly seriesCode: string; readonly sourceId: 'csindex'; readonly csindexCode: string }
+  | { readonly seriesCode: string; readonly sourceId: 'cnindex'; readonly cnindexCode: string };
 
 /** 仅列实测核验过的映射；未在此表的 provider/code 返回 MISSING，不做前缀猜测。 */
 export const VERIFIED_INDEX_MAPPINGS: readonly VerifiedIndexMapping[] = Object.freeze([
@@ -108,8 +117,8 @@ export const VERIFIED_INDEX_MAPPINGS: readonly VerifiedIndexMapping[] = Object.f
       tencentSymbol: 'sh000300',
       csindexCode: '000300',
     }),
-    totalReturn: Object.freeze({ seriesCode: 'H00300', csindexCode: 'H00300' }),
-    netTotalReturn: Object.freeze({ seriesCode: 'N00300', csindexCode: 'N00300' }),
+    totalReturn: Object.freeze({ seriesCode: 'H00300', sourceId: 'csindex' as const, csindexCode: 'H00300' }),
+    netTotalReturn: Object.freeze({ seriesCode: 'N00300', sourceId: 'csindex' as const, csindexCode: 'N00300' }),
   }),
   Object.freeze({
     indexProvider: 'CNI',
@@ -119,12 +128,15 @@ export const VERIFIED_INDEX_MAPPINGS: readonly VerifiedIndexMapping[] = Object.f
       eastmoneySecid: '0.399006',
       tencentSymbol: 'sz399006',
     }),
+    totalReturn: Object.freeze({ seriesCode: '399606', sourceId: 'cnindex' as const, cnindexCode: '399606' }),
   }),
 ]);
 
 const EASTMONEY_KLINE_URL = 'https://push2his.eastmoney.com/api/qt/stock/kline/get';
 const TENCENT_KLINE_URL = 'https://web.ifzq.gtimg.cn/appstock/app/fqkline/get';
 const CSINDEX_PERF_URL = 'https://www.csindex.com.cn/csindex-home/perf/index-perf';
+const CNINDEX_DAILY_URL = 'https://www.cnindex.com.cn/market/market/getIndexDailyData';
+const CNINDEX_CHINA_UTC_OFFSET_MS = 8 * 60 * 60 * 1000;
 const EASTMONEY_UT = 'fa5fd1943c7b386f172d6893dbbd1d0c';
 const TENCENT_HISTORY_LIMIT = 2000;
 
@@ -242,6 +254,54 @@ export function parseCsindexIndexPerf(payload: unknown, expectedCode: string): r
   return frozenSeries(rows, '中证指数');
 }
 
+function cnindexDate(timestamp: unknown, label: string): string {
+  if (typeof timestamp !== 'number' || !Number.isFinite(timestamp)) {
+    throw new Error(`${label} timestamp 非法`);
+  }
+  const value = new Date(timestamp + CNINDEX_CHINA_UTC_OFFSET_MS);
+  if (Number.isNaN(value.getTime())) throw new Error(`${label} timestamp 非法`);
+  const date = value.toISOString().slice(0, 10);
+  if (!isIsoDate(date)) throw new Error(`${label} 日期非法：${date}`);
+  return date;
+}
+
+/** 国证指数官网 getIndexDailyData：data.item 定位 timestamp / close 列，timestamp 为 UTC+8 午夜毫秒。 */
+export function parseCnindexIndexDaily(payload: unknown, expectedCode: string): readonly LevelPoint[] {
+  if (!isRecord(payload)) throw new Error('国证指数响应不是对象');
+  if (String(payload.code) !== '200') {
+    throw new Error(`国证指数响应 code=${String(payload.code)}${typeof payload.message === 'string' && payload.message ? `（${payload.message}）` : ''}`);
+  }
+  const data = payload.data;
+  if (!isRecord(data)) throw new Error('国证指数响应缺少 data');
+  if (typeof data.indexCode !== 'string' || data.indexCode.trim() !== expectedCode) {
+    throw new Error(`国证指数代码不一致：期望 ${expectedCode}，响应 ${String(data.indexCode)}`);
+  }
+  if (!Array.isArray(data.item)) throw new Error('国证指数响应缺少 item 列名数组');
+  const items = data.item.map((name, index) => {
+    if (typeof name !== 'string') throw new Error(`国证指数 item 第 ${index + 1} 列名非法`);
+    return name.trim();
+  });
+  const timestampIndex = items.indexOf('timestamp');
+  const closeIndex = items.indexOf('close');
+  if (timestampIndex < 0 || closeIndex < 0) {
+    throw new Error('国证指数响应 item 缺少 timestamp 或 close 列');
+  }
+  if (!Array.isArray(data.data)) throw new Error('国证指数响应缺少 data 行数组');
+  if (data.data.length === 0) throw new Error('国证指数响应 data 为空');
+  const requiredLength = Math.max(timestampIndex, closeIndex) + 1;
+  const rows = data.data.map((row, index) => {
+    if (!Array.isArray(row)) throw new Error(`国证指数第 ${index + 1} 条不是数组`);
+    if (row.length < requiredLength) throw new Error(`国证指数第 ${index + 1} 条字段不足`);
+    const date = cnindexDate(row[timestampIndex], `国证指数第 ${index + 1} 条`);
+    const close = row[closeIndex];
+    if (typeof close !== 'number' || !Number.isFinite(close) || close <= 0) {
+      throw new Error(`国证指数 ${date} 收盘价非法`);
+    }
+    return { date, value: close };
+  });
+  return frozenSeries(rows, '国证指数');
+}
+
 function eastmoneyUrl(secid: string): string {
   const params = new URLSearchParams({
     secid,
@@ -263,6 +323,10 @@ function tencentUrl(symbol: string): string {
 
 function csindexUrl(seriesCode: string): string {
   return `${CSINDEX_PERF_URL}?indexCode=${encodeURIComponent(seriesCode)}&startDate=19900101&endDate=20991231`;
+}
+
+function cnindexUrl(seriesCode: string): string {
+  return `${CNINDEX_DAILY_URL}?indexCode=${encodeURIComponent(seriesCode)}&startDate=1990-01-01&endDate=2099-12-31`;
 }
 
 function failure(code: string, error: string): IndexLevelFailure {
@@ -322,6 +386,7 @@ export function resolveIndexTarget(request: IndexLevelRequest): IndexTargetResol
         eastmoney: (payload) => parseEastmoneyIndexKlines(payload, price.seriesCode),
         tencent: (payload) => parseTencentIndexKlines(payload, price.tencentSymbol),
         csindex: (payload) => parseCsindexIndexPerf(payload, price.csindexCode as string),
+        cnindex: () => { throw new Error('价格指数未核实国证映射'); },
       }),
     };
   }
@@ -333,6 +398,19 @@ export function resolveIndexTarget(request: IndexLevelRequest): IndexTargetResol
       `未核实 ${request.indexProvider}/${request.indexCode} 的 ${request.returnType} 同口径指数代码映射，不把价格指数冒充总收益指数`,
     );
   }
+  if (totalMapping.sourceId === 'cnindex') {
+    return {
+      ok: true,
+      target: targetFor(request, totalMapping.seriesCode, [
+        { sourceId: 'cnindex', url: cnindexUrl(totalMapping.cnindexCode) },
+      ], {
+        eastmoney: () => { throw new Error('全收益指数未核实东方财富映射'); },
+        tencent: () => { throw new Error('全收益指数未核实腾讯映射'); },
+        csindex: () => { throw new Error('全收益指数未核实中证映射'); },
+        cnindex: (payload) => parseCnindexIndexDaily(payload, totalMapping.cnindexCode),
+      }),
+    };
+  }
   return {
     ok: true,
     target: targetFor(request, totalMapping.seriesCode, [
@@ -341,6 +419,7 @@ export function resolveIndexTarget(request: IndexLevelRequest): IndexTargetResol
       eastmoney: () => { throw new Error('全收益指数未核实东方财富映射'); },
       tencent: () => { throw new Error('全收益指数未核实腾讯映射'); },
       csindex: (payload) => parseCsindexIndexPerf(payload, totalMapping.csindexCode),
+      cnindex: () => { throw new Error('全收益指数未核实国证映射'); },
     }),
   };
 }

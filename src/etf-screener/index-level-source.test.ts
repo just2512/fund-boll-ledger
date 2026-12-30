@@ -4,6 +4,7 @@ import {
   INDEX_RETURN_TYPES,
   VERIFIED_INDEX_MAPPINGS,
   fetchIndexLevels,
+  parseCnindexIndexDaily,
   parseCsindexIndexPerf,
   parseEastmoneyIndexKlines,
   parseTencentIndexKlines,
@@ -13,6 +14,7 @@ import {
 } from './index-level-source';
 import { alignActiveReturns, type LevelPoint } from './product-compare';
 import { parseFundProductProfile } from './fund-product-source';
+import { compareProductProfile } from './product-compare-runtime';
 
 const INDEX_FIXTURE_DIR = new URL('./__fixtures__/p9-index-levels/', import.meta.url);
 const PRODUCT_FIXTURE_DIR = new URL('./__fixtures__/p9-product-compare/', import.meta.url);
@@ -28,6 +30,24 @@ const PROFILE_510300 = parseFundProductProfile({
   profileUrl: 'https://fund.eastmoney.com/pingzhongdata/510300.js',
   feeUrl: 'https://fundf10.eastmoney.com/jjfl_510300.html',
 });
+
+const PROFILE_159915 = parseFundProductProfile({
+  code: '159915',
+  pingzhongJs: productFixtureText('159915.pingzhong.trimmed.js'),
+  feeHtml: productFixtureText('159915.jjfl.trimmed.html'),
+  fetchedAt: '2026-12-29T16:00:00.000Z',
+  profileUrl: 'https://fund.eastmoney.com/pingzhongdata/159915.js',
+  feeUrl: 'https://fundf10.eastmoney.com/jjfl_159915.html',
+});
+
+// 真实国证官方响应（2026-12-30 实测）：
+// https://www.cnindex.com.cn/market/market/getIndexDailyData?indexCode=399606&startDate=2026-11-26&endDate=2026-12-29
+// HTTP 200，data.indexName="创业板R"，data.indexEName="ChiNext TRI"，24 行（2026-11-26..2026-12-29）。
+const CNINDEX_REQUEST_TOTAL_RETURN: IndexLevelRequest = {
+  indexProvider: 'CNI',
+  indexCode: '399006',
+  returnType: 'total_return',
+};
 
 function jsonResponse(body: unknown, status = 200): Response {
   return new Response(typeof body === 'string' ? body : JSON.stringify(body), {
@@ -94,12 +114,33 @@ describe('P9 指数水平源：代码 / market / secid / 口径映射', () => {
     expect(net.target.seriesCode).toBe('N00300');
     expect(net.target.sources.map((s) => s.sourceId)).toEqual(['csindex']);
 
-    const unsupported = resolveIndexTarget({ indexProvider: 'CNI', indexCode: '399006', returnType: 'total_return' });
-    expect(unsupported.ok).toBe(false);
-    if (unsupported.ok) return;
-    expect(unsupported.error).toContain('不把价格指数冒充总收益指数');
+    const cniTotal = resolveIndexTarget({ indexProvider: 'CNI', indexCode: '399006', returnType: 'total_return' });
+    expect(cniTotal.ok).toBe(true);
+    if (!cniTotal.ok) return;
+    expect(cniTotal.target.seriesCode).toBe('399606');
+    expect(cniTotal.target.sources.map((s) => s.sourceId)).toEqual(['cnindex']);
+    expect(cniTotal.target.sources).toHaveLength(1);
+    const cniTotalUrl = new URL(cniTotal.target.sources[0].url);
+    expect(cniTotalUrl.hostname).toBe('www.cnindex.com.cn');
+    expect(cniTotalUrl.pathname).toBe('/market/market/getIndexDailyData');
+    expect(cniTotalUrl.searchParams.get('indexCode')).toBe('399606');
+    expect(cniTotalUrl.searchParams.get('startDate')).toBe('1990-01-01');
+    expect(cniTotalUrl.searchParams.get('endDate')).toBe('2099-12-31');
+
     const unsupportedNet = resolveIndexTarget({ indexProvider: 'CNI', indexCode: '399006', returnType: 'net_total_return' });
     expect(unsupportedNet.ok).toBe(false);
+    if (!unsupportedNet.ok) expect(unsupportedNet.error).toContain('不把价格指数冒充总收益指数');
+  });
+
+  it('399606 仅为 CNI/399006 total_return 的序列；不暴露价格或其他机构映射', () => {
+    expect(resolveIndexTarget({ indexProvider: 'CNI', indexCode: '399606', returnType: 'total_return' }).ok).toBe(false);
+    expect(resolveIndexTarget({ indexProvider: 'CSI', indexCode: '399606', returnType: 'total_return' }).ok).toBe(false);
+    expect(resolveIndexTarget({ indexProvider: 'CNI', indexCode: '399006', returnType: 'price_return' })).toMatchObject({
+      ok: true,
+      target: { seriesCode: '399006' },
+    });
+    const cniPrice = resolveIndexTarget({ indexProvider: 'CNI', indexCode: '399006', returnType: 'price_return' });
+    if (cniPrice.ok) expect(cniPrice.target.sources.map((s) => s.sourceId)).toEqual(['eastmoney', 'tencent']);
   });
 
   it('未核实代码 / 机构不匹配 / 非法代码 / 非法口径 → 显式失败，不猜 secid', () => {
@@ -210,6 +251,110 @@ describe('P9 指数水平源：真实 fixture 与严格解析', () => {
         expect(alignedDates.has(point.date)).toBe(true);
       }
     }
+  });
+});
+
+interface CnindexPayload {
+  code: number | string;
+  message?: string;
+  data: {
+    indexCode: string;
+    item: unknown[];
+    data: unknown[][];
+  };
+}
+
+function cnindexFixture(): CnindexPayload {
+  return JSON.parse(indexFixtureText('399606.day.json')) as CnindexPayload;
+}
+
+describe('P9 指数水平源：真实 CNI 399606 fixture 与严格解析', () => {
+  it('真实国证 399606 日线 fixture：24 条、首尾日期与正数升序；日期与 399006 逐日一致但不混用价格数值', () => {
+    const raw = cnindexFixture();
+    // 原始 timestamp 为 UTC+8 交易日午夜：UTC 日期是前一日，必须 +8h 再取日期。
+    expect(new Date(raw.data.data[0][0] as number).toISOString().slice(0, 10)).toBe('2026-11-25');
+    expect(raw.data.indexCode).toBe('399606');
+
+    const series = parseCnindexIndexDaily(raw, '399606');
+    expect(series).toHaveLength(24);
+    expect(series[0]).toEqual({ date: '2026-11-26', value: 2448.4135 });
+    expect(series[series.length - 1]).toEqual({ date: '2026-12-29', value: 2459.9807 });
+    for (let i = 0; i < series.length; i += 1) {
+      expect(series[i].value).toBeGreaterThan(0);
+      if (i > 0) expect(series[i].date > series[i - 1].date).toBe(true);
+    }
+    expect(new Set(series.map((p) => p.date)).size).toBe(24);
+
+    const price = parseTencentIndexKlines(indexFixtureJson('399006.day.json'), 'sz399006');
+    expect(series.map((p) => p.date)).toEqual(price.map((p) => p.date));
+    expect(series[0].value).not.toBe(price[0].value);
+  });
+
+  it('严格边界：代码/顺序/重复/timestamp/日期/close/列/行/响应码异常整条失败', () => {
+    const wrongCode = cnindexFixture();
+    wrongCode.data.indexCode = '399006';
+    expect(() => parseCnindexIndexDaily(wrongCode, '399606')).toThrow(/代码不一致/);
+
+    const duplicate = cnindexFixture();
+    duplicate.data.data[1][0] = duplicate.data.data[0][0];
+    expect(() => parseCnindexIndexDaily(duplicate, '399606')).toThrow(/日期重复/);
+
+    const outOfOrder = cnindexFixture();
+    const firstTime = outOfOrder.data.data[0][0];
+    outOfOrder.data.data[0][0] = outOfOrder.data.data[1][0];
+    outOfOrder.data.data[1][0] = firstTime;
+    expect(() => parseCnindexIndexDaily(outOfOrder, '399606')).toThrow(/非严格升序/);
+
+    for (const badTimestamp of ['1795622400000', null, Number.NaN, 1e20]) {
+      const payload = cnindexFixture();
+      payload.data.data[0][0] = badTimestamp;
+      expect(() => parseCnindexIndexDaily(payload, '399606')).toThrow(/timestamp 非法/);
+    }
+
+    for (const badClose of [0, -1, '2448.4135', Number.NaN]) {
+      const payload = cnindexFixture();
+      payload.data.data[0][5] = badClose;
+      expect(() => parseCnindexIndexDaily(payload, '399606')).toThrow(/收盘价非法/);
+    }
+
+    const missingClose = cnindexFixture();
+    missingClose.data.item[5] = 'settle';
+    expect(() => parseCnindexIndexDaily(missingClose, '399606')).toThrow(/缺少 timestamp 或 close/);
+
+    const missingTimestamp = cnindexFixture();
+    missingTimestamp.data.item[0] = 'time';
+    expect(() => parseCnindexIndexDaily(missingTimestamp, '399606')).toThrow(/缺少 timestamp 或 close/);
+
+    const badItem = cnindexFixture();
+    badItem.data.item = 'timestamp,close' as unknown as unknown[];
+    expect(() => parseCnindexIndexDaily(badItem, '399606')).toThrow(/item 列名数组/);
+
+    const badRows = cnindexFixture();
+    badRows.data.data = {} as unknown as unknown[][];
+    expect(() => parseCnindexIndexDaily(badRows, '399606')).toThrow(/data 行数组/);
+
+    const empty = cnindexFixture();
+    empty.data.data = [];
+    expect(() => parseCnindexIndexDaily(empty, '399606')).toThrow(/data 为空/);
+
+    const single = cnindexFixture();
+    single.data.data = single.data.data.slice(0, 1);
+    expect(() => parseCnindexIndexDaily(single, '399606')).toThrow(/样本不足 2/);
+
+    const shortRow = cnindexFixture();
+    shortRow.data.data[0] = [shortRow.data.data[0][0]];
+    expect(() => parseCnindexIndexDaily(shortRow, '399606')).toThrow(/字段不足/);
+
+    const notArrayRow = cnindexFixture();
+    notArrayRow.data.data[0] = 'row' as unknown as unknown[];
+    expect(() => parseCnindexIndexDaily(notArrayRow, '399606')).toThrow(/不是数组/);
+
+    const badCode = cnindexFixture();
+    badCode.code = 500;
+    expect(() => parseCnindexIndexDaily(badCode, '399606')).toThrow(/code=500/);
+
+    expect(() => parseCnindexIndexDaily(null, '399606')).toThrow(/不是对象/);
+    expect(() => parseCnindexIndexDaily({ code: 200 }, '399606')).toThrow(/缺少 data/);
   });
 });
 
@@ -354,5 +499,121 @@ describe('P9 指数水平源：fetch 回退、取消、超时与错误隔离', (
     expect(fallback.series).toHaveLength(24);
     const first: LevelPoint = fallback.series[0];
     expect(first.value).toBeGreaterThan(0);
+  });
+
+  it('CNI/399006 total_return：单源请求国证 399606，真实 fixture 返回成功 metadata', async () => {
+    const calls: string[] = [];
+    const fetchImpl = vi.fn<IndexLevelFetch>(async (input) => {
+      calls.push(String(input));
+      return jsonResponse(indexFixtureJson('399606.day.json'));
+    });
+    const result = await fetchIndexLevels(CNINDEX_REQUEST_TOTAL_RETURN, {
+      fetchImpl,
+      now: () => new Date('2026-12-30T02:03:04.000Z'),
+    });
+    expect(result.ok).toBe(true);
+    if (!result.ok) return;
+    expect(calls).toHaveLength(1);
+    const url = new URL(calls[0]);
+    expect(url.origin).toBe('https://www.cnindex.com.cn');
+    expect(url.pathname).toBe('/market/market/getIndexDailyData');
+    expect(url.searchParams.get('indexCode')).toBe('399606');
+    expect(url.searchParams.get('startDate')).toBe('1990-01-01');
+    expect(url.searchParams.get('endDate')).toBe('2099-12-31');
+    expect(result.series).toHaveLength(24);
+    expect(result.series[0]).toEqual({ date: '2026-11-26', value: 2448.4135 });
+    expect(result.series[23]).toEqual({ date: '2026-12-29', value: 2459.9807 });
+    expect(result.metadata).toEqual({
+      indexProvider: 'CNI',
+      indexCode: '399006',
+      seriesCode: '399606',
+      returnType: 'total_return',
+      sourceId: 'cnindex',
+      url: calls[0],
+      fetchedAt: '2026-12-30T02:03:04.000Z',
+    });
+  });
+
+  it('CNI total_return 上游 HTTP 失败 / 坏 payload / 399006 价格响应均明确失败，不伪造序列', async () => {
+    const httpFail = vi.fn<IndexLevelFetch>(async () => jsonResponse('', 503));
+    const failed = await fetchIndexLevels(CNINDEX_REQUEST_TOTAL_RETURN, { fetchImpl: httpFail });
+    expect(failed.ok).toBe(false);
+    if (failed.ok) return;
+    expect(failed.error).toContain('指数水平获取失败');
+    expect(failed.error).toContain('cnindex: HTTP 503');
+    expect(failed).not.toHaveProperty('series');
+
+    const wrongCode = cnindexFixture();
+    wrongCode.data.indexCode = '399006';
+    const badCode = await fetchIndexLevels(CNINDEX_REQUEST_TOTAL_RETURN, {
+      fetchImpl: async () => jsonResponse(wrongCode),
+    });
+    expect(badCode.ok).toBe(false);
+    if (!badCode.ok) expect(badCode.error).toContain('国证指数代码不一致');
+
+    const notJson = await fetchIndexLevels(CNINDEX_REQUEST_TOTAL_RETURN, {
+      fetchImpl: async () => jsonResponse('not-json'),
+    });
+    expect(notJson.ok).toBe(false);
+    if (!notJson.ok) expect(notJson.error).toContain('cnindex: 响应不是有效 JSON');
+
+    // 把 399006 价格指数响应（腾讯日线 / 国证 indexCode=399006）当 399606 一律拒绝。
+    const pricePayload = await fetchIndexLevels(CNINDEX_REQUEST_TOTAL_RETURN, {
+      fetchImpl: async () => jsonResponse(indexFixtureJson('399006.day.json')),
+    });
+    expect(pricePayload.ok).toBe(false);
+    if (!pricePayload.ok) expect(pricePayload.error).toContain('cnindex:');
+  });
+});
+
+describe('P9 指数水平源：真实 399606 全收益 → 159915 TD/TE 调用链', () => {
+  it('真实 159915 profile + 真实 399606 全收益水平：TD/TE/年化按既有公式计算（n=24，2026-11-26..2026-12-29）', () => {
+    const indexLevels = parseCnindexIndexDaily(indexFixtureJson('399606.day.json'), '399606');
+    const result = compareProductProfile({
+      profile: PROFILE_159915,
+      indexLevels,
+      indexCode: '399006',
+      indexReturnType: 'total_return',
+      requiredIndexReturnType: 'total_return',
+    });
+    expect(result.indexCode).toBe('399006');
+    expect(result.trackingDeviation).toBeDefined();
+    expect(result.trackingDeviation).toMatchObject({ startDate: '2026-11-26', endDate: '2026-12-29', n: 24 });
+    expect(Number.isFinite(result.trackingDeviation!.signed)).toBe(true);
+    expect(Number.isFinite(result.trackingDeviation!.absolute)).toBe(true);
+    expect(result.trackingError).toBeDefined();
+    expect(Number.isFinite(result.trackingError!)).toBe(true);
+    expect(result.annualizedReturn).toBeDefined();
+    expect(Number.isFinite(result.annualizedReturn!)).toBe(true);
+    expect(result.missing.some((m) => (
+      m.field === 'trackingDeviation' || m.field === 'trackingError' || m.field === 'annualizedReturn'
+    ))).toBe(false);
+  });
+
+  it('只给 399006 价格序列或口径不一致：拒绝混用，TD/TE 显式 MISSING', () => {
+    const priceSeries = parseTencentIndexKlines(indexFixtureJson('399006.day.json'), 'sz399006');
+    const mismatched = compareProductProfile({
+      profile: PROFILE_159915,
+      indexLevels: priceSeries,
+      indexCode: '399006',
+      indexReturnType: 'price_return',
+      requiredIndexReturnType: 'total_return',
+    });
+    expect(mismatched.trackingDeviation).toBeUndefined();
+    expect(mismatched.trackingError).toBeUndefined();
+    const reasons = mismatched.missing.filter((m) => m.field === 'trackingDeviation' || m.field === 'trackingError');
+    expect(reasons).toHaveLength(2);
+    for (const entry of reasons) expect(entry.reason).toContain('指数收益口径不一致');
+
+    const unavailable = compareProductProfile({
+      profile: PROFILE_159915,
+      indexCode: '399006',
+      indexReturnType: 'total_return',
+      requiredIndexReturnType: 'total_return',
+      indexLevelsUnavailableReason: 'CNI/399006 net_total_return 未核实',
+    });
+    expect(unavailable.trackingDeviation).toBeUndefined();
+    expect(unavailable.trackingError).toBeUndefined();
+    expect(unavailable.missing.some((m) => m.field === 'trackingDeviation' && m.reason.includes('缺少同口径指数水平序列'))).toBe(true);
   });
 });
