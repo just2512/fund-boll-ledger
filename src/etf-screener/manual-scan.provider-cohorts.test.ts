@@ -570,6 +570,7 @@ describe('cold provider cohorts', () => {
     expect(snapshot.rows[0].strategyResults).toEqual([
       { strategyId: 'sequoia-ma-volume', assetType: 'etf', status: 'NO_MATCH' },
       { strategyId: 'sequoia-turtle-trade', assetType: 'etf', status: 'MATCH' },
+      { strategyId: 'sequoia-high-tight-flag', assetType: 'etf', status: 'NO_MATCH' },
     ]);
     const records = [...values.values()] as HistoryCacheRecord[];
     const fallbackRecords = records.filter((record) => record.provider === 'BaoStock');
@@ -615,6 +616,12 @@ describe('cold provider cohorts', () => {
       }),
       expect.objectContaining({
         strategyId: 'sequoia-turtle-trade',
+        assetType: 'etf',
+        status: 'UNKNOWN',
+        reason: expect.stringContaining('MISSING_FIELD'),
+      }),
+      expect.objectContaining({
+        strategyId: 'sequoia-high-tight-flag',
         assetType: 'etf',
         status: 'UNKNOWN',
         reason: expect.stringContaining('MISSING_FIELD'),
@@ -686,6 +693,7 @@ describe('cold provider cohorts', () => {
     expect(snapshot.rows[0].strategyResults).toEqual([
       { strategyId: 'sequoia-ma-volume', assetType: 'etf', status: 'NO_MATCH' },
       { strategyId: 'sequoia-turtle-trade', assetType: 'etf', status: 'MATCH' },
+      { strategyId: 'sequoia-high-tight-flag', assetType: 'etf', status: 'NO_MATCH' },
     ]);
     const records = [...values.values()] as HistoryCacheRecord[];
     const tencentRecords = records.filter((record) => record.provider === '腾讯行情');
@@ -868,6 +876,7 @@ describe('cold provider cohorts', () => {
     expect(tencentAssignedRow?.strategyResults).toEqual([
       expect.objectContaining({ strategyId: 'sequoia-ma-volume', status: expect.not.stringMatching(/^UNKNOWN$/) }),
       expect.objectContaining({ strategyId: 'sequoia-turtle-trade', status: expect.not.stringMatching(/^UNKNOWN$/) }),
+      expect.objectContaining({ strategyId: 'sequoia-high-tight-flag', status: expect.not.stringMatching(/^UNKNOWN$/) }),
     ]);
     expect(vi.mocked(fetchNoAdjustTechnicalHistoryFromProvider).mock.calls.some(
       ([request, _quote, provider]) => request.code === '510700' && provider === 'BaoStock',
