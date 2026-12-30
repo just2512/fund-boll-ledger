@@ -107,6 +107,106 @@ type ManualEtfScanCounters = {
   providerDiagnostics?: ManualEtfProviderDiagnostics;
 };
 
+/** Opt-in, reproducible stage timings for a manual scan. Collected only when `onPerformance` is supplied. */
+export interface ManualEtfScanPerformance {
+  totalMs: number;
+  universeMs: number;
+  manifestMs: number;
+  planMs: number;
+  primaryPrefetchMs: number;
+  itemsMs: number;
+  phase2Ms: number;
+  finalizeMs: number;
+  progress: {
+    /** Every progress() call requested by the scan state machine. */
+    requested: number;
+    /** Progress callbacks delivered to onProgress after coalescing. */
+    emitted: number;
+    /** Requests intentionally skipped between throttled callbacks. */
+    coalesced: number;
+    /** Time spent inside onProgress callbacks. */
+    onProgressMs: number;
+  };
+  cache: {
+    loadManifestCalls: number;
+    loadManifestMs: number;
+    loadManyCalls: number;
+    loadManyMs: number;
+    loadCalls: number;
+    loadMs: number;
+    saveCalls: number;
+    saveMs: number;
+  };
+}
+
+type ScanPerformanceState = {
+  universeMs: number; manifestMs: number; planMs: number;
+  primaryPrefetchMs: number; itemsMs: number; phase2Ms: number; finalizeMs: number;
+  progressRequested: number; progressEmitted: number; progressOnProgressMs: number;
+  loadManifestCalls: number; loadManifestMs: number;
+  loadManyCalls: number; loadManyMs: number;
+  loadCalls: number; loadMs: number;
+  saveCalls: number; saveMs: number;
+};
+
+function createScanPerformanceState(): ScanPerformanceState {
+  return {
+    universeMs: 0, manifestMs: 0, planMs: 0,
+    primaryPrefetchMs: 0, itemsMs: 0, phase2Ms: 0, finalizeMs: 0,
+    progressRequested: 0, progressEmitted: 0, progressOnProgressMs: 0,
+    loadManifestCalls: 0, loadManifestMs: 0,
+    loadManyCalls: 0, loadManyMs: 0,
+    loadCalls: 0, loadMs: 0,
+    saveCalls: 0, saveMs: 0,
+  };
+}
+
+function finishScanPerformance(state: ScanPerformanceState, startedAt: number): ManualEtfScanPerformance {
+  return {
+    totalMs: monotonicNow() - startedAt,
+    universeMs: state.universeMs,
+    manifestMs: state.manifestMs,
+    planMs: state.planMs,
+    primaryPrefetchMs: state.primaryPrefetchMs,
+    itemsMs: state.itemsMs,
+    phase2Ms: state.phase2Ms,
+    finalizeMs: state.finalizeMs,
+    progress: {
+      requested: state.progressRequested,
+      emitted: state.progressEmitted,
+      coalesced: state.progressRequested - state.progressEmitted,
+      onProgressMs: state.progressOnProgressMs,
+    },
+    cache: {
+      loadManifestCalls: state.loadManifestCalls,
+      loadManifestMs: state.loadManifestMs,
+      loadManyCalls: state.loadManyCalls,
+      loadManyMs: state.loadManyMs,
+      loadCalls: state.loadCalls,
+      loadMs: state.loadMs,
+      saveCalls: state.saveCalls,
+      saveMs: state.saveMs,
+    },
+  };
+}
+
+function monotonicNow(): number {
+  return typeof performance !== 'undefined' && typeof performance.now === 'function'
+    ? performance.now()
+    : Date.now();
+}
+
+/**
+ * Progress callbacks drive a React state update in the scan page. After a full-pool
+ * scan the previous 1,740-row result table (~77k DOM nodes) stays mounted while the
+ * next scan runs, so every progress callback repaints that whole document. A Chrome
+ * trace of the Batch29 warm scan showed 470 progress-driven frames at ~50 ms paint
+ * each (~26 s of main-thread time), which delayed IndexedDB transaction completions
+ * and made the warm scan slower than the first scan. Coalescing keeps the first
+ * completion and the final total exact while bounding the callback rate.
+ */
+const PROGRESS_MIN_INTERVAL_MS = 250;
+
 type ManualEtfQuoteBatchObserver = (
   quotes: ReadonlyMap<string, EastmoneyEtfScanQuote>,
   complete?: boolean,
@@ -120,6 +220,8 @@ export interface ManualEtfScanDependencies {
   loadDailyHistory?: (item: ScanUniverseItem, signal: AbortSignal, request?: EastmoneyEtfDailyHistoryRequest) => Promise<DailyBar[]>;
   getHistoryCacheRepository?: () => HistoryCacheRepository;
   now?: () => string;
+  /** Optional opt-in timing sink; when omitted no performance statistics are collected. */
+  onPerformance?: (performance: ManualEtfScanPerformance) => void;
 }
 
 type CachePlanEntry = { historyComplete: boolean };
@@ -359,22 +461,46 @@ function providerForCacheRecord(provider: string): ColdHistoryProvider | undefin
 function createObservedHistoryCacheRepository(
   repository: HistoryCacheRepository,
   diagnostics: ManualEtfProviderDiagnostics,
+  performance?: ScanPerformanceState,
 ): HistoryCacheRepository {
   const observed: HistoryCacheRepository = {
-    load: (identity) => repository.load(identity),
+    load(identity) {
+      if (!performance) return repository.load(identity);
+      performance.loadCalls += 1;
+      const startedAt = monotonicNow();
+      return repository.load(identity).finally(() => { performance.loadMs += monotonicNow() - startedAt; });
+    },
     async save(record) {
       const provider = providerForCacheRecord(record.provider);
+      if (performance) performance.saveCalls += 1;
+      const startedAt = performance ? monotonicNow() : 0;
       try {
         await repository.save(record);
         if (record.lastSuccessfulProbeAt && provider) diagnostics[provider].probePersisted += 1;
       } catch (error) {
         if (provider) diagnostics[provider].checkpointWriteFailures += 1;
         throw error;
+      } finally {
+        if (performance) performance.saveMs += monotonicNow() - startedAt;
       }
     },
   };
-  if (repository.loadManifest) observed.loadManifest = () => repository.loadManifest!();
-  if (repository.loadMany) observed.loadMany = (identities) => repository.loadMany!(identities);
+  if (repository.loadManifest) observed.loadManifest = () => {
+    if (!performance) return repository.loadManifest!();
+    performance.loadManifestCalls += 1;
+    const startedAt = monotonicNow();
+    return repository.loadManifest!().finally(() => {
+      performance.loadManifestMs += monotonicNow() - startedAt;
+    });
+  };
+  if (repository.loadMany) observed.loadMany = (identities) => {
+    if (!performance) return repository.loadMany!(identities);
+    performance.loadManyCalls += 1;
+    const startedAt = monotonicNow();
+    return repository.loadMany!(identities).finally(() => {
+      performance.loadManyMs += monotonicNow() - startedAt;
+    });
+  };
   const preloadable = repository as PreloadableHistoryCacheRepository;
   if (preloadable.openHistoryCachePreload) {
     (observed as PreloadableHistoryCacheRepository).openHistoryCachePreload =
@@ -2109,6 +2235,8 @@ export async function runManualEtfScan(
 ): Promise<EtfScanSnapshot> {
   if (signal.aborted) throw new Error('ETF 扫描已取消');
   const requirements = requirementsFromFilterConfig(filterConfig);
+  const performanceState = dependencies.onPerformance ? createScanPerformanceState() : undefined;
+  const performanceStartedAt = performanceState ? monotonicNow() : 0;
 
   let completed = 0;
   let failed = 0;
@@ -2125,24 +2253,45 @@ export async function runManualEtfScan(
       repository = createObservedHistoryCacheRepository(
         dependencies.getHistoryCacheRepository(),
         providerDiagnostics,
+        performanceState,
       );
     } catch {
       cacheErrors += 1;
     }
   }
   // Start the one-shot cache manifest stream while the official pool and quotes load.
+  const manifestStartedAt = performanceState ? monotonicNow() : 0;
   const cacheManifestPromise = repository?.loadManifest?.().catch(() => undefined);
 
+  const universeStartedAt = performanceState ? monotonicNow() : 0;
   const universe = await dependencies.loadUniverse(signal);
+  if (performanceState) performanceState.universeMs = monotonicNow() - universeStartedAt;
   const total = universe.rows.length;
   if (total === 0) throw new Error('沪深交易所官方 ETF 池为空，拒绝生成空扫描结果');
   const rpsSelected = filterConfig?.strategies?.includes(RPS_STRATEGY_ID) === true;
   const rpsHistories: Array<EtfRpsScanHistory | undefined> = rpsSelected ? new Array(total) : [];
-  const progress = () => onProgress({
-    completed, total, failed, cacheHits, cacheMisses, cacheErrors,
-    providerDiagnostics: cloneProviderDiagnostics(providerDiagnostics),
-  });
-  progress();
+  let lastProgressEmitAt = Number.NEGATIVE_INFINITY;
+  const progress = (options?: { force?: boolean }) => {
+    if (performanceState) performanceState.progressRequested += 1;
+    const nowMs = monotonicNow();
+    const isFinal = completed >= total;
+    if (!options?.force && !isFinal && completed !== 1
+      && nowMs - lastProgressEmitAt < PROGRESS_MIN_INTERVAL_MS) {
+      return;
+    }
+    lastProgressEmitAt = nowMs;
+    if (performanceState) performanceState.progressEmitted += 1;
+    const callbackStartedAt = performanceState ? monotonicNow() : 0;
+    try {
+      onProgress({
+        completed, total, failed, cacheHits, cacheMisses, cacheErrors,
+        providerDiagnostics: cloneProviderDiagnostics(providerDiagnostics),
+      });
+    } finally {
+      if (performanceState) performanceState.progressOnProgressMs += monotonicNow() - callbackStartedAt;
+    }
+  };
+  progress({ force: true });
 
   // Quote batches publish trusted rows as soon as each 50-symbol response is
   // validated. Workers can overlap quote acquisition with cache refresh and row
@@ -2181,8 +2330,11 @@ export async function runManualEtfScan(
   }
 
   const cacheManifest = await cacheManifestPromise;
+  if (performanceState && cacheManifestPromise) performanceState.manifestMs = monotonicNow() - manifestStartedAt;
   if (signal.aborted) throw new Error('ETF 扫描已取消');
+  const planStartedAt = performanceState ? monotonicNow() : 0;
   const coldCohorts = planColdHistoryCohorts(universe.rows, cacheManifest);
+  if (performanceState) performanceState.planMs = monotonicNow() - planStartedAt;
   const allRowsCold = universe.rows.length > 0
     && coldCohorts !== undefined
     && coldCohorts.size === universe.rows.length;
@@ -2194,6 +2346,7 @@ export async function runManualEtfScan(
   // A fully cold scan has no cached records to batch, so keep one continuous
   // 4-worker queue instead of letting a slow provider stall the next 32-row chunk.
   const results: Array<BatchResult<EtfScanRow>> = [];
+  const itemsStartedAt = performanceState ? monotonicNow() : 0;
   for (
     let chunkStart = 0;
     chunkStart < universe.rows.length;
@@ -2210,9 +2363,11 @@ export async function runManualEtfScan(
       );
       return identity ? [identity] : [];
     });
+    const prefetchStartedAt = performanceState ? monotonicNow() : 0;
     let primaryPrefetch = allRowsCold
       ? undefined
       : await prefetchPrimaryCacheValidations(repository, primaryIdentities);
+    if (performanceState) performanceState.primaryPrefetchMs += monotonicNow() - prefetchStartedAt;
     if (signal.aborted) break;
     const chunkResults = await mapLimit(
       chunkRows,
@@ -2280,6 +2435,7 @@ export async function runManualEtfScan(
     results.push(...chunkResults);
     if (signal.aborted) break;
   }
+  if (performanceState) performanceState.itemsMs = monotonicNow() - itemsStartedAt;
 
   if (quoteLoadPromise) await quoteLoadPromise;
   if (signal.aborted) throw new Error('ETF 扫描已取消');
@@ -2287,6 +2443,7 @@ export async function runManualEtfScan(
   // Phase 2: only cold rows that failed or stayed below minBars are retried, one
   // provider at a time, ordered by measured first-round coverage. A successful or
   // sufficient first round is never requested again.
+  const phase2StartedAt = performanceState ? monotonicNow() : 0;
   if (coldCohorts && coldCohorts.size > 0 && repository) {
     const coverage = new Map<ColdHistoryProvider, ProviderCoverage>(
       COLD_HISTORY_PROVIDERS.map((provider) => [provider, {
@@ -2395,7 +2552,9 @@ export async function runManualEtfScan(
     }
     progress();
   }
+  if (performanceState) performanceState.phase2Ms = monotonicNow() - phase2StartedAt;
 
+  const finalizeStartedAt = performanceState ? monotonicNow() : 0;
   const sourceDates = results.flatMap((result) =>
     result.ok && result.value.tradingDate ? [result.value.tradingDate] : [],
   ).sort();
@@ -2447,10 +2606,15 @@ export async function runManualEtfScan(
   });
 
   const finalRows = rpsSelected ? applyEtfRpsScanResults(rows, rpsHistories, asOf) : rows;
-  return buildEtfScanSnapshotFromRows({
+  const snapshot = buildEtfScanSnapshotFromRows({
     mode: 'confirmed',
     asOf,
     adjustment: 'none',
     rows: finalRows,
   });
+  if (performanceState) {
+    performanceState.finalizeMs = monotonicNow() - finalizeStartedAt;
+    dependencies.onPerformance?.(finishScanPerformance(performanceState, performanceStartedAt));
+  }
+  return snapshot;
 }
