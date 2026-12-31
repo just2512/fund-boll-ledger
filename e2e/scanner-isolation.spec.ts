@@ -15,6 +15,27 @@ const EMPTY_SNAPSHOT = {
   rows: [],
 };
 
+async function readLedgerState(page: import('@playwright/test').Page) {
+  return page.evaluate(() => new Promise<unknown>((resolve, reject) => {
+    const request = indexedDB.open('fund-boll-ledger', 2);
+    request.onerror = () => reject(request.error ?? new Error('无法打开账本数据库'));
+    request.onsuccess = () => {
+      const db = request.result;
+      const read = db.transaction('app-state', 'readonly').objectStore('app-state').get('main');
+      read.onsuccess = () => {
+        const value = read.result;
+        db.close();
+        resolve(value ?? { funds: [], trades: [], snapshots: [], schemaVersion: 1 });
+      };
+      read.onerror = () => {
+        const error = read.error ?? new Error('无法读取账本主记录');
+        db.close();
+        reject(error);
+      };
+    };
+  }));
+}
+
 async function openScanner(page: import('@playwright/test').Page) {
   await page.goto('/');
   await page.getByRole('button', { name: 'ETF 扫描' }).click();
@@ -38,6 +59,8 @@ test('筛选配置保存在 app-meta，市场快照不进入账本或 JSON 备�
   await expect(page.getByText('已保存基金档案')).toBeVisible();
   await expect(page.locator('.save-state.saved')).toBeVisible({ timeout: 10_000 });
 
+  // 以真实账本主记录作为扫描隔离基线；后续筛选配置与快照加载不得改变它。
+  const ledgerBeforeScanner = await readLedgerState(page);
   await openScanner(page);
 
   await page.locator('.scanner-actions input[type=file]').setInputFiles({
@@ -72,6 +95,9 @@ test('筛选配置保存在 app-meta，市场快照不进入账本或 JSON 备�
   await expect(page.getByRole('button', { name: '手动刷新扫描' })).toBeVisible();
   await expect(page.getByText('尚未扫描。点击“手动刷新扫描”获取当前 ETF 行情。')).toBeVisible();
 
+  // 筛选配置和导入的市场快照均不得改变 Fund / Trade / Snapshot 账本主记录。
+  await expect.poll(() => readLedgerState(page)).toEqual(ledgerBeforeScanner);
+
   // 导出的 AppData 仍只有既有账本四字段；扫描配置和市场指标快照不进入 JSON。
   await page.getByRole('button', { name: '历史与备份' }).click();
   await expect(page.getByRole('heading', { name: '历史与备份' })).toBeVisible();
@@ -86,4 +112,5 @@ test('筛选配置保存在 app-meta，市场快照不进入账本或 JSON 备�
   expect(serialized).not.toContain('historyTail');
   expect(serialized).not.toContain('comparisonPolicyVersion');
   expect(serialized).not.toContain('tolerance-v1');
+  expect(backup).toEqual(ledgerBeforeScanner);
 });
