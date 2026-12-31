@@ -339,7 +339,7 @@ async function applySzseIndexSupplement(
  * pool consumes this fetcher through official-scan-universe; the optional
  * SZSE fund_etf pass supplies index codes without replacing primary fields.
  * listingStatus remains UNKNOWN and must never be inferred from list membership.
- * The default SSE query excludes currency ETFs; SSE subClass=05 is a separate opt-in.
+ * The default SSE query excludes currency ETFs; SSE subClass=05 and 07 are separate opt-in categories.
  */
 export async function fetchOfficialEtfUniverse(
   signal: AbortSignal,
