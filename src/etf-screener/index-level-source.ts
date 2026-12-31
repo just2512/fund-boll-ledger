@@ -157,6 +157,29 @@ export const VERIFIED_INDEX_MAPPINGS: readonly VerifiedIndexMapping[] = Object.f
     netTotalReturn: Object.freeze({ seriesCode: 'N00688', sourceId: 'csindex' as const, csindexCode: 'N00688' }),
   }),
   Object.freeze({
+    indexProvider: 'CSI',
+    indexCode: '000009',
+    priceReturn: Object.freeze({
+      seriesCode: '000009',
+      eastmoneySecid: '1.000009',
+      tencentSymbol: 'sh000009',
+      csindexCode: '000009',
+    }),
+    totalReturn: Object.freeze({ seriesCode: 'H00009', sourceId: 'csindex' as const, csindexCode: 'H00009' }),
+    netTotalReturn: Object.freeze({ seriesCode: 'N00009', sourceId: 'csindex' as const, csindexCode: 'N00009' }),
+  }),
+  Object.freeze({
+    indexProvider: 'CSI',
+    indexCode: '000021',
+    priceReturn: Object.freeze({
+      seriesCode: '000021',
+      eastmoneySecid: '1.000021',
+      tencentSymbol: 'sh000021',
+      csindexCode: '000021',
+    }),
+    totalReturn: Object.freeze({ seriesCode: 'H00021', sourceId: 'csindex' as const, csindexCode: 'H00021' }),
+  }),
+  Object.freeze({
     indexProvider: 'CNI',
     indexCode: '399006',
     priceReturn: Object.freeze({

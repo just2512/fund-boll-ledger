@@ -81,3 +81,12 @@
 - 确定性合并通过 `node scripts/generate-p5-metadata-map.mjs --merge-fxhedged` 完成：先校验原始文件 bytes/SHA256、provider/currency 与证据 schema，再写入 canonical。`fxHedged` 从 0/498 提升至 **3/498**；`--check` PASS（`indexCodes=465`、`returnTypes=127`、`fxHedged=3`、`completeSixFields=3`）。
 - `399006` 复核仍缺 currency / methodologyVersion / fxHedged（CNI 官方无对应字段与版本标记），保持 MISSING 与 `pending`；未降低六字段分组门。
 - 生产链路同步：`official-scan-universe.ts` 仅当生成元数据六字段齐全时标 `verified`；`index-level-source.ts` 新增 000016/000010/000688 官方价格与 H/N 全收益/净收益序列映射（实测 HTTP 200）；P9 UI 对复权净值总收益产品序列统一请求 `total_return` 指数序列（不再用组基准价格口径请求价格指数）。
+
+## 2026-12-31：fxHedged 官方定义证据扩展（000009 / 000021 / 950580）
+
+- 来源：`docs/evidence/p5-index-provider/fxhedged-audit-20261231/audit.json` 与 `raw/` 官方原始字节（basic-info JSON、编制方案 PDF、index-perf / 腾讯 / 东方财富响应）。
+- 三个指数在 canonical 中已有 provider=CSI、currency=人民币、methodologyVersion、returnType=price_return；本批仅补充 `fxHedged=false` 及结构化 `fxHedgedEvidence`，且三者均有官方 ETF 池基准映射（000009 上证380、000021 上证180公司治理、950580 上证580）。
+- 逐码证据链：中证官方 `index-basic-info` JSON 明确 `currencyCn=人民币` / `currencyEn=CNY`；官方编制方案 PDF 第 1 页样本空间为沪市证券、第 2 页公式仅以「证券价格×调整股本数（×权重因子）」计算调整市值；对全部页面全文检索「汇率 / 对冲 / 外币 / hedge / currency / CNY / RMB」命中 0。
+- 确定性合并通过 `node scripts/generate-p5-metadata-map.mjs --merge-fxhedged` 完成（读取 20261230 + 20261231 两个审计文件，逐条校验 bytes/SHA-256 与 schema）；`methodology` SHA-256 允许匹配 canonical 的 `methodology` 或 `methodologyFallback`（950580 为 SSE 官方 PDF 回退）。`fxHedged` 从 3/498 提升至 **6/498**；`--check` PASS（`indexCodes=465`、`returnTypes=127`、`fxHedged=6`、`completeSixFields=3→6`）。
+- `399006` 仍缺 currency / methodologyVersion / fxHedged，保持 `pending`；`000015` 官方 PDF 已更新致 SHA-256 与 canonical 不一致，本批未合并。
+- P9：`index-level-source.ts` 新增 000009（价格 000009 / 全收益 H00009 / 净收益 N00009）与 000021（价格 000021 / 全收益 H00021，无净收益官方码）官方序列映射，均实测 HTTP 200；`950580` 因东方财富/腾讯无价格序列数据未加入映射，仅进入 verified 分组，P9 指数水平保持 MISSING。

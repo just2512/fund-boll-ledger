@@ -22,7 +22,7 @@
     "currency": 342,
     "returnType": 127,
     "methodologyVersion": 70,
-    "fxHedged": 3,
+    "fxHedged": 6,
     "methodologyAttempts": 412,
     "methodologyFailures": 342,
     "methodologyFallbackAttempts": 23,
@@ -5621,8 +5621,52 @@
         "sourceSha256": "6d9ff9d99770aa551ae886308e96c29b9f58d8bb203f8ca2c3cf97a670ec56b6",
         "evidenceRef": "source.sse_zslb_full_20261218#indexCode=950580"
       },
-      "fxHedged": null,
-      "fxHedgedEvidence": "no official boolean field; not inferred from CNH/LN/NY names",
+      "fxHedged": false,
+      "fxHedgedEvidence": {
+        "value": false,
+        "basis": "official_definition_rmb_onshore_no_fx",
+        "currency": "人民币",
+        "currencyEvidence": {
+          "sourceKind": "official_api_json",
+          "url": "https://www.csindex.com.cn/csindex-home/indexInfo/index-basic-info/950580",
+          "httpStatus": 200,
+          "fieldPath": "data.currencyCn / data.currencyEn / data.indexEnDesc",
+          "excerpt": "\"currencyCn\":\"人民币\",\"currencyEn\":\"CNY\"",
+          "file": "docs/evidence/p5-index-provider/fxhedged-audit-20261231/raw/csindex_basic_info_950580.json",
+          "bytes": 1159,
+          "sha256": "2b8ecb381d55b9f3e77cf75251c997fac9d6ff93cec2fe8c55338127e0a83e25"
+        },
+        "methodology": {
+          "url": "https://www.sse.com.cn/market/sseindex/indexlist/indexdetails/indexmethods/c1/950580_950580hbook_CN.pdf",
+          "httpStatus": 200,
+          "page": 1,
+          "excerpt": "1、样本空间 \n同上证180 指数的样本空间",
+          "formulaPage": 2,
+          "formulaExcerpt": "其中，调整市值＝ ∑(证券价格×调整股本数×权重因子)。",
+          "versionMarker": "版本号V1.0",
+          "file": "docs/evidence/p5-index-provider/fxhedged-audit-20261231/raw/950580_methodology.pdf",
+          "bytes": 401533,
+          "sha256": "6f2f698bf5c9b64eb7a2ce0a75abb84ff94ba00988a21ed8774e5a42cafc0d70"
+        },
+        "fxTermSearch": {
+          "scope": "full PyMuPDF (1.24.14) text extraction of all 2 methodology pages of 950580_methodology.pdf",
+          "terms": [
+            "汇率",
+            "对冲",
+            "外币",
+            "hedge",
+            "Hedge",
+            "currency",
+            "Currency",
+            "CNY",
+            "RMB"
+          ],
+          "hits": 0
+        },
+        "reasoning": "官方中证基本信息接口明确 currencyCn=人民币、currencyEn=CNY；上交所官网发布的上证580指数编制方案第1页定义样本空间同上证180指数样本空间（沪市A股及红筹企业存托凭证），第2页指数公式仅以“证券价格×调整股本数×权重因子”计算调整市值，全文无汇率、对冲、外币、hedge、currency、CNY、RMB 条款；因此该指数为纯人民币在岸股票价格指数、不具备任何外汇敞口或汇率对冲安排，fxHedged=false。未从指数名称/代码前缀/ETF交易币种推断。",
+        "reviewedAt": "2026-12-31",
+        "auditRef": "docs/evidence/p5-index-provider/fxhedged-audit-20261231/audit.json#950580"
+      },
       "methodologyVersion": "版本号V1.0",
       "methodology": {
         "url": null,
@@ -6583,8 +6627,52 @@
         "sourceSha256": "6d9ff9d99770aa551ae886308e96c29b9f58d8bb203f8ca2c3cf97a670ec56b6",
         "evidenceRef": "source.sse_zslb_full_20261218#indexCode=000009"
       },
-      "fxHedged": null,
-      "fxHedgedEvidence": "no official boolean field; not inferred from CNH/LN/NY names",
+      "fxHedged": false,
+      "fxHedgedEvidence": {
+        "value": false,
+        "basis": "official_definition_rmb_onshore_no_fx",
+        "currency": "人民币",
+        "currencyEvidence": {
+          "sourceKind": "official_api_json",
+          "url": "https://www.csindex.com.cn/csindex-home/indexInfo/index-basic-info/000009",
+          "httpStatus": 200,
+          "fieldPath": "data.currencyCn / data.currencyEn / data.indexEnDesc",
+          "excerpt": "\"currencyCn\":\"人民币\",\"currencyEn\":\"CNY\"",
+          "file": "docs/evidence/p5-index-provider/fxhedged-audit-20261231/raw/csindex_basic_info_000009.json",
+          "bytes": 1164,
+          "sha256": "b9eef08a7483a7dafd1449dc644d5d16c982bae9c96947e49a17e2fd86384ca5"
+        },
+        "methodology": {
+          "url": "https://oss-ch.csindex.com.cn/static/html/csindex/public/uploads/indices/detail/files/zh_CN/000009_Index_Methodology_cn.pdf",
+          "httpStatus": 200,
+          "page": 1,
+          "excerpt": "1、样本空间 \n同上证180 指数的样本空间。",
+          "formulaPage": 2,
+          "formulaExcerpt": "其中，调整市值＝∑(证券价格×调整股本数×权重因子)。",
+          "versionMarker": "版本号V1.2",
+          "file": "docs/evidence/p5-index-provider/fxhedged-audit-20261231/raw/000009_methodology.pdf",
+          "bytes": 143577,
+          "sha256": "2553a5a4c55d755ca8c10147b635e6181829af77b63a6bcf0fae765a78fee0b9"
+        },
+        "fxTermSearch": {
+          "scope": "full PyMuPDF (1.24.14) text extraction of all 2 methodology pages of 000009_methodology.pdf",
+          "terms": [
+            "汇率",
+            "对冲",
+            "外币",
+            "hedge",
+            "Hedge",
+            "currency",
+            "Currency",
+            "CNY",
+            "RMB"
+          ],
+          "hits": 0
+        },
+        "reasoning": "官方中证基本信息接口明确 currencyCn=人民币、currencyEn=CNY；官方编制方案第1页定义样本空间同上证180指数样本空间（沪市A股及红筹企业存托凭证，见 000010 编制方案证据），第2页指数公式仅以“证券价格×调整股本数×权重因子”计算调整市值，全文无汇率、对冲、外币、hedge、currency、CNY、RMB 条款；因此该指数为纯人民币在岸股票价格指数、不具备任何外汇敞口或汇率对冲安排，fxHedged=false。未从指数名称/代码前缀/ETF交易币种推断。",
+        "reviewedAt": "2026-12-31",
+        "auditRef": "docs/evidence/p5-index-provider/fxhedged-audit-20261231/audit.json#000009"
+      },
       "methodologyVersion": "版本号V1.2",
       "methodology": {
         "url": "https://oss-ch.csindex.com.cn/static/html/csindex/public/uploads/indices/detail/files/zh_CN/000009_Index_Methodology_cn.pdf",
@@ -6828,8 +6916,52 @@
         "sourceSha256": "6d9ff9d99770aa551ae886308e96c29b9f58d8bb203f8ca2c3cf97a670ec56b6",
         "evidenceRef": "source.sse_zslb_full_20261218#indexCode=000021"
       },
-      "fxHedged": null,
-      "fxHedgedEvidence": "no official boolean field; not inferred from CNH/LN/NY names",
+      "fxHedged": false,
+      "fxHedgedEvidence": {
+        "value": false,
+        "basis": "official_definition_rmb_onshore_no_fx",
+        "currency": "人民币",
+        "currencyEvidence": {
+          "sourceKind": "official_api_json",
+          "url": "https://www.csindex.com.cn/csindex-home/indexInfo/index-basic-info/000021",
+          "httpStatus": 200,
+          "fieldPath": "data.currencyCn / data.currencyEn / data.indexEnDesc",
+          "excerpt": "\"currencyCn\":\"人民币\",\"currencyEn\":\"CNY\"",
+          "file": "docs/evidence/p5-index-provider/fxhedged-audit-20261231/raw/csindex_basic_info_000021.json",
+          "bytes": 1220,
+          "sha256": "c3fb302bda8cf5cb58c86aad8cf9365fcf4a0465224e7ea006853ccff303bff0"
+        },
+        "methodology": {
+          "url": "https://oss-ch.csindex.com.cn/static/html/csindex/public/uploads/indices/detail/files/zh_CN/20_000021_Index_Methodology_cn.pdf",
+          "httpStatus": 200,
+          "page": 1,
+          "excerpt": "1、样本空间 \n上证180 指数样本和上证公司治理指数样本",
+          "formulaPage": 2,
+          "formulaExcerpt": "其中，调整市值＝ ∑(证券价格×调整股本数)。",
+          "versionMarker": "版本号V1.1",
+          "file": "docs/evidence/p5-index-provider/fxhedged-audit-20261231/raw/000021_methodology.pdf",
+          "bytes": 240059,
+          "sha256": "80503ddf8639353fce33696e4a4b8a68ebd9c8c4f04163e0b62d884ff4886ace"
+        },
+        "fxTermSearch": {
+          "scope": "full PyMuPDF (1.24.14) text extraction of all 2 methodology pages of 000021_methodology.pdf",
+          "terms": [
+            "汇率",
+            "对冲",
+            "外币",
+            "hedge",
+            "Hedge",
+            "currency",
+            "Currency",
+            "CNY",
+            "RMB"
+          ],
+          "hits": 0
+        },
+        "reasoning": "官方中证基本信息接口明确 currencyCn=人民币、currencyEn=CNY；官方编制方案第1页定义样本空间为上证180指数样本和上证公司治理指数样本（沪市A股），第2页指数公式仅以“证券价格×调整股本数”计算调整市值，全文无汇率、对冲、外币、hedge、currency、CNY、RMB 条款；因此该指数为纯人民币在岸股票价格指数、不具备任何外汇敞口或汇率对冲安排，fxHedged=false。未从指数名称/代码前缀/ETF交易币种推断。",
+        "reviewedAt": "2026-12-31",
+        "auditRef": "docs/evidence/p5-index-provider/fxhedged-audit-20261231/audit.json#000021"
+      },
       "methodologyVersion": "版本号V1.1",
       "methodology": {
         "url": "https://oss-ch.csindex.com.cn/static/html/csindex/public/uploads/indices/detail/files/zh_CN/20_000021_Index_Methodology_cn.pdf",

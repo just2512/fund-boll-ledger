@@ -77,12 +77,14 @@ const CSINDEX_H00300 = {
 const PRICE_REQUEST: IndexLevelRequest = { indexProvider: 'CSI', indexCode: '000300', returnType: 'price_return' };
 
 describe('P9 指数水平源：代码 / market / secid / 口径映射', () => {
-  it('仅暴露已核实映射；000300/000016/000010/000688=CSI/沪、399006=CNI/深，H/N 由中证官方清单核验', () => {
+  it('仅暴露已核实映射；000300/000016/000010/000688/000009/000021=CSI/沪、399006=CNI/深，H/N 由中证官方清单核验', () => {
     expect(VERIFIED_INDEX_MAPPINGS.map((m) => `${m.indexProvider}/${m.indexCode}`)).toEqual([
       'CSI/000300',
       'CSI/000016',
       'CSI/000010',
       'CSI/000688',
+      'CSI/000009',
+      'CSI/000021',
       'CNI/399006',
     ]);
     const price = resolveIndexTarget(PRICE_REQUEST);
@@ -103,11 +105,12 @@ describe('P9 指数水平源：代码 / market / secid / 口径映射', () => {
     expect(sz.target.sources[1].url).toContain('param=sz399006,day');
   });
 
-  it('已核实 CSI 000016/000010/000688：价格与全收益/净收益序列映射逐项正确', () => {
+  it('已核实 CSI 000016/000010/000688/000009：价格与全收益/净收益序列映射逐项正确；000021 仅到全收益', () => {
     const cases: Array<{ code: string; total: string; net: string }> = [
       { code: '000016', total: 'H00016', net: 'N00016' },
       { code: '000010', total: 'H00010', net: 'N00010' },
       { code: '000688', total: '000688CNY01', net: 'N00688' },
+      { code: '000009', total: 'H00009', net: 'N00009' },
     ];
     for (const { code, total, net } of cases) {
       const price = resolveIndexTarget({ indexProvider: 'CSI', indexCode: code, returnType: 'price_return' });
@@ -133,6 +136,24 @@ describe('P9 指数水平源：代码 / market / secid / 口径映射', () => {
         expect(new URL(netTarget.target.sources[0].url).searchParams.get('indexCode')).toBe(net);
       }
     }
+
+    const price021 = resolveIndexTarget({ indexProvider: 'CSI', indexCode: '000021', returnType: 'price_return' });
+    expect(price021.ok).toBe(true);
+    if (price021.ok) {
+      expect(price021.target.seriesCode).toBe('000021');
+      expect(price021.target.sources.map((s) => s.sourceId)).toEqual(['eastmoney', 'tencent', 'csindex']);
+      expect(new URL(price021.target.sources[0].url).searchParams.get('secid')).toBe('1.000021');
+      expect(price021.target.sources[1].url).toContain('param=sh000021,day');
+    }
+    const total021 = resolveIndexTarget({ indexProvider: 'CSI', indexCode: '000021', returnType: 'total_return' });
+    expect(total021.ok).toBe(true);
+    if (total021.ok) {
+      expect(total021.target.seriesCode).toBe('H00021');
+      expect(total021.target.sources.map((s) => s.sourceId)).toEqual(['csindex']);
+    }
+    const net021 = resolveIndexTarget({ indexProvider: 'CSI', indexCode: '000021', returnType: 'net_total_return' });
+    expect(net021.ok).toBe(false);
+    if (!net021.ok) expect(net021.error).toContain('不把价格指数冒充总收益指数');
   });
 
   it('total_return / net_total_return 使用已核实总收益代码且只用核实来源，不回退价格指数', () => {

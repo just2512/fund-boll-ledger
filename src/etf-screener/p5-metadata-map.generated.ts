@@ -1109,7 +1109,8 @@ export const P5_INDEX_METADATA: Readonly<Record<string, P5IndexMetadata>> =
     "indexProvider": "CSI",
     "currency": "人民币",
     "indexMethodologyVersion": "版本号V1.0",
-    "returnType": "price_return"
+    "returnType": "price_return",
+    "fxHedged": false
   },
   "970070": {
     "indexProvider": "CNI",
@@ -1220,7 +1221,8 @@ export const P5_INDEX_METADATA: Readonly<Record<string, P5IndexMetadata>> =
     "indexProvider": "CSI",
     "currency": "人民币",
     "indexMethodologyVersion": "版本号V1.2",
-    "returnType": "price_return"
+    "returnType": "price_return",
+    "fxHedged": false
   },
   "000010": {
     "indexProvider": "CSI",
@@ -1252,7 +1254,8 @@ export const P5_INDEX_METADATA: Readonly<Record<string, P5IndexMetadata>> =
     "indexProvider": "CSI",
     "currency": "人民币",
     "indexMethodologyVersion": "版本号V1.1",
-    "returnType": "price_return"
+    "returnType": "price_return",
+    "fxHedged": false
   },
   "000029": {
     "indexProvider": "CSI",
