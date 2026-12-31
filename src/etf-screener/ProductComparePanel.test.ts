@@ -2,7 +2,7 @@ import { readFileSync } from 'node:fs';
 import { createElement } from 'react';
 import { renderToStaticMarkup } from 'react-dom/server';
 import { describe, expect, it, vi } from 'vitest';
-import ScannerResultsPanel, { type EvaluatedScanRow, type ScannerSummary } from './ScannerResultsPanel';
+import ScannerResultsPanel, { buildVirtualLayout, visibleRange, type EvaluatedScanRow, type ScannerSummary } from './ScannerResultsPanel';
 import ProductComparePanel, {
   MISSING,
   PRODUCT_COMPARE_DISCLAIMER,
@@ -637,5 +637,62 @@ describe('P9 产品比较 UI：ScannerResultsPanel 原有行为不被破坏', ()
     expect(markup).toContain('历史数据缺失');
     // 平铺视图不挂产品比较面板；未核验说明也只属于分组视图
     expect(markup).not.toContain('product-compare');
+  });
+
+  it('平铺视图虚拟化：仅渲染可视窗口行与占位行，保留首行与汇总', () => {
+    const snapshot = buildSnapshot();
+    const largeRows = Array.from({ length: 300 }, (_, index) => scanRow(String(100000 + index), `测试ETF${index}`));
+    const largeSnapshot: EtfScanSnapshot = { ...snapshot, rows: largeRows };
+    const evaluated: EvaluatedScanRow[] = largeRows.map((row) => ({
+      row,
+      ev: {
+        overall: 'match' as OverallVerdict,
+        periods: { monthly: 'true' as PeriodVerdict, weekly: 'true' as PeriodVerdict, daily: 'true' as PeriodVerdict },
+      },
+    }));
+    const markup = renderToStaticMarkup(createElement(ScannerResultsPanel, {
+      snapshot: largeSnapshot,
+      summary: { total: 300, match: 300, no_match: 0, unjudgeable: 0, invalid_config: false },
+      evaluated,
+      existingKeys: new Set<string>(),
+      snapshotStale: false,
+      requiredBars: { monthly: 10, weekly: 10, daily: 10 },
+      onAddFunds: () => undefined,
+      onNotice: () => undefined,
+    }));
+    const renderedRows = markup.match(/class="scanner-virtual-row"/g) ?? [];
+    expect(renderedRows.length).toBeGreaterThan(0);
+    expect(renderedRows.length).toBeLessThan(300);
+    expect(markup).toContain('100000');
+    expect(markup).not.toContain('100299');
+    expect(markup).toContain('scanner-virtual-spacer');
+    expect(markup).toContain('data-testid="summary"');
+  });
+
+  it('虚拟布局计入展开详情高度，可视范围随滚动/展开偏移', () => {
+    const rows = Array.from({ length: 10 }, (_, index) => scanRow(String(100000 + index), `测试ETF${index}`)) as EtfScanRow[];
+    const evaluated: EvaluatedScanRow[] = rows.map((row) => ({
+      row,
+      ev: {
+        overall: 'match' as OverallVerdict,
+        periods: { monthly: 'true' as PeriodVerdict, weekly: 'true' as PeriodVerdict, daily: 'true' as PeriodVerdict },
+      },
+    }));
+    const expanded = new Set(['SH:100002']);
+    const detailHeights = new Map([['SH:100002', 200]]);
+    const layout = buildVirtualLayout(evaluated, expanded, detailHeights, 30);
+    expect(layout.expandedIndices).toEqual([2]);
+    expect(layout.totalHeight).toBe(10 * 30 + 200);
+    expect(layout.positions[3]).toBe(3 * 30 + 200);
+    expect(layout.positions[4]).toBe(4 * 30 + 200);
+    // 展开详情覆盖视口时仍包含展开行且 range 连续
+    const range = visibleRange(layout.positions, 70, 130, 1);
+    expect(range.start).toBeLessThanOrEqual(2);
+    expect(range.end).toBeGreaterThanOrEqual(4);
+    // 视口在展开详情内部仍从展开行开始
+    expect(visibleRange(layout.positions, 100, 120, 0)).toEqual({ start: 2, end: 3 });
+    // 视口完全在总高度之外返回空范围
+    expect(visibleRange(layout.positions, 0, -10, 2)).toEqual({ start: 0, end: 0 });
+    expect(visibleRange(layout.positions, layout.totalHeight, layout.totalHeight + 600, 2)).toEqual({ start: 0, end: 0 });
   });
 });

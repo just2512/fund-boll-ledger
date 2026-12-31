@@ -328,3 +328,12 @@
 
 /* Keep the active scan control easy to hit on touch screens. */
 .scanner-actions>.button{min-width:124px;min-height:44px}
+
+/* Batch32 扫描结果列表轻量虚拟化：仅扫描结果表使用固定高度滚动区与固定行高占位。 */
+.scanner-results-scroll{max-height:min(70vh,640px);overflow-y:auto;overscroll-behavior:contain}
+.scanner-results-virtual{--scanner-result-row-height:30px}
+.scanner-results-virtual tr.scanner-virtual-row{height:var(--scanner-result-row-height)}
+.scanner-results-virtual tr.scanner-virtual-spacer td{padding:0;border:0}
+.scanner-results-virtual tr.scanner-virtual-spacer:hover{background:transparent}
+.scanner-results-scroll.scanner-groups>.scanner-group{flex:0 0 auto}
+@media(max-width:820px){.scanner-results-scroll{max-height:min(62vh,520px)}}
