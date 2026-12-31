@@ -12,13 +12,19 @@ import type {
 } from './stock-history-contract';
 import { STOCK_SCREENING_ADJUSTMENT } from './stock-history-contract';
 import StockScreeningPanel, {
-  MAX_STOCK_SCREENING_CODES,
+  BULK_CONFIRMATION_THRESHOLD,
+  STOCK_SCREENING_BATCH_SIZE,
   STOCK_SCREENING_CONCURRENCY_LIMIT,
   StockScreeningResults,
+  decideStockScreeningRun,
+  formatCodeResolutionNotice,
   parseStockCodeList,
+  requiresBulkConfirmation,
   resolveListingsByCodes,
+  resolveStockScreeningBatchSize,
   resolveStockScreeningConcurrency,
   screenStocks,
+  screenStocksInBatches,
 } from './StockScreeningPanel';
 
 const VERIFIED_QFQ: StockAdjustmentVerification = {
@@ -119,11 +125,41 @@ describe('parseStockCodeList', () => {
     expect(parsed.truncated).toBe(0);
   });
 
-  it('caps accepted codes at maxCodes and reports how many valid codes were dropped', () => {
+  it('still honors an explicitly passed maxCodes and reports how many valid codes were dropped', () => {
     const parsed = parseStockCodeList('600001 600002 600003 600004 600005', 3);
     expect(parsed.codes).toEqual(['600001', '600002', '600003']);
     expect(parsed.truncated).toBe(2);
-    expect(MAX_STOCK_SCREENING_CODES).toBe(20);
+    // The former 20-code hard cap is now only a bulk-confirmation threshold, not a limit.
+    expect(BULK_CONFIRMATION_THRESHOLD).toBe(20);
+  });
+
+  it('does not truncate to 20 by default: 1, 20, 21 and 50 valid codes all survive in order', () => {
+    for (const count of [1, 20, 21, 50]) {
+      const codes = Array.from({ length: count }, (_, index) => String(600000 + index));
+      const parsed = parseStockCodeList(codes.join(' '));
+      expect(parsed.codes).toEqual(codes);
+      expect(parsed.truncated).toBe(0);
+      expect(parsed.invalid).toEqual([]);
+      expect(parsed.duplicates).toBe(0);
+    }
+  });
+
+  it('keeps all valid codes for 50-code mixed input and counts duplicates and invalid tokens', () => {
+    const valid = Array.from({ length: 50 }, (_, index) => String(600000 + index));
+    const parsed = parseStockCodeList([...valid, valid[0], valid[1], 'ABC', '60001', valid[49]].join('\n'));
+    expect(parsed.codes).toEqual(valid);
+    expect(parsed.duplicates).toBe(3);
+    expect(parsed.invalid).toEqual(['ABC', '60001']);
+    expect(parsed.truncated).toBe(0);
+  });
+
+  it('keeps 20 of 21 mixed tokens when one is invalid and reports counts', () => {
+    const valid = Array.from({ length: 20 }, (_, index) => String(300000 + index));
+    const parsed = parseStockCodeList(`${valid.join(',')},not-a-code,${valid[5]}`);
+    expect(parsed.codes).toEqual(valid);
+    expect(parsed.invalid).toEqual(['not-a-code']);
+    expect(parsed.duplicates).toBe(1);
+    expect(parsed.truncated).toBe(0);
   });
 
   it('returns empty lists for empty input', () => {
@@ -138,6 +174,47 @@ describe('resolveListingsByCodes', () => {
     const resolution = resolveListingsByCodes(['000001', '600000', '999999'], [sse, szse]);
     expect(resolution.selected.map((item) => `${item.exchange}:${item.code}`)).toEqual(['SZSE:000001', 'SSE:600000']);
     expect(resolution.missing).toEqual(['999999']);
+  });
+
+  it('resolves 21 and 50 codes keeping input order and explicit missing codes', () => {
+    const pool = Array.from({ length: 60 }, (_, index) => listing({ code: String(600000 + index) }));
+    for (const count of [21, 50]) {
+      const codes = Array.from({ length: count }, (_, index) => String(600000 + index));
+      const input = [...codes.slice(0, 10), '999999', ...codes.slice(10, count - 1)];
+      expect(input).toHaveLength(count);
+      const resolution = resolveListingsByCodes(input, pool);
+      expect(resolution.selected.map((item) => item.code)).toEqual([...codes.slice(0, 10), ...codes.slice(10, count - 1)]);
+      expect(resolution.missing).toEqual(['999999']);
+    }
+  });
+});
+
+describe('formatCodeResolutionNotice', () => {
+  it('reports located count, invalid/duplicate counts and missing codes for a 50-code input', () => {
+    const valid = Array.from({ length: 50 }, (_, index) => String(600000 + index));
+    const pool = valid.slice(0, 45).map((code) => listing({ code }));
+    const parsed = parseStockCodeList([...valid, valid[0], 'bad-code'].join(' '));
+    const resolution = resolveListingsByCodes(parsed.codes, pool);
+    const notice = formatCodeResolutionNotice(parsed, resolution);
+    expect(notice).toContain('已按官方股票池定位 45 只');
+    expect(notice).toContain('忽略非法代码 1 个：bad-code');
+    expect(notice).toContain('去除重复代码 1 个');
+    expect(notice).toContain('官方股票池未找到：600045、600046、600047、600048、600049');
+    expect(notice).toContain(`超过 ${BULK_CONFIRMATION_THRESHOLD} 只，开始前需二次确认`);
+    expect(notice).toContain('将分批请求 45 只');
+    expect(notice).toContain(`每批 ${STOCK_SCREENING_BATCH_SIZE} 只`);
+    expect(notice).toContain(`批内并发上限 ${STOCK_SCREENING_CONCURRENCY_LIMIT}`);
+  });
+
+  it('does not add bulk confirmation wording at or below the threshold, and flags empty input', () => {
+    const valid = Array.from({ length: 20 }, (_, index) => String(600000 + index));
+    const pool = valid.map((code) => listing({ code }));
+    const parsed = parseStockCodeList(valid.join(' '));
+    const notice = formatCodeResolutionNotice(parsed, resolveListingsByCodes(parsed.codes, pool));
+    expect(notice).toBe('已按官方股票池定位 20 只');
+    expect(notice).not.toContain('二次确认');
+    const empty = formatCodeResolutionNotice(parseStockCodeList('  '), { selected: [], missing: [] });
+    expect(empty).toContain('未输入有效的 6 位股票代码');
   });
 });
 
@@ -439,9 +516,10 @@ describe('screenStocks — bounded concurrent loading', () => {
     expect(capped.maxInFlight()).toBe(4);
   });
 
-  it('processes the full 20-stock cap with max in-flight 4, stable order and monotonic progress', async () => {
+  // Renamed from "20-stock cap": 20 is now only the confirmation threshold, not a hard screening cap.
+  it('processes a 20-stock selection with max in-flight 4, stable order and monotonic progress', async () => {
     const controlled = controlledLoader();
-    const listings = codesFrom(600000, MAX_STOCK_SCREENING_CODES);
+    const listings = codesFrom(600000, BULK_CONFIRMATION_THRESHOLD);
     const progress: Array<{ completed: number; total: number }> = [];
     const run = screenStocks({ listings, loader: controlled.loader, onProgress: (item) => progress.push(item) });
     expect(controlled.calls).toHaveLength(4);
@@ -465,6 +543,262 @@ describe('screenStocks — bounded concurrent loading', () => {
   });
 });
 
+async function runBatchedAuto(count: number, batchSize?: number) {
+  const controlled = controlledLoader();
+  const listings = codesFrom(600000, count);
+  const progress: Array<{ completed: number; total: number }> = [];
+  const run = screenStocksInBatches({
+    listings,
+    loader: controlled.loader,
+    ...(batchSize !== undefined ? { batchSize } : {}),
+    onProgress: (item) => progress.push(item),
+  });
+  let resolved = 0;
+  while (resolved < count) {
+    await flushMicrotasks();
+    while (resolved < controlled.calls.length) {
+      const call = controlled.calls[resolved];
+      resolved += 1;
+      call.resolve(historyOk(matchBars(), { code: call.code }));
+    }
+  }
+  const result = await run;
+  return { controlled, listings, progress, result };
+}
+
+describe('screenStocksInBatches — batched scheduling without the 20-code hard cap', () => {
+  it('schedules 1, 20, 21 and 50 stocks with loader calls = count, input order, global progress and max in-flight <= 4', async () => {
+    expect(STOCK_SCREENING_BATCH_SIZE).toBeGreaterThanOrEqual(10);
+    expect(STOCK_SCREENING_BATCH_SIZE).toBeLessThanOrEqual(50);
+    for (const count of [1, 20, 21, 50]) {
+      const { controlled, listings, progress, result } = await runBatchedAuto(count, STOCK_SCREENING_BATCH_SIZE);
+      expect(controlled.calls).toHaveLength(count);
+      expect(controlled.maxInFlight()).toBeLessThanOrEqual(STOCK_SCREENING_CONCURRENCY_LIMIT);
+      expect(controlled.maxInFlight()).toBe(Math.min(count, STOCK_SCREENING_CONCURRENCY_LIMIT));
+      expect(progress).toEqual(Array.from({ length: count }, (_, index) => ({ completed: index + 1, total: count })));
+      expect(result.rows.map((row) => row.code)).toEqual(listings.map((item) => item.code));
+      expect(result.rows.every((row) => row.verdict === 'MATCH')).toBe(true);
+      expect(result.summary.total).toBe(count);
+      expect(result.summary.verdictCounts.MATCH).toBe(count);
+    }
+  });
+
+  it('uses the default batch size of 10 and only starts later-batch requests after the current batch settles', async () => {
+    const controlled = controlledLoader();
+    const listings = codesFrom(600000, 25);
+    const startedAtProgress: number[] = [];
+    const progress: Array<{ completed: number; total: number }> = [];
+    const run = screenStocksInBatches({
+      listings,
+      loader: controlled.loader,
+      onProgress: (item) => {
+        progress.push(item);
+        startedAtProgress.push(controlled.calls.length);
+      },
+    });
+    expect(controlled.calls).toHaveLength(STOCK_SCREENING_CONCURRENCY_LIMIT);
+
+    let resolved = 0;
+    while (resolved < listings.length) {
+      await flushMicrotasks();
+      while (resolved < controlled.calls.length) {
+        const call = controlled.calls[resolved];
+        resolved += 1;
+        call.resolve(historyOk(matchBars(), { code: call.code }));
+      }
+    }
+    const result = await run;
+
+    expect(controlled.calls).toHaveLength(25);
+    expect(controlled.maxInFlight()).toBeLessThanOrEqual(4);
+    expect(progress).toEqual(Array.from({ length: 25 }, (_, index) => ({ completed: index + 1, total: 25 })));
+    // At the 10th completion only the first batch (10 listings) has been created; batch 2 starts after it settles.
+    expect(startedAtProgress[9]).toBe(10);
+    expect(startedAtProgress[19]).toBe(20);
+    expect(result.rows.map((row) => row.code)).toEqual(listings.map((item) => item.code));
+  });
+
+  it('runs a small batch size sequentially and keeps in-batch concurrency at the batch size', async () => {
+    const controlled = controlledLoader();
+    const listings = codesFrom(600000, 5);
+    const progress: Array<{ completed: number; total: number }> = [];
+    const run = screenStocksInBatches({
+      listings,
+      loader: controlled.loader,
+      batchSize: 2,
+      onProgress: (item) => progress.push(item),
+    });
+    expect(controlled.calls.map((call) => call.code)).toEqual(['600000', '600001']);
+    expect(controlled.maxInFlight()).toBe(2);
+    await flushMicrotasks();
+    expect(controlled.calls).toHaveLength(2);
+
+    controlled.calls[0].resolve(historyOk(matchBars(), { code: '600000' }));
+    controlled.calls[1].resolve(historyOk(matchBars(), { code: '600001' }));
+    await flushMicrotasks();
+    expect(controlled.calls.map((call) => call.code)).toEqual(['600000', '600001', '600002', '600003']);
+
+    controlled.calls[2].resolve(historyOk(matchBars(), { code: '600002' }));
+    controlled.calls[3].resolve(historyOk(matchBars(), { code: '600003' }));
+    await flushMicrotasks();
+    expect(controlled.calls.map((call) => call.code)).toEqual(['600000', '600001', '600002', '600003', '600004']);
+
+    controlled.calls[4].resolve(historyOk(matchBars(), { code: '600004' }));
+    const result = await run;
+    expect(controlled.maxInFlight()).toBe(2);
+    expect(progress).toEqual(Array.from({ length: 5 }, (_, index) => ({ completed: index + 1, total: 5 })));
+    expect(result.rows.map((row) => row.code)).toEqual(listings.map((item) => item.code));
+  });
+
+  it('returns an empty result without calling the loader or progress for an empty listing list', async () => {
+    const loader = vi.fn();
+    const progress = vi.fn();
+    const result = await screenStocksInBatches({ listings: [], loader, onProgress: progress });
+    expect(loader).not.toHaveBeenCalled();
+    expect(progress).not.toHaveBeenCalled();
+    expect(result.rows).toEqual([]);
+    expect(result.summary.total).toBe(0);
+  });
+
+  it('rejects immediately without calling the loader when the signal is already aborted', async () => {
+    const controller = new AbortController();
+    controller.abort();
+    const loader = vi.fn();
+    await expect(screenStocksInBatches({
+      listings: codesFrom(600000, 21),
+      loader,
+      signal: controller.signal,
+      batchSize: 10,
+    })).rejects.toThrow('STOCK_SCREENING_ABORTED');
+    expect(loader).not.toHaveBeenCalled();
+  });
+
+  it('does not start batch 2 when aborted right after batch 1 completes', async () => {
+    const controller = new AbortController();
+    const controlled = controlledLoader();
+    const progress: Array<{ completed: number; total: number }> = [];
+    const run = screenStocksInBatches({
+      listings: codesFrom(600000, 5),
+      loader: controlled.loader,
+      batchSize: 2,
+      signal: controller.signal,
+      onProgress: (item) => {
+        progress.push(item);
+        if (item.completed === 2) controller.abort();
+      },
+    });
+    expect(controlled.calls.map((call) => call.code)).toEqual(['600000', '600001']);
+    controlled.calls[0].resolve(historyOk(matchBars(), { code: '600000' }));
+    controlled.calls[1].resolve(historyOk(matchBars(), { code: '600001' }));
+
+    await expect(run).rejects.toThrow('STOCK_SCREENING_ABORTED');
+    expect(controlled.calls).toHaveLength(2);
+    expect(progress).toEqual([
+      { completed: 1, total: 5 },
+      { completed: 2, total: 5 },
+    ]);
+  });
+
+  it('aborts mid-batch-2: later batches never start, in-flight calls settle, no UNKNOWN rows and final error is STOCK_SCREENING_ABORTED', async () => {
+    const controller = new AbortController();
+    const controlled = controlledLoader();
+    const progress: Array<{ completed: number; total: number }> = [];
+    const run = screenStocksInBatches({
+      listings: codesFrom(600000, 5),
+      loader: controlled.loader,
+      batchSize: 2,
+      signal: controller.signal,
+      onProgress: (item) => progress.push(item),
+    });
+    expect(controlled.calls.map((call) => call.code)).toEqual(['600000', '600001']);
+    expect(controlled.calls.every((call) => call.signal === controller.signal)).toBe(true);
+
+    controlled.calls[0].resolve(historyOk(matchBars(), { code: '600000' }));
+    controlled.calls[1].resolve(historyOk(matchBars(), { code: '600001' }));
+    await flushMicrotasks();
+    expect(controlled.calls.map((call) => call.code)).toEqual(['600000', '600001', '600002', '600003']);
+
+    controller.abort();
+    await flushMicrotasks();
+    expect(controlled.calls).toHaveLength(4);
+    controlled.calls[2].reject(new Error('aborted request'));
+    controlled.calls[3].resolve(historyOk(matchBars(), { code: '600003' }));
+
+    await expect(run).rejects.toThrow('STOCK_SCREENING_ABORTED');
+    // 5th listing (batch 3) never started; aborted batch results were discarded, not turned into UNKNOWN rows.
+    expect(controlled.calls).toHaveLength(4);
+    expect(progress).toEqual([
+      { completed: 1, total: 5 },
+      { completed: 2, total: 5 },
+    ]);
+  });
+
+  it('isolates provider failures across batches into UNKNOWN rows while other rows still MATCH/NO_MATCH', async () => {
+    const loader: StockHistoryLoader = vi.fn(async (request: StockHistoryRequest) => {
+      if (request.code === '600001' || request.code === '600005') throw new Error('NETWORK_DOWN');
+      if (request.code === '600002') {
+        return historyOk(matchBars(), {
+          code: request.code,
+          adjustmentVerification: { status: 'unknown', reason: '样本未核实' },
+        });
+      }
+      return historyOk(matchBars(), { code: request.code });
+    });
+    const listings = codesFrom(600000, 8);
+    const progress: Array<{ completed: number; total: number }> = [];
+    const result = await screenStocksInBatches({
+      listings,
+      loader,
+      batchSize: 3,
+      onProgress: (item) => progress.push(item),
+    });
+
+    expect(loader).toHaveBeenCalledTimes(8);
+    expect(result.rows.map((row) => row.code)).toEqual(listings.map((item) => item.code));
+    expect(result.rows.map((row) => row.verdict)).toEqual([
+      'MATCH', 'UNKNOWN', 'UNKNOWN', 'MATCH', 'MATCH', 'UNKNOWN', 'MATCH', 'MATCH',
+    ]);
+    expect(result.rows[1].unknownReasons).toEqual(['HISTORY_UNAVAILABLE:NETWORK_DOWN']);
+    expect(result.rows[2].unknownReasons[0]).toBe('STOCK_ADJUSTMENT_UNVERIFIED:样本未核实');
+    expect(result.rows[5].unknownReasons).toEqual(['HISTORY_UNAVAILABLE:NETWORK_DOWN']);
+    // UNKNOWN rows are never converted to NO_MATCH.
+    expect(result.summary.verdictCounts).toEqual({ MATCH: 5, NO_MATCH: 0, UNKNOWN: 3, EXCLUDED: 0 });
+    expect(result.summary.unknownReasonCounts).toEqual({
+      'HISTORY_UNAVAILABLE:NETWORK_DOWN': 2,
+      'STOCK_ADJUSTMENT_UNVERIFIED:样本未核实': 1,
+    });
+    expect(progress).toEqual(Array.from({ length: 8 }, (_, index) => ({ completed: index + 1, total: 8 })));
+  });
+});
+
+describe('bulk confirmation threshold', () => {
+  it('requires confirmation only above 20 selected stocks', () => {
+    expect(BULK_CONFIRMATION_THRESHOLD).toBe(20);
+    for (const count of [0, 1, 20]) expect(requiresBulkConfirmation(count)).toBe(false);
+    for (const count of [21, 50]) expect(requiresBulkConfirmation(count)).toBe(true);
+  });
+
+  it('decides start/confirm/none from count and confirmation state', () => {
+    expect(decideStockScreeningRun(0, false)).toBe('none');
+    expect(decideStockScreeningRun(0, true)).toBe('none');
+    expect(decideStockScreeningRun(1, false)).toBe('start');
+    expect(decideStockScreeningRun(20, false)).toBe('start');
+    expect(decideStockScreeningRun(21, false)).toBe('confirm');
+    expect(decideStockScreeningRun(50, false)).toBe('confirm');
+    expect(decideStockScreeningRun(21, true)).toBe('start');
+    expect(decideStockScreeningRun(50, true)).toBe('start');
+  });
+
+  it('resolves batch size with default 10 and clamps invalid values to at least 1', () => {
+    expect(STOCK_SCREENING_BATCH_SIZE).toBe(10);
+    expect(resolveStockScreeningBatchSize()).toBe(10);
+    expect(resolveStockScreeningBatchSize(Number.NaN)).toBe(10);
+    expect(resolveStockScreeningBatchSize(Number.POSITIVE_INFINITY)).toBe(10);
+    expect(resolveStockScreeningBatchSize(0)).toBe(1);
+    expect(resolveStockScreeningBatchSize(25)).toBe(25);
+  });
+});
+
 describe('StockScreeningPanel SSR rendering', () => {
   it('shows an explicit unavailable notice when no stockHistoryLoader is injected', () => {
     const markup = renderToStaticMarkup(createElement(StockScreeningPanel, {}));
@@ -485,6 +819,12 @@ describe('StockScreeningPanel SSR rendering', () => {
     expect(markup).toContain('尚未筛选');
     expect(markup).toContain('股票结果不写入基金账本');
     expect(markup).toContain('qfq');
+    // Bulk confirmation is never auto-shown and no 20-code hard cap is advertised anymore.
+    expect(markup).not.toContain('data-testid="stock-screening-confirm"');
+    expect(markup).toContain('超过 20 只需二次确认');
+    expect(markup).toContain(`按每批 ${STOCK_SCREENING_BATCH_SIZE} 只分批请求`);
+    expect(markup).toContain(`批内并发上限 ${STOCK_SCREENING_CONCURRENCY_LIMIT}`);
+    expect(markup).not.toContain('单次最多');
   });
 
   it('renders MATCH, UNKNOWN and EXCLUDED rows with strategy outcomes, adjustment verification and reasons', async () => {

@@ -29,10 +29,32 @@ import type {
 } from './official-stock-universe';
 import { fetchOfficialStockUniverse } from './official-stock-universe-fetch';
 
-/** 单次筛选默认上限：避免一次对 5000+ 只股票逐只请求历史行情。 */
-export const MAX_STOCK_SCREENING_CODES = 20;
-/** 官方股票池勾选列表每次最多渲染的行数（配合筛选输入框）。 */
+/**
+ * 大批量二次确认阈值：选择超过该数量时需用户显式确认后才开始筛选。
+ * 这不是数量上限，超过后仍按批次完整筛选。
+ */
+export const BULK_CONFIRMATION_THRESHOLD = 20;
+/** 官方股票池勾选列表每次最多渲染的行数（配合筛选输入框），不是筛选数量上限。 */
 export const MAX_UNIVERSE_LIST_ROWS = 50;
+
+/** 选择数量超过确认阈值时需要二次确认；阈值及以下直接开始。 */
+export function requiresBulkConfirmation(count: number): boolean {
+  return count > BULK_CONFIRMATION_THRESHOLD;
+}
+
+export type StockScreeningRunDecision = 'none' | 'start' | 'confirm';
+
+/**
+ * 点击筛选按钮后的动作决策（纯函数，驱动 UI 状态）：
+ * - 空选择 → 'none'（不发起请求）
+ * - 非确认点击且数量超过阈值 → 'confirm'（只展示确认 UI，不发起请求）
+ * - 已确认或数量 ≤ 阈值 → 'start'
+ */
+export function decideStockScreeningRun(count: number, confirmed: boolean): StockScreeningRunDecision {
+  if (count <= 0) return 'none';
+  if (!confirmed && requiresBulkConfirmation(count)) return 'confirm';
+  return 'start';
+}
 
 export const STOCK_VERDICT_LABEL: Record<StockScreeningVerdict, string> = {
   MATCH: '匹配',
@@ -86,20 +108,23 @@ function listingKey(listing: Pick<OfficialStockListing, 'exchange' | 'code'>): s
 }
 
 export interface ParsedStockCodes {
-  /** 去重并按上限截断后的 6 位数字代码（保留输入顺序）。 */
+  /** 去重后的 6 位数字代码（保留输入顺序）；仅显式传入 maxCodes 时截断。 */
   codes: string[];
   /** 非 6 位数字的输入片段。 */
   invalid: string[];
   /** 被去重掉的重复代码个数。 */
   duplicates: number;
-  /** 超过单次上限而被丢弃的有效代码个数。 */
+  /** 仅显式传入 maxCodes 时，超过该数量而被丢弃的有效代码个数。 */
   truncated: number;
 }
 
-/** 解析逗号/空白/换行分隔的股票代码输入，并按上限截断。 */
+/**
+ * 解析逗号/空白/换行分隔的股票代码输入。
+ * 默认不截断（无单次数量硬上限）；仅显式传入 maxCodes 时按该值截断。
+ */
 export function parseStockCodeList(
   text: string,
-  maxCodes: number = MAX_STOCK_SCREENING_CODES,
+  maxCodes?: number,
 ): ParsedStockCodes {
   const tokens = text.split(/[\s,，;；、]+/).map((token) => token.trim()).filter((token) => token.length > 0);
   const codes: string[] = [];
@@ -118,7 +143,9 @@ export function parseStockCodeList(
     seen.add(token);
     codes.push(token);
   }
-  const limit = Math.max(0, Math.floor(maxCodes));
+  const limit = maxCodes === undefined || !Number.isFinite(maxCodes)
+    ? codes.length
+    : Math.max(0, Math.floor(maxCodes));
   const accepted = codes.slice(0, limit);
   return { codes: accepted, invalid, duplicates, truncated: codes.length - accepted.length };
 }
@@ -147,6 +174,25 @@ export function resolveListingsByCodes(
   return { selected, missing };
 }
 
+/** 生成按代码定位后的提示文案：定位数量、非法/重复/未找到计数，超过确认阈值时说明分批请求。 */
+export function formatCodeResolutionNotice(
+  parsed: ParsedStockCodes,
+  resolution: StockCodeResolution,
+): string {
+  const parts = [`已按官方股票池定位 ${resolution.selected.length} 只`];
+  if (parsed.invalid.length > 0) parts.push(`忽略非法代码 ${parsed.invalid.length} 个：${parsed.invalid.slice(0, 5).join('、')}`);
+  if (parsed.duplicates > 0) parts.push(`去除重复代码 ${parsed.duplicates} 个`);
+  if (parsed.truncated > 0) parts.push(`超出显式上限，丢弃 ${parsed.truncated} 个`);
+  if (resolution.missing.length > 0) parts.push(`官方股票池未找到：${resolution.missing.join('、')}`);
+  if (parsed.codes.length === 0) parts.push('未输入有效的 6 位股票代码');
+  if (requiresBulkConfirmation(resolution.selected.length)) {
+    parts.push(
+      `超过 ${BULK_CONFIRMATION_THRESHOLD} 只，开始前需二次确认；将分批请求 ${resolution.selected.length} 只（每批 ${STOCK_SCREENING_BATCH_SIZE} 只，批内并发上限 ${STOCK_SCREENING_CONCURRENCY_LIMIT}）`,
+    );
+  }
+  return parts.join('；');
+}
+
 export interface ScreenStocksInput {
   listings: readonly OfficialStockListing[];
   loader: StockHistoryLoader;
@@ -159,6 +205,12 @@ export interface ScreenStocksInput {
 
 /** 股票筛选默认/最大并发：不超过 Provider 共享限流（4 in-flight / 150ms 起点间隔）。 */
 export const STOCK_SCREENING_CONCURRENCY_LIMIT = 4;
+/**
+ * 分批调度批次大小：每批 10 只，批内并发上限 4。
+ * 值取 10（10–50 区间偏小值）：既能让 4 个 worker 吃饱（10 = 2.5 轮），
+ * 又能让取消在每批边界及时生效，避免一次创建大量任务/Promise。
+ */
+export const STOCK_SCREENING_BATCH_SIZE = 10;
 
 /** 解析并发上限：缺省或非法值取上限，传入值只允许调小，不能放大超过上限。 */
 export function resolveStockScreeningConcurrency(requested?: number): number {
@@ -231,6 +283,54 @@ export async function screenStocks(input: ScreenStocksInput): Promise<StockScree
 
   await Promise.all(Array.from({ length: Math.min(concurrency, total) }, () => worker()));
   if (aborted || signal?.aborted) throw new Error('STOCK_SCREENING_ABORTED');
+  return buildStockScreeningResult(rows, asOfDate ?? null);
+}
+
+/** 解析分批大小：缺省或非法值取 STOCK_SCREENING_BATCH_SIZE，最小值 1。 */
+export function resolveStockScreeningBatchSize(requested?: number): number {
+  if (requested === undefined || !Number.isFinite(requested)) return STOCK_SCREENING_BATCH_SIZE;
+  return Math.max(1, Math.floor(requested));
+}
+
+export interface ScreenStocksInBatchesInput extends ScreenStocksInput {
+  /** 每批数量，默认 STOCK_SCREENING_BATCH_SIZE（10）。 */
+  batchSize?: number;
+}
+
+/**
+ * 分批调度：按 batchSize 顺序逐批调用 screenStocks（每批内并发 ≤4、批间串行，
+ * 全局并发 ≤4；每次 loader 调用仍经其内部共享限流器）。不一次创建全部任务/Promise。
+ * 结果行严格按原始 listings 顺序拼接；onProgress 分子为跨批已完成数，分母为全部总数。
+ * 取消后不再启动下一批，由 screenStocks 等待在途任务 settle 后抛出 STOCK_SCREENING_ABORTED。
+ */
+export async function screenStocksInBatches(
+  input: ScreenStocksInBatchesInput,
+): Promise<StockScreeningResult> {
+  const { listings, batchSize, asOfDate, onProgress, ...rest } = input;
+  const size = resolveStockScreeningBatchSize(batchSize);
+  const total = listings.length;
+  if (rest.signal?.aborted) throw new Error('STOCK_SCREENING_ABORTED');
+  if (total === 0) return buildStockScreeningResult([], asOfDate ?? null);
+
+  const rows: StockScreeningRow[] = [];
+  let completedBefore = 0;
+  for (let start = 0; start < total; start += size) {
+    if (rest.signal?.aborted) throw new Error('STOCK_SCREENING_ABORTED');
+    const batchResult = await screenStocks({
+      ...rest,
+      listings: listings.slice(start, start + size),
+      ...(asOfDate !== undefined ? { asOfDate } : {}),
+      ...(onProgress
+        ? {
+            onProgress: ({ completed }: { completed: number; total: number }) => {
+              onProgress({ completed: completedBefore + completed, total });
+            },
+          }
+        : {}),
+    });
+    rows.push(...batchResult.rows);
+    completedBefore += batchResult.rows.length;
+  }
   return buildStockScreeningResult(rows, asOfDate ?? null);
 }
 
@@ -355,8 +455,6 @@ export interface StockScreeningPanelProps {
   stockHistoryLoader?: StockHistoryLoader;
   /** 可注入的官方股票池加载函数（默认 fetchOfficialStockUniverse）。 */
   loadStockUniverse?: (signal: AbortSignal) => Promise<OfficialStockUniverseSnapshot>;
-  /** 单次筛选上限，默认 MAX_STOCK_SCREENING_CODES。 */
-  maxCodes?: number;
 }
 
 interface ScreenProgress {
@@ -367,7 +465,6 @@ interface ScreenProgress {
 export default function StockScreeningPanel({
   stockHistoryLoader,
   loadStockUniverse,
-  maxCodes = MAX_STOCK_SCREENING_CODES,
 }: StockScreeningPanelProps) {
   const [universe, setUniverse] = useState<OfficialStockUniverseSnapshot | null>(null);
   const [universeLoading, setUniverseLoading] = useState(false);
@@ -377,6 +474,7 @@ export default function StockScreeningPanel({
   const [selectedKeys, setSelectedKeys] = useState<string[]>([]);
   const [selectionNotice, setSelectionNotice] = useState('');
   const [screening, setScreening] = useState(false);
+  const [pendingBulkConfirm, setPendingBulkConfirm] = useState(false);
   const [progress, setProgress] = useState<ScreenProgress | null>(null);
   const [runError, setRunError] = useState('');
   const [result, setResult] = useState<StockScreeningResult | null>(null);
@@ -432,15 +530,14 @@ export default function StockScreeningPanel({
 
   const loader = stockHistoryLoader;
 
+  const clearPendingBulkConfirm = () => setPendingBulkConfirm(false);
+
   const handleToggleSelected = (listing: OfficialStockListing) => {
     const key = listingKey(listing);
     setSelectionNotice('');
+    clearPendingBulkConfirm();
     if (selectedKeys.includes(key)) {
       setSelectedKeys(selectedKeys.filter((item) => item !== key));
-      return;
-    }
-    if (selectedKeys.length >= maxCodes) {
-      setSelectionNotice(`单次最多筛选 ${maxCodes} 只股票，请先取消部分选择后再添加。`);
       return;
     }
     setSelectedKeys([...selectedKeys, key]);
@@ -448,20 +545,15 @@ export default function StockScreeningPanel({
 
   const handleResolveCodes = () => {
     setSelectionNotice('');
+    clearPendingBulkConfirm();
     if (!universe) {
       setSelectionNotice('请先加载官方股票池，再按代码定位；不猜测证券身份与状态字段。');
       return;
     }
-    const parsed = parseStockCodeList(codeInput, maxCodes);
+    const parsed = parseStockCodeList(codeInput);
     const resolution = resolveListingsByCodes(parsed.codes, universe.rows);
     setSelectedKeys(resolution.selected.map(listingKey));
-    const parts = [`已按官方股票池定位 ${resolution.selected.length} 只`];
-    if (parsed.invalid.length > 0) parts.push(`忽略非法代码 ${parsed.invalid.length} 个：${parsed.invalid.slice(0, 5).join('、')}`);
-    if (parsed.duplicates > 0) parts.push(`去除重复代码 ${parsed.duplicates} 个`);
-    if (parsed.truncated > 0) parts.push(`超出单次上限 ${maxCodes}，丢弃 ${parsed.truncated} 个`);
-    if (resolution.missing.length > 0) parts.push(`官方股票池未找到：${resolution.missing.join('、')}`);
-    if (parsed.codes.length === 0) parts.push('未输入有效的 6 位股票代码');
-    setSelectionNotice(parts.join('；'));
+    setSelectionNotice(formatCodeResolutionNotice(parsed, resolution));
   };
 
   const handleLoadUniverse = async () => {
@@ -477,6 +569,7 @@ export default function StockScreeningPanel({
         setUniverse(snapshot);
         setSelectedKeys([]);
         setSelectionNotice('');
+        clearPendingBulkConfirm();
       }
     } catch (error) {
       if (!controller.signal.aborted) setUniverseError(`官方股票池加载失败：${errorMessage(error)}`);
@@ -490,29 +583,22 @@ export default function StockScreeningPanel({
 
   const handleCancelUniverse = () => universeControllerRef.current?.abort();
 
-  const handleRun = async () => {
-    if (screening) return;
-    setRunError('');
-    if (!universe) {
-      setRunError('请先加载官方股票池，再从官方列表中选择或按代码定位股票。');
-      return;
-    }
-    const selectedListings = selectedKeys
+  const selectedListings = (): OfficialStockListing[] =>
+    selectedKeys
       .map((key) => listingByKey.get(key))
       .filter((listing): listing is OfficialStockListing => listing !== undefined);
-    if (selectedListings.length === 0) {
-      setRunError(`请先选择或输入至少一只股票代码（单次最多 ${maxCodes} 只）。`);
-      return;
-    }
+
+  const startScreening = async (listings: OfficialStockListing[]): Promise<void> => {
     const controller = new AbortController();
     runControllerRef.current = controller;
     setScreening(true);
     setResult(null);
-    setProgress({ completed: 0, total: selectedListings.length });
+    setProgress({ completed: 0, total: listings.length });
     try {
-      const next = await screenStocks({
-        listings: selectedListings,
+      const next = await screenStocksInBatches({
+        listings,
         loader,
+        batchSize: STOCK_SCREENING_BATCH_SIZE,
         signal: controller.signal,
         onProgress: setProgress,
       });
@@ -525,6 +611,38 @@ export default function StockScreeningPanel({
     }
   };
 
+  const handleRun = () => {
+    if (screening) return;
+    setRunError('');
+    if (!universe) {
+      setRunError('请先加载官方股票池，再从官方列表中选择或按代码定位股票。');
+      return;
+    }
+    const listings = selectedListings();
+    const decision = decideStockScreeningRun(listings.length, false);
+    if (decision === 'none') {
+      setRunError('请先选择或输入至少一只股票代码。');
+      return;
+    }
+    if (decision === 'confirm') {
+      setPendingBulkConfirm(true);
+      return;
+    }
+    setPendingBulkConfirm(false);
+    void startScreening(listings);
+  };
+
+  const handleConfirmBulkRun = () => {
+    if (screening) return;
+    setPendingBulkConfirm(false);
+    setRunError('');
+    const listings = selectedListings();
+    if (decideStockScreeningRun(listings.length, true) !== 'start') return;
+    void startScreening(listings);
+  };
+
+  const handleCancelBulkRun = () => setPendingBulkConfirm(false);
+
   const handleCancelRun = () => runControllerRef.current?.abort();
 
   const selectedCount = selectedKeys.length;
@@ -536,7 +654,7 @@ export default function StockScreeningPanel({
           <div>
             <h2>股票筛选</h2>
             <p>
-              先加载官方股票池，再按代码输入或勾选限定批量（单次最多 {maxCodes} 只），逐只加载复权历史后执行股票适用策略。
+              先加载官方股票池，再按代码输入或勾选限定批量（超过 {BULK_CONFIRMATION_THRESHOLD} 只需二次确认，按每批 {STOCK_SCREENING_BATCH_SIZE} 只分批请求、批内并发上限 {STOCK_SCREENING_CONCURRENCY_LIMIT}），逐只加载复权历史后执行股票适用策略。
               复权口径固定为 {STOCK_SCREENING_ADJUSTMENT}，未验证复权或加载失败一律 UNKNOWN，不伪造匹配结果；股票结果不写入基金账本。
             </p>
           </div>
@@ -555,7 +673,7 @@ export default function StockScreeningPanel({
         )}
         <div className="stock-screening-source-grid">
           <label className="stock-screening-field">
-            <span>按代码定位（逗号 / 空白 / 换行分隔，单次最多 {maxCodes} 只）</span>
+            <span>按代码定位（逗号 / 空白 / 换行分隔，支持批量输入）</span>
             <textarea
               aria-label="股票代码列表"
               rows={3}
@@ -569,7 +687,7 @@ export default function StockScreeningPanel({
             <button
               type="button"
               className="text-button"
-              onClick={() => { setSelectedKeys([]); setSelectionNotice(''); }}
+              onClick={() => { setSelectedKeys([]); setSelectionNotice(''); clearPendingBulkConfirm(); }}
               disabled={selectedCount === 0}
             >
               清空已选
@@ -577,10 +695,15 @@ export default function StockScreeningPanel({
           </div>
         </div>
         {selectionNotice && <p className="scanner-notice" role="status" data-testid="stock-selection-notice">{selectionNotice}</p>}
+        {requiresBulkConfirmation(selectedCount) && (
+          <p className="scanner-notice" role="status" data-testid="stock-screening-bulk-hint">
+            已选 {selectedCount} 只（超过 {BULK_CONFIRMATION_THRESHOLD} 只确认阈值）；点击“开始股票筛选”后需二次确认，将分批请求 {selectedCount} 只（每批 {STOCK_SCREENING_BATCH_SIZE} 只，批内并发上限 {STOCK_SCREENING_CONCURRENCY_LIMIT}）。
+          </p>
+        )}
         {universe && (
           <div className="stock-screening-universe-picker">
             <label className="stock-screening-field">
-              <span>在官方股票池中筛选并勾选（已选 {selectedCount} / {maxCodes}）</span>
+              <span>在官方股票池中筛选并勾选（已选 {selectedCount} 只）</span>
               <input
                 type="search"
                 aria-label="按代码或名称筛选官方股票池"
@@ -628,7 +751,7 @@ export default function StockScreeningPanel({
                   type="button"
                   className="button primary"
                   data-testid="stock-screening-run"
-                  onClick={() => void handleRun()}
+                  onClick={handleRun}
                   disabled={selectedCount === 0 || !universe}
                 >
                   开始股票筛选
@@ -642,6 +765,31 @@ export default function StockScreeningPanel({
           </p>
         )}
         {runError && <p className="scanner-config-error" role="alert" data-testid="stock-screening-error">{runError}</p>}
+        {pendingBulkConfirm && !screening && (
+          <div className="stock-screening-bulk-confirm" data-testid="stock-screening-confirm-dialog">
+            <p className="scanner-notice" role="status" data-testid="stock-screening-bulk-notice">
+              已选择 {selectedCount} 只股票，超过 {BULK_CONFIRMATION_THRESHOLD} 只确认阈值；将分批请求 {selectedCount} 只（每批 {STOCK_SCREENING_BATCH_SIZE} 只，批内并发上限 {STOCK_SCREENING_CONCURRENCY_LIMIT}），每次 loader 调用仍经共享 Provider 限流器。确认后才会开始筛选。
+            </p>
+            <div className="scanner-actions">
+              <button
+                type="button"
+                className="button primary"
+                data-testid="stock-screening-confirm"
+                onClick={handleConfirmBulkRun}
+              >
+                确认筛选 {selectedCount} 只
+              </button>
+              <button
+                type="button"
+                className="button ghost"
+                data-testid="stock-screening-confirm-cancel"
+                onClick={handleCancelBulkRun}
+              >
+                取消
+              </button>
+            </div>
+          </div>
+        )}
         {result ? (
           <StockScreeningResults result={result} />
         ) : (
