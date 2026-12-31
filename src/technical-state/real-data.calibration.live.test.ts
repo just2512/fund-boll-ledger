@@ -23,11 +23,14 @@ const intervals: BollInterval[] = ['daily', 'weekly', 'monthly'];
 describe('live multi-ETF BOLL historical calibration', () => {
   (runLive ? it : it.skip)('collects real confirmed history, checks rolling replay boundaries, and emits descriptive distributions without selecting thresholds', async () => {
     const reports = [];
-    let baiduFallbackProbe: { source: string | undefined; confirmedBars: number; bollParameterSensitivity: ReturnType<typeof analyzeBollConfigSensitivity>; macdSeedRollingSensitivity: ReturnType<typeof analyzeMacdHistoryStartSensitivityAcrossPrefixes> } | undefined;
+    let tencentFallbackProbe: { source: string | undefined; confirmedBars: number; bollParameterSensitivity: ReturnType<typeof analyzeBollConfigSensitivity>; macdSeedRollingSensitivity: ReturnType<typeof analyzeMacdHistoryStartSensitivityAcrossPrefixes> } | undefined;
     let baiduQuoteProbe: { source: string; price: string; previousClose: string; hasTrustedTradingDate: boolean } | undefined;
     for (const instrument of instruments) {
       const request = { code: instrument.code, market: instrument.market };
       const quote = await fetchLatestQuote(request);
+      expect(['东方财富', '腾讯行情']).toContain(quote.source);
+      expect(quote.tradingDate).toMatch(/^\d{4}-\d{2}-\d{2}$/);
+      expect(quote.quotedAt).toBeTruthy();
       for (const interval of intervals) {
         const normalized = await fetchConfirmedTechnicalHistory(request, interval, quote);
         if (normalized.validity !== 'VALID') {
@@ -38,33 +41,33 @@ describe('live multi-ETF BOLL historical calibration', () => {
           const originalFetch = globalThis.fetch;
           globalThis.fetch = async (input: RequestInfo | URL, init?: RequestInit) => {
             const url = input instanceof Request ? input.url : String(input);
-            if (url.includes('push2his.eastmoney.com') || url.includes('ifzq.gtimg.cn')) return new Response('', { status: 503 });
+            if (url.includes('push2his.eastmoney.com')) return new Response('', { status: 503 });
             return originalFetch(input, init);
           };
           try {
-            const baiduHistory = await fetchConfirmedTechnicalHistory(request, interval, quote);
-            if (baiduHistory.validity !== 'VALID') {
-              throw new Error('百度备用 K 线实测失败：' + baiduHistory.reason);
+            const tencentHistory = await fetchConfirmedTechnicalHistory(request, interval, quote);
+            if (tencentHistory.validity !== 'VALID') {
+              throw new Error('腾讯备用 K 线实测失败：' + tencentHistory.reason);
             }
-            expect(baiduHistory.series.source).toBe('百度行情');
-            expect(baiduHistory.series.bars.length).toBeGreaterThanOrEqual(35);
-            const baiduBollParameterSensitivity = analyzeBollConfigSensitivity(
-              baiduHistory.series,
+            expect(tencentHistory.series.source).toBe('腾讯行情');
+            expect(tencentHistory.series.bars.length).toBeGreaterThanOrEqual(35);
+            const tencentBollParameterSensitivity = analyzeBollConfigSensitivity(
+              tencentHistory.series,
               buildBollSensitivityCandidates('daily'),
             );
-            const baiduMacdSeedRollingSensitivity = analyzeMacdHistoryStartSensitivityAcrossPrefixes(
-              baiduHistory.series,
+            const tencentMacdSeedRollingSensitivity = analyzeMacdHistoryStartSensitivityAcrossPrefixes(
+              tencentHistory.series,
               [35, 50, 75, 100, 160, 240],
             );
-            expect(baiduBollParameterSensitivity.thresholdSelection).toBe('NOT_PERFORMED');
-            expect(baiduBollParameterSensitivity.candidates.every((candidate) => candidate.noFutureBars)).toBe(true);
-            expect(baiduMacdSeedRollingSensitivity.candidates.some((candidate) => candidate.sampleCount > 0))
+            expect(tencentBollParameterSensitivity.thresholdSelection).toBe('NOT_PERFORMED');
+            expect(tencentBollParameterSensitivity.candidates.every((candidate) => candidate.noFutureBars)).toBe(true);
+            expect(tencentMacdSeedRollingSensitivity.candidates.some((candidate) => candidate.sampleCount > 0))
               .toBe(true);
-            baiduFallbackProbe = {
-              source: baiduHistory.series.source,
-              confirmedBars: baiduHistory.series.bars.length,
-              bollParameterSensitivity: baiduBollParameterSensitivity,
-              macdSeedRollingSensitivity: baiduMacdSeedRollingSensitivity,
+            tencentFallbackProbe = {
+              source: tencentHistory.series.source,
+              confirmedBars: tencentHistory.series.bars.length,
+              bollParameterSensitivity: tencentBollParameterSensitivity,
+              macdSeedRollingSensitivity: tencentMacdSeedRollingSensitivity,
             };
           } finally {
             globalThis.fetch = originalFetch;
@@ -144,16 +147,16 @@ describe('live multi-ETF BOLL historical calibration', () => {
         });
       }
     }
-    expect(baiduFallbackProbe?.source, '必须真实请求百度备用 K 线并确认其可用，不能只用 fixture 证明解析器').toBe('百度行情');
+    expect(tencentFallbackProbe?.source, '必须真实请求生产允许的腾讯不复权备用 K 线，不能把百度前复权历史当作 ETF 不复权数据').toBe('腾讯行情');
     expect(baiduQuoteProbe?.source, '必须真实请求百度备用现价并确认昨收解析，不得回退腾讯').toBe('百度行情');
     const sourcePolicyViolations = reports
-      .filter((entry) => !['东方财富', '百度行情'].includes(entry.klineSource ?? '') || entry.quoteSource !== '东方财富')
+      .filter((entry) => !['东方财富', '腾讯行情'].includes(entry.klineSource ?? '') || !['东方财富', '腾讯行情'].includes(entry.quoteSource ?? ''))
       .map((entry) => ({ code: entry.code, interval: entry.interval, klineSource: entry.klineSource, quoteSource: entry.quoteSource }));
     const report = {
-      schemaVersion: 4,
+      schemaVersion: 5,
       sourcePolicy: {
-        requiredKlineSources: ['东方财富', '百度行情'],
-        requiredQuoteSource: '东方财富',
+        requiredKlineSources: ['东方财富', '腾讯行情'],
+        acceptedQuoteSources: ['东方财富', '腾讯行情'],
         violations: sourcePolicyViolations,
       },
       generatedAt: new Date().toISOString(),
@@ -162,13 +165,13 @@ describe('live multi-ETF BOLL historical calibration', () => {
       thresholdSelection: 'NOT_PERFORMED',
       productionDisplayConfig: { version: BOLL_STATE_CONFIG_VERSION, status: 'REFERENCE_BASELINE_NOT_OPTIMIZED', byInterval: BOLL_STATE_CONFIG_BY_INTERVAL },
       replayMethod: 'CONFIRMED_PREFIX_ONE_BAR_AT_A_TIME',
-      baiduFallbackProbe,
+      tencentFallbackProbe,
       baiduQuoteProbe,
       reports,
     };
     console.info('LIVE_TECHNICAL_CALIBRATION_JSON_BEGIN');
     console.info(JSON.stringify(report, null, 2));
     console.info('LIVE_TECHNICAL_CALIBRATION_JSON_END');
-    expect(sourcePolicyViolations, '真实行情校准只允许东方财富主源或百度 K 线备用源；现价必须来自东方财富，不得静默接受腾讯数据').toEqual([]);
+    expect(sourcePolicyViolations, '真实行情校准只允许生产链路中可确认的东方财富/腾讯不复权历史；现价必须来自带可信交易日期的东方财富/腾讯报价，不能把百度无可信时间戳的现价用于确认历史').toEqual([]);
   }, 120_000);
 });
