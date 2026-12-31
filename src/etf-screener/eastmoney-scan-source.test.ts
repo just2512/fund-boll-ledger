@@ -473,7 +473,7 @@ describe('Eastmoney ETF scan response parsing', () => {
       expect(maxConcurrentRequests).toBeLessThanOrEqual(4);
       expect(new URL(urls[0]).searchParams.get('secids')?.split(',')).toHaveLength(50);
       expect(new URL(urls[1]).searchParams.get('secids')?.split(',')).toHaveLength(1);
-      expect(new URL(urls[0]).searchParams.get('fields')).toBe('f12,f13,f14,f124');
+      expect(new URL(urls[0]).searchParams.get('fields')).toBe('f12,f13,f14,f124,f43');
       expect(quotes.size).toBe(50);
       expect(quotes.has(eastmoneyEtfScanQuoteKey(targets[0]))).toBe(true);
       expect(quotes.has(eastmoneyEtfScanQuoteKey(targets[50]))).toBe(false);
@@ -540,6 +540,53 @@ describe('Eastmoney ETF scan response parsing', () => {
       const second = await fetchEastmoneyEtfScanQuotes(targets);
       expect(second.size).toBe(50);
       expect(requests).toHaveBeenCalledTimes(4);
+    } finally {
+      vi.unstubAllGlobals();
+    }
+  });
+
+  it('parses f43 latest price strictly and omits invalid or missing prices', () => {
+    const quotes = parseEastmoneyScanQuoteBatch({
+      data: { diff: [
+        { f12: '510300', f13: '1', f14: 'valid', f124: 1796468400, f43: 4.123 },
+        { f12: '159915', f13: '0', f14: 'string', f124: 1796468400, f43: '3.210' },
+        { f12: '510500', f13: '1', f14: 'zero', f124: 1796468400, f43: 0 },
+        { f12: '159901', f13: '0', f14: 'negative', f124: 1796468400, f43: -1 },
+        { f12: '512100', f13: '1', f14: 'nan', f124: 1796468400, f43: 'bad' },
+        { f12: '510050', f13: '1', f14: 'missing', f124: 1796468400 },
+      ] },
+    }, [
+      { code: '510300', exchange: 'SH' },
+      { code: '159915', exchange: 'SZ' },
+      { code: '510500', exchange: 'SH' },
+      { code: '159901', exchange: 'SZ' },
+      { code: '512100', exchange: 'SH' },
+      { code: '510050', exchange: 'SH' },
+    ]);
+
+    expect(quotes.get('SH:510300')?.price).toBe(4.123);
+    expect(quotes.get('SZ:159915')?.price).toBe(3.21);
+    expect(quotes.get('SH:510500')?.price).toBeUndefined();
+    expect(quotes.get('SZ:159901')?.price).toBeUndefined();
+    expect(quotes.get('SH:512100')?.price).toBeUndefined();
+    expect(quotes.get('SH:510050')?.price).toBeUndefined();
+    // All rows still carry a trusted timestamp so existing confirmed scans do not regress.
+    expect(quotes.size).toBe(6);
+  });
+
+  it('requests f43 for per-symbol quotes and parses its positive price', async () => {
+    const urls: string[] = [];
+    vi.stubGlobal('fetch', vi.fn(async (url: string | URL | Request) => {
+      urls.push(String(url));
+      return new Response(JSON.stringify({
+        data: { f57: '510300', f58: '沪深300ETF', f86: '1796622000', f43: 4.25 },
+      }), { status: 200 });
+    }));
+    try {
+      const quote = await fetchEastmoneyEtfScanQuote('510300', 'SH');
+      expect(new URL(urls[0]).searchParams.get('fields')).toBe('f57,f58,f86,f43');
+      expect(quote.price).toBe(4.25);
+      expect(quote.tradingDate).toMatch(/^2026-\d{2}-\d{2}$/);
     } finally {
       vi.unstubAllGlobals();
     }
