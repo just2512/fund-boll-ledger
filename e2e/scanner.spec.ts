@@ -1053,3 +1053,32 @@ test('RPS 策略默认未选中；选中后参与 AND 并在详情显示百分�
   await expect(details).toContainText('4.5000');
   await expect(details).toContainText('88.77% (1542/1737)');
 });
+test('均线多头排列策略可选：默认未选中，选中后以已存储策略结果参与 AND 并在详情显示', async ({ page }) => {
+  const alignmentSnapshot = {
+    ...SNAPSHOT,
+    rows: [
+      {
+        ...SNAPSHOT.rows[0],
+        strategyResults: [{ strategyId: 'ma-alignment', assetType: 'etf', status: 'MATCH' }],
+      },
+      {
+        ...SNAPSHOT.rows[1],
+        strategyResults: [{ strategyId: 'ma-alignment', assetType: 'etf', status: 'NO_MATCH' }],
+      },
+    ],
+  };
+  await openScanner(page);
+  await page.locator('.scanner-actions input[type=file]').setInputFiles({
+    name: 'ma-alignment-scan.json', mimeType: 'application/json', buffer: Buffer.from(JSON.stringify(alignmentSnapshot)),
+  });
+  const toggle = page.getByTestId('strategy-toggle-ma-alignment');
+  await expect(toggle).not.toBeChecked();
+  await expect(page.getByTestId('scanner-strategies')).toContainText('均线多头排列');
+  await toggle.check();
+  await expect(page.getByTestId('summary')).toContainText('匹配');
+
+  await page.getByRole('button', { name: '查看详情' }).first().click();
+  const details = page.getByTestId('scanner-strategy-details');
+  await expect(details).toContainText('均线多头排列');
+  await expect(details).toContainText('MATCH');
+});

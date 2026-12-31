@@ -19,6 +19,9 @@ import {
   HIGH_TIGHT_FLAG_PARAMETERS_BY_ASSET,
   HIGH_TIGHT_FLAG_STRATEGY_DEFINITION,
   HIGH_TIGHT_FLAG_STRATEGY_ID,
+  MA_ALIGNMENT_PARAMETERS_BY_ASSET,
+  MA_ALIGNMENT_STRATEGY_DEFINITION,
+  MA_ALIGNMENT_STRATEGY_ID,
   MA_VOLUME_STRATEGY_ID,
   TURTLE_TRADE_STRATEGY_ID,
   evaluateHighTightFlagStrategy,
@@ -126,11 +129,12 @@ function productionResults(bars: readonly DailyBar[], instrumentStatus: EtfScanR
 }
 
 describe('ETF production strategy wiring', () => {
-  it('runs only the approved MaVolume, TurtleTrade and HighTightFlag definitions through the shared pipeline', () => {
+  it('runs only the approved MaVolume, TurtleTrade, HighTightFlag and MA alignment definitions through the shared pipeline', () => {
     expect(APPROVED_ETF_STRATEGY_DEFINITIONS.map((definition) => definition.id)).toEqual([
       MA_VOLUME_STRATEGY_ID,
       TURTLE_TRADE_STRATEGY_ID,
       HIGH_TIGHT_FLAG_STRATEGY_ID,
+      MA_ALIGNMENT_STRATEGY_ID,
     ]);
     expect(APPROVED_ETF_STRATEGY_DEFINITIONS.some((definition) => definition.id.includes('rps'))).toBe(false);
   });
@@ -141,25 +145,37 @@ describe('ETF production strategy wiring', () => {
       { strategyId: MA_VOLUME_STRATEGY_ID, assetType: 'etf', status: 'MATCH' },
       { strategyId: TURTLE_TRADE_STRATEGY_ID, assetType: 'etf', status: 'NO_MATCH' },
       expect.objectContaining({ strategyId: HIGH_TIGHT_FLAG_STRATEGY_ID, assetType: 'etf', status: 'UNKNOWN' }),
+      { strategyId: MA_ALIGNMENT_STRATEGY_ID, assetType: 'etf', status: 'MATCH' },
     ]);
     const turtle = productionResults(turtleBreakoutBars());
-    expect(turtle.map((result) => result.status)).toEqual(['NO_MATCH', 'MATCH', 'UNKNOWN']);
+    expect(turtle.map((result) => result.status)).toEqual(['NO_MATCH', 'MATCH', 'UNKNOWN', 'MATCH']);
   });
 
   it('returns UNKNOWN (not NO_MATCH) for missing OHLCV, insufficient history, stale rows or bad instrument status', () => {
     const bars = turtleBreakoutBars();
     const closeOnly = bars.map(({ date, close }) => ({ date, close }));
+    // MA alignment needs close only, so a close-only series stays judgeable while
+    // the OHLCV-dependent strategies remain UNKNOWN MISSING_FIELD.
     expect(productionResults(closeOnly)).toEqual([
       expect.objectContaining({ strategyId: MA_VOLUME_STRATEGY_ID, status: 'UNKNOWN', reason: expect.stringContaining('MISSING_FIELD') }),
       expect.objectContaining({ strategyId: TURTLE_TRADE_STRATEGY_ID, status: 'UNKNOWN', reason: expect.stringContaining('MISSING_FIELD') }),
       expect.objectContaining({ strategyId: HIGH_TIGHT_FLAG_STRATEGY_ID, status: 'UNKNOWN', reason: expect.stringContaining('MISSING_FIELD') }),
+      { strategyId: MA_ALIGNMENT_STRATEGY_ID, assetType: 'etf', status: 'MATCH' },
     ]);
     expect(productionResults(bars.slice(0, 20))).toEqual([
       expect.objectContaining({ strategyId: MA_VOLUME_STRATEGY_ID, status: 'UNKNOWN', reason: expect.stringContaining('INSUFFICIENT_HISTORY') }),
       expect.objectContaining({ strategyId: TURTLE_TRADE_STRATEGY_ID, status: 'UNKNOWN', reason: expect.stringContaining('INSUFFICIENT_HISTORY') }),
       expect.objectContaining({ strategyId: HIGH_TIGHT_FLAG_STRATEGY_ID, status: 'UNKNOWN', reason: expect.stringContaining('INSUFFICIENT_HISTORY') }),
+      { strategyId: MA_ALIGNMENT_STRATEGY_ID, assetType: 'etf', status: 'NO_MATCH' },
     ]);
+    expect(productionResults(bars.slice(0, 19)).find((result) => result.strategyId === MA_ALIGNMENT_STRATEGY_ID)).toEqual({
+      strategyId: MA_ALIGNMENT_STRATEGY_ID,
+      assetType: 'etf',
+      status: 'UNKNOWN',
+      reason: 'INSUFFICIENT_HISTORY:required=20,available=19',
+    });
     expect(productionResults(bars, 'suspended')).toEqual([
+      expect.objectContaining({ status: 'UNKNOWN', reason: 'INSTRUMENT_SUSPENDED' }),
       expect.objectContaining({ status: 'UNKNOWN', reason: 'INSTRUMENT_SUSPENDED' }),
       expect.objectContaining({ status: 'UNKNOWN', reason: 'INSTRUMENT_SUSPENDED' }),
       expect.objectContaining({ status: 'UNKNOWN', reason: 'INSTRUMENT_SUSPENDED' }),
@@ -169,6 +185,7 @@ describe('ETF production strategy wiring', () => {
       instrumentStatus: 'active',
       stale: true,
     })).toEqual([
+      expect.objectContaining({ status: 'UNKNOWN', reason: 'STALE_DATA' }),
       expect.objectContaining({ status: 'UNKNOWN', reason: 'STALE_DATA' }),
       expect.objectContaining({ status: 'UNKNOWN', reason: 'STALE_DATA' }),
       expect.objectContaining({ status: 'UNKNOWN', reason: 'STALE_DATA' }),
@@ -185,6 +202,7 @@ describe('ETF production strategy wiring', () => {
       expect.objectContaining({ strategyId: MA_VOLUME_STRATEGY_ID, status: 'UNKNOWN', reason: 'INVALID_AS_OF_DATE' }),
       expect.objectContaining({ strategyId: TURTLE_TRADE_STRATEGY_ID, status: 'UNKNOWN', reason: 'INVALID_AS_OF_DATE' }),
       expect.objectContaining({ strategyId: HIGH_TIGHT_FLAG_STRATEGY_ID, status: 'UNKNOWN', reason: 'INVALID_AS_OF_DATE' }),
+      expect.objectContaining({ strategyId: MA_ALIGNMENT_STRATEGY_ID, status: 'UNKNOWN', reason: 'INVALID_AS_OF_DATE' }),
     ]);
   });
 
@@ -304,6 +322,7 @@ describe('ETF production strategy wiring', () => {
         status: 'UNKNOWN',
         reason: 'INSUFFICIENT_HISTORY:required=40,available=21',
       },
+      { strategyId: MA_ALIGNMENT_STRATEGY_ID, assetType: 'etf', status: 'MATCH' },
     ]);
   });
 });
@@ -337,6 +356,7 @@ describe('ETF production HighTightFlag wiring', () => {
       expect.objectContaining({ strategyId: MA_VOLUME_STRATEGY_ID, assetType: 'etf', status: 'NO_MATCH' }),
       expect.objectContaining({ strategyId: TURTLE_TRADE_STRATEGY_ID, assetType: 'etf', status: 'NO_MATCH' }),
       { strategyId: HIGH_TIGHT_FLAG_STRATEGY_ID, assetType: 'etf', status: 'MATCH' },
+      { strategyId: MA_ALIGNMENT_STRATEGY_ID, assetType: 'etf', status: 'NO_MATCH' },
     ]);
     expect(highTightResult(highTightFlagBars({ todayVolume: 60 }))).toEqual({
       strategyId: HIGH_TIGHT_FLAG_STRATEGY_ID,
@@ -471,7 +491,7 @@ describe('ETF production HighTightFlag wiring', () => {
     });
     expect(output.aggregate).toEqual({
       status: 'NO_MATCH',
-      includedStrategyIds: [MA_VOLUME_STRATEGY_ID, TURTLE_TRADE_STRATEGY_ID, HIGH_TIGHT_FLAG_STRATEGY_ID],
+      includedStrategyIds: [MA_VOLUME_STRATEGY_ID, TURTLE_TRADE_STRATEGY_ID, HIGH_TIGHT_FLAG_STRATEGY_ID, MA_ALIGNMENT_STRATEGY_ID],
       excludedStrategyIds: [],
     });
     const config = strategyConfig([HIGH_TIGHT_FLAG_STRATEGY_ID]);
@@ -482,6 +502,147 @@ describe('ETF production HighTightFlag wiring', () => {
     expect(evaluated.strategyResults).toEqual([
       { strategyId: HIGH_TIGHT_FLAG_STRATEGY_ID, assetType: 'etf', status: 'MATCH' },
     ]);
+  });
+});
+
+describe('ETF production MA alignment wiring (project-defined, handbook §4)', () => {
+  function alignedBars(count = 20): DailyBar[] {
+    const dates = weekdayDates(count);
+    const rising = count - 5;
+    return dates.map((date, index) => bar(date, index < rising ? 10 : 12));
+  }
+
+  it('registers MA alignment as a 20-bar close-only definition with separate stock/ETF parameters', () => {
+    expect(MA_ALIGNMENT_STRATEGY_ID).toBe('ma-alignment');
+    expect(MA_ALIGNMENT_STRATEGY_DEFINITION).toMatchObject({
+      id: MA_ALIGNMENT_STRATEGY_ID,
+      algorithmVersion: 'project-ma-alignment-v1',
+      supportedAssets: ['stock', 'etf'],
+      requiredFields: ['close'],
+      requiredIndicators: [],
+      requiredBars: 20,
+    });
+    expect(MA_ALIGNMENT_STRATEGY_DEFINITION.parametersByAsset.stock)
+      .not.toBe(MA_ALIGNMENT_STRATEGY_DEFINITION.parametersByAsset.etf);
+    expect(MA_ALIGNMENT_STRATEGY_DEFINITION.parametersByAsset.etf).toEqual(MA_ALIGNMENT_PARAMETERS_BY_ASSET.etf);
+    expect(APPROVED_ETF_STRATEGY_DEFINITIONS.some((definition) => definition.id === MA_ALIGNMENT_STRATEGY_ID)).toBe(true);
+    expect(ETF_SELECTABLE_STRATEGY_DEFINITIONS.some((definition) => definition.id === MA_ALIGNMENT_STRATEGY_ID)).toBe(true);
+  });
+
+  it('evaluates aligned closes as MATCH and keeps the other three strategies in the AND aggregation', () => {
+    const output = evaluateEtfProductionStrategyPipeline({
+      daily: alignedBars(),
+      instrumentStatus: 'active',
+    });
+    expect(output.results).toEqual([
+      expect.objectContaining({ strategyId: MA_VOLUME_STRATEGY_ID, status: 'UNKNOWN' }),
+      expect.objectContaining({ strategyId: TURTLE_TRADE_STRATEGY_ID, status: 'UNKNOWN' }),
+      expect.objectContaining({ strategyId: HIGH_TIGHT_FLAG_STRATEGY_ID, status: 'UNKNOWN' }),
+      { strategyId: MA_ALIGNMENT_STRATEGY_ID, assetType: 'etf', status: 'MATCH' },
+    ]);
+    expect(output.aggregate).toEqual({
+      status: 'UNKNOWN',
+      includedStrategyIds: [
+        MA_VOLUME_STRATEGY_ID,
+        TURTLE_TRADE_STRATEGY_ID,
+        HIGH_TIGHT_FLAG_STRATEGY_ID,
+        MA_ALIGNMENT_STRATEGY_ID,
+      ],
+      excludedStrategyIds: [],
+      reason: 'INSUFFICIENT_HISTORY:required=21,available=20',
+    });
+  });
+
+  it('coexists with matching MaVolume under AND and fails the aggregate on any NO_MATCH', () => {
+    const bars = maVolumeGoldenCrossBars();
+    const output = evaluateEtfProductionStrategyPipeline({ daily: bars, instrumentStatus: 'active' });
+    expect(output.results.find((result) => result.strategyId === MA_VOLUME_STRATEGY_ID)?.status).toBe('MATCH');
+    expect(output.results.find((result) => result.strategyId === MA_ALIGNMENT_STRATEGY_ID)?.status).toBe('MATCH');
+    expect(output.aggregate.status).toBe('NO_MATCH');
+    expect(output.aggregate.includedStrategyIds).toContain(MA_ALIGNMENT_STRATEGY_ID);
+
+    const broken = bars.map((item, index) => index === bars.length - 1 ? { ...item, close: 1 } : item);
+    const brokenOutput = evaluateEtfProductionStrategyPipeline({ daily: broken, instrumentStatus: 'active' });
+    expect(brokenOutput.results.find((result) => result.strategyId === MA_ALIGNMENT_STRATEGY_ID)?.status).toBe('NO_MATCH');
+    expect(brokenOutput.aggregate.status).toBe('NO_MATCH');
+  });
+
+  it('uses asOfDate so future bars cannot leak and reports invalid history instead of NO_MATCH', () => {
+    const bars = alignedBars();
+    const cutoff = bars[bars.length - 1]!.date;
+    const futureDate = weekdayDates(21)[20]!;
+    const withFuture = [...bars, bar(futureDate, 1)];
+    expect(evaluateEtfProductionStrategies({ daily: withFuture, instrumentStatus: 'active' })
+      .find((result) => result.strategyId === MA_ALIGNMENT_STRATEGY_ID)).toEqual({
+      strategyId: MA_ALIGNMENT_STRATEGY_ID, assetType: 'etf', status: 'NO_MATCH',
+    });
+    expect(evaluateEtfProductionStrategies({ daily: withFuture, instrumentStatus: 'active', asOfDate: cutoff })
+      .find((result) => result.strategyId === MA_ALIGNMENT_STRATEGY_ID)).toEqual({
+      strategyId: MA_ALIGNMENT_STRATEGY_ID, assetType: 'etf', status: 'MATCH',
+    });
+
+    const unordered = [bars[1]!, bars[0]!, ...bars.slice(2)];
+    expect(evaluateEtfProductionStrategies({ daily: unordered, instrumentStatus: 'active' })
+      .find((result) => result.strategyId === MA_ALIGNMENT_STRATEGY_ID)).toMatchObject({
+      status: 'UNKNOWN',
+      reason: expect.stringContaining('INVALID_HISTORY'),
+    });
+    const duplicate = [bars[0]!, ...bars];
+    expect(evaluateEtfProductionStrategies({ daily: duplicate, instrumentStatus: 'active' })
+      .find((result) => result.strategyId === MA_ALIGNMENT_STRATEGY_ID)).toMatchObject({
+      status: 'UNKNOWN',
+      reason: expect.stringContaining('INVALID_HISTORY:duplicate_or_unordered'),
+    });
+  });
+
+  it('can be selected in filter config and combines with selected strategies through AND', () => {
+    const config = strategyConfig([MA_ALIGNMENT_STRATEGY_ID]);
+    expect(validateFilterConfig(config)).toEqual([]);
+    const row = scanRow([
+      { strategyId: MA_VOLUME_STRATEGY_ID, assetType: 'etf', status: 'MATCH' },
+      { strategyId: MA_ALIGNMENT_STRATEGY_ID, assetType: 'etf', status: 'MATCH' },
+    ]);
+    const bothMatch = evaluateEtfRowWithStrategyPipeline(
+      row,
+      strategyConfig([MA_VOLUME_STRATEGY_ID, MA_ALIGNMENT_STRATEGY_ID]),
+      'none',
+    );
+    expect(bothMatch.overall).toBe('match');
+    expect(bothMatch.strategyResults?.map((result) => result.strategyId))
+      .toEqual([MA_VOLUME_STRATEGY_ID, MA_ALIGNMENT_STRATEGY_ID]);
+
+    const alignmentNoMatch = evaluateEtfRowWithStrategyPipeline(
+      scanRow([
+        { strategyId: MA_VOLUME_STRATEGY_ID, assetType: 'etf', status: 'MATCH' },
+        { strategyId: MA_ALIGNMENT_STRATEGY_ID, assetType: 'etf', status: 'NO_MATCH' },
+      ]),
+      strategyConfig([MA_VOLUME_STRATEGY_ID, MA_ALIGNMENT_STRATEGY_ID]),
+      'none',
+    );
+    expect(alignmentNoMatch.overall).toBe('no_match');
+
+    const missing = evaluateEtfRowWithStrategyPipeline(
+      scanRow([{ strategyId: MA_VOLUME_STRATEGY_ID, assetType: 'etf', status: 'MATCH' }]),
+      strategyConfig([MA_ALIGNMENT_STRATEGY_ID]),
+      'none',
+    );
+    expect(missing.overall).toBe('unjudgeable');
+    expect(missing.reason).toBe(`STRATEGY_RESULT_MISSING:${MA_ALIGNMENT_STRATEGY_ID}`);
+  });
+
+  it('stays UNKNOWN on close-only readiness evidence only when close is absent', () => {
+    const bars = alignedBars();
+    const closeOnly = bars.map(({ date, close }) => ({ date, close }));
+    expect(evaluateEtfProductionStrategies({ daily: closeOnly, instrumentStatus: 'active' })
+      .find((result) => result.strategyId === MA_ALIGNMENT_STRATEGY_ID)).toEqual({
+      strategyId: MA_ALIGNMENT_STRATEGY_ID, assetType: 'etf', status: 'MATCH',
+    });
+    const invalidClose = bars.map((item, index) => index === 3 ? { ...item, close: 0 } : item);
+    expect(evaluateEtfProductionStrategies({ daily: invalidClose, instrumentStatus: 'active' })
+      .find((result) => result.strategyId === MA_ALIGNMENT_STRATEGY_ID)).toMatchObject({
+      status: 'UNKNOWN',
+      reason: 'MISSING_FIELD:close',
+    });
   });
 });
 
@@ -540,6 +701,17 @@ describe('ETF production HighTightFlag on real 510300 / 159915 daily shape', () 
       const verdict = highTightResult(padded);
       expect(verdict?.status === 'MATCH' || verdict?.status === 'NO_MATCH').toBe(true);
       expect(verdict?.reason).toBeUndefined();
+
+      // Real unadjusted Tencent closes: MA5 < MA10 < MA20 on the latest bar,
+      // so the 20-bar MA alignment rule is judgeable and NO_MATCH on 30 bars.
+      const alignment = productionResults(realBars).find((result) => result.strategyId === MA_ALIGNMENT_STRATEGY_ID);
+      expect(alignment).toEqual({ strategyId: MA_ALIGNMENT_STRATEGY_ID, assetType: 'etf', status: 'NO_MATCH' });
+      // It is judgeable at exactly its 20-bar threshold as well.
+      const twentyBarCutoff = realBars[19]!.date;
+      const twenty = evaluateEtfProductionStrategies({
+        daily: realBars, instrumentStatus: 'active', asOfDate: twentyBarCutoff,
+      }).find((result) => result.strategyId === MA_ALIGNMENT_STRATEGY_ID);
+      expect(twenty).toEqual({ strategyId: MA_ALIGNMENT_STRATEGY_ID, assetType: 'etf', status: 'NO_MATCH' });
     },
   );
 });
@@ -745,6 +917,7 @@ describe('ETF scan-level RPS adapter', () => {
       MA_VOLUME_STRATEGY_ID,
       TURTLE_TRADE_STRATEGY_ID,
       HIGH_TIGHT_FLAG_STRATEGY_ID,
+      MA_ALIGNMENT_STRATEGY_ID,
       RPS_STRATEGY_ID,
     ]);
     expect(evaluation.summary).toEqual({

@@ -21,6 +21,7 @@ import {
 } from './etf-production-strategies';
 import {
   HIGH_TIGHT_FLAG_STRATEGY_ID,
+  MA_ALIGNMENT_STRATEGY_ID,
   MA_VOLUME_STRATEGY_ID,
   TURTLE_TRADE_STRATEGY_ID,
 } from './sequoia-strategies';
@@ -111,17 +112,20 @@ describe('approved strategy scope preservation', () => {
       MA_VOLUME_STRATEGY_ID,
       TURTLE_TRADE_STRATEGY_ID,
       HIGH_TIGHT_FLAG_STRATEGY_ID,
+      MA_ALIGNMENT_STRATEGY_ID,
       RPS_STRATEGY_ID,
     ]);
     expect(APPROVED_ETF_STRATEGY_DEFINITIONS.map((definition) => definition.id)).toEqual([
       MA_VOLUME_STRATEGY_ID,
       TURTLE_TRADE_STRATEGY_ID,
       HIGH_TIGHT_FLAG_STRATEGY_ID,
+      MA_ALIGNMENT_STRATEGY_ID,
     ]);
     expect(ETF_SELECTABLE_STRATEGY_DEFINITIONS.map((definition) => definition.id)).toEqual([
       MA_VOLUME_STRATEGY_ID,
       TURTLE_TRADE_STRATEGY_ID,
       HIGH_TIGHT_FLAG_STRATEGY_ID,
+      MA_ALIGNMENT_STRATEGY_ID,
       RPS_STRATEGY_ID,
     ]);
     const row = buildEtfScanRow(inputRow(genTradingBars(200)));
@@ -129,9 +133,15 @@ describe('approved strategy scope preservation', () => {
       MA_VOLUME_STRATEGY_ID,
       TURTLE_TRADE_STRATEGY_ID,
       HIGH_TIGHT_FLAG_STRATEGY_ID,
+      MA_ALIGNMENT_STRATEGY_ID,
     ]);
-    expect(row.strategyResults?.every((result) => result.status === 'UNKNOWN')).toBe(true);
-    expect(row.strategyResults?.every((result) => result.reason?.includes('MISSING_FIELD'))).toBe(true);
+    const ohlcvStrategies = row.strategyResults?.filter((result) => result.strategyId !== MA_ALIGNMENT_STRATEGY_ID) ?? [];
+    expect(ohlcvStrategies.every((result) => result.status === 'UNKNOWN')).toBe(true);
+    expect(ohlcvStrategies.every((result) => result.reason?.includes('MISSING_FIELD'))).toBe(true);
+    // Close-only history is valid input for the close-based MA alignment rule.
+    const alignment = row.strategyResults?.find((result) => result.strategyId === MA_ALIGNMENT_STRATEGY_ID);
+    expect(['MATCH', 'NO_MATCH']).toContain(alignment?.status);
+    expect(alignment?.reason).toBeUndefined();
   });
 
   it('evaluates legacy persisted strategies together with enabled MACD conditions instead of silently ignoring them', () => {

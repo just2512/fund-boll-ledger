@@ -5,6 +5,11 @@
  * - sequoia_x/strategy/turtle_trade.py
  * - sequoia_x/strategy/high_tight_flag.py (via ./high-tight-flag, ETF-only)
  *
+ * Also hosts the project-defined MA alignment rule (handbook §4 approved
+ * range "均线排列 / 交叉"). Sequoia-X 1bc54e has no MA alignment/cross strategy
+ * in sequoia_x/strategy/, so it is NOT a Sequoia-X port; its explicit rule and
+ * parameters are documented on MA_ALIGNMENT_SOURCE_PARAMETERS.
+ *
  * Pure calculation only: no UI, storage, provider, scheduler, or generic DSL.
  */
 import {
@@ -13,10 +18,10 @@ import {
 } from './history';
 import { evaluateHighTightFlag } from './high-tight-flag';
 import { isIsoDate } from '../iso-date';
-import { HIGH_TIGHT_FLAG_STRATEGY_ID } from './types';
+import { HIGH_TIGHT_FLAG_STRATEGY_ID, MA_ALIGNMENT_STRATEGY_ID } from './types';
 import type { AssetType, StrategyDefinition, StrategyResult } from './types';
 
-export { HIGH_TIGHT_FLAG_STRATEGY_ID };
+export { HIGH_TIGHT_FLAG_STRATEGY_ID, MA_ALIGNMENT_STRATEGY_ID };
 export const MA_VOLUME_STRATEGY_ID = 'sequoia-ma-volume';
 export const TURTLE_TRADE_STRATEGY_ID = 'sequoia-turtle-trade';
 
@@ -151,6 +156,48 @@ export const HIGH_TIGHT_FLAG_STRATEGY_DEFINITION: StrategyDefinition = {
   requiredBars: HIGH_TIGHT_FLAG_SOURCE_PARAMETERS.momentumWindow,
   parametersByAsset: {
     etf: HIGH_TIGHT_FLAG_PARAMETERS_BY_ASSET.etf,
+  },
+};
+
+export interface MaAlignmentParameters {
+  fastWindow: number;
+  midWindow: number;
+  slowWindow: number;
+}
+
+/**
+ * Project-defined explicit rule (Sequoia-X 1bc54e has no such strategy):
+ * at the latest bar, MA(fastWindow) > MA(midWindow) > MA(slowWindow) over
+ * closing prices, strict inequality on every leg (equality is NO_MATCH).
+ * Windows reuse the MaVolume MA5/MA20 family with the standard MA10 between them.
+ * Input: close only. History: slowWindow (20) bars. No previous-bar state.
+ * ETF applicability: moving averages of same-source unadjusted closes carry no
+ * stock-only input (price limits, announcements, corporate actions); stock uses
+ * the same rule behind the separate stock readiness/adjustment gate.
+ */
+export const MA_ALIGNMENT_SOURCE_PARAMETERS: Readonly<MaAlignmentParameters> = {
+  fastWindow: 5,
+  midWindow: 10,
+  slowWindow: 20,
+};
+
+/** Stock and ETF parameter objects are separate; no unverified asset tuning is shared. */
+export const MA_ALIGNMENT_PARAMETERS_BY_ASSET: Readonly<Record<AssetType, Readonly<MaAlignmentParameters>>> = {
+  stock: { ...MA_ALIGNMENT_SOURCE_PARAMETERS },
+  etf: { ...MA_ALIGNMENT_SOURCE_PARAMETERS },
+};
+
+export const MA_ALIGNMENT_STRATEGY_DEFINITION: StrategyDefinition = {
+  id: MA_ALIGNMENT_STRATEGY_ID,
+  name: '均线多头排列',
+  algorithmVersion: 'project-ma-alignment-v1',
+  supportedAssets: ['stock', 'etf'],
+  requiredFields: ['close'],
+  requiredIndicators: [],
+  requiredBars: MA_ALIGNMENT_SOURCE_PARAMETERS.slowWindow,
+  parametersByAsset: {
+    stock: MA_ALIGNMENT_PARAMETERS_BY_ASSET.stock,
+    etf: MA_ALIGNMENT_PARAMETERS_BY_ASSET.etf,
   },
 };
 
@@ -320,4 +367,44 @@ export function evaluateHighTightFlagStrategy(
     };
   }
   return { strategyId: HIGH_TIGHT_FLAG_STRATEGY_ID, assetType, status: result.status };
+}
+
+/**
+ * Project-defined MA bullish alignment: MA(fast) > MA(mid) > MA(slow) on the
+ * latest bar, using closing prices only. Close-only series are valid input;
+ * invalid/duplicate/unordered dates and future bars are handled by prepareSeries.
+ */
+export function evaluateMaAlignmentStrategy(
+  input: StrategyEvaluationInput<MaAlignmentParameters>,
+): StrategyResult {
+  const { assetType, asOfDate } = input;
+  const parameters = input.parameters ?? MA_ALIGNMENT_PARAMETERS_BY_ASSET[assetType];
+  if (!parameters) return unknown(MA_ALIGNMENT_STRATEGY_ID, assetType, 'MISSING_ASSET_PARAMETERS');
+  const invalidParameter = validatePositiveInteger(parameters.fastWindow, 'fastWindow')
+    ?? validatePositiveInteger(parameters.midWindow, 'midWindow')
+    ?? validatePositiveInteger(parameters.slowWindow, 'slowWindow')
+    ?? (parameters.fastWindow < parameters.midWindow && parameters.midWindow < parameters.slowWindow
+      ? undefined : 'INVALID_PARAMETERS:windowOrder');
+  if (invalidParameter) return unknown(MA_ALIGNMENT_STRATEGY_ID, assetType, invalidParameter);
+
+  const prepared = prepareSeries(input.bars, asOfDate);
+  if (!prepared.ok) return unknown(MA_ALIGNMENT_STRATEGY_ID, assetType, prepared.reason);
+  const requiredBars = parameters.slowWindow;
+  if (prepared.bars.length < requiredBars) {
+    return unknown(
+      MA_ALIGNMENT_STRATEGY_ID,
+      assetType,
+      `INSUFFICIENT_HISTORY:required=${requiredBars},available=${prepared.bars.length}`,
+    );
+  }
+  const window = prepared.bars.slice(-requiredBars);
+  const closes = window.map((bar) => bar.close);
+  const fastMean = mean(closes.slice(-parameters.fastWindow));
+  const midMean = mean(closes.slice(-parameters.midWindow));
+  const slowMean = mean(closes.slice(-parameters.slowWindow));
+  return {
+    strategyId: MA_ALIGNMENT_STRATEGY_ID,
+    assetType,
+    status: fastMean > midMean && midMean > slowMean ? 'MATCH' : 'NO_MATCH',
+  };
 }

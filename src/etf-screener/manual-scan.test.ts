@@ -2412,6 +2412,8 @@ describe('Tencent bfq legacy fallback through the real manual scan', () => {
       expect.objectContaining({ status: 'UNKNOWN', reason: expect.stringContaining('MISSING_FIELD') }),
       expect.objectContaining({ status: 'UNKNOWN', reason: expect.stringContaining('MISSING_FIELD') }),
       expect.objectContaining({ status: 'UNKNOWN', reason: expect.stringContaining('MISSING_FIELD') }),
+      // Close-only history is valid input for the close-based MA alignment rule.
+      { strategyId: 'ma-alignment', assetType: 'etf', status: 'MATCH' },
     ]);
 
     const tencentKey = historyCacheIdentityKey(cacheIdentity(target, '腾讯行情'));

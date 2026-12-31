@@ -6,6 +6,10 @@ import {
   HIGH_TIGHT_FLAG_PARAMETERS_BY_ASSET,
   HIGH_TIGHT_FLAG_STRATEGY_DEFINITION,
   HIGH_TIGHT_FLAG_STRATEGY_ID,
+  MA_ALIGNMENT_PARAMETERS_BY_ASSET,
+  MA_ALIGNMENT_SOURCE_PARAMETERS,
+  MA_ALIGNMENT_STRATEGY_DEFINITION,
+  MA_ALIGNMENT_STRATEGY_ID,
   MA_VOLUME_PARAMETERS_BY_ASSET,
   MA_VOLUME_STRATEGY_DEFINITION,
   MA_VOLUME_STRATEGY_ID,
@@ -13,6 +17,7 @@ import {
   TURTLE_TRADE_STRATEGY_DEFINITION,
   TURTLE_TRADE_STRATEGY_ID,
   evaluateHighTightFlagStrategy,
+  evaluateMaAlignmentStrategy,
   evaluateMaVolumeStrategy,
   evaluateTurtleTradeStrategy,
 } from './sequoia-strategies';
@@ -297,5 +302,156 @@ describe('Sequoia reusable strategy definitions reuse the existing pipeline', ()
     });
     expect(execute).not.toHaveBeenCalled();
     expect(output.results[0]).toMatchObject({ status: 'UNKNOWN', reason: expect.stringContaining('MISSING_FIELD') });
+  });
+});
+
+describe('Project-defined MA alignment strategy (handbook §4, not a Sequoia-X port)', () => {
+  /** 15 bars at 10 then 5 at 12: MA5=12 > MA10=11 > MA20=10.5. */
+  function alignedBars(): DailyBar[] {
+    return Array.from({ length: 20 }, (_, index) => bar(index, index < 15 ? 10 : 12));
+  }
+
+  it('matches when MA5 > MA10 > MA20 on the latest close series and is close-only valid', () => {
+    expect(evaluateMaAlignmentStrategy({ bars: alignedBars(), assetType: 'etf' })).toEqual({
+      strategyId: MA_ALIGNMENT_STRATEGY_ID, assetType: 'etf', status: 'MATCH',
+    });
+    expect(evaluateMaAlignmentStrategy({ bars: alignedBars(), assetType: 'stock' })).toEqual({
+      strategyId: MA_ALIGNMENT_STRATEGY_ID, assetType: 'stock', status: 'MATCH',
+    });
+    const closeOnly = alignedBars().map(({ date, close }) => ({ date, close }));
+    expect(evaluateMaAlignmentStrategy({ bars: closeOnly, assetType: 'etf' })).toEqual({
+      strategyId: MA_ALIGNMENT_STRATEGY_ID, assetType: 'etf', status: 'MATCH',
+    });
+  });
+
+  it('keeps every inequality strict: equality on either leg is NO_MATCH', () => {
+    const flat = Array.from({ length: 20 }, (_, index) => bar(index, 10));
+    expect(evaluateMaAlignmentStrategy({ bars: flat, assetType: 'etf' }).status).toBe('NO_MATCH');
+
+    // MA5=12 == MA10=12 > MA20=11.
+    const fastEqualsMid = [
+      ...Array.from({ length: 10 }, (_, index) => bar(index, 10)),
+      ...Array.from({ length: 10 }, (_, index) => bar(10 + index, 12)),
+    ];
+    expect(evaluateMaAlignmentStrategy({ bars: fastEqualsMid, assetType: 'etf' }).status).toBe('NO_MATCH');
+
+    // MA5=13 > MA10=12 == MA20=12.
+    const midEqualsSlow = [
+      ...Array.from({ length: 10 }, (_, index) => bar(index, 12)),
+      ...Array.from({ length: 5 }, (_, index) => bar(10 + index, 11)),
+      ...Array.from({ length: 5 }, (_, index) => bar(15 + index, 13)),
+    ];
+    expect(evaluateMaAlignmentStrategy({ bars: midEqualsSlow, assetType: 'etf' }).status).toBe('NO_MATCH');
+  });
+
+  it('uses only the latest 20 bars and fails a broken alignment inside the window', () => {
+    const bars = alignedBars();
+    // A prefix outside the 20-bar slow window cannot change the verdict.
+    const withPrefix = [{ ...bars[0], date: '2024-12-31', close: 100 }, ...bars];
+    expect(evaluateMaAlignmentStrategy({ bars: withPrefix, assetType: 'etf' }).status).toBe('MATCH');
+    // Breaking the latest close breaks MA5 > MA10.
+    const broken = bars.map((item, index) => index === 19 ? { ...item, close: 1 } : item);
+    expect(evaluateMaAlignmentStrategy({ bars: broken, assetType: 'etf' }).status).toBe('NO_MATCH');
+  });
+
+  it('returns UNKNOWN with reasons for insufficient history, invalid parameters and bad dates', () => {
+    const bars = alignedBars();
+    expect(evaluateMaAlignmentStrategy({ bars: bars.slice(0, 19), assetType: 'etf' })).toEqual({
+      strategyId: MA_ALIGNMENT_STRATEGY_ID,
+      assetType: 'etf',
+      status: 'UNKNOWN',
+      reason: 'INSUFFICIENT_HISTORY:required=20,available=19',
+    });
+    expect(evaluateMaAlignmentStrategy({
+      bars, assetType: 'etf', parameters: { fastWindow: 0, midWindow: 10, slowWindow: 20 },
+    })).toMatchObject({ status: 'UNKNOWN', reason: 'INVALID_PARAMETERS:fastWindow' });
+    expect(evaluateMaAlignmentStrategy({
+      bars, assetType: 'etf', parameters: { fastWindow: 5.5, midWindow: 10, slowWindow: 20 },
+    })).toMatchObject({ status: 'UNKNOWN', reason: 'INVALID_PARAMETERS:fastWindow' });
+    expect(evaluateMaAlignmentStrategy({
+      bars, assetType: 'etf', parameters: { fastWindow: 10, midWindow: 5, slowWindow: 20 },
+    })).toMatchObject({ status: 'UNKNOWN', reason: 'INVALID_PARAMETERS:windowOrder' });
+    expect(evaluateMaAlignmentStrategy({
+      bars, assetType: 'etf', parameters: { fastWindow: 5, midWindow: 20, slowWindow: 20 },
+    })).toMatchObject({ status: 'UNKNOWN', reason: 'INVALID_PARAMETERS:windowOrder' });
+    expect(evaluateMaAlignmentStrategy({
+      bars, assetType: 'etf', asOfDate: '2025-02-30',
+    })).toMatchObject({ status: 'UNKNOWN', reason: 'INVALID_AS_OF_DATE' });
+
+    const duplicate = [bars[0], ...bars];
+    expect(evaluateMaAlignmentStrategy({ bars: duplicate, assetType: 'etf' })).toMatchObject({
+      status: 'UNKNOWN', reason: expect.stringContaining('INVALID_HISTORY:duplicate_or_unordered'),
+    });
+    const unordered = [bars[1], bars[0], ...bars.slice(2)];
+    expect(evaluateMaAlignmentStrategy({ bars: unordered, assetType: 'etf' })).toMatchObject({
+      status: 'UNKNOWN', reason: expect.stringContaining('INVALID_HISTORY:duplicate_or_unordered'),
+    });
+    const zeroClose = bars.map((item, index) => index === 19 ? { ...item, close: 0 } : item);
+    expect(evaluateMaAlignmentStrategy({ bars: zeroClose, assetType: 'etf' })).toMatchObject({
+      status: 'UNKNOWN', reason: expect.stringContaining('INVALID_HISTORY'),
+    });
+  });
+
+  it('uses asOfDate cutoff so later bars cannot leak into the alignment verdict', () => {
+    const bars = alignedBars();
+    const cutoff = bars[bars.length - 1].date;
+    const futureDate = dateAt(20);
+    const withFuture = [...bars, bar(20, 1)];
+    expect(withFuture[withFuture.length - 1].date).toBe(futureDate);
+    expect(evaluateMaAlignmentStrategy({ bars: withFuture, assetType: 'etf' }).status).toBe('NO_MATCH');
+    expect(evaluateMaAlignmentStrategy({ bars: withFuture, assetType: 'etf', asOfDate: cutoff }).status).toBe('MATCH');
+  });
+
+  it('declares a 20-bar close-only definition with separate stock and ETF parameters', () => {
+    expect(MA_ALIGNMENT_STRATEGY_ID).toBe('ma-alignment');
+    expect(MA_ALIGNMENT_STRATEGY_DEFINITION).toMatchObject({
+      id: MA_ALIGNMENT_STRATEGY_ID,
+      algorithmVersion: 'project-ma-alignment-v1',
+      supportedAssets: ['stock', 'etf'],
+      requiredFields: ['close'],
+      requiredIndicators: [],
+      requiredBars: 20,
+    });
+    expect(MA_ALIGNMENT_SOURCE_PARAMETERS).toEqual({ fastWindow: 5, midWindow: 10, slowWindow: 20 });
+    expect(MA_ALIGNMENT_PARAMETERS_BY_ASSET.stock).not.toBe(MA_ALIGNMENT_PARAMETERS_BY_ASSET.etf);
+    expect(MA_ALIGNMENT_STRATEGY_DEFINITION.parametersByAsset.stock)
+      .not.toBe(MA_ALIGNMENT_STRATEGY_DEFINITION.parametersByAsset.etf);
+    expect(MA_ALIGNMENT_STRATEGY_DEFINITION.parametersByAsset.etf).toEqual(MA_ALIGNMENT_PARAMETERS_BY_ASSET.etf);
+  });
+
+  it('passes the shared readiness gate with close-only evidence and stays UNKNOWN without close', () => {
+    const aligned = alignedBars();
+    const ready = runStrategyPipeline({
+      assetType: 'etf',
+      definitions: [MA_ALIGNMENT_STRATEGY_DEFINITION],
+      evidence: {
+        availableFields: ['close'],
+        availableIndicators: [],
+        availableBars: 20,
+        instrumentStatus: 'active',
+        adjustment: 'none',
+      },
+      combine: 'AND',
+      execute: (_definition, assetType) => evaluateMaAlignmentStrategy({ bars: aligned, assetType }),
+    });
+    expect(ready.results).toEqual([{ strategyId: MA_ALIGNMENT_STRATEGY_ID, assetType: 'etf', status: 'MATCH' }]);
+    expect(ready.aggregate.status).toBe('MATCH');
+
+    const missingClose = runStrategyPipeline({
+      assetType: 'etf',
+      definitions: [MA_ALIGNMENT_STRATEGY_DEFINITION],
+      evidence: {
+        availableFields: [],
+        availableIndicators: [],
+        availableBars: 20,
+        instrumentStatus: 'active',
+        adjustment: 'none',
+      },
+      combine: 'AND',
+      execute: vi.fn(),
+    });
+    expect(missingClose.results[0]).toMatchObject({
+      status: 'UNKNOWN', reason: 'MISSING_FIELD:close',
+    });
   });
 });

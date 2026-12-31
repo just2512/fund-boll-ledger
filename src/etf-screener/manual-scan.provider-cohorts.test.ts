@@ -571,6 +571,7 @@ describe('cold provider cohorts', () => {
       { strategyId: 'sequoia-ma-volume', assetType: 'etf', status: 'NO_MATCH' },
       { strategyId: 'sequoia-turtle-trade', assetType: 'etf', status: 'MATCH' },
       { strategyId: 'sequoia-high-tight-flag', assetType: 'etf', status: 'NO_MATCH' },
+      { strategyId: 'ma-alignment', assetType: 'etf', status: 'MATCH' },
     ]);
     const records = [...values.values()] as HistoryCacheRecord[];
     const fallbackRecords = records.filter((record) => record.provider === 'BaoStock');
@@ -626,6 +627,8 @@ describe('cold provider cohorts', () => {
         status: 'UNKNOWN',
         reason: expect.stringContaining('MISSING_FIELD'),
       }),
+      // The close-based MA alignment rule needs only close and stays judgeable.
+      { strategyId: 'ma-alignment', assetType: 'etf', status: 'NO_MATCH' },
     ]);
 
     const records = [...values.values()] as HistoryCacheRecord[];
@@ -694,6 +697,7 @@ describe('cold provider cohorts', () => {
       { strategyId: 'sequoia-ma-volume', assetType: 'etf', status: 'NO_MATCH' },
       { strategyId: 'sequoia-turtle-trade', assetType: 'etf', status: 'MATCH' },
       { strategyId: 'sequoia-high-tight-flag', assetType: 'etf', status: 'NO_MATCH' },
+      { strategyId: 'ma-alignment', assetType: 'etf', status: 'MATCH' },
     ]);
     const records = [...values.values()] as HistoryCacheRecord[];
     const tencentRecords = records.filter((record) => record.provider === '腾讯行情');
@@ -742,8 +746,13 @@ describe('cold provider cohorts', () => {
 
     expect(snapshot.rows).toHaveLength(1);
     expect(snapshot.rows[0].historySource).toBe('腾讯行情');
-    expect(snapshot.rows[0].strategyResults?.every((result) => result.status === 'UNKNOWN')).toBe(true);
-    expect(snapshot.rows[0].strategyResults?.every((result) => result.reason?.includes('MISSING_FIELD'))).toBe(true);
+    // MA alignment needs only close, so partial/close-only rows keep it judgeable
+    // while the OHLCV-dependent strategies stay UNKNOWN MISSING_FIELD.
+    const closeOnlyStrategies = snapshot.rows[0].strategyResults?.filter((result) => result.strategyId !== 'ma-alignment') ?? [];
+    expect(closeOnlyStrategies.every((result) => result.status === 'UNKNOWN')).toBe(true);
+    expect(closeOnlyStrategies.every((result) => result.reason?.includes('MISSING_FIELD'))).toBe(true);
+    expect(snapshot.rows[0].strategyResults?.find((result) => result.strategyId === 'ma-alignment'))
+      .toEqual({ strategyId: 'ma-alignment', assetType: 'etf', status: 'NO_MATCH' });
     const tencentRecords = ([...values.values()] as HistoryCacheRecord[]).filter((record) => record.provider === '腾讯行情');
     expect(tencentRecords.length).toBeGreaterThan(0);
     for (const record of tencentRecords) {
@@ -877,6 +886,7 @@ describe('cold provider cohorts', () => {
       expect.objectContaining({ strategyId: 'sequoia-ma-volume', status: expect.not.stringMatching(/^UNKNOWN$/) }),
       expect.objectContaining({ strategyId: 'sequoia-turtle-trade', status: expect.not.stringMatching(/^UNKNOWN$/) }),
       expect.objectContaining({ strategyId: 'sequoia-high-tight-flag', status: expect.not.stringMatching(/^UNKNOWN$/) }),
+      expect.objectContaining({ strategyId: 'ma-alignment', status: expect.not.stringMatching(/^UNKNOWN$/) }),
     ]);
     expect(vi.mocked(fetchNoAdjustTechnicalHistoryFromProvider).mock.calls.some(
       ([request, _quote, provider]) => request.code === '510700' && provider === 'BaoStock',
