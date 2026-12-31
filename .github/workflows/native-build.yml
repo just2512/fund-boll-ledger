@@ -41,23 +41,37 @@ jobs:
           node-version: 22
           cache: npm
       - uses: dtolnay/rust-toolchain@stable
-      - name: Identify Rust toolchain for Tauri CLI cache
-        id: rust-version
-        shell: bash
-        run: echo "version=$(rustc --version | tr ' ' '-')" >> "$GITHUB_OUTPUT"
       - name: Cache pinned Tauri CLI
         id: tauri-cli-cache
         uses: actions/cache@v4
         with:
           path: ~/.cargo/bin/cargo-tauri*
-          key: ${{ runner.os }}-tauri-cli-2.11.4-${{ steps.rust-version.outputs.version }}
+          key: ${{ runner.os }}-tauri-cli-2.11.4
+          restore-keys: |
+            ${{ runner.os }}-tauri-cli-2.11.4-
       - name: Install frontend dependencies
         run: npm ci
       - name: Verify upgrade contract
         run: npm run verify:upgrade-contract
-      - name: Install pinned Tauri CLI
-        if: steps.tauri-cli-cache.outputs.cache-hit != 'true'
-        run: cargo install tauri-cli --version 2.11.4 --locked
+      - name: Verify or install pinned Tauri CLI
+        shell: bash
+        run: |
+          set -euo pipefail
+          echo "Tauri CLI cache-hit output: ${{ steps.tauri-cli-cache.outputs.cache-hit }}"
+          expected="tauri-cli 2.11.4"
+          current="$(cargo tauri --version 2>/dev/null | tr -d '\r' || true)"
+          if [[ "$current" == "$expected" ]]; then
+            echo "Using cached Tauri CLI: $current"
+            exit 0
+          fi
+          echo "Tauri CLI 2.11.4 not available from cache (found: ${current:-missing}); installing pinned version"
+          cargo install tauri-cli --version 2.11.4 --locked
+          installed="$(cargo tauri --version | tr -d '\r')"
+          echo "Installed Tauri CLI: $installed"
+          if [[ "$installed" != "$expected" ]]; then
+            echo "::error::Expected $expected after install, got: $installed"
+            exit 1
+          fi
       - name: Generate app icons
         run: cargo tauri icon public/icon.svg
       - name: Verify Rust formatting and unit tests
@@ -114,19 +128,33 @@ jobs:
       - uses: dtolnay/rust-toolchain@stable
         with:
           targets: aarch64-linux-android
-      - name: Identify Rust toolchain for Tauri CLI cache
-        id: rust-version
-        shell: bash
-        run: echo "version=$(rustc --version | tr ' ' '-')" >> "$GITHUB_OUTPUT"
       - name: Cache pinned Tauri CLI
         id: tauri-cli-cache
         uses: actions/cache@v4
         with:
           path: ~/.cargo/bin/cargo-tauri*
-          key: ${{ runner.os }}-tauri-cli-2.11.4-${{ steps.rust-version.outputs.version }}
-      - name: Install pinned Tauri CLI
-        if: steps.tauri-cli-cache.outputs.cache-hit != 'true'
-        run: cargo install tauri-cli --version 2.11.4 --locked
+          key: ${{ runner.os }}-tauri-cli-2.11.4
+          restore-keys: |
+            ${{ runner.os }}-tauri-cli-2.11.4-
+      - name: Verify or install pinned Tauri CLI
+        shell: bash
+        run: |
+          set -euo pipefail
+          echo "Tauri CLI cache-hit output: ${{ steps.tauri-cli-cache.outputs.cache-hit }}"
+          expected="tauri-cli 2.11.4"
+          current="$(cargo tauri --version 2>/dev/null | tr -d '\r' || true)"
+          if [[ "$current" == "$expected" ]]; then
+            echo "Using cached Tauri CLI: $current"
+            exit 0
+          fi
+          echo "Tauri CLI 2.11.4 not available from cache (found: ${current:-missing}); installing pinned version"
+          cargo install tauri-cli --version 2.11.4 --locked
+          installed="$(cargo tauri --version | tr -d '\r')"
+          echo "Installed Tauri CLI: $installed"
+          if [[ "$installed" != "$expected" ]]; then
+            echo "::error::Expected $expected after install, got: $installed"
+            exit 1
+          fi
       - name: Set up Android environment
         run: |
           echo "ANDROID_HOME=$ANDROID_SDK_ROOT" >> "$GITHUB_ENV"
@@ -221,19 +249,33 @@ jobs:
       - uses: dtolnay/rust-toolchain@stable
         with:
           targets: aarch64-linux-android
-      - name: Identify Rust toolchain for Tauri CLI cache
-        id: rust-version
-        shell: bash
-        run: echo "version=$(rustc --version | tr ' ' '-')" >> "$GITHUB_OUTPUT"
       - name: Cache pinned Tauri CLI
         id: tauri-cli-cache
         uses: actions/cache@v4
         with:
           path: ~/.cargo/bin/cargo-tauri*
-          key: ${{ runner.os }}-tauri-cli-2.11.4-${{ steps.rust-version.outputs.version }}
-      - name: Install pinned Tauri CLI
-        if: steps.tauri-cli-cache.outputs.cache-hit != 'true'
-        run: cargo install tauri-cli --version 2.11.4 --locked
+          key: ${{ runner.os }}-tauri-cli-2.11.4
+          restore-keys: |
+            ${{ runner.os }}-tauri-cli-2.11.4-
+      - name: Verify or install pinned Tauri CLI
+        shell: bash
+        run: |
+          set -euo pipefail
+          echo "Tauri CLI cache-hit output: ${{ steps.tauri-cli-cache.outputs.cache-hit }}"
+          expected="tauri-cli 2.11.4"
+          current="$(cargo tauri --version 2>/dev/null | tr -d '\r' || true)"
+          if [[ "$current" == "$expected" ]]; then
+            echo "Using cached Tauri CLI: $current"
+            exit 0
+          fi
+          echo "Tauri CLI 2.11.4 not available from cache (found: ${current:-missing}); installing pinned version"
+          cargo install tauri-cli --version 2.11.4 --locked
+          installed="$(cargo tauri --version | tr -d '\r')"
+          echo "Installed Tauri CLI: $installed"
+          if [[ "$installed" != "$expected" ]]; then
+            echo "::error::Expected $expected after install, got: $installed"
+            exit 1
+          fi
       - name: Set up Android environment
         run: |
           echo "ANDROID_HOME=$ANDROID_SDK_ROOT" >> "$GITHUB_ENV"
