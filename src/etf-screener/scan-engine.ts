@@ -68,12 +68,16 @@ export function buildEtfScanRow(input: ScanInputRow, expectedTradingDate?: strin
   // so the existing provenance gate (unavailable) still applies.
   const calendar = input.calendar ?? calendarForExchange(input.exchange);
   const missingCalendarDays = quoteAfterClose && input.tradingDate && dateMatchesSnapshot && hasSourceProvenance
-    ? findMissingTradingDays(
-      latestDailyDate,
-      input.tradingDate,
-      calendar,
-      new Set(input.daily.map((bar) => bar.date)),
-    )
+    ? latestDailyDate === input.tradingDate
+      // The window (latestDailyDate, tradingDate] is empty either way; skip building
+      // a full-pool date Set only to get { days: [], coverageComplete: true }.
+      ? { days: [], coverageComplete: true }
+      : findMissingTradingDays(
+        latestDailyDate,
+        input.tradingDate,
+        calendar,
+        new Set(input.daily.map((bar) => bar.date)),
+      )
     : undefined;
   const verifiedMissingDays = missingCalendarDays?.coverageComplete ? missingCalendarDays.days : [];
   const dataErrorReason = verifiedMissingDays.length > 0

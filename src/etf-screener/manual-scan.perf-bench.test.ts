@@ -18,6 +18,7 @@ import {
 import { updateHistoryCacheRecord } from './history-cache-update';
 import { isHistoryCacheFreshForQuote, runManualEtfScan, type ManualEtfScanDependencies } from './manual-scan';
 import { createHistoryCacheRepository, historyCacheIdentityKey, type HistoryCacheDriver } from './history-cache-storage';
+import { createHistoryCachePreload } from './manual-scan-cache-preload';
 import { parseEastmoneyScanQuoteBatch, type EastmoneyEtfDailyHistoryRequest, type EastmoneyEtfScanQuote } from './eastmoney-scan-source';
 import type { ScanUniverseItem } from './official-scan-universe';
 import { defaultFilterConfig } from './presets';
@@ -261,6 +262,12 @@ interface ScenarioResult {
     cacheBarsSeeded: number;
   };
   progress: { cacheHits: number; cacheMisses: number; cacheErrors: number; failed: number; rows: number; readyRows: number };
+  memory: {
+    heapUsedBeforeMB: number;
+    heapUsedAfterMB: number;
+    rssBeforeMB: number;
+    rssAfterMB: number;
+  };
 }
 
 async function runScenario(scenario: Scenario): Promise<ScenarioResult> {
@@ -309,6 +316,14 @@ async function runScenario(scenario: Scenario): Promise<ScenarioResult> {
       const start = performance.now();
       try {
         return await repository.loadAll!();
+      } finally {
+        sink.preloadMs += performance.now() - start;
+      }
+    },
+    async openHistoryCachePreload() {
+      const start = performance.now();
+      try {
+        return await createHistoryCachePreload(driver);
       } finally {
         sink.preloadMs += performance.now() - start;
       }
@@ -444,6 +459,7 @@ async function runScenario(scenario: Scenario): Promise<ScenarioResult> {
     sink.cacheErrors = event.cacheErrors;
     sink.failed = event.failed;
   });
+  const memoryBefore = process.memoryUsage();
   const totalStart = performance.now();
   const snapshot = await runManualEtfScan(
     new AbortController().signal,
@@ -454,6 +470,7 @@ async function runScenario(scenario: Scenario): Promise<ScenarioResult> {
   const totalMs = performance.now() - totalStart;
   // Let fire-and-forget checkpoint/save continuations settle before reading sink totals.
   await new Promise((resolve) => setTimeout(resolve, 0));
+  const memoryAfter = process.memoryUsage();
 
   sink.rows = snapshot.rows.length;
   sink.failed = snapshot.rows.filter((row) => row.issues.length > 0).length;
@@ -503,6 +520,12 @@ async function runScenario(scenario: Scenario): Promise<ScenarioResult> {
       failed: sink.failed,
       rows: sink.rows,
       readyRows: sink.readyRows,
+    },
+    memory: {
+      heapUsedBeforeMB: Number((memoryBefore.heapUsed / 1048576).toFixed(1)),
+      heapUsedAfterMB: Number((memoryAfter.heapUsed / 1048576).toFixed(1)),
+      rssBeforeMB: Number((memoryBefore.rss / 1048576).toFixed(1)),
+      rssAfterMB: Number((memoryAfter.rss / 1048576).toFixed(1)),
     },
   };
 }
