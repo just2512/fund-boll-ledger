@@ -101,6 +101,45 @@ describe.skipIf(!process.env.ETF_LIVE)('真实行情：日线→周/月聚合→
       expect(row.periods.daily.historyTail.length).toBeGreaterThanOrEqual(6);
       expect(row.periods.daily.dif).toBeTypeOf('number');
     }
+    // 588000 listed 2020-11-16: the confirmed snapshot must still be built from its real
+    // partial history, not padded to the 160/100 strategy gates.
+    const newListingRow = snapshot.rows.find((row) => row.code === '588000');
+    expect(newListingRow, '588000 新上市 ETF confirmed snapshot').toBeDefined();
+    const newListingDaily = rows.find((row) => row.code === '588000')!.daily;
+    expect(newListingDaily[0].date >= '2020-11-01' && newListingDaily[0].date <= '2020-12-31',
+      '588000 上市首根真实日线').toBe(true);
+    const periodEvidence = snapshot.rows.map((row) => ({
+      code: row.code,
+      quoteSource: row.quoteSource,
+      historySource: row.historySource,
+      tradingDate: row.tradingDate,
+      periods: (['daily', 'weekly', 'monthly'] as const).map((period) => {
+        const data = row.periods[period];
+        return {
+          period,
+          status: data.status,
+          barCount: data.barCount,
+          lastBarDate: data.lastBarDate,
+          close: data.close,
+          dif: data.dif,
+          dea: data.dea,
+          difMinusDea: data.difMinusDea,
+          histogram: data.histogram,
+          historyTail: data.historyTail,
+        };
+      }),
+    }));
+    console.log('P3_CONFIRMED_EVIDENCE ' + JSON.stringify({
+      asOf,
+      newListing: {
+        code: '588000',
+        firstBarDate: newListingDaily[0].date,
+        dailyBarCount: newListingDaily.length,
+        lastBarDate: newListingDaily.at(-1)?.date,
+      },
+      rows: periodEvidence,
+    }));
+    console.log('P3_CONFIRMED_SNAPSHOT_RAW ' + JSON.stringify(snapshot));
     console.log(`live confirmed snapshot: ${snapshot.rows.length} ETFs; daily=${snapshot.rows.map((r) => `${r.code}:${r.periods.daily.barCount}`).join(',')}; weekly=${snapshot.rows.map((r) => `${r.code}:${r.periods.weekly.barCount}`).join(',')}; monthly=${snapshot.rows.map((r) => `${r.code}:${r.periods.monthly.barCount}`).join(',')}`);
   }, 120_000);
 });

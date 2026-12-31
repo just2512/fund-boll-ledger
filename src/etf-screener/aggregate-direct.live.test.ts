@@ -68,6 +68,22 @@ function toKeyMap(bars: DailyBar[], keyOf: (d: string) => string): Map<string, n
   return m;
 }
 
+interface MacdParityEvidence {
+  interval: 'weekly' | 'monthly';
+  overlapBars: number;
+  barsUsed?: number;
+  asOfDate?: string;
+  emaSeedDate?: string;
+  dif: number;
+  dea: number;
+  histogram: number;
+  difMinusDea: number;
+  historyTail: Array<{ date: string; close: number; dif?: number; dea?: number; histogram?: number }>;
+  exDividend?: {
+    period: string; aggregate: Record<string, number>; direct: Record<string, number>;
+  };
+}
+
 function assertMacdParity(
   aggregateBars: DailyBar[],
   directBars: DailyBar[],
@@ -75,7 +91,7 @@ function assertMacdParity(
   interval: 'weekly' | 'monthly',
   name: string,
   exDividendDate?: string,
-): void {
+): MacdParityEvidence {
   const directByKey = new Map(directBars.map((bar) => [keyOf(bar.date), bar]));
   const overlap = aggregateBars.flatMap((bar) => {
     const direct = directByKey.get(keyOf(bar.date));
@@ -124,6 +140,19 @@ function assertMacdParity(
   expect(tail(directResult.history), `${name} ${interval} historyTail`)
     .toEqual(tail(aggregateResult.history));
 
+  const evidence: MacdParityEvidence = {
+    interval,
+    overlapBars: overlap.length,
+    barsUsed: aggregateResult.state.barsUsed,
+    asOfDate: aggregateResult.state.asOfDate,
+    emaSeedDate: aggregateResult.state.emaSeedDate,
+    dif: aggregateResult.state.dif as number,
+    dea: aggregateResult.state.dea as number,
+    histogram: aggregateResult.state.histogram as number,
+    difMinusDea: (aggregateResult.state.dif as number) - (aggregateResult.state.dea as number),
+    historyTail: tail(aggregateResult.history),
+  };
+
   if (exDividendDate) {
     const eventPeriodKey = keyOf(exDividendDate);
     const eventPair = overlap.find(({ aggregate }) => keyOf(aggregate.date) === eventPeriodKey);
@@ -161,8 +190,23 @@ function assertMacdParity(
     expect(directNormalized, `${name} ${interval} 除息周期规范化值`)
       .toBeCloseTo(aggregateNormalized, 10);
 
-    console.log(name + ' ' + interval + ' ex-dividend ' + exDividendDate + ': period=' + eventDate + ', close/DIF/DEA/H and H/2= DIF-DEA parity');
+    evidence.exDividend = {
+      period: eventDate,
+      aggregate: {
+        close: aggregateEvent.close as number,
+        dif: aggregateEvent.dif as number,
+        dea: aggregateEvent.dea as number,
+        histogram: aggregateEvent.histogram as number,
+      },
+      direct: {
+        close: directEvent.close as number,
+        dif: directEvent.dif as number,
+        dea: directEvent.dea as number,
+        histogram: directEvent.histogram as number,
+      },
+    };
   }
+  return evidence;
 }
 
 describe.skipIf(!process.env.ETF_LIVE)('P3 周/月聚合 vs 直连行情逐根对照', () => {
@@ -206,11 +250,48 @@ describe.skipIf(!process.env.ETF_LIVE)('P3 周/月聚合 vs 直连行情逐根�
       }
       expect(wkSame + wkDiff, `${name} 周线有效对照交集`).toBeGreaterThanOrEqual(MIN_WEEKLY_OVERLAP);
       expect(moSame + moDiff, `${name} 月线有效对照交集`).toBeGreaterThanOrEqual(MIN_MONTHLY_OVERLAP);
-      console.log(`${name}: 周线对照 ${wkSame} / ${wkDiff}；月线对照 ${moSame} / ${moDiff}`);
       expect(wkDiff).toBe(0);
       expect(moDiff).toBe(0);
-      assertMacdParity(weeklyAgg, weeklyDirect, weekKey, 'weekly', name, exDividendCase?.exDividendDate);
-      assertMacdParity(monthlyAgg, monthlyDirect, monthKey, 'monthly', name, exDividendCase?.exDividendDate);
+      const weeklyAggLast = weeklyAgg.at(-1);
+      const weeklyDirectLast = weeklyDirect.at(-1);
+      const monthlyAggLast = monthlyAgg.at(-1);
+      const monthlyDirectLast = monthlyDirect.at(-1);
+      expect(weeklyDirectLast && weekKey(weeklyDirectLast.date), `${name} 周线 lastBarDate`)
+        .toBe(weeklyAggLast && weekKey(weeklyAggLast.date));
+      expect(monthlyDirectLast && monthKey(monthlyDirectLast.date), `${name} 月线 lastBarDate`)
+        .toBe(monthlyAggLast && monthKey(monthlyAggLast.date));
+      const weeklyEvidence = assertMacdParity(weeklyAgg, weeklyDirect, weekKey, 'weekly', name, exDividendCase?.exDividendDate);
+      const monthlyEvidence = assertMacdParity(monthlyAgg, monthlyDirect, monthKey, 'monthly', name, exDividendCase?.exDividendDate);
+      console.log('P3_PARITY ' + JSON.stringify({
+        code,
+        name,
+        daily: {
+          barCount: daily.length,
+          firstBarDate: daily[0]?.date,
+          lastBarDate: daily.at(-1)?.date,
+          lastClose: daily.at(-1)?.close,
+        },
+        weekly: {
+          aggregateBarCount: weeklyAgg.length,
+          directBarCount: weeklyDirect.length,
+          directFirstBarDate: weeklyDirect[0]?.date,
+          directLastBarDate: weeklyDirect.at(-1)?.date,
+          overlap: wkSame + wkDiff,
+          same: wkSame,
+          diff: wkDiff,
+        },
+        monthly: {
+          aggregateBarCount: monthlyAgg.length,
+          directBarCount: monthlyDirect.length,
+          directFirstBarDate: monthlyDirect[0]?.date,
+          directLastBarDate: monthlyDirect.at(-1)?.date,
+          overlap: moSame + moDiff,
+          same: moSame,
+          diff: moDiff,
+        },
+        weeklyMacd: weeklyEvidence,
+        monthlyMacd: monthlyEvidence,
+      }));
     }
     expect(mismatches).toEqual([]);
     console.log('P3 逐根对照：6 类 ETF 周线/月线聚合收盘价与直连行情在交集上全部一致');
