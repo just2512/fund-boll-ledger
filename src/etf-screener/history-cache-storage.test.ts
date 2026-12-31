@@ -1,6 +1,16 @@
-import { describe, expect, it, vi } from 'vitest';
-import { createHistoryCacheRecord, type HistoryCacheIdentity, type HistoryCacheRecord } from './history';
+import { beforeEach, describe, expect, it, vi } from 'vitest';
+import {
+  createHistoryCacheRecord,
+  validateHistoryCacheRecord,
+  type HistoryCacheIdentity,
+  type HistoryCacheRecord,
+} from './history';
 import { createHistoryCacheRepository, createIndexedDbHistoryCacheDriver, type HistoryCacheDriver } from './history-cache-storage';
+
+vi.mock('./history', async (importOriginal) => {
+  const actual = await importOriginal<typeof import('./history')>();
+  return { ...actual, validateHistoryCacheRecord: vi.fn(actual.validateHistoryCacheRecord) };
+});
 
 const identity: HistoryCacheIdentity = {
   assetType: 'etf', code: '510300', exchange: 'SH', provider: 'eastmoney',
@@ -57,6 +67,25 @@ describe('scanner history cache repository', () => {
     const repository = createHistoryCacheRepository(driver);
     await expect(repository.save({ ...record(), barCount: 99 })).rejects.toThrow('拒绝写入无效');
     expect(driver.put).not.toHaveBeenCalled();
+  });
+
+  it('returns equivalent validation through load and loadAll', async () => {
+    const driver = memoryDriver();
+    const repository = createHistoryCacheRepository(driver);
+    await repository.save(record());
+    const key = [...driver.values.keys()][0];
+    const single = await repository.load(identity);
+    const batch = await repository.loadAll!();
+    expect(single).toMatchObject({ valid: true });
+    expect(batch!.get(key)).toEqual(single);
+
+    const corrupted = structuredClone(driver.values.get(key)) as HistoryCacheRecord;
+    corrupted.bars[0].close = 0;
+    driver.values.set(key, corrupted);
+    const invalidSingle = await repository.load(identity);
+    const invalidBatch = await repository.loadAll!();
+    expect(invalidSingle).toEqual({ valid: false, reason: 'bar_invalid:0' });
+    expect(invalidBatch!.get(key)).toEqual(invalidSingle);
   });
 
 
@@ -141,19 +170,31 @@ describe('scanner history cache repository', () => {
   });
 });
 
-describe('manifest validation memo', () => {
-  it('reuses a validated manifest across loadAll and invalidates on fingerprint change', async () => {
+describe('validation lifecycle without cross-read memo', () => {
+  const validate = vi.mocked(validateHistoryCacheRecord);
+  beforeEach(() => validate.mockClear());
+
+  it('revalidates every loadAll without retaining earlier bars or manifests', async () => {
     const driver = memoryDriver();
     const repository = createHistoryCacheRepository(driver);
     await repository.save(record());
     const key = [...driver.values.keys()][0];
+    validate.mockClear();
 
     const first = await repository.loadAll!();
     const firstValidation = first!.get(key);
     expect(firstValidation).toMatchObject({ valid: true });
+    expect(validate).toHaveBeenCalledTimes(1);
 
+    // Simulate IndexedDB returning fresh structured clones on the next read.
+    const fresh = structuredClone(driver.values.get(key)) as HistoryCacheRecord;
+    driver.values.set(key, fresh);
     const second = await repository.loadAll!();
-    expect(second!.get(key)).toBe(firstValidation);
+    const secondValidation = second!.get(key);
+    expect(secondValidation).toEqual(firstValidation);
+    expect(secondValidation).not.toBe(firstValidation);
+    expect(validate).toHaveBeenCalledTimes(2);
+    expect((secondValidation as { valid: true; record: HistoryCacheRecord }).record.bars).toBe(fresh.bars);
 
     driver.values.set(key, {
       ...(driver.values.get(key) as HistoryCacheRecord),
@@ -162,6 +203,54 @@ describe('manifest validation memo', () => {
     });
     const third = await repository.loadAll!();
     expect(third!.get(key)).toMatchObject({ valid: false, reason: 'bar_count_mismatch' });
+    expect(validate).toHaveBeenCalledTimes(3);
+  });
+
+  it('rejects bar corruption even when the manifest fingerprint is unchanged', async () => {
+    const driver = memoryDriver();
+    const repository = createHistoryCacheRepository(driver);
+    await repository.save(record());
+    const key = [...driver.values.keys()][0];
+    validate.mockClear();
+
+    const warm = await repository.loadAll!();
+    expect(warm!.get(key)).toMatchObject({ valid: true });
+    expect(validate).toHaveBeenCalledTimes(1);
+
+    // Same fetchedAt/barCount/date bounds/cacheKey, but one bar is corrupted.
+    const corrupted = structuredClone(driver.values.get(key)) as HistoryCacheRecord;
+    corrupted.bars[0].close = 0;
+    driver.values.set(key, corrupted);
+    const rejected = await repository.loadAll!();
+    expect(rejected!.get(key)).toEqual({ valid: false, reason: 'bar_invalid:0' });
+    expect(validate).toHaveBeenCalledTimes(2);
+
+    // Restoring the valid bars revalidates instead of reusing the failure.
+    driver.values.set(key, structuredClone(record()));
+    const recovered = await repository.loadAll!();
+    expect(recovered!.get(key)).toMatchObject({ valid: true });
+    expect(validate).toHaveBeenCalledTimes(3);
+  });
+
+  it('does not retain invalid records across repeated load calls', async () => {
+    const driver = memoryDriver();
+    const repository = createHistoryCacheRepository(driver);
+    await repository.save(record());
+    const key = [...driver.values.keys()][0];
+    validate.mockClear();
+
+    driver.values.set(key, { ...record(), barCount: 99 });
+    await expect(repository.load(identity)).resolves.toEqual({
+      valid: false, reason: 'bar_count_mismatch',
+    });
+    await expect(repository.load(identity)).resolves.toEqual({
+      valid: false, reason: 'bar_count_mismatch',
+    });
+    expect(validate).toHaveBeenCalledTimes(2);
+
+    driver.values.set(key, record());
+    await expect(repository.load(identity)).resolves.toMatchObject({ valid: true });
+    expect(validate).toHaveBeenCalledTimes(3);
   });
 });
 

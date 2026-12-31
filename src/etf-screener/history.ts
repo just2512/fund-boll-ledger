@@ -50,6 +50,27 @@ function isValidOhlcv(bar: DailyBar): boolean {
   return true;
 }
 
+/** OHLCV bounds check for paths that already checked `close` is finite and positive. */
+function isValidOhlcvValues(
+  close: number,
+  open: unknown,
+  high: unknown,
+  low: unknown,
+  volume: unknown,
+  amount: unknown,
+): boolean {
+  const present = (open !== undefined ? 1 : 0) + (high !== undefined ? 1 : 0)
+    + (low !== undefined ? 1 : 0) + (volume !== undefined ? 1 : 0) + (amount !== undefined ? 1 : 0);
+  if (present === 0) return true;
+  if (present !== 5) return false;
+  if (typeof open !== 'number' || typeof high !== 'number' || typeof low !== 'number'
+    || typeof volume !== 'number' || typeof amount !== 'number') return false;
+  if (!Number.isFinite(open) || open <= 0 || !Number.isFinite(high) || high <= 0
+    || !Number.isFinite(low) || low <= 0 || !Number.isFinite(volume) || volume < 0
+    || !Number.isFinite(amount) || amount < 0) return false;
+  return high >= open && high >= low && high >= close && low <= open && low <= high && low <= close;
+}
+
 /** Copy only the declared daily-bar fields, preserving optional OHLCV when present. */
 export function copyDailyBar(bar: DailyBar): DailyBar {
   const copy: DailyBar = { date: bar.date, close: bar.close };
@@ -88,7 +109,9 @@ export function mergeKlinePages(pages: readonly (readonly DailyBar[])[]): DailyB
   for (const page of pages) {
     for (const bar of page) {
       if (!Number.isFinite(bar.close) || bar.close <= 0) throw new Error(`无效收盘价：${bar.date}`);
-      if (!isValidOhlcv(bar)) throw new Error(`无效 OHLCV：${bar.date}`);
+      if (!isValidOhlcvValues(bar.close, bar.open, bar.high, bar.low, bar.volume, bar.amount)) {
+        throw new Error(`无效 OHLCV：${bar.date}`);
+      }
       const previous = byDate.get(bar.date);
       if (previous !== undefined) {
         if (previous.close !== bar.close) {
@@ -208,8 +231,27 @@ export type HistoryCacheValidation =
 function isCacheRecord(value: unknown): value is Record<string, unknown> {
   return value !== null && typeof value === 'object' && !Array.isArray(value);
 }
+/** Fast equivalent of isIsoDate for hot bar loops (calendar range check only, no epoch-day math). */
 function isCacheDate(value: unknown): value is string {
-  return isIsoDate(value);
+  if (typeof value !== 'string' || value.length !== 10 || value[4] !== '-' || value[7] !== '-') return false;
+  const c0 = value.charCodeAt(0) - 48;
+  const c1 = value.charCodeAt(1) - 48;
+  const c2 = value.charCodeAt(2) - 48;
+  const c3 = value.charCodeAt(3) - 48;
+  const c5 = value.charCodeAt(5) - 48;
+  const c6 = value.charCodeAt(6) - 48;
+  const c8 = value.charCodeAt(8) - 48;
+  const c9 = value.charCodeAt(9) - 48;
+  if ((c0 | c1 | c2 | c3 | c5 | c6 | c8 | c9) < 0) return false;
+  if (c0 > 9 || c1 > 9 || c2 > 9 || c3 > 9 || c5 > 9 || c6 > 9 || c8 > 9 || c9 > 9) return false;
+  const year = c0 * 1000 + c1 * 100 + c2 * 10 + c3;
+  const month = c5 * 10 + c6;
+  const day = c8 * 10 + c9;
+  if (month < 1 || month > 12 || day < 1) return false;
+  const leap = year % 4 === 0 && (year % 100 !== 0 || year % 400 === 0);
+  const daysInMonth = month === 2 ? (leap ? 29 : 28)
+    : month === 4 || month === 6 || month === 9 || month === 11 ? 30 : 31;
+  return day <= daysInMonth;
 }
 function isPageCursor(value: unknown): value is string {
   if (typeof value !== 'string' || !/^\d{8}$/.test(value)) return false;
@@ -247,10 +289,13 @@ export function createHistoryCacheRecord(args: {
   if (!Number.isFinite(fetched.getTime()) || fetched.toISOString() !== fetchedAt) throw new Error('缓存 fetchedAt 必须是有效 ISO 8601 时间');
   if (!bars.length) throw new Error('空历史序列不得写入缓存');
   let previous: string | undefined;
-  for (const [index, bar] of bars.entries()) {
+  for (let index = 0; index < bars.length; index += 1) {
+    const bar = bars[index];
     if (!isCacheDate(bar.date)) throw new Error(`缓存第 ${index + 1} 根日期无效`);
     if (!Number.isFinite(bar.close) || bar.close <= 0) throw new Error(`缓存第 ${index + 1} 根收盘价无效`);
-    if (!isValidOhlcv(bar)) throw new Error(`缓存第 ${index + 1} 根 OHLCV 无效`);
+    if (!isValidOhlcvValues(bar.close, bar.open, bar.high, bar.low, bar.volume, bar.amount)) {
+      throw new Error(`缓存第 ${index + 1} 根 OHLCV 无效`);
+    }
     if (previous !== undefined && bar.date <= previous) throw new Error('缓存日线必须按日期严格升序且不得重复');
     previous = bar.date;
   }
@@ -288,12 +333,14 @@ export function createHistoryCacheRecord(args: {
 export function validateHistoryCacheRecord(value: unknown, expected: HistoryCacheIdentity): HistoryCacheValidation {
   try { assertCacheIdentity(expected); } catch { return { valid: false, reason: 'expected_identity_invalid' }; }
   if (!isCacheRecord(value)) return { valid: false, reason: 'record_not_object' };
-  const identityFields: (keyof HistoryCacheIdentity)[] = [
-    'assetType', 'code', 'exchange', 'provider', 'adjustment', 'timeframe', 'schemaVersion', 'parserVersion',
-  ];
-  for (const field of identityFields) {
-    if (value[field] !== expected[field]) return { valid: false, reason: `identity_mismatch:${field}` };
-  }
+  if (value.assetType !== expected.assetType) return { valid: false, reason: 'identity_mismatch:assetType' };
+  if (value.code !== expected.code) return { valid: false, reason: 'identity_mismatch:code' };
+  if (value.exchange !== expected.exchange) return { valid: false, reason: 'identity_mismatch:exchange' };
+  if (value.provider !== expected.provider) return { valid: false, reason: 'identity_mismatch:provider' };
+  if (value.adjustment !== expected.adjustment) return { valid: false, reason: 'identity_mismatch:adjustment' };
+  if (value.timeframe !== expected.timeframe) return { valid: false, reason: 'identity_mismatch:timeframe' };
+  if (value.schemaVersion !== expected.schemaVersion) return { valid: false, reason: 'identity_mismatch:schemaVersion' };
+  if (value.parserVersion !== expected.parserVersion) return { valid: false, reason: 'identity_mismatch:parserVersion' };
   if (typeof value.fetchedAt !== 'string') return { valid: false, reason: 'fetched_at_missing' };
   const fetched = new Date(value.fetchedAt);
   if (!Number.isFinite(fetched.getTime()) || fetched.toISOString() !== value.fetchedAt) return { valid: false, reason: 'fetched_at_invalid' };
@@ -301,16 +348,34 @@ export function validateHistoryCacheRecord(value: unknown, expected: HistoryCach
     || !Number.isSafeInteger(value.barCount) || value.barCount <= 0 || value.barCount !== value.bars.length) {
     return { valid: false, reason: 'bar_count_mismatch' };
   }
+  const rawBars = value.bars;
   let previous: string | undefined;
-  for (const [index, bar] of value.bars.entries()) {
-    if (!isCacheRecord(bar) || !isCacheDate(bar.date) || typeof bar.close !== 'number'
-      || !Number.isFinite(bar.close) || bar.close <= 0) return { valid: false, reason: `bar_invalid:${index}` };
-    if (!isValidOhlcv(bar as unknown as DailyBar)) return { valid: false, reason: `bar_invalid:${index}` };
-    if (previous !== undefined && bar.date <= previous) return { valid: false, reason: 'bars_not_strictly_ascending' };
-    previous = bar.date;
+  for (let index = 0; index < rawBars.length; index += 1) {
+    const rawBar = rawBars[index] as unknown;
+    if (rawBar === null || typeof rawBar !== 'object' || Array.isArray(rawBar)) {
+      return { valid: false, reason: `bar_invalid:${index}` };
+    }
+    const bar = rawBar as Record<string, unknown>;
+    const date = bar.date;
+    if (!isCacheDate(date)) return { valid: false, reason: `bar_invalid:${index}` };
+    const close = bar.close;
+    if (typeof close !== 'number' || !Number.isFinite(close) || close <= 0) {
+      return { valid: false, reason: `bar_invalid:${index}` };
+    }
+    if (!isValidOhlcvValues(close, bar.open, bar.high, bar.low, bar.volume, bar.amount)) {
+      return { valid: false, reason: `bar_invalid:${index}` };
+    }
+    if (previous !== undefined && date <= previous) return { valid: false, reason: 'bars_not_strictly_ascending' };
+    previous = date;
   }
-  const first = (value.bars[0] as CachedDailyBar).date;
-  const last = (value.bars[value.bars.length - 1] as CachedDailyBar).date;
+  // Validated bars stay shared with the input record instead of being copied
+  // bar-by-bar: preloading the full warm cache previously held both the raw
+  // IndexedDB records and a full second copy of every bar. Callers treat
+  // validated records as read-only; createHistoryCacheRecord still copies input
+  // bars when constructing new records.
+  const bars = rawBars as CachedDailyBar[];
+  const first = bars[0].date;
+  const last = bars[bars.length - 1].date;
   if (value.firstBarDate !== first || value.lastBarDate !== last) return { valid: false, reason: 'date_bounds_mismatch' };
   // Older cache records predate page checkpoints; treat them as completed histories.
   const historyComplete = value.historyComplete === undefined ? true : value.historyComplete;
@@ -342,7 +407,7 @@ export function validateHistoryCacheRecord(value: unknown, expected: HistoryCach
       valid: true,
       record: {
         ...(value as unknown as HistoryCacheRecord), historyComplete,
-        bars: (value.bars as CachedDailyBar[]).map(copyDailyBar),
+        bars,
         lastSuccessfulProbeAt: probeAt,
         lastSuccessfulProbeTradingDate: normalizedProbeDate,
       },
@@ -353,7 +418,7 @@ export function validateHistoryCacheRecord(value: unknown, expected: HistoryCach
     valid: true,
     record: {
       ...(value as unknown as HistoryCacheRecord), historyComplete,
-      bars: (value.bars as CachedDailyBar[]).map(copyDailyBar),
+      bars,
     },
   };
 }
