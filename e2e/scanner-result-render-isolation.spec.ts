@@ -221,7 +221,21 @@ test('进度更新不触发 1,730 行结果表重新渲染', async ({ page }) =>
     buffer: Buffer.from(JSON.stringify(snapshot)),
   });
   await expect(page.getByText(/已加载快照：1730 只 ETF/)).toBeVisible();
-  await expect(page.getByTestId('results').locator('tbody tr')).toHaveCount(1730);
+  await expect(page.getByTestId('summary')).toContainText('总数 1730');
+  const flatLoaded = await page.evaluate(() => {
+    const rows = [...document.querySelectorAll('[data-testid="results"] tbody tr.scanner-virtual-row')];
+    return {
+      totalNodes: document.getElementsByTagName('*').length,
+      renderedRows: rows.length,
+      firstCode: rows[0]?.querySelector('td')?.textContent?.trim() ?? null,
+      lastCode: rows[rows.length - 1]?.querySelector('td')?.textContent?.trim() ?? null,
+      rowHeight: rows[0]?.getBoundingClientRect().height ?? null,
+    };
+  });
+  console.log('RESULTS_DOM_SNAPSHOT', JSON.stringify({ phase: 'flat-loaded', ...flatLoaded }));
+  expect(flatLoaded.renderedRows).toBeGreaterThan(0);
+  expect(flatLoaded.renderedRows).toBeLessThan(200);
+  await expect(page.getByTestId('results').locator('tbody tr.scanner-virtual-row')).not.toHaveCount(1730);
   await page.evaluate((value) => {
     (window as any).__HARNESS_SNAPSHOT__ = value;
   }, snapshot);
@@ -280,5 +294,234 @@ test('进度更新不触发 1,730 行结果表重新渲染', async ({ page }) =>
   expect(observation.probe.panelProgressRenders).toBe(0);
   expect(observation.probe.panelFinishRenders).toBe(1);
   expect(observation.probe.commits).toBeGreaterThan(100);
-  await expect(page.getByTestId('results').locator('tbody tr')).toHaveCount(1730);
+  const flatAfterRefresh = await page.evaluate(() => {
+    const rows = [...document.querySelectorAll('[data-testid="results"] tbody tr.scanner-virtual-row')];
+    return {
+      totalNodes: document.getElementsByTagName('*').length,
+      renderedRows: rows.length,
+      firstCode: rows[0]?.querySelector('td')?.textContent?.trim() ?? null,
+      lastCode: rows[rows.length - 1]?.querySelector('td')?.textContent?.trim() ?? null,
+    };
+  });
+  console.log('RESULTS_DOM_SNAPSHOT', JSON.stringify({ phase: 'flat-after-refresh', ...flatAfterRefresh }));
+  expect(flatAfterRefresh.renderedRows).toBeGreaterThan(0);
+  expect(flatAfterRefresh.renderedRows).toBeLessThan(200);
+  await expect(page.getByTestId('summary')).toContainText('总数 1730');
+});
+
+function makeGroupedSnapshot(rowCount: number) {
+  const base = makeSnapshot(rowCount);
+  return {
+    ...base,
+    rows: base.rows.map((row, index) => {
+      if (index % 17 === 0) return row;
+      const groupIndex = index % 12;
+      return {
+        ...row,
+        benchmark: {
+          verification: 'verified',
+          indexProvider: '中证指数',
+          indexCode: `000${String(groupIndex).padStart(3, '0')}`,
+          indexName: `测试指数${groupIndex}`,
+          indexMethodologyVersion: '2020-06',
+          returnType: 'price_return',
+          currency: 'CNY',
+          fxHedged: false,
+        },
+      };
+    }),
+  };
+}
+
+test('扫描结果虚拟化：完整数据可访问、末尾行可操作、滚动/搜索/详情/分组保持正确', async ({ page }) => {
+  test.setTimeout(120_000);
+  await page.goto(harnessUrl);
+  await expect(page.getByRole('heading', { name: '扫描结果' })).toBeVisible();
+  await page.locator('.scanner-period-head input[type="checkbox"]').nth(0).check();
+  const monthlyRules = page.getByTestId('rules-monthly');
+  await monthlyRules.getByRole('button', { name: '＋ 加规则' }).click();
+  await monthlyRules.getByLabel('MACD 筛选条件').last().selectOption('dif-positive');
+
+  const snapshot = makeSnapshot(1730);
+  await page.locator('.scanner-actions input[type=file]').setInputFiles({
+    name: 'virtual-flat.json',
+    mimeType: 'application/json',
+    buffer: Buffer.from(JSON.stringify(snapshot)),
+  });
+  await expect(page.getByText(/已加载快照：1730 只 ETF/)).toBeVisible();
+  await expect(page.getByTestId('summary')).toContainText('总数 1730');
+
+  const flatInitial = await page.evaluate(() => {
+    const container = document.querySelector('[data-testid="results"]') as HTMLElement;
+    const containerRect = container.getBoundingClientRect();
+    const rows = [...container.querySelectorAll('tbody tr.scanner-virtual-row')];
+    const visible = rows.filter((node) => {
+      const rect = node.getBoundingClientRect();
+      return rect.height > 0 && rect.bottom > containerRect.top && rect.top < containerRect.bottom;
+    });
+    const codeOf = (node: Element) => node.querySelector('td')?.textContent?.trim() ?? null;
+    return {
+      totalNodes: document.getElementsByTagName('*').length,
+      renderedRows: rows.length,
+      visibleRows: visible.length,
+      firstVisibleCode: visible.length ? codeOf(visible[0]) : null,
+      lastVisibleCode: visible.length ? codeOf(visible[visible.length - 1]) : null,
+    };
+  });
+  console.log('RESULTS_VIRTUAL_FLAT_INITIAL', JSON.stringify(flatInitial));
+  expect(flatInitial.renderedRows).toBeGreaterThan(0);
+  expect(flatInitial.renderedRows).toBeLessThan(200);
+
+  // 搜索任意末尾代码：完整 1730 条数据仍可访问。
+  const searchInput = page.getByPlaceholder('按代码 / 名称过滤');
+  await searchInput.fill('101729');
+  const searchedRow = page.getByTestId('results').locator('tbody tr.scanner-virtual-row').filter({ hasText: '101729' });
+  await expect(searchedRow).toBeVisible();
+  await expect(searchedRow).toContainText('测试ETF1729');
+  await searchInput.fill('');
+  await expect(page.getByTestId('results').locator('tbody tr.scanner-virtual-row').first()).toContainText('100000');
+
+  // 滚动到末尾：最后一行必须可见且可操作。
+  const flatScroll = page.locator('.scanner-results-scroll');
+  const flatScrollTiming = await page.evaluate(async () => {
+    const el = document.querySelector('.scanner-results-scroll') as HTMLElement;
+    const startedAt = performance.now();
+    el.scrollTop = el.scrollHeight;
+    await new Promise<void>((resolve) => requestAnimationFrame(() => requestAnimationFrame(() => resolve())));
+    return { ms: Number((performance.now() - startedAt).toFixed(2)), scrollTop: el.scrollTop, scrollHeight: el.scrollHeight, clientHeight: el.clientHeight };
+  });
+  const lastRow = page.getByTestId('results').locator('tbody tr.scanner-virtual-row').filter({ hasText: '101729' });
+  await expect(lastRow).toBeVisible();
+  const flatBottom = await page.evaluate(() => {
+    const container = document.querySelector('.scanner-results-scroll') as HTMLElement;
+    const rows = [...container.querySelectorAll('tbody tr.scanner-virtual-row')];
+    const visible = rows.filter((node) => {
+      const rect = node.getBoundingClientRect();
+      const containerRect = container.getBoundingClientRect();
+      return rect.height > 0 && rect.bottom > containerRect.top && rect.top < containerRect.bottom;
+    });
+    const codeOf = (node: Element) => node.querySelector('td')?.textContent?.trim() ?? null;
+    return {
+      totalNodes: document.getElementsByTagName('*').length,
+      renderedRows: rows.length,
+      visibleRows: visible.length,
+      firstVisibleCode: visible.length ? codeOf(visible[0]) : null,
+      lastVisibleCode: visible.length ? codeOf(visible[visible.length - 1]) : null,
+    };
+  });
+  console.log('RESULTS_VIRTUAL_FLAT_BOTTOM', JSON.stringify({ ...flatBottom, scrollTiming: flatScrollTiming }));
+  expect(flatBottom.renderedRows).toBeGreaterThan(0);
+  expect(flatBottom.renderedRows).toBeLessThan(200);
+  expect(flatBottom.lastVisibleCode).toBe('101729');
+
+  // 展开末尾行详情：详情可见、不被裁剪；继续保持窗口化，不挂载全量行。
+  await lastRow.getByRole('button', { name: '查看详情' }).click();
+  await expect(lastRow.getByRole('button', { name: '收起详情' })).toBeVisible();
+  const detailRow = page.getByTestId('results').locator('tbody tr.scanner-detail-row');
+  await expect(detailRow).toHaveCount(1);
+  await expect(page.getByTestId('scanner-period-detail-monthly')).toBeVisible();
+  await detailRow.scrollIntoViewIfNeeded();
+  const detailCheck = await page.evaluate(() => {
+    const container = document.querySelector('.scanner-results-scroll') as HTMLElement;
+    const detail = container.querySelector('tbody tr.scanner-detail-row') as HTMLElement;
+    const containerRect = container.getBoundingClientRect();
+    const detailRect = detail.getBoundingClientRect();
+    return {
+      detailHeight: Number(detailRect.height.toFixed(2)),
+      detailVisibleInContainer: detailRect.bottom > containerRect.top && detailRect.top < containerRect.bottom,
+      renderedRows: container.querySelectorAll('tbody tr.scanner-virtual-row').length,
+      scrollHeight: container.scrollHeight,
+      scrollTop: container.scrollTop,
+    };
+  });
+  console.log('RESULTS_VIRTUAL_FLAT_DETAIL', JSON.stringify(detailCheck));
+  expect(detailCheck.detailHeight).toBeGreaterThan(0);
+  expect(detailCheck.detailVisibleInContainer).toBe(true);
+  expect(detailCheck.renderedRows).toBeLessThan(200);
+
+  // 加入操作：末尾行操作可用并产生加入请求提示。
+  await lastRow.getByRole('button', { name: '加入', exact: true }).click();
+  await expect(page.getByText(/101729 加入请求已提交/)).toBeVisible();
+
+  // 已展开末尾行后滚回顶部：窗口仍只渲染少量行，展开行不会被裁剪或丢失。
+  await flatScroll.evaluate((el) => { el.scrollTop = 0; });
+  await expect(page.getByTestId('results').locator('tbody tr.scanner-virtual-row').first()).toContainText('100000');
+  const afterScrollTop = await page.evaluate(() => {
+    const container = document.querySelector('.scanner-results-scroll') as HTMLElement;
+    return {
+      renderedRows: container.querySelectorAll('tbody tr.scanner-virtual-row').length,
+      detailRows: container.querySelectorAll('tbody tr.scanner-detail-row').length,
+      scrollTop: container.scrollTop,
+    };
+  });
+  console.log('RESULTS_VIRTUAL_FLAT_BACK_TO_TOP', JSON.stringify(afterScrollTop));
+  expect(afterScrollTop.renderedRows).toBeLessThan(200);
+  expect(afterScrollTop.detailRows).toBe(1);
+
+  // 分组视图：12 个已验证分组 + unresolved 区域，分组行同样窗口化。
+  await page.locator('.scanner-actions input[type=file]').setInputFiles({
+    name: 'virtual-grouped.json',
+    mimeType: 'application/json',
+    buffer: Buffer.from(JSON.stringify(makeGroupedSnapshot(1730))),
+  });
+  await expect(page.getByText(/已加载快照：1730 只 ETF/)).toBeVisible();
+  await page.getByRole('button', { name: '按指数分组' }).click();
+  await expect(page.getByTestId('grouped')).toBeVisible();
+  const groupedTop = await page.evaluate(() => {
+    const container = document.querySelector('[data-testid="grouped"]') as HTMLElement;
+    return {
+      totalNodes: document.getElementsByTagName('*').length,
+      renderedRows: container.querySelectorAll('tbody tr.scanner-virtual-row').length,
+      verifiedGroups: container.querySelectorAll('section.scanner-group').length - container.querySelectorAll('section.scanner-group-unresolved').length,
+      comparePanels: container.querySelectorAll('.product-compare').length,
+      firstGroupCode: container.querySelector('section.scanner-group tbody tr.scanner-virtual-row td')?.textContent?.trim() ?? null,
+    };
+  });
+  console.log('RESULTS_VIRTUAL_GROUPED_TOP', JSON.stringify(groupedTop));
+  expect(groupedTop.verifiedGroups).toBe(12);
+  expect(groupedTop.comparePanels).toBe(12);
+  expect(groupedTop.renderedRows).toBeGreaterThan(0);
+  expect(groupedTop.renderedRows).toBeLessThan(1730);
+  expect(groupedTop.renderedRows).toBeLessThan(300);
+
+  // unresolved 区域仍可用：滚动到末尾可见最后一条待核实标的，并可展开详情。
+  const groupedScrollTiming = await page.evaluate(async () => {
+    const el = document.querySelector('[data-testid="grouped"]') as HTMLElement;
+    const startedAt = performance.now();
+    el.scrollTop = el.scrollHeight;
+    await new Promise<void>((resolve) => requestAnimationFrame(() => requestAnimationFrame(() => resolve())));
+    return { ms: Number((performance.now() - startedAt).toFixed(2)), scrollTop: el.scrollTop, scrollHeight: el.scrollHeight, clientHeight: el.clientHeight };
+  });
+  const unresolvedSection = page.getByTestId('grouped').locator('section.scanner-group-unresolved');
+  await expect(unresolvedSection).toContainText('指数信息待核实');
+  const lastUnresolvedRow = unresolvedSection.locator('tbody tr.scanner-virtual-row').filter({ hasText: '101717' });
+  await expect(lastUnresolvedRow).toBeVisible();
+  await lastUnresolvedRow.getByRole('button', { name: '查看详情' }).click();
+  await expect(unresolvedSection.locator('tbody tr.scanner-detail-row')).toHaveCount(1);
+  await expect(unresolvedSection.getByTestId('scanner-period-detail-monthly')).toBeVisible();
+  const groupedBottom = await page.evaluate(() => {
+    const container = document.querySelector('[data-testid="grouped"]') as HTMLElement;
+    return {
+      totalNodes: document.getElementsByTagName('*').length,
+      renderedRows: container.querySelectorAll('tbody tr.scanner-virtual-row').length,
+    };
+  });
+  console.log('RESULTS_VIRTUAL_GROUPED_BOTTOM', JSON.stringify({ ...groupedBottom, scrollTiming: groupedScrollTiming }));
+  expect(groupedBottom.renderedRows).toBeLessThan(300);
+  expect(groupedBottom.renderedRows).toBeGreaterThan(0);
+
+  // 分组中段滚动后仍只渲染少量行。
+  await page.getByTestId('grouped').evaluate((el) => { el.scrollTop = el.scrollHeight / 2; });
+  await page.waitForTimeout(100);
+  const groupedMiddle = await page.evaluate(() => {
+    const container = document.querySelector('[data-testid="grouped"]') as HTMLElement;
+    return {
+      renderedRows: container.querySelectorAll('tbody tr.scanner-virtual-row').length,
+      scrollTop: container.scrollTop,
+      visibleCodes: [...container.querySelectorAll('tbody tr.scanner-virtual-row')].slice(0, 3).map((row) => row.querySelector('td')?.textContent?.trim() ?? ''),
+    };
+  });
+  console.log('RESULTS_VIRTUAL_GROUPED_MIDDLE', JSON.stringify(groupedMiddle));
+  expect(groupedMiddle.renderedRows).toBeGreaterThan(0);
+  expect(groupedMiddle.renderedRows).toBeLessThan(300);
 });
