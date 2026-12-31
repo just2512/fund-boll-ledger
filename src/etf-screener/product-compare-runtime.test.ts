@@ -35,6 +35,31 @@ const PROFILE_159915 = parseFundProductProfile({
   feeUrl: 'https://fundf10.eastmoney.com/jjfl_159915.html',
 });
 
+function fixtureProfile(code: string): FundProductProfile {
+  return parseFundProductProfile({
+    code,
+    pingzhongJs: fixture(`${code}.pingzhong.trimmed.js`),
+    feeHtml: fixture(`${code}.jjfl.trimmed.html`),
+    fetchedAt: '2026-12-29T16:00:00.000Z',
+    profileUrl: `https://fund.eastmoney.com/pingzhongdata/${code}.js`,
+    feeUrl: `https://fundf10.eastmoney.com/jjfl_${code}.html`,
+  });
+}
+
+function fixtureProfileFromHtml(code: string, feeHtml: string): FundProductProfile {
+  return parseFundProductProfile({
+    code,
+    pingzhongJs: fixture(`${code}.pingzhong.trimmed.js`),
+    feeHtml,
+    fetchedAt: '2026-12-29T16:00:00.000Z',
+    profileUrl: `https://fund.eastmoney.com/pingzhongdata/${code}.js`,
+    feeUrl: `https://fundf10.eastmoney.com/jjfl_${code}.html`,
+  });
+}
+
+const PROFILE_511660 = fixtureProfile('511660');
+const PROFILE_511990 = fixtureProfile('511990');
+
 const L = (date: string, value: number): LevelPoint => ({ date, value });
 
 function makeProfile(overrides: Partial<FundProductProfile> = {}): FundProductProfile {
@@ -346,6 +371,69 @@ describe('P9 产品比较运行时：口径、门槛与 MISSING', () => {
     expect(result.fees.salesServicePercentPerYear).toBe(0);
     expect(result.fees.display.salesService).toBe('0.00%（每年）');
     expect(result.missing.some((m) => m.field === 'fees.salesServicePercentPerYear')).toBe(false);
+  });
+
+  it('真实 511990（0.00%）/ 511660（0.25%）销售服务费披露并携带来源/日期/单位证据', () => {
+    const zero = compareProductProfile({ profile: PROFILE_511990 });
+    expect(zero.fees.salesServicePercentPerYear).toBe(0);
+    expect(zero.fees.display.salesService).toBe('0.00%（每年）');
+    expect(zero.missing.some((m) => m.field === 'fees.salesServicePercentPerYear')).toBe(false);
+    expect(zero.feeEvidence.find((e) => e.field === 'salesServicePercentPerYear')).toEqual({
+      field: 'salesServicePercentPerYear',
+      label: '销售服务费率',
+      status: 'disclosed',
+      percentPerYear: 0,
+      unit: '%（每年）',
+      sourceUrl: 'https://fundf10.eastmoney.com/jjfl_511990.html',
+      fetchedAt: '2026-12-29T16:00:00.000Z',
+      sourceEvidence: '0.00%（每年）',
+    });
+
+    const nonzero = compareProductProfile({ profile: PROFILE_511660 });
+    expect(nonzero.fees.salesServicePercentPerYear).toBe(0.25);
+    expect(nonzero.fees.display).toEqual({
+      management: '0.25%（每年）',
+      custodian: '0.08%（每年）',
+      salesService: '0.25%（每年）',
+    });
+    expect(nonzero.missing.some((m) => m.field === 'fees.salesServicePercentPerYear')).toBe(false);
+  });
+
+  it('销售服务费缺失原因区分未披露(absent)与解析失败(parse_error)/抓取失败(fetch_error)，旧 profile 无证据时 feeEvidence 为空', () => {
+    const absent = compareProductProfile({ profile: PROFILE_510300 });
+    expect(absent.feeEvidence.find((e) => e.field === 'salesServicePercentPerYear')?.status).toBe('absent');
+    const absentReason = absent.missing.find((m) => m.field === 'fees.salesServicePercentPerYear')?.reason;
+    expect(absentReason).toBe('费率页已读取但未披露销售服务费率（运作费用表格无“销售服务费率”行）');
+
+    const parseErrorProfile = fixtureProfileFromHtml(
+      '510300',
+      '<div><label>运作费用</label><table class="jjfl"><tr><td>管理费率</td><td>0.15%（每年）</td><td>托管费率</td><td>0.05%（每年）</td><td>销售服务费率</td><td>--</td></tr></table></div>',
+    );
+    const parseError = compareProductProfile({ profile: parseErrorProfile });
+    expect(parseError.fees.salesServicePercentPerYear).toBeUndefined();
+    expect(parseError.feeEvidence.find((e) => e.field === 'salesServicePercentPerYear')?.status).toBe('parse_error');
+    expect(parseError.missing.find((m) => m.field === 'fees.salesServicePercentPerYear')?.reason)
+      .toBe('费率页已读取但销售服务费率格式无法解析（原始内容：--）');
+
+    const fetchErrorProfile = parseFundProductProfile({
+      code: '510300',
+      pingzhongJs: fixture('510300.pingzhong.trimmed.js'),
+      feeHtml: undefined,
+      feeError: '基金费率(jjfl) HTTP 500',
+      fetchedAt: '2026-12-29T16:00:00.000Z',
+      profileUrl: 'https://fund.eastmoney.com/pingzhongdata/510300.js',
+      feeUrl: 'https://fundf10.eastmoney.com/jjfl_510300.html',
+    });
+    const fetchError = compareProductProfile({ profile: fetchErrorProfile });
+    expect(fetchError.feeEvidence.find((e) => e.field === 'salesServicePercentPerYear')?.status).toBe('fetch_error');
+    const fetchReason = fetchError.missing.find((m) => m.field === 'fees.salesServicePercentPerYear')?.reason;
+    expect(fetchReason).toBe('费率页抓取失败：基金费率(jjfl) HTTP 500');
+
+    expect(new Set([absentReason, parseError.missing.find((m) => m.field === 'fees.salesServicePercentPerYear')!.reason, fetchReason]).size).toBe(3);
+
+    const legacy = compareProductProfile({ profile: makeProfile({ fees: {} }) });
+    expect(legacy.feeEvidence).toEqual([]);
+    expect(legacy.missing.find((m) => m.field === 'fees.salesServicePercentPerYear')?.reason).toContain('缺失或非法');
   });
 
   it('仅 ETF：非 ETF 名称抛错；同行批量保持输入顺序且不排名', () => {

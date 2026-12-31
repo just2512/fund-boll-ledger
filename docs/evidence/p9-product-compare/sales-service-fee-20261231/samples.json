@@ -1,0 +1,531 @@
+{
+  "generatedAt": "2026-12-31T13:05:17.456Z",
+  "source": "东方财富 fundf10 jjfl 运作费用表格 + fund.eastmoney.com pingzhongdata",
+  "fetchCapturedLocal": "2026-12-31 20:29-21:05 +08:00 (curl, HTTP/1.1)",
+  "samples": [
+    {
+      "code": "511990",
+      "name": "华宝添益ETF",
+      "feeUrl": "https://fundf10.eastmoney.com/jjfl_511990.html",
+      "feeHttp": {
+        "status": 200,
+        "httpDate": "Thu, 31 Dec 2026 12:29:41 GMT",
+        "contentType": "text/html; charset=utf-8"
+      },
+      "feeBytes": 44845,
+      "feeSha256": "08cfc9210e63e5ee1f641d16e6013cda39bdc3aa4594e1b5470afb0dedd5d22e",
+      "profileUrl": "https://fund.eastmoney.com/pingzhongdata/511990.js",
+      "profileHttp": {
+        "status": 200,
+        "httpDate": "Thu, 31 Dec 2026 12:00:17 GMT",
+        "contentType": "application/javascript"
+      },
+      "profileBytes": 423035,
+      "profileSha256": "28a26096fa9cec4e71f0e8d974ad0e7956d327c55e61bf5ee18e04837125c729",
+      "feeTable": {
+        "cells": [
+          "管理费率",
+          "0.35%（每年）",
+          "托管费率",
+          "0.09%（每年）",
+          "销售服务费率",
+          "0.00%（每年）"
+        ],
+        "pairs": [
+          [
+            "管理费率",
+            "0.35%（每年）"
+          ],
+          [
+            "托管费率",
+            "0.09%（每年）"
+          ],
+          [
+            "销售服务费率",
+            "0.00%（每年）"
+          ]
+        ]
+      },
+      "productionParse": {
+        "fees": {
+          "managementPercentPerYear": 0.35,
+          "custodianPercentPerYear": 0.09,
+          "salesServicePercentPerYear": 0
+        },
+        "feeEvidence": [
+          {
+            "field": "managementPercentPerYear",
+            "label": "管理费率",
+            "status": "disclosed",
+            "percentPerYear": 0.35,
+            "unit": "%（每年）",
+            "sourceUrl": "https://fundf10.eastmoney.com/jjfl_511990.html",
+            "fetchedAt": "2026-12-31T12:29:41.000Z",
+            "sourceEvidence": "0.35%（每年）"
+          },
+          {
+            "field": "custodianPercentPerYear",
+            "label": "托管费率",
+            "status": "disclosed",
+            "percentPerYear": 0.09,
+            "unit": "%（每年）",
+            "sourceUrl": "https://fundf10.eastmoney.com/jjfl_511990.html",
+            "fetchedAt": "2026-12-31T12:29:41.000Z",
+            "sourceEvidence": "0.09%（每年）"
+          },
+          {
+            "field": "salesServicePercentPerYear",
+            "label": "销售服务费率",
+            "status": "disclosed",
+            "percentPerYear": 0,
+            "unit": "%（每年）",
+            "sourceUrl": "https://fundf10.eastmoney.com/jjfl_511990.html",
+            "fetchedAt": "2026-12-31T12:29:41.000Z",
+            "sourceEvidence": "0.00%（每年）"
+          }
+        ],
+        "missingFees": [],
+        "otherMissing": [
+          {
+            "field": "totalReturnSeries",
+            "status": "MISSING",
+            "reason": "Data_netWorthTrend 缺失、结构异常、样本不足 2、存在重复日期或非法值"
+          },
+          {
+            "field": "cumulativeNavSeries",
+            "status": "MISSING",
+            "reason": "Data_ACWorthTrend 缺失、结构异常、样本不足 2、存在重复日期或非法值"
+          }
+        ]
+      }
+    },
+    {
+      "code": "510300",
+      "name": "沪深300ETF华泰柏瑞",
+      "feeUrl": "https://fundf10.eastmoney.com/jjfl_510300.html",
+      "feeHttp": {
+        "status": 200,
+        "httpDate": "Thu, 31 Dec 2026 12:29:42 GMT",
+        "contentType": "text/html; charset=utf-8"
+      },
+      "feeBytes": 42899,
+      "feeSha256": "f45c6d89f4b85c404420f83a9b982cd29809a5e07a8c401d0b66a7a3bfcb7184",
+      "profileUrl": "https://fund.eastmoney.com/pingzhongdata/510300.js",
+      "profileHttp": {
+        "status": 200,
+        "httpDate": "Thu, 31 Dec 2026 11:56:45 GMT",
+        "contentType": "application/javascript"
+      },
+      "profileBytes": 553397,
+      "profileSha256": "0a081236b0915dce9c2d38ed5e9524e907238e62693d61f1446788fe4eff83ce",
+      "feeTable": {
+        "cells": [
+          "管理费率",
+          "0.15%（每年）",
+          "托管费率",
+          "0.05%（每年）"
+        ],
+        "pairs": [
+          [
+            "管理费率",
+            "0.15%（每年）"
+          ],
+          [
+            "托管费率",
+            "0.05%（每年）"
+          ]
+        ]
+      },
+      "productionParse": {
+        "fees": {
+          "managementPercentPerYear": 0.15,
+          "custodianPercentPerYear": 0.05
+        },
+        "feeEvidence": [
+          {
+            "field": "managementPercentPerYear",
+            "label": "管理费率",
+            "status": "disclosed",
+            "percentPerYear": 0.15,
+            "unit": "%（每年）",
+            "sourceUrl": "https://fundf10.eastmoney.com/jjfl_510300.html",
+            "fetchedAt": "2026-12-31T12:29:42.000Z",
+            "sourceEvidence": "0.15%（每年）"
+          },
+          {
+            "field": "custodianPercentPerYear",
+            "label": "托管费率",
+            "status": "disclosed",
+            "percentPerYear": 0.05,
+            "unit": "%（每年）",
+            "sourceUrl": "https://fundf10.eastmoney.com/jjfl_510300.html",
+            "fetchedAt": "2026-12-31T12:29:42.000Z",
+            "sourceEvidence": "0.05%（每年）"
+          },
+          {
+            "field": "salesServicePercentPerYear",
+            "label": "销售服务费率",
+            "status": "absent",
+            "unit": "%（每年）",
+            "sourceUrl": "https://fundf10.eastmoney.com/jjfl_510300.html",
+            "fetchedAt": "2026-12-31T12:29:42.000Z",
+            "sourceEvidence": "运作费用表格无“销售服务费率”行"
+          }
+        ],
+        "missingFees": [
+          {
+            "field": "fees.salesServicePercentPerYear",
+            "status": "MISSING",
+            "reason": "费率页已读取但未披露销售服务费率（运作费用表格无“销售服务费率”行）"
+          }
+        ],
+        "otherMissing": []
+      }
+    },
+    {
+      "code": "159915",
+      "name": "创业板ETF易方达",
+      "feeUrl": "https://fundf10.eastmoney.com/jjfl_159915.html",
+      "feeHttp": {
+        "status": 200,
+        "httpDate": "Thu, 31 Dec 2026 12:29:43 GMT",
+        "contentType": "text/html; charset=utf-8"
+      },
+      "feeBytes": 43934,
+      "feeSha256": "456666cfc1ee76ba59b8d4f6c1a70387028830e78d14479d3b2cc2bfb711ef3f",
+      "profileUrl": "https://fund.eastmoney.com/pingzhongdata/159915.js",
+      "profileHttp": {
+        "status": 200,
+        "httpDate": "Thu, 31 Dec 2026 11:26:38 GMT",
+        "contentType": "application/javascript"
+      },
+      "profileBytes": 564859,
+      "profileSha256": "fae36392c060f382592ab6f6a948518c8c3d2ef691d1cdec651a2ab90adc188e",
+      "feeTable": {
+        "cells": [
+          "管理费率",
+          "0.15%（每年）",
+          "托管费率",
+          "0.05%（每年）"
+        ],
+        "pairs": [
+          [
+            "管理费率",
+            "0.15%（每年）"
+          ],
+          [
+            "托管费率",
+            "0.05%（每年）"
+          ]
+        ]
+      },
+      "productionParse": {
+        "fees": {
+          "managementPercentPerYear": 0.15,
+          "custodianPercentPerYear": 0.05
+        },
+        "feeEvidence": [
+          {
+            "field": "managementPercentPerYear",
+            "label": "管理费率",
+            "status": "disclosed",
+            "percentPerYear": 0.15,
+            "unit": "%（每年）",
+            "sourceUrl": "https://fundf10.eastmoney.com/jjfl_159915.html",
+            "fetchedAt": "2026-12-31T12:29:43.000Z",
+            "sourceEvidence": "0.15%（每年）"
+          },
+          {
+            "field": "custodianPercentPerYear",
+            "label": "托管费率",
+            "status": "disclosed",
+            "percentPerYear": 0.05,
+            "unit": "%（每年）",
+            "sourceUrl": "https://fundf10.eastmoney.com/jjfl_159915.html",
+            "fetchedAt": "2026-12-31T12:29:43.000Z",
+            "sourceEvidence": "0.05%（每年）"
+          },
+          {
+            "field": "salesServicePercentPerYear",
+            "label": "销售服务费率",
+            "status": "absent",
+            "unit": "%（每年）",
+            "sourceUrl": "https://fundf10.eastmoney.com/jjfl_159915.html",
+            "fetchedAt": "2026-12-31T12:29:43.000Z",
+            "sourceEvidence": "运作费用表格无“销售服务费率”行"
+          }
+        ],
+        "missingFees": [
+          {
+            "field": "fees.salesServicePercentPerYear",
+            "status": "MISSING",
+            "reason": "费率页已读取但未披露销售服务费率（运作费用表格无“销售服务费率”行）"
+          }
+        ],
+        "otherMissing": []
+      }
+    },
+    {
+      "code": "510040",
+      "name": "上证180ETF鹏华",
+      "feeUrl": "https://fundf10.eastmoney.com/jjfl_510040.html",
+      "feeHttp": {
+        "status": 200,
+        "httpDate": "Thu, 31 Dec 2026 12:29:44 GMT",
+        "contentType": "text/html; charset=utf-8"
+      },
+      "feeBytes": 42751,
+      "feeSha256": "d1c273f966f3d6a9d73420f7980c6ae5e58c9b431e20fae2b7e4f82792a9cecf",
+      "profileUrl": "https://fund.eastmoney.com/pingzhongdata/510040.js",
+      "profileHttp": {
+        "status": 200,
+        "httpDate": "Thu, 31 Dec 2026 12:19:59 GMT",
+        "contentType": "application/javascript"
+      },
+      "profileBytes": 85730,
+      "profileSha256": "27b778fe6efd3d3854acbec0a11d457829f53826f869dd76fbc518c9b55fec33",
+      "feeTable": {
+        "cells": [
+          "管理费率",
+          "0.15%（每年）",
+          "托管费率",
+          "0.05%（每年）"
+        ],
+        "pairs": [
+          [
+            "管理费率",
+            "0.15%（每年）"
+          ],
+          [
+            "托管费率",
+            "0.05%（每年）"
+          ]
+        ]
+      },
+      "productionParse": {
+        "fees": {
+          "managementPercentPerYear": 0.15,
+          "custodianPercentPerYear": 0.05
+        },
+        "feeEvidence": [
+          {
+            "field": "managementPercentPerYear",
+            "label": "管理费率",
+            "status": "disclosed",
+            "percentPerYear": 0.15,
+            "unit": "%（每年）",
+            "sourceUrl": "https://fundf10.eastmoney.com/jjfl_510040.html",
+            "fetchedAt": "2026-12-31T12:29:44.000Z",
+            "sourceEvidence": "0.15%（每年）"
+          },
+          {
+            "field": "custodianPercentPerYear",
+            "label": "托管费率",
+            "status": "disclosed",
+            "percentPerYear": 0.05,
+            "unit": "%（每年）",
+            "sourceUrl": "https://fundf10.eastmoney.com/jjfl_510040.html",
+            "fetchedAt": "2026-12-31T12:29:44.000Z",
+            "sourceEvidence": "0.05%（每年）"
+          },
+          {
+            "field": "salesServicePercentPerYear",
+            "label": "销售服务费率",
+            "status": "absent",
+            "unit": "%（每年）",
+            "sourceUrl": "https://fundf10.eastmoney.com/jjfl_510040.html",
+            "fetchedAt": "2026-12-31T12:29:44.000Z",
+            "sourceEvidence": "运作费用表格无“销售服务费率”行"
+          }
+        ],
+        "missingFees": [
+          {
+            "field": "fees.salesServicePercentPerYear",
+            "status": "MISSING",
+            "reason": "费率页已读取但未披露销售服务费率（运作费用表格无“销售服务费率”行）"
+          }
+        ],
+        "otherMissing": []
+      }
+    },
+    {
+      "code": "510180",
+      "name": "上证180ETF华安",
+      "feeUrl": "https://fundf10.eastmoney.com/jjfl_510180.html",
+      "feeHttp": {
+        "status": 200,
+        "httpDate": "Thu, 31 Dec 2026 12:29:45 GMT",
+        "contentType": "text/html; charset=utf-8"
+      },
+      "feeBytes": 42858,
+      "feeSha256": "922ad38e0c5ad65174631812a9b458eb505c13da5a5a13cef271d191269fadec",
+      "profileUrl": "https://fund.eastmoney.com/pingzhongdata/510180.js",
+      "profileHttp": {
+        "status": 200,
+        "httpDate": "Thu, 31 Dec 2026 12:00:30 GMT",
+        "contentType": "application/javascript"
+      },
+      "profileBytes": 684529,
+      "profileSha256": "b506de91884fb21a374436a8cb91ebdaaf60a465b80ff66541a83bafd36ac864",
+      "feeTable": {
+        "cells": [
+          "管理费率",
+          "0.15%（每年）",
+          "托管费率",
+          "0.05%（每年）"
+        ],
+        "pairs": [
+          [
+            "管理费率",
+            "0.15%（每年）"
+          ],
+          [
+            "托管费率",
+            "0.05%（每年）"
+          ]
+        ]
+      },
+      "productionParse": {
+        "fees": {
+          "managementPercentPerYear": 0.15,
+          "custodianPercentPerYear": 0.05
+        },
+        "feeEvidence": [
+          {
+            "field": "managementPercentPerYear",
+            "label": "管理费率",
+            "status": "disclosed",
+            "percentPerYear": 0.15,
+            "unit": "%（每年）",
+            "sourceUrl": "https://fundf10.eastmoney.com/jjfl_510180.html",
+            "fetchedAt": "2026-12-31T12:29:45.000Z",
+            "sourceEvidence": "0.15%（每年）"
+          },
+          {
+            "field": "custodianPercentPerYear",
+            "label": "托管费率",
+            "status": "disclosed",
+            "percentPerYear": 0.05,
+            "unit": "%（每年）",
+            "sourceUrl": "https://fundf10.eastmoney.com/jjfl_510180.html",
+            "fetchedAt": "2026-12-31T12:29:45.000Z",
+            "sourceEvidence": "0.05%（每年）"
+          },
+          {
+            "field": "salesServicePercentPerYear",
+            "label": "销售服务费率",
+            "status": "absent",
+            "unit": "%（每年）",
+            "sourceUrl": "https://fundf10.eastmoney.com/jjfl_510180.html",
+            "fetchedAt": "2026-12-31T12:29:45.000Z",
+            "sourceEvidence": "运作费用表格无“销售服务费率”行"
+          }
+        ],
+        "missingFees": [
+          {
+            "field": "fees.salesServicePercentPerYear",
+            "status": "MISSING",
+            "reason": "费率页已读取但未披露销售服务费率（运作费用表格无“销售服务费率”行）"
+          }
+        ],
+        "otherMissing": []
+      }
+    },
+    {
+      "code": "511660",
+      "name": "货币ETF建信",
+      "feeUrl": "https://fundf10.eastmoney.com/jjfl_511660.html",
+      "feeHttp": {
+        "status": 200,
+        "httpDate": "Thu, 31 Dec 2026 13:04:42 GMT",
+        "contentType": "text/html; charset=utf-8"
+      },
+      "feeBytes": 44449,
+      "feeSha256": "d7ab52bb9fec27a9d38049046c22eab76ae52d9e0f1ade8914e5d3e028377505",
+      "profileUrl": "https://fund.eastmoney.com/pingzhongdata/511660.js",
+      "profileHttp": {
+        "status": 200,
+        "httpDate": "Thu, 31 Dec 2026 12:19:52 GMT",
+        "contentType": "application/javascript"
+      },
+      "profileBytes": 345489,
+      "profileSha256": "6ecb721026052a28d6a3b5446ef7a535a6d5aacea0a4fb8c6f9f555e0129863e",
+      "feeTable": {
+        "cells": [
+          "管理费率",
+          "0.25%（每年）",
+          "托管费率",
+          "0.08%（每年）",
+          "销售服务费率",
+          "0.25%（每年）"
+        ],
+        "pairs": [
+          [
+            "管理费率",
+            "0.25%（每年）"
+          ],
+          [
+            "托管费率",
+            "0.08%（每年）"
+          ],
+          [
+            "销售服务费率",
+            "0.25%（每年）"
+          ]
+        ]
+      },
+      "productionParse": {
+        "fees": {
+          "managementPercentPerYear": 0.25,
+          "custodianPercentPerYear": 0.08,
+          "salesServicePercentPerYear": 0.25
+        },
+        "feeEvidence": [
+          {
+            "field": "managementPercentPerYear",
+            "label": "管理费率",
+            "status": "disclosed",
+            "percentPerYear": 0.25,
+            "unit": "%（每年）",
+            "sourceUrl": "https://fundf10.eastmoney.com/jjfl_511660.html",
+            "fetchedAt": "2026-12-31T13:04:42.000Z",
+            "sourceEvidence": "0.25%（每年）"
+          },
+          {
+            "field": "custodianPercentPerYear",
+            "label": "托管费率",
+            "status": "disclosed",
+            "percentPerYear": 0.08,
+            "unit": "%（每年）",
+            "sourceUrl": "https://fundf10.eastmoney.com/jjfl_511660.html",
+            "fetchedAt": "2026-12-31T13:04:42.000Z",
+            "sourceEvidence": "0.08%（每年）"
+          },
+          {
+            "field": "salesServicePercentPerYear",
+            "label": "销售服务费率",
+            "status": "disclosed",
+            "percentPerYear": 0.25,
+            "unit": "%（每年）",
+            "sourceUrl": "https://fundf10.eastmoney.com/jjfl_511660.html",
+            "fetchedAt": "2026-12-31T13:04:42.000Z",
+            "sourceEvidence": "0.25%（每年）"
+          }
+        ],
+        "missingFees": [],
+        "otherMissing": [
+          {
+            "field": "totalReturnSeries",
+            "status": "MISSING",
+            "reason": "Data_netWorthTrend 缺失、结构异常、样本不足 2、存在重复日期或非法值"
+          },
+          {
+            "field": "cumulativeNavSeries",
+            "status": "MISSING",
+            "reason": "Data_ACWorthTrend 缺失、结构异常、样本不足 2、存在重复日期或非法值"
+          }
+        ]
+      }
+    }
+  ]
+}

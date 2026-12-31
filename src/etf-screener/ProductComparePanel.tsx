@@ -11,6 +11,8 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import {
   fetchFundProductProfiles,
+  type FundFeeKey,
+  type FundFeeStatus,
   type FundProductBatchOptions,
   type FundProductFetchResult,
 } from './fund-product-source';
@@ -101,6 +103,18 @@ export function describeTotalReturnSeries(series?: readonly LevelPoint[]): strin
 export function missingReason(result: ProductCompareResult, field: string): string | undefined {
   return result.missing.find((entry) => entry.field === field)?.reason
     ?? result.unverified.find((entry) => entry.field === field)?.reason;
+}
+
+/** 费率项证据状态（disclosed/absent/parse_error/fetch_error）；无证据返回 undefined。 */
+export function feeStatusOf(result: ProductCompareResult, field: FundFeeKey): FundFeeStatus | undefined {
+  return result.feeEvidence.find((entry) => entry.field === field)?.status;
+}
+
+/** 费率来源/抓取时间/单位摘要；无证据返回 undefined。 */
+export function formatFeeEvidenceSource(result: ProductCompareResult): string | undefined {
+  const evidence = result.feeEvidence[0];
+  if (!evidence) return undefined;
+  return `费率来源：${evidence.sourceUrl} ｜ 抓取时间：${evidence.fetchedAt} ｜ 单位：${evidence.unit}`;
 }
 
 export function formatAnnualizedReturn(result: ProductCompareResult): string {
@@ -267,10 +281,17 @@ export async function fetchSelectedIndexLevels(
   }
 }
 
-function MetricValue({ value, reason, testId }: { value: string; reason?: string; testId: string }) {
-  if (value !== MISSING) return <span data-testid={testId}>{value}</span>;
+function MetricValue({ value, reason, testId, feeStatus }: {
+  value: string;
+  reason?: string;
+  testId: string;
+  feeStatus?: FundFeeStatus;
+}) {
+  if (value !== MISSING) {
+    return <span data-testid={testId} data-fee-status={feeStatus}>{value}</span>;
+  }
   return (
-    <span className="product-compare-missing" data-testid={testId} title={reason}>
+    <span className="product-compare-missing" data-testid={testId} data-fee-status={feeStatus} title={reason}>
       {MISSING}{reason && <small>（{reason}）</small>}
     </span>
   );
@@ -295,9 +316,9 @@ export function ProductCompareResults({ view }: { view: ProductCompareView }) {
                 <tr key={code} data-testid={`product-compare-row-${code}`}>
                   <td><strong>{code}</strong></td>
                   <td>{name}</td>
-                  <td><MetricValue value={result.fees.display.management} reason={missingReason(result, 'fees.managementPercentPerYear')} testId={`${code}-management`} /></td>
-                  <td><MetricValue value={result.fees.display.custodian} reason={missingReason(result, 'fees.custodianPercentPerYear')} testId={`${code}-custodian`} /></td>
-                  <td><MetricValue value={result.fees.display.salesService} reason={missingReason(result, 'fees.salesServicePercentPerYear')} testId={`${code}-sales-service`} /></td>
+                  <td><MetricValue value={result.fees.display.management} reason={missingReason(result, 'fees.managementPercentPerYear')} testId={`${code}-management`} feeStatus={feeStatusOf(result, 'managementPercentPerYear')} /></td>
+                  <td><MetricValue value={result.fees.display.custodian} reason={missingReason(result, 'fees.custodianPercentPerYear')} testId={`${code}-custodian`} feeStatus={feeStatusOf(result, 'custodianPercentPerYear')} /></td>
+                  <td><MetricValue value={result.fees.display.salesService} reason={missingReason(result, 'fees.salesServicePercentPerYear')} testId={`${code}-sales-service`} feeStatus={feeStatusOf(result, 'salesServicePercentPerYear')} /></td>
                   <td><MetricValue value={result.scale?.display ?? MISSING} reason={missingReason(result, 'scale')} testId={`${code}-scale`} /></td>
                   <td><MetricValue value={totalReturnSummary} reason={missingReason(result, 'totalReturnSeries')} testId={`${code}-total-return`} /></td>
                   <td><MetricValue value={formatAnnualizedReturn(result)} reason={missingReason(result, 'annualizedReturn')} testId={`${code}-annualized`} /></td>
@@ -310,6 +331,19 @@ export function ProductCompareResults({ view }: { view: ProductCompareView }) {
               ))}
             </tbody>
           </table>
+        </div>
+      )}
+      {view.rows.some((row) => row.result.feeEvidence.length > 0) && (
+        <div className="product-compare-fee-source" data-testid="product-compare-fee-source">
+          {view.rows.map(({ code, result }) => {
+            const source = formatFeeEvidenceSource(result);
+            if (!source) return null;
+            return (
+              <p key={code} data-testid={`fee-source-${code}`}>
+                {code} {source}
+              </p>
+            );
+          })}
         </div>
       )}
       {view.failures.length > 0 && (

@@ -21,7 +21,13 @@ import {
   type IndexReturnType,
   type TrackingDeviationResult,
 } from './product-compare';
-import type { FundProductIssue, FundProductProfile } from './fund-product-source';
+import type {
+  FundFeeEvidence,
+  FundFeeKey,
+  FundProductIssue,
+  FundProductProfile,
+} from './fund-product-source';
+import { feeEvidenceMissingReason } from './fund-product-source';
 
 export { ANNUALIZATION_TRADING_DAYS } from './product-compare';
 
@@ -75,6 +81,8 @@ export interface ProductCompareResult {
   readonly name: string;
   readonly indexCode?: string;
   readonly fees: ProductFeeView;
+  /** 三项费率的逐项证据（披露/未披露/解析失败/抓取失败 + 来源 URL、抓取时间、单位）；旧 profile 无证据时为空数组。 */
+  readonly feeEvidence: readonly FundFeeEvidence[];
   readonly scale?: ProductScaleView;
   readonly trackingDeviation?: TrackingDeviationResult;
   readonly trackingError?: number;
@@ -163,9 +171,18 @@ export function compareProductProfile(input: ProductCompareInput): ProductCompar
   const management = safeFee(profile.fees.managementPercentPerYear);
   const custodian = safeFee(profile.fees.custodianPercentPerYear);
   const salesService = safeFee(profile.fees.salesServicePercentPerYear);
-  if (management === undefined) addMissing('fees.managementPercentPerYear', '管理费率缺失或非法（未披露不填 0）');
-  if (custodian === undefined) addMissing('fees.custodianPercentPerYear', '托管费率缺失或非法（未披露不填 0）');
-  if (salesService === undefined) addMissing('fees.salesServicePercentPerYear', '销售服务费率缺失或非法（未披露不填 0）');
+  const feeEvidence = Object.freeze((profile.feeEvidence ?? []).map((entry) => Object.freeze({ ...entry })));
+  const evidenceFor = (key: FundFeeKey): FundFeeEvidence | undefined =>
+    feeEvidence.find((entry) => entry.field === key);
+  const addFeeMissing = (key: FundFeeKey, fallback: string): void => {
+    const evidence = evidenceFor(key);
+    addMissing(`fees.${key}`, evidence && evidence.status !== 'disclosed'
+      ? feeEvidenceMissingReason(evidence)
+      : fallback);
+  };
+  if (management === undefined) addFeeMissing('managementPercentPerYear', '管理费率缺失或非法（未披露不填 0）');
+  if (custodian === undefined) addFeeMissing('custodianPercentPerYear', '托管费率缺失或非法（未披露不填 0）');
+  if (salesService === undefined) addFeeMissing('salesServicePercentPerYear', '销售服务费率缺失或非法（未披露不填 0）');
   const fees: ProductFeeView = Object.freeze({
     managementPercentPerYear: management,
     custodianPercentPerYear: custodian,
@@ -286,6 +303,7 @@ export function compareProductProfile(input: ProductCompareInput): ProductCompar
     name: profile.name,
     indexCode: input.indexCode,
     fees,
+    feeEvidence,
     scale,
     trackingDeviation: td,
     trackingError: te,
