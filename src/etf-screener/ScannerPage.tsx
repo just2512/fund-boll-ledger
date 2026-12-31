@@ -24,6 +24,8 @@ import ScannerResultsPanel, {
   type EvaluatedScanRow,
   type ScannerSummary,
 } from './ScannerResultsPanel';
+import StockScreeningPanel from '../stock-screener/StockScreeningPanel';
+import type { StockHistoryLoader } from '../stock-screener/stock-history-contract';
 
 const EMPTY_SCAN_ROWS: readonly EtfScanSnapshot['rows'][number][] = [];
 function emptyCompareRule(): Rule {
@@ -320,12 +322,15 @@ export interface ScannerProgress {
 }
 
 
-export default function ScannerPage({ funds, onAddFunds, onRefreshScan, onRefreshOfficialUniverse }: {
+export default function ScannerPage({ funds, onAddFunds, onRefreshScan, onRefreshOfficialUniverse, stockHistoryLoader }: {
   funds: Fund[];
   onAddFunds: (rows: import('./types').EtfScanRow[]) => void;
   onRefreshScan?: (signal: AbortSignal, onProgress: (progress: ScannerProgress) => void, config: FilterConfig) => Promise<EtfScanSnapshot>;
   onRefreshOfficialUniverse?: (signal: AbortSignal) => Promise<OfficialUniverseReconciliation>;
+  /** 可选：注入后股票筛选入口可用；未注入时股票入口明确显示未配置，不影响 ETF 扫描。 */
+  stockHistoryLoader?: StockHistoryLoader;
 }) {
+  const [scannerAsset, setScannerAsset] = useState<'etf' | 'stock'>('etf');
   const [config, setConfig] = useState<FilterConfig>(emptyFilterConfig());
   const [loadStatus, setLoadStatus] = useState<ConfigLoadStatus>('loading');
   const [loadError, setLoadError] = useState('');
@@ -650,6 +655,32 @@ export default function ScannerPage({ funds, onAddFunds, onRefreshScan, onRefres
 
   return (
     <div className="scanner-page">
+      <div className="scanner-asset-switch" role="tablist" aria-label="筛选资产类型" data-testid="scanner-asset-switch">
+        <button
+          type="button"
+          role="tab"
+          aria-selected={scannerAsset === 'etf'}
+          className={`scanner-asset-tab${scannerAsset === 'etf' ? ' active' : ''}`}
+          data-testid="scanner-asset-etf"
+          onClick={() => setScannerAsset('etf')}
+        >
+          ETF 扫描
+        </button>
+        <button
+          type="button"
+          role="tab"
+          aria-selected={scannerAsset === 'stock'}
+          className={`scanner-asset-tab${scannerAsset === 'stock' ? ' active' : ''}`}
+          data-testid="scanner-asset-stock"
+          onClick={() => setScannerAsset('stock')}
+        >
+          股票筛选
+        </button>
+      </div>
+      {scannerAsset === 'stock' ? (
+        <StockScreeningPanel stockHistoryLoader={stockHistoryLoader} />
+      ) : (
+      <>
       <section className="panel scanner-config">
         <div className="section-title-row"><div><h2>筛选条件</h2><p>月线、周线、日线分别设置；启用的周期和条件均须同时满足。改变条件只重新计算，不重新抓取行情。</p></div>
           </div>
@@ -802,6 +833,8 @@ export default function ScannerPage({ funds, onAddFunds, onRefreshScan, onRefres
           />
         )}
       </section>
+      </>
+      )}
     </div>
   );
 }
