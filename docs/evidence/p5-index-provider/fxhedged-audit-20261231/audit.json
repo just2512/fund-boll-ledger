@@ -1,0 +1,301 @@
+{
+  "task": "p5-fxhedged-audit-20261231",
+  "auditedAt": "2026-12-31",
+  "fetchedAt": "2026-12-31",
+  "baseCommit": "d8a58de2265e3ec24d561a4182ca2ccd349cb827",
+  "denominator": 498,
+  "derivedCodesMerged": [
+    "000009",
+    "000021",
+    "950580"
+  ],
+  "candidateChecks": {
+    "399006": {
+      "status": "NOT_ELIGIBLE_FOR_MERGE",
+      "provider": "CNI",
+      "returnType": "price_return",
+      "currency": null,
+      "methodologyVersion": null,
+      "fxHedged": null,
+      "evidence": "Unchanged from Batch30 recheck: CNI master list and selectIndexByCode expose no currency field; gz_399006.pdf has no currency/version marker; remains MISSING and pending."
+    },
+    "000015": {
+      "status": "NOT_MERGED_THIS_BATCH",
+      "reason": "Fetched CSI methodology PDF SHA-256 (5a7960b4beed2877b170fea45c669edd4d9615ed7a64bc82d2886a80b7a90fdf, 201398 bytes, HTTP 200) does not match canonical methodology.sha256 41b2dd7508b4d79a38e051e1dd71414f31f4c47d2d486f345f678334fc110c60; kept pending pending re-audit of the updated PDF."
+    }
+  },
+  "derivationRule": "fxHedged=false only when official currency field plus official index definition (sample space + index formula) establish a pure onshore RMB equity index with no FX conversion or hedging terms in the full methodology text. No inference from name, code prefix, or ETF trading currency.",
+  "entries": {
+    "950580": {
+      "indexCode": "950580",
+      "indexProvider": "CSI",
+      "indexFullName": "上证580指数",
+      "fxHedged": false,
+      "currency": "人民币",
+      "basis": "official_definition_rmb_onshore_no_fx",
+      "currencyEvidence": {
+        "sourceKind": "official_api_json",
+        "url": "https://www.csindex.com.cn/csindex-home/indexInfo/index-basic-info/950580",
+        "httpStatus": 200,
+        "fieldPath": "data.currencyCn / data.currencyEn / data.indexEnDesc",
+        "excerpt": "\"currencyCn\":\"人民币\",\"currencyEn\":\"CNY\"",
+        "file": "docs/evidence/p5-index-provider/fxhedged-audit-20261231/raw/csindex_basic_info_950580.json",
+        "bytes": 1159,
+        "sha256": "2b8ecb381d55b9f3e77cf75251c997fac9d6ff93cec2fe8c55338127e0a83e25"
+      },
+      "methodology": {
+        "url": "https://www.sse.com.cn/market/sseindex/indexlist/indexdetails/indexmethods/c1/950580_950580hbook_CN.pdf",
+        "httpStatus": 200,
+        "fetchedAt": "2026-12-31",
+        "page": 1,
+        "excerpt": "1、样本空间 \n同上证180 指数的样本空间",
+        "formulaPage": 2,
+        "formulaExcerpt": "其中，调整市值＝ ∑(证券价格×调整股本数×权重因子)。",
+        "versionMarker": "版本号V1.0",
+        "file": "docs/evidence/p5-index-provider/fxhedged-audit-20261231/raw/950580_methodology.pdf",
+        "bytes": 401533,
+        "sha256": "6f2f698bf5c9b64eb7a2ce0a75abb84ff94ba00988a21ed8774e5a42cafc0d70"
+      },
+      "fxTermSearch": {
+        "scope": "full PyMuPDF (1.24.14) text extraction of all 2 methodology pages of 950580_methodology.pdf",
+        "terms": [
+          "汇率",
+          "对冲",
+          "外币",
+          "hedge",
+          "Hedge",
+          "currency",
+          "Currency",
+          "CNY",
+          "RMB"
+        ],
+        "hits": 0
+      },
+      "reasoning": "官方中证基本信息接口明确 currencyCn=人民币、currencyEn=CNY；上交所官网发布的上证580指数编制方案第1页定义样本空间同上证180指数样本空间（沪市A股及红筹企业存托凭证），第2页指数公式仅以“证券价格×调整股本数×权重因子”计算调整市值，全文无汇率、对冲、外币、hedge、currency、CNY、RMB 条款；因此该指数为纯人民币在岸股票价格指数、不具备任何外汇敞口或汇率对冲安排，fxHedged=false。未从指数名称/代码前缀/ETF交易币种推断。",
+      "reviewedAt": "2026-12-31"
+    },
+    "000009": {
+      "indexCode": "000009",
+      "indexProvider": "CSI",
+      "indexFullName": "上证380指数",
+      "fxHedged": false,
+      "currency": "人民币",
+      "basis": "official_definition_rmb_onshore_no_fx",
+      "currencyEvidence": {
+        "sourceKind": "official_api_json",
+        "url": "https://www.csindex.com.cn/csindex-home/indexInfo/index-basic-info/000009",
+        "httpStatus": 200,
+        "fetchedAt": "2026-12-31",
+        "fieldPath": "data.currencyCn / data.currencyEn / data.indexEnDesc",
+        "excerpt": "\"currencyCn\":\"人民币\",\"currencyEn\":\"CNY\"",
+        "file": "docs/evidence/p5-index-provider/fxhedged-audit-20261231/raw/csindex_basic_info_000009.json",
+        "bytes": 1164,
+        "sha256": "b9eef08a7483a7dafd1449dc644d5d16c982bae9c96947e49a17e2fd86384ca5"
+      },
+      "methodology": {
+        "url": "https://oss-ch.csindex.com.cn/static/html/csindex/public/uploads/indices/detail/files/zh_CN/000009_Index_Methodology_cn.pdf",
+        "httpStatus": 200,
+        "fetchedAt": "2026-12-31",
+        "page": 1,
+        "excerpt": "1、样本空间 \n同上证180 指数的样本空间。",
+        "formulaPage": 2,
+        "formulaExcerpt": "其中，调整市值＝∑(证券价格×调整股本数×权重因子)。",
+        "versionMarker": "版本号V1.2",
+        "file": "docs/evidence/p5-index-provider/fxhedged-audit-20261231/raw/000009_methodology.pdf",
+        "bytes": 143577,
+        "sha256": "2553a5a4c55d755ca8c10147b635e6181829af77b63a6bcf0fae765a78fee0b9"
+      },
+      "fxTermSearch": {
+        "scope": "full PyMuPDF (1.24.14) text extraction of all 2 methodology pages of 000009_methodology.pdf",
+        "terms": [
+          "汇率",
+          "对冲",
+          "外币",
+          "hedge",
+          "Hedge",
+          "currency",
+          "Currency",
+          "CNY",
+          "RMB"
+        ],
+        "hits": 0
+      },
+      "reasoning": "官方中证基本信息接口明确 currencyCn=人民币、currencyEn=CNY；官方编制方案第1页定义样本空间同上证180指数样本空间（沪市A股及红筹企业存托凭证，见 000010 编制方案证据），第2页指数公式仅以“证券价格×调整股本数×权重因子”计算调整市值，全文无汇率、对冲、外币、hedge、currency、CNY、RMB 条款；因此该指数为纯人民币在岸股票价格指数、不具备任何外汇敞口或汇率对冲安排，fxHedged=false。未从指数名称/代码前缀/ETF交易币种推断。",
+      "reviewedAt": "2026-12-31"
+    },
+    "000021": {
+      "indexCode": "000021",
+      "indexProvider": "CSI",
+      "indexFullName": "上证180公司治理指数",
+      "fxHedged": false,
+      "currency": "人民币",
+      "basis": "official_definition_rmb_onshore_no_fx",
+      "currencyEvidence": {
+        "sourceKind": "official_api_json",
+        "url": "https://www.csindex.com.cn/csindex-home/indexInfo/index-basic-info/000021",
+        "httpStatus": 200,
+        "fieldPath": "data.currencyCn / data.currencyEn / data.indexEnDesc",
+        "excerpt": "\"currencyCn\":\"人民币\",\"currencyEn\":\"CNY\"",
+        "file": "docs/evidence/p5-index-provider/fxhedged-audit-20261231/raw/csindex_basic_info_000021.json",
+        "bytes": 1220,
+        "sha256": "c3fb302bda8cf5cb58c86aad8cf9365fcf4a0465224e7ea006853ccff303bff0"
+      },
+      "methodology": {
+        "url": "https://oss-ch.csindex.com.cn/static/html/csindex/public/uploads/indices/detail/files/zh_CN/20_000021_Index_Methodology_cn.pdf",
+        "httpStatus": 200,
+        "fetchedAt": "2026-12-31",
+        "page": 1,
+        "excerpt": "1、样本空间 \n上证180 指数样本和上证公司治理指数样本",
+        "formulaPage": 2,
+        "formulaExcerpt": "其中，调整市值＝ ∑(证券价格×调整股本数)。",
+        "versionMarker": "版本号V1.1",
+        "file": "docs/evidence/p5-index-provider/fxhedged-audit-20261231/raw/000021_methodology.pdf",
+        "bytes": 240059,
+        "sha256": "80503ddf8639353fce33696e4a4b8a68ebd9c8c4f04163e0b62d884ff4886ace"
+      },
+      "fxTermSearch": {
+        "scope": "full PyMuPDF (1.24.14) text extraction of all 2 methodology pages of 000021_methodology.pdf",
+        "terms": [
+          "汇率",
+          "对冲",
+          "外币",
+          "hedge",
+          "Hedge",
+          "currency",
+          "Currency",
+          "CNY",
+          "RMB"
+        ],
+        "hits": 0
+      },
+      "reasoning": "官方中证基本信息接口明确 currencyCn=人民币、currencyEn=CNY；官方编制方案第1页定义样本空间为上证180指数样本和上证公司治理指数样本（沪市A股），第2页指数公式仅以“证券价格×调整股本数”计算调整市值，全文无汇率、对冲、外币、hedge、currency、CNY、RMB 条款；因此该指数为纯人民币在岸股票价格指数、不具备任何外汇敞口或汇率对冲安排，fxHedged=false。未从指数名称/代码前缀/ETF交易币种推断。",
+      "reviewedAt": "2026-12-31"
+    }
+  },
+  "indexSeriesEvidence": {
+    "950580": {
+      "priceReturn": {
+        "seriesCode": "950580",
+        "csindexUrl": "https://www.csindex.com.cn/csindex-home/perf/index-perf?indexCode=950580&startDate=20261201&endDate=20261231",
+        "httpStatus": 200,
+        "nameCn": "上证580指数",
+        "nameEn": "SSE 580 Index",
+        "file": "docs/evidence/p5-index-provider/fxhedged-audit-20261231/raw/csindex_perf_950580.json",
+        "bytes": 7488,
+        "sha256": "1e0bdbcf3f2757cf8b1312d85f21143ac2d7fed6bae37840595753ee68689eb2",
+        "note": "eastmoney push2his secid=1.950580 returned HTTP 200 rc=100 data=null; tencent sh950580 returned HTTP 200 code=0 empty day[]; therefore no P9 priceReturn mapping added (P9 remains MISSING for this group)."
+      },
+      "totalReturn": {
+        "seriesCode": "950580CNY010",
+        "csindexUrl": "https://www.csindex.com.cn/csindex-home/perf/index-perf?indexCode=950580CNY010&startDate=20261201&endDate=20261231",
+        "httpStatus": 200,
+        "nameCn": "上证580全收益指数",
+        "nameEn": "SSE 580 Total Return Index",
+        "sseMappingRef": "docs/evidence/p5-index-provider/returntype-gap-audit-20261218/raw/sse_zslb_full_20261218.json#indexCode=950580.tIndexCode=950580CNY010",
+        "file": "docs/evidence/p5-index-provider/fxhedged-audit-20261231/raw/csindex_perf_950580CNY010.json",
+        "bytes": 8201,
+        "sha256": "098eb176ef8346d11dfda4764e4c71964186d4a9b439b5561f17c4219b4a08f0"
+      },
+      "netTotalReturn": {
+        "seriesCode": "950580CNY020",
+        "csindexUrl": "https://www.csindex.com.cn/csindex-home/perf/index-perf?indexCode=950580CNY020&startDate=20261201&endDate=20261231",
+        "httpStatus": 200,
+        "nameCn": "上证580净收益指数",
+        "nameEn": "SSE 580 Net Total Return Index",
+        "sseMappingRef": "docs/evidence/p5-index-provider/returntype-gap-audit-20261218/raw/sse_zslb_full_20261218.json#indexCode=950580.nIndexCode=950580CNY020",
+        "file": "docs/evidence/p5-index-provider/fxhedged-audit-20261231/raw/csindex_perf_950580CNY020.json",
+        "bytes": 8309,
+        "sha256": "469b271b385c6cdc3a0cb39f9d255948ac4b320b12b02550d5f54a40ac0efb8a"
+      }
+    },
+    "000009": {
+      "priceReturn": {
+        "seriesCode": "000009",
+        "csindexUrl": "https://www.csindex.com.cn/csindex-home/perf/index-perf?indexCode=000009&startDate=20261201&endDate=20261231",
+        "httpStatus": 200,
+        "tencentUrl": "https://web.ifzq.gtimg.cn/appstock/app/fqkline/get?param=sh000009,day,,,5,qfq",
+        "httpStatusTencent": 200,
+        "eastmoneyUrl": "https://push2his.eastmoney.com/api/qt/stock/kline/get?secid=1.000009&fields1=f1,f2,f3,f4,f5,f6&fields2=f51,f52,f53,f54,f55,f56,f57,f58,f59,f60,f61&ut=fa5fd1943c7b386f172d6893dbbd1d0c&klt=101&fqt=0&beg=0&end=20500101&lmt=1000000",
+        "httpStatusEastmoney": 200,
+        "nameCn": "上证380指数",
+        "nameEn": "SSE 380 Index",
+        "file": "docs/evidence/p5-index-provider/fxhedged-audit-20261231/raw/csindex_perf_000009.json",
+        "bytes": 7441,
+        "sha256": "d5af271289daf3d9865a476040eb7623c51d605c03167c4681ae9a4724143ee4",
+        "supportingFiles": [
+          {
+            "file": "docs/evidence/p5-index-provider/fxhedged-audit-20261231/raw/tencent_sh000009.json",
+            "bytes": 1974,
+            "sha256": "ed60b7b9c4ab811702b6504ef6b62f69627df8c50635b6b704473604ab5ade3a"
+          },
+          {
+            "file": "docs/evidence/p5-index-provider/fxhedged-audit-20261231/raw/eastmoney_1.000009.json",
+            "bytes": 484804,
+            "sha256": "1842cce0457b788af3315d1fc57688e5b14e43d1d5baec4420eb7ecc2239d2dd"
+          }
+        ]
+      },
+      "totalReturn": {
+        "seriesCode": "H00009",
+        "csindexUrl": "https://www.csindex.com.cn/csindex-home/perf/index-perf?indexCode=H00009&startDate=20261201&endDate=20261231",
+        "httpStatus": 200,
+        "nameCn": "上证380全收益指数",
+        "nameEn": "SSE 380 Total Return Index",
+        "sseMappingRef": "docs/evidence/p5-index-provider/returntype-gap-audit-20261218/raw/sse_zslb_full_20261218.json#indexCode=000009.tIndexCode=H00009",
+        "file": "docs/evidence/p5-index-provider/fxhedged-audit-20261231/raw/csindex_perf_H00009.json",
+        "bytes": 8063,
+        "sha256": "6316b181f18c01f9c76aa575e9ea1ba875dafe2fbb4fdfea912901c68d2cb0e5"
+      },
+      "netTotalReturn": {
+        "seriesCode": "N00009",
+        "csindexUrl": "https://www.csindex.com.cn/csindex-home/perf/index-perf?indexCode=N00009&startDate=20261201&endDate=20261231",
+        "httpStatus": 200,
+        "nameCn": "上证380净收益指数",
+        "nameEn": "SSE 380 Net Total Return Index",
+        "sseMappingRef": "docs/evidence/p5-index-provider/returntype-gap-audit-20261218/raw/sse_zslb_full_20261218.json#indexCode=000009.nIndexCode=N00009",
+        "file": "docs/evidence/p5-index-provider/fxhedged-audit-20261231/raw/csindex_perf_N00009.json",
+        "bytes": 8149,
+        "sha256": "d83f0f1ec2c67bd19f2dee8a20083294717819ae084f281f75e0cb783919de98"
+      }
+    },
+    "000021": {
+      "priceReturn": {
+        "seriesCode": "000021",
+        "csindexUrl": "https://www.csindex.com.cn/csindex-home/perf/index-perf?indexCode=000021&startDate=20261201&endDate=20261231",
+        "httpStatus": 200,
+        "tencentUrl": "https://web.ifzq.gtimg.cn/appstock/app/fqkline/get?param=sh000021,day,,,5,qfq",
+        "httpStatusTencent": 200,
+        "eastmoneyUrl": "https://push2his.eastmoney.com/api/qt/stock/kline/get?secid=1.000021&fields1=f1,f2,f3,f4,f5,f6&fields2=f51,f52,f53,f54,f55,f56,f57,f58,f59,f60,f61&ut=fa5fd1943c7b386f172d6893dbbd1d0c&klt=101&fqt=0&beg=0&end=20500101&lmt=1000000",
+        "httpStatusEastmoney": 200,
+        "nameCn": "上证180公司治理指数",
+        "nameEn": "SSE 180 Governance Index",
+        "file": "docs/evidence/p5-index-provider/fxhedged-audit-20261231/raw/csindex_perf_000021.json",
+        "bytes": 8056,
+        "sha256": "1a93d6ac711ac0f6fad0b54d31dae8c043d6604e2ad5e087f4605953fb26de5b",
+        "supportingFiles": [
+          {
+            "file": "docs/evidence/p5-index-provider/fxhedged-audit-20261231/raw/tencent_sh000021.json",
+            "bytes": 1971,
+            "sha256": "078fd0f2f7de98599b692a418a9dc877d21ceaf21a80d4a503b14a1aa4b7288e"
+          },
+          {
+            "file": "docs/evidence/p5-index-provider/fxhedged-audit-20261231/raw/eastmoney_1.000021.json",
+            "bytes": 388428,
+            "sha256": "c9f4ef20f71d64116ee68d0a0116f944c7ed0c9500d7e9879c7c2fa3159e7a07"
+          }
+        ]
+      },
+      "totalReturn": {
+        "seriesCode": "H00021",
+        "csindexUrl": "https://www.csindex.com.cn/csindex-home/perf/index-perf?indexCode=H00021&startDate=20261201&endDate=20261231",
+        "httpStatus": 200,
+        "nameCn": "上证180公司治理全收益指数",
+        "nameEn": "SSE 180 Governance Total Return Index",
+        "sseMappingRef": "docs/evidence/p5-index-provider/returntype-gap-audit-20261218/raw/sse_zslb_full_20261218.json#indexCode=000021.tIndexCode=H00021",
+        "file": "docs/evidence/p5-index-provider/fxhedged-audit-20261231/raw/csindex_perf_H00021.json",
+        "bytes": 8475,
+        "sha256": "57512c692d899f051cd09be687cc9c674dc3c085c8b7ab3eb7add8f73395e850"
+      }
+    }
+  }
+}

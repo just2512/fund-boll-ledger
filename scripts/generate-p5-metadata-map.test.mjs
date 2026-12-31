@@ -4,6 +4,7 @@ import path from 'node:path';
 import { describe, expect, it } from 'vitest';
 import {
   FX_AUDIT_SOURCE,
+  FX_AUDIT_SOURCE_20261231,
   INDEX_SOURCE,
   ROOT,
   buildIndexMap,
@@ -19,6 +20,8 @@ function readJson(relativePath) {
 
 const canonical = readJson(INDEX_SOURCE);
 const audit = readJson(FX_AUDIT_SOURCE);
+const audit20261231 = readJson(FX_AUDIT_SOURCE_20261231);
+const NEW_CODES = ['000009', '000021', '950580'];
 
 describe('P5 generator fxHedged evidence gate', () => {
   it('accepts only complete auditable fxHedged evidence from canonical entries', () => {
@@ -87,8 +90,37 @@ describe('P5 generator fxHedged evidence gate', () => {
       expect(mergedA.codes[code].fxHedgedEvidence.value).toBe(false);
       expect(mergedA.codes[code].fxHedgedEvidence.auditRef).toContain(`fxhedged-audit-20261230/audit.json#${code}`);
     }
-    expect(mergedA.summary.fxHedged).toBe(3);
+    expect(mergedA.summary.fxHedged).toBe(6);
     expect(mergedA.codes['399006'].fxHedged).toBeNull();
+  });
+
+  it('accepts the Batch32 000009/000021/950580 audit including methodologyFallback sha match', () => {
+    for (const code of NEW_CODES) {
+      const entry = canonical.codes[code];
+      expect(entry.fxHedged).toBe(false);
+      expect(fxHedgedEvidenceValid(entry)).toBe(true);
+      expect(audit20261231.entries[code].indexCode).toBe(code);
+    }
+    expect(canonical.codes['000015'].fxHedged).toBeNull();
+
+    // 950580 methodology URL is the official SSE fallback PDF; its sha lives on methodologyFallback.
+    const base = canonical.codes['950580'];
+    expect(base.methodology.error).toBeTruthy();
+    expect(base.methodologyFallback.sha256).toBe(base.fxHedgedEvidence.methodology.sha256);
+    const wrongFallback = structuredClone(base);
+    wrongFallback.methodologyFallback.sha256 = 'f'.repeat(64);
+    expect(fxHedgedEvidenceValid(wrongFallback)).toBe(false);
+    const wrongDeclared = structuredClone(base);
+    wrongDeclared.methodologyFallback.sha256 = 'f'.repeat(64);
+    wrongDeclared.methodology = { ...wrongDeclared.methodology, sha256: 'e'.repeat(64) };
+    expect(fxHedgedEvidenceValid(wrongDeclared)).toBe(false);
+
+    const merged = mergeFxHedgedEvidence(canonical, audit20261231, ROOT, FX_AUDIT_SOURCE_20261231);
+    for (const code of NEW_CODES) {
+      expect(merged.codes[code].fxHedged).toBe(false);
+      expect(merged.codes[code].fxHedgedEvidence.auditRef).toContain(`fxhedged-audit-20261231/audit.json#${code}`);
+    }
+    expect(merged.summary.fxHedged).toBe(6);
   });
 
   it('merge verifies raw evidence bytes/sha256 and canonical identity before writing', () => {
@@ -107,6 +139,15 @@ describe('P5 generator fxHedged evidence gate', () => {
     const wrongCurrency = structuredClone(audit);
     wrongCurrency.entries['000016'].currency = '美元';
     expect(() => mergeFxHedgedEvidence(canonical, wrongCurrency, ROOT)).toThrow(/currency mismatch/);
+
+    const tamperedNew = structuredClone(audit20261231);
+    tamperedNew.entries['000009'].methodology.sha256 = '0'.repeat(64);
+    expect(() => mergeFxHedgedEvidence(canonical, tamperedNew, ROOT, FX_AUDIT_SOURCE_20261231)).toThrow(/sha256 mismatch/);
+
+    const missingEntry = structuredClone(audit20261231);
+    delete missingEntry.entries['000021'];
+    missingEntry.entries['999999'] = { ...structuredClone(audit20261231.entries['000021']), indexCode: '999999' };
+    expect(() => mergeFxHedgedEvidence(canonical, missingEntry, ROOT, FX_AUDIT_SOURCE_20261231)).toThrow(/not in canonical/);
   });
 });
 
@@ -125,6 +166,7 @@ describe('P5 generator --check guards generated output', () => {
       encoding: 'utf8',
     });
     expect(output).toContain('PASS');
-    expect(output).toContain('"fxHedged":3');
+    expect(output).toContain('"fxHedged":6');
+    expect(output).toContain('"completeSixFields":6');
   });
 });

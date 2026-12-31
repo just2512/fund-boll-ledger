@@ -30,6 +30,8 @@ import { fileURLToPath } from 'node:url';
 export const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
 export const INDEX_SOURCE = 'docs/evidence/p5-index-provider/field-completion/coverage_completion.json';
 export const FX_AUDIT_SOURCE = 'docs/evidence/p5-index-provider/fxhedged-audit-20261230/audit.json';
+export const FX_AUDIT_SOURCE_20261231 = 'docs/evidence/p5-index-provider/fxhedged-audit-20261231/audit.json';
+export const FX_AUDIT_SOURCES = Object.freeze([FX_AUDIT_SOURCE, FX_AUDIT_SOURCE_20261231]);
 export const FUND_SOURCE = 'docs/evidence/p5-fund-documents/field-extraction/field_extraction.json';
 export const OUTPUT = 'src/etf-screener/p5-metadata-map.generated.ts';
 
@@ -100,8 +102,11 @@ export function fxHedgedEvidenceValid(entry) {
   if (typeof methodology.formulaExcerpt !== 'string'
     || !methodology.formulaExcerpt.includes('调整市值')
     || !methodology.formulaExcerpt.includes('证券价格')) return false;
-  if (entry.methodology && typeof entry.methodology === 'object'
-    && entry.methodology.sha256 !== methodology.sha256) return false;
+  const declaredShas = [entry.methodology, entry.methodologyFallback]
+    .filter((candidate) => candidate && typeof candidate === 'object'
+      && typeof candidate.sha256 === 'string' && candidate.sha256 !== '')
+    .map((candidate) => candidate.sha256);
+  if (declaredShas.length > 0 && !declaredShas.includes(methodology.sha256)) return false;
   const search = evidence.fxTermSearch;
   if (!search || typeof search !== 'object' || Array.isArray(search)) return false;
   if (!Array.isArray(search.terms) || !FX_REQUIRED_TERMS.every((term) => search.terms.includes(term))) return false;
@@ -236,7 +241,7 @@ function officialSourceView(source) {
 }
 
 /** Deterministically apply the audited fxHedged evidence to a copy of the canonical evidence. */
-export function mergeFxHedgedEvidence(canonical, audit, root = ROOT) {
+export function mergeFxHedgedEvidence(canonical, audit, root = ROOT, auditSource = FX_AUDIT_SOURCE) {
   if (!audit || typeof audit !== 'object' || !audit.entries || typeof audit.entries !== 'object') {
     throw new Error('fxHedged audit missing entries');
   }
@@ -267,7 +272,7 @@ export function mergeFxHedgedEvidence(canonical, audit, root = ROOT) {
       fxTermSearch: evidence.fxTermSearch,
       reasoning: evidence.reasoning,
       reviewedAt: evidence.reviewedAt,
-      auditRef: `${FX_AUDIT_SOURCE}#${code}`,
+      auditRef: `${auditSource}#${code}`,
     };
     target.fxHedged = evidence.fxHedged;
     target.fxHedgedEvidence = merged;
@@ -303,8 +308,9 @@ export function main(argv = process.argv, root = ROOT) {
     throw new Error('fund extraction denominator changed; refuse to generate');
   }
   if (merge) {
-    const audit = readJsonAt(root, FX_AUDIT_SOURCE);
-    canonical = mergeFxHedgedEvidence(canonical, audit, root);
+    for (const source of FX_AUDIT_SOURCES) {
+      canonical = mergeFxHedgedEvidence(canonical, readJsonAt(root, source), root, source);
+    }
     if (!check) writeJsonAt(root, INDEX_SOURCE, canonical);
   }
   const indexMap = buildIndexMap(canonical);
