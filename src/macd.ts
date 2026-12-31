@@ -154,17 +154,37 @@ function arrangementAt(
   return 'unknown';
 }
 
-function buildMacdHistory(bars: readonly { date: string; close: number }[]): MacdHistoryPoint[] {
-  if (bars.length === 0) return [];
+interface MacdSeriesArrays {
+  dif: number[];
+  dea: number[];
+  histogram: number[];
+}
+
+function buildMacdSeriesArrays(bars: readonly { date: string; close: number }[]): MacdSeriesArrays {
   const closes = bars.map((bar) => bar.close);
   const fast = ema(closes, FAST_PERIOD);
   const slow = ema(closes, SLOW_PERIOD);
   const dif = fast.map((value, index) => value - slow[index]);
   const dea = ema(dif, SIGNAL_PERIOD);
   const histogram = dif.map((value, index) => 2 * (value - dea[index]));
+  return { dif, dea, histogram };
+}
+
+/**
+ * Build history points from `fromIndex` onward. Cross state is still walked from
+ * bar 0 so the trailing window carries identical lastCross/arrangement values.
+ */
+function buildMacdHistoryPoints(
+  bars: readonly { date: string; close: number }[],
+  series: MacdSeriesArrays,
+  fromIndex: number,
+): MacdHistoryPoint[] {
+  const { dif, dea, histogram } = series;
+  const points: MacdHistoryPoint[] = [];
   let lastCross: MacdCrossDirection = 'unknown';
   let lastCrossDate: string | undefined;
-  return bars.map((bar, index) => {
+  for (let index = 0; index < bars.length; index += 1) {
+    const bar = bars[index];
     let crossEvent: MacdCrossEvent = index === 0 ? 'unknown' : 'none';
     if (index > 0 && dif[index - 1] <= dea[index - 1] && dif[index] > dea[index]) {
       crossEvent = 'golden';
@@ -175,6 +195,7 @@ function buildMacdHistory(bars: readonly { date: string; close: number }[]): Mac
       lastCross = 'death';
       lastCrossDate = bar.date;
     }
+    if (index < fromIndex) continue;
     const lineRelation: MacdLineRelation = dif[index] > dea[index] ? 'bullish' : dif[index] < dea[index] ? 'bearish' : 'equal';
     const zeroAxis: MacdZeroAxis = dif[index] > 0 ? 'above' : dif[index] < 0 ? 'below' : 'at-zero';
     const arrangement = arrangementAt(crossEvent, lineRelation, lastCross);
@@ -182,7 +203,7 @@ function buildMacdHistory(bars: readonly { date: string; close: number }[]): Mac
       (lineRelation === 'bullish' && lastCross === 'golden') ||
       (lineRelation === 'bearish' && lastCross === 'death')
     ) ? lastCrossDate : undefined;
-    return {
+    points.push({
       date: bar.date,
       close: bar.close,
       dif: dif[index],
@@ -197,8 +218,14 @@ function buildMacdHistory(bars: readonly { date: string; close: number }[]): Mac
       arrangement,
       ...(arrangementStartDate ? { arrangementStartDate } : {}),
       momentum: macdMomentumAt(histogram[index], index > 0 ? histogram[index - 1] : undefined),
-    };
-  });
+    });
+  }
+  return points;
+}
+
+function buildMacdHistory(bars: readonly { date: string; close: number }[]): MacdHistoryPoint[] {
+  if (bars.length === 0) return [];
+  return buildMacdHistoryPoints(bars, buildMacdSeriesArrays(bars), 0);
 }
 
 /** Historical MACD formula output for every supplied confirmed bar, even when
@@ -208,7 +235,7 @@ export function calculateMacdHistoryFromConfirmedSeries(series: ConfirmedTechnic
   if (bars.length === 0 || series.asOfDate !== bars[bars.length - 1]?.date) return [];
   let previousDate = '';
   for (const bar of bars) {
-    if (!/^\d{4}-\d{2}-\d{2}$/.test(bar.date) || bar.date <= previousDate ||
+    if (!hasIsoDateFormat(bar.date) || bar.date <= previousDate ||
         !Number.isFinite(bar.close) || bar.close <= 0) return [];
     previousDate = bar.date;
   }
@@ -247,11 +274,72 @@ function isCalendarDate(value: string): boolean {
   return isIsoDate(value);
 }
 
+/** Structural YYYY-MM-DD check matching the original /^\d{4}-\d{2}-\d{2}$/ regex without RegExp cost. */
+function hasIsoDateFormat(value: string): boolean {
+  if (value.length !== 10 || value[4] !== '-' || value[7] !== '-') return false;
+  for (let index = 0; index < 10; index += 1) {
+    if (index === 4 || index === 7) continue;
+    const code = value.charCodeAt(index);
+    if (code < 48 || code > 57) return false;
+  }
+  return true;
+}
+
 /**
  * Selects only source-date-confirmed bars. Missing/invalid source dates fail closed;
  * a same-day daily bar requires a same-day Beijing timestamp >= 15:00, and a weekly
  * or monthly bar in the quote's current period is always excluded.
  */
+type NormalizedConfirmedBars =
+  | { ok: true; bars: Array<{ date: string; close: number }> }
+  | { ok: false; reason: string; availability: 'unavailable' | 'invalid-data' };
+
+function normalizeConfirmedMacdBarsLegacy(sourceBars: readonly MacdBar[]): NormalizedConfirmedBars {
+  const byDate = new Map<string, number>();
+  let previousDate = '';
+  let alreadySorted = true;
+  for (const bar of sourceBars) {
+    if (!isCalendarDate(bar.date)) return { ok: false, reason: 'K 线日期无效', availability: 'invalid-data' };
+    const close = typeof bar.close === 'number' ? bar.close : Number(String(bar.close).trim());
+    if (!Number.isFinite(close) || close <= 0) return { ok: false, reason: 'K 线收盘价无效', availability: 'invalid-data' };
+    const existing = byDate.get(bar.date);
+    if (existing !== undefined && existing !== close) {
+      return { ok: false, reason: '同一交易日期存在冲突收盘价', availability: 'invalid-data' };
+    }
+    if (previousDate && bar.date < previousDate) alreadySorted = false;
+    previousDate = bar.date;
+    byDate.set(bar.date, close);
+  }
+
+  const entries = [...byDate.entries()];
+  if (!alreadySorted) entries.sort(([a], [b]) => a.localeCompare(b));
+  return { ok: true, bars: entries.map(([date, close]) => ({ date, close })) };
+}
+
+function normalizeConfirmedMacdBars(sourceBars: readonly MacdBar[]): NormalizedConfirmedBars {
+  if (sourceBars.length === 0) return { ok: true, bars: [] };
+  // Ascending unique dates are the production contract: build the normalized
+  // array directly and fall back to the sort/dedupe map only for out-of-order input.
+  const normalized: Array<{ date: string; close: number }> = [];
+  let previousDate = '';
+  for (const bar of sourceBars) {
+    if (!isCalendarDate(bar.date)) return { ok: false, reason: 'K 线日期无效', availability: 'invalid-data' };
+    const close = typeof bar.close === 'number' ? bar.close : Number(String(bar.close).trim());
+    if (!Number.isFinite(close) || close <= 0) return { ok: false, reason: 'K 线收盘价无效', availability: 'invalid-data' };
+    if (previousDate) {
+      if (bar.date < previousDate) return normalizeConfirmedMacdBarsLegacy(sourceBars);
+      if (bar.date === previousDate) {
+        const last = normalized[normalized.length - 1];
+        if (last.close !== close) return { ok: false, reason: '同一交易日期存在冲突收盘价', availability: 'invalid-data' };
+        continue;
+      }
+    }
+    previousDate = bar.date;
+    normalized.push({ date: bar.date, close });
+  }
+  return { ok: true, bars: normalized };
+}
+
 export function selectConfirmedMacdBars(
   sourceBars: readonly MacdBar[],
   interval: MacdInterval,
@@ -262,25 +350,11 @@ export function selectConfirmedMacdBars(
     return { valid: false, reason: '缺少有效可信行情交易日期，无法确认 K 线收盘状态', availability: 'unavailable' };
   }
 
-  const byDate = new Map<string, number>();
-  let previousDate = '';
-  let alreadySorted = true;
-  for (const bar of sourceBars) {
-    if (!isCalendarDate(bar.date)) return { valid: false, reason: 'K 线日期无效', availability: 'invalid-data' };
-    const close = typeof bar.close === 'number' ? bar.close : Number(String(bar.close).trim());
-    if (!Number.isFinite(close) || close <= 0) return { valid: false, reason: 'K 线收盘价无效', availability: 'invalid-data' };
-    const existing = byDate.get(bar.date);
-    if (existing !== undefined && existing !== close) {
-      return { valid: false, reason: '同一交易日期存在冲突收盘价', availability: 'invalid-data' };
-    }
-    if (previousDate && bar.date < previousDate) alreadySorted = false;
-    previousDate = bar.date;
-    byDate.set(bar.date, close);
+  const normalizedResult = normalizeConfirmedMacdBars(sourceBars);
+  if (!normalizedResult.ok) {
+    return { valid: false, reason: normalizedResult.reason, availability: normalizedResult.availability };
   }
-
-  const entries = [...byDate.entries()];
-  if (!alreadySorted) entries.sort(([a], [b]) => a.localeCompare(b));
-  const normalized = entries.map(([date, close]) => ({ date, close }));
+  const normalized = normalizedResult.bars;
   if (normalized.length === 0) return { valid: false, reason: '没有可用的历史 K 线', availability: 'unavailable' };
 
   const last = normalized[normalized.length - 1];
@@ -325,7 +399,7 @@ export function calculateMacdFromConfirmedSeries(
   if (series.asOfDate !== bars[bars.length - 1]?.date) return emptyPeriod(interval, 'asOfDate 与最后一根确认 K 线日期不一致');
   let previousDate = '';
   for (const bar of bars) {
-    if (!/^\d{4}-\d{2}-\d{2}$/.test(bar.date) || bar.date <= previousDate) return emptyPeriod(interval, '确认序列日期无效、未排序或存在重复日期');
+    if (!hasIsoDateFormat(bar.date) || bar.date <= previousDate) return emptyPeriod(interval, '确认序列日期无效、未排序或存在重复日期');
     if (!Number.isFinite(bar.close) || bar.close <= 0) return emptyPeriod(interval, '确认序列包含非正数或非有限收盘价');
     previousDate = bar.date;
   }
@@ -338,7 +412,14 @@ export function calculateMacdFromConfirmedSeries(
   const calculatedHistory = history ?? buildMacdHistory(bars);
   const latest = calculatedHistory[calculatedHistory.length - 1];
   if (!latest) return emptyPeriod(interval, 'MACD 历史计算结果不完整');
+  return readyMacdPeriod(interval, bars, latest);
+}
 
+function readyMacdPeriod(
+  interval: MacdInterval,
+  bars: readonly { date: string; close: number }[],
+  latest: MacdHistoryPoint,
+): MacdPeriodState {
   return {
     interval,
     availability: 'ready',
@@ -367,6 +448,53 @@ export function calculateMacdFromConfirmedSeries(
       latest.momentum === 'bull-weakening' || latest.momentum === 'bear-weakening' ? 'mixed' :
       latest.momentum === 'neutral' ? 'neutral' : 'unknown',
   };
+}
+
+export interface MacdSnapshotFromConfirmedSeries {
+  state: MacdPeriodState;
+  /** Only the trailing points requested by the caller; latest point matches state. */
+  history: MacdHistoryPoint[];
+}
+
+/**
+ * Windowed equivalent of calculateMacdHistoryFromConfirmedSeries +
+ * calculateMacdFromConfirmedSeries for snapshot builders that only consume the
+ * latest state and a short trailing window. Arithmetic, validation order and
+ * ready/invalid/insufficient results match the two-call path exactly.
+ */
+export function calculateMacdSnapshotFromConfirmedSeries(
+  series: ConfirmedTechnicalSeries,
+  tailLength: number,
+): MacdSnapshotFromConfirmedSeries {
+  const { interval, bars } = series;
+  if (bars.length === 0) {
+    return { state: emptyPeriod(interval, '没有已确认收盘的历史 K 线', 'insufficient-history'), history: [] };
+  }
+  if (series.asOfDate !== bars[bars.length - 1]?.date) {
+    return { state: emptyPeriod(interval, 'asOfDate 与最后一根确认 K 线日期不一致'), history: [] };
+  }
+  let previousDate = '';
+  for (const bar of bars) {
+    if (!hasIsoDateFormat(bar.date) || bar.date <= previousDate) {
+      return { state: emptyPeriod(interval, '确认序列日期无效、未排序或存在重复日期'), history: [] };
+    }
+    if (!Number.isFinite(bar.close) || bar.close <= 0) {
+      return { state: emptyPeriod(interval, '确认序列包含非正数或非有限收盘价'), history: [] };
+    }
+    previousDate = bar.date;
+  }
+  if (bars.length < MIN_MACD_BARS) {
+    return {
+      state: emptyPeriod(interval, '已确认历史 K 线不足 ' + MIN_MACD_BARS + ' 根，无法计算 MACD(12,26,9)', 'insufficient-history'),
+      history: [],
+    };
+  }
+  const arrays = buildMacdSeriesArrays(bars);
+  const windowLength = Number.isFinite(tailLength) ? Math.max(1, Math.trunc(tailLength)) : 1;
+  const history = buildMacdHistoryPoints(bars, arrays, Math.max(0, bars.length - windowLength));
+  const latest = history[history.length - 1];
+  if (!latest) return { state: emptyPeriod(interval, 'MACD 历史计算结果不完整'), history: [] };
+  return { state: readyMacdPeriod(interval, bars, latest), history };
 }
 
 const INTERVAL_LABEL: Record<MacdInterval, string> = { monthly: '月线', weekly: '周线', daily: '日线' };

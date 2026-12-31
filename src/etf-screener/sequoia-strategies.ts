@@ -10,6 +10,7 @@ import {
   hasCompleteOhlcv,
   type DailyBar,
 } from './history';
+import { isIsoDate } from '../iso-date';
 import type { AssetType, StrategyDefinition, StrategyResult } from './types';
 
 export const MA_VOLUME_STRATEGY_ID = 'sequoia-ma-volume';
@@ -106,12 +107,6 @@ export const TURTLE_TRADE_STRATEGY_DEFINITION: StrategyDefinition = {
   },
 };
 
-function isCalendarDate(value: string): boolean {
-  if (!/^\d{4}-\d{2}-\d{2}$/.test(value)) return false;
-  const parsed = new Date(value + 'T00:00:00.000Z');
-  return Number.isFinite(parsed.getTime()) && parsed.toISOString().slice(0, 10) === value;
-}
-
 function mean(values: readonly number[]): number {
   return values.reduce((sum, value) => sum + value, 0) / values.length;
 }
@@ -134,14 +129,14 @@ type PreparedSeries =
  * not silently sorted away.
  */
 function prepareSeries(bars: readonly DailyBar[], asOfDate?: string): PreparedSeries {
-  if (asOfDate !== undefined && !isCalendarDate(asOfDate)) {
+  if (asOfDate !== undefined && !isIsoDate(asOfDate)) {
     return { ok: false, reason: 'INVALID_AS_OF_DATE' };
   }
   const selected = asOfDate === undefined ? bars : bars.filter((bar) => bar.date <= asOfDate);
   if (selected.length === 0) return { ok: true, bars: [] };
   let previous: string | undefined;
   for (const bar of selected) {
-    if (!isCalendarDate(bar.date)) return { ok: false, reason: `INVALID_HISTORY:${String(bar.date)}` };
+    if (!isIsoDate(bar.date)) return { ok: false, reason: `INVALID_HISTORY:${String(bar.date)}` };
     if (!Number.isFinite(bar.close) || bar.close <= 0) return { ok: false, reason: `INVALID_HISTORY:${bar.date}` };
     if (previous !== undefined && bar.date <= previous) {
       return { ok: false, reason: `INVALID_HISTORY:duplicate_or_unordered:${bar.date}` };

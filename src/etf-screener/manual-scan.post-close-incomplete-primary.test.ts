@@ -15,13 +15,27 @@ vi.mock('../market-data', async (importOriginal) => {
 const TRADING_DATE = '2026-12-14';
 const PREVIOUS_DATE = '2026-12-11';
 
-function weekdaysEnding(endDate: string, count: number): Array<{ date: string; close: number }> {
+function completeBar(date: string, close: number) {
+  return {
+    date,
+    open: close,
+    high: close + 0.01,
+    low: close - 0.01,
+    close,
+    volume: 1000,
+    amount: 100_000,
+  };
+}
+
+type TestBar = ReturnType<typeof completeBar>;
+
+function weekdaysEnding(endDate: string, count: number): TestBar[] {
   const cursor = new Date(`${endDate}T00:00:00.000Z`);
-  const bars: Array<{ date: string; close: number }> = [];
+  const bars: TestBar[] = [];
   while (bars.length < count) {
     const day = cursor.getUTCDay();
     if (day !== 0 && day !== 6) {
-      bars.unshift({ date: cursor.toISOString().slice(0, 10), close: 3 + bars.length * 0.0001 });
+      bars.unshift(completeBar(cursor.toISOString().slice(0, 10), 3 + bars.length * 0.0001));
     }
     cursor.setUTCDate(cursor.getUTCDate() - 1);
   }
@@ -51,7 +65,14 @@ function repositoryFixture() {
   const driver: HistoryCacheDriver = {
     get: vi.fn(async (key: string) => values.get(key)),
     put: vi.fn(async (key: string, value: HistoryCacheRecord) => { values.set(key, value); }),
-    getAll: vi.fn(async () => [...values.entries()].map(([key, value]) => ({ key, value }))),
+    scan: vi.fn(async (onEntry: (key: string, value: unknown) => void) => {
+      for (const [key, value] of values.entries()) onEntry(key, value);
+    }),
+    getMany: vi.fn(async (keys: readonly string[]) => {
+      const found = new Map<string, unknown>();
+      for (const key of keys) if (values.has(key)) found.set(key, values.get(key));
+      return found;
+    }),
   };
   return { values, driver, repository: createHistoryCacheRepository(driver) };
 }
@@ -67,7 +88,7 @@ function providerIdentity(provider: 'eastmoney' | 'BaoStock' | '腾讯行情') {
     schemaVersion: 1,
     parserVersion: provider === 'eastmoney'
       ? 'eastmoney-kline-v2'
-      : provider === 'BaoStock' ? 'baostock-rust-v1' : 'tencent-kline-v1',
+      : provider === 'BaoStock' ? 'baostock-rust-v2' : 'tencent-kline-v2',
   };
 }
 
@@ -112,6 +133,9 @@ function dependencies(
 }
 
 function providerResult(provider: string, bars: Array<{ date: string; close: number }>) {
+  const sourceBars = provider === 'BaoStock'
+    ? bars.map((bar) => completeBar(bar.date, bar.close))
+    : bars.map(({ date, close }) => ({ date, close }));
   return {
     validity: 'VALID',
     series: {
@@ -121,6 +145,7 @@ function providerResult(provider: string, bars: Array<{ date: string; close: num
       excludedInProgressBar: false,
       source: provider,
     },
+    sourceBars,
   } as never;
 }
 
@@ -133,7 +158,7 @@ describe('post-close fallback cache without a complete primary', () => {
     const { repository } = repositoryFixture();
     const shallow = weekdaysEnding(TRADING_DATE, 500);
     await saveCache(repository, 'BaoStock', shallow, `${TRADING_DATE}T08:00:00.000Z`);
-    await saveCache(repository, '腾讯行情', shallow, `${TRADING_DATE}T08:00:00.000Z`);
+    await saveCache(repository, '腾讯行情', shallow.map(({ date, close }) => ({ date, close })), `${TRADING_DATE}T08:00:00.000Z`);
     const loadDailyHistory = vi.fn(async () => { throw new Error('no history request expected'); });
     const snapshot = await runManualEtfScan(
       new AbortController().signal,
@@ -149,20 +174,25 @@ describe('post-close fallback cache without a complete primary', () => {
     expect(snapshot.rows[0].periods.monthly.status).toBe('insufficient_history');
   });
 
-  it('updates one fallback when the primary is incomplete and the fallback is stale', async () => {
+  it('resumes the incomplete Eastmoney checkpoint when warm fallback caches are not strategy-ready', async () => {
     const { repository } = repositoryFixture();
     await saveIncompleteEastmoney(repository);
     const oldBars = weekdaysEnding(PREVIOUS_DATE, 500);
     const oldLast = oldBars[oldBars.length - 1];
-    await saveCache(repository, '腾讯行情', oldBars, `${PREVIOUS_DATE}T08:00:00.000Z`);
-    const providerCalls: string[] = [];
+    await saveCache(repository, '腾讯行情', oldBars.map(({ date, close }) => ({ date, close })), `${PREVIOUS_DATE}T08:00:00.000Z`);
+    const deepBars = weekdaysEnding(TRADING_DATE, 2400);
     vi.mocked(fetchNoAdjustTechnicalHistoryFromProvider).mockImplementation(
-      async (_request, _quote, provider) => {
-        providerCalls.push(provider);
-        return providerResult(provider, [oldLast, { date: TRADING_DATE, close: oldLast.close + 0.1 }]);
-      },
+      async (_request, _quote, provider) => providerResult(provider, [oldLast]),
     );
-    const loadDailyHistory = vi.fn(async () => { throw new Error('Eastmoney must not be refetched'); });
+    const loadDailyHistory = vi.fn(async (
+      _item: ScanUniverseItem,
+      _signal: AbortSignal,
+      request?: EastmoneyEtfDailyHistoryRequest,
+    ) => {
+      if (typeof request !== 'object' || !request) throw new Error('expected an Eastmoney checkpoint resume request');
+      expect(request.resume?.nextPageEnd).toBe('20200101');
+      return deepBars;
+    });
     const snapshot = await runManualEtfScan(
       new AbortController().signal,
       () => undefined,
@@ -170,10 +200,39 @@ describe('post-close fallback cache without a complete primary', () => {
       defaultFilterConfig(),
     );
 
-    expect(providerCalls).toEqual(['腾讯行情']);
-    expect(loadDailyHistory).not.toHaveBeenCalled();
-    expect(snapshot.rows[0].historySource).toBe('腾讯行情');
+    expect(loadDailyHistory).toHaveBeenCalledTimes(1);
+    expect(snapshot.rows[0].historySource).toBe('东方财富');
+    expect(snapshot.rows[0].periods.daily.status).toBe('ready');
     expect(snapshot.rows[0].periods.daily.lastBarDate).toBe(TRADING_DATE);
+    expect(snapshot.rows[0].strategyResults?.every((result) => result.status !== 'UNKNOWN')).toBe(true);
+  });
+
+  it('retries a 21-bar OHLCV cache when the quote-date bar is still missing', async () => {
+    const { repository } = repositoryFixture();
+    const oldBars = weekdaysEnding(PREVIOUS_DATE, 500);
+    const oldLast = oldBars[oldBars.length - 1];
+    await saveCache(repository, 'BaoStock', oldBars, `${PREVIOUS_DATE}T08:00:00.000Z`);
+    const providerCalls: string[] = [];
+    vi.mocked(fetchNoAdjustTechnicalHistoryFromProvider).mockImplementation(
+      async (_request, _quote, provider) => {
+        providerCalls.push(provider);
+        const incoming = [oldLast, { date: TRADING_DATE, close: oldLast.close + 0.1 }];
+        return providerResult(provider, incoming);
+      },
+    );
+    const loadDailyHistory = vi.fn(async () => { throw new Error('Eastmoney unavailable in this fixture'); });
+    const snapshot = await runManualEtfScan(
+      new AbortController().signal,
+      () => undefined,
+      dependencies(repository, loadDailyHistory),
+      defaultFilterConfig(),
+    );
+
+    expect(providerCalls).toContain('BaoStock');
+    expect(snapshot.rows[0].historySource).toBe('BaoStock');
+    expect(snapshot.rows[0].periods.daily.status).toBe('ready');
+    expect(snapshot.rows[0].periods.daily.lastBarDate).toBe(TRADING_DATE);
+    expect(snapshot.rows[0].strategyResults?.every((result) => result.status !== 'UNKNOWN')).toBe(true);
   });
 
   it('reports data_error when the fallback has no same-day confirmed bar', async () => {
@@ -188,7 +247,7 @@ describe('post-close fallback cache without a complete primary', () => {
         return providerResult(provider, [oldLast]);
       },
     );
-    const loadDailyHistory = vi.fn(async () => { throw new Error('Eastmoney must not be refetched'); });
+    const loadDailyHistory = vi.fn(async () => { throw new Error('Eastmoney unavailable in this fixture'); });
     const snapshot = await runManualEtfScan(
       new AbortController().signal,
       () => undefined,
@@ -196,8 +255,8 @@ describe('post-close fallback cache without a complete primary', () => {
       defaultFilterConfig(),
     );
 
-    expect(providerCalls).toEqual(['BaoStock']);
-    expect(loadDailyHistory).not.toHaveBeenCalled();
+    expect(new Set(providerCalls)).toEqual(new Set(['BaoStock', '腾讯行情']));
+    expect(loadDailyHistory).toHaveBeenCalledTimes(1);
     expect(snapshot.rows[0].periods.daily.status).toBe('data_error');
     expect(snapshot.rows[0].periods.daily.reason).toContain('已核验开市日');
   });
@@ -226,7 +285,7 @@ describe('post-close fallback cache without a complete primary', () => {
     expect(snapshot.rows[0].periods.monthly.status).toBe('ready');
   });
 
-  it('preloads the warm cache once instead of issuing per-record reads', async () => {
+  it('streams the manifest once and batch-loads the warm caches per ETF instead of per-record reads', async () => {
     const { driver, repository } = repositoryFixture();
     const experienced = weekdaysEnding(PREVIOUS_DATE, 2400);
     await saveCache(repository, 'eastmoney', experienced, `${PREVIOUS_DATE}T08:00:00.000Z`);
@@ -243,7 +302,8 @@ describe('post-close fallback cache without a complete primary', () => {
       defaultFilterConfig(),
     );
 
-    expect(driver.getAll).toHaveBeenCalledTimes(1);
+    expect(driver.scan).toHaveBeenCalledTimes(1);
+    expect(driver.getMany).toHaveBeenCalled();
     expect(driver.get).not.toHaveBeenCalled();
   });
 

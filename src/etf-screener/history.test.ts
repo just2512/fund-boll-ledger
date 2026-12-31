@@ -1,4 +1,5 @@
 import { describe, it, expect } from 'vitest';
+import { isIsoDate } from '../iso-date';
 import {
   nextPageEndFromBars,
   mergeKlinePages,
@@ -175,6 +176,62 @@ describe('P2 history cache manifest', () => {
       .toMatchObject({ valid: false, reason: 'cache_key_mismatch' });
     expect(validateHistoryCacheRecord({ ...makeRecord(), barCount: 1, firstBarDate: '2026-13-40', lastBarDate: '2026-13-40', bars: [{ date: '2026-13-40', close: 1 }] }, cacheIdentity()))
       .toMatchObject({ valid: false, reason: 'bar_invalid:0' });
+  });
+  it('keeps validated bars shared with the input record to avoid duplicating preload memory', () => {
+    const saved = makeRecord();
+    const validation = validateHistoryCacheRecord(saved, cacheIdentity());
+    expect(validation).toMatchObject({ valid: true });
+    if (validation.valid) expect(validation.record.bars).toBe(saved.bars);
+  });
+  it('validates cached bar dates with the same calendar rules as isIsoDate', () => {
+    const dates = [
+      '2024-02-29', '2023-02-29', '2026-02-29', '2026-04-30', '2026-04-31',
+      '2026-12-31', '2000-02-29', '1900-02-29', '0000-02-29', '9999-12-31',
+      '2026-00-10', '2026-13-01', '2026-01-00', '2026-1-01', '2026-01-1',
+      '2026/01/01', 'abcd-ef-gh',
+    ];
+    for (const date of dates) {
+      const candidate = {
+        ...makeRecord(),
+        barCount: 1,
+        firstBarDate: date,
+        lastBarDate: date,
+        cacheKey: ['etf', '510300', 'SH', 'eastmoney', 'none', '1d', 'v1', 'kline-v1', date].join('|'),
+        bars: [{ date, close: 4.2 }],
+      };
+      const validation = validateHistoryCacheRecord(candidate, cacheIdentity());
+      expect(validation.valid, date).toBe(isIsoDate(date));
+      if (!validation.valid) expect(validation.reason, date).toBe('bar_invalid:0');
+    }
+  });
+  it('validates complete OHLCV boundaries without accepting partial or inconsistent fields', () => {
+    const base = { date: '2026-12-03', close: 4.2, open: 4.1, high: 4.3, low: 4.0, volume: 0, amount: 0 };
+    const candidate = (bar: Record<string, unknown>) => ({
+      ...makeRecord(),
+      barCount: 1,
+      firstBarDate: '2026-12-03',
+      lastBarDate: '2026-12-03',
+      cacheKey: ['etf', '510300', 'SH', 'eastmoney', 'none', '1d', 'v1', 'kline-v1', '2026-12-03'].join('|'),
+      bars: [bar],
+    });
+    const cases: Array<[Record<string, unknown>, boolean]> = [
+      [base, true],
+      [{ ...base, high: 4.2 }, true],
+      [{ ...base, low: 4.1 }, true],
+      [{ ...base, high: 4.19 }, false],
+      [{ ...base, low: 4.25 }, false],
+      [{ date: '2026-12-03', close: 4.2 }, true],
+      [{ ...base, open: undefined }, false],
+      [{ ...base, open: 0 }, false],
+      [{ ...base, volume: -1 }, false],
+      [{ ...base, amount: -1 }, false],
+      [{ ...base, volume: Number.NaN }, false],
+    ];
+    for (const [bar, expected] of cases) {
+      const validation = validateHistoryCacheRecord(candidate(bar), cacheIdentity());
+      expect(validation.valid, JSON.stringify(bar)).toBe(expected);
+      if (!validation.valid) expect(validation.reason).toBe('bar_invalid:0');
+    }
   });
   it('refuses empty, unordered, non-positive and invalid timestamp records', () => {
     expect(() => createHistoryCacheRecord({ identity: cacheIdentity(), fetchedAt: '2026-12-07T00:00:00.000Z', bars: [] })).toThrow(/空历史序列/);

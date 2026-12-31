@@ -1,0 +1,579 @@
+import { readFileSync } from 'node:fs';
+import { createElement } from 'react';
+import { renderToStaticMarkup } from 'react-dom/server';
+import { describe, expect, it, vi } from 'vitest';
+import ScannerResultsPanel, { type EvaluatedScanRow, type ScannerSummary } from './ScannerResultsPanel';
+import ProductComparePanel, {
+  MISSING,
+  PRODUCT_COMPARE_DISCLAIMER,
+  ProductCompareResults,
+  buildProductCompareView,
+  describeTotalReturnSeries,
+  evaluateCompareSelection,
+  fetchSelectedIndexLevels,
+  fetchSelectedProductProfiles,
+  formatAnnualizedReturn,
+  formatTrackingDeviation,
+  formatTrackingError,
+  isVerifiedComparableGroup,
+  missingReason,
+  toggleSelectedCode,
+  type FetchFundProductProfiles,
+  type FetchIndexLevels,
+} from './ProductComparePanel';
+import { groupByIndex, type IndexGroup } from './group-by-index';
+import { parseFundProductProfile, type FundProductFetchResult, type FundProductProfile } from './fund-product-source';
+import { parseTencentIndexKlines, type IndexLevelResult } from './index-level-source';
+import { ANNUALIZATION_TRADING_DAYS, compareProductProfile } from './product-compare-runtime';
+import type { LevelPoint } from './product-compare';
+import type { OverallVerdict, PeriodVerdict } from './filter';
+import type { EtfBenchmarkMetadata, EtfScanRow, EtfScanSnapshot, PeriodKey } from './types';
+
+const FIXTURE_DIR = new URL('./__fixtures__/p9-product-compare/', import.meta.url);
+const fixture = (name: string): string => readFileSync(new URL(name, FIXTURE_DIR), 'utf8');
+
+function fixtureProfile(code: string): FundProductProfile {
+  return parseFundProductProfile({
+    code,
+    pingzhongJs: fixture(`${code}.pingzhong.trimmed.js`),
+    feeHtml: fixture(`${code}.jjfl.trimmed.html`),
+    fetchedAt: '2026-12-29T16:00:00.000Z',
+    profileUrl: `https://fund.eastmoney.com/pingzhongdata/${code}.js`,
+    feeUrl: `https://fundf10.eastmoney.com/jjfl_${code}.html`,
+  });
+}
+
+const PROFILE_510300 = fixtureProfile('510300');
+const PROFILE_159915 = fixtureProfile('159915');
+const REAL_INDEX_000300 = parseTencentIndexKlines(
+  JSON.parse(readFileSync(new URL('./__fixtures__/p9-index-levels/000300.day.json', import.meta.url), 'utf8')) as unknown,
+  'sh000300',
+);
+
+function profile(overrides: Partial<FundProductProfile> = {}): FundProductProfile {
+  return {
+    code: '159999',
+    name: '测试ETF',
+    fees: {},
+    sources: { profileUrl: 'local://profile', feeUrl: 'local://fee' },
+    fetchedAt: '2026-12-30T00:00:00.000Z',
+    missing: [],
+    ...overrides,
+  };
+}
+
+const L = (date: string, value: number): LevelPoint => ({ date, value });
+
+function bench(o: Partial<EtfBenchmarkMetadata> = {}): EtfBenchmarkMetadata {
+  return {
+    verification: 'verified',
+    indexProvider: 'CSI',
+    indexCode: '000300',
+    indexName: '沪深300',
+    indexMethodologyVersion: '2020-06',
+    returnType: 'price_return',
+    currency: 'CNY',
+    fxHedged: false,
+    strategyType: 'passive',
+    replicationMethod: 'full',
+    ...o,
+  };
+}
+
+function scanRow(code: string, name: string, benchmark?: EtfBenchmarkMetadata): EtfScanRow {
+  const period = (key: PeriodKey) => ({
+    period: key,
+    status: 'ready' as const,
+    dif: 0.1,
+    dea: 0.05,
+    barCount: 5,
+    provisional: false,
+    historyTail: [],
+  });
+  return {
+    code,
+    name,
+    exchange: 'SH',
+    assetClass: 'stock',
+    marketScope: 'domestic',
+    instrumentStatus: 'active',
+    benchmark,
+    periods: { monthly: period('monthly'), weekly: period('weekly'), daily: period('daily') },
+    fetchedAt: '2026-12-30T00:00:00Z',
+    issues: [],
+  };
+}
+
+function groupOf(rows: EtfScanRow[]): IndexGroup {
+  return {
+    indexProvider: 'CSI',
+    indexCode: '000300',
+    indexMethodologyVersion: '2020-06',
+    returnType: 'price_return',
+    currency: 'CNY',
+    fxHedged: false,
+    rows,
+  };
+}
+
+function collectText(markup: string): string {
+  return markup.replace(/<[^>]*>/g, ' ').replace(/\s+/g, ' ');
+}
+
+describe('P9 产品比较 UI：仅核验同指数组可比较', () => {
+  it('groupByIndex 只把 verified 行放入 groups；未核验行走 unresolved，不提供比较', () => {
+    const verifiedRow = scanRow('510300', '沪深300ETF', bench());
+    const pendingRow = scanRow('510301', '待核验ETF', bench({ verification: 'pending' }));
+    const conflictRow = scanRow('510302', '冲突ETF', bench({ verification: 'conflict' }));
+    const result = groupByIndex([verifiedRow, pendingRow, conflictRow]);
+    expect(result.groups).toHaveLength(1);
+    expect(isVerifiedComparableGroup(result.groups[0])).toBe(true);
+    expect(result.unresolved.map((row) => row.code)).toEqual(['510301', '510302']);
+  });
+
+  it('未核验组（即使传入面板）只显示未核验说明，不出现选择/请求/比较控件', () => {
+    const fetchProfiles = vi.fn<FetchFundProductProfiles>();
+    const group = groupOf([scanRow('510301', '待核验ETF', bench({ verification: 'pending' }))]);
+    expect(isVerifiedComparableGroup(group)).toBe(false);
+    const markup = renderToStaticMarkup(createElement(ProductComparePanel, { group, fetchProfiles }));
+    expect(markup).toContain('data-testid="product-compare-unverified"');
+    expect(markup).toContain('未通过核验');
+    expect(markup).not.toContain('product-compare-select');
+    expect(markup).not.toContain('product-compare-fetch');
+    expect(markup).not.toContain('product-compare-table');
+    expect(fetchProfiles).not.toHaveBeenCalled();
+  });
+
+  it('空组不开放比较', () => {
+    expect(isVerifiedComparableGroup(groupOf([]))).toBe(false);
+  });
+});
+
+describe('P9 产品比较 UI：默认不选中、用户明确触发才请求', () => {
+  it('默认渲染：无勾选、不发起请求、无比较结果', () => {
+    const fetchProfiles = vi.fn<FetchFundProductProfiles>();
+    const fetchIndexLevels = vi.fn<FetchIndexLevels>();
+    const group = groupOf([
+      scanRow('510300', '沪深300ETF', bench()),
+      scanRow('159915', '创业板ETF', bench({ indexCode: '399006' })),
+    ]);
+    const markup = renderToStaticMarkup(createElement(ProductComparePanel, { group, fetchProfiles, fetchIndexLevels }));
+    expect(markup).toContain('data-testid="product-compare-select-510300"');
+    expect(markup).toContain('data-testid="product-compare-select-159915"');
+    expect(markup).not.toContain('checked');
+    expect(markup).toContain('data-testid="product-compare-fetch"');
+    expect(markup).toContain('获取所选产品资料');
+    expect(markup).not.toContain('product-compare-results');
+    expect(markup).toContain(PRODUCT_COMPARE_DISCLAIMER);
+    expect(fetchProfiles).not.toHaveBeenCalled();
+    expect(fetchIndexLevels).not.toHaveBeenCalled();
+  });
+
+  it('选择门槛：0/1 只不执行比较，≥2 只才允许；只保留本组代码并去重', () => {
+    const allowed = ['510300', '159915', '510500'];
+    expect(evaluateCompareSelection([], allowed)).toMatchObject({ codes: [], canFetch: false });
+    expect(evaluateCompareSelection([], allowed).message).toContain('至少两只');
+    const one = evaluateCompareSelection(['510300'], allowed);
+    expect(one.canFetch).toBe(false);
+    expect(one.message).toContain('至少选择两只');
+    expect(one.message).toContain('不会自动请求');
+    const two = evaluateCompareSelection(['510300', '159915'], allowed);
+    expect(two).toEqual({ codes: ['510300', '159915'], canFetch: true });
+    const dup = evaluateCompareSelection(['510300', '510300'], allowed);
+    expect(dup.canFetch).toBe(false);
+    const outsider = evaluateCompareSelection(['510300', '999999'], allowed);
+    expect(outsider.canFetch).toBe(false);
+    expect(outsider.codes).toEqual(['510300']);
+    const filtered = evaluateCompareSelection(['510300', '999999', '159915'], allowed);
+    expect(filtered).toEqual({ codes: ['510300', '159915'], canFetch: true });
+  });
+
+  it('toggleSelectedCode 返回新 Set，不修改原集合', () => {
+    const original = new Set<string>();
+    const added = toggleSelectedCode(original, '510300');
+    expect(original.size).toBe(0);
+    expect([...added]).toEqual(['510300']);
+    const removed = toggleSelectedCode(added, '510300');
+    expect([...removed]).toEqual([]);
+    expect([...added]).toEqual(['510300']);
+  });
+
+  it('未达门槛时 fetchSelectedProductProfiles 不调用 fetchProfiles', async () => {
+    const fetchProfiles = vi.fn<FetchFundProductProfiles>();
+    const none = await fetchSelectedProductProfiles([], ['510300', '159915'], { fetchProfiles });
+    expect(none.requested).toEqual([]);
+    expect(none.results.size).toBe(0);
+    const one = await fetchSelectedProductProfiles(['510300'], ['510300', '159915'], { fetchProfiles });
+    expect(one.requested).toEqual([]);
+    expect(one.results.size).toBe(0);
+    const outsiderOnly = await fetchSelectedProductProfiles(['510300', '999999'], ['510300', '159915'], { fetchProfiles });
+    expect(outsiderOnly.requested).toEqual([]);
+    expect(fetchProfiles).not.toHaveBeenCalled();
+  });
+
+  it('达到门槛后只请求所选代码，透传 AbortSignal，并保持结果顺序', async () => {
+    const profile510300 = profile({ code: '510300', name: '沪深300ETF' });
+    const profile159915 = profile({ code: '159915', name: '创业板ETF' });
+    const returned = new Map<string, FundProductFetchResult>([
+      ['159915', { code: '159915', ok: true, profile: profile159915 }],
+      ['510300', { code: '510300', ok: true, profile: profile510300 }],
+    ]);
+    const fetchProfiles = vi.fn<FetchFundProductProfiles>().mockResolvedValue(returned);
+    const controller = new AbortController();
+    const outcome = await fetchSelectedProductProfiles(
+      new Set(['510300', '159915']),
+      ['510300', '159915', '510500'],
+      { fetchProfiles, signal: controller.signal },
+    );
+    expect(fetchProfiles).toHaveBeenCalledTimes(1);
+    expect(fetchProfiles).toHaveBeenCalledWith(['510300', '159915'], { signal: controller.signal });
+    expect(outcome.requested).toEqual(['510300', '159915']);
+    expect([...outcome.results.keys()]).toEqual(['510300', '159915']);
+    expect(outcome.results.get('510300')?.ok).toBe(true);
+  });
+
+  it('单只失败隔离：一只成功一只失败时结果都保留，错误可展示', async () => {
+    const fetched = new Map<string, FundProductFetchResult>([
+      ['510300', { code: '510300', ok: true, profile: PROFILE_510300 }],
+      ['159915', { code: '159915', ok: false, error: '基金资料(pingzhongdata) HTTP 500' }],
+    ]);
+    const fetchProfiles = vi.fn<FetchFundProductProfiles>().mockResolvedValue(fetched);
+    const outcome = await fetchSelectedProductProfiles(['510300', '159915'], ['510300', '159915'], { fetchProfiles });
+    expect(outcome.results.get('510300')?.ok).toBe(true);
+    expect(outcome.results.get('159915')).toEqual({ code: '159915', ok: false, error: '基金资料(pingzhongdata) HTTP 500' });
+    const view = buildProductCompareView(outcome.results);
+    expect(view.rows.map((row) => row.code)).toEqual(['510300']);
+    expect(view.failures).toEqual([{ code: '159915', error: '基金资料(pingzhongdata) HTTP 500' }]);
+  });
+
+  it('批量请求整体抛错时降级为逐只失败条目，不吞掉错误', async () => {
+    const fetchProfiles = vi.fn<FetchFundProductProfiles>().mockRejectedValue(new Error('网络不可用'));
+    const outcome = await fetchSelectedProductProfiles(['510300', '159915'], ['510300', '159915'], { fetchProfiles });
+    expect(outcome.results.get('510300')).toEqual({ code: '510300', ok: false, error: '资料请求失败：网络不可用' });
+    expect(outcome.results.get('159915')).toEqual({ code: '159915', ok: false, error: '资料请求失败：网络不可用' });
+  });
+
+  it('fetchSelectedIndexLevels：仅核验组请求，透传组口径与 signal；口径不一致/抛错转失败', async () => {
+    const success: IndexLevelResult = {
+      ok: true,
+      series: REAL_INDEX_000300,
+      metadata: {
+        indexProvider: 'CSI',
+        indexCode: '000300',
+        seriesCode: '000300',
+        returnType: 'price_return',
+        sourceId: 'tencent',
+        url: 'https://web.ifzq.gtimg.cn/param=sh000300',
+        fetchedAt: '2026-12-30T00:00:00.000Z',
+      },
+    };
+    const fetchIndexLevels = vi.fn<FetchIndexLevels>().mockResolvedValue(success);
+    const controller = new AbortController();
+    const group = groupOf([scanRow('510300', '沪深300ETF', bench()), scanRow('510310', '沪深300ETF', bench())]);
+    const result = await fetchSelectedIndexLevels(group, { fetchIndexLevels, signal: controller.signal });
+    expect(result).toEqual(success);
+    expect(fetchIndexLevels).toHaveBeenCalledWith(
+      { indexProvider: 'CSI', indexCode: '000300', returnType: 'price_return' },
+      { signal: controller.signal },
+    );
+
+    const unverified = groupOf([scanRow('510301', '待核验ETF', bench({ verification: 'pending' }))]);
+    const skipped = await fetchSelectedIndexLevels(unverified, { fetchIndexLevels });
+    expect(skipped.ok).toBe(false);
+    expect(fetchIndexLevels).toHaveBeenCalledTimes(1);
+
+    const mismatchGroup: IndexGroup = {
+      ...groupOf([
+        scanRow('510300', '沪深300ETF', bench({ returnType: 'total_return' })),
+        scanRow('510310', '沪深300ETF', bench({ returnType: 'total_return' })),
+      ]),
+      returnType: 'total_return',
+    };
+    const mismatch = await fetchSelectedIndexLevels(mismatchGroup, { fetchIndexLevels });
+    expect(mismatch.ok).toBe(false);
+    if (mismatch.ok) return;
+    expect(mismatch.error).toContain('口径不一致');
+    expect(mismatch.error).toContain('不混用价格/总收益口径');
+
+    const throwing = vi.fn<FetchIndexLevels>().mockRejectedValue(new Error('network down'));
+    const thrown = await fetchSelectedIndexLevels(group, { fetchIndexLevels: throwing });
+    expect(thrown.ok).toBe(false);
+    if (thrown.ok) return;
+    expect(thrown.error).toContain('network down');
+  });
+
+  it('资料源漏返回某只代码时标记该只失败，不伪造成功', async () => {
+    const fetched = new Map<string, FundProductFetchResult>([
+      ['510300', { code: '510300', ok: true, profile: PROFILE_510300 }],
+    ]);
+    const fetchProfiles = vi.fn<FetchFundProductProfiles>().mockResolvedValue(fetched);
+    const outcome = await fetchSelectedProductProfiles(['510300', '159915'], ['510300', '159915'], { fetchProfiles });
+    expect(outcome.results.get('159915')?.ok).toBe(false);
+  });
+});
+
+describe('P9 产品比较 UI：格式化与 MISSING 文案', () => {
+  it('缺失费率/规模/序列/年化/TD/TE 全部显示 MISSING', () => {
+    const result = compareProductProfile({ profile: profile() });
+    expect(result.fees.display).toEqual({
+      management: MISSING,
+      custodian: MISSING,
+      salesService: MISSING,
+    });
+    expect(result.scale).toBeUndefined();
+    expect(missingReason(result, 'scale')).toBeTruthy();
+    expect(describeTotalReturnSeries(undefined)).toBe(MISSING);
+    expect(describeTotalReturnSeries([L('2026-01-02', 1)])).toBe(MISSING);
+    expect(missingReason(result, 'totalReturnSeries')).toBeTruthy();
+    expect(formatAnnualizedReturn(result)).toBe(MISSING);
+    expect(formatTrackingDeviation(result)).toBe(MISSING);
+    expect(formatTrackingError(result)).toBe(MISSING);
+    expect(missingReason(result, 'annualizedReturn')).toBeTruthy();
+    expect(missingReason(result, 'trackingDeviation')).toBeTruthy();
+    expect(missingReason(result, 'trackingError')).toBeTruthy();
+  });
+
+  it('IOPV / 折溢价 / 流动性固定 MISSING 且有原因', () => {
+    const result = compareProductProfile({ profile: PROFILE_510300 });
+    expect(missingReason(result, 'iopv')).toBeTruthy();
+    expect(missingReason(result, 'premiumDiscountPercent')).toBeTruthy();
+    expect(missingReason(result, 'liquidity')).toBeTruthy();
+    expect(result.unverified.every((entry) => entry.status === 'MISSING')).toBe(true);
+  });
+
+  it('有复权净值序列但无同口径指数水平时，TD/TE 显示 MISSING 并说明缺指数序列', () => {
+    const result = compareProductProfile({ profile: PROFILE_510300 });
+    expect(formatTrackingDeviation(result)).toBe(MISSING);
+    expect(formatTrackingError(result)).toBe(MISSING);
+    expect(missingReason(result, 'trackingDeviation')).toContain('同口径指数水平');
+    expect(missingReason(result, 'trackingError')).toContain('同口径指数水平');
+  });
+
+  it('提供同口径指数水平时 view 中 TD/TE 真计算；缺失时 MISSING 且保留费用/规模/收益', () => {
+    const results = new Map<string, FundProductFetchResult>([
+      ['510300', { code: '510300', ok: true, profile: PROFILE_510300 }],
+    ]);
+    const withIndex = buildProductCompareView(results, {
+      levels: REAL_INDEX_000300,
+      indexCode: '000300',
+      indexReturnType: 'price_return',
+      requiredReturnType: 'price_return',
+    });
+    const computed = withIndex.rows[0].result;
+    expect(computed.trackingDeviation).toBeDefined();
+    expect(computed.trackingDeviation!.n).toBe(24);
+    expect(computed.trackingError).toBeDefined();
+    expect(Number.isFinite(computed.trackingError!)).toBe(true);
+    expect(missingReason(computed, 'trackingDeviation')).toBeUndefined();
+    expect(missingReason(computed, 'trackingError')).toBeUndefined();
+
+    const unavailable = buildProductCompareView(results, {
+      indexCode: '000300',
+      requiredReturnType: 'price_return',
+      unavailableReason: '指数水平获取失败（eastmoney: HTTP 503）',
+    });
+    const missingRow = unavailable.rows[0].result;
+    expect(missingRow.fees.display.management).toBe('0.15%（每年）');
+    expect(missingRow.fees.display.custodian).toBe('0.05%（每年）');
+    expect(missingRow.scale?.scaleYi).toBe(1068.79);
+    expect(missingRow.annualizedReturn).toBeDefined();
+    expect(describeTotalReturnSeries(PROFILE_510300.totalReturnSeries)).not.toBe(MISSING);
+    expect(missingRow.trackingDeviation).toBeUndefined();
+    expect(missingRow.trackingError).toBeUndefined();
+    expect(missingReason(missingRow, 'trackingDeviation')).toContain('指数水平获取失败');
+    expect(missingReason(missingRow, 'trackingError')).toContain('指数水平获取失败');
+    expect(missingReason(missingRow, 'iopv')).toBeTruthy();
+
+    const mixedBasis = buildProductCompareView(results, {
+      levels: REAL_INDEX_000300,
+      indexCode: '000300',
+      indexReturnType: 'price_return',
+      requiredReturnType: 'total_return',
+    });
+    expect(mixedBasis.rows[0].result.trackingDeviation).toBeUndefined();
+    expect(mixedBasis.rows[0].result.trackingError).toBeUndefined();
+    expect(mixedBasis.rows[0].result.annualizedReturn).toBeDefined();
+    expect(missingReason(mixedBasis.rows[0].result, 'trackingDeviation')).toContain('口径不一致');
+    expect(missingReason(mixedBasis.rows[0].result, 'trackingError')).toContain('不混用');
+  });
+
+  it('SSR 结果表：提供指数水平时 TD/TE 显示计算值，IOPV/折溢价/流动性仍 MISSING', () => {
+    const results = new Map<string, FundProductFetchResult>([
+      ['510300', { code: '510300', ok: true, profile: PROFILE_510300 }],
+    ]);
+    const view = buildProductCompareView(results, {
+      levels: REAL_INDEX_000300,
+      indexCode: '000300',
+      indexReturnType: 'price_return',
+      requiredReturnType: 'price_return',
+    });
+    const markup = renderToStaticMarkup(createElement(ProductCompareResults, { view }));
+    expect(markup).not.toMatch(/data-testid="510300-td"[^>]*>MISSING/);
+    expect(markup).not.toMatch(/data-testid="510300-te"[^>]*>MISSING/);
+    expect(markup).toMatch(/data-testid="510300-td"[^>]*>[^<]*%/);
+    expect(markup).toMatch(/data-testid="510300-te"[^>]*>[^<]*%/);
+    expect(markup).toMatch(/data-testid="510300-iopv"[^>]*>MISSING/);
+    expect(markup).toMatch(/data-testid="510300-premium-discount"[^>]*>MISSING/);
+    expect(markup).toMatch(/data-testid="510300-liquidity"[^>]*>MISSING/);
+  });
+
+  it('费率/规模/复权净值收益序列/年化使用 252 交易日因子展示', () => {
+    const result = compareProductProfile({ profile: PROFILE_510300 });
+    expect(result.fees.display.management).toBe('0.15%（每年）');
+    expect(result.fees.display.custodian).toBe('0.05%（每年）');
+    expect(result.fees.display.salesService).toBe(MISSING);
+    expect(result.scale?.display).toContain('亿元');
+    expect(result.scale?.display).toContain('2026-09-30');
+
+    const series = PROFILE_510300.totalReturnSeries!;
+    const summary = describeTotalReturnSeries(series);
+    expect(summary).not.toBe(MISSING);
+    expect(summary).toContain('期');
+    expect(summary).toContain('累计总收益');
+    expect(summary).toContain(series[0].date);
+    expect(summary).toContain(series[series.length - 1].date);
+    const expectedTotal = ((series[series.length - 1].value / series[0].value - 1) * 100).toFixed(2);
+    expect(summary).toContain(`${expectedTotal}%`);
+
+    const annualized = formatAnnualizedReturn(result);
+    expect(annualized).not.toBe(MISSING);
+    expect(annualized).toContain(`${ANNUALIZATION_TRADING_DAYS} 交易日年化`);
+  });
+
+  it('有值时 TD/TE 按百分数展示', () => {
+    const result = {
+      ...compareProductProfile({ profile: profile() }),
+      trackingDeviation: { signed: 0.0123, absolute: 0.0123, startDate: '2026-01-02', endDate: '2026-06-30', n: 120 },
+      trackingError: 0.0456,
+    };
+    expect(formatTrackingDeviation(result)).toContain('1.23%');
+    expect(formatTrackingDeviation(result)).toContain('n=120');
+    expect(formatTrackingError(result)).toContain('4.56%');
+    expect(formatTrackingError(result)).toContain('252 交易日年化');
+  });
+});
+
+describe('P9 产品比较 UI：结果展示不排名、不推荐、无 MACD 打分', () => {
+  it('view 行不含排名/评分字段，保持输入（选择）顺序', () => {
+    const results = new Map<string, FundProductFetchResult>([
+      ['159915', { code: '159915', ok: true, profile: PROFILE_159915 }],
+      ['510300', { code: '510300', ok: true, profile: PROFILE_510300 }],
+    ]);
+    const view = buildProductCompareView(results);
+    expect(view.rows.map((row) => row.code)).toEqual(['159915', '510300']);
+    for (const row of view.rows) {
+      const keys = Object.keys(row);
+      expect(keys).not.toEqual(expect.arrayContaining(['rank']));
+      expect(keys.some((key) => /rank|score|recommend/i.test(key))).toBe(false);
+    }
+  });
+
+  it('SSR 结果表：缺失项显示 MISSING，单只失败隔离显示，无排名/推荐/MACD 评分列', () => {
+    const results = new Map<string, FundProductFetchResult>([
+      ['510300', { code: '510300', ok: true, profile: PROFILE_510300 }],
+      ['159915', { code: '159915', ok: true, profile: profile({ code: '159915', name: '缺失测试ETF' }) }],
+      ['510500', { code: '510500', ok: false, error: 'HTTP 503' }],
+    ]);
+    const view = buildProductCompareView(results);
+    const markup = renderToStaticMarkup(createElement(ProductCompareResults, { view }));
+
+    expect(markup).toContain('data-testid="product-compare-table"');
+    expect(markup).toContain('data-testid="product-compare-row-510300"');
+    expect(markup).toContain('data-testid="product-compare-row-159915"');
+    expect(markup).toContain('data-testid="product-compare-failure-510500"');
+    expect(markup).toContain('HTTP 503');
+
+    // 510300：销售服务费未披露 → MISSING；TD/TE 缺同口径指数 → MISSING；IOPV/折溢价/流动性固定 MISSING
+    expect(markup).toMatch(/data-testid="510300-sales-service"[^>]*>MISSING/);
+    expect(markup).toMatch(/data-testid="510300-td"[^>]*>MISSING/);
+    expect(markup).toMatch(/data-testid="510300-te"[^>]*>MISSING/);
+    expect(markup).toMatch(/data-testid="510300-iopv"[^>]*>MISSING/);
+    expect(markup).toMatch(/data-testid="510300-premium-discount"[^>]*>MISSING/);
+    expect(markup).toMatch(/data-testid="510300-liquidity"[^>]*>MISSING/);
+    expect(markup).toContain('同口径指数水平');
+
+    // 159915：费率/规模/序列全缺 → 全部 MISSING（不填 0）
+    expect(markup).toMatch(/data-testid="159915-management"[^>]*>MISSING/);
+    expect(markup).toMatch(/data-testid="159915-custodian"[^>]*>MISSING/);
+    expect(markup).toMatch(/data-testid="159915-sales-service"[^>]*>MISSING/);
+    expect(markup).toMatch(/data-testid="159915-scale"[^>]*>MISSING/);
+    expect(markup).toMatch(/data-testid="159915-total-return"[^>]*>MISSING/);
+    expect(markup).toMatch(/data-testid="159915-annualized"[^>]*>MISSING/);
+
+    const text = collectText(markup);
+    expect(text).not.toMatch(/>\s*排名|排名\s*[:：]/);
+    expect(text).not.toContain('综合评分');
+    expect(text).not.toContain('推荐');
+    expect(text).not.toContain('MACD');
+    expect(text).not.toContain('打分');
+  });
+
+  it('非 ETF profile 的比较异常被隔离为失败条目，不抛出', () => {
+    const results = new Map<string, FundProductFetchResult>([
+      ['510300', { code: '510300', ok: true, profile: profile({ code: '510300', name: '沪深300ETF' }) }],
+      ['159999', { code: '159999', ok: true, profile: profile({ code: '159999', name: '联接基金' }) }],
+    ]);
+    const view = buildProductCompareView(results);
+    expect(view.rows.map((row) => row.code)).toEqual(['510300']);
+    expect(view.failures).toHaveLength(1);
+    expect(view.failures[0].code).toBe('159999');
+    expect(view.failures[0].error).toContain('仅支持 ETF');
+  });
+});
+
+describe('P9 产品比较 UI：ScannerResultsPanel 原有行为不被破坏', () => {
+  function buildSnapshot(): EtfScanSnapshot {
+    return {
+      schemaVersion: 1,
+      mode: 'confirmed',
+      asOf: '2026-12-30',
+      generatedAt: '2026-12-30T00:00:00Z',
+      adjustment: 'none',
+      macdFormulaVersion: 'v1',
+      emaSeedPolicy: 'v1',
+      aggregationVersion: 'v1',
+      comparisonPolicyVersion: 'v1',
+      sourceUniverseVersion: 'v1',
+      rows: [
+        scanRow('510300', '沪深300ETF', bench()),
+        scanRow('510500', '中证500ETF', bench({ indexCode: '000905' })),
+        { ...scanRow('510999', '异常标的', undefined), issues: ['历史数据缺失'] },
+      ],
+    };
+  }
+
+  it('平铺视图保持 summary/search/过滤/表格 testid、行操作与失败标的区', () => {
+    const snapshot = buildSnapshot();
+    const evaluated: EvaluatedScanRow[] = snapshot.rows.map((row) => ({
+      row,
+      ev: {
+        overall: 'match' as OverallVerdict,
+        periods: { monthly: 'true' as PeriodVerdict, weekly: 'true' as PeriodVerdict, daily: 'true' as PeriodVerdict },
+      },
+    }));
+    const summary: ScannerSummary = { total: 3, match: 3, no_match: 0, unjudgeable: 0, invalid_config: false };
+    const markup = renderToStaticMarkup(createElement(ScannerResultsPanel, {
+      snapshot,
+      summary,
+      evaluated,
+      existingKeys: new Set<string>(),
+      snapshotStale: false,
+      requiredBars: { monthly: 10, weekly: 10, daily: 10 },
+      onAddFunds: () => undefined,
+      onNotice: () => undefined,
+    }));
+
+    expect(markup).toContain('data-testid="summary"');
+    expect(markup).toContain('data-testid="results"');
+    expect(markup).toContain('按代码 / 名称过滤');
+    expect(markup).toContain('按指数分组');
+    expect(markup).toContain('510300');
+    expect(markup).toContain('沪深300ETF');
+    expect(markup).toContain('查看详情');
+    expect(markup).toContain('>加入<');
+    expect(markup).toContain('失败 / 数据异常标的');
+    expect(markup).toContain('历史数据缺失');
+    // 平铺视图不挂产品比较面板；未核验说明也只属于分组视图
+    expect(markup).not.toContain('product-compare');
+  });
+});
