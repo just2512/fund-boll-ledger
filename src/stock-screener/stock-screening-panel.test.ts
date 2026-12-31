@@ -13,9 +13,11 @@ import type {
 import { STOCK_SCREENING_ADJUSTMENT } from './stock-history-contract';
 import StockScreeningPanel, {
   MAX_STOCK_SCREENING_CODES,
+  STOCK_SCREENING_CONCURRENCY_LIMIT,
   StockScreeningResults,
   parseStockCodeList,
   resolveListingsByCodes,
+  resolveStockScreeningConcurrency,
   screenStocks,
 } from './StockScreeningPanel';
 
@@ -215,6 +217,251 @@ describe('screenStocks — bounded sequential loading and real engine', () => {
       signal: controller.signal,
     })).rejects.toThrow('STOCK_SCREENING_ABORTED');
     expect(seen).toEqual(['600000']);
+  });
+});
+
+interface PendingLoaderCall {
+  code: string;
+  signal: AbortSignal | undefined;
+  resolve: (result: StockHistoryResult) => void;
+  reject: (error: unknown) => void;
+}
+
+function controlledLoader() {
+  const calls: PendingLoaderCall[] = [];
+  let inFlight = 0;
+  let maxInFlight = 0;
+  const loader: StockHistoryLoader = (request: StockHistoryRequest) => {
+    inFlight += 1;
+    if (inFlight > maxInFlight) maxInFlight = inFlight;
+    return new Promise<StockHistoryResult>((resolve, reject) => {
+      calls.push({
+        code: request.code,
+        signal: request.signal,
+        resolve: (result) => {
+          inFlight -= 1;
+          resolve(result);
+        },
+        reject: (error) => {
+          inFlight -= 1;
+          reject(error);
+        },
+      });
+    });
+  };
+  return { loader, calls, maxInFlight: () => maxInFlight };
+}
+
+function flushMicrotasks(): Promise<void> {
+  return new Promise((resolve) => setTimeout(resolve, 0));
+}
+
+function codesFrom(start: number, count: number): OfficialStockListing[] {
+  return Array.from({ length: count }, (_, index) => listing({ code: String(start + index) }));
+}
+
+describe('screenStocks — bounded concurrent loading', () => {
+  it('overlaps loader calls up to the concurrency limit of 4 and never more', async () => {
+    const controlled = controlledLoader();
+    const listings = codesFrom(600000, 9);
+    const progress: Array<{ completed: number; total: number }> = [];
+
+    const run = screenStocks({ listings, loader: controlled.loader, onProgress: (item) => progress.push(item) });
+    expect(controlled.calls.map((call) => call.code)).toEqual(['600000', '600001', '600002', '600003']);
+    expect(controlled.maxInFlight()).toBe(4);
+
+    for (let index = 0; index < listings.length; index += 1) {
+      await flushMicrotasks();
+      const expectedStarted = Math.min(STOCK_SCREENING_CONCURRENCY_LIMIT + index, listings.length);
+      expect(controlled.calls).toHaveLength(expectedStarted);
+      expect(controlled.maxInFlight()).toBeLessThanOrEqual(4);
+      const call = controlled.calls[index];
+      call.resolve(historyOk(matchBars(), { code: call.code }));
+    }
+
+    const result = await run;
+    expect(controlled.maxInFlight()).toBe(4);
+    expect(controlled.calls).toHaveLength(9);
+    expect(progress).toEqual(Array.from({ length: 9 }, (_, index) => ({ completed: index + 1, total: 9 })));
+    expect(result.rows.map((row) => row.code)).toEqual(listings.map((item) => item.code));
+    expect(result.rows.every((row) => row.verdict === 'MATCH')).toBe(true);
+  });
+
+  it('keeps result rows in input order and progress monotonic when loaders complete out of order', async () => {
+    const controlled = controlledLoader();
+    const listings = codesFrom(600000, 6);
+    const progress: Array<{ completed: number; total: number }> = [];
+    const completionOrder: string[] = [];
+
+    const run = screenStocks({
+      listings,
+      loader: controlled.loader,
+      onProgress: (item) => progress.push(item),
+    });
+    expect(controlled.calls.map((call) => call.code)).toEqual(['600000', '600001', '600002', '600003']);
+
+    const finish = (codeIndex: number) => {
+      const call = controlled.calls[codeIndex];
+      completionOrder.push(call.code);
+      call.resolve(historyOk(matchBars(), { code: call.code }));
+    };
+
+    // Complete in reverse order: 3, 2, 1, 0; slots freed start 4 and 5; then 5, 4.
+    finish(3);
+    await flushMicrotasks();
+    finish(2);
+    await flushMicrotasks();
+    finish(1);
+    await flushMicrotasks();
+    finish(0);
+    await flushMicrotasks();
+    finish(5);
+    await flushMicrotasks();
+    finish(4);
+
+    const result = await run;
+    expect(controlled.calls.map((call) => call.code)).toEqual(['600000', '600001', '600002', '600003', '600004', '600005']);
+    expect(result.rows.map((row) => row.code)).toEqual(listings.map((item) => item.code));
+    expect(result.rows.every((row) => row.verdict === 'MATCH')).toBe(true);
+    expect(progress).toEqual([
+      { completed: 1, total: 6 },
+      { completed: 2, total: 6 },
+      { completed: 3, total: 6 },
+      { completed: 4, total: 6 },
+      { completed: 5, total: 6 },
+      { completed: 6, total: 6 },
+    ]);
+    expect(completionOrder).toEqual(['600003', '600002', '600001', '600000', '600005', '600004']);
+  });
+
+  it('starts all listings concurrently when fewer than the concurrency limit', async () => {
+    const controlled = controlledLoader();
+    const run = screenStocks({ listings: codesFrom(600000, 2), loader: controlled.loader });
+    expect(controlled.calls.map((call) => call.code)).toEqual(['600000', '600001']);
+    expect(controlled.maxInFlight()).toBe(2);
+    for (const call of controlled.calls) call.resolve(historyOk(matchBars(), { code: call.code }));
+    const result = await run;
+    expect(result.rows.map((row) => row.verdict)).toEqual(['MATCH', 'MATCH']);
+  });
+
+  it('returns an empty result without calling the loader for an empty listing list', async () => {
+    const loader = vi.fn();
+    const result = await screenStocks({ listings: [], loader });
+    expect(loader).not.toHaveBeenCalled();
+    expect(result.rows).toEqual([]);
+    expect(result.summary.total).toBe(0);
+  });
+
+  it('isolates one throwing loader to its own UNKNOWN row without aborting the others', async () => {
+    const loader: StockHistoryLoader = vi.fn(async (request: StockHistoryRequest) => {
+      if (request.code === '600001') throw new Error('boom');
+      return historyOk(matchBars(), { code: request.code });
+    });
+    const result = await screenStocks({ listings: codesFrom(600000, 4), loader });
+    expect(result.rows.map((row) => row.code)).toEqual(['600000', '600001', '600002', '600003']);
+    expect(result.rows.map((row) => row.verdict)).toEqual(['MATCH', 'UNKNOWN', 'MATCH', 'MATCH']);
+    expect(result.rows[1].unknownReasons).toEqual(['HISTORY_UNAVAILABLE:boom']);
+    expect(result.summary.verdictCounts).toEqual({ MATCH: 3, NO_MATCH: 0, UNKNOWN: 1, EXCLUDED: 0 });
+  });
+
+  it('rejects immediately without calling the loader when the signal is already aborted', async () => {
+    const controller = new AbortController();
+    controller.abort();
+    const loader = vi.fn();
+    await expect(screenStocks({
+      listings: codesFrom(600000, 3),
+      loader,
+      signal: controller.signal,
+    })).rejects.toThrow('STOCK_SCREENING_ABORTED');
+    expect(loader).not.toHaveBeenCalled();
+  });
+
+  it('passes the signal to in-flight loaders, starts no new tasks after abort and never turns aborted errors into UNKNOWN', async () => {
+    const controller = new AbortController();
+    const controlled = controlledLoader();
+    const progress: Array<{ completed: number; total: number }> = [];
+
+    const run = screenStocks({
+      listings: codesFrom(600000, 6),
+      loader: controlled.loader,
+      signal: controller.signal,
+      onProgress: (item) => progress.push(item),
+    });
+    expect(controlled.calls).toHaveLength(4);
+    expect(controlled.calls.every((call) => call.signal === controller.signal)).toBe(true);
+
+    controller.abort();
+    await flushMicrotasks();
+    expect(controlled.calls).toHaveLength(4);
+
+    controlled.calls[0].reject(new Error('aborted request'));
+    controlled.calls[1].resolve(historyOk(matchBars(), { code: '600001' }));
+    controlled.calls[2].reject(new Error('aborted request'));
+    controlled.calls[3].resolve(historyOk(matchBars(), { code: '600003' }));
+
+    await expect(run).rejects.toThrow('STOCK_SCREENING_ABORTED');
+    expect(controlled.calls).toHaveLength(4);
+    expect(progress).toEqual([]);
+  });
+
+  it('allows a smaller injected concurrency and caps any larger request at the provider limit', async () => {
+    expect(STOCK_SCREENING_CONCURRENCY_LIMIT).toBe(4);
+    expect(resolveStockScreeningConcurrency()).toBe(4);
+    expect(resolveStockScreeningConcurrency(2)).toBe(2);
+    expect(resolveStockScreeningConcurrency(100)).toBe(4);
+    expect(resolveStockScreeningConcurrency(Number.POSITIVE_INFINITY)).toBe(4);
+    expect(resolveStockScreeningConcurrency(Number.NaN)).toBe(4);
+    expect(resolveStockScreeningConcurrency(0)).toBe(1);
+
+    const lowered = controlledLoader();
+    const loweredRun = screenStocks({ listings: codesFrom(600000, 5), loader: lowered.loader, concurrency: 2 });
+    expect(lowered.calls).toHaveLength(2);
+    expect(lowered.maxInFlight()).toBe(2);
+    for (let index = 0; index < 5; index += 1) {
+      await flushMicrotasks();
+      const call = lowered.calls[index];
+      call.resolve(historyOk(matchBars(), { code: call.code }));
+    }
+    const loweredResult = await loweredRun;
+    expect(loweredResult.rows.map((row) => row.code)).toEqual(codesFrom(600000, 5).map((item) => item.code));
+    expect(lowered.maxInFlight()).toBe(2);
+
+    const capped = controlledLoader();
+    const cappedRun = screenStocks({ listings: codesFrom(600000, 6), loader: capped.loader, concurrency: 100 });
+    expect(capped.calls).toHaveLength(4);
+    expect(capped.maxInFlight()).toBe(4);
+    for (let index = 0; index < 6; index += 1) {
+      await flushMicrotasks();
+      const call = capped.calls[index];
+      call.resolve(historyOk(matchBars(), { code: call.code }));
+    }
+    await cappedRun;
+    expect(capped.maxInFlight()).toBe(4);
+  });
+
+  it('processes the full 20-stock cap with max in-flight 4, stable order and monotonic progress', async () => {
+    const controlled = controlledLoader();
+    const listings = codesFrom(600000, MAX_STOCK_SCREENING_CODES);
+    const progress: Array<{ completed: number; total: number }> = [];
+    const run = screenStocks({ listings, loader: controlled.loader, onProgress: (item) => progress.push(item) });
+    expect(controlled.calls).toHaveLength(4);
+
+    for (let index = 0; index < listings.length; index += 1) {
+      await flushMicrotasks();
+      const call = controlled.calls[index];
+      call.resolve(historyOk(matchBars(), { code: call.code }));
+      await flushMicrotasks();
+      expect(progress[index]).toEqual({ completed: index + 1, total: 20 });
+      expect(controlled.maxInFlight()).toBeLessThanOrEqual(4);
+    }
+
+    const result = await run;
+    expect(controlled.maxInFlight()).toBe(4);
+    expect(controlled.calls).toHaveLength(20);
+    expect(progress).toEqual(Array.from({ length: 20 }, (_, index) => ({ completed: index + 1, total: 20 })));
+    expect(result.rows.map((row) => row.code)).toEqual(listings.map((item) => item.code));
+    expect(result.summary.total).toBe(20);
+    expect(result.summary.verdictCounts.MATCH).toBe(20);
   });
 });
 

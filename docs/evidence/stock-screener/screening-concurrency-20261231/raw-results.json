@@ -1,0 +1,1764 @@
+{
+  "schemaVersion": 1,
+  "taskId": "worker-a-stock-screening-concurrency",
+  "capturedAt": "2026-12-31T12:48:44.507Z",
+  "asOfDate": "2026-12-31",
+  "node": "v24.14.1",
+  "concurrencyLimit": 4,
+  "loader": "fetchStockDailyHistory (src/stock-screener/stock-history.ts, real network)",
+  "screener": "screenStocks (src/stock-screener/StockScreeningPanel.tsx)",
+  "asyncRunner": "vite ssrLoadModule (real current source, no mocks/fakes)",
+  "universeSource": {
+    "files": [
+      {
+        "file": "docs/evidence/stock-screener/raw/sse-query-page-1.json",
+        "rows": 2000,
+        "excludedB": 44
+      },
+      {
+        "file": "docs/evidence/stock-screener/raw/sse-query-page-2.json",
+        "rows": 523,
+        "excludedB": 10
+      },
+      {
+        "file": "docs/evidence/stock-screener/raw/szse-1110-tab1-page-001.json",
+        "rows": 20
+      },
+      {
+        "file": "docs/evidence/stock-screener/raw/szse-1110-tab1-page-146.json",
+        "rows": 7
+      }
+    ],
+    "totalListings": 5376,
+    "sampleCodes": [
+      "600000",
+      "600519",
+      "600036",
+      "601318",
+      "600030",
+      "601166",
+      "600276",
+      "601888",
+      "600887",
+      "600309",
+      "000001",
+      "000002",
+      "000333",
+      "000651",
+      "000858",
+      "002415",
+      "002594",
+      "300750",
+      "300059",
+      "300760"
+    ]
+  },
+  "groups": {
+    "2": {
+      "size": 2,
+      "groupStart": "2026-12-31T12:48:51.412Z",
+      "codes": [
+        "600000",
+        "000001"
+      ],
+      "exchanges": [
+        "SSE:600000",
+        "SZSE:000001"
+      ],
+      "serial": {
+        "label": "serial",
+        "concurrency": 1,
+        "startedAt": "2026-12-31T12:48:51.412Z",
+        "finishedAt": "2026-12-31T12:48:54.510Z",
+        "elapsedMs": 3097.4,
+        "error": null,
+        "loaderCalls": 2,
+        "observedMaxInFlight": 1,
+        "progressCount": 2,
+        "progressMonotonic": true,
+        "progressLast": {
+          "completed": 2,
+          "total": 2
+        },
+        "rows": [
+          {
+            "code": "600000",
+            "exchange": "SSE",
+            "name": "浦发银行",
+            "verdict": "NO_MATCH",
+            "aggregateStatus": "NO_MATCH",
+            "strategies": {
+              "sequoia-ma-volume": "NO_MATCH",
+              "sequoia-turtle-trade": "NO_MATCH",
+              "sequoia-high-tight-flag": "N/A",
+              "ma-alignment": "MATCH"
+            },
+            "provider": "腾讯行情",
+            "adjustment": "qfq",
+            "adjustmentVerificationStatus": "verified",
+            "barCount": 640,
+            "firstBarDate": "2024-05-17",
+            "lastBarDate": "2026-12-31",
+            "asOfDate": "2026-12-31",
+            "unknownReasons": [],
+            "failedHistory": false
+          },
+          {
+            "code": "000001",
+            "exchange": "SZSE",
+            "name": "平安银行",
+            "verdict": "NO_MATCH",
+            "aggregateStatus": "NO_MATCH",
+            "strategies": {
+              "sequoia-ma-volume": "NO_MATCH",
+              "sequoia-turtle-trade": "NO_MATCH",
+              "sequoia-high-tight-flag": "N/A",
+              "ma-alignment": "NO_MATCH"
+            },
+            "provider": "腾讯行情",
+            "adjustment": "qfq",
+            "adjustmentVerificationStatus": "verified",
+            "barCount": 640,
+            "firstBarDate": "2024-05-17",
+            "lastBarDate": "2026-12-31",
+            "asOfDate": "2026-12-31",
+            "unknownReasons": [],
+            "failedHistory": false
+          }
+        ],
+        "summary": {
+          "total": 2,
+          "verdictCounts": {
+            "MATCH": 0,
+            "NO_MATCH": 2,
+            "UNKNOWN": 0,
+            "EXCLUDED": 0
+          },
+          "excluded": 0,
+          "adjustment": "qfq",
+          "asOfDate": "2026-12-31",
+          "unknownReasonCounts": {}
+        }
+      },
+      "concurrent": {
+        "label": "concurrent",
+        "concurrency": "default",
+        "startedAt": "2026-12-31T12:48:54.510Z",
+        "finishedAt": "2026-12-31T12:48:56.180Z",
+        "elapsedMs": 1669.8,
+        "error": null,
+        "loaderCalls": 2,
+        "observedMaxInFlight": 2,
+        "progressCount": 2,
+        "progressMonotonic": true,
+        "progressLast": {
+          "completed": 2,
+          "total": 2
+        },
+        "rows": [
+          {
+            "code": "600000",
+            "exchange": "SSE",
+            "name": "浦发银行",
+            "verdict": "NO_MATCH",
+            "aggregateStatus": "NO_MATCH",
+            "strategies": {
+              "sequoia-ma-volume": "NO_MATCH",
+              "sequoia-turtle-trade": "NO_MATCH",
+              "sequoia-high-tight-flag": "N/A",
+              "ma-alignment": "MATCH"
+            },
+            "provider": "腾讯行情",
+            "adjustment": "qfq",
+            "adjustmentVerificationStatus": "verified",
+            "barCount": 640,
+            "firstBarDate": "2024-05-17",
+            "lastBarDate": "2026-12-31",
+            "asOfDate": "2026-12-31",
+            "unknownReasons": [],
+            "failedHistory": false
+          },
+          {
+            "code": "000001",
+            "exchange": "SZSE",
+            "name": "平安银行",
+            "verdict": "NO_MATCH",
+            "aggregateStatus": "NO_MATCH",
+            "strategies": {
+              "sequoia-ma-volume": "NO_MATCH",
+              "sequoia-turtle-trade": "NO_MATCH",
+              "sequoia-high-tight-flag": "N/A",
+              "ma-alignment": "NO_MATCH"
+            },
+            "provider": "腾讯行情",
+            "adjustment": "qfq",
+            "adjustmentVerificationStatus": "verified",
+            "barCount": 640,
+            "firstBarDate": "2024-05-17",
+            "lastBarDate": "2026-12-31",
+            "asOfDate": "2026-12-31",
+            "unknownReasons": [],
+            "failedHistory": false
+          }
+        ],
+        "summary": {
+          "total": 2,
+          "verdictCounts": {
+            "MATCH": 0,
+            "NO_MATCH": 2,
+            "UNKNOWN": 0,
+            "EXCLUDED": 0
+          },
+          "excluded": 0,
+          "adjustment": "qfq",
+          "asOfDate": "2026-12-31",
+          "unknownReasonCounts": {}
+        }
+      },
+      "comparison": {
+        "orderMatches": true,
+        "diffs": [],
+        "identicalCore": true,
+        "serialFailureCodes": [],
+        "concurrentFailureCodes": []
+      },
+      "speedup": 1.85
+    },
+    "10": {
+      "size": 10,
+      "groupStart": "2026-12-31T12:48:56.181Z",
+      "codes": [
+        "600000",
+        "600519",
+        "600036",
+        "601318",
+        "600030",
+        "000001",
+        "000002",
+        "000333",
+        "000651",
+        "000858"
+      ],
+      "exchanges": [
+        "SSE:600000",
+        "SSE:600519",
+        "SSE:600036",
+        "SSE:601318",
+        "SSE:600030",
+        "SZSE:000001",
+        "SZSE:000002",
+        "SZSE:000333",
+        "SZSE:000651",
+        "SZSE:000858"
+      ],
+      "serial": {
+        "label": "serial",
+        "concurrency": 1,
+        "startedAt": "2026-12-31T12:48:56.181Z",
+        "finishedAt": "2026-12-31T12:49:11.314Z",
+        "elapsedMs": 15133.3,
+        "error": null,
+        "loaderCalls": 10,
+        "observedMaxInFlight": 1,
+        "progressCount": 10,
+        "progressMonotonic": true,
+        "progressLast": {
+          "completed": 10,
+          "total": 10
+        },
+        "rows": [
+          {
+            "code": "600000",
+            "exchange": "SSE",
+            "name": "浦发银行",
+            "verdict": "NO_MATCH",
+            "aggregateStatus": "NO_MATCH",
+            "strategies": {
+              "sequoia-ma-volume": "NO_MATCH",
+              "sequoia-turtle-trade": "NO_MATCH",
+              "sequoia-high-tight-flag": "N/A",
+              "ma-alignment": "MATCH"
+            },
+            "provider": "腾讯行情",
+            "adjustment": "qfq",
+            "adjustmentVerificationStatus": "verified",
+            "barCount": 640,
+            "firstBarDate": "2024-05-17",
+            "lastBarDate": "2026-12-31",
+            "asOfDate": "2026-12-31",
+            "unknownReasons": [],
+            "failedHistory": false
+          },
+          {
+            "code": "600519",
+            "exchange": "SSE",
+            "name": "贵州茅台",
+            "verdict": "NO_MATCH",
+            "aggregateStatus": "NO_MATCH",
+            "strategies": {
+              "sequoia-ma-volume": "NO_MATCH",
+              "sequoia-turtle-trade": "NO_MATCH",
+              "sequoia-high-tight-flag": "N/A",
+              "ma-alignment": "MATCH"
+            },
+            "provider": "腾讯行情",
+            "adjustment": "qfq",
+            "adjustmentVerificationStatus": "verified",
+            "barCount": 640,
+            "firstBarDate": "2024-05-17",
+            "lastBarDate": "2026-12-31",
+            "asOfDate": "2026-12-31",
+            "unknownReasons": [],
+            "failedHistory": false
+          },
+          {
+            "code": "600036",
+            "exchange": "SSE",
+            "name": "招商银行",
+            "verdict": "NO_MATCH",
+            "aggregateStatus": "NO_MATCH",
+            "strategies": {
+              "sequoia-ma-volume": "NO_MATCH",
+              "sequoia-turtle-trade": "NO_MATCH",
+              "sequoia-high-tight-flag": "N/A",
+              "ma-alignment": "MATCH"
+            },
+            "provider": "腾讯行情",
+            "adjustment": "qfq",
+            "adjustmentVerificationStatus": "verified",
+            "barCount": 640,
+            "firstBarDate": "2024-05-17",
+            "lastBarDate": "2026-12-31",
+            "asOfDate": "2026-12-31",
+            "unknownReasons": [],
+            "failedHistory": false
+          },
+          {
+            "code": "601318",
+            "exchange": "SSE",
+            "name": "中国平安",
+            "verdict": "NO_MATCH",
+            "aggregateStatus": "NO_MATCH",
+            "strategies": {
+              "sequoia-ma-volume": "NO_MATCH",
+              "sequoia-turtle-trade": "MATCH",
+              "sequoia-high-tight-flag": "N/A",
+              "ma-alignment": "MATCH"
+            },
+            "provider": "腾讯行情",
+            "adjustment": "qfq",
+            "adjustmentVerificationStatus": "verified",
+            "barCount": 640,
+            "firstBarDate": "2024-05-17",
+            "lastBarDate": "2026-12-31",
+            "asOfDate": "2026-12-31",
+            "unknownReasons": [],
+            "failedHistory": false
+          },
+          {
+            "code": "600030",
+            "exchange": "SSE",
+            "name": "中信证券",
+            "verdict": "NO_MATCH",
+            "aggregateStatus": "NO_MATCH",
+            "strategies": {
+              "sequoia-ma-volume": "NO_MATCH",
+              "sequoia-turtle-trade": "NO_MATCH",
+              "sequoia-high-tight-flag": "N/A",
+              "ma-alignment": "MATCH"
+            },
+            "provider": "腾讯行情",
+            "adjustment": "qfq",
+            "adjustmentVerificationStatus": "verified",
+            "barCount": 640,
+            "firstBarDate": "2024-05-17",
+            "lastBarDate": "2026-12-31",
+            "asOfDate": "2026-12-31",
+            "unknownReasons": [],
+            "failedHistory": false
+          },
+          {
+            "code": "000001",
+            "exchange": "SZSE",
+            "name": "平安银行",
+            "verdict": "NO_MATCH",
+            "aggregateStatus": "NO_MATCH",
+            "strategies": {
+              "sequoia-ma-volume": "NO_MATCH",
+              "sequoia-turtle-trade": "NO_MATCH",
+              "sequoia-high-tight-flag": "N/A",
+              "ma-alignment": "NO_MATCH"
+            },
+            "provider": "腾讯行情",
+            "adjustment": "qfq",
+            "adjustmentVerificationStatus": "verified",
+            "barCount": 640,
+            "firstBarDate": "2024-05-17",
+            "lastBarDate": "2026-12-31",
+            "asOfDate": "2026-12-31",
+            "unknownReasons": [],
+            "failedHistory": false
+          },
+          {
+            "code": "000002",
+            "exchange": "SZSE",
+            "name": "万 科Ａ",
+            "verdict": "NO_MATCH",
+            "aggregateStatus": "NO_MATCH",
+            "strategies": {
+              "sequoia-ma-volume": "NO_MATCH",
+              "sequoia-turtle-trade": "NO_MATCH",
+              "sequoia-high-tight-flag": "N/A",
+              "ma-alignment": "NO_MATCH"
+            },
+            "provider": "腾讯行情",
+            "adjustment": "qfq",
+            "adjustmentVerificationStatus": "verified",
+            "barCount": 640,
+            "firstBarDate": "2024-05-17",
+            "lastBarDate": "2026-12-31",
+            "asOfDate": "2026-12-31",
+            "unknownReasons": [],
+            "failedHistory": false
+          },
+          {
+            "code": "000333",
+            "exchange": "SZSE",
+            "name": "美的集团",
+            "verdict": "NO_MATCH",
+            "aggregateStatus": "NO_MATCH",
+            "strategies": {
+              "sequoia-ma-volume": "NO_MATCH",
+              "sequoia-turtle-trade": "NO_MATCH",
+              "sequoia-high-tight-flag": "N/A",
+              "ma-alignment": "MATCH"
+            },
+            "provider": "腾讯行情",
+            "adjustment": "qfq",
+            "adjustmentVerificationStatus": "verified",
+            "barCount": 640,
+            "firstBarDate": "2024-05-17",
+            "lastBarDate": "2026-12-31",
+            "asOfDate": "2026-12-31",
+            "unknownReasons": [],
+            "failedHistory": false
+          },
+          {
+            "code": "000651",
+            "exchange": "SZSE",
+            "name": "格力电器",
+            "verdict": "NO_MATCH",
+            "aggregateStatus": "NO_MATCH",
+            "strategies": {
+              "sequoia-ma-volume": "NO_MATCH",
+              "sequoia-turtle-trade": "NO_MATCH",
+              "sequoia-high-tight-flag": "N/A",
+              "ma-alignment": "NO_MATCH"
+            },
+            "provider": "腾讯行情",
+            "adjustment": "qfq",
+            "adjustmentVerificationStatus": "verified",
+            "barCount": 640,
+            "firstBarDate": "2024-05-17",
+            "lastBarDate": "2026-12-31",
+            "asOfDate": "2026-12-31",
+            "unknownReasons": [],
+            "failedHistory": false
+          },
+          {
+            "code": "000858",
+            "exchange": "SZSE",
+            "name": "五 粮 液",
+            "verdict": "NO_MATCH",
+            "aggregateStatus": "NO_MATCH",
+            "strategies": {
+              "sequoia-ma-volume": "NO_MATCH",
+              "sequoia-turtle-trade": "NO_MATCH",
+              "sequoia-high-tight-flag": "N/A",
+              "ma-alignment": "NO_MATCH"
+            },
+            "provider": "腾讯行情",
+            "adjustment": "qfq",
+            "adjustmentVerificationStatus": "verified",
+            "barCount": 640,
+            "firstBarDate": "2024-05-17",
+            "lastBarDate": "2026-12-31",
+            "asOfDate": "2026-12-31",
+            "unknownReasons": [],
+            "failedHistory": false
+          }
+        ],
+        "summary": {
+          "total": 10,
+          "verdictCounts": {
+            "MATCH": 0,
+            "NO_MATCH": 10,
+            "UNKNOWN": 0,
+            "EXCLUDED": 0
+          },
+          "excluded": 0,
+          "adjustment": "qfq",
+          "asOfDate": "2026-12-31",
+          "unknownReasonCounts": {}
+        }
+      },
+      "concurrent": {
+        "label": "concurrent",
+        "concurrency": "default",
+        "startedAt": "2026-12-31T12:49:11.315Z",
+        "finishedAt": "2026-12-31T12:49:16.317Z",
+        "elapsedMs": 5002,
+        "error": null,
+        "loaderCalls": 10,
+        "observedMaxInFlight": 4,
+        "progressCount": 10,
+        "progressMonotonic": true,
+        "progressLast": {
+          "completed": 10,
+          "total": 10
+        },
+        "rows": [
+          {
+            "code": "600000",
+            "exchange": "SSE",
+            "name": "浦发银行",
+            "verdict": "NO_MATCH",
+            "aggregateStatus": "NO_MATCH",
+            "strategies": {
+              "sequoia-ma-volume": "NO_MATCH",
+              "sequoia-turtle-trade": "NO_MATCH",
+              "sequoia-high-tight-flag": "N/A",
+              "ma-alignment": "MATCH"
+            },
+            "provider": "腾讯行情",
+            "adjustment": "qfq",
+            "adjustmentVerificationStatus": "verified",
+            "barCount": 640,
+            "firstBarDate": "2024-05-17",
+            "lastBarDate": "2026-12-31",
+            "asOfDate": "2026-12-31",
+            "unknownReasons": [],
+            "failedHistory": false
+          },
+          {
+            "code": "600519",
+            "exchange": "SSE",
+            "name": "贵州茅台",
+            "verdict": "NO_MATCH",
+            "aggregateStatus": "NO_MATCH",
+            "strategies": {
+              "sequoia-ma-volume": "NO_MATCH",
+              "sequoia-turtle-trade": "NO_MATCH",
+              "sequoia-high-tight-flag": "N/A",
+              "ma-alignment": "MATCH"
+            },
+            "provider": "腾讯行情",
+            "adjustment": "qfq",
+            "adjustmentVerificationStatus": "verified",
+            "barCount": 640,
+            "firstBarDate": "2024-05-17",
+            "lastBarDate": "2026-12-31",
+            "asOfDate": "2026-12-31",
+            "unknownReasons": [],
+            "failedHistory": false
+          },
+          {
+            "code": "600036",
+            "exchange": "SSE",
+            "name": "招商银行",
+            "verdict": "NO_MATCH",
+            "aggregateStatus": "NO_MATCH",
+            "strategies": {
+              "sequoia-ma-volume": "NO_MATCH",
+              "sequoia-turtle-trade": "NO_MATCH",
+              "sequoia-high-tight-flag": "N/A",
+              "ma-alignment": "MATCH"
+            },
+            "provider": "腾讯行情",
+            "adjustment": "qfq",
+            "adjustmentVerificationStatus": "verified",
+            "barCount": 640,
+            "firstBarDate": "2024-05-17",
+            "lastBarDate": "2026-12-31",
+            "asOfDate": "2026-12-31",
+            "unknownReasons": [],
+            "failedHistory": false
+          },
+          {
+            "code": "601318",
+            "exchange": "SSE",
+            "name": "中国平安",
+            "verdict": "NO_MATCH",
+            "aggregateStatus": "NO_MATCH",
+            "strategies": {
+              "sequoia-ma-volume": "NO_MATCH",
+              "sequoia-turtle-trade": "MATCH",
+              "sequoia-high-tight-flag": "N/A",
+              "ma-alignment": "MATCH"
+            },
+            "provider": "腾讯行情",
+            "adjustment": "qfq",
+            "adjustmentVerificationStatus": "verified",
+            "barCount": 640,
+            "firstBarDate": "2024-05-17",
+            "lastBarDate": "2026-12-31",
+            "asOfDate": "2026-12-31",
+            "unknownReasons": [],
+            "failedHistory": false
+          },
+          {
+            "code": "600030",
+            "exchange": "SSE",
+            "name": "中信证券",
+            "verdict": "NO_MATCH",
+            "aggregateStatus": "NO_MATCH",
+            "strategies": {
+              "sequoia-ma-volume": "NO_MATCH",
+              "sequoia-turtle-trade": "NO_MATCH",
+              "sequoia-high-tight-flag": "N/A",
+              "ma-alignment": "MATCH"
+            },
+            "provider": "腾讯行情",
+            "adjustment": "qfq",
+            "adjustmentVerificationStatus": "verified",
+            "barCount": 640,
+            "firstBarDate": "2024-05-17",
+            "lastBarDate": "2026-12-31",
+            "asOfDate": "2026-12-31",
+            "unknownReasons": [],
+            "failedHistory": false
+          },
+          {
+            "code": "000001",
+            "exchange": "SZSE",
+            "name": "平安银行",
+            "verdict": "NO_MATCH",
+            "aggregateStatus": "NO_MATCH",
+            "strategies": {
+              "sequoia-ma-volume": "NO_MATCH",
+              "sequoia-turtle-trade": "NO_MATCH",
+              "sequoia-high-tight-flag": "N/A",
+              "ma-alignment": "NO_MATCH"
+            },
+            "provider": "腾讯行情",
+            "adjustment": "qfq",
+            "adjustmentVerificationStatus": "verified",
+            "barCount": 640,
+            "firstBarDate": "2024-05-17",
+            "lastBarDate": "2026-12-31",
+            "asOfDate": "2026-12-31",
+            "unknownReasons": [],
+            "failedHistory": false
+          },
+          {
+            "code": "000002",
+            "exchange": "SZSE",
+            "name": "万 科Ａ",
+            "verdict": "NO_MATCH",
+            "aggregateStatus": "NO_MATCH",
+            "strategies": {
+              "sequoia-ma-volume": "NO_MATCH",
+              "sequoia-turtle-trade": "NO_MATCH",
+              "sequoia-high-tight-flag": "N/A",
+              "ma-alignment": "NO_MATCH"
+            },
+            "provider": "腾讯行情",
+            "adjustment": "qfq",
+            "adjustmentVerificationStatus": "verified",
+            "barCount": 640,
+            "firstBarDate": "2024-05-17",
+            "lastBarDate": "2026-12-31",
+            "asOfDate": "2026-12-31",
+            "unknownReasons": [],
+            "failedHistory": false
+          },
+          {
+            "code": "000333",
+            "exchange": "SZSE",
+            "name": "美的集团",
+            "verdict": "NO_MATCH",
+            "aggregateStatus": "NO_MATCH",
+            "strategies": {
+              "sequoia-ma-volume": "NO_MATCH",
+              "sequoia-turtle-trade": "NO_MATCH",
+              "sequoia-high-tight-flag": "N/A",
+              "ma-alignment": "MATCH"
+            },
+            "provider": "腾讯行情",
+            "adjustment": "qfq",
+            "adjustmentVerificationStatus": "verified",
+            "barCount": 640,
+            "firstBarDate": "2024-05-17",
+            "lastBarDate": "2026-12-31",
+            "asOfDate": "2026-12-31",
+            "unknownReasons": [],
+            "failedHistory": false
+          },
+          {
+            "code": "000651",
+            "exchange": "SZSE",
+            "name": "格力电器",
+            "verdict": "NO_MATCH",
+            "aggregateStatus": "NO_MATCH",
+            "strategies": {
+              "sequoia-ma-volume": "NO_MATCH",
+              "sequoia-turtle-trade": "NO_MATCH",
+              "sequoia-high-tight-flag": "N/A",
+              "ma-alignment": "NO_MATCH"
+            },
+            "provider": "腾讯行情",
+            "adjustment": "qfq",
+            "adjustmentVerificationStatus": "verified",
+            "barCount": 640,
+            "firstBarDate": "2024-05-17",
+            "lastBarDate": "2026-12-31",
+            "asOfDate": "2026-12-31",
+            "unknownReasons": [],
+            "failedHistory": false
+          },
+          {
+            "code": "000858",
+            "exchange": "SZSE",
+            "name": "五 粮 液",
+            "verdict": "NO_MATCH",
+            "aggregateStatus": "NO_MATCH",
+            "strategies": {
+              "sequoia-ma-volume": "NO_MATCH",
+              "sequoia-turtle-trade": "NO_MATCH",
+              "sequoia-high-tight-flag": "N/A",
+              "ma-alignment": "NO_MATCH"
+            },
+            "provider": "腾讯行情",
+            "adjustment": "qfq",
+            "adjustmentVerificationStatus": "verified",
+            "barCount": 640,
+            "firstBarDate": "2024-05-17",
+            "lastBarDate": "2026-12-31",
+            "asOfDate": "2026-12-31",
+            "unknownReasons": [],
+            "failedHistory": false
+          }
+        ],
+        "summary": {
+          "total": 10,
+          "verdictCounts": {
+            "MATCH": 0,
+            "NO_MATCH": 10,
+            "UNKNOWN": 0,
+            "EXCLUDED": 0
+          },
+          "excluded": 0,
+          "adjustment": "qfq",
+          "asOfDate": "2026-12-31",
+          "unknownReasonCounts": {}
+        }
+      },
+      "comparison": {
+        "orderMatches": true,
+        "diffs": [],
+        "identicalCore": true,
+        "serialFailureCodes": [],
+        "concurrentFailureCodes": []
+      },
+      "speedup": 3.03
+    },
+    "20": {
+      "size": 20,
+      "groupStart": "2026-12-31T12:49:16.317Z",
+      "codes": [
+        "600000",
+        "600519",
+        "600036",
+        "601318",
+        "600030",
+        "601166",
+        "600276",
+        "601888",
+        "600887",
+        "600309",
+        "000001",
+        "000002",
+        "000333",
+        "000651",
+        "000858",
+        "002415",
+        "002594",
+        "300750",
+        "300059",
+        "300760"
+      ],
+      "exchanges": [
+        "SSE:600000",
+        "SSE:600519",
+        "SSE:600036",
+        "SSE:601318",
+        "SSE:600030",
+        "SSE:601166",
+        "SSE:600276",
+        "SSE:601888",
+        "SSE:600887",
+        "SSE:600309",
+        "SZSE:000001",
+        "SZSE:000002",
+        "SZSE:000333",
+        "SZSE:000651",
+        "SZSE:000858",
+        "SZSE:002415",
+        "SZSE:002594",
+        "SZSE:300750",
+        "SZSE:300059",
+        "SZSE:300760"
+      ],
+      "serial": {
+        "label": "serial",
+        "concurrency": 1,
+        "startedAt": "2026-12-31T12:49:16.317Z",
+        "finishedAt": "2026-12-31T12:49:46.801Z",
+        "elapsedMs": 30485.2,
+        "error": null,
+        "loaderCalls": 20,
+        "observedMaxInFlight": 1,
+        "progressCount": 20,
+        "progressMonotonic": true,
+        "progressLast": {
+          "completed": 20,
+          "total": 20
+        },
+        "rows": [
+          {
+            "code": "600000",
+            "exchange": "SSE",
+            "name": "浦发银行",
+            "verdict": "NO_MATCH",
+            "aggregateStatus": "NO_MATCH",
+            "strategies": {
+              "sequoia-ma-volume": "NO_MATCH",
+              "sequoia-turtle-trade": "NO_MATCH",
+              "sequoia-high-tight-flag": "N/A",
+              "ma-alignment": "MATCH"
+            },
+            "provider": "腾讯行情",
+            "adjustment": "qfq",
+            "adjustmentVerificationStatus": "verified",
+            "barCount": 640,
+            "firstBarDate": "2024-05-17",
+            "lastBarDate": "2026-12-31",
+            "asOfDate": "2026-12-31",
+            "unknownReasons": [],
+            "failedHistory": false
+          },
+          {
+            "code": "600519",
+            "exchange": "SSE",
+            "name": "贵州茅台",
+            "verdict": "NO_MATCH",
+            "aggregateStatus": "NO_MATCH",
+            "strategies": {
+              "sequoia-ma-volume": "NO_MATCH",
+              "sequoia-turtle-trade": "NO_MATCH",
+              "sequoia-high-tight-flag": "N/A",
+              "ma-alignment": "MATCH"
+            },
+            "provider": "腾讯行情",
+            "adjustment": "qfq",
+            "adjustmentVerificationStatus": "verified",
+            "barCount": 640,
+            "firstBarDate": "2024-05-17",
+            "lastBarDate": "2026-12-31",
+            "asOfDate": "2026-12-31",
+            "unknownReasons": [],
+            "failedHistory": false
+          },
+          {
+            "code": "600036",
+            "exchange": "SSE",
+            "name": "招商银行",
+            "verdict": "NO_MATCH",
+            "aggregateStatus": "NO_MATCH",
+            "strategies": {
+              "sequoia-ma-volume": "NO_MATCH",
+              "sequoia-turtle-trade": "NO_MATCH",
+              "sequoia-high-tight-flag": "N/A",
+              "ma-alignment": "MATCH"
+            },
+            "provider": "腾讯行情",
+            "adjustment": "qfq",
+            "adjustmentVerificationStatus": "verified",
+            "barCount": 640,
+            "firstBarDate": "2024-05-17",
+            "lastBarDate": "2026-12-31",
+            "asOfDate": "2026-12-31",
+            "unknownReasons": [],
+            "failedHistory": false
+          },
+          {
+            "code": "601318",
+            "exchange": "SSE",
+            "name": "中国平安",
+            "verdict": "NO_MATCH",
+            "aggregateStatus": "NO_MATCH",
+            "strategies": {
+              "sequoia-ma-volume": "NO_MATCH",
+              "sequoia-turtle-trade": "MATCH",
+              "sequoia-high-tight-flag": "N/A",
+              "ma-alignment": "MATCH"
+            },
+            "provider": "腾讯行情",
+            "adjustment": "qfq",
+            "adjustmentVerificationStatus": "verified",
+            "barCount": 640,
+            "firstBarDate": "2024-05-17",
+            "lastBarDate": "2026-12-31",
+            "asOfDate": "2026-12-31",
+            "unknownReasons": [],
+            "failedHistory": false
+          },
+          {
+            "code": "600030",
+            "exchange": "SSE",
+            "name": "中信证券",
+            "verdict": "NO_MATCH",
+            "aggregateStatus": "NO_MATCH",
+            "strategies": {
+              "sequoia-ma-volume": "NO_MATCH",
+              "sequoia-turtle-trade": "NO_MATCH",
+              "sequoia-high-tight-flag": "N/A",
+              "ma-alignment": "MATCH"
+            },
+            "provider": "腾讯行情",
+            "adjustment": "qfq",
+            "adjustmentVerificationStatus": "verified",
+            "barCount": 640,
+            "firstBarDate": "2024-05-17",
+            "lastBarDate": "2026-12-31",
+            "asOfDate": "2026-12-31",
+            "unknownReasons": [],
+            "failedHistory": false
+          },
+          {
+            "code": "601166",
+            "exchange": "SSE",
+            "name": "兴业银行",
+            "verdict": "NO_MATCH",
+            "aggregateStatus": "NO_MATCH",
+            "strategies": {
+              "sequoia-ma-volume": "NO_MATCH",
+              "sequoia-turtle-trade": "NO_MATCH",
+              "sequoia-high-tight-flag": "N/A",
+              "ma-alignment": "MATCH"
+            },
+            "provider": "腾讯行情",
+            "adjustment": "qfq",
+            "adjustmentVerificationStatus": "verified",
+            "barCount": 640,
+            "firstBarDate": "2024-05-17",
+            "lastBarDate": "2026-12-31",
+            "asOfDate": "2026-12-31",
+            "unknownReasons": [],
+            "failedHistory": false
+          },
+          {
+            "code": "600276",
+            "exchange": "SSE",
+            "name": "恒瑞医药",
+            "verdict": "NO_MATCH",
+            "aggregateStatus": "NO_MATCH",
+            "strategies": {
+              "sequoia-ma-volume": "NO_MATCH",
+              "sequoia-turtle-trade": "NO_MATCH",
+              "sequoia-high-tight-flag": "N/A",
+              "ma-alignment": "NO_MATCH"
+            },
+            "provider": "腾讯行情",
+            "adjustment": "qfq",
+            "adjustmentVerificationStatus": "verified",
+            "barCount": 640,
+            "firstBarDate": "2024-05-17",
+            "lastBarDate": "2026-12-31",
+            "asOfDate": "2026-12-31",
+            "unknownReasons": [],
+            "failedHistory": false
+          },
+          {
+            "code": "601888",
+            "exchange": "SSE",
+            "name": "中国中免",
+            "verdict": "NO_MATCH",
+            "aggregateStatus": "NO_MATCH",
+            "strategies": {
+              "sequoia-ma-volume": "NO_MATCH",
+              "sequoia-turtle-trade": "NO_MATCH",
+              "sequoia-high-tight-flag": "N/A",
+              "ma-alignment": "NO_MATCH"
+            },
+            "provider": "腾讯行情",
+            "adjustment": "qfq",
+            "adjustmentVerificationStatus": "verified",
+            "barCount": 640,
+            "firstBarDate": "2024-05-17",
+            "lastBarDate": "2026-12-31",
+            "asOfDate": "2026-12-31",
+            "unknownReasons": [],
+            "failedHistory": false
+          },
+          {
+            "code": "600887",
+            "exchange": "SSE",
+            "name": "伊利股份",
+            "verdict": "NO_MATCH",
+            "aggregateStatus": "NO_MATCH",
+            "strategies": {
+              "sequoia-ma-volume": "NO_MATCH",
+              "sequoia-turtle-trade": "NO_MATCH",
+              "sequoia-high-tight-flag": "N/A",
+              "ma-alignment": "MATCH"
+            },
+            "provider": "腾讯行情",
+            "adjustment": "qfq",
+            "adjustmentVerificationStatus": "verified",
+            "barCount": 640,
+            "firstBarDate": "2024-05-17",
+            "lastBarDate": "2026-12-31",
+            "asOfDate": "2026-12-31",
+            "unknownReasons": [],
+            "failedHistory": false
+          },
+          {
+            "code": "600309",
+            "exchange": "SSE",
+            "name": "万华化学",
+            "verdict": "NO_MATCH",
+            "aggregateStatus": "NO_MATCH",
+            "strategies": {
+              "sequoia-ma-volume": "NO_MATCH",
+              "sequoia-turtle-trade": "NO_MATCH",
+              "sequoia-high-tight-flag": "N/A",
+              "ma-alignment": "NO_MATCH"
+            },
+            "provider": "腾讯行情",
+            "adjustment": "qfq",
+            "adjustmentVerificationStatus": "verified",
+            "barCount": 640,
+            "firstBarDate": "2024-05-17",
+            "lastBarDate": "2026-12-31",
+            "asOfDate": "2026-12-31",
+            "unknownReasons": [],
+            "failedHistory": false
+          },
+          {
+            "code": "000001",
+            "exchange": "SZSE",
+            "name": "平安银行",
+            "verdict": "NO_MATCH",
+            "aggregateStatus": "NO_MATCH",
+            "strategies": {
+              "sequoia-ma-volume": "NO_MATCH",
+              "sequoia-turtle-trade": "NO_MATCH",
+              "sequoia-high-tight-flag": "N/A",
+              "ma-alignment": "NO_MATCH"
+            },
+            "provider": "腾讯行情",
+            "adjustment": "qfq",
+            "adjustmentVerificationStatus": "verified",
+            "barCount": 640,
+            "firstBarDate": "2024-05-17",
+            "lastBarDate": "2026-12-31",
+            "asOfDate": "2026-12-31",
+            "unknownReasons": [],
+            "failedHistory": false
+          },
+          {
+            "code": "000002",
+            "exchange": "SZSE",
+            "name": "万 科Ａ",
+            "verdict": "NO_MATCH",
+            "aggregateStatus": "NO_MATCH",
+            "strategies": {
+              "sequoia-ma-volume": "NO_MATCH",
+              "sequoia-turtle-trade": "NO_MATCH",
+              "sequoia-high-tight-flag": "N/A",
+              "ma-alignment": "NO_MATCH"
+            },
+            "provider": "腾讯行情",
+            "adjustment": "qfq",
+            "adjustmentVerificationStatus": "verified",
+            "barCount": 640,
+            "firstBarDate": "2024-05-17",
+            "lastBarDate": "2026-12-31",
+            "asOfDate": "2026-12-31",
+            "unknownReasons": [],
+            "failedHistory": false
+          },
+          {
+            "code": "000333",
+            "exchange": "SZSE",
+            "name": "美的集团",
+            "verdict": "NO_MATCH",
+            "aggregateStatus": "NO_MATCH",
+            "strategies": {
+              "sequoia-ma-volume": "NO_MATCH",
+              "sequoia-turtle-trade": "NO_MATCH",
+              "sequoia-high-tight-flag": "N/A",
+              "ma-alignment": "MATCH"
+            },
+            "provider": "腾讯行情",
+            "adjustment": "qfq",
+            "adjustmentVerificationStatus": "verified",
+            "barCount": 640,
+            "firstBarDate": "2024-05-17",
+            "lastBarDate": "2026-12-31",
+            "asOfDate": "2026-12-31",
+            "unknownReasons": [],
+            "failedHistory": false
+          },
+          {
+            "code": "000651",
+            "exchange": "SZSE",
+            "name": "格力电器",
+            "verdict": "NO_MATCH",
+            "aggregateStatus": "NO_MATCH",
+            "strategies": {
+              "sequoia-ma-volume": "NO_MATCH",
+              "sequoia-turtle-trade": "NO_MATCH",
+              "sequoia-high-tight-flag": "N/A",
+              "ma-alignment": "NO_MATCH"
+            },
+            "provider": "腾讯行情",
+            "adjustment": "qfq",
+            "adjustmentVerificationStatus": "verified",
+            "barCount": 640,
+            "firstBarDate": "2024-05-17",
+            "lastBarDate": "2026-12-31",
+            "asOfDate": "2026-12-31",
+            "unknownReasons": [],
+            "failedHistory": false
+          },
+          {
+            "code": "000858",
+            "exchange": "SZSE",
+            "name": "五 粮 液",
+            "verdict": "NO_MATCH",
+            "aggregateStatus": "NO_MATCH",
+            "strategies": {
+              "sequoia-ma-volume": "NO_MATCH",
+              "sequoia-turtle-trade": "NO_MATCH",
+              "sequoia-high-tight-flag": "N/A",
+              "ma-alignment": "NO_MATCH"
+            },
+            "provider": "腾讯行情",
+            "adjustment": "qfq",
+            "adjustmentVerificationStatus": "verified",
+            "barCount": 640,
+            "firstBarDate": "2024-05-17",
+            "lastBarDate": "2026-12-31",
+            "asOfDate": "2026-12-31",
+            "unknownReasons": [],
+            "failedHistory": false
+          },
+          {
+            "code": "002415",
+            "exchange": "SZSE",
+            "name": "海康威视",
+            "verdict": "NO_MATCH",
+            "aggregateStatus": "NO_MATCH",
+            "strategies": {
+              "sequoia-ma-volume": "NO_MATCH",
+              "sequoia-turtle-trade": "MATCH",
+              "sequoia-high-tight-flag": "N/A",
+              "ma-alignment": "MATCH"
+            },
+            "provider": "腾讯行情",
+            "adjustment": "qfq",
+            "adjustmentVerificationStatus": "verified",
+            "barCount": 640,
+            "firstBarDate": "2024-05-17",
+            "lastBarDate": "2026-12-31",
+            "asOfDate": "2026-12-31",
+            "unknownReasons": [],
+            "failedHistory": false
+          },
+          {
+            "code": "002594",
+            "exchange": "SZSE",
+            "name": "比亚迪",
+            "verdict": "NO_MATCH",
+            "aggregateStatus": "NO_MATCH",
+            "strategies": {
+              "sequoia-ma-volume": "NO_MATCH",
+              "sequoia-turtle-trade": "NO_MATCH",
+              "sequoia-high-tight-flag": "N/A",
+              "ma-alignment": "MATCH"
+            },
+            "provider": "腾讯行情",
+            "adjustment": "qfq",
+            "adjustmentVerificationStatus": "verified",
+            "barCount": 640,
+            "firstBarDate": "2024-05-17",
+            "lastBarDate": "2026-12-31",
+            "asOfDate": "2026-12-31",
+            "unknownReasons": [],
+            "failedHistory": false
+          },
+          {
+            "code": "300750",
+            "exchange": "SZSE",
+            "name": "宁德时代",
+            "verdict": "NO_MATCH",
+            "aggregateStatus": "NO_MATCH",
+            "strategies": {
+              "sequoia-ma-volume": "NO_MATCH",
+              "sequoia-turtle-trade": "NO_MATCH",
+              "sequoia-high-tight-flag": "N/A",
+              "ma-alignment": "MATCH"
+            },
+            "provider": "腾讯行情",
+            "adjustment": "qfq",
+            "adjustmentVerificationStatus": "verified",
+            "barCount": 640,
+            "firstBarDate": "2024-05-17",
+            "lastBarDate": "2026-12-31",
+            "asOfDate": "2026-12-31",
+            "unknownReasons": [],
+            "failedHistory": false
+          },
+          {
+            "code": "300059",
+            "exchange": "SZSE",
+            "name": "东方财富",
+            "verdict": "NO_MATCH",
+            "aggregateStatus": "NO_MATCH",
+            "strategies": {
+              "sequoia-ma-volume": "NO_MATCH",
+              "sequoia-turtle-trade": "NO_MATCH",
+              "sequoia-high-tight-flag": "N/A",
+              "ma-alignment": "NO_MATCH"
+            },
+            "provider": "腾讯行情",
+            "adjustment": "qfq",
+            "adjustmentVerificationStatus": "verified",
+            "barCount": 640,
+            "firstBarDate": "2024-05-17",
+            "lastBarDate": "2026-12-31",
+            "asOfDate": "2026-12-31",
+            "unknownReasons": [],
+            "failedHistory": false
+          },
+          {
+            "code": "300760",
+            "exchange": "SZSE",
+            "name": "迈瑞医疗",
+            "verdict": "NO_MATCH",
+            "aggregateStatus": "NO_MATCH",
+            "strategies": {
+              "sequoia-ma-volume": "NO_MATCH",
+              "sequoia-turtle-trade": "NO_MATCH",
+              "sequoia-high-tight-flag": "N/A",
+              "ma-alignment": "NO_MATCH"
+            },
+            "provider": "腾讯行情",
+            "adjustment": "qfq",
+            "adjustmentVerificationStatus": "verified",
+            "barCount": 640,
+            "firstBarDate": "2024-05-17",
+            "lastBarDate": "2026-12-31",
+            "asOfDate": "2026-12-31",
+            "unknownReasons": [],
+            "failedHistory": false
+          }
+        ],
+        "summary": {
+          "total": 20,
+          "verdictCounts": {
+            "MATCH": 0,
+            "NO_MATCH": 20,
+            "UNKNOWN": 0,
+            "EXCLUDED": 0
+          },
+          "excluded": 0,
+          "adjustment": "qfq",
+          "asOfDate": "2026-12-31",
+          "unknownReasonCounts": {}
+        }
+      },
+      "concurrent": {
+        "label": "concurrent",
+        "concurrency": "default",
+        "startedAt": "2026-12-31T12:49:46.801Z",
+        "finishedAt": "2026-12-31T12:49:55.612Z",
+        "elapsedMs": 8810.4,
+        "error": null,
+        "loaderCalls": 20,
+        "observedMaxInFlight": 4,
+        "progressCount": 20,
+        "progressMonotonic": true,
+        "progressLast": {
+          "completed": 20,
+          "total": 20
+        },
+        "rows": [
+          {
+            "code": "600000",
+            "exchange": "SSE",
+            "name": "浦发银行",
+            "verdict": "NO_MATCH",
+            "aggregateStatus": "NO_MATCH",
+            "strategies": {
+              "sequoia-ma-volume": "NO_MATCH",
+              "sequoia-turtle-trade": "NO_MATCH",
+              "sequoia-high-tight-flag": "N/A",
+              "ma-alignment": "MATCH"
+            },
+            "provider": "腾讯行情",
+            "adjustment": "qfq",
+            "adjustmentVerificationStatus": "verified",
+            "barCount": 640,
+            "firstBarDate": "2024-05-17",
+            "lastBarDate": "2026-12-31",
+            "asOfDate": "2026-12-31",
+            "unknownReasons": [],
+            "failedHistory": false
+          },
+          {
+            "code": "600519",
+            "exchange": "SSE",
+            "name": "贵州茅台",
+            "verdict": "NO_MATCH",
+            "aggregateStatus": "NO_MATCH",
+            "strategies": {
+              "sequoia-ma-volume": "NO_MATCH",
+              "sequoia-turtle-trade": "NO_MATCH",
+              "sequoia-high-tight-flag": "N/A",
+              "ma-alignment": "MATCH"
+            },
+            "provider": "腾讯行情",
+            "adjustment": "qfq",
+            "adjustmentVerificationStatus": "verified",
+            "barCount": 640,
+            "firstBarDate": "2024-05-17",
+            "lastBarDate": "2026-12-31",
+            "asOfDate": "2026-12-31",
+            "unknownReasons": [],
+            "failedHistory": false
+          },
+          {
+            "code": "600036",
+            "exchange": "SSE",
+            "name": "招商银行",
+            "verdict": "NO_MATCH",
+            "aggregateStatus": "NO_MATCH",
+            "strategies": {
+              "sequoia-ma-volume": "NO_MATCH",
+              "sequoia-turtle-trade": "NO_MATCH",
+              "sequoia-high-tight-flag": "N/A",
+              "ma-alignment": "MATCH"
+            },
+            "provider": "腾讯行情",
+            "adjustment": "qfq",
+            "adjustmentVerificationStatus": "verified",
+            "barCount": 640,
+            "firstBarDate": "2024-05-17",
+            "lastBarDate": "2026-12-31",
+            "asOfDate": "2026-12-31",
+            "unknownReasons": [],
+            "failedHistory": false
+          },
+          {
+            "code": "601318",
+            "exchange": "SSE",
+            "name": "中国平安",
+            "verdict": "NO_MATCH",
+            "aggregateStatus": "NO_MATCH",
+            "strategies": {
+              "sequoia-ma-volume": "NO_MATCH",
+              "sequoia-turtle-trade": "MATCH",
+              "sequoia-high-tight-flag": "N/A",
+              "ma-alignment": "MATCH"
+            },
+            "provider": "腾讯行情",
+            "adjustment": "qfq",
+            "adjustmentVerificationStatus": "verified",
+            "barCount": 640,
+            "firstBarDate": "2024-05-17",
+            "lastBarDate": "2026-12-31",
+            "asOfDate": "2026-12-31",
+            "unknownReasons": [],
+            "failedHistory": false
+          },
+          {
+            "code": "600030",
+            "exchange": "SSE",
+            "name": "中信证券",
+            "verdict": "NO_MATCH",
+            "aggregateStatus": "NO_MATCH",
+            "strategies": {
+              "sequoia-ma-volume": "NO_MATCH",
+              "sequoia-turtle-trade": "NO_MATCH",
+              "sequoia-high-tight-flag": "N/A",
+              "ma-alignment": "MATCH"
+            },
+            "provider": "腾讯行情",
+            "adjustment": "qfq",
+            "adjustmentVerificationStatus": "verified",
+            "barCount": 640,
+            "firstBarDate": "2024-05-17",
+            "lastBarDate": "2026-12-31",
+            "asOfDate": "2026-12-31",
+            "unknownReasons": [],
+            "failedHistory": false
+          },
+          {
+            "code": "601166",
+            "exchange": "SSE",
+            "name": "兴业银行",
+            "verdict": "NO_MATCH",
+            "aggregateStatus": "NO_MATCH",
+            "strategies": {
+              "sequoia-ma-volume": "NO_MATCH",
+              "sequoia-turtle-trade": "NO_MATCH",
+              "sequoia-high-tight-flag": "N/A",
+              "ma-alignment": "MATCH"
+            },
+            "provider": "腾讯行情",
+            "adjustment": "qfq",
+            "adjustmentVerificationStatus": "verified",
+            "barCount": 640,
+            "firstBarDate": "2024-05-17",
+            "lastBarDate": "2026-12-31",
+            "asOfDate": "2026-12-31",
+            "unknownReasons": [],
+            "failedHistory": false
+          },
+          {
+            "code": "600276",
+            "exchange": "SSE",
+            "name": "恒瑞医药",
+            "verdict": "NO_MATCH",
+            "aggregateStatus": "NO_MATCH",
+            "strategies": {
+              "sequoia-ma-volume": "NO_MATCH",
+              "sequoia-turtle-trade": "NO_MATCH",
+              "sequoia-high-tight-flag": "N/A",
+              "ma-alignment": "NO_MATCH"
+            },
+            "provider": "腾讯行情",
+            "adjustment": "qfq",
+            "adjustmentVerificationStatus": "verified",
+            "barCount": 640,
+            "firstBarDate": "2024-05-17",
+            "lastBarDate": "2026-12-31",
+            "asOfDate": "2026-12-31",
+            "unknownReasons": [],
+            "failedHistory": false
+          },
+          {
+            "code": "601888",
+            "exchange": "SSE",
+            "name": "中国中免",
+            "verdict": "NO_MATCH",
+            "aggregateStatus": "NO_MATCH",
+            "strategies": {
+              "sequoia-ma-volume": "NO_MATCH",
+              "sequoia-turtle-trade": "NO_MATCH",
+              "sequoia-high-tight-flag": "N/A",
+              "ma-alignment": "NO_MATCH"
+            },
+            "provider": "腾讯行情",
+            "adjustment": "qfq",
+            "adjustmentVerificationStatus": "verified",
+            "barCount": 640,
+            "firstBarDate": "2024-05-17",
+            "lastBarDate": "2026-12-31",
+            "asOfDate": "2026-12-31",
+            "unknownReasons": [],
+            "failedHistory": false
+          },
+          {
+            "code": "600887",
+            "exchange": "SSE",
+            "name": "伊利股份",
+            "verdict": "NO_MATCH",
+            "aggregateStatus": "NO_MATCH",
+            "strategies": {
+              "sequoia-ma-volume": "NO_MATCH",
+              "sequoia-turtle-trade": "NO_MATCH",
+              "sequoia-high-tight-flag": "N/A",
+              "ma-alignment": "MATCH"
+            },
+            "provider": "腾讯行情",
+            "adjustment": "qfq",
+            "adjustmentVerificationStatus": "verified",
+            "barCount": 640,
+            "firstBarDate": "2024-05-17",
+            "lastBarDate": "2026-12-31",
+            "asOfDate": "2026-12-31",
+            "unknownReasons": [],
+            "failedHistory": false
+          },
+          {
+            "code": "600309",
+            "exchange": "SSE",
+            "name": "万华化学",
+            "verdict": "NO_MATCH",
+            "aggregateStatus": "NO_MATCH",
+            "strategies": {
+              "sequoia-ma-volume": "NO_MATCH",
+              "sequoia-turtle-trade": "NO_MATCH",
+              "sequoia-high-tight-flag": "N/A",
+              "ma-alignment": "NO_MATCH"
+            },
+            "provider": "腾讯行情",
+            "adjustment": "qfq",
+            "adjustmentVerificationStatus": "verified",
+            "barCount": 640,
+            "firstBarDate": "2024-05-17",
+            "lastBarDate": "2026-12-31",
+            "asOfDate": "2026-12-31",
+            "unknownReasons": [],
+            "failedHistory": false
+          },
+          {
+            "code": "000001",
+            "exchange": "SZSE",
+            "name": "平安银行",
+            "verdict": "NO_MATCH",
+            "aggregateStatus": "NO_MATCH",
+            "strategies": {
+              "sequoia-ma-volume": "NO_MATCH",
+              "sequoia-turtle-trade": "NO_MATCH",
+              "sequoia-high-tight-flag": "N/A",
+              "ma-alignment": "NO_MATCH"
+            },
+            "provider": "腾讯行情",
+            "adjustment": "qfq",
+            "adjustmentVerificationStatus": "verified",
+            "barCount": 640,
+            "firstBarDate": "2024-05-17",
+            "lastBarDate": "2026-12-31",
+            "asOfDate": "2026-12-31",
+            "unknownReasons": [],
+            "failedHistory": false
+          },
+          {
+            "code": "000002",
+            "exchange": "SZSE",
+            "name": "万 科Ａ",
+            "verdict": "NO_MATCH",
+            "aggregateStatus": "NO_MATCH",
+            "strategies": {
+              "sequoia-ma-volume": "NO_MATCH",
+              "sequoia-turtle-trade": "NO_MATCH",
+              "sequoia-high-tight-flag": "N/A",
+              "ma-alignment": "NO_MATCH"
+            },
+            "provider": "腾讯行情",
+            "adjustment": "qfq",
+            "adjustmentVerificationStatus": "verified",
+            "barCount": 640,
+            "firstBarDate": "2024-05-17",
+            "lastBarDate": "2026-12-31",
+            "asOfDate": "2026-12-31",
+            "unknownReasons": [],
+            "failedHistory": false
+          },
+          {
+            "code": "000333",
+            "exchange": "SZSE",
+            "name": "美的集团",
+            "verdict": "NO_MATCH",
+            "aggregateStatus": "NO_MATCH",
+            "strategies": {
+              "sequoia-ma-volume": "NO_MATCH",
+              "sequoia-turtle-trade": "NO_MATCH",
+              "sequoia-high-tight-flag": "N/A",
+              "ma-alignment": "MATCH"
+            },
+            "provider": "腾讯行情",
+            "adjustment": "qfq",
+            "adjustmentVerificationStatus": "verified",
+            "barCount": 640,
+            "firstBarDate": "2024-05-17",
+            "lastBarDate": "2026-12-31",
+            "asOfDate": "2026-12-31",
+            "unknownReasons": [],
+            "failedHistory": false
+          },
+          {
+            "code": "000651",
+            "exchange": "SZSE",
+            "name": "格力电器",
+            "verdict": "NO_MATCH",
+            "aggregateStatus": "NO_MATCH",
+            "strategies": {
+              "sequoia-ma-volume": "NO_MATCH",
+              "sequoia-turtle-trade": "NO_MATCH",
+              "sequoia-high-tight-flag": "N/A",
+              "ma-alignment": "NO_MATCH"
+            },
+            "provider": "腾讯行情",
+            "adjustment": "qfq",
+            "adjustmentVerificationStatus": "verified",
+            "barCount": 640,
+            "firstBarDate": "2024-05-17",
+            "lastBarDate": "2026-12-31",
+            "asOfDate": "2026-12-31",
+            "unknownReasons": [],
+            "failedHistory": false
+          },
+          {
+            "code": "000858",
+            "exchange": "SZSE",
+            "name": "五 粮 液",
+            "verdict": "NO_MATCH",
+            "aggregateStatus": "NO_MATCH",
+            "strategies": {
+              "sequoia-ma-volume": "NO_MATCH",
+              "sequoia-turtle-trade": "NO_MATCH",
+              "sequoia-high-tight-flag": "N/A",
+              "ma-alignment": "NO_MATCH"
+            },
+            "provider": "腾讯行情",
+            "adjustment": "qfq",
+            "adjustmentVerificationStatus": "verified",
+            "barCount": 640,
+            "firstBarDate": "2024-05-17",
+            "lastBarDate": "2026-12-31",
+            "asOfDate": "2026-12-31",
+            "unknownReasons": [],
+            "failedHistory": false
+          },
+          {
+            "code": "002415",
+            "exchange": "SZSE",
+            "name": "海康威视",
+            "verdict": "NO_MATCH",
+            "aggregateStatus": "NO_MATCH",
+            "strategies": {
+              "sequoia-ma-volume": "NO_MATCH",
+              "sequoia-turtle-trade": "MATCH",
+              "sequoia-high-tight-flag": "N/A",
+              "ma-alignment": "MATCH"
+            },
+            "provider": "腾讯行情",
+            "adjustment": "qfq",
+            "adjustmentVerificationStatus": "verified",
+            "barCount": 640,
+            "firstBarDate": "2024-05-17",
+            "lastBarDate": "2026-12-31",
+            "asOfDate": "2026-12-31",
+            "unknownReasons": [],
+            "failedHistory": false
+          },
+          {
+            "code": "002594",
+            "exchange": "SZSE",
+            "name": "比亚迪",
+            "verdict": "NO_MATCH",
+            "aggregateStatus": "NO_MATCH",
+            "strategies": {
+              "sequoia-ma-volume": "NO_MATCH",
+              "sequoia-turtle-trade": "NO_MATCH",
+              "sequoia-high-tight-flag": "N/A",
+              "ma-alignment": "MATCH"
+            },
+            "provider": "腾讯行情",
+            "adjustment": "qfq",
+            "adjustmentVerificationStatus": "verified",
+            "barCount": 640,
+            "firstBarDate": "2024-05-17",
+            "lastBarDate": "2026-12-31",
+            "asOfDate": "2026-12-31",
+            "unknownReasons": [],
+            "failedHistory": false
+          },
+          {
+            "code": "300750",
+            "exchange": "SZSE",
+            "name": "宁德时代",
+            "verdict": "NO_MATCH",
+            "aggregateStatus": "NO_MATCH",
+            "strategies": {
+              "sequoia-ma-volume": "NO_MATCH",
+              "sequoia-turtle-trade": "NO_MATCH",
+              "sequoia-high-tight-flag": "N/A",
+              "ma-alignment": "MATCH"
+            },
+            "provider": "腾讯行情",
+            "adjustment": "qfq",
+            "adjustmentVerificationStatus": "verified",
+            "barCount": 640,
+            "firstBarDate": "2024-05-17",
+            "lastBarDate": "2026-12-31",
+            "asOfDate": "2026-12-31",
+            "unknownReasons": [],
+            "failedHistory": false
+          },
+          {
+            "code": "300059",
+            "exchange": "SZSE",
+            "name": "东方财富",
+            "verdict": "NO_MATCH",
+            "aggregateStatus": "NO_MATCH",
+            "strategies": {
+              "sequoia-ma-volume": "NO_MATCH",
+              "sequoia-turtle-trade": "NO_MATCH",
+              "sequoia-high-tight-flag": "N/A",
+              "ma-alignment": "NO_MATCH"
+            },
+            "provider": "腾讯行情",
+            "adjustment": "qfq",
+            "adjustmentVerificationStatus": "verified",
+            "barCount": 640,
+            "firstBarDate": "2024-05-17",
+            "lastBarDate": "2026-12-31",
+            "asOfDate": "2026-12-31",
+            "unknownReasons": [],
+            "failedHistory": false
+          },
+          {
+            "code": "300760",
+            "exchange": "SZSE",
+            "name": "迈瑞医疗",
+            "verdict": "NO_MATCH",
+            "aggregateStatus": "NO_MATCH",
+            "strategies": {
+              "sequoia-ma-volume": "NO_MATCH",
+              "sequoia-turtle-trade": "NO_MATCH",
+              "sequoia-high-tight-flag": "N/A",
+              "ma-alignment": "NO_MATCH"
+            },
+            "provider": "腾讯行情",
+            "adjustment": "qfq",
+            "adjustmentVerificationStatus": "verified",
+            "barCount": 640,
+            "firstBarDate": "2024-05-17",
+            "lastBarDate": "2026-12-31",
+            "asOfDate": "2026-12-31",
+            "unknownReasons": [],
+            "failedHistory": false
+          }
+        ],
+        "summary": {
+          "total": 20,
+          "verdictCounts": {
+            "MATCH": 0,
+            "NO_MATCH": 20,
+            "UNKNOWN": 0,
+            "EXCLUDED": 0
+          },
+          "excluded": 0,
+          "adjustment": "qfq",
+          "asOfDate": "2026-12-31",
+          "unknownReasonCounts": {}
+        }
+      },
+      "comparison": {
+        "orderMatches": true,
+        "diffs": [],
+        "identicalCore": true,
+        "serialFailureCodes": [],
+        "concurrentFailureCodes": []
+      },
+      "speedup": 3.46
+    }
+  }
+}
