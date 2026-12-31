@@ -74,6 +74,24 @@ const CSINDEX_H00300 = {
   ],
 };
 
+const CSINDEX_950580CNY010 = {
+  code: '200',
+  msg: 'Success',
+  data: [
+    { tradeDate: '20261229', indexCode: '950580CNY010', close: 1740.89 },
+    { tradeDate: '20261230', indexCode: '950580CNY010', close: 1720.87 },
+  ],
+};
+
+const CSINDEX_950580CNY020 = {
+  code: '200',
+  msg: 'Success',
+  data: [
+    { tradeDate: '20261229', indexCode: '950580CNY020', close: 1725.5 },
+    { tradeDate: '20261230', indexCode: '950580CNY020', close: 1705.94 },
+  ],
+};
+
 const PRICE_REQUEST: IndexLevelRequest = { indexProvider: 'CSI', indexCode: '000300', returnType: 'price_return' };
 
 describe('P9 指数水平源：代码 / market / secid / 口径映射', () => {
@@ -85,6 +103,7 @@ describe('P9 指数水平源：代码 / market / secid / 口径映射', () => {
       'CSI/000688',
       'CSI/000009',
       'CSI/000021',
+      'CSI/950580',
       'CNI/399006',
     ]);
     const price = resolveIndexTarget(PRICE_REQUEST);
@@ -154,6 +173,92 @@ describe('P9 指数水平源：代码 / market / secid / 口径映射', () => {
     const net021 = resolveIndexTarget({ indexProvider: 'CSI', indexCode: '000021', returnType: 'net_total_return' });
     expect(net021.ok).toBe(false);
     if (!net021.ok) expect(net021.error).toContain('不把价格指数冒充总收益指数');
+  });
+
+  it('CSI/950580 仅有已核实 total_return/net_total_return 映射，price_return 显式失败且不猜测价格源', async () => {
+    const total = resolveIndexTarget({ indexProvider: 'CSI', indexCode: '950580', returnType: 'total_return' });
+    expect(total.ok).toBe(true);
+    if (!total.ok) return;
+    expect(total.target.seriesCode).toBe('950580CNY010');
+    expect(total.target.sources.map((s) => s.sourceId)).toEqual(['csindex']);
+    const totalUrl = new URL(total.target.sources[0].url);
+    expect(totalUrl.origin).toBe('https://www.csindex.com.cn');
+    expect(totalUrl.pathname).toBe('/csindex-home/perf/index-perf');
+    expect(totalUrl.searchParams.get('indexCode')).toBe('950580CNY010');
+    expect(totalUrl.searchParams.get('startDate')).toBe('19900101');
+    expect(totalUrl.searchParams.get('endDate')).toBe('20991231');
+    expect(total.target.sources[0].parse(CSINDEX_950580CNY010)).toEqual([
+      { date: '2026-12-29', value: 1740.89 },
+      { date: '2026-12-30', value: 1720.87 },
+    ]);
+
+    const net = resolveIndexTarget({ indexProvider: 'CSI', indexCode: '950580', returnType: 'net_total_return' });
+    expect(net.ok).toBe(true);
+    if (net.ok) {
+      expect(net.target.seriesCode).toBe('950580CNY020');
+      expect(net.target.sources.map((s) => s.sourceId)).toEqual(['csindex']);
+      expect(new URL(net.target.sources[0].url).searchParams.get('indexCode')).toBe('950580CNY020');
+      expect(net.target.sources[0].parse(CSINDEX_950580CNY020)).toEqual([
+        { date: '2026-12-29', value: 1725.5 },
+        { date: '2026-12-30', value: 1705.94 },
+      ]);
+    }
+
+    const price = resolveIndexTarget({ indexProvider: 'CSI', indexCode: '950580', returnType: 'price_return' });
+    expect(price.ok).toBe(false);
+    if (!price.ok) {
+      expect(price.error).toContain('未核实');
+      expect(price.error).toContain('price_return');
+      expect(price.error).toContain('不猜测');
+      expect(price.error).not.toContain('eastmoney');
+      expect(price.error).not.toContain('tencent');
+    }
+    const fetchImpl = vi.fn<IndexLevelFetch>();
+    const fetched = await fetchIndexLevels(
+      { indexProvider: 'CSI', indexCode: '950580', returnType: 'price_return' },
+      { fetchImpl },
+    );
+    expect(fetched.ok).toBe(false);
+    if (!fetched.ok) expect(fetched.error).toContain('不把总收益指数冒充价格指数');
+    expect(fetchImpl).not.toHaveBeenCalled();
+  });
+
+  it('无 priceReturn 的映射不会导致其它 returnType 崩溃，也不猜测回退到价格源', async () => {
+    const withoutPrice = VERIFIED_INDEX_MAPPINGS.filter((m) => m.priceReturn === undefined);
+    expect(withoutPrice.map((m) => `${m.indexProvider}/${m.indexCode}`)).toEqual(['CSI/950580']);
+    for (const returnType of ['total_return', 'net_total_return'] as const) {
+      const resolved = resolveIndexTarget({ indexProvider: 'CSI', indexCode: '950580', returnType });
+      expect(resolved.ok).toBe(true);
+      if (resolved.ok) expect(resolved.target.sources.map((s) => s.sourceId)).toEqual(['csindex']);
+    }
+    const badBasis = resolveIndexTarget({
+      indexProvider: 'CSI',
+      indexCode: '950580',
+      returnType: 'unknown' as unknown as IndexLevelRequest['returnType'],
+    });
+    expect(badBasis.ok).toBe(false);
+
+    const fetchImpl = vi.fn<IndexLevelFetch>(async () => jsonResponse(CSINDEX_950580CNY010));
+    const result = await fetchIndexLevels(
+      { indexProvider: 'CSI', indexCode: '950580', returnType: 'total_return' },
+      { fetchImpl, now: () => new Date('2026-12-31T03:04:05.000Z') },
+    );
+    expect(result.ok).toBe(true);
+    if (!result.ok) return;
+    expect(fetchImpl).toHaveBeenCalledTimes(1);
+    expect(new URL(String(fetchImpl.mock.calls[0][0])).searchParams.get('indexCode')).toBe('950580CNY010');
+    expect(result.metadata).toMatchObject({
+      indexProvider: 'CSI',
+      indexCode: '950580',
+      seriesCode: '950580CNY010',
+      returnType: 'total_return',
+      sourceId: 'csindex',
+      fetchedAt: '2026-12-31T03:04:05.000Z',
+    });
+    expect(result.series).toEqual([
+      { date: '2026-12-29', value: 1740.89 },
+      { date: '2026-12-30', value: 1720.87 },
+    ]);
   });
 
   it('total_return / net_total_return 使用已核实总收益代码且只用核实来源，不回退价格指数', () => {

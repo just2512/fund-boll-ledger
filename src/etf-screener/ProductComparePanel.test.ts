@@ -23,7 +23,7 @@ import ProductComparePanel, {
 } from './ProductComparePanel';
 import { groupByIndex, type IndexGroup } from './group-by-index';
 import { parseFundProductProfile, type FundProductFetchResult, type FundProductProfile } from './fund-product-source';
-import { parseTencentIndexKlines, type IndexLevelResult } from './index-level-source';
+import { fetchIndexLevels as fetchIndexLevelsWithFetch, parseTencentIndexKlines, type IndexLevelResult } from './index-level-source';
 import { ANNUALIZATION_TRADING_DAYS, compareProductProfile } from './product-compare-runtime';
 import type { LevelPoint } from './product-compare';
 import type { OverallVerdict, PeriodVerdict } from './filter';
@@ -362,6 +362,105 @@ describe('P9 产品比较 UI：默认不选中、用户明确触发才请求', (
     expect(view.rows[0].result.trackingDeviation).toBeDefined();
     expect(view.rows[0].result.trackingError).toBeDefined();
     expect(view.rows[0].result.missing.some((m) => m.field === 'trackingDeviation' || m.field === 'trackingError')).toBe(false);
+  });
+
+  it('verified 950580 无 priceReturn 组：按生产解析请求 CSIndex 950580CNY010 total_return，TD/TE 正常；指数失败只让 TD/TE MISSING', async () => {
+    const csindexResponse = {
+      code: '200',
+      msg: 'Success',
+      data: [
+        { tradeDate: '20261126', indexCode: '950580CNY010', close: 1780 },
+        { tradeDate: '20261127', indexCode: '950580CNY010', close: 1790 },
+        { tradeDate: '20261130', indexCode: '950580CNY010', close: 1785 },
+        { tradeDate: '20261201', indexCode: '950580CNY010', close: 1816.63 },
+      ],
+    };
+    const requestedUrls: string[] = [];
+    const productionFetch: FetchIndexLevels = (request, options) => fetchIndexLevelsWithFetch(request, {
+      ...options,
+      fetchImpl: async (input) => {
+        requestedUrls.push(String(input));
+        return new Response(JSON.stringify(csindexResponse), {
+          status: 200,
+          headers: { 'content-type': 'application/json' },
+        });
+      },
+    });
+    const bench950580 = (): EtfBenchmarkMetadata => bench({
+      indexCode: '950580',
+      indexName: '上证580指数',
+      indexMethodologyVersion: '版本号V1.0',
+      returnType: 'price_return',
+      currency: '人民币',
+      fxHedged: false,
+    });
+    const group: IndexGroup = {
+      indexProvider: 'CSI',
+      indexCode: '950580',
+      indexMethodologyVersion: '版本号V1.0',
+      returnType: 'price_return',
+      currency: '人民币',
+      fxHedged: false,
+      rows: [scanRow('530100', '上证580ETF', bench950580()), scanRow('530530', '上证580ETF', bench950580())],
+    };
+    expect(isVerifiedComparableGroup(group)).toBe(true);
+    const result = await fetchSelectedIndexLevels(group, { fetchIndexLevels: productionFetch });
+    expect(result.ok).toBe(true);
+    if (!result.ok) return;
+    expect(requestedUrls).toHaveLength(1);
+    expect(new URL(requestedUrls[0]).searchParams.get('indexCode')).toBe('950580CNY010');
+    expect(result.metadata).toMatchObject({
+      indexProvider: 'CSI',
+      indexCode: '950580',
+      seriesCode: '950580CNY010',
+      returnType: 'total_return',
+      sourceId: 'csindex',
+    });
+
+    const etfSeries: LevelPoint[] = [
+      L('2026-11-26', 1.0), L('2026-11-27', 1.006), L('2026-11-30', 1.004), L('2026-12-01', 1.022),
+    ];
+    const results = new Map<string, FundProductFetchResult>([
+      ['530100', { code: '530100', ok: true, profile: profile({ code: '530100', name: '上证580ETF', totalReturnSeries: etfSeries }) }],
+      ['530530', { code: '530530', ok: true, profile: profile({ code: '530530', name: '上证580ETF', totalReturnSeries: etfSeries }) }],
+    ]);
+    const view = buildProductCompareView(results, {
+      levels: result.series,
+      indexCode: group.indexCode,
+      indexReturnType: result.metadata.returnType,
+      requiredReturnType: 'total_return',
+    });
+    expect(view.failures).toEqual([]);
+    expect(view.rows).toHaveLength(2);
+    for (const row of view.rows) {
+      expect(row.result.trackingDeviation).toBeDefined();
+      expect(row.result.trackingError).toBeDefined();
+      expect(row.result.missing.some((m) => m.field === 'trackingDeviation' || m.field === 'trackingError')).toBe(false);
+    }
+
+    // 指数失败（如 price_return 未核实）只影响 TD/TE，不影响产品行与单只失败隔离。
+    const failing = vi.fn<FetchIndexLevels>().mockResolvedValue({
+      ok: false,
+      code: '950580',
+      error: '未核实 CSI/950580 的 price_return 价格指数代码映射（不猜测 market/secid 或腾讯代码，不把总收益指数冒充价格指数）',
+    });
+    const failedIndex = await fetchSelectedIndexLevels(group, { fetchIndexLevels: failing });
+    expect(failedIndex.ok).toBe(false);
+    const failedView = buildProductCompareView(new Map<string, FundProductFetchResult>([
+      ...results,
+      ['530999', { code: '530999', ok: false, error: 'HTTP 503' }],
+    ]), failedIndex.ok ? undefined : {
+      indexCode: group.indexCode,
+      requiredReturnType: 'total_return',
+      unavailableReason: failedIndex.error,
+    });
+    expect(failedView.rows).toHaveLength(2);
+    expect(failedView.failures).toEqual([{ code: '530999', error: 'HTTP 503' }]);
+    for (const row of failedView.rows) {
+      expect(row.result.trackingDeviation).toBeUndefined();
+      expect(row.result.trackingError).toBeUndefined();
+      expect(missingReason(row.result, 'trackingDeviation')).toContain('未核实 CSI/950580');
+    }
   });
 
   it('资料源漏返回某只代码时标记该只失败，不伪造成功', async () => {
