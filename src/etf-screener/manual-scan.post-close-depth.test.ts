@@ -4,7 +4,8 @@ import { runManualEtfScan, type ManualEtfScanDependencies } from './manual-scan'
 import { createHistoryCacheRepository, type HistoryCacheDriver } from './history-cache-storage';
 import type { EastmoneyEtfDailyHistoryRequest } from './eastmoney-scan-source';
 import type { ScanUniverseItem } from './official-scan-universe';
-import { defaultFilterConfig } from './presets';
+import { defaultFilterConfig, emptyFilterConfig } from './presets';
+import { RPS_STRATEGY_ID } from './types';
 import { fetchNoAdjustTechnicalHistoryFromProvider, hasSufficientTechnicalHistory } from '../market-data';
 
 vi.mock('../market-data', async (importOriginal) => {
@@ -16,13 +17,27 @@ const TRADING_DATE = '2026-12-14';
 const PREVIOUS_DATE = '2026-12-11';
 const REQUIREMENTS = { minimumDailyBars: 160, minimumWeeklyBars: 160, minimumMonthlyBars: 100 };
 
-function weekdaysEnding(endDate: string, count: number): Array<{ date: string; close: number }> {
+function completeBar(date: string, close: number) {
+  return {
+    date,
+    open: close,
+    high: close + 0.01,
+    low: close - 0.01,
+    close,
+    volume: 1000,
+    amount: 100_000,
+  };
+}
+
+type TestBar = ReturnType<typeof completeBar>;
+
+function weekdaysEnding(endDate: string, count: number): TestBar[] {
   const cursor = new Date(`${endDate}T00:00:00.000Z`);
-  const bars: Array<{ date: string; close: number }> = [];
+  const bars: TestBar[] = [];
   while (bars.length < count) {
     const day = cursor.getUTCDay();
     if (day !== 0 && day !== 6) {
-      bars.unshift({ date: cursor.toISOString().slice(0, 10), close: 3 + bars.length * 0.0001 });
+      bars.unshift(completeBar(cursor.toISOString().slice(0, 10), 3 + bars.length * 0.0001));
     }
     cursor.setUTCDate(cursor.getUTCDate() - 1);
   }
@@ -64,7 +79,7 @@ async function saveCache(
 ): Promise<void> {
   const parserVersion = provider === 'eastmoney'
     ? 'eastmoney-kline-v2'
-    : provider === 'BaoStock' ? 'baostock-rust-v1' : 'tencent-kline-v1';
+    : provider === 'BaoStock' ? 'baostock-rust-v2' : 'tencent-kline-v2';
   await repository.save(createHistoryCacheRecord({
     identity: {
       assetType: 'etf', code: ITEM.code, exchange: ITEM.exchange, provider,
@@ -91,6 +106,7 @@ function dependencies(
 }
 
 function providerResult(provider: string, bars: Array<{ date: string; close: number }>) {
+  const sourceBars = bars.map((bar) => completeBar(bar.date, bar.close));
   return {
     validity: 'VALID',
     series: {
@@ -100,6 +116,7 @@ function providerResult(provider: string, bars: Array<{ date: string; close: num
       excludedInProgressBar: false,
       source: provider,
     },
+    sourceBars,
   } as never;
 }
 
@@ -269,5 +286,40 @@ describe('post-close history depth selection', () => {
 
     expect(loadDailyHistory).toHaveBeenCalledTimes(1);
     expect(snapshot.rows[0].periods.monthly.status).toBe('ready');
+  });
+
+  it('respects the RPS 121-bar depth on the warm-cache after-close path', async () => {
+    const { repository } = repositoryFixture();
+    await saveCache(repository, 'eastmoney', weekdaysEnding(TRADING_DATE, 120), `${TRADING_DATE}T08:00:00.000Z`);
+    await saveCache(repository, 'BaoStock', weekdaysEnding(TRADING_DATE, 121), `${TRADING_DATE}T08:00:00.000Z`);
+    const providerCalls: string[] = [];
+    vi.mocked(fetchNoAdjustTechnicalHistoryFromProvider).mockImplementation(
+      async (_request, _quote, provider) => {
+        providerCalls.push(provider);
+        throw new Error('fresh sufficient warm cache must be reused');
+      },
+    );
+    const loadDailyHistory = vi.fn(async () => {
+      throw new Error('fresh sufficient warm cache must not request Eastmoney increment');
+    });
+    const config = { ...emptyFilterConfig(), strategies: [RPS_STRATEGY_ID] as const };
+
+    const snapshot = await runManualEtfScan(
+      new AbortController().signal,
+      () => undefined,
+      dependencies(repository, loadDailyHistory),
+      config,
+    );
+
+    expect(providerCalls).toEqual([]);
+    expect(loadDailyHistory).not.toHaveBeenCalled();
+    expect(snapshot.rows[0].historySource).toBe('BaoStock');
+    expect(snapshot.rows[0].periods.daily.status).toBe('ready');
+    expect(snapshot.rows[0].periods.daily.barCount).toBe(121);
+    const rps = snapshot.rows[0].strategyResults?.find((result) => result.strategyId === RPS_STRATEGY_ID);
+    expect(rps).toBeDefined();
+    expect(rps?.status).not.toBe('UNKNOWN');
+    expect(rps?.poolTotal).toBe(1);
+    expect(rps?.poolRankable).toBe(1);
   });
 });

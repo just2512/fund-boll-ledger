@@ -30,6 +30,13 @@ export type BollInterval = 'daily' | 'weekly' | 'monthly';
 export interface DailyClose {
   date: string;
   close: string | number;
+  /** Present only when the same provider supplies a full daily OHLCV record. */
+  open?: number;
+  high?: number;
+  low?: number;
+  volume?: number;
+  /** Provider amount in CNY; BaoStock's native contract is yuan. */
+  amount?: number;
 }
 
 export interface MarketQuote {
@@ -64,6 +71,15 @@ export function marketQuoteRequestKey(request: MarketQuoteRequest): string {
 
 const REQUEST_TIMEOUT_MS = 3500;
 const BAOSTOCK_SINGLE_DAY_TIMEOUT_MS = 15_000;
+// Provisional whole-request deadline for a first-time full-history BaoStock
+// request (startDate === '2000-01-01'). Calibration is MISSING: no measured
+// full-request timings (success or p99) exist in this repository. Rust bounds
+// only connect (8 s per address) and each read poll (250 ms); one request is
+// login plus up to MAX_PAGES = 4 pages. 4 × 15 s incremental allowance plus
+// connect margin gives 120 s, leaving headroom for a legitimate multi-page
+// full history while bounding a hung provider. Replace with a measured
+// deadline once real full-request timings are recorded.
+const BAOSTOCK_FULL_HISTORY_TIMEOUT_MS = 120_000;
 const BOLL_PERIOD = 20;
 const BOLL_STANDARD_DEVIATIONS = 2;
 
@@ -533,7 +549,100 @@ function tencentDailyRequestCount(startDate?: string, endDate?: string): number 
   return Math.min(2000, Math.max(30, estimatedCount));
 }
 
-/** Tencent kline fallback: ifzq.gtimg.cn serves day/week/month bars with the same [date, open, close, high, low, ...] shape Eastmoney uses. */
+function parseTencentNumber(value: unknown, field: string, date: string): number {
+  if (typeof value !== 'string' && typeof value !== 'number') throw new Error(`腾讯${field}数值无效：${date}`);
+  const text = typeof value === 'number' ? String(value) : value.trim();
+  if (text === '' || !/^[+-]?(?:\d+\.?\d*|\.\d+)$/.test(text)) throw new Error(`腾讯${field}数值无效：${date}`);
+  const parsed = Number(text);
+  if (!Number.isFinite(parsed)) throw new Error(`腾讯${field}数值无效：${date}`);
+  return parsed;
+}
+
+/** Parse the verified Tencent `newfqkline/get?...bfq` day/week/month rows (no forward/back adjustment). */
+function parseTencentBfqPayload(payload: unknown, symbol: string, period: string, intervalLabel: string): DailyClose[] {
+  if (!payload || typeof payload !== 'object' || Array.isArray(payload)) {
+    throw new Error(`腾讯${intervalLabel}响应结构无效`);
+  }
+  const { code, msg, data } = payload as { code?: unknown; msg?: unknown; data?: unknown };
+  const msgDetail = typeof msg === 'string' ? msg.trim() : msg === undefined ? '' : String(msg);
+  if (code !== 0 || msgDetail !== '') {
+    throw new Error(`腾讯${intervalLabel}业务状态异常：code=${String(code)}${msgDetail ? ' ' + msgDetail : ''}`);
+  }
+  if (!data || typeof data !== 'object' || Array.isArray(data)) throw new Error(`腾讯${intervalLabel}响应结构无效`);
+  const symbolData = (data as Record<string, unknown>)[symbol];
+  if (!symbolData || typeof symbolData !== 'object' || Array.isArray(symbolData)) {
+    throw new Error(`腾讯未返回历史${intervalLabel}`);
+  }
+  const record = symbolData as Record<string, unknown>;
+  if (`qfq${period}` in record || `hfq${period}` in record) {
+    throw new Error(`腾讯${intervalLabel}返回了复权数据，拒绝用于不复权历史`);
+  }
+  const rows = record[period];
+  if (!Array.isArray(rows)) throw new Error(`腾讯未返回${intervalLabel}列表`);
+  if (rows.length === 0) throw new Error(`腾讯${intervalLabel}返回空列表`);
+  const seenDates = new Set<string>();
+  return rows.map((entry, index): DailyClose => {
+    if (!Array.isArray(entry) || entry.length < 9) {
+      throw new Error(`腾讯${intervalLabel}第 ${index + 1} 行字段不足`);
+    }
+    const dateValue = entry[0];
+    const parsedDate = typeof dateValue === 'string' && /^\d{4}-\d{2}-\d{2}$/.test(dateValue)
+      ? new Date(dateValue + 'T00:00:00.000Z')
+      : null;
+    if (!parsedDate || Number.isNaN(parsedDate.getTime()) || parsedDate.toISOString().slice(0, 10) !== dateValue) {
+      throw new Error(`腾讯${intervalLabel}第 ${index + 1} 行日期无效`);
+    }
+    const date = dateValue;
+    if (seenDates.has(date)) throw new Error(`腾讯${intervalLabel}日期重复：${date}`);
+    seenDates.add(date);
+    const open = parseTencentNumber(entry[1], '开盘价', date);
+    const close = parseTencentNumber(entry[2], '收盘价', date);
+    const high = parseTencentNumber(entry[3], '最高价', date);
+    const low = parseTencentNumber(entry[4], '最低价', date);
+    const volume = parseTencentNumber(entry[5], '成交量', date);
+    const amountWan = parseTencentNumber(entry[8], '成交额', date);
+    if (![open, high, low, close].every((value) => value > 0)) {
+      throw new Error(`腾讯${intervalLabel}价格必须为正：${date}`);
+    }
+    if (volume < 0 || amountWan < 0) throw new Error(`腾讯${intervalLabel}成交量或成交额无效：${date}`);
+    if (high < Math.max(open, low, close) || low > Math.min(open, high, close)) {
+      throw new Error(`腾讯${intervalLabel} OHLC 关系无效：${date}`);
+    }
+    // Column 8 is the provider's native amount in 万元 (0.01 万元 = 100 yuan granularity).
+    const amount = Math.round(amountWan * 10_000);
+    return { date, close, open, high, low, volume, amount };
+  });
+}
+
+/** Legacy Tencent close-only endpoint, kept as a compatibility fallback when the bfq shape is unusable. */
+async function fetchTencentLegacyCloses(
+  symbol: string,
+  period: string,
+  intervalLabel: string,
+  count: number,
+  signal?: AbortSignal,
+): Promise<DailyClose[]> {
+  const url = 'https://ifzq.gtimg.cn/appstock/app/kline/kline?param=' + encodeURIComponent(`${symbol},${period},,,${count}`) + '&_=' + Date.now();
+  const raw = await requestText(url, undefined, signal);
+  let payload: unknown;
+  try { payload = JSON.parse(raw); } catch { throw new Error(`腾讯${intervalLabel}返回内容不是有效 JSON`); }
+  const data = (payload as { data?: Record<string, unknown> | null }).data;
+  if (!data || typeof data !== 'object' || !data[symbol] || typeof data[symbol] !== 'object') throw new Error(`腾讯未返回历史${intervalLabel}`);
+  const bars = (data[symbol] as Record<string, unknown>)[period];
+  if (!Array.isArray(bars)) throw new Error(`腾讯未返回${intervalLabel}列表`);
+  return bars.flatMap((entry): DailyClose[] => {
+    if (!Array.isArray(entry) || entry.length < 3 || typeof entry[0] !== 'string') return [];
+    return [{ date: entry[0], close: String(entry[2]) }];
+  });
+}
+
+/**
+ * Tencent no-adjust history fallback. `newfqkline/get` with explicit `bfq` returns
+ * same-source unadjusted OHLCV: [date, open, close, high, low, volume(手), {}, ?, amount(万元), ?, ?].
+ * Only columns 0/1/2/3/4/5/8 are used; unknown columns are ignored. When the response
+ * shape is anomalous, the legacy close-only endpoint keeps MACD available without
+ * publishing partial or adjusted rows as complete OHLCV.
+ */
 async function fetchTencentCloses(
   code: string,
   market: MarketQuoteRequest['market'],
@@ -546,18 +655,31 @@ async function fetchTencentCloses(
   const period = interval === 'daily' ? 'day' : interval === 'weekly' ? 'week' : 'month';
   const symbol = marketPrefix(code, market) + code;
   const count = interval === 'daily' ? tencentDailyRequestCount(startDate, endDate) : 320;
-  const url = 'https://ifzq.gtimg.cn/appstock/app/kline/kline?param=' + encodeURIComponent(`${symbol},${period},,,${count}`) + '&_=' + Date.now();
+  const url = 'https://ifzq.gtimg.cn/appstock/app/newfqkline/get?param=' + encodeURIComponent(`${symbol},${period},,,${count},bfq`) + '&_=' + Date.now();
   const raw = await requestText(url, undefined, signal);
   let payload: unknown;
-  try { payload = JSON.parse(raw); } catch { throw new Error(`腾讯${intervalLabel}返回内容不是有效 JSON`); }
-  const data = (payload as { code?: unknown; data?: Record<string, unknown> | null }).data;
-  if (!data || typeof data !== 'object' || !data[symbol] || typeof data[symbol] !== 'object') throw new Error(`腾讯未返回历史${intervalLabel}`);
-  const bars = (data[symbol] as Record<string, unknown>)[period];
-  if (!Array.isArray(bars)) throw new Error(`腾讯未返回${intervalLabel}列表`);
-  return bars.flatMap((entry): DailyClose[] => {
-    if (!Array.isArray(entry) || entry.length < 3 || typeof entry[0] !== 'string') return [];
-    return [{ date: entry[0], close: String(entry[2]) }];
-  });
+  let parseError: unknown;
+  try {
+    payload = JSON.parse(raw);
+  } catch (error) {
+    parseError = error;
+  }
+  if (!parseError) {
+    try {
+      return parseTencentBfqPayload(payload, symbol, period, intervalLabel);
+    } catch (error) {
+      parseError = error;
+    }
+  }
+  if (signal?.aborted) throw new Error('行情请求已取消');
+  try {
+    return await fetchTencentLegacyCloses(symbol, period, intervalLabel, count, signal);
+  } catch (legacyError) {
+    if (signal?.aborted) throw new Error('行情请求已取消');
+    const primary = parseError instanceof Error ? parseError.message : String(parseError);
+    const legacy = legacyError instanceof Error ? legacyError.message : String(legacyError);
+    throw new Error(`腾讯${intervalLabel}新接口数据结构异常（${primary}）；旧 close-only 兼容接口失败：${legacy}`);
+  }
 }
 interface BaoStockDailyBar {
   date: string;
@@ -569,7 +691,7 @@ interface BaoStockDailyBar {
   amount: string;
 }
 
-/** BaoStock is only a whole-series, no-adjust daily fallback for the ETF scanner. */
+/** BaoStock supplies a whole-series, no-adjust daily fallback with native OHLCV. */
 async function fetchBaoStockCloses(
   code: string,
   market: MarketQuoteRequest['market'],
@@ -584,37 +706,73 @@ async function fetchBaoStockCloses(
   const cancelRequest = () => {
     void invoke<boolean>('cancel_baostock_request', { requestId }).catch(() => false);
   };
-  signal?.addEventListener('abort', cancelRequest, { once: true });
-  try {
-    const endDate = parts.year + '-' + parts.month + '-' + parts.day;
-    const invocation = invoke<BaoStockDailyBar[]>('fetch_baostock_etf_daily_history', {
-      requestId,
-      code,
-      market: marketPrefix(code, market),
-      startDate,
-      endDate,
-    });
-    // Any cache-tail increment is a small bounded request, even when its start
-    // date is moved back one day to prove overlap. A hung provider must not hold
-    // the full scan open; first-time full-history backfills retain their existing path.
-    const bars = startDate !== '2000-01-01'
-      ? await new Promise<BaoStockDailyBar[]>((resolve, reject) => {
-          const timer = setTimeout(() => {
-            cancelRequest();
-            reject(new Error('BaoStock 增量请求超时'));
-          }, BAOSTOCK_SINGLE_DAY_TIMEOUT_MS);
-          invocation.then(
-            (value) => { clearTimeout(timer); resolve(value); },
-            (error) => { clearTimeout(timer); reject(error); },
-          );
-        })
-      : await invocation;
-    if (signal?.aborted) throw new Error('行情请求已取消');
-    if (!Array.isArray(bars) || bars.length === 0) throw new Error('BaoStock 未返回可用的 ETF 日线历史');
-    return bars.map((bar) => ({ date: bar.date, close: bar.close }));
-  } finally {
-    signal?.removeEventListener('abort', cancelRequest);
-  }
+  const endDate = parts.year + '-' + parts.month + '-' + parts.day;
+  const invocation = invoke<BaoStockDailyBar[]>('fetch_baostock_etf_daily_history', {
+    requestId,
+    code,
+    market: marketPrefix(code, market),
+    startDate,
+    endDate,
+  });
+  // Any cache-tail increment is a small bounded request, even when its start
+  // date is moved back one day to prove overlap. A first-time full-history
+  // backfill is bounded by the provisional whole-request deadline as well, so
+  // a hung provider cannot hold the scan open. Expiry requests the existing
+  // Rust cancellation; a user abort is reported as cancellation, never as a
+  // timeout.
+  const isFullHistory = startDate === '2000-01-01';
+  const timeoutMs = isFullHistory ? BAOSTOCK_FULL_HISTORY_TIMEOUT_MS : BAOSTOCK_SINGLE_DAY_TIMEOUT_MS;
+  const timeoutMessage = isFullHistory ? 'BaoStock 全量历史请求超时' : 'BaoStock 增量请求超时';
+  const bars = await new Promise<BaoStockDailyBar[]>((resolve, reject) => {
+    let settled = false;
+    let timer: ReturnType<typeof setTimeout> | undefined;
+    function settle(deliver: () => void) {
+      if (settled) return;
+      settled = true;
+      if (timer !== undefined) clearTimeout(timer);
+      signal?.removeEventListener('abort', onAbort);
+      deliver();
+    }
+    function onAbort() {
+      settle(() => {
+        cancelRequest();
+        reject(new Error('行情请求已取消'));
+      });
+    }
+    timer = setTimeout(() => settle(() => {
+      cancelRequest();
+      reject(new Error(timeoutMessage));
+    }), timeoutMs);
+    if (signal?.aborted) {
+      onAbort();
+      return;
+    }
+    signal?.addEventListener('abort', onAbort, { once: true });
+    invocation.then(
+      (value) => settle(() => resolve(value)),
+      (error) => settle(() => reject(error)),
+    );
+  });
+  if (signal?.aborted) throw new Error('行情请求已取消');
+  if (!Array.isArray(bars) || bars.length === 0) throw new Error('BaoStock 未返回可用的 ETF 日线历史');
+  return bars.map((bar) => {
+    const parse = (value: string, field: string, allowZero = false): number => {
+      const parsed = Number(value);
+      if (!Number.isFinite(parsed) || (allowZero ? parsed < 0 : parsed <= 0)) {
+        throw new Error(`BaoStock ${field} 数值无效：${bar.date}`);
+      }
+      return parsed;
+    };
+    return {
+      date: bar.date,
+      open: parse(bar.open, 'open'),
+      high: parse(bar.high, 'high'),
+      low: parse(bar.low, 'low'),
+      close: parse(bar.close, 'close'),
+      volume: parse(bar.volume, 'volume', true),
+      amount: parse(bar.amount, 'amount', true),
+    };
+  });
 }
 
 async function fetchBaiduQuote(code: string, signal?: AbortSignal): Promise<MarketQuote> {
@@ -871,13 +1029,18 @@ export function noAdjustHistoryProviderOrder(
 }
 
 /** Fetch exactly one no-adjust provider. Used by provider-keyed cache and manual scan. */
+export type NoAdjustTechnicalHistoryResult = TechnicalNormalizationResult & {
+  /** Original fields from the same provider, date-aligned to the normalized series. */
+  sourceBars: readonly DailyClose[];
+};
+
 export async function fetchNoAdjustTechnicalHistoryFromProvider(
   request: MarketQuoteRequest,
   quote: HistoryQuoteContext,
   provider: NoAdjustHistoryProvider,
   signal?: AbortSignal,
   startDate = '2000-01-01',
-): Promise<TechnicalNormalizationResult> {
+): Promise<NoAdjustTechnicalHistoryResult> {
   if (signal?.aborted) throw new Error('行情请求已取消');
   if (quote.code !== request.code.trim()) throw new Error('现价代码与历史 K 线请求代码不一致');
   const bars = provider === 'BaoStock'
@@ -885,7 +1048,8 @@ export async function fetchNoAdjustTechnicalHistoryFromProvider(
     : await fetchTencentCloses(request.code.trim(), request.market, 'daily', signal, startDate, quote.tradingDate);
   if (signal?.aborted) throw new Error('行情请求已取消');
   if (!bars.length) throw new Error(provider + '未返回有效不复权日线');
-  return normalizeIntervalHistory({ bars, source: provider }, quote, 'daily');
+  const normalized = normalizeIntervalHistory({ bars, source: provider }, quote, 'daily');
+  return { ...normalized, sourceBars: bars };
 }
 
 async function fetchIntervalIndicators(code: string, market: MarketQuoteRequest['market'], quote: MarketQuote, interval: BollInterval, signal?: AbortSignal): Promise<IntervalIndicators> {

@@ -203,6 +203,119 @@ const currencySseRow = {
     expect(currency?.sourceEvidence.requestParams.subClass.split(',')).toContain('05');
     expect(sseSubclasses[1].split(',')).toContain('05');
   });
+
+  it('fetches SZSE pages 2..pageCount concurrently after page 1 while preserving row order', async () => {
+    const startedPages: number[] = [];
+    const gates = new Map<number, () => void>();
+    let active = 0;
+    let maxActive = 0;
+    const rowFor = (code: string) => ({
+      ...szseRow,
+      sys_key: `<a href='https://fund.szse.cn/marketdata/trade/index.html?code=${code}'><u>${code}</u></a>`,
+      jjjcurl: `<a href='https://fund.szse.cn/disclosurelist/index.html?stock=${code}'><u>ETF${code}</u></a>`,
+    });
+    const request: OfficialUniverseRequest = vi.fn(async (input) => {
+      const url = new URL(String(input));
+      if (url.hostname === 'query.sse.com.cn') {
+        return new Response('jsonpCallback(' + JSON.stringify({
+          pageHelp: { pageNo: 1, pageSize: 25, pageCount: 1, total: 1, data: [sseRow] },
+        }) + ');', { status: 200 });
+      }
+      const pageNo = Number(url.searchParams.get('PAGENO'));
+      if (pageNo === 1) {
+        return new Response(JSON.stringify([{
+          metadata: { pageno: 1, pagesize: 1, pagecount: 3, recordcount: 3, subname: '2026-12-04' },
+          data: [rowFor('159915')],
+        }]), { status: 200 });
+      }
+      startedPages.push(pageNo);
+      active += 1;
+      maxActive = Math.max(maxActive, active);
+      try {
+        await Promise.race([
+          new Promise<void>((resolve) => { gates.set(pageNo, resolve); }),
+          new Promise<void>((resolve) => setTimeout(resolve, 2000)),
+        ]);
+        const code = pageNo === 2 ? '159916' : '159917';
+        return new Response(JSON.stringify([{
+          metadata: { pageno: pageNo, pagesize: 1, pagecount: 3, recordcount: 3, subname: '2026-12-04' },
+          data: [rowFor(code)],
+        }]), { status: 200 });
+      } finally {
+        active -= 1;
+      }
+    });
+
+    const pending = fetchOfficialEtfUniverse(new AbortController().signal, request);
+    const deadline = Date.now() + 1200;
+    while (!(startedPages.includes(2) && startedPages.includes(3)) && Date.now() < deadline) {
+      await new Promise((resolve) => setTimeout(resolve, 10));
+    }
+    const concurrentStart = startedPages.includes(2) && startedPages.includes(3) && maxActive >= 2;
+    for (const release of gates.values()) release();
+    const result = await pending;
+
+    expect(concurrentStart).toBe(true);
+    expect(maxActive).toBeLessThanOrEqual(4);
+    expect(result.szse.rows.map((row) => row.code)).toEqual(['159915', '159916', '159917']);
+    expect(result.szse.rows.map((row) => row.sourceEvidence.requestParams.PAGENO)).toEqual(['1', '2', '3']);
+  });
+
+  it('aborts in-flight pages and rejects with the first failure without starting later pages', async () => {
+    const requestedPages: number[] = [];
+    const abortedPages: number[] = [];
+    let resolvePage3Started!: () => void;
+    const page3Started = new Promise<void>((resolve) => { resolvePage3Started = resolve; });
+    const rowFor = (code: string) => ({
+      ...szseRow,
+      sys_key: `<a href='https://fund.szse.cn/marketdata/trade/index.html?code=${code}'><u>${code}</u></a>`,
+      jjjcurl: `<a href='https://fund.szse.cn/disclosurelist/index.html?stock=${code}'><u>ETF${code}</u></a>`,
+    });
+    const request: OfficialUniverseRequest = vi.fn(async (input, init) => {
+      const url = new URL(String(input));
+      if (url.hostname === 'query.sse.com.cn') {
+        return new Response('jsonpCallback(' + JSON.stringify({
+          pageHelp: { pageNo: 1, pageSize: 25, pageCount: 1, total: 1, data: [sseRow] },
+        }) + ');', { status: 200 });
+      }
+      const pageNo = Number(url.searchParams.get('PAGENO'));
+      requestedPages.push(pageNo);
+      if (pageNo === 1) {
+        return new Response(JSON.stringify([{
+          metadata: { pageno: 1, pagesize: 1, pagecount: 5, recordcount: 5, subname: '2026-12-04' },
+          data: [rowFor('159915')],
+        }]), { status: 200 });
+      }
+      if (pageNo === 2) {
+        await page3Started;
+        return new Response(JSON.stringify([{
+          metadata: { pageno: 2, pagesize: 1, pagecount: 5, recordcount: 5, subname: '2026-12-05' },
+          data: [rowFor('159916')],
+        }]), { status: 200 });
+      }
+      if (pageNo === 3) {
+        resolvePage3Started();
+        await new Promise<void>((_resolve, reject) => {
+          const signal = init?.signal;
+          if (!signal) { reject(new Error('missing abort signal')); return; }
+          if (signal.aborted) { abortedPages.push(3); reject(new Error('aborted')); return; }
+          signal.addEventListener('abort', () => {
+            abortedPages.push(3);
+            reject(new Error('aborted'));
+          }, { once: true });
+        });
+      }
+      return new Response(JSON.stringify([{
+        metadata: { pageno: pageNo, pagesize: 1, pagecount: 5, recordcount: 5, subname: '2026-12-04' },
+        data: [rowFor('159917')],
+      }]), { status: 200 });
+    });
+
+    await expect(fetchOfficialEtfUniverse(new AbortController().signal, request))
+      .rejects.toThrow('SZSE pagination metadata changed during retrieval');
+    expect(abortedPages).toEqual([3]);
+    expect(requestedPages).toEqual([1, 2, 3]);
+  });
 });
 
 describe('SZSE index-code supplement', () => {
@@ -286,6 +399,141 @@ describe('SZSE index-code supplement', () => {
     expect(supplementCalls()).toHaveLength(1);
     expect(supplementCalls()[0].searchParams.get('CATALOGID')).toBe('fund_etf');
     expect(cache.value).toMatchObject({ schemaVersion: 1, sourceSnapshotDate: '2026-12-04' });
+  });
+
+  it('fetches supplement pages 2..pageCount concurrently after page 1 and preserves entry order', async () => {
+    const startedPages: number[] = [];
+    const gates = new Map<number, () => void>();
+    let active = 0;
+    let maxActive = 0;
+    const supplementRowFor = (code: string, indexCode: string, indexName: string) => ({
+      ...supplementRow,
+      sys_key: `<a href='https://fund.szse.cn/marketdata/trade/index.html?code=${code}'><u>${code}</u></a>`,
+      nhzs: `${indexCode} ${indexName} `,
+    });
+    const request: OfficialUniverseRequest = vi.fn(async (input) => {
+      const url = new URL(String(input));
+      if (url.hostname === 'query.sse.com.cn') {
+        return new Response('jsonpCallback(' + JSON.stringify({
+          pageHelp: { pageNo: 1, pageSize: 25, pageCount: 1, total: 1, data: [sseRow] },
+        }) + ');', { status: 200 });
+      }
+      if (url.searchParams.get('CATALOGID') === 'fund_etf') {
+        const pageNo = Number(url.searchParams.get('PAGENO'));
+        if (pageNo === 1) {
+          return new Response(JSON.stringify([{
+            metadata: { pageno: 1, pagesize: 1, pagecount: 3, recordcount: 3, subname: '2026-12-04' },
+            data: [supplementRowFor('159915', '399006', '创业板指数')],
+          }]), { status: 200 });
+        }
+        startedPages.push(pageNo);
+        active += 1;
+        maxActive = Math.max(maxActive, active);
+        try {
+          await Promise.race([
+            new Promise<void>((resolve) => { gates.set(pageNo, resolve); }),
+            new Promise<void>((resolve) => setTimeout(resolve, 2000)),
+          ]);
+          const rows = pageNo === 2
+            ? [supplementRowFor('159916', '399001', '深证成指')]
+            : [supplementRowFor('159917', '399005', '中小100')];
+          return new Response(JSON.stringify([{
+            metadata: { pageno: pageNo, pagesize: 1, pagecount: 3, recordcount: 3, subname: '2026-12-04' },
+            data: rows,
+          }]), { status: 200 });
+        } finally {
+          active -= 1;
+        }
+      }
+      return new Response(JSON.stringify([{
+        metadata: { pageno: 1, pagesize: 20, pagecount: 1, recordcount: 1, subname: '2026-12-04' },
+        data: [szseRow],
+      }]), { status: 200 });
+    });
+    let saved: { entries?: Array<{ code: string }> } | undefined;
+    const cache = {
+      load: async () => undefined,
+      save: async (next: unknown) => { saved = next as { entries?: Array<{ code: string }> }; },
+    };
+
+    const pending = fetchOfficialEtfUniverse(
+      new AbortController().signal, request, () => '2026-12-04T00:00:00.000Z',
+      { szseIndexSupplementCache: cache },
+    );
+    const deadline = Date.now() + 1200;
+    while (!(startedPages.includes(2) && startedPages.includes(3)) && Date.now() < deadline) {
+      await new Promise((resolve) => setTimeout(resolve, 10));
+    }
+    const concurrentStart = startedPages.includes(2) && startedPages.includes(3) && maxActive >= 2;
+    for (const release of gates.values()) release();
+    const result = await pending;
+
+    expect(concurrentStart).toBe(true);
+    expect(maxActive).toBeLessThanOrEqual(4);
+    expect(result.szseIndexSupplement).toMatchObject({ cacheHit: false, requestCount: 3, mapped: 1, missing: 0, saved: true });
+    expect(saved?.entries?.map((entry) => entry.code)).toEqual(['159915', '159916', '159917']);
+  });
+
+  it('aborts in-flight supplement pages on failure and never saves a partial cache', async () => {
+    const requestedPages: number[] = [];
+    const abortedPages: number[] = [];
+    let resolvePage3Started!: () => void;
+    const page3Started = new Promise<void>((resolve) => { resolvePage3Started = resolve; });
+    const request: OfficialUniverseRequest = vi.fn(async (input, init) => {
+      const url = new URL(String(input));
+      if (url.hostname === 'query.sse.com.cn') {
+        return new Response('jsonpCallback(' + JSON.stringify({
+          pageHelp: { pageNo: 1, pageSize: 25, pageCount: 1, total: 1, data: [sseRow] },
+        }) + ');', { status: 200 });
+      }
+      if (url.searchParams.get('CATALOGID') === 'fund_etf') {
+        const pageNo = Number(url.searchParams.get('PAGENO'));
+        requestedPages.push(pageNo);
+        if (pageNo === 1) {
+          return new Response(JSON.stringify([{
+            metadata: { pageno: 1, pagesize: 1, pagecount: 4, recordcount: 4, subname: '2026-12-04' },
+            data: [supplementRow],
+          }]), { status: 200 });
+        }
+        if (pageNo === 2) {
+          await page3Started;
+          return new Response('upstream error', { status: 503 });
+        }
+        if (pageNo === 3) {
+          resolvePage3Started();
+          await new Promise<void>((_resolve, reject) => {
+            const signal = init?.signal;
+            if (!signal) { reject(new Error('missing abort signal')); return; }
+            if (signal.aborted) { abortedPages.push(3); reject(new Error('aborted')); return; }
+            signal.addEventListener('abort', () => {
+              abortedPages.push(3);
+              reject(new Error('aborted'));
+            }, { once: true });
+          });
+        }
+        return new Response(JSON.stringify([{
+          metadata: { pageno: pageNo, pagesize: 1, pagecount: 4, recordcount: 4, subname: '2026-12-04' },
+          data: [blankSupplementRow],
+        }]), { status: 200 });
+      }
+      return new Response(JSON.stringify([{
+        metadata: { pageno: 1, pagesize: 20, pagecount: 1, recordcount: 1, subname: '2026-12-04' },
+        data: [szseRow],
+      }]), { status: 200 });
+    });
+    const save = vi.fn(async () => undefined);
+    const cache = { load: async () => undefined, save };
+
+    const result = await fetchOfficialEtfUniverse(
+      new AbortController().signal, request, () => '2026-12-04T00:00:00.000Z',
+      { szseIndexSupplementCache: cache },
+    );
+
+    expect(result.rows.find((row) => row.code === '159915')?.benchmark.indexCode).toBeNull();
+    expect(result.szseIndexSupplement).toMatchObject({ failed: true, saved: false });
+    expect(save).not.toHaveBeenCalled();
+    expect(abortedPages).toEqual([3]);
+    expect(requestedPages).toEqual([1, 2, 3]);
   });
 
   it('reuses the cache for the same snapshot date and issues zero fund_etf requests', async () => {

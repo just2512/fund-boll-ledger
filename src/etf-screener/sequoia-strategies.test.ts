@@ -3,12 +3,16 @@ import type { DailyBar } from './history';
 import type { AssetType, StrategyResult } from './types';
 import { runStrategyPipeline } from './strategy-pipeline';
 import {
+  HIGH_TIGHT_FLAG_PARAMETERS_BY_ASSET,
+  HIGH_TIGHT_FLAG_STRATEGY_DEFINITION,
+  HIGH_TIGHT_FLAG_STRATEGY_ID,
   MA_VOLUME_PARAMETERS_BY_ASSET,
   MA_VOLUME_STRATEGY_DEFINITION,
   MA_VOLUME_STRATEGY_ID,
   TURTLE_TRADE_PARAMETERS_BY_ASSET,
   TURTLE_TRADE_STRATEGY_DEFINITION,
   TURTLE_TRADE_STRATEGY_ID,
+  evaluateHighTightFlagStrategy,
   evaluateMaVolumeStrategy,
   evaluateTurtleTradeStrategy,
 } from './sequoia-strategies';
@@ -168,6 +172,87 @@ describe('Sequoia-X TurtleTrade strategy', () => {
       bars, assetType: 'etf', parameters: { ...TURTLE_TRADE_PARAMETERS_BY_ASSET.etf, minAmount: 10_000_000 },
     }).status).toBe('MATCH');
     expect(TURTLE_TRADE_PARAMETERS_BY_ASSET.stock).not.toBe(TURTLE_TRADE_PARAMETERS_BY_ASSET.etf);
+  });
+});
+
+describe('Sequoia-X HighTightFlag strategy (ETF-only)', () => {
+  function highTightBars(overrides: { todayVolume?: number } = {}): DailyBar[] {
+    const todayVolume = overrides.todayVolume ?? 59;
+    return Array.from({ length: 40 }, (_, index) => {
+      const high = index === 0 ? 100 : 90;
+      const low = index === 1 ? 50 : index >= 30 ? 81 : 81;
+      const close = Number(((high + low) / 2).toFixed(6));
+      return bar(index, close, {
+        open: close,
+        high,
+        low,
+        volume: index === 39 ? todayVolume : 100,
+        amount: 100_000_000,
+      });
+    });
+  }
+
+  it('matches the five verified conditions and maps UNKNOWN reasons through', () => {
+    expect(evaluateHighTightFlagStrategy({ bars: highTightBars(), assetType: 'etf' })).toEqual({
+      strategyId: HIGH_TIGHT_FLAG_STRATEGY_ID,
+      assetType: 'etf',
+      status: 'MATCH',
+    });
+    expect(evaluateHighTightFlagStrategy({ bars: highTightBars({ todayVolume: 60 }), assetType: 'etf' })).toEqual({
+      strategyId: HIGH_TIGHT_FLAG_STRATEGY_ID,
+      assetType: 'etf',
+      status: 'NO_MATCH',
+    });
+    expect(evaluateHighTightFlagStrategy({ bars: highTightBars().slice(0, 39), assetType: 'etf' })).toEqual({
+      strategyId: HIGH_TIGHT_FLAG_STRATEGY_ID,
+      assetType: 'etf',
+      status: 'UNKNOWN',
+      reason: 'INSUFFICIENT_HISTORY:required=40,available=39',
+    });
+    const missingHigh = highTightBars().map((item, index) =>
+      index === 10 ? { ...item, high: undefined } : item);
+    expect(evaluateHighTightFlagStrategy({ bars: missingHigh, assetType: 'etf' })).toMatchObject({
+      status: 'UNKNOWN',
+      reason: expect.stringContaining('MISSING_FIELDS'),
+    });
+    expect(evaluateHighTightFlagStrategy({
+      bars: highTightBars(),
+      assetType: 'etf',
+      asOfDate: '2025-02-30',
+    })).toEqual({
+      strategyId: HIGH_TIGHT_FLAG_STRATEGY_ID,
+      assetType: 'etf',
+      status: 'UNKNOWN',
+      reason: 'INVALID_AS_OF_DATE',
+    });
+  });
+
+  it('declares a 40-bar ETF-only definition with no stock parameters', () => {
+    expect(HIGH_TIGHT_FLAG_STRATEGY_DEFINITION).toMatchObject({
+      id: HIGH_TIGHT_FLAG_STRATEGY_ID,
+      algorithmVersion: 'sequoia-high-tight-flag-v1',
+      supportedAssets: ['etf'],
+      requiredFields: ['close', 'high', 'low', 'volume'],
+      requiredIndicators: [],
+      requiredBars: 40,
+    });
+    expect(HIGH_TIGHT_FLAG_STRATEGY_DEFINITION.parametersByAsset.stock).toBeUndefined();
+    expect(HIGH_TIGHT_FLAG_STRATEGY_DEFINITION.parametersByAsset.etf).toEqual(HIGH_TIGHT_FLAG_PARAMETERS_BY_ASSET.etf);
+    expect(HIGH_TIGHT_FLAG_PARAMETERS_BY_ASSET.etf).toEqual({
+      momentumWindow: 40,
+      consolidationWindow: 10,
+      volumeWindow: 20,
+      momentumMultiplier: 1.6,
+      consolidationRatio: 1.15,
+      highLevelRatio: 0.8,
+      volumeShrinkRatio: 0.6,
+    });
+    expect(evaluateHighTightFlagStrategy({ bars: highTightBars(), assetType: 'stock' })).toEqual({
+      strategyId: HIGH_TIGHT_FLAG_STRATEGY_ID,
+      assetType: 'stock',
+      status: 'N/A',
+      reason: 'STRATEGY_NOT_SUPPORTED_FOR_ASSET',
+    });
   });
 });
 

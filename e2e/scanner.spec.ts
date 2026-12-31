@@ -1000,3 +1000,56 @@ test('简单条件确定性映射为既有 Rule 并持久化到配置', async ({
     { kind: 'compare', left: metric('histogram', 1, 'abs'), op: 'eq', right: metric('histogram', 2, 'abs') },
   ]);
 });
+test('RPS 策略默认未选中；选中后参与 AND 并在详情显示百分位、收益率、rollingHigh 与全池覆盖率', async ({ page }) => {
+  const rpsSnapshot = {
+    ...SNAPSHOT,
+    rows: [
+      {
+        ...SNAPSHOT.rows[0],
+        strategyResults: [{
+          strategyId: 'sequoia-rps-breakout',
+          assetType: 'etf',
+          status: 'MATCH',
+          rps: 88.5,
+          periodReturn: 0.1234,
+          rollingHigh: 4.5,
+          poolCoverage: 0.8877,
+          poolRankable: 1542,
+          poolTotal: 1737,
+        }],
+      },
+      {
+        ...SNAPSHOT.rows[1],
+        strategyResults: [{
+          strategyId: 'sequoia-rps-breakout',
+          assetType: 'etf',
+          status: 'UNKNOWN',
+          reason: 'INSUFFICIENT_HISTORY:required=121,available=120',
+          poolCoverage: 0.8877,
+          poolRankable: 1542,
+          poolTotal: 1737,
+        }],
+      },
+    ],
+  };
+  await openScanner(page);
+  await page.locator('.scanner-actions input[type=file]').setInputFiles({
+    name: 'rps-scan.json', mimeType: 'application/json', buffer: Buffer.from(JSON.stringify(rpsSnapshot)),
+  });
+  const toggle = page.getByTestId('strategy-toggle-sequoia-rps-breakout');
+  await expect(toggle).not.toBeChecked();
+  await expect(page.getByTestId('scanner-strategies')).toContainText('最低覆盖率 85%');
+  await toggle.check();
+  await expect(page.getByTestId('summary')).toContainText('匹配');
+
+  await page.getByRole('button', { name: '查看详情' }).first().click();
+  const details = page.getByTestId('scanner-strategy-details');
+  await expect(details).toContainText('RPS 百分位');
+  await expect(details).toContainText('120 日收益率');
+  await expect(details).toContainText('rollingHigh');
+  await expect(details).toContainText('全池覆盖率');
+  await expect(details).toContainText('88.50');
+  await expect(details).toContainText('12.34%');
+  await expect(details).toContainText('4.5000');
+  await expect(details).toContainText('88.77% (1542/1737)');
+});

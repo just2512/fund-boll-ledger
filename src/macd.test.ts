@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { calculateMacdFromConfirmedSeries, calculateMacdHistoryFromConfirmedSeries, calculateMacdPeriod, macdArrangementLabel, macdMomentumLabel, macdZeroAxisLabel, minimumMacdHistoryBars, summarizeMacdPeriods, unavailableMacdPeriod, type MacdBar } from './macd';
+import { calculateMacdFromConfirmedSeries, calculateMacdHistoryFromConfirmedSeries, calculateMacdPeriod, calculateMacdSnapshotFromConfirmedSeries, macdArrangementLabel, macdMomentumLabel, macdZeroAxisLabel, minimumMacdHistoryBars, selectConfirmedMacdBars, summarizeMacdPeriods, unavailableMacdPeriod, type MacdBar } from './macd';
 import type { ConfirmedTechnicalSeries } from './technical-state/types';
 
 function barsWithReversal(): MacdBar[] {
@@ -207,6 +207,51 @@ describe('MACD deterministic multi-timeframe rules', () => {
     expect(calculateMacdFromConfirmedSeries(confirmed, history)).toEqual(calculateMacdFromConfirmedSeries(confirmed));
     const mismatched = history.map((point, index) => index === 0 ? { ...point, date: '1900-01-01' } : point);
     expect(calculateMacdFromConfirmedSeries(confirmed, mismatched).availability).toBe('invalid-data');
+  });
+
+  it('windowed snapshot matches the full history + state path exactly', () => {
+    const source = barsWithReversal();
+    const confirmed: ConfirmedTechnicalSeries = {
+      interval: 'daily',
+      asOfDate: source[source.length - 1].date,
+      bars: source.map((bar) => ({ date: bar.date, close: Number(bar.close) })),
+      excludedInProgressBar: false,
+    };
+    const fullHistory = calculateMacdHistoryFromConfirmedSeries(confirmed);
+    const fullState = calculateMacdFromConfirmedSeries(confirmed, fullHistory);
+    const windowed = calculateMacdSnapshotFromConfirmedSeries(confirmed, 10);
+    expect(windowed.state).toEqual(fullState);
+    expect(windowed.history).toEqual(fullHistory.slice(-10));
+
+    const shortBars = confirmed.bars.slice(0, 20);
+    const insufficient = calculateMacdSnapshotFromConfirmedSeries({
+      ...confirmed,
+      asOfDate: shortBars[shortBars.length - 1].date,
+      bars: shortBars,
+    }, 10);
+    expect(insufficient.state.availability).toBe('insufficient-history');
+    expect(insufficient.history).toEqual([]);
+
+    const invalidOrder = calculateMacdSnapshotFromConfirmedSeries({
+      ...confirmed,
+      bars: [confirmed.bars[1], confirmed.bars[0], ...confirmed.bars.slice(2)],
+    }, 10);
+    expect(invalidOrder.state.availability).toBe('invalid-data');
+    expect(invalidOrder.history).toEqual([]);
+  });
+
+  it('selectConfirmedMacdBars dedupes equal duplicate dates and sorts out-of-order input', () => {
+    const source = barsWithReversal();
+    const ordered = selectConfirmedMacdBars(source, 'daily', contextFor(source));
+    expect(ordered.valid).toBe(true);
+    if (!ordered.valid) return;
+    const duplicated = [...source];
+    duplicated.splice(5, 0, { ...source[5] });
+    expect(selectConfirmedMacdBars(duplicated, 'daily', contextFor(source))).toEqual(ordered);
+    const reversed = [...source].reverse();
+    const sorted = selectConfirmedMacdBars(reversed, 'daily', contextFor(source));
+    expect(sorted.valid).toBe(true);
+    if (sorted.valid) expect(sorted.bars.map((entry) => entry.date)).toEqual(ordered.bars.map((entry) => entry.date));
   });
 
   it('returns date-aligned MACD history and the exact latest confirmed cross date', () => {
