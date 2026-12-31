@@ -97,20 +97,31 @@ export function parseEastmoneyScanQuoteBatch(
   }
 
   const quotes = new Map<string, EastmoneyEtfScanQuote>();
-  for (const [index, value] of diff.entries()) {
+  const seen = new Set<string>();
+  for (const value of diff) {
     if (!value || typeof value !== 'object' || Array.isArray(value)) {
-      throw new Error(`东方财富批量报价第 ${index + 1} 行无效`);
+      // A malformed row cannot be attributed to a requested security. Skip only
+      // this row; other valid rows in the same batch remain usable.
+      continue;
     }
     const row = value as Record<string, unknown>;
-    const code = String(row.f12 ?? '').trim();
-    const market = String(row.f13 ?? '').trim();
+    const code = typeof row.f12 === 'string' || typeof row.f12 === 'number'
+      ? String(row.f12).trim()
+      : '';
+    const market = typeof row.f13 === 'string' || typeof row.f13 === 'number'
+      ? String(row.f13).trim()
+      : '';
     const exchange: Exchange | undefined = market === '1' ? 'SH' : market === '0' ? 'SZ' : undefined;
-    if (!/^\d{6}$/.test(code) || !exchange) {
-      throw new Error(`东方财富批量报价证券标识无效：${code || '(empty)'} / ${market || '(empty)'}`);
-    }
+    if (!/^\d{6}$/.test(code) || !exchange) continue;
     const key = `${exchange}:${code}`;
     if (!expected.has(key)) continue;
-    if (quotes.has(key)) throw new Error(`东方财富批量报价证券重复：${key}`);
+    if (seen.has(key)) {
+      // A duplicate security is untrusted as a whole: remove any earlier quote
+      // and keep the key blocked so later valid rows cannot re-insert it.
+      quotes.delete(key);
+      continue;
+    }
+    seen.add(key);
     try {
       quotes.set(key, parseScanQuoteRow(code, row.f14, row.f124));
     } catch {
