@@ -20,7 +20,9 @@
         "562210",
         "563280"
       ],
-      "subsetNote": "pageHelp.data / result 仅保留 4 行目标样本；pageHelp.pageSize/pageSizeWithOutLimit/total 945→4、pageCount 保持 1、pageNo 保持 1；行对象未改动。"
+      "subsetNote": "pageHelp.data / result 仅保留 4 行目标样本；pageHelp.pageSize/pageSizeWithOutLimit/total 945→4、pageCount 保持 1、pageNo 保持 1；行对象未改动。",
+      "fixtureSha256": "38f7005918f091ff25687be3edad30d90749e5c845c03b200795dced2b8107bc",
+      "requestedAtVerification": "raw 捕获文件当前 pageHelp.pageSize=945/pageNo=1/pageCount=1/total=945，provenance sourceUrl 为按已实测接口重建的请求串；原请求串未落盘，故 raw 的实际请求时间与精确参数为 UNVERIFIED。"
     },
     {
       "file": "szse-1000lf-p3-20261217.json",
@@ -31,7 +33,13 @@
       "rawResponseSha256": "9fed2455d5edd2a9e6a1e480418cd80757d0329a70966d1456938fec97d3481f",
       "rawTotal": 784,
       "rawPageSize": 20,
-      "note": "原始响应整页逐字节复制，metadata 未改动。目标行 158091、158110（ssrq=2026-12-17）。"
+      "note": "原始响应整页逐字节复制，metadata 未改动。目标行 158091、158110（ssrq=2026-12-17）。",
+      "fixtureSha256": "9fed2455d5edd2a9e6a1e480418cd80757d0329a70966d1456938fec97d3481f",
+      "rawResponseVerified": {
+        "exists": true,
+        "recomputedSha256": "9fed2455d5edd2a9e6a1e480418cd80757d0329a70966d1456938fec97d3481f",
+        "matchesRecorded": true
+      }
     },
     {
       "file": "szse-1000lf-p36-20261217.json",
@@ -42,7 +50,13 @@
       "rawResponseSha256": "a8cce702ad9ed8b86e8df50b2066573d40f87d71bd069127be0c7ff0ee3090df",
       "rawTotal": 784,
       "rawPageSize": 20,
-      "note": "原始响应整页逐字节复制，metadata 未改动。目标行 159895（ssrq=2021-10-21）。"
+      "note": "原始响应整页逐字节复制，metadata 未改动。目标行 159895（ssrq=2021-10-21）。",
+      "fixtureSha256": "a8cce702ad9ed8b86e8df50b2066573d40f87d71bd069127be0c7ff0ee3090df",
+      "rawResponseVerified": {
+        "exists": true,
+        "recomputedSha256": "a8cce702ad9ed8b86e8df50b2066573d40f87d71bd069127be0c7ff0ee3090df",
+        "matchesRecorded": true
+      }
     }
   ],
   "statusEvidence": [
@@ -54,7 +68,19 @@
       "title": "华宝中证光伏产业交易型开放式指数证券投资基金上市交易提示性公告",
       "url": "https://www.sse.com.cn/disclosure/fund/announcement/c/new/2026-12-17/562210_20261217_E358.pdf",
       "extractedText": "C:/Users/Jerry/.claude/jobs/e17c4833/tmp/acc-bdfbdb2/p1-status/562210_listing.txt",
-      "extractedTextSha256": "c372a5e69c436d92aa6dcc2740d9641710da5b7a8d6d4d22dff0f3e900fba09a"
+      "extractedTextSha256": "c372a5e69c436d92aa6dcc2740d9641710da5b7a8d6d4d22dff0f3e900fba09a",
+      "announcements": [
+        {
+          "date": "2026-12-17",
+          "title": "华宝中证光伏产业交易型开放式指数证券投资基金上市交易提示性公告",
+          "url": "https://www.sse.com.cn/disclosure/fund/announcement/c/new/2026-12-17/562210_20261217_E358.pdf",
+          "rawFile": "docs/evidence/p1-listing-status-20261222/raw/562210_20261217_E358.pdf",
+          "rawResponseSha256": "027a8b894296321e6a35d66fa1b1a431414941593509cea1b014c500a365b1c8",
+          "httpStatus": 200,
+          "quote": "于2026年12月17日开始在上海证券交易所上市交易",
+          "effectiveListingDate": "2026-12-17"
+        }
+      ]
     },
     {
       "code": "158091",
@@ -64,7 +90,19 @@
       "title": "汇添富创业板电池交易型开放式指数证券投资基金上市交易提示性公告",
       "url": "https://disc.szse.cn/disc/disk03/finalpage/2026-12-17/1e7e5ea6-25d9-40fa-9305-4a62dd0a9656.PDF",
       "extractedText": "C:/Users/Jerry/.claude/jobs/e17c4833/tmp/acc-bdfbdb2/p1-status/158091_listing.txt",
-      "extractedTextSha256": "b788245150848cf83449ec76e9f520f044387aade6a81fffc37922c59dd6b14e"
+      "extractedTextSha256": "b788245150848cf83449ec76e9f520f044387aade6a81fffc37922c59dd6b14e",
+      "announcements": [
+        {
+          "date": "2026-12-17",
+          "title": "汇添富创业板电池交易型开放式指数证券投资基金上市交易提示性公告",
+          "url": "https://disc.szse.cn/disc/disk03/finalpage/2026-12-17/1e7e5ea6-25d9-40fa-9305-4a62dd0a9656.PDF",
+          "rawFile": "docs/evidence/p1-listing-status-20261222/raw/158091_listing.pdf",
+          "rawResponseSha256": "65c6e9c74f100c90f2c97eb9d92c3737aa397e1d299257d8fe58afe789476256",
+          "httpStatus": 200,
+          "quote": "于 2026 年 12 月 17 日开始在深圳证券交易所上市交易",
+          "effectiveListingDate": "2026-12-17"
+        }
+      ]
     },
     {
       "code": "158110",
@@ -74,7 +112,19 @@
       "title": "天弘中证全指通信设备交易型开放式指数证券投资基金上市交易提示性公告",
       "url": "https://disc.szse.cn/disc/disk03/finalpage/2026-12-17/bf806963-2870-490c-9cf0-dbd477b648e1.PDF",
       "extractedText": "C:/Users/Jerry/.claude/jobs/e17c4833/tmp/acc-bdfbdb2/p1-status/158110_listing.txt",
-      "extractedTextSha256": "76f756be35184a1f304909f3d5feba816da331b20e62152feda891d18f718fbf"
+      "extractedTextSha256": "76f756be35184a1f304909f3d5feba816da331b20e62152feda891d18f718fbf",
+      "announcements": [
+        {
+          "date": "2026-12-17",
+          "title": "天弘基金管理有限公司关于天弘中证全指通信设备交易型开放式指数证券投资基金上市交易提示性公告",
+          "url": "https://disc.szse.cn/disc/disk03/finalpage/2026-12-17/bf806963-2870-490c-9cf0-dbd477b648e1.PDF",
+          "rawFile": "docs/evidence/p1-listing-status-20261222/raw/158110_listing.pdf",
+          "rawResponseSha256": "4bc3f0aecdb51b5765713339d6ceb81d947f010f8a6a9f734c83032c41f53871",
+          "httpStatus": 200,
+          "quote": "于2026年12月17日开始在深圳证券交易所上市交易",
+          "effectiveListingDate": "2026-12-17"
+        }
+      ]
     },
     {
       "code": "159895",
@@ -85,25 +135,154 @@
       "url": "https://disc.szse.cn/disc/disk03/finalpage/2026-12-17/9153ec36-7db7-48a4-a3ff-d1c3a8877c45.PDF",
       "extractedText": "C:/Users/Jerry/.claude/jobs/e17c4833/tmp/acc-bdfbdb2/p1-status/159895_termination.txt",
       "extractedTextSha256": "04fb82c92d887e0b9185a2fb300aab7620d0149f1b4d30112749b4e81166e910",
-      "note": "终止上市日 2026-12-22 仅作证据记录，生产不写入 listingStatus / instrumentStatus。"
+      "note": "终止上市日 2026-12-22 仅作证据记录，生产不写入 listingStatus / instrumentStatus。",
+      "announcements": [
+        {
+          "date": "2026-12-17",
+          "title": "易方达中证物联网主题交易型开放式指数证券投资基金终止上市的公告",
+          "url": "https://disc.szse.cn/disc/disk03/finalpage/2026-12-17/9153ec36-7db7-48a4-a3ff-d1c3a8877c45.PDF",
+          "rawFile": "docs/evidence/p1-listing-status-20261222/raw/159895_termination.pdf",
+          "rawResponseSha256": "4dd82e859fc5d92b6de2c02330a5bfc1791fdcb857986e349f7bbb826f0ef924",
+          "httpStatus": 200,
+          "quote": "终止上市日：2026 年 12 月 22 日；本基金已于 2026 年 12 月 15 日起停牌且不再复牌、暂停申购业务且不再恢复办理；自 2026 年 12 月 22 日起进入清算程序。",
+          "terminationDate": "2026-12-22",
+          "suspendedSince": "2026-12-15",
+          "lastOperatingDay": "2026-12-21"
+        }
+      ],
+      "liveListObservation": "2026-12-22 全量 SZSE 1000_lf（783 行，snapshotDate=2026-12-22）中已无 159895；仅作证据，生产不从名单缺席推断 delisted。"
     },
     {
       "code": "530080",
       "sample": "suspended_liquidation",
-      "title": "停牌公告（2026-11-12）/ 清算报告（2026-12-17）",
-      "url": "https://www.sse.com.cn/disclosure/fund/announcement/c/new/2026-11-12/530080_20261112_N1G8.pdf"
+      "title": "停牌公告（2026-11-12，停牌自 2026-11-13 起）/ 清算报告（2026-12-17）/ 清算资金发放公告（2026-12-17）",
+      "url": "https://www.sse.com.cn/disclosure/fund/announcement/c/new/2026-11-12/530080_20261112_N1G8.pdf",
+      "announcements": [
+        {
+          "date": "2026-11-12",
+          "title": "天弘基金管理有限公司关于天弘上证180交易型开放式指数证券投资基金基金份额持有人大会计票日开始停牌的公告",
+          "url": "https://www.sse.com.cn/disclosure/fund/announcement/c/new/2026-11-12/530080_20261112_N1G8.pdf",
+          "rawFile": "docs/evidence/p1-listing-status-20261222/raw/530080_20261112_N1G8.pdf",
+          "rawResponseSha256": "e76da2a2aaacdbee18f3ca6ea7ba9cac9c6a93b5286000341fc5075fc9587d9c",
+          "httpStatus": 200,
+          "quote": "自基金份额持有人大会计票日（2026 年 11 月 13 日）开市起停牌并暂停赎回业务；如议案通过，本基金将不再复牌和恢复申购、赎回业务，并于 2026 年 11 月 16 日进入基金清算程序。",
+          "effectiveSuspensionDate": "2026-11-13"
+        },
+        {
+          "date": "2026-12-17",
+          "title": "天弘上证180交易型开放式指数证券投资基金清算报告",
+          "url": "https://www.sse.com.cn/disclosure/fund/announcement/c/new/2026-12-17/530080_20261217_1979.pdf",
+          "rawFile": "docs/evidence/p1-listing-status-20261222/raw/530080_20261217_1979.pdf",
+          "rawResponseSha256": "67d99d700803d0c357d27627a0e1bbf12a00e4af5f4f3c32552e557bd30bc288",
+          "httpStatus": 200,
+          "quote": "清算报告公告日：二〇二六年十二月十七日；2026 年 11 月 13 日计票结果议案获得通过，决议自该日起生效；最后运作日 2026 年 11 月 13 日。"
+        },
+        {
+          "date": "2026-12-17",
+          "title": "天弘上证180交易型开放式指数证券投资基金清算资金发放公告",
+          "url": "https://www.sse.com.cn/disclosure/fund/announcement/c/new/2026-12-17/530080_20261217_YD2Y.pdf",
+          "rawFile": "docs/evidence/p1-listing-status-20261222/raw/530080_20261217_YD2Y.pdf",
+          "rawResponseSha256": "00e5ca6b249a9ed34e7565eac3ee5a609cfdfe22e7646393063b97cf7c336c38",
+          "httpStatus": 200,
+          "quote": "本基金于 2026 年 11 月 16 日起进入清算程序；本次分配权益登记日为 2026 年 12 月 21 日，资金发放日为 2026 年 12 月 25 日。"
+        }
+      ]
     },
     {
       "code": "563280",
       "sample": "suspended_liquidation",
-      "title": "停牌公告（2026-11-23）/ 决议生效及进入清算（2026-11-25）",
-      "url": "https://www.sse.com.cn/disclosure/fund/announcement/c/new/2026-11-23/563280_20261123_AL3Q.pdf"
+      "title": "停牌公告（2026-11-23，停牌自 2026-11-24 起）/ 决议生效及进入清算（2026-11-25，决议 2026-11-24 生效，2026-11-25 进入清算）",
+      "url": "https://www.sse.com.cn/disclosure/fund/announcement/c/new/2026-11-23/563280_20261123_AL3Q.pdf",
+      "announcements": [
+        {
+          "date": "2026-11-23",
+          "title": "富国基金管理有限公司关于富国MSCI中国A50互联互通增强策略交易型开放式指数证券投资基金基金份额持有人大会计票日开始停牌的公告",
+          "url": "https://www.sse.com.cn/disclosure/fund/announcement/c/new/2026-11-23/563280_20261123_AL3Q.pdf",
+          "rawFile": "docs/evidence/p1-listing-status-20261222/raw/563280_20261123_AL3Q.pdf",
+          "rawResponseSha256": "add6144400cd67687976a0be022b668687a1e2c9de91557523a83cb6d24e0663",
+          "httpStatus": 200,
+          "quote": "本基金将在计票日（即 2026 年 11 月 24 日）当日开市起停牌；如议案通过，则本基金将于计票日次日 2026 年 11 月 25 日进入清算程序且不再复牌并不再恢复申购、赎回业务。",
+          "effectiveSuspensionDate": "2026-11-24"
+        },
+        {
+          "date": "2026-11-25",
+          "title": "富国基金管理有限公司关于富国MSCI中国A50互联互通增强策略交易型开放式指数证券投资基金基金份额持有人大会表决结果暨决议生效及进入清算程序的公告",
+          "url": "https://www.sse.com.cn/disclosure/fund/announcement/c/new/2026-11-25/563280_20261125_ABXY.pdf",
+          "rawFile": "docs/evidence/p1-listing-status-20261222/raw/563280_20261125_ABXY.pdf",
+          "rawResponseSha256": "461b68dc9cc318c1c4980a1c1b413f732abc55344f5af85caf0228cb98acdc4f",
+          "httpStatus": 200,
+          "quote": "根据 2026 年 11 月 24 日的计票结果，本次会议议案获得通过，本次会议决议自 2026 年 11 月 24 日起生效；本基金于 2026 年 11 月 24 日开市起停牌并不再复牌、不再恢复申购、赎回业务，并自 2026 年 11 月 25 日起进入清算期。",
+          "effectiveResolutionDate": "2026-11-24",
+          "liquidationStartDate": "2026-11-25"
+        }
+      ]
     },
     {
       "code": "512970",
       "sample": "suspended",
-      "title": "停牌并暂停申赎（2026-12-01）/ 持有人大会决议生效（2026-12-04）",
-      "url": "https://www.sse.com.cn/disclosure/fund/announcement/c/new/2026-12-01/512970_20261201_2QI0.pdf"
+      "title": "停牌并暂停申赎公告（2026-12-01，停牌自 2026-12-03 起）/ 持有人大会决议生效公告（2026-12-04，决议 2026-12-03 生效，2026-12-07 进入清算）",
+      "url": "https://www.sse.com.cn/disclosure/fund/announcement/c/new/2026-12-01/512970_20261201_2QI0.pdf",
+      "announcements": [
+        {
+          "date": "2026-12-01",
+          "title": "关于平安中证粤港澳大湾区发展主题交易型开放式指数证券投资基金基金份额持有人大会计票日开始停牌并暂停申购、赎回业务的公告",
+          "url": "https://www.sse.com.cn/disclosure/fund/announcement/c/new/2026-12-01/512970_20261201_2QI0.pdf",
+          "rawFile": "docs/evidence/p1-listing-status-20261222/raw/512970_20261201_2QI0.pdf",
+          "rawResponseSha256": "7112de9e67c513c6c17c5dd4ec407466c4f22be2a394e1166f41bca8d4ec993e",
+          "httpStatus": 200,
+          "quote": "本基金自基金份额持有人大会计票日（即 2026 年 12 月 3 日）起停牌并暂停申购、赎回业务；如议案通过，将自决议生效并公告后的下一个工作日（即 2026 年 12 月 7 日）进入基金清算程序，不再复牌。",
+          "effectiveSuspensionDate": "2026-12-03"
+        },
+        {
+          "date": "2026-12-04",
+          "title": "平安基金管理有限公司关于平安中证粤港澳大湾区发展主题交易型开放式指数证券投资基金基金份额持有人大会表决结果暨决议生效的公告",
+          "url": "https://www.sse.com.cn/disclosure/fund/announcement/c/new/2026-12-04/512970_20261204_RW2T.pdf",
+          "rawFile": "docs/evidence/p1-listing-status-20261222/raw/512970_20261204_RW2T.pdf",
+          "rawResponseSha256": "72f08783e9fb03d90d7441bed26fe32182430826c86703b7cfb695a6e1a05eeb",
+          "httpStatus": 200,
+          "quote": "本次基金份额持有人大会于 2026 年 12 月 03 日表决通过了终止基金合同并终止上市有关事项的议案，本次大会决议自该日起生效；本基金已于 2026 年 12 月 03 日起停牌并暂停申购、赎回业务；自 2026 年 12 月 07 日起进入基金清算程序，不再复牌。",
+          "effectiveResolutionDate": "2026-12-03",
+          "liquidationStartDate": "2026-12-07"
+        }
+      ]
     }
-  ]
+  ],
+  "verifiedAt": "2026-12-22T05:26:00Z",
+  "verificationNote": "2026-12-22 复核：provenance 引用的 3 个原始响应文件与 4 个提取文本本机文件均存在，重算 SHA-256 与记录一致；原 SSE raw 捕获的精确请求串未落盘（pageHelp.pageSize=945 与生产 target_rows 请求 pageSize=25 不是同一次请求），test 中 SSE_REQUESTED_AT 仅作为 normalizeSseEtfRow 的调用参数回显，不作为 raw 捕获时间证据。",
+  "liveEvidence20261222": {
+    "manifest": "docs/evidence/p1-listing-status-20261222/manifest.json",
+    "notes": [
+      "2026-12-22 实测 SSE FUND_LIST 单页返回 total=948（requested pageSize=1000 被服务端截为 948）：530080/512970/563280 仍在该名单，说明停牌/清算公告后仍可能留在名单，名单成员不能推断为在市。",
+      "2026-12-22 实测 SZSE CATALOGID=1000_lf 全量 40 页 recordcount=783（snapshotDate=2026-12-22）：158091/158110 在名单；159895 已于终止上市日 2026-12-22 不在名单（2026-12-17 捕获时在名单第36页，recordcount=784）。",
+      "生产 parser 不读取公告、不从名单推断 active/suspended/delisted；missing 行仅表示该代码不再进入官方扫描池，不产生 delisted 状态。"
+    ],
+    "sseFundList": {
+      "file": "docs/evidence/p1-listing-status-20261222/raw/sse_fund_list_full_20261222.jsonp",
+      "sourceUrl": "https://query.sse.com.cn/commonSoaQuery.do?sqlId=FUND_LIST&fundType=00&subClass=01,02,03,04,06,08,09,31,32,33,34,35,36,37,38&jsonCallBack=jsonpCB&pageHelp.pageSize=1000&pageHelp.pageNo=1",
+      "requestedAt": "2026-12-22T05:18:58.497Z",
+      "responseDateHeader": "Tue, 22 Dec 2026 05:19:00 GMT",
+      "httpStatus": 200,
+      "rawResponseSha256": "ad64c9fbd21cf3c3fcc279012d3e71f8a9915597cabc7359a959223088e2d5fe",
+      "total": 948,
+      "targetCodesPresent": {
+        "530080": true,
+        "512970": true,
+        "562210": true,
+        "563280": true
+      }
+    },
+    "szse1000lf": {
+      "filesPattern": "docs/evidence/p1-listing-status-20261222/raw/szse_1000lf_p{N}_20261222.json (N=1..40)",
+      "sourceUrlPattern": "https://fund.szse.cn/api/report/ShowReport/data?SHOWTYPE=JSON&CATALOGID=1000_lf&TABKEY=tab1&selectJjlb=ETF&PAGENO={N}",
+      "snapshotDate": "2026-12-22",
+      "recordcount": 783,
+      "pagecount": 40,
+      "pagesize": 20,
+      "targetCodesPresent": {
+        "158091": true,
+        "158110": true,
+        "159895": false
+      }
+    }
+  }
 }

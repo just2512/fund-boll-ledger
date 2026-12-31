@@ -164,6 +164,9 @@ describe('P1 listing-event regression: suspended / liquidation samples', () => {
         currencyCategory: 'unknown',
         listingStatus: 'unknown',
       });
+      // Suspension / liquidation announcements are evidence only and must not
+      // leak into any normalized field.
+      expect(JSON.stringify(row)).not.toMatch(/停牌|复牌|清算|终止上市|暂停申购|暂停赎回/);
     }
   });
 });

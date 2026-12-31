@@ -5,11 +5,12 @@
     "query": {
       "sqlId": "FUND_LIST",
       "fundType": "00",
-      "subClass": "01,02,03,04,06,08,09,31,32,34,35,36,37,38",
+      "subClass": "01,02,03,04,06,08,09,31,32,33,34,35,36,37,38",
       "jsonCallBack": "jsonpCB",
       "pageHelp.pageSize": 945,
       "pageHelp.pageNo": 1
     },
+    "queryNote": "原始 2026-12-17 响应含 130 行 subClass=33，且 SSE subClass 过滤生效（单查 subClass=01 仅返回 53 行 01）；同批 03-raw-responses.json 实际请求 URL 含 33。原记录的 subClass 列表缺 33，已按响应与同批请求记录补正。",
     "capturedDate": "2026-12-17",
     "capturedAtNote": "原始文件未内嵌抓取时刻；抓取日期见 P1 审计证据目录与 ETF_SCANNER_P1_AUDIT_20261217.md",
     "originalFile": "C:/Users/Jerry/.claude/jobs/e17c4833/tmp/acc-bdfbdb2/p1-status/sse_fund_list_live.json",
