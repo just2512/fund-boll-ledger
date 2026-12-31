@@ -10,6 +10,7 @@ declare const process: { env: Record<string, string | undefined> };
 
 import { describe, expect, it } from 'vitest';
 import { calculateMacdHistoryFromConfirmedSeries } from '../macd';
+import type { MacdHistoryPoint } from '../macd';
 import type { ConfirmedTechnicalSeries, TechnicalInterval } from '../technical-state/types';
 import { aggregateMonthly, aggregateWeekly } from './aggregate';
 import type { DailyBar } from './history';
@@ -140,15 +141,14 @@ function summarize(code: string, name: string, interval: TechnicalInterval, hist
       if (index === 0) continue;
       const previous = valid[index - 1];
       const previousSpread = (previous.dif as number) - (previous.dea as number);
-      const previousEpsilon = tolerance * Math.abs(previous.close as number);
-      // A cross is a transition between two independently scaled observations:
-      // use the previous bar's threshold on its side and the current bar's on this side.
-      if (previousSpread < -previousEpsilon && spread > epsilon) crossUp += 1;
-      if (previousSpread > previousEpsilon && spread < -epsilon) crossDown += 1;
+      // Production evaluates this transition as of the current point: one epsilon
+      // derived from the current close applies to both sides of the cross.
+      if (previousSpread < -epsilon && spread > epsilon) crossUp += 1;
+      if (previousSpread > epsilon && spread < -epsilon) crossDown += 1;
       const histogramDelta = normalizedHistogram - (previous.histogram as number) / 2;
-      const deltaEpsilon = Math.max(epsilon, previousEpsilon);
-      if (histogramDelta > deltaEpsilon) histogramUp += 1;
-      if (histogramDelta < -deltaEpsilon) histogramDown += 1;
+      // Histogram changes use the same as-of epsilon as production compare rules.
+      if (histogramDelta > epsilon) histogramUp += 1;
+      if (histogramDelta < -epsilon) histogramDown += 1;
     }
     return { tolerance, difNearZero, spreadNearZero, crossUp, crossDown, histogramUp, histogramDown };
   });
@@ -177,6 +177,61 @@ function summarize(code: string, name: string, interval: TechnicalInterval, hist
     changesVsCurrentDefault: changes,
   };
 }
+
+
+describe('P0 tolerance sensitivity evaluator semantics', () => {
+  it('uses the current as-of close epsilon for both sides of a cross and histogram delta', () => {
+    const neutralHistory: MacdHistoryPoint[] = Array.from({ length: 33 }, (_, index) => ({
+      date: new Date(Date.UTC(2026, 0, index + 1)).toISOString().slice(0, 10),
+      close: 100,
+      dif: 0,
+      dea: 0,
+      histogram: 0,
+      formulaReady: true,
+      zeroAxis: 'at-zero',
+      lineRelation: 'equal',
+      crossEvent: 'none',
+      lastCross: 'unknown',
+      arrangement: 'neutral',
+      momentum: 'neutral',
+    }));
+    const history: MacdHistoryPoint[] = [
+      ...neutralHistory,
+      {
+        date: '2026-02-03',
+        close: 100,
+        dif: 0,
+        dea: 0.0005,
+        histogram: -0.001,
+        formulaReady: true,
+        zeroAxis: 'at-zero',
+        lineRelation: 'bearish',
+        crossEvent: 'none',
+        lastCross: 'unknown',
+        arrangement: 'unknown',
+        momentum: 'neutral',
+      },
+      {
+        date: '2026-02-04',
+        close: 1,
+        dif: 0.0002,
+        dea: 0,
+        histogram: 0.0004,
+        formulaReady: true,
+        zeroAxis: 'above',
+        lineRelation: 'bullish',
+        crossEvent: 'golden',
+        lastCross: 'golden',
+        arrangement: 'new-golden',
+        momentum: 'bull-strengthening',
+      },
+    ];
+
+    const report = summarize('510300', '沪深300ETF', 'daily', history);
+    const currentDefault = report.byTolerance.find((item) => item.tolerance === TOLERANCE_VALUE);
+    expect(currentDefault).toMatchObject({ crossUp: 1, histogramUp: 1 });
+  });
+});
 
 describe.skipIf(!process.env.ETF_TOLERANCE_LIVE)('P0 真实 ETF 容差敏感性（东方财富 fqt=0）', () => {
   it('覆盖 5 只 ETF × 日/周/月，并输出 EPS 候选对分类边界的影响', async () => {
