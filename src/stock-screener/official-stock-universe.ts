@@ -11,8 +11,16 @@
  *   LIST_BOARD: 1=主板，2=科创板。
  * - 深交所：www.szse.cn/api/report/ShowReport/data，CATALOGID=1110，TABKEY=tab1，
  *   固定每页 20 条。该报表名为「A股列表」，只列出当前上市 A 股（无已退市样本、无
- *   退市整理期/停牌字段）；因此成员资格映射为 listingStatus='listed'，ST 仅按官方
- *   证券简称前缀 ST/*ST 判定。退市整理期、停牌状态在该报表无官方字段，保持 UNKNOWN。
+ *   退市整理期/停牌字段）；因此成员资格映射为 listingStatus='listed'。
+ *   风险警示板官方报表 CATALOGID=fxjsb（官网 /disclosure/listed/warn/index.html）：
+ *   TABKEY=tab1「风险警示股票」、TABKEY=tab2「退市整理股票」。ST/退市整理期状态只取
+ *   这两个官方列表的代码成员资格（成员→st / delistingPeriod=yes；A股列表内非成员→
+ *   not_st / no），禁止按证券简称前缀推断 ST。停牌状态在该所无结构化官方字段，
+ *   保持 UNKNOWN。
+ * - 上交所停复牌：query.sse.com.cn commonSoaQuery.do，sqlId=GW_PL_JYTS_TFPXX
+ *   （官网 /disclosure/dealinstruc/suspension/stock/ 交易提示页使用的官方接口）。
+ *   仅对上市状态行按当日停牌列表成员资格给出 suspended/trading；未核实到官方
+ *   停牌字段时保持 UNKNOWN。退市整理期在上交所无已核实的官方逐股字段，保持 UNKNOWN。
  *
  * 股票复权口径（none/qfq/hfq）尚未冻结：本模块只输出官方证券池与身份/状态数据，
  * 不提供任何技术指标、筛选命中或策略 MATCH；STOCK_TECHNICAL_SCREENING_GATE 与
@@ -43,6 +51,24 @@ export const SZSE_STOCK_QUERY = {
   TABKEY: 'tab1',
 } as const;
 
+/** 深交所风险警示板官方报表（/disclosure/listed/warn/index.html 使用）。 */
+export const SZSE_RISK_WARNING_REPORT_QUERY = {
+  SHOWTYPE: 'JSON',
+  CATALOGID: 'fxjsb',
+} as const;
+export const SZSE_RISK_WARNING_TAB = 'tab1';
+export const SZSE_DELISTING_PERIOD_TAB = 'tab2';
+export const SZSE_RISK_WARNING_QUERY_ID = `CATALOGID=fxjsb&TABKEY=${SZSE_RISK_WARNING_TAB}`;
+export const SZSE_DELISTING_PERIOD_QUERY_ID = `CATALOGID=fxjsb&TABKEY=${SZSE_DELISTING_PERIOD_TAB}`;
+
+/** 上交所停复牌信息官方接口（/disclosure/dealinstruc/suspension/stock/ 交易提示页使用）。 */
+export const SSE_SUSPENSION_API_URL = 'https://query.sse.com.cn/commonSoaQuery.do';
+export const SSE_SUSPENSION_QUERY = {
+  sqlId: 'GW_PL_JYTS_TFPXX',
+  isPagination: 'true',
+} as const;
+export const SSE_SUSPENSION_PAGE_SIZE = 200;
+
 /**
  * 交易所覆盖声明：本批仅核实沪深官方 A 股列表来源。北交所官方来源未核实，
  * 明确 BLOCKED，不猜测、不混入证券池。
@@ -72,6 +98,7 @@ export type StockUniverseErrorCode =
   | 'DUPLICATE_CODE'
   | 'INVALID_ROW'
   | 'EXCHANGE_MISMATCH'
+  | 'OFFICIAL_STATUS_MISMATCH'
   | 'INVALID_DATE'
   | 'INVALID_FILTER'
   | 'SCREENING_BLOCKED';
@@ -138,10 +165,25 @@ export interface OfficialStockPage {
   rows: ReadonlyArray<Readonly<Record<string, unknown>>>;
 }
 
+/** 上交所当日停牌列表（sqlId=GW_PL_JYTS_TFPXX）的官方代码成员资格。 */
+export interface SseSuspensionContext {
+  /** 查询日 YYYYMMDD（北京时间），与停牌起止日期同格式。 */
+  queryDate: string;
+  suspendedCodes: ReadonlySet<string>;
+}
+
+/** 深交所风险警示板官方报表（CATALOGID=fxjsb）的 A 股代码成员资格。 */
+export interface SzseStatusContext {
+  riskWarningCodes: ReadonlySet<string>;
+  delistingPeriodCodes: ReadonlySet<string>;
+}
+
 export interface StockRowNormalizationContext {
   requestedAt: string | null;
   requestParams: Readonly<Record<string, string>>;
   responseSnapshotDate: string | null;
+  /** 深交所风险警示板官方列表；缺失时 SZSE 的 ST/退市整理期状态只能为 UNKNOWN。 */
+  szseStatus?: SzseStatusContext;
 }
 
 function asRecord(value: unknown, label: string): Record<string, unknown> {
@@ -159,6 +201,14 @@ function asString(record: Readonly<Record<string, unknown>>, key: string): strin
 function positiveInteger(value: unknown, label: string): number {
   const parsed = Number(value);
   if (!Number.isInteger(parsed) || parsed < 1) {
+    throw new StockUniverseError('INVALID_PAGE_METADATA', `Invalid ${label}`, { label, value: value ?? null });
+  }
+  return parsed;
+}
+
+function nonNegativeInteger(value: unknown, label: string): number {
+  const parsed = Number(value);
+  if (value === null || value === undefined || value === '' || !Number.isInteger(parsed) || parsed < 0) {
     throw new StockUniverseError('INVALID_PAGE_METADATA', `Invalid ${label}`, { label, value: value ?? null });
   }
   return parsed;
@@ -279,6 +329,151 @@ export function parseSzseStockPage(payload: unknown): OfficialStockPage {
   });
 }
 
+/**
+ * 解析深交所风险警示板官方报表（CATALOGID=fxjsb）的指定 tab：
+ * tab1=风险警示股票，tab2=退市整理股票。报表返回多表数组，仅接受 catalogid=fxjsb 的完整信封，
+ * 并校验目标 tab 的分页元数据、代码格式与页内重复。
+ */
+export function parseSzseStatusListPage(
+  payload: unknown,
+  tabKey: typeof SZSE_RISK_WARNING_TAB | typeof SZSE_DELISTING_PERIOD_TAB,
+): OfficialStockPage {
+  if (!Array.isArray(payload) || payload.length < 1) {
+    throw new StockUniverseError('INVALID_OFFICIAL_PAYLOAD', 'Invalid SZSE status report envelope');
+  }
+  let target: Record<string, unknown> | undefined;
+  for (const table of payload) {
+    const record = asRecord(table, 'SZSE status report table');
+    const metadata = asRecord(record.metadata, 'SZSE status metadata');
+    if (asString(metadata, 'catalogid') !== SZSE_RISK_WARNING_REPORT_QUERY.CATALOGID) {
+      throw new StockUniverseError('INVALID_OFFICIAL_PAYLOAD', 'SZSE status report must be CATALOGID=fxjsb', {
+        catalogid: asString(metadata, 'catalogid') || null,
+      });
+    }
+    if (asString(metadata, 'tabkey') === tabKey) target = record;
+  }
+  if (!target) {
+    throw new StockUniverseError('INVALID_OFFICIAL_PAYLOAD', `SZSE status report missing TABKEY=${tabKey}`, { tabKey });
+  }
+  const metadata = asRecord(target.metadata, 'SZSE status metadata');
+  if (!Array.isArray(target.data)) {
+    throw new StockUniverseError('INVALID_OFFICIAL_PAYLOAD', 'SZSE status data must be an array');
+  }
+  const pageNo = positiveInteger(metadata.pageno, 'SZSE status pageNo');
+  const pageSize = positiveInteger(metadata.pagesize, 'SZSE status pageSize');
+  const pageCount = nonNegativeInteger(metadata.pagecount, 'SZSE status pageCount');
+  const total = nonNegativeInteger(metadata.recordcount, 'SZSE status recordCount');
+  const seen = new Set<string>();
+  const rows = target.data.map((row) => {
+    const record = asRecord(row, 'SZSE status row');
+    const code = asString(record, 'zqdm');
+    assertExchangeCode('SZSE', code, SZSE_STATUS_CODE_PATTERN);
+    if (seen.has(code)) {
+      throw new StockUniverseError('DUPLICATE_CODE', `SZSE ${tabKey} 重复证券代码: ${code}`, { tabKey, code });
+    }
+    seen.add(code);
+    const frozen = Object.freeze(record);
+    return frozen as Readonly<Record<string, unknown>>;
+  });
+  if (total === 0) {
+    if (pageCount !== 0 || pageNo !== 1 || rows.length !== 0) {
+      throw new StockUniverseError('INVALID_PAGE_METADATA', `SZSE ${tabKey} empty report metadata is inconsistent`, {
+        tabKey, pageNo, pageCount, total, rowCount: rows.length,
+      });
+    }
+  } else {
+    validatePageBounds(pageNo, pageSize, pageCount, total, rows.length, `SZSE ${tabKey}`);
+  }
+  return Object.freeze({
+    pageNo,
+    pageSize,
+    pageCount,
+    total,
+    snapshotDate: asString(metadata, 'subname') || null,
+    rows: Object.freeze(rows),
+  });
+}
+
+/** 提取已校验的 SZSE 风险警示板页的证券代码（保持官方行顺序）。 */
+export function szseStatusCodes(page: OfficialStockPage): ReadonlyArray<string> {
+  return Object.freeze(page.rows.map((row) => asString(row, 'zqdm')));
+}
+
+/** 解析上交所停复牌信息（commonSoaQuery.do，sqlId=GW_PL_JYTS_TFPXX）页。 */
+export function parseSseSuspensionPage(payload: unknown): OfficialStockPage {
+  const root = asRecord(payload, 'SSE suspension payload');
+  const pageHelp = asRecord(root.pageHelp, 'SSE suspension pageHelp');
+  if (!Array.isArray(pageHelp.data)) {
+    throw new StockUniverseError('INVALID_OFFICIAL_PAYLOAD', 'SSE suspension pageHelp.data must be an array');
+  }
+  const pageNo = positiveInteger(pageHelp.pageNo, 'SSE suspension pageNo');
+  const pageSize = positiveInteger(pageHelp.pageSize, 'SSE suspension pageSize');
+  const pageCount = nonNegativeInteger(pageHelp.pageCount, 'SSE suspension pageCount');
+  const total = nonNegativeInteger(pageHelp.total, 'SSE suspension total');
+  const rows = pageHelp.data.map((row) => {
+    const record = asRecord(row, 'SSE suspension row');
+    const frozen = Object.freeze(record);
+    return frozen as Readonly<Record<string, unknown>>;
+  });
+  if (total === 0) {
+    if (pageCount !== 0 || pageNo !== 1 || rows.length !== 0) {
+      throw new StockUniverseError('INVALID_PAGE_METADATA', 'SSE suspension empty page metadata is inconsistent', {
+        pageNo, pageCount, total, rowCount: rows.length,
+      });
+    }
+  } else {
+    validatePageBounds(pageNo, pageSize, pageCount, total, rows.length, 'SSE suspension');
+  }
+  return Object.freeze({
+    pageNo,
+    pageSize,
+    pageCount,
+    total,
+    snapshotDate: null,
+    rows: Object.freeze(rows),
+  });
+}
+
+function isSseDateKey(value: string): boolean {
+  if (!/^\d{8}$/.test(value)) return false;
+  return isValidCalendarDate(`${value.slice(0, 4)}-${value.slice(4, 6)}-${value.slice(6, 8)}`);
+}
+
+/**
+ * 从 SSE 停复牌信息行中提取“queryDate 当日处于停牌”的上交所 A 股代码。
+ * 接口按停牌区间返回记录（含未来起始日与已结束区间）：仅当 startStopDate <= queryDate 且
+ * endStopDate 为空或 >= queryDate 时视为当日停牌。非 A 股代码（可转债/B 股等）忽略。
+ */
+export function collectSseSuspendedCodes(
+  rows: ReadonlyArray<Readonly<Record<string, unknown>>>,
+  queryDate: string,
+): ReadonlySet<string> {
+  if (!isSseDateKey(queryDate)) {
+    throw new StockUniverseError('INVALID_DATE', 'Invalid SSE suspension query date', { queryDate });
+  }
+  const suspended = new Set<string>();
+  for (const row of rows) {
+    const productCode = asString(row, 'productCode');
+    if (!SSE_CODE_PATTERN.test(productCode)) continue;
+    const startStopDate = asString(row, 'startStopDate');
+    const endStopDate = asString(row, 'endStopDate');
+    if (!isSseDateKey(startStopDate)) {
+      throw new StockUniverseError('INVALID_DATE', 'Invalid SSE suspension startStopDate', {
+        productCode, startStopDate: startStopDate || null,
+      });
+    }
+    if (endStopDate !== '' && !isSseDateKey(endStopDate)) {
+      throw new StockUniverseError('INVALID_DATE', 'Invalid SSE suspension endStopDate', {
+        productCode, endStopDate,
+      });
+    }
+    if (startStopDate <= queryDate && (endStopDate === '' || endStopDate >= queryDate)) {
+      suspended.add(productCode);
+    }
+  }
+  return suspended;
+}
+
 function decodeHtmlEntities(value: string): string {
   return value
     .replace(/&amp;/gi, '&')
@@ -300,6 +495,12 @@ function underlineText(value: string, label: string): string {
 
 const SSE_CODE_PATTERN = /^(?:60|68)\d{4}$/;
 const SZSE_CODE_PATTERN = /^(?:00|30)\d{4}$/;
+/** 风险警示板报表演示含深市 B 股（200xxx），A 股为 00/30。 */
+const SZSE_STATUS_CODE_PATTERN = /^(?:00|30|20)\d{4}$/;
+/**
+ * 仅用于 SSE 官方状态码与证券简称的一致性冲突检测：名称前缀不能作为 ST 的正向推断，
+ * 仅当名称前缀与官方状态码矛盾时将状态降级为 UNKNOWN。深交所禁用名称推断。
+ */
 const ST_NAME_PATTERN = /^\*?ST/;
 
 /** SSE STOCK_TYPE: '1'=主板 A 股, '2'=主板 B 股, '8'=科创板 A 股（官方页面脚本注释）。 */
@@ -328,7 +529,9 @@ function assertExchangeCode(exchange: StockExchange, code: string, pattern: RegE
 
 /**
  * 规范化上交所主板/科创板 A 股行。调用方必须先用 classifySseStockType 排除 B 股行。
- * 冲突（STATE_CODE 与简称 ST 前缀不一致）或未知状态码一律输出 UNKNOWN，不猜测。
+ * listingStatus/stStatus 只由官方 STATE_CODE/STATE_CODE_STOCK 得出：
+ *   2/4=正常上市、7/8=风险警示（ST/*ST）、3/6=终止上市；其他组合保持 UNKNOWN。
+ * 证券简称前缀仅作冲突检测：与官方状态码矛盾时降级为 UNKNOWN，不独立正向推断 ST。
  */
 export function normalizeSseStockRow(
   input: Readonly<Record<string, unknown>>,
@@ -383,7 +586,7 @@ export function normalizeSseStockRow(
     suspensionStatus: 'unknown',
     statusEvidence: Object.freeze({
       listingStatus: { field: 'STATE_CODE/STATE_CODE_STOCK', value: `${stateCode || '-'}/${stockStateCode || '-'}` },
-      stStatus: { field: 'STATE_CODE+SEC_NAME_CN', value: `${stateCode || '-'}|${stByName ? 'st_prefix' : 'no_prefix'}` },
+      stStatus: { field: 'STATE_CODE/STATE_CODE_STOCK+COMPANY_ABBR(conflict_only)', value: `${stateCode || '-'}|${stByName ? 'st_prefix' : 'no_prefix'}` },
       delistingPeriod: null,
       suspensionStatus: null,
     }),
@@ -400,9 +603,36 @@ export function normalizeSseStockRow(
 }
 
 /**
+ * 将上交所当日停牌官方列表成员资格合并进已规范化的上市 A 股行。
+ * 未提供停牌上下文或非上市状态行保持 suspensionStatus='unknown'，不猜测。
+ */
+export function applySseSuspensionStatus<T extends OfficialStockListing>(
+  listing: T,
+  suspension: SseSuspensionContext,
+): T {
+  if (listing.listingStatus !== 'listed') return listing;
+  const suspended = suspension.suspendedCodes.has(listing.code);
+  return Object.freeze({
+    ...listing,
+    suspensionStatus: suspended ? 'suspended' : 'trading',
+    statusEvidence: Object.freeze({
+      ...listing.statusEvidence,
+      suspensionStatus: {
+        field: SSE_SUSPENSION_QUERY.sqlId,
+        value: `${suspension.queryDate}:${suspended ? 'in_suspension_list' : 'not_in_suspension_list'}`,
+      },
+    }),
+  }) as T;
+}
+
+/**
  * 规范化深交所 1110 A股列表行。
- * 该报表无独立上市状态/ST/停牌列：成员资格映射为 listed；ST 仅按官方简称前缀；
- * 退市整理期与停牌保持 UNKNOWN。
+ * listingStatus 由「A股列表」成员资格得出；ST 与退市整理期状态只取深交所风险警示板官方报表
+ * （CATALOGID=fxjsb，tab1 风险警示股票 / tab2 退市整理股票）的代码成员资格：
+ *   在 tab1 → st；在 tab2 → delistingPeriod=yes 且 st 仅按 tab1 成员资格（不按简称推断）；
+ *   两者皆非 → not_st / delistingPeriod=no。
+ * 若未提供官方列表上下文（缺失字段）→ stStatus/delistingPeriod 保持 UNKNOWN，禁止按简称推断。
+ * 停牌在该所无结构化官方字段，保持 UNKNOWN。
  */
 export function normalizeSzseStockRow(
   input: Readonly<Record<string, unknown>>,
@@ -419,9 +649,37 @@ export function normalizeSzseStockRow(
 
   const boardValue = asString(input, 'bk');
   const board: StockBoard = boardValue === '主板' ? 'main' : boardValue === '创业板' ? 'chinext' : 'unknown';
-  const stByName = ST_NAME_PATTERN.test(name);
   const listingDate = normalizeSzseDate(asString(input, 'agssrq'));
   const requestParams = Object.freeze({ ...context.requestParams });
+
+  const status = context.szseStatus;
+  let stStatus: StockStStatus = 'unknown';
+  let delistingPeriod: StockDelistingPeriodStatus = 'unknown';
+  let stEvidence: OfficialStockStatusEvidence['stStatus'] = null;
+  let delistingEvidence: OfficialStockStatusEvidence['delistingPeriod'] = null;
+  if (status) {
+    const inRiskWarning = status.riskWarningCodes.has(code);
+    const inDelistingPeriod = status.delistingPeriodCodes.has(code);
+    delistingPeriod = inDelistingPeriod ? 'yes' : 'no';
+    delistingEvidence = {
+      field: SZSE_DELISTING_PERIOD_QUERY_ID,
+      value: inDelistingPeriod ? 'in_list' : 'not_in_list',
+    };
+    if (inDelistingPeriod) {
+      // 退市整理股票与风险警示股票是风险警示板上互斥的官方分类；未列于 tab1 时不推断 not_st。
+      stStatus = inRiskWarning ? 'st' : 'unknown';
+      stEvidence = {
+        field: SZSE_RISK_WARNING_QUERY_ID,
+        value: inRiskWarning ? 'in_list' : 'not_in_list_unverified_for_delisting_period',
+      };
+    } else {
+      stStatus = inRiskWarning ? 'st' : 'not_st';
+      stEvidence = {
+        field: SZSE_RISK_WARNING_QUERY_ID,
+        value: inRiskWarning ? 'in_list' : 'not_in_list',
+      };
+    }
+  }
 
   return Object.freeze({
     assetType: 'stock',
@@ -431,13 +689,13 @@ export function normalizeSzseStockRow(
     board,
     listingDate,
     listingStatus: 'listed',
-    stStatus: stByName ? 'st' : 'not_st',
-    delistingPeriod: 'unknown',
+    stStatus,
+    delistingPeriod,
     suspensionStatus: 'unknown',
     statusEvidence: Object.freeze({
       listingStatus: { field: 'CATALOGID=1110&TABKEY=tab1(A股列表) membership', value: context.responseSnapshotDate ?? 'listed' },
-      stStatus: { field: 'agjc 证券简称前缀', value: stByName ? 'st_prefix' : 'no_prefix' },
-      delistingPeriod: null,
+      stStatus: stEvidence,
+      delistingPeriod: delistingEvidence,
       suspensionStatus: null,
     }),
     sourceEvidence: Object.freeze({
@@ -482,9 +740,9 @@ export interface OfficialStockUniverseSnapshot {
 export interface StockUniverseFilterPolicy {
   /** 排除官方确认的 ST/*ST 股票。 */
   excludeSt: boolean;
-  /** 排除进入退市整理期的股票；官方列表当前无该字段，状态 UNKNOWN 时默认保留并在结果中可见。 */
+  /** 排除进入退市整理期的股票；仅深交所官方风险警示板 tab2 可核验，其他保持 UNKNOWN 默认保留。 */
   excludeDelistingPeriod: boolean;
-  /** 排除停牌股票；官方列表当前无该字段，状态 UNKNOWN 时默认保留并在结果中可见。 */
+  /** 排除停牌股票；仅上交所官方停复牌接口当日列表可核验，深交所保持 UNKNOWN 默认保留。 */
   excludeSuspended: boolean;
   /** 排除已终止上市（delisted）股票。 */
   excludeDelisted: boolean;
