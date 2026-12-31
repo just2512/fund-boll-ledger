@@ -713,31 +713,32 @@ if ($InteractiveClaude) {
             Write-Host "Launching Claude Code (interactive, inherited terminal): $claudePath"
             $manifest.ClaudeLaunchAttempted = $true
             Write-JsonFile $manifestPath $manifest
+            $psi = New-Object System.Diagnostics.ProcessStartInfo
+            $psi.UseShellExecute = $false
+            $psi.CreateNoWindow = $false
+            $quoted = @($effectiveClaudeArgs | ForEach-Object {
+                if ($_ -match '\s') { '"' + ($_ -replace '"', '\"') + '"' } else { $_ }
+            }) -join ' '
             if ($claudePath -match '\.ps1$') {
-                & $claudePath @effectiveClaudeArgs
-                $claudeExit = if ($null -eq $LASTEXITCODE) { 0 } else { [int]$LASTEXITCODE }
+                # Run .ps1 wrappers as a real child process so ClaudePid/ClaudeProcess record the
+                # actual worker process (inline & kept ClaudePid null in production manifests).
+                $psi.FileName = Join-Path $env:SystemRoot 'System32\WindowsPowerShell\v1.0\powershell.exe'
+                $inner = '-NoProfile -ExecutionPolicy Bypass -File "' + $claudePath + '"' + $(if ($quoted) { ' ' + $quoted } else { '' })
+                $psi.Arguments = $inner
+            } elseif ($claudePath -match '\.(cmd|bat)$') {
+                $psi.FileName = $env:ComSpec
+                $inner = '"' + $claudePath + '"' + $(if ($quoted) { ' ' + $quoted } else { '' })
+                $psi.Arguments = '/d /s /c "' + $inner + '"'
             } else {
-                $psi = New-Object System.Diagnostics.ProcessStartInfo
-                $psi.UseShellExecute = $false
-                $psi.CreateNoWindow = $false
-                $quoted = @($effectiveClaudeArgs | ForEach-Object {
-                    if ($_ -match '\s') { '"' + ($_ -replace '"', '\"') + '"' } else { $_ }
-                }) -join ' '
-                if ($claudePath -match '\.(cmd|bat)$') {
-                    $psi.FileName = $env:ComSpec
-                    $inner = '"' + $claudePath + '"' + $(if ($quoted) { ' ' + $quoted } else { '' })
-                    $psi.Arguments = '/d /s /c "' + $inner + '"'
-                } else {
-                    $psi.FileName = $claudePath
-                    $psi.Arguments = $quoted
-                }
-                $process = [System.Diagnostics.Process]::Start($psi)
-                $manifest.ClaudePid = $process.Id
-                $manifest.ClaudeProcess = Get-ProcessIdentity -ProcessId $process.Id
-                Write-JsonFile $manifestPath $manifest
-                $process.WaitForExit()
-                $claudeExit = $process.ExitCode
+                $psi.FileName = $claudePath
+                $psi.Arguments = $quoted
             }
+            $process = [System.Diagnostics.Process]::Start($psi)
+            $manifest.ClaudePid = $process.Id
+            $manifest.ClaudeProcess = Get-ProcessIdentity -ProcessId $process.Id
+            Write-JsonFile $manifestPath $manifest
+            $process.WaitForExit()
+            $claudeExit = $process.ExitCode
         }
     } catch {
         if ($null -eq $claudeExit) { $claudeExit = 1 }

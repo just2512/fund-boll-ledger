@@ -58,25 +58,158 @@ function Normalize-RepoPath([string]$Path) {
     return (($Path -replace '\\', '/').Trim() -replace '^\./', '')
 }
 
-function Stop-ProcessTree([object]$Process) {
-    if ($null -eq $Process) { return [pscustomobject]@{ Signalled = $false; Exited = $true; Pid = $null } }
+function Get-ProcessSnapshot {
+    try {
+        return @(Get-CimInstance -ClassName Win32_Process -Property ProcessId, ParentProcessId, CreationDate -ErrorAction Stop)
+    } catch {
+        return $null
+    }
+}
+
+function ConvertTo-ProcessCreationTicks([object]$Value) {
+    if ($null -eq $Value) { return $null }
+    try {
+        if ($Value -is [datetime]) { return ([datetime]$Value).ToUniversalTime().Ticks.ToString() }
+        return ([Management.ManagementDateTimeConverter]::ToDateTime([string]$Value)).ToUniversalTime().Ticks.ToString()
+    } catch { return $null }
+}
+
+function Test-ProcessCreationMatch([string]$Expected, [string]$Actual) {
+    if (!$Expected -or !$Actual) { return $true }
+    $expectedLong = [long]0
+    $actualLong = [long]0
+    if (![long]::TryParse($Expected, [ref]$expectedLong) -or ![long]::TryParse($Actual, [ref]$actualLong)) { return $true }
+    return ([Math]::Abs($expectedLong - $actualLong) -le 10000)
+}
+
+# Walk a single Win32_Process snapshot from the given roots plus still-alive recorded intermediaries.
+# Returns @{ Pid = CreationTicks } for every process reachable below the roots.
+function Get-DescendantMap([object[]]$Snapshot, [int[]]$RootPids, [hashtable]$KnownDescendants = $null) {
+    $info = @{}
+    $children = @{}
+    foreach ($p in @($Snapshot)) {
+        $procId = 0
+        if (![int]::TryParse([string]$p.ProcessId, [ref]$procId) -or $procId -le 0) { continue }
+        $parentId = 0
+        [void][int]::TryParse([string]$p.ParentProcessId, [ref]$parentId)
+        $info[$procId] = [string](ConvertTo-ProcessCreationTicks $p.CreationDate)
+        if (!$children.ContainsKey($parentId)) { $children[$parentId] = New-Object System.Collections.ArrayList }
+        [void]$children[$parentId].Add($procId)
+    }
+    $result = @{}
+    $queue = New-Object System.Collections.Generic.Queue[int]
+    $visited = @{}
+    foreach ($rootPid in @($RootPids)) {
+        if ($rootPid -gt 0 -and !$visited.ContainsKey([int]$rootPid)) {
+            $visited[[int]$rootPid] = $true
+            $queue.Enqueue([int]$rootPid)
+        }
+    }
+    if ($null -ne $KnownDescendants) {
+        foreach ($knownKey in @($KnownDescendants.Keys)) {
+            $knownId = 0
+            if ([int]::TryParse([string]$knownKey, [ref]$knownId) -and $knownId -gt 0 -and $info.ContainsKey($knownId) -and !$visited.ContainsKey($knownId)) {
+                $visited[$knownId] = $true
+                $queue.Enqueue($knownId)
+            }
+        }
+    }
+    while ($queue.Count -gt 0) {
+        $current = $queue.Dequeue()
+        if (!$children.ContainsKey($current)) { continue }
+        foreach ($childId in $children[$current]) {
+            if ($visited.ContainsKey($childId)) { continue }
+            $visited[$childId] = $true
+            if ($childId -ne $PID) { $result[$childId] = [string]$info[$childId] }
+            $queue.Enqueue($childId)
+        }
+    }
+    return $result
+}
+
+function Stop-DescendantPids([hashtable]$Candidates) {
+    $killed = @()
+    $remaining = @()
+    $ordered = @($Candidates.Keys | ForEach-Object { [int]$_ } | Sort-Object -Descending)
+    foreach ($procId in $ordered) {
+        if ($procId -le 0 -or $procId -eq $PID) { continue }
+        if (!(Get-Process -Id $procId -ErrorAction SilentlyContinue)) { continue }
+        $expectedTicks = [string]$Candidates[$procId]
+        $actualTicks = $null
+        try { $actualTicks = (Get-Process -Id $procId -ErrorAction Stop).StartTime.ToUniversalTime().Ticks.ToString() } catch { $actualTicks = $null }
+        if (!(Test-ProcessCreationMatch $expectedTicks $actualTicks)) { continue }
+        try { & taskkill.exe /F /T /PID ([string]$procId) 2>$null | Out-Null } catch { }
+        Start-Sleep -Milliseconds 30
+        if (Get-Process -Id $procId -ErrorAction SilentlyContinue) { $remaining += $procId } else { $killed += $procId }
+    }
+    return [pscustomobject]@{ Killed = @($killed); Remaining = @($remaining) }
+}
+
+# Reap descendants left behind by an already-exited worker root. taskkill /T only walks live
+# descendants, and a dead intermediate breaks the parent chain, so use the tracked map too.
+function Stop-OrphanedWorkerProcesses([object]$Task, [int]$WorkerPid) {
+    $candidates = @{}
+    $rootPids = @()
+    if ($WorkerPid -gt 0) { $rootPids += $WorkerPid }
+    if ($Task.ClaudePid -and [int]$Task.ClaudePid -gt 0) { $rootPids += [int]$Task.ClaudePid }
+    if ($null -eq $Task.TrackedDescendants) { $Task.TrackedDescendants = @{} }
+    $snapshot = Get-ProcessSnapshot
+    if ($null -ne $snapshot -and $rootPids.Count -gt 0) {
+        $found = Get-DescendantMap $snapshot $rootPids $Task.TrackedDescendants
+        foreach ($key in @($found.Keys)) { $candidates[[int]$key] = [string]$found[$key] }
+    }
+    foreach ($key in @($Task.TrackedDescendants.Keys)) {
+        $id = [int]$key
+        if (!$candidates.ContainsKey($id)) { $candidates[$id] = [string]$Task.TrackedDescendants[$key] }
+    }
+    if ($candidates.Count -eq 0) { return [pscustomobject]@{ Killed = @(); Remaining = @() } }
+    return Stop-DescendantPids $candidates
+}
+
+function Stop-ProcessTree([object]$Process, [hashtable]$TrackedDescendants = $null) {
+    if ($null -eq $Process) { return [pscustomobject]@{ Signalled = $false; Exited = $true; Pid = $null; Orphans = @() } }
     $pidValue = $null
     try { $pidValue = [int]$Process.Id } catch { $pidValue = $null }
+    $alreadyExited = $false
     try {
-        if ($Process.HasExited) { return [pscustomobject]@{ Signalled = $false; Exited = $true; Pid = $pidValue } }
+        $alreadyExited = [bool]$Process.HasExited
     } catch {
-        return [pscustomobject]@{ Signalled = $false; Exited = $false; Pid = $pidValue }
+        return [pscustomobject]@{ Signalled = $false; Exited = $false; Pid = $pidValue; Orphans = @() }
     }
-    if ($pidValue) {
+    if ($alreadyExited -and !$pidValue) {
+        return [pscustomobject]@{ Signalled = $false; Exited = $true; Pid = $null; Orphans = @() }
+    }
+    $signalled = $false
+    $exited = $alreadyExited
+    if (!$alreadyExited -and $pidValue) {
+        $signalled = $true
         try { & taskkill.exe /F /T /PID ([string]$pidValue) 2>$null | Out-Null } catch { }
+        try { $exited = $Process.WaitForExit(5000) } catch { $exited = $false }
+        if (!$exited) {
+            try { if (!$Process.HasExited) { $Process.Kill() } } catch { }
+            try { $exited = $Process.WaitForExit(2000) } catch { $exited = $false }
+        }
     }
-    $exited = $false
-    try { $exited = $Process.WaitForExit(5000) } catch { $exited = $false }
-    if (!$exited) {
-        try { if (!$Process.HasExited) { $Process.Kill() } } catch { }
-        try { $exited = $Process.WaitForExit(2000) } catch { $exited = $false }
+    $orphans = @()
+    if ($exited -and $pidValue) {
+        $candidates = @{}
+        $snapshot = Get-ProcessSnapshot
+        if ($null -ne $snapshot) {
+            $found = Get-DescendantMap $snapshot @($pidValue) $TrackedDescendants
+            foreach ($key in @($found.Keys)) { $candidates[[int]$key] = [string]$found[$key] }
+        }
+        if ($null -ne $TrackedDescendants) {
+            foreach ($key in @($TrackedDescendants.Keys)) {
+                $id = [int]$key
+                if (!$candidates.ContainsKey($id)) { $candidates[$id] = [string]$TrackedDescendants[$key] }
+            }
+        }
+        if ($candidates.Count -gt 0) {
+            $reap = Stop-DescendantPids $candidates
+            $orphans = @($reap.Killed) + @($reap.Remaining)
+        }
     }
-    return [pscustomobject]@{ Signalled = $true; Exited = [bool]$exited; Pid = $pidValue }
+    return [pscustomobject]@{ Signalled = $signalled; Exited = [bool]$exited; Pid = $pidValue; Orphans = @($orphans) }
 }
 
 function Test-ProductionChangedFile([string]$Path) {
@@ -173,7 +306,8 @@ function Test-RetryableText([string]$Text) {
     # not finish-task audit lists that may contain unrelated task names like retry-429.
     $patterns = @(
         'API Error', 'HTTP\s+(?:403|429|5\d\d)\b', '(?:status|code)[\s:=]+(?:403|429|5\d\d)\b',
-        '\b429\b', 'rate[ _-]?limit', 'too many requests', 'temporarily unavailable',
+        '(?:error|exception)[\s:=-]+(?:403|429|5\d\d)\b',
+        'rate[ _-]?limit', 'too many requests', 'temporarily unavailable',
         'service unavailable', '\bECONNRESET\b', 'connection reset', 'overloaded',
         'fetch failed', 'timed out', 'request timeout'
     )
@@ -391,9 +525,15 @@ function Add-SchedulerEvent([string]$Type, [string]$TaskId, [string]$Message) {
 
 function Fail-Task([object]$Task, [string]$Reason) {
     if ($Task.Status -in @('Pass', 'Fail')) { return }
+    $endTime = (Get-Date).ToString('o')
     $Task.Status = 'Fail'
     $Task.Error = $Reason
-    $Task.EndedAt = (Get-Date).ToString('o')
+    $Task.EndedAt = $endTime
+    if ($Task.CurrentAttempt -and $Task.CurrentAttempt.Outcome -in @('running', 'worker_ok', 'verifying')) {
+        $Task.CurrentAttempt.Outcome = 'fail'
+        $Task.CurrentAttempt.Error = $Reason
+        if ([string]::IsNullOrWhiteSpace([string]$Task.CurrentAttempt.EndedAt)) { $Task.CurrentAttempt.EndedAt = $endTime }
+    }
     Add-SchedulerEvent 'task_fail' $Task.Id $Reason
 }
 
@@ -492,6 +632,12 @@ foreach ($inputTask in $taskInputs) {
         NextRetryAt = $null
         StartedAt = $null
         EndedAt = $null
+        WorkerPid = $null
+        WorkerEndedAt = $null
+        ClaudePid = $null
+        CurrentAttempt = $null
+        AttemptHistory = @()
+        TrackedDescendants = @{}
     }
     $null = $tasks.Add($task)
 }
@@ -767,17 +913,42 @@ function Start-WorkerAttempt([object]$Task) {
     $Task.CurrentJobId = $jobId
     $Task.WorkerLog = $workerLog
     $Task.WorkerErrLog = $workerErrLog
-    $Task.StartedAt = (Get-Date).ToString('o')
+    $attemptStartedAt = (Get-Date).ToString('o')
+    $Task.StartedAt = $attemptStartedAt
+    $Task.WorkerPid = $null
+    $Task.ClaudePid = $null
+    $Task.TrackedDescendants = @{}
     try {
         $capture = Get-ProcessCapture $script:powershellExe $argString $Task.Worktree
     } catch {
         Fail-Task $Task ("worker_launch_failed:" + $_.Exception.Message); return
     }
+    $workerPid = $null
+    try { $workerPid = [int]$capture.Process.Id } catch { $workerPid = $null }
+    $attemptRecord = [pscustomobject][ordered]@{
+        Attempt = $Task.Attempts
+        Pid = $workerPid
+        StartedAt = $attemptStartedAt
+        EndedAt = $null
+        ExitCode = $null
+        ManifestStatus = $null
+        ClaudePid = $null
+        CommitSha = $null
+        ChangedFiles = 0
+        DirtyFiles = 0
+        Outcome = 'running'
+        Error = ''
+        OrphanedPids = @()
+        OrphanedPidsRemaining = @()
+    }
+    $Task.CurrentAttempt = $attemptRecord
+    $Task.AttemptHistory = @($Task.AttemptHistory) + @($attemptRecord)
+    $Task.WorkerPid = $workerPid
     $Task.RunState = $capture
     $Task.Status = 'Running'
     $Task.Error = ''
     $Task.NextRetryAt = $null
-    Add-SchedulerEvent 'worker_start' $Task.Id ("attempt=$($Task.Attempts) jobId=$jobId worktree=$($Task.Worktree)")
+    Add-SchedulerEvent 'worker_start' $Task.Id ("attempt=$($Task.Attempts) jobId=$jobId pid=$workerPid worktree=$($Task.Worktree)")
 }
 
 function Start-Verification([object]$Task, [string]$Kind, [string]$CommandText) {
@@ -795,6 +966,7 @@ function Start-Verification([object]$Task, [string]$Kind, [string]$CommandText) 
         Capture = $capture
     }
     $Task.Status = 'Verifying'
+    if ($Task.CurrentAttempt) { $Task.CurrentAttempt.Outcome = 'verifying' }
     Add-SchedulerEvent 'verify_start' $Task.Id ("kind=$Kind attempt=$($Task.Attempts)")
 }
 
@@ -802,6 +974,9 @@ function Finish-TaskPass([object]$Task) {
     if ($Task.Status -in @('Pass', 'Fail')) { return }
     $Task.Status = 'Pass'
     $Task.EndedAt = (Get-Date).ToString('o')
+    if ($Task.CurrentAttempt -and $Task.CurrentAttempt.Outcome -in @('running', 'worker_ok', 'verifying')) {
+        $Task.CurrentAttempt.Outcome = 'pass'
+    }
     Add-SchedulerEvent 'task_pass' $Task.Id ("commit=$($Task.CommitSha) changed=$($Task.ChangedFiles.Count)")
 }
 
@@ -809,14 +984,37 @@ function Complete-WorkerAttempt([object]$Task) {
     $capture = $Task.RunState
     if ($null -eq $capture -or $null -eq $capture.Process) { return }
     $result = $null
+    $exited = $false
     try {
         if (!$capture.Process.HasExited) { return }
         $capture.Process.WaitForExit()
+        $exited = $true
+    } catch {
+        $exited = $true
+    }
+    if (!$exited) { return }
+    $workerPid = $Task.WorkerPid
+    $manifestPath = Join-Path $dataRoot ('jobs\' + $Task.CurrentJobId + '\manifest.json')
+    $manifestStatus = $null
+    $claudePid = $null
+    if (Test-Path -LiteralPath $manifestPath) {
+        try {
+            $manifest = [IO.File]::ReadAllText($manifestPath, [Text.Encoding]::UTF8) | ConvertFrom-Json
+            $manifestStatus = [string]$manifest.Status
+            if ($manifest.PSObject.Properties['ClaudePid'] -and $null -ne $manifest.ClaudePid) { $claudePid = [int]$manifest.ClaudePid }
+        } catch { }
+    }
+    $Task.ManifestStatus = $manifestStatus
+    $Task.ClaudePid = $claudePid
+    # Reap descendants before draining the redirected streams: a lingering child can hold the
+    # inherited stdout/stderr pipe open and would otherwise block ReadToEnd indefinitely.
+    $reap = Stop-OrphanedWorkerProcesses $Task $workerPid
+    try {
         $exitCode = [int]$capture.Process.ExitCode
         $stdout = ''
         $stderr = ''
-        try { if ($capture.OutTask) { $stdout = [string]$capture.OutTask.Result } } catch { }
-        try { if ($capture.ErrTask) { $stderr = [string]$capture.ErrTask.Result } } catch { }
+        try { if ($capture.OutTask) { if ($capture.OutTask.Wait(5000)) { $stdout = [string]$capture.OutTask.Result } } } catch { }
+        try { if ($capture.ErrTask) { if ($capture.ErrTask.Wait(5000)) { $stderr = [string]$capture.ErrTask.Result } } } catch { }
         try { [IO.File]::WriteAllText($Task.WorkerLog, $stdout, (New-Object System.Text.UTF8Encoding($false))) } catch { }
         try { [IO.File]::WriteAllText($Task.WorkerErrLog, $stderr, (New-Object System.Text.UTF8Encoding($false))) } catch { }
         $result = [pscustomobject]@{ ExitCode = $exitCode; StdOut = $stdout; StdErr = $stderr }
@@ -825,15 +1023,8 @@ function Complete-WorkerAttempt([object]$Task) {
     }
     $Task.RunState = $null
     $Task.WorkerExitCode = $result.ExitCode
-    $manifestPath = Join-Path $dataRoot ('jobs\' + $Task.CurrentJobId + '\manifest.json')
-    $manifestStatus = $null
-    if (Test-Path -LiteralPath $manifestPath) {
-        try {
-            $manifest = [IO.File]::ReadAllText($manifestPath, [Text.Encoding]::UTF8) | ConvertFrom-Json
-            $manifestStatus = [string]$manifest.Status
-        } catch { }
-    }
-    $Task.ManifestStatus = $manifestStatus
+    $workerEndedAt = (Get-Date).ToString('o')
+    $Task.WorkerEndedAt = $workerEndedAt
     $head = ((& git -C $Task.Worktree rev-parse --verify HEAD 2>$null) -join '').Trim()
     $changed = @()
     if ($head -and $head -ne $Task.BaseHead) {
@@ -846,7 +1037,24 @@ function Complete-WorkerAttempt([object]$Task) {
     $Task.DirtyFiles = $dirtyLines
     $newCommit = [bool]($head -and $head -ne $Task.BaseHead)
     if ($newCommit) { $Task.CommitSha = $head }
-    Add-SchedulerEvent 'worker_exit' $Task.Id ("attempt=$($Task.Attempts) exit=$($Task.WorkerExitCode) manifest=$manifestStatus head=$head changed=$($changed.Count) production=$($productionFiles.Count) dirty=$($dirtyLines.Count)")
+    $durationSeconds = $null
+    $attempt = $Task.CurrentAttempt
+    if ($attempt -and $attempt.StartedAt) {
+        try { $durationSeconds = [Math]::Round(((Get-Date) - [datetimeoffset]::Parse([string]$attempt.StartedAt)).TotalSeconds, 3) } catch { $durationSeconds = $null }
+    }
+    if ($attempt) {
+        $attempt.EndedAt = $workerEndedAt
+        $attempt.ExitCode = $Task.WorkerExitCode
+        $attempt.ManifestStatus = $manifestStatus
+        $attempt.ClaudePid = $claudePid
+        $attempt.CommitSha = if ($newCommit) { $head } else { $null }
+        $attempt.ChangedFiles = @($changed).Count
+        $attempt.DirtyFiles = @($dirtyLines).Count
+        $attempt.OrphanedPids = @($reap.Killed)
+        $attempt.OrphanedPidsRemaining = @($reap.Remaining)
+        $attempt.Outcome = 'worker_ok'
+    }
+    Add-SchedulerEvent 'worker_exit' $Task.Id ("attempt=$($Task.Attempts) pid=$workerPid claudePid=$claudePid exit=$($Task.WorkerExitCode) manifest=$manifestStatus head=$head changed=$($changed.Count) production=$($productionFiles.Count) dirty=$($dirtyLines.Count) orphansKilled=$(@($reap.Killed).Count) orphansRemaining=$(@($reap.Remaining).Count) durationSeconds=$durationSeconds")
 
     $claudeFailureText = Get-ClaudeFailureText $result.StdOut $result.StdErr
     $attemptFailed = ($Task.WorkerExitCode -ne 0) -or ($manifestStatus -and $manifestStatus -notin @('finished')) -or !$newCommit -or ($productionFiles.Count -eq 0) -or ($dirtyLines.Count -gt 0)
@@ -865,6 +1073,10 @@ function Complete-WorkerAttempt([object]$Task) {
         }
         $Task.Retries += [pscustomobject]$retryRecord
         $Task.NextRetryAt = (Get-Date).AddSeconds($delay)
+        if ($attempt) {
+            $attempt.Outcome = 'retry'
+            $attempt.Error = "transient_api_or_worker_failure:exit=$($Task.WorkerExitCode)"
+        }
         $Task.Status = 'Retrying'
         Add-SchedulerEvent 'retry_scheduled' $Task.Id ("after_attempt=$($Task.Attempts) delay=$delay exit=$($Task.WorkerExitCode)")
         return
@@ -925,6 +1137,25 @@ function Get-RunningWorkerCount {
     return @($tasks | Where-Object { $_.Status -eq 'Running' }).Count
 }
 
+$script:nextDescendantScanAt = Get-Date
+function Update-TrackedWorkerDescendants {
+    $running = @($tasks | Where-Object { $_.Status -eq 'Running' -and $_.WorkerPid })
+    if ($running.Count -eq 0) { return }
+    $now = Get-Date
+    if ($now -lt $script:nextDescendantScanAt) { return }
+    $script:nextDescendantScanAt = $now.AddMilliseconds(500)
+    $snapshot = Get-ProcessSnapshot
+    if ($null -eq $snapshot) { return }
+    foreach ($task in $running) {
+        try {
+            $found = Get-DescendantMap $snapshot @([int]$task.WorkerPid) $task.TrackedDescendants
+            foreach ($key in @($found.Keys)) {
+                if (!$task.TrackedDescendants.ContainsKey([int]$key)) { $task.TrackedDescendants[[int]$key] = [string]$found[$key] }
+            }
+        } catch { }
+    }
+}
+
 function Step-Dependencies {
     foreach ($task in $tasks) {
         if ($task.Status -ne 'Pending') { continue }
@@ -947,8 +1178,8 @@ try {
             foreach ($task in $tasks) {
                 if ($task.Status -in @('Pending', 'Retrying', 'Running', 'Verifying')) {
                     if ($task.Status -eq 'Running' -and $task.RunState -and $task.RunState.Process) {
-                        $kill = Stop-ProcessTree $task.RunState.Process
-                        Add-SchedulerEvent 'timeout_kill' $task.Id ("role=worker pid=$($kill.Pid) signalled=$($kill.Signalled) exited=$($kill.Exited)")
+                        $kill = Stop-ProcessTree $task.RunState.Process $task.TrackedDescendants
+                        Add-SchedulerEvent 'timeout_kill' $task.Id ("role=worker pid=$($kill.Pid) signalled=$($kill.Signalled) exited=$($kill.Exited) orphans=$(@($kill.Orphans).Count)")
                         $task.RunState = $null
                     }
                     if ($task.Status -eq 'Verifying' -and $task.VerifyState -and $task.VerifyState.Capture -and $task.VerifyState.Capture.Process) {
@@ -961,6 +1192,7 @@ try {
             }
             break
         }
+        Update-TrackedWorkerDescendants
         foreach ($task in $tasks) {
             try {
                 if ($task.Status -eq 'Running') { Complete-WorkerAttempt $task }
@@ -969,8 +1201,8 @@ try {
                 $taskError = $_.Exception.Message
                 Add-SchedulerEvent 'task_exception' $task.Id $taskError
                 if ($task.RunState -and $task.RunState.Process) {
-                    $kill = Stop-ProcessTree $task.RunState.Process
-                    Add-SchedulerEvent 'task_exception_kill' $task.Id ("role=worker pid=$($kill.Pid) exited=$($kill.Exited)")
+                    $kill = Stop-ProcessTree $task.RunState.Process $task.TrackedDescendants
+                    Add-SchedulerEvent 'task_exception_kill' $task.Id ("role=worker pid=$($kill.Pid) exited=$($kill.Exited) orphans=$(@($kill.Orphans).Count)")
                     $task.RunState = $null
                 }
                 if ($task.VerifyState -and $task.VerifyState.Capture -and $task.VerifyState.Capture.Process) {
@@ -992,7 +1224,7 @@ try {
                         $taskError = $_.Exception.Message
                         Add-SchedulerEvent 'task_start_exception' $task.Id $taskError
                         if ($task.RunState -and $task.RunState.Process) {
-                            $kill = Stop-ProcessTree $task.RunState.Process
+                            $kill = Stop-ProcessTree $task.RunState.Process $task.TrackedDescendants
                             Add-SchedulerEvent 'task_exception_kill' $task.Id ("role=worker pid=$($kill.Pid) exited=$($kill.Exited)")
                             $task.RunState = $null
                         }
@@ -1019,7 +1251,7 @@ try {
                     $taskError = $_.Exception.Message
                     Add-SchedulerEvent 'task_start_exception' $task.Id $taskError
                     if ($task.RunState -and $task.RunState.Process) {
-                        $kill = Stop-ProcessTree $task.RunState.Process
+                        $kill = Stop-ProcessTree $task.RunState.Process $task.TrackedDescendants
                         Add-SchedulerEvent 'task_exception_kill' $task.Id ("role=worker pid=$($kill.Pid) exited=$($kill.Exited)")
                         $task.RunState = $null
                     }
@@ -1038,8 +1270,8 @@ try {
     foreach ($task in $tasks) {
         if ($task.Status -in @('Pending', 'Retrying', 'Running', 'Verifying')) {
             if ($task.Status -eq 'Running' -and $task.RunState -and $task.RunState.Process) {
-                $kill = Stop-ProcessTree $task.RunState.Process
-                Add-SchedulerEvent 'exception_kill' $task.Id ("role=worker pid=$($kill.Pid) exited=$($kill.Exited)")
+                $kill = Stop-ProcessTree $task.RunState.Process $task.TrackedDescendants
+                Add-SchedulerEvent 'exception_kill' $task.Id ("role=worker pid=$($kill.Pid) exited=$($kill.Exited) orphans=$(@($kill.Orphans).Count)")
                 $task.RunState = $null
             }
             if ($task.Status -eq 'Verifying' -and $task.VerifyState -and $task.VerifyState.Capture -and $task.VerifyState.Capture.Process) {
@@ -1056,6 +1288,55 @@ try {
 if ($reservationPath -and (Test-Path -LiteralPath $reservationPath)) {
     try { Remove-Item -LiteralPath $reservationPath -Force -ErrorAction Stop } catch { Add-SchedulerEvent 'reservation_cleanup_failed' '' $_.Exception.Message }
 }
+function Get-ConcurrencyEvidence([object[]]$AllTasks) {
+    $intervals = New-Object System.Collections.ArrayList
+    foreach ($task in $AllTasks) {
+        foreach ($attempt in @($task.AttemptHistory)) {
+            if ($null -eq $attempt) { continue }
+            if ([string]::IsNullOrWhiteSpace([string]$attempt.StartedAt) -or [string]::IsNullOrWhiteSpace([string]$attempt.EndedAt)) { continue }
+            $startTime = [datetime]::MinValue
+            $endTime = [datetime]::MinValue
+            try {
+                $startTime = [datetimeoffset]::Parse([string]$attempt.StartedAt).UtcDateTime
+                $endTime = [datetimeoffset]::Parse([string]$attempt.EndedAt).UtcDateTime
+            } catch { continue }
+            [void]$intervals.Add([pscustomobject]@{ TaskId = [string]$task.Id; Attempt = [int]$attempt.Attempt; Pid = $attempt.Pid; Start = $startTime; End = $endTime })
+        }
+    }
+    $maxConcurrent = 0
+    foreach ($interval in $intervals) {
+        $overlapCount = @($intervals | Where-Object { $_.Start -le $interval.Start -and $_.End -gt $interval.Start }).Count
+        if ($overlapCount -gt $maxConcurrent) { $maxConcurrent = $overlapCount }
+    }
+    $pairs = New-Object System.Collections.ArrayList
+    for ($i = 0; $i -lt $intervals.Count; $i++) {
+        for ($j = $i + 1; $j -lt $intervals.Count; $j++) {
+            $a = $intervals[$i]
+            $b = $intervals[$j]
+            $overlapStart = if ($a.Start -gt $b.Start) { $a.Start } else { $b.Start }
+            $overlapEnd = if ($a.End -lt $b.End) { $a.End } else { $b.End }
+            if ($overlapStart -lt $overlapEnd) {
+                [void]$pairs.Add([ordered]@{
+                    TaskA = $a.TaskId
+                    AttemptA = $a.Attempt
+                    PidA = $a.Pid
+                    TaskB = $b.TaskId
+                    AttemptB = $b.Attempt
+                    PidB = $b.Pid
+                    OverlapStart = $overlapStart.ToString('o')
+                    OverlapEnd = $overlapEnd.ToString('o')
+                    OverlapSeconds = [Math]::Round(($overlapEnd - $overlapStart).TotalSeconds, 3)
+                })
+            }
+        }
+    }
+    return [ordered]@{
+        WorkerAttemptIntervals = @($intervals).Count
+        MaxConcurrentWorkers = $maxConcurrent
+        OverlappingWorkerPairs = @($pairs)
+    }
+}
+
 $finishedAt = (Get-Date).ToString('o')
 $allPass = (@($tasks | Where-Object { $_.Status -ne 'Pass' }).Count -eq 0)
 $summary = [ordered]@{
@@ -1071,6 +1352,7 @@ $summary = [ordered]@{
     OpenPrQuery = $openPrQuery
     AllowUnknownOpenPr = [bool]$AllowUnknownOpenPr
     AllPass = $allPass
+    Concurrency = (Get-ConcurrencyEvidence @($tasks))
     Tasks = @($tasks | ForEach-Object {
         [ordered]@{
             Id = $_.Id
@@ -1094,6 +1376,10 @@ $summary = [ordered]@{
             Error = $_.Error
             StartedAt = $_.StartedAt
             EndedAt = $_.EndedAt
+            WorkerPid = $_.WorkerPid
+            WorkerEndedAt = $_.WorkerEndedAt
+            ClaudePid = $_.ClaudePid
+            AttemptHistory = @($_.AttemptHistory)
         }
     })
     Events = @($events)

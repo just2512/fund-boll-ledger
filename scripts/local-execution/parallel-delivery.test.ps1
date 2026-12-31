@@ -267,6 +267,28 @@ if ($taskId -eq 'nonretry-403') {
     Write-Output 'compile error at src/app.ts:403:7'
     exit 2
 }
+if ($taskId -eq 'nonretry-line429') {
+    Trace "NONRETRY_LINE429_ATTEMPT_$attempt"
+    Write-Output 'src/app.ts(429,7): error TS2322: Type string is not assignable to type number.'
+    exit 2
+}
+if ($taskId -eq 'orphan-child') {
+    Trace 'START'
+    $orphanPsi = New-Object System.Diagnostics.ProcessStartInfo
+    $orphanPsi.FileName = Join-Path $env:SystemRoot 'System32\WindowsPowerShell\v1.0\powershell.exe'
+    $orphanPsi.Arguments = '-NoProfile -Command "Start-Sleep -Seconds 90"'
+    $orphanPsi.UseShellExecute = $false
+    $orphanPsi.CreateNoWindow = $true
+    $orphanPsi.RedirectStandardInput = $true
+    $orphanPsi.RedirectStandardOutput = $true
+    $orphanPsi.RedirectStandardError = $true
+    $orphanProcess = [System.Diagnostics.Process]::Start($orphanPsi)
+    [IO.File]::WriteAllText((Join-Path $env:PARALLEL_TEST_DIR 'orphan-child.pid'), [string]$orphanProcess.Id, (New-Object System.Text.UTF8Encoding($false)))
+    Start-Sleep -Milliseconds 1800
+    Write-Output 'orphan-child failing without commit'
+    Trace 'END'
+    exit 6
+}
 if ($taskId -eq 'retry-dirty') {
     Trace "DIRTY_ATTEMPT_$attempt"
     $dirtyPath = Join-Path (Get-Location).Path 'src/dirty-residue.ts'
@@ -376,6 +398,8 @@ switch ($mode) {
         [ordered]@{ id = 'retry-429'; title = 'Retry 429'; branch = 'worker/retry-429'; plannedFiles = @('src/retry-429-production.ts'); prompt = 'Retry after 429 then commit src/retry-429-production.ts.'; maxAttempts = 3; retryBaseDelaySeconds = 0.4 },
         [ordered]@{ id = 'retry-exhausted'; title = 'Retry Exhausted'; branch = 'worker/retry-exhausted'; plannedFiles = @('src/retry-exhausted-production.ts'); prompt = 'Always returns 429.'; maxAttempts = 2; retryBaseDelaySeconds = 0.2 },
         [ordered]@{ id = 'nonretry-403'; title = 'Non Retryable Compiler Error'; branch = 'worker/nonretry-403'; plannedFiles = @('src/nonretry-403-production.ts'); prompt = 'Fails with a compiler line number containing 403.'; maxAttempts = 2; retryBaseDelaySeconds = 0.2 },
+        [ordered]@{ id = 'nonretry-line429'; title = 'Non Retryable Line 429 Error'; branch = 'worker/nonretry-line429'; plannedFiles = @('src/nonretry-line429-production.ts'); prompt = 'Fails with a compiler line number containing 429.'; maxAttempts = 2; retryBaseDelaySeconds = 0.2 },
+        [ordered]@{ id = 'orphan-child'; title = 'Worker Leaves Orphan Child'; branch = 'worker/orphan-child'; plannedFiles = @('src/orphan-child-production.ts'); prompt = 'Leaves a lingering child process behind and fails.'; maxAttempts = 1 },
         [ordered]@{ id = 'retry-dirty'; title = 'Retry With Dirty Residue'; branch = 'worker/retry-dirty'; plannedFiles = @('src/retry-dirty-production.ts'); prompt = 'Leaves dirty files and returns 429.'; maxAttempts = 3; retryBaseDelaySeconds = 0.3 },
         [ordered]@{ id = 'tail-ok'; title = 'Tail OK'; branch = 'worker/tail-ok'; dependsOn = @('retry-429'); plannedFiles = @('src/tail-ok-production.ts'); prompt = 'Create src/tail-ok-production.ts and commit it.' },
         [ordered]@{ id = 'open-pr'; title = 'Open PR Branch'; branch = 'worker/open-pr'; plannedFiles = @('src/open-pr-production.ts'); prompt = 'Must be rejected because an open PR exists.' },
@@ -452,6 +476,46 @@ switch ($mode) {
     Check 'retry_429_recovered' ($byId['retry-429'].Status -eq 'Pass' -and $byId['retry-429'].Attempts -eq 2 -and @($byId['retry-429'].Retries).Count -eq 1 -and $byId['retry-429'].Retries[0].ExitCode -eq 3) 'retry-429 must PASS on attempt 2 with one retry record'
     Check 'retry_exhausted_bounded' ($byId['retry-exhausted'].Status -eq 'Fail' -and $byId['retry-exhausted'].Attempts -eq 2 -and @($byId['retry-exhausted'].Retries).Count -eq 1 -and ([string]$byId['retry-exhausted'].Error) -match 'worker_failed') 'retry-exhausted must FAIL after bounded attempts=2'
     Check 'nonretry_403_no_retry' ($byId['nonretry-403'].Status -eq 'Fail' -and $byId['nonretry-403'].Attempts -eq 1 -and @($byId['nonretry-403'].Retries).Count -eq 0 -and ([string]$byId['nonretry-403'].Error) -match 'worker_failed') 'line number 403 in compiler output must not trigger a retry'
+    Check 'nonretry_line429_no_retry' ($byId['nonretry-line429'].Status -eq 'Fail' -and $byId['nonretry-line429'].Attempts -eq 1 -and @($byId['nonretry-line429'].Retries).Count -eq 0 -and ([string]$byId['nonretry-line429'].Error) -match 'worker_failed') "line number 429 in compiler output must not trigger a retry, got status=$($byId['nonretry-line429'].Status) attempts=$($byId['nonretry-line429'].Attempts) error=$($byId['nonretry-line429'].Error)"
+
+    # Attempt history / worker PID / Claude PID / summary concurrency evidence.
+    $okAAttempts = @($byId['ok-a'].AttemptHistory)
+    $okAAttemptOk = $false
+    if ($okAAttempts.Count -eq 1) {
+        $a0 = $okAAttempts[0]
+        $okAAttemptOk = ([int]$a0.Pid -gt 0) -and ([string]$a0.Outcome -eq 'pass') -and (-not [string]::IsNullOrWhiteSpace([string]$a0.StartedAt)) -and (-not [string]::IsNullOrWhiteSpace([string]$a0.EndedAt)) -and ([int]$a0.ExitCode -eq 0) -and ([string]$a0.ManifestStatus -eq 'finished') -and ([string]$a0.CommitSha -eq [string]$byId['ok-a'].CommitSha)
+    }
+    Check 'attempt_history_recorded' $okAAttemptOk "ok-a attempt history=$($okAAttempts | ConvertTo-Json -Depth 4 -Compress)"
+    Check 'summary_worker_pid_recorded' ([int]$byId['ok-a'].WorkerPid -gt 0 -and [int]$okAAttempts[0].Pid -eq [int]$byId['ok-a'].WorkerPid -and [int]$byId['ok-a'].WorkerPid -ne [int]$PID) "workerPid=$($byId['ok-a'].WorkerPid)"
+    $okAStartEvent = @($eventList | Where-Object { $_.Type -eq 'worker_start' -and $_.TaskId -eq 'ok-a' } | Select-Object -First 1)
+    Check 'worker_start_event_has_pid' ($okAStartEvent.Count -eq 1 -and ([string]$okAStartEvent[0].Message) -match "pid=$([int]$byId['ok-a'].WorkerPid)\b") "worker_start=$($okAStartEvent[0].Message)"
+    $okAManifestPath = Join-Path $dataRoot ('jobs\' + [string]$byId['ok-a'].JobId + '\manifest.json')
+    $okAManifest = $null
+    if (Test-Path -LiteralPath $okAManifestPath) { $okAManifest = [IO.File]::ReadAllText($okAManifestPath, [Text.Encoding]::UTF8) | ConvertFrom-Json }
+    $okAClaudePid = Get-Prop $okAManifest 'ClaudePid'
+    $okAClaudeProcess = Get-Prop $okAManifest 'ClaudeProcess'
+    Check 'claude_pid_recorded_for_ps1_wrapper' ($null -ne $okAClaudePid -and [int]$okAClaudePid -gt 0 -and $null -ne $okAClaudeProcess -and [int]$okAClaudeProcess.Pid -eq [int]$okAClaudePid -and [int]$byId['ok-a'].ClaudePid -eq [int]$okAClaudePid) "manifestClaudePid=$okAClaudePid summaryClaudePid=$($byId['ok-a'].ClaudePid)"
+    $retryAttempts = @($byId['retry-429'].AttemptHistory)
+    Check 'retry_attempt_history' ($retryAttempts.Count -eq 2 -and [string]$retryAttempts[0].Outcome -eq 'retry' -and [int]$retryAttempts[0].ExitCode -eq 3 -and [string]$retryAttempts[1].Outcome -eq 'pass') "retry attempts=$($retryAttempts | ConvertTo-Json -Depth 4 -Compress)"
+    $concurrency = $summary.Concurrency
+    $overlapSet = @{}
+    foreach ($pair in @($concurrency.OverlappingWorkerPairs)) {
+        $pairKey = @(([string]$pair.TaskA), ([string]$pair.TaskB)) | Sort-Object
+        $overlapSet[($pairKey -join '|')] = $pair
+    }
+    $threeWayOverlapInSummary = $overlapSet.ContainsKey('ok-a|ok-b') -and $overlapSet.ContainsKey('ok-a|ok-c') -and $overlapSet.ContainsKey('ok-b|ok-c')
+    Check 'summary_concurrency_evidence' ([int]$concurrency.MaxConcurrentWorkers -ge 3 -and $threeWayOverlapInSummary) "max=$($concurrency.MaxConcurrentWorkers) intervals=$($concurrency.WorkerAttemptIntervals) pairs=$(@($concurrency.OverlappingWorkerPairs).Count)"
+
+    $orphanTask = $byId['orphan-child']
+    $orphanPidFile = Join-Path $baseDir 'orphan-child.pid'
+    $orphanPid = 0
+    if (Test-Path -LiteralPath $orphanPidFile) { $orphanPid = [int]((Get-Content -LiteralPath $orphanPidFile -Raw).Trim()) }
+    $orphanAlive = $false
+    if ($orphanPid -gt 0) { $orphanAlive = [bool](Get-Process -Id $orphanPid -ErrorAction SilentlyContinue) }
+    $orphanReaped = @()
+    foreach ($oa in @($orphanTask.AttemptHistory)) { $orphanReaped += @($oa.OrphanedPids) }
+    Check 'orphan_child_task_failed' ($orphanTask.Status -eq 'Fail' -and $orphanTask.Attempts -eq 1) "status=$($orphanTask.Status) attempts=$($orphanTask.Attempts) error=$($orphanTask.Error)"
+    Check 'orphan_child_process_reaped' ($orphanPid -gt 0 -and !$orphanAlive -and @($orphanReaped) -contains $orphanPid) "orphanPid=$orphanPid alive=$orphanAlive reaped=$($orphanReaped -join ',')"
     $dirtyAttempt1 = @($traceLines | Where-Object { $_ -match "`tretry-dirty`t1`tDIRTY_ATTEMPT_1$" }).Count
     $dirtyAttempt2 = @($traceLines | Where-Object { $_ -match "`tretry-dirty`t" }).Count
     Check 'retry_dirty_not_retried' ($byId['retry-dirty'].Status -eq 'Fail' -and $byId['retry-dirty'].Attempts -eq 1 -and @($byId['retry-dirty'].Retries).Count -eq 0 -and ([string]$byId['retry-dirty'].Error) -match '^uncommitted_changes:' -and $dirtyAttempt1 -eq 1 -and $dirtyAttempt2 -eq 1) 'retry-dirty must fail once without retrying dirty residue'
@@ -865,6 +929,15 @@ class FakeGitShim {
     foreach ($key in $savedEnvironment.Keys) {
         try { [Environment]::SetEnvironmentVariable($key, $savedEnvironment[$key], 'Process') } catch { }
     }
+    try {
+        $orphanPidFileCleanup = Join-Path $baseDir 'orphan-child.pid'
+        if (Test-Path -LiteralPath $orphanPidFileCleanup) {
+            try {
+                $orphanCleanupPid = [int]((Get-Content -LiteralPath $orphanPidFileCleanup -Raw).Trim())
+                if ($orphanCleanupPid -gt 0) { & taskkill.exe /F /T /PID $orphanCleanupPid 2>$null | Out-Null }
+            } catch { }
+        }
+    } catch { }
     try {
         $processes = @(Get-CimInstance Win32_Process -ErrorAction SilentlyContinue | Where-Object { $_.CommandLine -and $_.CommandLine.Contains($baseDir) })
         foreach ($proc in $processes) {
