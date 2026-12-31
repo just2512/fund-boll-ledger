@@ -8,7 +8,7 @@ const RETRYABLE_STATUS = new Set([408, 425, 429, 500, 502, 503, 504]);
 
 /** Existing Eastmoney endpoints already using the native IPv4 request. */
 const EASTMONEY_NATIVE_HOSTS = ['push2.eastmoney.com', 'push2his.eastmoney.com'];
-const SZSE_NATIVE_HOST = 'fund.szse.cn';
+const SZSE_NATIVE_HOSTS = ['fund.szse.cn', 'www.szse.cn'];
 const SZSE_NATIVE_PATH = '/api/report/ShowReport/data';
 
 let nativeRequestSeq = 0;
@@ -38,7 +38,7 @@ function isNativeIpv4Url(input: RequestInfo | URL): boolean {
     if (EASTMONEY_NATIVE_HOSTS.includes(url.hostname)) return true;
     return url.protocol === 'https:'
       && (url.port === '' || url.port === '443')
-      && url.hostname === SZSE_NATIVE_HOST
+      && SZSE_NATIVE_HOSTS.includes(url.hostname)
       && url.pathname === SZSE_NATIVE_PATH;
   } catch {
     return false;

@@ -181,6 +181,34 @@ describe('Eastmoney native IPv4 request path', () => {
     expect(tauriHttpFetch).not.toHaveBeenCalled();
   });
 
+  it('routes the SZSE www official stock report endpoint through the native IPv4 command', async () => {
+    vi.mocked(isTauri).mockReturnValue(true);
+    const url = new URL('https://www.szse.cn/api/report/ShowReport/data');
+    url.searchParams.set('SHOWTYPE', 'JSON');
+    url.searchParams.set('CATALOGID', '1110');
+    url.searchParams.set('TABKEY', 'tab1');
+    url.searchParams.set('PAGENO', '1');
+    const body = '[{"metadata":{"recordcount":0},"data":[]}]';
+    vi.mocked(invoke).mockResolvedValue(JSON.parse(nativeResponse(body)));
+
+    const response = await fetchWithTransientRetry(
+      url,
+      { headers: { Referer: 'https://www.szse.cn/' } },
+      'SZSE official stock list',
+    );
+
+    expect(response.status).toBe(200);
+    expect(await response.text()).toBe(body);
+    expect(invoke).toHaveBeenCalledWith('eastmoney_ipv4_fetch', {
+      request: expect.objectContaining({
+        url: url.href,
+        headers: expect.arrayContaining(['referer: https://www.szse.cn/']),
+        requestId: expect.any(String),
+      }),
+    });
+    expect(tauriHttpFetch).not.toHaveBeenCalled();
+  });
+
   it('keeps unapproved paths on the existing plugin fetch instead of widening the native allowlist', async () => {
     vi.mocked(isTauri).mockReturnValue(true);
     vi.mocked(tauriHttpFetch).mockResolvedValue(new Response('ok', { status: 200 }));

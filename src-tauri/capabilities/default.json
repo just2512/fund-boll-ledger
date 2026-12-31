@@ -69,6 +69,12 @@
         },
         {
           "url": "https://www.cnindex.com.cn/market/market/getIndexDailyData*"
+        },
+        {
+          "url": "https://query.sse.com.cn/sseQuery/commonQuery.do*"
+        },
+        {
+          "url": "https://www.szse.cn/api/report/ShowReport/data*"
         }
       ]
     }
