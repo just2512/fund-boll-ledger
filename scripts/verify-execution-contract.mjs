@@ -1,4 +1,4 @@
-import { existsSync, readFileSync } from 'node:fs';
+import { existsSync, readFileSync, readdirSync } from 'node:fs';
 
 const read = (path) => {
   try { return readFileSync(path, 'utf8'); }
@@ -9,6 +9,7 @@ const read = (path) => {
 };
 
 const contract = read('docs/EXECUTION_CONTRACT.md');
+const scannerHandbook = read('docs/ETF_SCANNER_EXECUTION_HANDBOOK.md');
 const plan = read('docs/TECHNICAL_STATE_ANALYSIS_IMPLEMENTATION_PLAN.md');
 const audit = read('docs/TECHNICAL_STATE_SOURCE_AUDIT.md');
 const calibrationReport = read('docs/BOLL_MACD_CALIBRATION_REPORT.md');
@@ -29,6 +30,20 @@ for (const rule of [
   '历史重放',
 ]) {
   if (!contract.includes(rule)) throw new Error(`Execution contract lost mandatory scope rule: ${rule}`);
+}
+
+// The ETF scanner has a separate product contract from the legacy technical-state module.
+// Keep its non-negotiable exclusions explicit in the executable contract check.
+for (const rule of [
+  '定时扫描',
+  '后台常驻轮询',
+  '自动交易',
+  '券商账户连接',
+  '云同步',
+]) {
+  if (!scannerHandbook.includes(rule)) {
+    throw new Error(`ETF scanner handbook lost mandatory product boundary: ${rule}`);
+  }
 }
 
 for (const section of ['## 1.', '## 21.', '## 22.', '## 23.', '## 24.', '## 25.']) {
@@ -137,5 +152,20 @@ if (Object.keys(packageJson.scripts ?? {}).some((name) => /backtest|strategy-sim
   throw new Error('Out-of-scope backtest/strategy simulation npm scripts must not exist.');
 }
 
+// Reject only unambiguous product-entry names. This is deliberately not a repository-wide
+// keyword scan: legitimate manual refresh, provider fallback, and cache code remain allowed.
+const forbiddenScriptEntry = /(?:^|:)(?:scheduled?-scan|background-scan|auto-trade|broker-connect|cloud-sync)(?:$|[-:])/i;
+const forbiddenScripts = Object.keys(packageJson.scripts ?? {}).filter((name) => forbiddenScriptEntry.test(name));
+if (forbiddenScripts.length > 0) {
+  throw new Error(`Out-of-scope product scripts must not exist: ${forbiddenScripts.join(', ')}`);
+}
+const workflowNames = readdirSync('.github/workflows');
+const forbiddenWorkflowNames = workflowNames.filter((name) =>
+  /^(?:scheduled?-scan|background-scan|auto-trade|broker-connect|cloud-sync)(?:[-.].*)?\.ya?ml$/i.test(name),
+);
+if (forbiddenWorkflowNames.length > 0) {
+  throw new Error(`Out-of-scope product workflows must not exist: ${forbiddenWorkflowNames.join(', ')}`);
+}
+
 const passCount = matrix.requirements.filter((item) => item.status === 'PASS').length;
-console.log(`Execution contract verified: ${matrix.requirements.length} technical-state requirements, ${passCount} evidence-backed PASS; no backtest scope.`);
+console.log(`Execution contract verified: ${matrix.requirements.length} technical-state requirements, ${passCount} evidence-backed PASS; scanner exclusions and no backtest scope.`);
