@@ -114,6 +114,8 @@ export interface ManualEtfScanPerformance {
   manifestMs: number;
   planMs: number;
   primaryPrefetchMs: number;
+  /** Time spent in the lazy chunk-level fallback cache batch read (warm paths). */
+  fallbackPrefetchMs: number;
   itemsMs: number;
   phase2Ms: number;
   finalizeMs: number;
@@ -141,7 +143,7 @@ export interface ManualEtfScanPerformance {
 
 type ScanPerformanceState = {
   universeMs: number; manifestMs: number; planMs: number;
-  primaryPrefetchMs: number; itemsMs: number; phase2Ms: number; finalizeMs: number;
+  primaryPrefetchMs: number; fallbackPrefetchMs: number; itemsMs: number; phase2Ms: number; finalizeMs: number;
   progressRequested: number; progressEmitted: number; progressOnProgressMs: number;
   loadManifestCalls: number; loadManifestMs: number;
   loadManyCalls: number; loadManyMs: number;
@@ -152,7 +154,7 @@ type ScanPerformanceState = {
 function createScanPerformanceState(): ScanPerformanceState {
   return {
     universeMs: 0, manifestMs: 0, planMs: 0,
-    primaryPrefetchMs: 0, itemsMs: 0, phase2Ms: 0, finalizeMs: 0,
+    primaryPrefetchMs: 0, fallbackPrefetchMs: 0, itemsMs: 0, phase2Ms: 0, finalizeMs: 0,
     progressRequested: 0, progressEmitted: 0, progressOnProgressMs: 0,
     loadManifestCalls: 0, loadManifestMs: 0,
     loadManyCalls: 0, loadManyMs: 0,
@@ -168,6 +170,7 @@ function finishScanPerformance(state: ScanPerformanceState, startedAt: number): 
     manifestMs: state.manifestMs,
     planMs: state.planMs,
     primaryPrefetchMs: state.primaryPrefetchMs,
+    fallbackPrefetchMs: state.fallbackPrefetchMs,
     itemsMs: state.itemsMs,
     phase2Ms: state.phase2Ms,
     finalizeMs: state.finalizeMs,
@@ -517,20 +520,42 @@ interface ItemCacheReader {
   getAssigned(identity: HistoryCacheIdentity): Promise<HistoryCacheValidation>;
 }
 
+/** Chunk-level lazy batch read of both fallback provider caches for warm items. */
+type FallbackCachePrefetchLoader = () => Promise<ReadonlyMap<string, HistoryCacheValidation> | undefined>;
+
 /**
  * Per-ETF cache reader. Reading the primary identity never touches fallback
- * provider histories; when a warm path needs a fallback provider, both fallback
- * identities are read together in one driver transaction, while a cold cohort
+ * provider histories; when a warm path needs fallback providers, it first
+ * consults the chunk-level lazy fallback batch and otherwise reads both
+ * fallback identities together in one driver transaction, while a cold cohort
  * reads only its assigned provider. Nothing outlives the item pass.
  */
-function createItemCacheReader(repository: HistoryCacheRepository, item: ScanUniverseItem): ItemCacheReader {
+function createItemCacheReader(
+  repository: HistoryCacheRepository,
+  item: ScanUniverseItem,
+  prefetchedFallbacks?: FallbackCachePrefetchLoader,
+): ItemCacheReader {
   const fallbackIdentities = [
     cacheIdentity(item, 'BaoStock', FALLBACK_PARSER_VERSION['BaoStock']),
     cacheIdentity(item, '腾讯行情', FALLBACK_PARSER_VERSION['腾讯行情']),
   ];
+  const fallbackKeys = new Set(fallbackIdentities.map(historyCacheIdentityKey));
   const loaded = new Map<string, HistoryCacheValidation>();
-  const readIdentities = async (identities: readonly HistoryCacheIdentity[]): Promise<void> => {
+  const readIdentities = async (
+    identities: readonly HistoryCacheIdentity[],
+    allowPrefetchedFallback: boolean,
+  ): Promise<void> => {
     if (identities.length === 0) return;
+    if (allowPrefetchedFallback && prefetchedFallbacks) {
+      const keys = identities.map(historyCacheIdentityKey);
+      if (keys.every((key) => fallbackKeys.has(key))) {
+        const prefetched = await prefetchedFallbacks();
+        if (prefetched && keys.every((key) => prefetched.has(key))) {
+          for (const key of keys) loaded.set(key, prefetched.get(key)!);
+          return;
+        }
+      }
+    }
     if (repository.loadMany) {
       try {
         const batch = await repository.loadMany(identities);
@@ -552,22 +577,23 @@ function createItemCacheReader(repository: HistoryCacheRepository, item: ScanUni
   const load = async (
     identity: HistoryCacheIdentity,
     candidates: readonly HistoryCacheIdentity[],
+    allowPrefetchedFallback: boolean,
   ): Promise<HistoryCacheValidation> => {
     const key = historyCacheIdentityKey(identity);
     const cached = loaded.get(key);
     if (cached) return cached;
     const pending = candidates.filter((candidate) => !loaded.has(historyCacheIdentityKey(candidate)));
-    await readIdentities(pending);
+    await readIdentities(pending, allowPrefetchedFallback);
     return loaded.get(key) ?? { valid: false, reason: 'cache_missing' };
   };
   return {
     get(identity) {
       const key = historyCacheIdentityKey(identity);
-      const isFallback = fallbackIdentities.some((fallback) => historyCacheIdentityKey(fallback) === key);
-      return load(identity, isFallback ? fallbackIdentities : [identity]);
+      const isFallback = fallbackKeys.has(key);
+      return load(identity, isFallback ? fallbackIdentities : [identity], isFallback);
     },
     getAssigned(identity) {
-      return load(identity, [identity]);
+      return load(identity, [identity], false);
     },
   };
 }
@@ -585,7 +611,7 @@ export function cacheIdentity(item: ScanUniverseItem, provider = EASTMONEY_CACHE
   };
 }
 
-type PrimaryCachePrefetch = ReadonlyMap<string, HistoryCacheValidation>;
+type CacheValidationPrefetch = ReadonlyMap<string, HistoryCacheValidation>;
 
 /** Cold fallback cohorts deliberately read only their assigned provider cache. */
 function primaryCacheIdentityForItem(
@@ -597,16 +623,16 @@ function primaryCacheIdentityForItem(
 }
 
 /**
- * Read a chunk of primary identities in one repository.loadMany transaction
+ * Read a bounded set of identities in one repository.loadMany transaction
  * (one IndexedDB readonly transaction) and record misses as cache_missing so
  * workers never fall back to a second single-key read. On an unavailable batch
- * read, return undefined and let workers keep their existing single-item path
+ * read, return undefined and let callers keep their existing single-item path
  * and cacheErrors accounting.
  */
-async function prefetchPrimaryCacheValidations(
+async function prefetchCacheValidations(
   repository: HistoryCacheRepository | undefined,
   identities: readonly HistoryCacheIdentity[],
-): Promise<PrimaryCachePrefetch | undefined> {
+): Promise<CacheValidationPrefetch | undefined> {
   if (!repository?.loadMany || identities.length === 0) return undefined;
   try {
     const batch = await repository.loadMany(identities);
@@ -1792,9 +1818,10 @@ async function loadWithHistoryCache(
   attemptScope?: ProviderRequestScope,
   prefetchedPrimary?: HistoryCacheValidation,
   cacheManifest?: HistoryCacheManifest,
+  prefetchedFallbacks?: FallbackCachePrefetchLoader,
 ): Promise<ScanInputRow> {
   attemptScope ??= createProviderRequestScope();
-  const itemCaches = createItemCacheReader(repository, item);
+  const itemCaches = createItemCacheReader(repository, item, prefetchedFallbacks);
   const identity = cacheIdentity(item);
   let cached: HistoryCacheValidation;
   if (coldProvider && coldProvider !== '东方财富') {
@@ -2363,10 +2390,33 @@ export async function runManualEtfScan(
       );
       return identity ? [identity] : [];
     });
+    // Warm items may consult both fallback provider caches. Read them lazily per
+    // bounded chunk in one batch transaction; the batch only fires when an item
+    // in this chunk actually needs fallback history, so the fresh-primary fast
+    // path still never touches fallback records. Cold cohorts keep their
+    // assigned-provider-only reads and are excluded from this batch.
+    const fallbackIdentities = allRowsCold ? [] : chunkRows.flatMap((item) => {
+      if (coldCohorts?.has(`${item.exchange}:${item.code}`)) return [];
+      return FALLBACK_HISTORY_PROVIDERS.map((provider) =>
+        cacheIdentity(item, provider, FALLBACK_PARSER_VERSION[provider]));
+    });
+    let fallbackPrefetch: Promise<CacheValidationPrefetch | undefined> | undefined;
+    const loadFallbackPrefetch: FallbackCachePrefetchLoader = () => {
+      if (fallbackIdentities.length === 0) return Promise.resolve(undefined);
+      fallbackPrefetch ??= (async () => {
+        const startedAt = performanceState ? monotonicNow() : 0;
+        try {
+          return await prefetchCacheValidations(repository, fallbackIdentities);
+        } finally {
+          if (performanceState) performanceState.fallbackPrefetchMs += monotonicNow() - startedAt;
+        }
+      })();
+      return fallbackPrefetch;
+    };
     const prefetchStartedAt = performanceState ? monotonicNow() : 0;
     let primaryPrefetch = allRowsCold
       ? undefined
-      : await prefetchPrimaryCacheValidations(repository, primaryIdentities);
+      : await prefetchCacheValidations(repository, primaryIdentities);
     if (performanceState) performanceState.primaryPrefetchMs += monotonicNow() - prefetchStartedAt;
     if (signal.aborted) break;
     const chunkResults = await mapLimit(
@@ -2393,7 +2443,7 @@ export async function runManualEtfScan(
                 providerDiagnostics,
               }, requirements, prefetchedQuote,
                 coldCohorts?.get(`${item.exchange}:${item.code}`), providerHealth, quoteScope,
-                undefined, prefetchedPrimary, cacheManifest)
+                undefined, prefetchedPrimary, cacheManifest, loadFallbackPrefetch)
             : prefetchedQuote
               ? await (async () => {
                   const quote = eastmoneyQuoteContext(prefetchedQuote);
@@ -2432,6 +2482,7 @@ export async function runManualEtfScan(
       signal,
     );
     primaryPrefetch = undefined;
+    fallbackPrefetch = undefined;
     results.push(...chunkResults);
     if (signal.aborted) break;
   }
