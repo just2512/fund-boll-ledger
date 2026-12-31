@@ -203,7 +203,9 @@ enum CurlBackendRequirement {
 fn curl_backend_requirement(host: &str) -> Option<CurlBackendRequirement> {
     match host {
         "push2his.eastmoney.com" => Some(CurlBackendRequirement::OpenSslCompatible),
-        "fund.szse.cn" | "www.szse.cn" | "push2.eastmoney.com" => Some(CurlBackendRequirement::System),
+        "fund.szse.cn" | "www.szse.cn" | "push2.eastmoney.com" => {
+            Some(CurlBackendRequirement::System)
+        }
         _ => None,
     }
 }
