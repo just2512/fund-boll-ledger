@@ -70,6 +70,38 @@ function ssePage(pageNo: number, pageSize: number, pageCount: number, total: num
   return jsonResponse({ pageHelp: { pageNo, pageSize, pageCount, total, data } });
 }
 
+function sseSuspensionPage(
+  pageNo: number,
+  pageSize: number,
+  pageCount: number,
+  total: number,
+  data: unknown[],
+): Response {
+  return jsonResponse({ pageHelp: { pageNo, pageSize, pageCount, total, data } });
+}
+
+function szseStatusPage(
+  tabKey: 'tab1' | 'tab2',
+  pageNo: number,
+  pagesize: number,
+  pagecount: number,
+  recordcount: number,
+  data: unknown[],
+  snapshotDate = '2026-12-31 ',
+): Response {
+  const table = (key: 'tab1' | 'tab2') => ({
+    metadata: key === tabKey
+      ? { catalogid: 'fxjsb', tabkey: key, pageno: pageNo, pagesize, pagecount, recordcount, subname: snapshotDate }
+      : { catalogid: 'fxjsb', tabkey: key, pageno: 1, pagesize: 20, pagecount: 0, recordcount: 0, subname: snapshotDate },
+    data: key === tabKey ? data : [],
+  });
+  return jsonResponse([table('tab1'), table('tab2')]);
+}
+
+function isSseSuspensionRequest(url: URL): boolean {
+  return url.hostname === 'query.sse.com.cn' && url.searchParams.get('sqlId') === 'GW_PL_JYTS_TFPXX';
+}
+
 function szsePage(
   pageNo: number,
   pagesize: number,
@@ -109,12 +141,26 @@ describe('fetchOfficialStockUniverse', () => {
       const url = new URL(String(input));
       calls.push({ url, init, label });
       if (url.hostname === 'query.sse.com.cn') {
+        if (isSseSuspensionRequest(url)) {
+          return sseSuspensionPage(1, 200, 1, 1, [
+            { productCode: '600001', startStopDate: '20261201', endStopDate: '' },
+          ]);
+        }
         const pageNo = Number(url.searchParams.get('pageHelp.pageNo'));
         return pageNo === 1
           ? ssePage(1, 2, 2, 3, [sseListed, sseBShare])
           : ssePage(2, 2, 2, 3, [sseDelisted]);
       }
       if (url.hostname === 'www.szse.cn') {
+        if (url.searchParams.get('CATALOGID') === 'fxjsb') {
+          const tabKey = url.searchParams.get('TABKEY') as 'tab1' | 'tab2';
+          if (tabKey === 'tab1') {
+            return szseStatusPage('tab1', 1, 20, 1, 1, [
+              { zqdm: '300750', gsjc: '<a><u>宁德时代</u></a>' },
+            ]);
+          }
+          return szseStatusPage('tab2', 1, 20, 0, 0, []);
+        }
         const pageNo = Number(url.searchParams.get('PAGENO'));
         return pageNo === 1
           ? szsePage(1, 1, 2, 2, [szseRowA])
@@ -144,6 +190,11 @@ describe('fetchOfficialStockUniverse', () => {
       excludedNonAShareRowCount: 1,
     });
     expect(snapshot.sse.rows.map((row) => row.code)).toEqual(['600000', '600001']);
+    expect(snapshot.sse.rows[0].suspensionStatus).toBe('trading');
+    expect(snapshot.sse.rows[0].statusEvidence.suspensionStatus).toEqual({
+      field: 'GW_PL_JYTS_TFPXX', value: '20261231:not_in_suspension_list',
+    });
+    expect(snapshot.sse.rows[1].suspensionStatus).toBe('unknown');
     expect(snapshot.szse).toMatchObject({
       exchange: 'SZSE',
       endpoint: 'https://www.szse.cn/api/report/ShowReport/data',
@@ -156,6 +207,15 @@ describe('fetchOfficialStockUniverse', () => {
       excludedNonAShareRowCount: 0,
     });
     expect(snapshot.szse.rows.map((row) => row.code)).toEqual(['000001', '300750']);
+    expect(snapshot.szse.rows[0]).toMatchObject({
+      stStatus: 'not_st', delistingPeriod: 'no', suspensionStatus: 'unknown',
+    });
+    expect(snapshot.szse.rows[1]).toMatchObject({
+      stStatus: 'st', delistingPeriod: 'no', suspensionStatus: 'unknown',
+    });
+    expect(snapshot.szse.rows[1].statusEvidence.stStatus).toEqual({
+      field: 'CATALOGID=fxjsb&TABKEY=tab1', value: 'in_list',
+    });
     expect(snapshot.rows.map((row) => row.code)).toEqual(['600000', '600001', '000001', '300750']);
     expect(snapshot.exchangeCoverage).toBe(STOCK_EXCHANGE_COVERAGE);
     expect(snapshot.technicalScreening).toBe(STOCK_TECHNICAL_SCREENING_GATE);
@@ -175,9 +235,10 @@ describe('fetchOfficialStockUniverse', () => {
     expect(Object.isFrozen(snapshot.rows[0].sourceEvidence)).toBe(true);
     expect(Object.isFrozen(snapshot.rows[0].raw)).toBe(true);
 
-    expect(calls).toHaveLength(4);
+    expect(calls).toHaveLength(7);
     expect(calls.map((call) => call.url.hostname)).toEqual([
-      'query.sse.com.cn', 'query.sse.com.cn', 'www.szse.cn', 'www.szse.cn',
+      'query.sse.com.cn', 'query.sse.com.cn', 'query.sse.com.cn',
+      'www.szse.cn', 'www.szse.cn', 'www.szse.cn', 'www.szse.cn',
     ]);
     const sseCall = calls[0];
     expect(sseCall.url.searchParams.get('sqlId')).toBe('COMMON_SSE_CP_GPJCTPZ_GPLB_GP_L');
@@ -190,14 +251,33 @@ describe('fetchOfficialStockUniverse', () => {
     expect(calls[1].url.searchParams.get('pageHelp.pageNo')).toBe('2');
     expect(snapshot.sse.rows[1].sourceEvidence.requestParams['pageHelp.pageNo']).toBe('2');
 
-    const szseCall = calls[2];
+    const suspensionCall = calls[2];
+    expect(suspensionCall.url.hostname).toBe('query.sse.com.cn');
+    expect(suspensionCall.url.pathname).toBe('/commonSoaQuery.do');
+    expect(suspensionCall.url.searchParams.get('sqlId')).toBe('GW_PL_JYTS_TFPXX');
+    expect(suspensionCall.url.searchParams.get('isPagination')).toBe('true');
+    expect(suspensionCall.url.searchParams.get('startStopDate')).toBe('20261231');
+    expect(suspensionCall.url.searchParams.get('endStopDate')).toBe('');
+    expect(suspensionCall.url.searchParams.get('pageHelp.pageSize')).toBe('200');
+    expect(new Headers(suspensionCall.init.headers).get('referer')).toBe('https://www.sse.com.cn/');
+
+    const szseCall = calls[3];
     expect(szseCall.url.searchParams.get('SHOWTYPE')).toBe('JSON');
     expect(szseCall.url.searchParams.get('CATALOGID')).toBe('1110');
     expect(szseCall.url.searchParams.get('TABKEY')).toBe('tab1');
     expect(szseCall.url.searchParams.get('PAGENO')).toBe('1');
     expect(new Headers(szseCall.init.headers).get('referer')).toBe('https://www.szse.cn/');
-    expect(calls[3].url.searchParams.get('PAGENO')).toBe('2');
+    expect(calls[4].url.searchParams.get('PAGENO')).toBe('2');
     expect(snapshot.szse.rows[1].sourceEvidence.requestParams.PAGENO).toBe('2');
+
+    const riskWarningCall = calls[5];
+    expect(riskWarningCall.url.searchParams.get('CATALOGID')).toBe('fxjsb');
+    expect(riskWarningCall.url.searchParams.get('TABKEY')).toBe('tab1');
+    expect(riskWarningCall.url.searchParams.get('PAGENO')).toBe('1');
+    const delistingCall = calls[6];
+    expect(delistingCall.url.searchParams.get('CATALOGID')).toBe('fxjsb');
+    expect(delistingCall.url.searchParams.get('TABKEY')).toBe('tab2');
+    expect(delistingCall.url.searchParams.get('PAGENO')).toBe('1');
   });
 
   it('rejects an aborted signal before reaching either source', async () => {
@@ -286,6 +366,7 @@ describe('fetchOfficialStockUniverse', () => {
   it('rejects SZSE snapshots without a verifiable snapshot date', async () => {
     const request: OfficialStockUniverseRequest = vi.fn(async (input) => {
       const url = new URL(String(input));
+      if (isSseSuspensionRequest(url)) return sseSuspensionPage(1, 200, 0, 0, []);
       if (url.hostname === 'query.sse.com.cn') return ssePage(1, 1, 1, 1, [sseListed]);
       return szsePage(1, 20, 1, 1, [szseRowA], 'not-a-date');
     });
@@ -297,6 +378,7 @@ describe('fetchOfficialStockUniverse', () => {
   it('rejects SZSE pagination metadata that changes between pages', async () => {
     const request: OfficialStockUniverseRequest = vi.fn(async (input) => {
       const url = new URL(String(input));
+      if (isSseSuspensionRequest(url)) return sseSuspensionPage(1, 200, 0, 0, []);
       if (url.hostname === 'query.sse.com.cn') return ssePage(1, 1, 1, 1, [sseListed]);
       const pageNo = Number(url.searchParams.get('PAGENO'));
       return pageNo === 1
@@ -306,5 +388,105 @@ describe('fetchOfficialStockUniverse', () => {
     const error = await captureStockError(() => fetchOfficialStockUniverse(new AbortController().signal, request));
     expect(error.code).toBe('PAGE_SEQUENCE_MISMATCH');
     expect(error.details).toMatchObject({ exchange: 'SZSE', requestedPage: 2 });
+  });
+
+  it('paginates the SZSE fxjsb report and applies both pages of official ST codes', async () => {
+    const request: OfficialStockUniverseRequest = vi.fn(async (input) => {
+      const url = new URL(String(input));
+      if (url.hostname === 'query.sse.com.cn') {
+        if (isSseSuspensionRequest(url)) return sseSuspensionPage(1, 200, 0, 0, []);
+        return ssePage(1, 1, 1, 1, [sseListed]);
+      }
+      if (url.searchParams.get('CATALOGID') === 'fxjsb') {
+        const tabKey = url.searchParams.get('TABKEY') as 'tab1' | 'tab2';
+        if (tabKey === 'tab2') return szseStatusPage('tab2', 1, 20, 0, 0, []);
+        const pageNo = Number(url.searchParams.get('PAGENO'));
+        return pageNo === 1
+          ? szseStatusPage('tab1', 1, 1, 2, 2, [{ zqdm: '300750', gsjc: '<a><u>宁德时代</u></a>' }])
+          : szseStatusPage('tab1', 2, 1, 2, 2, [{ zqdm: '000001', gsjc: '<a><u>平安银行</u></a>' }]);
+      }
+      return szsePage(1, 2, 1, 2, [szseRowA, szseRowB]);
+    });
+
+    const snapshot = await fetchOfficialStockUniverse(
+      new AbortController().signal,
+      request,
+      () => '2026-12-31T00:00:00.000Z',
+    );
+    expect(snapshot.szse.rows.map((row) => [row.code, row.stStatus])).toEqual([
+      ['000001', 'st'],
+      ['300750', 'st'],
+    ]);
+  });
+
+  it('rejects fxjsb codes that do not belong to the SZSE A-share list', async () => {
+    const request: OfficialStockUniverseRequest = vi.fn(async (input) => {
+      const url = new URL(String(input));
+      if (url.hostname === 'query.sse.com.cn') {
+        if (isSseSuspensionRequest(url)) return sseSuspensionPage(1, 200, 0, 0, []);
+        return ssePage(1, 1, 1, 1, [sseListed]);
+      }
+      if (url.searchParams.get('CATALOGID') === 'fxjsb') {
+        const tabKey = url.searchParams.get('TABKEY') as 'tab1' | 'tab2';
+        if (tabKey === 'tab2') return szseStatusPage('tab2', 1, 20, 0, 0, []);
+        return szseStatusPage('tab1', 1, 20, 1, 1, [{ zqdm: '300750', gsjc: '<a><u>宁德时代</u></a>' }]);
+      }
+      return szsePage(1, 20, 1, 1, [szseRowA]);
+    });
+    const error = await captureStockError(() => fetchOfficialStockUniverse(new AbortController().signal, request));
+    expect(error.code).toBe('OFFICIAL_STATUS_MISMATCH');
+    expect(error.details).toMatchObject({ exchange: 'SZSE', tabKey: 'tab1', code: '300750' });
+  });
+
+  it('rejects fxjsb snapshots whose date differs from the SZSE A-share list snapshot date', async () => {
+    const request: OfficialStockUniverseRequest = vi.fn(async (input) => {
+      const url = new URL(String(input));
+      if (url.hostname === 'query.sse.com.cn') {
+        if (isSseSuspensionRequest(url)) return sseSuspensionPage(1, 200, 0, 0, []);
+        return ssePage(1, 1, 1, 1, [sseListed]);
+      }
+      if (url.searchParams.get('CATALOGID') === 'fxjsb') {
+        const tabKey = url.searchParams.get('TABKEY') as 'tab1' | 'tab2';
+        if (tabKey === 'tab2') return szseStatusPage('tab2', 1, 20, 0, 0, []);
+        return szseStatusPage('tab1', 1, 20, 1, 1, [{ zqdm: '000001', gsjc: '<a><u>平安银行</u></a>' }], '2026-12-30 ');
+      }
+      return szsePage(1, 20, 1, 1, [szseRowA]);
+    });
+    const error = await captureStockError(() => fetchOfficialStockUniverse(new AbortController().signal, request));
+    expect(error.code).toBe('OFFICIAL_STATUS_MISMATCH');
+    expect(error.details).toMatchObject({
+      exchange: 'SZSE', tabKey: 'tab1', aListSnapshotDate: '2026-12-31', statusSnapshotDate: '2026-12-30',
+    });
+  });
+
+  it('rejects an empty SZSE risk-warning list instead of marking every A share as not ST', async () => {
+    const request: OfficialStockUniverseRequest = vi.fn(async (input) => {
+      const url = new URL(String(input));
+      if (url.hostname === 'query.sse.com.cn') {
+        if (isSseSuspensionRequest(url)) return sseSuspensionPage(1, 200, 0, 0, []);
+        return ssePage(1, 1, 1, 1, [sseListed]);
+      }
+      if (url.searchParams.get('CATALOGID') === 'fxjsb') {
+        const tabKey = url.searchParams.get('TABKEY') as 'tab1' | 'tab2';
+        return szseStatusPage(tabKey, 1, 20, 0, 0, []);
+      }
+      return szsePage(1, 20, 1, 1, [szseRowA]);
+    });
+    const error = await captureStockError(() => fetchOfficialStockUniverse(new AbortController().signal, request));
+    expect(error.code).toBe('INVALID_OFFICIAL_PAYLOAD');
+    expect(error.message).toContain('风险警示股票');
+  });
+
+  it('rejects inconsistent SSE suspension pagination metadata', async () => {
+    const request: OfficialStockUniverseRequest = vi.fn(async (input) => {
+      const url = new URL(String(input));
+      if (isSseSuspensionRequest(url)) {
+        return sseSuspensionPage(1, 200, 1, 2, [{ productCode: '600180', startStopDate: '20261215', endStopDate: '' }]);
+      }
+      return ssePage(1, 1, 1, 1, [sseListed]);
+    });
+    const error = await captureStockError(() => fetchOfficialStockUniverse(new AbortController().signal, request));
+    expect(error.code).toBe('INVALID_PAGE_METADATA');
+    expect(error.details).toMatchObject({ label: 'SSE suspension' });
   });
 });

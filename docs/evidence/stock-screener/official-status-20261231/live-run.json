@@ -1,0 +1,836 @@
+{
+  "summary": {
+    "fetchedAt": "2026-12-31T14:07:37.233Z",
+    "elapsedMs": 45614,
+    "requestCount": 156,
+    "allHttp200": true,
+    "totalBytes": 6056311,
+    "sse": {
+      "total": 2523,
+      "fetchedRowCount": 2523,
+      "excludedNonAShareRowCount": 54,
+      "listed": 2319,
+      "delisted": 150,
+      "unknownListing": 0,
+      "st": 79,
+      "notSt": 2240,
+      "stUnknown": 150,
+      "suspended": [
+        "600180 *ST瑞茂",
+        "603213 镇洋发展",
+        "603359 *ST东珠",
+        "688066 *ST航图"
+      ],
+      "trading": 2315,
+      "suspensionUnknown": 150,
+      "delistingPeriodUnknown": 2469
+    },
+    "szse": {
+      "total": 2907,
+      "listed": 2907,
+      "st": 113,
+      "notSt": 2794,
+      "stUnknown": 0,
+      "delistingPeriodYes": 0,
+      "delistingPeriodNo": 2907,
+      "delistingPeriodUnknown": 0,
+      "suspensionUnknown": 2907,
+      "stSamples": [
+        "000010 *ST美丽",
+        "000056 *ST皇庭",
+        "000078 ST海王",
+        "000488 ST晨鸣",
+        "000609 *ST中迪"
+      ]
+    },
+    "mergedRows": 5376,
+    "technicalScreening": {
+      "adjustmentBasis": "UNFROZEN",
+      "technicalScreeningAllowed": false,
+      "strategyMatchAllowed": false,
+      "reason": "股票复权口径尚未冻结（none/qfq/hfq 未验证）；本模块只输出官方证券池与身份/状态数据，不输出技术筛选结果或策略 MATCH"
+    }
+  },
+  "requests": [
+    {
+      "url": "https://query.sse.com.cn/sseQuery/commonQuery.do?sqlId=COMMON_SSE_CP_GPJCTPZ_GPLB_GP_L&isPagination=true&pageHelp.cacheSize=1&pageHelp.beginPage=1&pageHelp.endPage=1&pageHelp.pageSize=2000&pageHelp.pageNo=1",
+      "status": 200,
+      "bytes": 2280378
+    },
+    {
+      "url": "https://query.sse.com.cn/sseQuery/commonQuery.do?sqlId=COMMON_SSE_CP_GPJCTPZ_GPLB_GP_L&isPagination=true&pageHelp.cacheSize=1&pageHelp.beginPage=2&pageHelp.endPage=2&pageHelp.pageSize=2000&pageHelp.pageNo=2",
+      "status": 200,
+      "bytes": 605278
+    },
+    {
+      "url": "https://query.sse.com.cn/commonSoaQuery.do?sqlId=GW_PL_JYTS_TFPXX&isPagination=true&pageHelp.cacheSize=1&pageHelp.beginPage=1&pageHelp.endPage=1&pageHelp.pageSize=200&pageHelp.pageNo=1&productCode=&keyWords=&startStopDate=20261231&endStopDate=",
+      "status": 200,
+      "bytes": 6301
+    },
+    {
+      "url": "https://www.szse.cn/api/report/ShowReport/data?SHOWTYPE=JSON&CATALOGID=1110&TABKEY=tab1&PAGENO=1",
+      "status": 200,
+      "bytes": 21479
+    },
+    {
+      "url": "https://www.szse.cn/api/report/ShowReport/data?SHOWTYPE=JSON&CATALOGID=1110&TABKEY=tab1&PAGENO=2",
+      "status": 200,
+      "bytes": 21497
+    },
+    {
+      "url": "https://www.szse.cn/api/report/ShowReport/data?SHOWTYPE=JSON&CATALOGID=1110&TABKEY=tab1&PAGENO=3",
+      "status": 200,
+      "bytes": 21520
+    },
+    {
+      "url": "https://www.szse.cn/api/report/ShowReport/data?SHOWTYPE=JSON&CATALOGID=1110&TABKEY=tab1&PAGENO=4",
+      "status": 200,
+      "bytes": 21502
+    },
+    {
+      "url": "https://www.szse.cn/api/report/ShowReport/data?SHOWTYPE=JSON&CATALOGID=1110&TABKEY=tab1&PAGENO=5",
+      "status": 200,
+      "bytes": 21485
+    },
+    {
+      "url": "https://www.szse.cn/api/report/ShowReport/data?SHOWTYPE=JSON&CATALOGID=1110&TABKEY=tab1&PAGENO=6",
+      "status": 200,
+      "bytes": 21491
+    },
+    {
+      "url": "https://www.szse.cn/api/report/ShowReport/data?SHOWTYPE=JSON&CATALOGID=1110&TABKEY=tab1&PAGENO=7",
+      "status": 200,
+      "bytes": 21501
+    },
+    {
+      "url": "https://www.szse.cn/api/report/ShowReport/data?SHOWTYPE=JSON&CATALOGID=1110&TABKEY=tab1&PAGENO=8",
+      "status": 200,
+      "bytes": 21488
+    },
+    {
+      "url": "https://www.szse.cn/api/report/ShowReport/data?SHOWTYPE=JSON&CATALOGID=1110&TABKEY=tab1&PAGENO=9",
+      "status": 200,
+      "bytes": 21492
+    },
+    {
+      "url": "https://www.szse.cn/api/report/ShowReport/data?SHOWTYPE=JSON&CATALOGID=1110&TABKEY=tab1&PAGENO=10",
+      "status": 200,
+      "bytes": 21482
+    },
+    {
+      "url": "https://www.szse.cn/api/report/ShowReport/data?SHOWTYPE=JSON&CATALOGID=1110&TABKEY=tab1&PAGENO=11",
+      "status": 200,
+      "bytes": 21501
+    },
+    {
+      "url": "https://www.szse.cn/api/report/ShowReport/data?SHOWTYPE=JSON&CATALOGID=1110&TABKEY=tab1&PAGENO=12",
+      "status": 200,
+      "bytes": 21504
+    },
+    {
+      "url": "https://www.szse.cn/api/report/ShowReport/data?SHOWTYPE=JSON&CATALOGID=1110&TABKEY=tab1&PAGENO=13",
+      "status": 200,
+      "bytes": 21499
+    },
+    {
+      "url": "https://www.szse.cn/api/report/ShowReport/data?SHOWTYPE=JSON&CATALOGID=1110&TABKEY=tab1&PAGENO=14",
+      "status": 200,
+      "bytes": 21493
+    },
+    {
+      "url": "https://www.szse.cn/api/report/ShowReport/data?SHOWTYPE=JSON&CATALOGID=1110&TABKEY=tab1&PAGENO=15",
+      "status": 200,
+      "bytes": 21479
+    },
+    {
+      "url": "https://www.szse.cn/api/report/ShowReport/data?SHOWTYPE=JSON&CATALOGID=1110&TABKEY=tab1&PAGENO=16",
+      "status": 200,
+      "bytes": 21493
+    },
+    {
+      "url": "https://www.szse.cn/api/report/ShowReport/data?SHOWTYPE=JSON&CATALOGID=1110&TABKEY=tab1&PAGENO=17",
+      "status": 200,
+      "bytes": 21493
+    },
+    {
+      "url": "https://www.szse.cn/api/report/ShowReport/data?SHOWTYPE=JSON&CATALOGID=1110&TABKEY=tab1&PAGENO=18",
+      "status": 200,
+      "bytes": 21477
+    },
+    {
+      "url": "https://www.szse.cn/api/report/ShowReport/data?SHOWTYPE=JSON&CATALOGID=1110&TABKEY=tab1&PAGENO=19",
+      "status": 200,
+      "bytes": 21494
+    },
+    {
+      "url": "https://www.szse.cn/api/report/ShowReport/data?SHOWTYPE=JSON&CATALOGID=1110&TABKEY=tab1&PAGENO=20",
+      "status": 200,
+      "bytes": 21503
+    },
+    {
+      "url": "https://www.szse.cn/api/report/ShowReport/data?SHOWTYPE=JSON&CATALOGID=1110&TABKEY=tab1&PAGENO=21",
+      "status": 200,
+      "bytes": 21497
+    },
+    {
+      "url": "https://www.szse.cn/api/report/ShowReport/data?SHOWTYPE=JSON&CATALOGID=1110&TABKEY=tab1&PAGENO=22",
+      "status": 200,
+      "bytes": 21489
+    },
+    {
+      "url": "https://www.szse.cn/api/report/ShowReport/data?SHOWTYPE=JSON&CATALOGID=1110&TABKEY=tab1&PAGENO=23",
+      "status": 200,
+      "bytes": 21518
+    },
+    {
+      "url": "https://www.szse.cn/api/report/ShowReport/data?SHOWTYPE=JSON&CATALOGID=1110&TABKEY=tab1&PAGENO=24",
+      "status": 200,
+      "bytes": 21520
+    },
+    {
+      "url": "https://www.szse.cn/api/report/ShowReport/data?SHOWTYPE=JSON&CATALOGID=1110&TABKEY=tab1&PAGENO=25",
+      "status": 200,
+      "bytes": 21505
+    },
+    {
+      "url": "https://www.szse.cn/api/report/ShowReport/data?SHOWTYPE=JSON&CATALOGID=1110&TABKEY=tab1&PAGENO=26",
+      "status": 200,
+      "bytes": 21565
+    },
+    {
+      "url": "https://www.szse.cn/api/report/ShowReport/data?SHOWTYPE=JSON&CATALOGID=1110&TABKEY=tab1&PAGENO=27",
+      "status": 200,
+      "bytes": 21545
+    },
+    {
+      "url": "https://www.szse.cn/api/report/ShowReport/data?SHOWTYPE=JSON&CATALOGID=1110&TABKEY=tab1&PAGENO=28",
+      "status": 200,
+      "bytes": 21487
+    },
+    {
+      "url": "https://www.szse.cn/api/report/ShowReport/data?SHOWTYPE=JSON&CATALOGID=1110&TABKEY=tab1&PAGENO=29",
+      "status": 200,
+      "bytes": 21486
+    },
+    {
+      "url": "https://www.szse.cn/api/report/ShowReport/data?SHOWTYPE=JSON&CATALOGID=1110&TABKEY=tab1&PAGENO=30",
+      "status": 200,
+      "bytes": 21493
+    },
+    {
+      "url": "https://www.szse.cn/api/report/ShowReport/data?SHOWTYPE=JSON&CATALOGID=1110&TABKEY=tab1&PAGENO=31",
+      "status": 200,
+      "bytes": 21492
+    },
+    {
+      "url": "https://www.szse.cn/api/report/ShowReport/data?SHOWTYPE=JSON&CATALOGID=1110&TABKEY=tab1&PAGENO=32",
+      "status": 200,
+      "bytes": 21471
+    },
+    {
+      "url": "https://www.szse.cn/api/report/ShowReport/data?SHOWTYPE=JSON&CATALOGID=1110&TABKEY=tab1&PAGENO=33",
+      "status": 200,
+      "bytes": 21501
+    },
+    {
+      "url": "https://www.szse.cn/api/report/ShowReport/data?SHOWTYPE=JSON&CATALOGID=1110&TABKEY=tab1&PAGENO=34",
+      "status": 200,
+      "bytes": 21490
+    },
+    {
+      "url": "https://www.szse.cn/api/report/ShowReport/data?SHOWTYPE=JSON&CATALOGID=1110&TABKEY=tab1&PAGENO=35",
+      "status": 200,
+      "bytes": 21463
+    },
+    {
+      "url": "https://www.szse.cn/api/report/ShowReport/data?SHOWTYPE=JSON&CATALOGID=1110&TABKEY=tab1&PAGENO=36",
+      "status": 200,
+      "bytes": 21489
+    },
+    {
+      "url": "https://www.szse.cn/api/report/ShowReport/data?SHOWTYPE=JSON&CATALOGID=1110&TABKEY=tab1&PAGENO=37",
+      "status": 200,
+      "bytes": 21467
+    },
+    {
+      "url": "https://www.szse.cn/api/report/ShowReport/data?SHOWTYPE=JSON&CATALOGID=1110&TABKEY=tab1&PAGENO=38",
+      "status": 200,
+      "bytes": 21487
+    },
+    {
+      "url": "https://www.szse.cn/api/report/ShowReport/data?SHOWTYPE=JSON&CATALOGID=1110&TABKEY=tab1&PAGENO=39",
+      "status": 200,
+      "bytes": 21494
+    },
+    {
+      "url": "https://www.szse.cn/api/report/ShowReport/data?SHOWTYPE=JSON&CATALOGID=1110&TABKEY=tab1&PAGENO=40",
+      "status": 200,
+      "bytes": 21497
+    },
+    {
+      "url": "https://www.szse.cn/api/report/ShowReport/data?SHOWTYPE=JSON&CATALOGID=1110&TABKEY=tab1&PAGENO=41",
+      "status": 200,
+      "bytes": 21469
+    },
+    {
+      "url": "https://www.szse.cn/api/report/ShowReport/data?SHOWTYPE=JSON&CATALOGID=1110&TABKEY=tab1&PAGENO=42",
+      "status": 200,
+      "bytes": 21494
+    },
+    {
+      "url": "https://www.szse.cn/api/report/ShowReport/data?SHOWTYPE=JSON&CATALOGID=1110&TABKEY=tab1&PAGENO=43",
+      "status": 200,
+      "bytes": 21462
+    },
+    {
+      "url": "https://www.szse.cn/api/report/ShowReport/data?SHOWTYPE=JSON&CATALOGID=1110&TABKEY=tab1&PAGENO=44",
+      "status": 200,
+      "bytes": 21482
+    },
+    {
+      "url": "https://www.szse.cn/api/report/ShowReport/data?SHOWTYPE=JSON&CATALOGID=1110&TABKEY=tab1&PAGENO=45",
+      "status": 200,
+      "bytes": 21483
+    },
+    {
+      "url": "https://www.szse.cn/api/report/ShowReport/data?SHOWTYPE=JSON&CATALOGID=1110&TABKEY=tab1&PAGENO=46",
+      "status": 200,
+      "bytes": 21478
+    },
+    {
+      "url": "https://www.szse.cn/api/report/ShowReport/data?SHOWTYPE=JSON&CATALOGID=1110&TABKEY=tab1&PAGENO=47",
+      "status": 200,
+      "bytes": 21495
+    },
+    {
+      "url": "https://www.szse.cn/api/report/ShowReport/data?SHOWTYPE=JSON&CATALOGID=1110&TABKEY=tab1&PAGENO=48",
+      "status": 200,
+      "bytes": 21474
+    },
+    {
+      "url": "https://www.szse.cn/api/report/ShowReport/data?SHOWTYPE=JSON&CATALOGID=1110&TABKEY=tab1&PAGENO=49",
+      "status": 200,
+      "bytes": 21492
+    },
+    {
+      "url": "https://www.szse.cn/api/report/ShowReport/data?SHOWTYPE=JSON&CATALOGID=1110&TABKEY=tab1&PAGENO=50",
+      "status": 200,
+      "bytes": 21480
+    },
+    {
+      "url": "https://www.szse.cn/api/report/ShowReport/data?SHOWTYPE=JSON&CATALOGID=1110&TABKEY=tab1&PAGENO=51",
+      "status": 200,
+      "bytes": 21477
+    },
+    {
+      "url": "https://www.szse.cn/api/report/ShowReport/data?SHOWTYPE=JSON&CATALOGID=1110&TABKEY=tab1&PAGENO=52",
+      "status": 200,
+      "bytes": 21465
+    },
+    {
+      "url": "https://www.szse.cn/api/report/ShowReport/data?SHOWTYPE=JSON&CATALOGID=1110&TABKEY=tab1&PAGENO=53",
+      "status": 200,
+      "bytes": 21481
+    },
+    {
+      "url": "https://www.szse.cn/api/report/ShowReport/data?SHOWTYPE=JSON&CATALOGID=1110&TABKEY=tab1&PAGENO=54",
+      "status": 200,
+      "bytes": 21460
+    },
+    {
+      "url": "https://www.szse.cn/api/report/ShowReport/data?SHOWTYPE=JSON&CATALOGID=1110&TABKEY=tab1&PAGENO=55",
+      "status": 200,
+      "bytes": 21479
+    },
+    {
+      "url": "https://www.szse.cn/api/report/ShowReport/data?SHOWTYPE=JSON&CATALOGID=1110&TABKEY=tab1&PAGENO=56",
+      "status": 200,
+      "bytes": 21471
+    },
+    {
+      "url": "https://www.szse.cn/api/report/ShowReport/data?SHOWTYPE=JSON&CATALOGID=1110&TABKEY=tab1&PAGENO=57",
+      "status": 200,
+      "bytes": 21476
+    },
+    {
+      "url": "https://www.szse.cn/api/report/ShowReport/data?SHOWTYPE=JSON&CATALOGID=1110&TABKEY=tab1&PAGENO=58",
+      "status": 200,
+      "bytes": 21463
+    },
+    {
+      "url": "https://www.szse.cn/api/report/ShowReport/data?SHOWTYPE=JSON&CATALOGID=1110&TABKEY=tab1&PAGENO=59",
+      "status": 200,
+      "bytes": 21471
+    },
+    {
+      "url": "https://www.szse.cn/api/report/ShowReport/data?SHOWTYPE=JSON&CATALOGID=1110&TABKEY=tab1&PAGENO=60",
+      "status": 200,
+      "bytes": 21482
+    },
+    {
+      "url": "https://www.szse.cn/api/report/ShowReport/data?SHOWTYPE=JSON&CATALOGID=1110&TABKEY=tab1&PAGENO=61",
+      "status": 200,
+      "bytes": 21469
+    },
+    {
+      "url": "https://www.szse.cn/api/report/ShowReport/data?SHOWTYPE=JSON&CATALOGID=1110&TABKEY=tab1&PAGENO=62",
+      "status": 200,
+      "bytes": 21454
+    },
+    {
+      "url": "https://www.szse.cn/api/report/ShowReport/data?SHOWTYPE=JSON&CATALOGID=1110&TABKEY=tab1&PAGENO=63",
+      "status": 200,
+      "bytes": 21467
+    },
+    {
+      "url": "https://www.szse.cn/api/report/ShowReport/data?SHOWTYPE=JSON&CATALOGID=1110&TABKEY=tab1&PAGENO=64",
+      "status": 200,
+      "bytes": 21476
+    },
+    {
+      "url": "https://www.szse.cn/api/report/ShowReport/data?SHOWTYPE=JSON&CATALOGID=1110&TABKEY=tab1&PAGENO=65",
+      "status": 200,
+      "bytes": 21458
+    },
+    {
+      "url": "https://www.szse.cn/api/report/ShowReport/data?SHOWTYPE=JSON&CATALOGID=1110&TABKEY=tab1&PAGENO=66",
+      "status": 200,
+      "bytes": 21447
+    },
+    {
+      "url": "https://www.szse.cn/api/report/ShowReport/data?SHOWTYPE=JSON&CATALOGID=1110&TABKEY=tab1&PAGENO=67",
+      "status": 200,
+      "bytes": 21460
+    },
+    {
+      "url": "https://www.szse.cn/api/report/ShowReport/data?SHOWTYPE=JSON&CATALOGID=1110&TABKEY=tab1&PAGENO=68",
+      "status": 200,
+      "bytes": 21464
+    },
+    {
+      "url": "https://www.szse.cn/api/report/ShowReport/data?SHOWTYPE=JSON&CATALOGID=1110&TABKEY=tab1&PAGENO=69",
+      "status": 200,
+      "bytes": 21472
+    },
+    {
+      "url": "https://www.szse.cn/api/report/ShowReport/data?SHOWTYPE=JSON&CATALOGID=1110&TABKEY=tab1&PAGENO=70",
+      "status": 200,
+      "bytes": 21474
+    },
+    {
+      "url": "https://www.szse.cn/api/report/ShowReport/data?SHOWTYPE=JSON&CATALOGID=1110&TABKEY=tab1&PAGENO=71",
+      "status": 200,
+      "bytes": 21467
+    },
+    {
+      "url": "https://www.szse.cn/api/report/ShowReport/data?SHOWTYPE=JSON&CATALOGID=1110&TABKEY=tab1&PAGENO=72",
+      "status": 200,
+      "bytes": 21463
+    },
+    {
+      "url": "https://www.szse.cn/api/report/ShowReport/data?SHOWTYPE=JSON&CATALOGID=1110&TABKEY=tab1&PAGENO=73",
+      "status": 200,
+      "bytes": 21482
+    },
+    {
+      "url": "https://www.szse.cn/api/report/ShowReport/data?SHOWTYPE=JSON&CATALOGID=1110&TABKEY=tab1&PAGENO=74",
+      "status": 200,
+      "bytes": 21477
+    },
+    {
+      "url": "https://www.szse.cn/api/report/ShowReport/data?SHOWTYPE=JSON&CATALOGID=1110&TABKEY=tab1&PAGENO=75",
+      "status": 200,
+      "bytes": 21502
+    },
+    {
+      "url": "https://www.szse.cn/api/report/ShowReport/data?SHOWTYPE=JSON&CATALOGID=1110&TABKEY=tab1&PAGENO=76",
+      "status": 200,
+      "bytes": 21554
+    },
+    {
+      "url": "https://www.szse.cn/api/report/ShowReport/data?SHOWTYPE=JSON&CATALOGID=1110&TABKEY=tab1&PAGENO=77",
+      "status": 200,
+      "bytes": 21544
+    },
+    {
+      "url": "https://www.szse.cn/api/report/ShowReport/data?SHOWTYPE=JSON&CATALOGID=1110&TABKEY=tab1&PAGENO=78",
+      "status": 200,
+      "bytes": 21534
+    },
+    {
+      "url": "https://www.szse.cn/api/report/ShowReport/data?SHOWTYPE=JSON&CATALOGID=1110&TABKEY=tab1&PAGENO=79",
+      "status": 200,
+      "bytes": 21533
+    },
+    {
+      "url": "https://www.szse.cn/api/report/ShowReport/data?SHOWTYPE=JSON&CATALOGID=1110&TABKEY=tab1&PAGENO=80",
+      "status": 200,
+      "bytes": 21530
+    },
+    {
+      "url": "https://www.szse.cn/api/report/ShowReport/data?SHOWTYPE=JSON&CATALOGID=1110&TABKEY=tab1&PAGENO=81",
+      "status": 200,
+      "bytes": 21541
+    },
+    {
+      "url": "https://www.szse.cn/api/report/ShowReport/data?SHOWTYPE=JSON&CATALOGID=1110&TABKEY=tab1&PAGENO=82",
+      "status": 200,
+      "bytes": 21536
+    },
+    {
+      "url": "https://www.szse.cn/api/report/ShowReport/data?SHOWTYPE=JSON&CATALOGID=1110&TABKEY=tab1&PAGENO=83",
+      "status": 200,
+      "bytes": 21536
+    },
+    {
+      "url": "https://www.szse.cn/api/report/ShowReport/data?SHOWTYPE=JSON&CATALOGID=1110&TABKEY=tab1&PAGENO=84",
+      "status": 200,
+      "bytes": 21539
+    },
+    {
+      "url": "https://www.szse.cn/api/report/ShowReport/data?SHOWTYPE=JSON&CATALOGID=1110&TABKEY=tab1&PAGENO=85",
+      "status": 200,
+      "bytes": 21527
+    },
+    {
+      "url": "https://www.szse.cn/api/report/ShowReport/data?SHOWTYPE=JSON&CATALOGID=1110&TABKEY=tab1&PAGENO=86",
+      "status": 200,
+      "bytes": 21526
+    },
+    {
+      "url": "https://www.szse.cn/api/report/ShowReport/data?SHOWTYPE=JSON&CATALOGID=1110&TABKEY=tab1&PAGENO=87",
+      "status": 200,
+      "bytes": 21549
+    },
+    {
+      "url": "https://www.szse.cn/api/report/ShowReport/data?SHOWTYPE=JSON&CATALOGID=1110&TABKEY=tab1&PAGENO=88",
+      "status": 200,
+      "bytes": 21525
+    },
+    {
+      "url": "https://www.szse.cn/api/report/ShowReport/data?SHOWTYPE=JSON&CATALOGID=1110&TABKEY=tab1&PAGENO=89",
+      "status": 200,
+      "bytes": 21549
+    },
+    {
+      "url": "https://www.szse.cn/api/report/ShowReport/data?SHOWTYPE=JSON&CATALOGID=1110&TABKEY=tab1&PAGENO=90",
+      "status": 200,
+      "bytes": 21540
+    },
+    {
+      "url": "https://www.szse.cn/api/report/ShowReport/data?SHOWTYPE=JSON&CATALOGID=1110&TABKEY=tab1&PAGENO=91",
+      "status": 200,
+      "bytes": 21538
+    },
+    {
+      "url": "https://www.szse.cn/api/report/ShowReport/data?SHOWTYPE=JSON&CATALOGID=1110&TABKEY=tab1&PAGENO=92",
+      "status": 200,
+      "bytes": 21542
+    },
+    {
+      "url": "https://www.szse.cn/api/report/ShowReport/data?SHOWTYPE=JSON&CATALOGID=1110&TABKEY=tab1&PAGENO=93",
+      "status": 200,
+      "bytes": 21529
+    },
+    {
+      "url": "https://www.szse.cn/api/report/ShowReport/data?SHOWTYPE=JSON&CATALOGID=1110&TABKEY=tab1&PAGENO=94",
+      "status": 200,
+      "bytes": 21537
+    },
+    {
+      "url": "https://www.szse.cn/api/report/ShowReport/data?SHOWTYPE=JSON&CATALOGID=1110&TABKEY=tab1&PAGENO=95",
+      "status": 200,
+      "bytes": 21530
+    },
+    {
+      "url": "https://www.szse.cn/api/report/ShowReport/data?SHOWTYPE=JSON&CATALOGID=1110&TABKEY=tab1&PAGENO=96",
+      "status": 200,
+      "bytes": 21531
+    },
+    {
+      "url": "https://www.szse.cn/api/report/ShowReport/data?SHOWTYPE=JSON&CATALOGID=1110&TABKEY=tab1&PAGENO=97",
+      "status": 200,
+      "bytes": 21529
+    },
+    {
+      "url": "https://www.szse.cn/api/report/ShowReport/data?SHOWTYPE=JSON&CATALOGID=1110&TABKEY=tab1&PAGENO=98",
+      "status": 200,
+      "bytes": 21528
+    },
+    {
+      "url": "https://www.szse.cn/api/report/ShowReport/data?SHOWTYPE=JSON&CATALOGID=1110&TABKEY=tab1&PAGENO=99",
+      "status": 200,
+      "bytes": 21532
+    },
+    {
+      "url": "https://www.szse.cn/api/report/ShowReport/data?SHOWTYPE=JSON&CATALOGID=1110&TABKEY=tab1&PAGENO=100",
+      "status": 200,
+      "bytes": 21543
+    },
+    {
+      "url": "https://www.szse.cn/api/report/ShowReport/data?SHOWTYPE=JSON&CATALOGID=1110&TABKEY=tab1&PAGENO=101",
+      "status": 200,
+      "bytes": 21537
+    },
+    {
+      "url": "https://www.szse.cn/api/report/ShowReport/data?SHOWTYPE=JSON&CATALOGID=1110&TABKEY=tab1&PAGENO=102",
+      "status": 200,
+      "bytes": 21530
+    },
+    {
+      "url": "https://www.szse.cn/api/report/ShowReport/data?SHOWTYPE=JSON&CATALOGID=1110&TABKEY=tab1&PAGENO=103",
+      "status": 200,
+      "bytes": 21528
+    },
+    {
+      "url": "https://www.szse.cn/api/report/ShowReport/data?SHOWTYPE=JSON&CATALOGID=1110&TABKEY=tab1&PAGENO=104",
+      "status": 200,
+      "bytes": 21541
+    },
+    {
+      "url": "https://www.szse.cn/api/report/ShowReport/data?SHOWTYPE=JSON&CATALOGID=1110&TABKEY=tab1&PAGENO=105",
+      "status": 200,
+      "bytes": 21531
+    },
+    {
+      "url": "https://www.szse.cn/api/report/ShowReport/data?SHOWTYPE=JSON&CATALOGID=1110&TABKEY=tab1&PAGENO=106",
+      "status": 200,
+      "bytes": 21537
+    },
+    {
+      "url": "https://www.szse.cn/api/report/ShowReport/data?SHOWTYPE=JSON&CATALOGID=1110&TABKEY=tab1&PAGENO=107",
+      "status": 200,
+      "bytes": 21545
+    },
+    {
+      "url": "https://www.szse.cn/api/report/ShowReport/data?SHOWTYPE=JSON&CATALOGID=1110&TABKEY=tab1&PAGENO=108",
+      "status": 200,
+      "bytes": 21519
+    },
+    {
+      "url": "https://www.szse.cn/api/report/ShowReport/data?SHOWTYPE=JSON&CATALOGID=1110&TABKEY=tab1&PAGENO=109",
+      "status": 200,
+      "bytes": 21532
+    },
+    {
+      "url": "https://www.szse.cn/api/report/ShowReport/data?SHOWTYPE=JSON&CATALOGID=1110&TABKEY=tab1&PAGENO=110",
+      "status": 200,
+      "bytes": 21548
+    },
+    {
+      "url": "https://www.szse.cn/api/report/ShowReport/data?SHOWTYPE=JSON&CATALOGID=1110&TABKEY=tab1&PAGENO=111",
+      "status": 200,
+      "bytes": 21553
+    },
+    {
+      "url": "https://www.szse.cn/api/report/ShowReport/data?SHOWTYPE=JSON&CATALOGID=1110&TABKEY=tab1&PAGENO=112",
+      "status": 200,
+      "bytes": 21543
+    },
+    {
+      "url": "https://www.szse.cn/api/report/ShowReport/data?SHOWTYPE=JSON&CATALOGID=1110&TABKEY=tab1&PAGENO=113",
+      "status": 200,
+      "bytes": 21545
+    },
+    {
+      "url": "https://www.szse.cn/api/report/ShowReport/data?SHOWTYPE=JSON&CATALOGID=1110&TABKEY=tab1&PAGENO=114",
+      "status": 200,
+      "bytes": 21530
+    },
+    {
+      "url": "https://www.szse.cn/api/report/ShowReport/data?SHOWTYPE=JSON&CATALOGID=1110&TABKEY=tab1&PAGENO=115",
+      "status": 200,
+      "bytes": 21579
+    },
+    {
+      "url": "https://www.szse.cn/api/report/ShowReport/data?SHOWTYPE=JSON&CATALOGID=1110&TABKEY=tab1&PAGENO=116",
+      "status": 200,
+      "bytes": 21645
+    },
+    {
+      "url": "https://www.szse.cn/api/report/ShowReport/data?SHOWTYPE=JSON&CATALOGID=1110&TABKEY=tab1&PAGENO=117",
+      "status": 200,
+      "bytes": 21651
+    },
+    {
+      "url": "https://www.szse.cn/api/report/ShowReport/data?SHOWTYPE=JSON&CATALOGID=1110&TABKEY=tab1&PAGENO=118",
+      "status": 200,
+      "bytes": 21648
+    },
+    {
+      "url": "https://www.szse.cn/api/report/ShowReport/data?SHOWTYPE=JSON&CATALOGID=1110&TABKEY=tab1&PAGENO=119",
+      "status": 200,
+      "bytes": 21657
+    },
+    {
+      "url": "https://www.szse.cn/api/report/ShowReport/data?SHOWTYPE=JSON&CATALOGID=1110&TABKEY=tab1&PAGENO=120",
+      "status": 200,
+      "bytes": 21657
+    },
+    {
+      "url": "https://www.szse.cn/api/report/ShowReport/data?SHOWTYPE=JSON&CATALOGID=1110&TABKEY=tab1&PAGENO=121",
+      "status": 200,
+      "bytes": 21671
+    },
+    {
+      "url": "https://www.szse.cn/api/report/ShowReport/data?SHOWTYPE=JSON&CATALOGID=1110&TABKEY=tab1&PAGENO=122",
+      "status": 200,
+      "bytes": 21643
+    },
+    {
+      "url": "https://www.szse.cn/api/report/ShowReport/data?SHOWTYPE=JSON&CATALOGID=1110&TABKEY=tab1&PAGENO=123",
+      "status": 200,
+      "bytes": 21645
+    },
+    {
+      "url": "https://www.szse.cn/api/report/ShowReport/data?SHOWTYPE=JSON&CATALOGID=1110&TABKEY=tab1&PAGENO=124",
+      "status": 200,
+      "bytes": 21653
+    },
+    {
+      "url": "https://www.szse.cn/api/report/ShowReport/data?SHOWTYPE=JSON&CATALOGID=1110&TABKEY=tab1&PAGENO=125",
+      "status": 200,
+      "bytes": 21648
+    },
+    {
+      "url": "https://www.szse.cn/api/report/ShowReport/data?SHOWTYPE=JSON&CATALOGID=1110&TABKEY=tab1&PAGENO=126",
+      "status": 200,
+      "bytes": 21661
+    },
+    {
+      "url": "https://www.szse.cn/api/report/ShowReport/data?SHOWTYPE=JSON&CATALOGID=1110&TABKEY=tab1&PAGENO=127",
+      "status": 200,
+      "bytes": 21659
+    },
+    {
+      "url": "https://www.szse.cn/api/report/ShowReport/data?SHOWTYPE=JSON&CATALOGID=1110&TABKEY=tab1&PAGENO=128",
+      "status": 200,
+      "bytes": 21657
+    },
+    {
+      "url": "https://www.szse.cn/api/report/ShowReport/data?SHOWTYPE=JSON&CATALOGID=1110&TABKEY=tab1&PAGENO=129",
+      "status": 200,
+      "bytes": 21671
+    },
+    {
+      "url": "https://www.szse.cn/api/report/ShowReport/data?SHOWTYPE=JSON&CATALOGID=1110&TABKEY=tab1&PAGENO=130",
+      "status": 200,
+      "bytes": 21661
+    },
+    {
+      "url": "https://www.szse.cn/api/report/ShowReport/data?SHOWTYPE=JSON&CATALOGID=1110&TABKEY=tab1&PAGENO=131",
+      "status": 200,
+      "bytes": 21665
+    },
+    {
+      "url": "https://www.szse.cn/api/report/ShowReport/data?SHOWTYPE=JSON&CATALOGID=1110&TABKEY=tab1&PAGENO=132",
+      "status": 200,
+      "bytes": 21664
+    },
+    {
+      "url": "https://www.szse.cn/api/report/ShowReport/data?SHOWTYPE=JSON&CATALOGID=1110&TABKEY=tab1&PAGENO=133",
+      "status": 200,
+      "bytes": 21642
+    },
+    {
+      "url": "https://www.szse.cn/api/report/ShowReport/data?SHOWTYPE=JSON&CATALOGID=1110&TABKEY=tab1&PAGENO=134",
+      "status": 200,
+      "bytes": 21636
+    },
+    {
+      "url": "https://www.szse.cn/api/report/ShowReport/data?SHOWTYPE=JSON&CATALOGID=1110&TABKEY=tab1&PAGENO=135",
+      "status": 200,
+      "bytes": 21644
+    },
+    {
+      "url": "https://www.szse.cn/api/report/ShowReport/data?SHOWTYPE=JSON&CATALOGID=1110&TABKEY=tab1&PAGENO=136",
+      "status": 200,
+      "bytes": 21642
+    },
+    {
+      "url": "https://www.szse.cn/api/report/ShowReport/data?SHOWTYPE=JSON&CATALOGID=1110&TABKEY=tab1&PAGENO=137",
+      "status": 200,
+      "bytes": 21648
+    },
+    {
+      "url": "https://www.szse.cn/api/report/ShowReport/data?SHOWTYPE=JSON&CATALOGID=1110&TABKEY=tab1&PAGENO=138",
+      "status": 200,
+      "bytes": 21654
+    },
+    {
+      "url": "https://www.szse.cn/api/report/ShowReport/data?SHOWTYPE=JSON&CATALOGID=1110&TABKEY=tab1&PAGENO=139",
+      "status": 200,
+      "bytes": 21651
+    },
+    {
+      "url": "https://www.szse.cn/api/report/ShowReport/data?SHOWTYPE=JSON&CATALOGID=1110&TABKEY=tab1&PAGENO=140",
+      "status": 200,
+      "bytes": 21651
+    },
+    {
+      "url": "https://www.szse.cn/api/report/ShowReport/data?SHOWTYPE=JSON&CATALOGID=1110&TABKEY=tab1&PAGENO=141",
+      "status": 200,
+      "bytes": 21647
+    },
+    {
+      "url": "https://www.szse.cn/api/report/ShowReport/data?SHOWTYPE=JSON&CATALOGID=1110&TABKEY=tab1&PAGENO=142",
+      "status": 200,
+      "bytes": 21651
+    },
+    {
+      "url": "https://www.szse.cn/api/report/ShowReport/data?SHOWTYPE=JSON&CATALOGID=1110&TABKEY=tab1&PAGENO=143",
+      "status": 200,
+      "bytes": 21648
+    },
+    {
+      "url": "https://www.szse.cn/api/report/ShowReport/data?SHOWTYPE=JSON&CATALOGID=1110&TABKEY=tab1&PAGENO=144",
+      "status": 200,
+      "bytes": 21653
+    },
+    {
+      "url": "https://www.szse.cn/api/report/ShowReport/data?SHOWTYPE=JSON&CATALOGID=1110&TABKEY=tab1&PAGENO=145",
+      "status": 200,
+      "bytes": 21642
+    },
+    {
+      "url": "https://www.szse.cn/api/report/ShowReport/data?SHOWTYPE=JSON&CATALOGID=1110&TABKEY=tab1&PAGENO=146",
+      "status": 200,
+      "bytes": 17962
+    },
+    {
+      "url": "https://www.szse.cn/api/report/ShowReport/data?SHOWTYPE=JSON&CATALOGID=fxjsb&TABKEY=tab1&PAGENO=1",
+      "status": 200,
+      "bytes": 3913
+    },
+    {
+      "url": "https://www.szse.cn/api/report/ShowReport/data?SHOWTYPE=JSON&CATALOGID=fxjsb&TABKEY=tab1&PAGENO=2",
+      "status": 200,
+      "bytes": 3915
+    },
+    {
+      "url": "https://www.szse.cn/api/report/ShowReport/data?SHOWTYPE=JSON&CATALOGID=fxjsb&TABKEY=tab1&PAGENO=3",
+      "status": 200,
+      "bytes": 3917
+    },
+    {
+      "url": "https://www.szse.cn/api/report/ShowReport/data?SHOWTYPE=JSON&CATALOGID=fxjsb&TABKEY=tab1&PAGENO=4",
+      "status": 200,
+      "bytes": 3917
+    },
+    {
+      "url": "https://www.szse.cn/api/report/ShowReport/data?SHOWTYPE=JSON&CATALOGID=fxjsb&TABKEY=tab1&PAGENO=5",
+      "status": 200,
+      "bytes": 3919
+    },
+    {
+      "url": "https://www.szse.cn/api/report/ShowReport/data?SHOWTYPE=JSON&CATALOGID=fxjsb&TABKEY=tab1&PAGENO=6",
+      "status": 200,
+      "bytes": 3218
+    },
+    {
+      "url": "https://www.szse.cn/api/report/ShowReport/data?SHOWTYPE=JSON&CATALOGID=fxjsb&TABKEY=tab2&PAGENO=1",
+      "status": 200,
+      "bytes": 1133
+    }
+  ]
+}
