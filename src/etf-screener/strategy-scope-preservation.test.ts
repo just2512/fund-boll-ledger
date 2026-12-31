@@ -12,11 +12,18 @@ import { evaluateEtfRowWithStrategyPipeline } from './etf-strategy-adapter';
 import { validateFilterConfig } from './filter';
 import { emptyFilterConfig } from './presets';
 import { migrateFilterConfig } from './migration';
-import { APPROVED_STRATEGY_IDS } from './types';
+import { APPROVED_STRATEGY_IDS, RPS_STRATEGY_ID } from './types';
 import type { DailyBar } from './history';
 import type { EtfScanRow, FilterConfig, PeriodMetricSnapshot } from './types';
-import { APPROVED_ETF_STRATEGY_DEFINITIONS } from './etf-production-strategies';
-import { MA_VOLUME_STRATEGY_ID, TURTLE_TRADE_STRATEGY_ID } from './sequoia-strategies';
+import {
+  APPROVED_ETF_STRATEGY_DEFINITIONS,
+  ETF_SELECTABLE_STRATEGY_DEFINITIONS,
+} from './etf-production-strategies';
+import {
+  HIGH_TIGHT_FLAG_STRATEGY_ID,
+  MA_VOLUME_STRATEGY_ID,
+  TURTLE_TRADE_STRATEGY_ID,
+} from './sequoia-strategies';
 
 function genTradingBars(count: number): DailyBar[] {
   const bars: DailyBar[] = [];
@@ -100,15 +107,28 @@ function monthlyDifConfig(): FilterConfig {
 
 describe('approved strategy scope preservation', () => {
   it('keeps the approved ETF strategy set wired and emitted by buildEtfScanRow', () => {
-    expect(APPROVED_STRATEGY_IDS).toEqual([MA_VOLUME_STRATEGY_ID, TURTLE_TRADE_STRATEGY_ID]);
+    expect(APPROVED_STRATEGY_IDS).toEqual([
+      MA_VOLUME_STRATEGY_ID,
+      TURTLE_TRADE_STRATEGY_ID,
+      HIGH_TIGHT_FLAG_STRATEGY_ID,
+      RPS_STRATEGY_ID,
+    ]);
     expect(APPROVED_ETF_STRATEGY_DEFINITIONS.map((definition) => definition.id)).toEqual([
       MA_VOLUME_STRATEGY_ID,
       TURTLE_TRADE_STRATEGY_ID,
+      HIGH_TIGHT_FLAG_STRATEGY_ID,
+    ]);
+    expect(ETF_SELECTABLE_STRATEGY_DEFINITIONS.map((definition) => definition.id)).toEqual([
+      MA_VOLUME_STRATEGY_ID,
+      TURTLE_TRADE_STRATEGY_ID,
+      HIGH_TIGHT_FLAG_STRATEGY_ID,
+      RPS_STRATEGY_ID,
     ]);
     const row = buildEtfScanRow(inputRow(genTradingBars(200)));
     expect(row.strategyResults?.map((result) => result.strategyId)).toEqual([
       MA_VOLUME_STRATEGY_ID,
       TURTLE_TRADE_STRATEGY_ID,
+      HIGH_TIGHT_FLAG_STRATEGY_ID,
     ]);
     expect(row.strategyResults?.every((result) => result.status === 'UNKNOWN')).toBe(true);
     expect(row.strategyResults?.every((result) => result.reason?.includes('MISSING_FIELD'))).toBe(true);

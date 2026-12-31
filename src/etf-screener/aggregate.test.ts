@@ -82,6 +82,20 @@ describe('聚合输入校验', () => {
     expect(() => aggregateWeekly(bars([['2026-12-04', 0]]))).toThrow(/无效收盘价/);
   });
 
+  it('same-date duplicate with equal close dedupes while sorted fast path stays in effect', () => {
+    const weekly = aggregateWeekly(bars([
+      ['2026-12-01', 1.1], ['2026-12-01', 1.1], ['2026-12-04', 1.4], ['2026-12-04', 1.4],
+    ]));
+    expect(weekly).toEqual([{ date: '2026-12-04', close: 1.4 }]);
+  });
+
+  it('unsorted duplicate with equal close still dedupes through the legacy path', () => {
+    const weekly = aggregateWeekly(bars([
+      ['2026-12-04', 1.4], ['2026-12-01', 1.1], ['2026-12-04', 1.4],
+    ]));
+    expect(weekly).toEqual([{ date: '2026-12-04', close: 1.4 }]);
+  });
+
   it('乱序输入按升序处理后结果仍取每周期最后一根', () => {
     const weekly = aggregateWeekly(bars([
       ['2026-12-04', 1.4], ['2026-11-30', 1.0], ['2026-12-02', 1.2],
