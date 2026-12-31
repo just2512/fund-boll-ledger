@@ -92,6 +92,7 @@ function dependencies(
 }
 
 function providerResult(provider: string, bars: Array<{ date: string; close: number }>) {
+  const sourceBars = bars.map((bar) => ({ date: bar.date, close: bar.close }));
   return {
     validity: 'VALID',
     series: {
@@ -99,6 +100,7 @@ function providerResult(provider: string, bars: Array<{ date: string; close: num
       bars: bars.map((bar) => ({ date: bar.date, close: bar.close })),
       excludedInProgressBar: false, source: provider,
     },
+    sourceBars,
   } as never;
 }
 
@@ -303,22 +305,37 @@ describe('cold provider cohorts', () => {
     expect(snapshot.rows[0].historySource).not.toBe('百度行情');
   });
 
-  it('keeps fallback provider history close-only and never fabricates or splices OHLCV', async () => {
+  it('preserves BaoStock OHLCV from the same confirmed provider series and leaves Tencent close-only', async () => {
     const target = item('510300', 'SH');
     const { values, repository } = repositoryFixture();
-    const deep = weekdaysEnding(TRADING_DATE, 2400);
+    const deep = weekdaysEnding(TRADING_DATE, 2400).map((bar, index, bars) => ({
+      ...bar,
+      // A same-source breakout bar; keep normalized and raw closes identical.
+      ...(index === bars.length - 1 ? { close: bar.close + 0.5 } : {}),
+    }));
+    const sourceBars = deep.map((bar) => ({
+      date: bar.date,
+      open: bar.close - 0.05,
+      high: bar.close + 0.1,
+      low: bar.close - 0.1,
+      close: bar.close,
+      volume: 1000,
+      amount: 150_000_000,
+    }));
     const loadDailyHistory = vi.fn(async () => { throw new Error('Eastmoney cold failure'); });
     vi.mocked(fetchNoAdjustTechnicalHistoryFromProvider).mockImplementation(
       async (_request, _quote, provider) => {
-        const base = providerResult(provider, deep) as unknown as { series: Record<string, unknown> };
+        if (provider === '腾讯行情') throw new Error('Tencent history unavailable in this fixture');
         return {
-          ...base,
+          validity: 'VALID',
           series: {
-            ...base.series,
-            bars: deep.map((bar) => ({
-              ...bar, open: 4, high: 5, low: 3, volume: 1000, amount: 100000,
-            })),
+            interval: 'daily',
+            asOfDate: deep[deep.length - 1]?.date ?? TRADING_DATE,
+            bars: deep.map((bar) => ({ date: bar.date, close: bar.close })),
+            excludedInProgressBar: false,
+            source: provider,
           },
+          sourceBars,
         } as never;
       },
     );
@@ -329,14 +346,21 @@ describe('cold provider cohorts', () => {
       defaultFilterConfig(),
     );
     expect(snapshot.rows).toHaveLength(1);
+    expect(snapshot.rows[0].historySource).toBe('BaoStock');
+    expect(snapshot.rows[0].strategyResults).toEqual([
+      { strategyId: 'sequoia-ma-volume', assetType: 'etf', status: 'NO_MATCH' },
+      { strategyId: 'sequoia-turtle-trade', assetType: 'etf', status: 'MATCH' },
+    ]);
     const records = [...values.values()] as HistoryCacheRecord[];
-    const fallbackRecords = records.filter((record) => record.provider !== 'eastmoney');
+    const fallbackRecords = records.filter((record) => record.provider === 'BaoStock');
     expect(fallbackRecords.length).toBeGreaterThan(0);
     for (const record of fallbackRecords) {
       for (const bar of record.bars) {
-        expect(Object.keys(bar).sort()).toEqual(['close', 'date']);
+        expect(Object.keys(bar).sort()).toEqual(['amount', 'close', 'date', 'high', 'low', 'open', 'volume']);
+        expect(bar.amount).toBe(150_000_000);
       }
     }
+    expect(fallbackRecords.every((record) => record.parserVersion === 'baostock-rust-v2')).toBe(true);
   });
 });
 

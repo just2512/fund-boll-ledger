@@ -320,7 +320,8 @@ interface ScanQuote extends HistoryQuoteContext {
 }
 
 const FALLBACK_PARSER_VERSION: Record<NoAdjustHistoryProvider, string> = {
-  BaoStock: 'baostock-rust-v1',
+  // v2 retains native BaoStock OHLCV; v1 caches contain close-only bars.
+  BaoStock: 'baostock-rust-v2',
   腾讯行情: 'tencent-kline-v1',
 };
 
@@ -622,8 +623,23 @@ async function fetchProviderDaily(
         marketRequest(item), quote, provider, signal, startDate,
       );
       if (result.validity !== 'VALID') throw new Error(provider + '历史无效：' + result.reason);
-      // Fallback providers are close-only here; keep missing OHLCV absent rather than fabricating or splicing source fields.
-      return result.series.bars.map((bar) => ({ date: bar.date, close: bar.close }));
+      // Preserve only fields returned by this provider, and only for dates that
+      // survived confirmation. Tencent stays close-only; no cross-source splicing.
+      const sourceBars = result.sourceBars ?? result.series.bars;
+      const byDate = new Map(sourceBars.map((bar) => [bar.date, bar] as const));
+      return result.series.bars.map((confirmed) => {
+        const source = byDate.get(confirmed.date);
+        if (!source) throw new Error(provider + '确认序列缺少同源原始记录：' + confirmed.date);
+        return {
+          date: confirmed.date,
+          close: confirmed.close,
+          ...(source.open !== undefined ? { open: source.open } : {}),
+          ...(source.high !== undefined ? { high: source.high } : {}),
+          ...(source.low !== undefined ? { low: source.low } : {}),
+          ...(source.volume !== undefined ? { volume: source.volume } : {}),
+          ...(source.amount !== undefined ? { amount: source.amount } : {}),
+        };
+      });
     }));
   if (bars.length === 0) throw new Error(provider + '未返回已确认日线');
   return bars;

@@ -799,4 +799,32 @@ describe('Tencent incremental daily-history request window', () => {
       expect(result.series.bars.at(-1)).toEqual({ date: dates.at(-1), close: Number((4 + 399 * 0.001).toFixed(3)) });
     }
   });
+  it('retains same-provider BaoStock OHLCV beside the normalized confirmed close series', async () => {
+    const dates = datesEndingAt('2026-12-11', 40);
+    const bars = dates.map((date, index) => {
+      const close = (4 + index * 0.001).toFixed(3);
+      return {
+        date, open: (Number(close) - 0.01).toFixed(3),
+        high: (Number(close) + 0.02).toFixed(3),
+        low: (Number(close) - 0.02).toFixed(3),
+        close, volume: '120000', amount: '480000',
+      };
+    });
+    vi.mocked(invoke).mockResolvedValueOnce(bars as never);
+    const result = await fetchNoAdjustTechnicalHistoryFromProvider(
+      { code: '510300', market: '沪市' }, quote('2026-12-11'), 'BaoStock',
+    );
+    expect(result.validity).toBe('VALID');
+    expect(result.sourceBars[0]).toMatchObject({
+      date: dates[0], open: 3.99, high: 4.02, low: 3.98, close: 4, volume: 120000, amount: 480000,
+    });
+    if (result.validity === 'VALID') {
+      expect(result.series.source).toBe('BaoStock');
+      expect(result.series.bars[0]).toEqual({ date: dates[0], close: 4 });
+    }
+    expect(invoke).toHaveBeenCalledWith('fetch_baostock_etf_daily_history', expect.objectContaining({
+      code: '510300', market: 'sh', startDate: '2000-01-01',
+    }));
+  });
+
 });

@@ -43,7 +43,7 @@ function identity(provider: 'eastmoney' | 'BaoStock' | '腾讯行情') {
     assetType: 'etf' as const, code: ITEM.code, exchange: ITEM.exchange, provider,
     adjustment: 'none' as const, timeframe: '1d' as const, schemaVersion: 1,
     parserVersion: provider === 'eastmoney' ? 'eastmoney-kline-v2'
-      : provider === 'BaoStock' ? 'baostock-rust-v1' : 'tencent-kline-v1',
+      : provider === 'BaoStock' ? 'baostock-rust-v2' : 'tencent-kline-v1',
   };
 }
 
