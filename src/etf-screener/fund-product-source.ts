@@ -19,8 +19,10 @@
  *      YYYY-MM-DD，series[].y 为基金规模（亿元）；最新一期作为规模/AUM 展示字段。
  * 2. https://fundf10.eastmoney.com/jjfl_{code}.html （Content-Type: text/html; charset=utf-8）
  *    - “运作费用”表格：管理费率 / 托管费率 / 销售服务费率，形如 `0.15%（每年）`。
- *      未披露（例如 510300 无销售服务费率）返回 undefined，不默认为 0；511990 明确披露
- *      `0.00%（每年）` 时解析为 0。
+ *      逐项证据状态：明确披露 `disclosed`（含数值与单位，0.00% 为有效披露值 0）、
+ *      页面已读取但未披露 `absent`（如 510300 无销售服务费率行，不填 0）、
+ *      已读取但格式无法解析 `parse_error`、费率页抓取失败 `fetch_error`；
+ *      保留原始费率页 URL、fetchedAt、单位 `%（每年）` 与原始单元格/缺失依据（sourceEvidence）。
  *
  * 未在已验证来源中取得：IOPV、折溢价参考值、成交量/成交额/流动性。此模块不编造，运行时
  * 显式标记 MISSING。所有请求经现有 fetchWithTauriTransport（浏览器 / Tauri 均可用），
@@ -46,6 +48,31 @@ export interface FundFeeRates {
   readonly custodianPercentPerYear?: number;
   /** 销售服务费率，单位：%/年。未披露为 undefined；明确披露 0.00% 时为 0。 */
   readonly salesServicePercentPerYear?: number;
+}
+
+export type FundFeeKey = 'managementPercentPerYear' | 'custodianPercentPerYear' | 'salesServicePercentPerYear';
+
+/** 费率证据状态：明确披露 / 页面已读取但未披露 / 页面已读取但格式无法解析 / 页面抓取失败。 */
+export type FundFeeStatus = 'disclosed' | 'absent' | 'parse_error' | 'fetch_error';
+
+/** 费率页原始单位（东方财富 jjfl 运作费用表格）。 */
+export const FUND_FEE_UNIT = '%（每年）' as const;
+
+/**
+ * 单项费率的可核验证据：状态、披露值（仅 disclosed）、原始页面单元格/缺失依据、
+ * 原始费率页 URL、抓取时间与单位。不估算、不填 0、不编造未披露费率。
+ */
+export interface FundFeeEvidence {
+  readonly field: FundFeeKey;
+  readonly label: string;
+  readonly status: FundFeeStatus;
+  /** 明确披露的费率数值（%/年）；仅 status === 'disclosed' 时存在，0 为有效披露值。 */
+  readonly percentPerYear?: number;
+  readonly unit: typeof FUND_FEE_UNIT;
+  readonly sourceUrl: string;
+  readonly fetchedAt: string;
+  /** 页面原始单元格文本（去标签）、缺失依据或抓取失败说明。 */
+  readonly sourceEvidence: string;
 }
 
 export interface FundScalePoint {
@@ -79,6 +106,8 @@ export interface FundProductProfile {
     readonly feeUrl: string;
   };
   readonly fetchedAt: string;
+  /** 三项费率的逐项证据（状态/来源 URL/抓取时间/单位/原始依据）；旧调用方未提供时为 undefined。 */
+  readonly feeEvidence?: readonly FundFeeEvidence[];
   /** 缺失/异常字段说明；status 固定 MISSING。 */
   readonly missing: readonly FundProductIssue[];
 }
@@ -248,7 +277,7 @@ export function parseScaleHistory(source: string): readonly FundScalePoint[] | u
 }
 
 const FEE_FIELDS: ReadonlyArray<{
-  readonly key: keyof FundFeeRates;
+  readonly key: FundFeeKey;
   readonly label: string;
 }> = [
   { key: 'managementPercentPerYear', label: '管理费率' },
@@ -256,21 +285,55 @@ const FEE_FIELDS: ReadonlyArray<{
   { key: 'salesServicePercentPerYear', label: '销售服务费率' },
 ];
 
-function parseFeeValue(html: string, label: string): number | undefined {
+type FeeCellInspection =
+  | { readonly status: 'disclosed'; readonly percentPerYear: number; readonly sourceEvidence: string }
+  | { readonly status: 'absent'; readonly sourceEvidence: string }
+  | { readonly status: 'parse_error'; readonly sourceEvidence: string };
+
+/** 切出“运作费用”标题后的第一个表格；找不到标题或表格（页面结构不同/错误页）返回 undefined。 */
+function findOperatingFeeTable(html: string): string | undefined {
+  const heading = html.search(/运作费用/);
+  if (heading < 0) return undefined;
+  const tableStart = html.indexOf('<table', heading);
+  if (tableStart < 0) return undefined;
+  const tableEnd = html.indexOf('</table>', tableStart);
+  if (tableEnd < 0) return undefined;
+  return html.slice(tableStart, tableEnd + '</table>'.length);
+}
+
+/** 判断运作费用表格中某费率项：明确披露 / 该行未披露 / 已读取但格式无法解析。 */
+function inspectFeeCell(html: string, label: string): FeeCellInspection {
+  const table = findOperatingFeeTable(html);
+  if (!table) return { status: 'parse_error', sourceEvidence: '页面未找到“运作费用”表格' };
   const pattern = new RegExp(`<td[^>]*>\\s*${label}\\s*</td>\\s*<td[^>]*>([\\s\\S]*?)</td>`, 'i');
-  const match = pattern.exec(html);
-  if (!match) return undefined;
+  const match = pattern.exec(table);
+  if (!match) return { status: 'absent', sourceEvidence: `运作费用表格无“${label}”行` };
   const text = match[1]
     .replace(/<[^>]*>/g, '')
     .replace(/&nbsp;/g, ' ')
     .trim();
   const parsed = /^(\d+(?:\.\d+)?)\s*%\s*[（(]?\s*每年\s*[)）]?$/.exec(text);
-  if (!parsed) return undefined;
+  if (!parsed) return { status: 'parse_error', sourceEvidence: text.length > 0 ? text : '（空单元格）' };
   const value = Number(parsed[1]);
-  return Number.isFinite(value) && value >= 0 ? value : undefined;
+  if (!Number.isFinite(value) || value < 0) return { status: 'parse_error', sourceEvidence: text };
+  return { status: 'disclosed', percentPerYear: value, sourceEvidence: text };
 }
 
-/** 从 jjfl 页面运作费用表格解析三项费率；未披露字段不出现在对象中（undefined）。 */
+/** 由证据生成缺失原因：明确区分未披露 / 格式无法解析 / 抓取失败。 */
+export function feeEvidenceMissingReason(evidence: FundFeeEvidence): string {
+  switch (evidence.status) {
+    case 'absent':
+      return `费率页已读取但未披露${evidence.label}（${evidence.sourceEvidence}）`;
+    case 'parse_error':
+      return `费率页已读取但${evidence.label}格式无法解析（原始内容：${evidence.sourceEvidence}）`;
+    case 'fetch_error':
+      return `费率页抓取失败：${evidence.sourceEvidence}`;
+    case 'disclosed':
+      return `${evidence.label}已披露 ${evidence.percentPerYear}${evidence.unit}`;
+  }
+}
+
+/** 从 jjfl 页面运作费用表格解析三项费率；未披露/格式无法解析/页面结构不识别的字段不出现在对象中（undefined）。 */
 export function parseFeeRatesHtml(html: string): FundFeeRates {
   const fees: {
     managementPercentPerYear?: number;
@@ -278,8 +341,8 @@ export function parseFeeRatesHtml(html: string): FundFeeRates {
     salesServicePercentPerYear?: number;
   } = {};
   for (const { key, label } of FEE_FIELDS) {
-    const value = parseFeeValue(html, label);
-    if (value !== undefined) fees[key] = value;
+    const inspected = inspectFeeCell(html, label);
+    if (inspected.status === 'disclosed') fees[key] = inspected.percentPerYear;
   }
   return fees;
 }
@@ -342,30 +405,52 @@ export function parseFundProductProfile(input: FundProductParseInput): FundProdu
     latestScale = scaleHistory[scaleHistory.length - 1];
   }
 
-  let fees: FundFeeRates = {};
+  const fees: {
+    managementPercentPerYear?: number;
+    custodianPercentPerYear?: number;
+    salesServicePercentPerYear?: number;
+  } = {};
+  const feeEvidence: FundFeeEvidence[] = [];
   if (input.feeHtml === undefined) {
-    const reason = input.feeError
-      ? `费率页抓取失败：${input.feeError}`
-      : '费率页响应缺失';
-    for (const { key } of FEE_FIELDS) {
-      missing.push({ field: `fees.${key}`, status: 'MISSING', reason });
+    const detail = input.feeError ?? '费率页响应缺失';
+    for (const { key, label } of FEE_FIELDS) {
+      const evidence: FundFeeEvidence = Object.freeze({
+        field: key,
+        label,
+        status: 'fetch_error' as const,
+        unit: FUND_FEE_UNIT,
+        sourceUrl: input.feeUrl,
+        fetchedAt: input.fetchedAt,
+        sourceEvidence: detail,
+      });
+      feeEvidence.push(evidence);
+      missing.push({ field: `fees.${key}`, status: 'MISSING', reason: feeEvidenceMissingReason(evidence) });
     }
   } else {
-    const parsedFees = parseFeeRatesHtml(input.feeHtml);
-    fees = parsedFees;
     for (const { key, label } of FEE_FIELDS) {
-      if (parsedFees[key] === undefined) {
-        missing.push({
-          field: `fees.${key}`,
-          status: 'MISSING',
-          reason: `费率页未披露或格式无法解析${label}`,
-        });
+      const inspected = inspectFeeCell(input.feeHtml, label);
+      const evidence: FundFeeEvidence = Object.freeze({
+        field: key,
+        label,
+        status: inspected.status,
+        ...(inspected.status === 'disclosed' ? { percentPerYear: inspected.percentPerYear } : {}),
+        unit: FUND_FEE_UNIT,
+        sourceUrl: input.feeUrl,
+        fetchedAt: input.fetchedAt,
+        sourceEvidence: inspected.sourceEvidence,
+      });
+      feeEvidence.push(evidence);
+      if (inspected.status === 'disclosed') {
+        fees[key] = inspected.percentPerYear;
+      } else {
+        missing.push({ field: `fees.${key}`, status: 'MISSING', reason: feeEvidenceMissingReason(evidence) });
       }
     }
   }
 
   const frozenMissing = missing.map((issue) => Object.freeze({ ...issue }));
   const frozenFees: FundFeeRates = Object.freeze({ ...fees });
+  const frozenFeeEvidence = Object.freeze(feeEvidence.map((entry) => Object.freeze({ ...entry })));
   const frozenHistory = scaleHistory
     ? Object.freeze(scaleHistory.map((point) => Object.freeze({ ...point })))
     : undefined;
@@ -388,6 +473,7 @@ export function parseFundProductProfile(input: FundProductParseInput): FundProdu
     cumulativeNavSeries: frozenCumulative,
     sources: Object.freeze({ profileUrl: input.profileUrl, feeUrl: input.feeUrl }),
     fetchedAt: input.fetchedAt,
+    feeEvidence: frozenFeeEvidence,
     missing: Object.freeze(frozenMissing),
   });
 }
