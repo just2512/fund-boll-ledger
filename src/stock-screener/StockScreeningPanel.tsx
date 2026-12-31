@@ -153,28 +153,51 @@ export interface ScreenStocksInput {
   asOfDate?: string;
   signal?: AbortSignal;
   onProgress?: (progress: { completed: number; total: number }) => void;
+  /** 可选并发上限；只能调小，最大为 STOCK_SCREENING_CONCURRENCY_LIMIT（默认值）。 */
+  concurrency?: number;
+}
+
+/** 股票筛选默认/最大并发：不超过 Provider 共享限流（4 in-flight / 150ms 起点间隔）。 */
+export const STOCK_SCREENING_CONCURRENCY_LIMIT = 4;
+
+/** 解析并发上限：缺省或非法值取上限，传入值只允许调小，不能放大超过上限。 */
+export function resolveStockScreeningConcurrency(requested?: number): number {
+  if (requested === undefined || !Number.isFinite(requested)) return STOCK_SCREENING_CONCURRENCY_LIMIT;
+  return Math.min(STOCK_SCREENING_CONCURRENCY_LIMIT, Math.max(1, Math.floor(requested)));
 }
 
 /**
- * 逐只有界加载复权历史并评估。loader 抛错按 history 失败处理
- * （HISTORY_UNAVAILABLE → UNKNOWN），不伪造 MATCH/NO_MATCH。
+ * 有界并发加载复权历史并评估（并发上限 ≤4，每次 loader 调用仍经其内部共享限流器）。
+ * 结果行严格按输入 listings 顺序返回；loader 抛错按 history 失败处理
+ * （HISTORY_UNAVAILABLE → UNKNOWN），不伪造 MATCH/NO_MATCH，不中断其他行。
+ * 取消后不再启动新任务，在途任务收到同一 signal 并全部 settle 后抛出
+ * STOCK_SCREENING_ABORTED；被取消任务的结果/错误不写成普通 UNKNOWN。
  */
 export async function screenStocks(input: ScreenStocksInput): Promise<StockScreeningResult> {
-  const { listings, loader, onProgress } = input;
-  const rows: StockScreeningRow[] = [];
+  const { listings, loader, onProgress, signal, asOfDate } = input;
+  if (signal?.aborted) throw new Error('STOCK_SCREENING_ABORTED');
+
   const total = listings.length;
-  for (const listing of listings) {
-    if (input.signal?.aborted) throw new Error('STOCK_SCREENING_ABORTED');
+  const rows = new Array<StockScreeningRow>(total);
+  const concurrency = resolveStockScreeningConcurrency(input.concurrency);
+  let nextIndex = 0;
+  let completed = 0;
+  let aborted = false;
+
+  const loadOne = async (listing: OfficialStockListing, index: number): Promise<void> => {
     let history: StockHistoryResult;
     try {
       history = await loader({
         code: listing.code,
         exchange: listing.exchange,
         adjustment: STOCK_SCREENING_ADJUSTMENT,
-        ...(input.signal ? { signal: input.signal } : {}),
+        ...(signal ? { signal } : {}),
       });
     } catch (error) {
-      if (input.signal?.aborted) throw error;
+      if (signal?.aborted) {
+        aborted = true;
+        return;
+      }
       history = {
         ok: false,
         code: listing.code,
@@ -183,14 +206,32 @@ export async function screenStocks(input: ScreenStocksInput): Promise<StockScree
         error: errorMessage(error),
       };
     }
-    rows.push(evaluateStockScreening({
+    if (signal?.aborted) {
+      aborted = true;
+      return;
+    }
+    rows[index] = evaluateStockScreening({
       listing,
       history,
-      ...(input.asOfDate !== undefined ? { asOfDate: input.asOfDate } : {}),
-    }));
-    onProgress?.({ completed: rows.length, total });
-  }
-  return buildStockScreeningResult(rows, input.asOfDate ?? null);
+      ...(asOfDate !== undefined ? { asOfDate } : {}),
+    });
+    completed += 1;
+    onProgress?.({ completed, total });
+  };
+
+  const worker = async (): Promise<void> => {
+    while (!aborted && !signal?.aborted) {
+      const index = nextIndex;
+      if (index >= total) return;
+      nextIndex += 1;
+      await loadOne(listings[index], index);
+    }
+    if (signal?.aborted) aborted = true;
+  };
+
+  await Promise.all(Array.from({ length: Math.min(concurrency, total) }, () => worker()));
+  if (aborted || signal?.aborted) throw new Error('STOCK_SCREENING_ABORTED');
+  return buildStockScreeningResult(rows, asOfDate ?? null);
 }
 
 function exclusionReasonLabel(reason: string): string {
