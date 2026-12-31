@@ -91,7 +91,8 @@ export type IndexTargetResolution =
 interface VerifiedIndexMapping {
   readonly indexProvider: string;
   readonly indexCode: string;
-  readonly priceReturn: {
+  /** 价格指数映射可选：仅核实了总收益/净收益序列的指数（如 950580）不提供，绝不猜测价格源。 */
+  readonly priceReturn?: {
     readonly seriesCode: string;
     readonly eastmoneySecid: string;
     readonly tencentSymbol: string;
@@ -178,6 +179,13 @@ export const VERIFIED_INDEX_MAPPINGS: readonly VerifiedIndexMapping[] = Object.f
       csindexCode: '000021',
     }),
     totalReturn: Object.freeze({ seriesCode: 'H00021', sourceId: 'csindex' as const, csindexCode: 'H00021' }),
+  }),
+  Object.freeze({
+    indexProvider: 'CSI',
+    indexCode: '950580',
+    // 价格源（东方财富 1.950580 / 腾讯 sh950580）未核实，未提供 priceReturn；仅核实官方全收益/净收益序列。
+    totalReturn: Object.freeze({ seriesCode: '950580CNY010', sourceId: 'csindex' as const, csindexCode: '950580CNY010' }),
+    netTotalReturn: Object.freeze({ seriesCode: '950580CNY020', sourceId: 'csindex' as const, csindexCode: '950580CNY020' }),
   }),
   Object.freeze({
     indexProvider: 'CNI',
@@ -432,6 +440,12 @@ export function resolveIndexTarget(request: IndexLevelRequest): IndexTargetResol
 
   if (request.returnType === 'price_return') {
     const price = mapping.priceReturn;
+    if (!price) {
+      return failure(
+        code,
+        `未核实 ${request.indexProvider}/${request.indexCode} 的 price_return 价格指数代码映射（不猜测 market/secid 或腾讯代码，不把总收益指数冒充价格指数）`,
+      );
+    }
     const sources: Array<{ sourceId: IndexLevelSourceId; url: string }> = [
       { sourceId: 'eastmoney', url: eastmoneyUrl(price.eastmoneySecid) },
       { sourceId: 'tencent', url: tencentUrl(price.tencentSymbol) },
