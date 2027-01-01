@@ -221,22 +221,31 @@ async function fetchSseSuspendedCodes(
   request: OfficialStockUniverseRequest,
   queryDate: string,
 ): Promise<ReadonlySet<string>> {
-  const rows: Array<Readonly<Record<string, unknown>>> = [];
-  let previous: OfficialStockPage | undefined;
-  for (let pageNo = 1; !previous || pageNo <= previous.pageCount; pageNo += 1) {
-    if (signal.aborted) throw new StockUniverseError('ABORTED', 'SSE 停复牌信息获取已取消');
+  const sourceLabel = 'SSE 停复牌信息';
+  const fetchPage = async (pageNo: number, pageSignal: AbortSignal): Promise<OfficialStockPage> => {
+    if (pageSignal.aborted) throw new StockUniverseError('ABORTED', 'SSE 停复牌信息获取已取消');
     const requestParams = buildSseSuspensionRequestParams(pageNo, queryDate);
     const url = new URL(SSE_SUSPENSION_API_URL);
     url.search = new URLSearchParams(requestParams).toString();
-    const response = await requestPage(url, SSE_STOCK_REFERER, signal, request, 'SSE 停复牌信息');
-    const page = parseSseSuspensionPage(await readJson(response, 'SSE 停复牌信息'));
-    assertPageSequence(page, pageNo, previous, 'SSE');
-    rows.push(...page.rows);
-    previous = page;
-  }
-  if (!previous || rows.length !== previous.total) {
-    throw new StockUniverseError('INCOMPLETE_UNIVERSE', `SSE 停复牌信息不完整：${rows.length}/${previous?.total ?? 0}`, {
-      exchange: 'SSE', source: 'suspension', normalizedRowCount: rows.length, total: previous?.total ?? 0,
+    const response = await requestPage(url, SSE_STOCK_REFERER, pageSignal, request, sourceLabel);
+    return parseSseSuspensionPage(await readJson(response, sourceLabel));
+  };
+
+  const first = await fetchPage(1, signal);
+  assertPageSequence(first, 1, undefined, 'SSE');
+  const pages = first.pageCount <= 1
+    ? [first]
+    : await fetchRemainingPages(first, signal, async (pageNo, pageSignal) => {
+      const page = await fetchPage(pageNo, pageSignal);
+      assertPageSequence(page, pageNo, first, 'SSE');
+      return page;
+    }, sourceLabel);
+
+  const rows: Array<Readonly<Record<string, unknown>>> = [];
+  for (const page of pages) rows.push(...page.rows);
+  if (rows.length !== first.total) {
+    throw new StockUniverseError('INCOMPLETE_UNIVERSE', `${sourceLabel}不完整：${rows.length}/${first.total}`, {
+      exchange: 'SSE', source: 'suspension', normalizedRowCount: rows.length, total: first.total,
     });
   }
   return collectSseSuspendedCodes(rows, queryDate);
@@ -248,19 +257,30 @@ async function fetchSseStockSnapshot(
   now: () => string,
 ): Promise<OfficialStockSourceSnapshot> {
   const requestedAt = now();
-  const rows: OfficialStockListing[] = [];
-  let previous: OfficialStockPage | undefined;
-  let excludedNonAShareRowCount = 0;
-
-  for (let pageNo = 1; !previous || pageNo <= previous.pageCount; pageNo += 1) {
-    if (signal.aborted) throw new StockUniverseError('ABORTED', 'SSE 股票列表获取已取消');
+  const sourceLabel = 'SSE 股票列表';
+  const fetchPage = async (pageNo: number, pageSignal: AbortSignal): Promise<OfficialStockPage> => {
+    if (pageSignal.aborted) throw new StockUniverseError('ABORTED', 'SSE 股票列表获取已取消');
     const requestParams = buildSseRequestParams(pageNo);
     const url = new URL(SSE_STOCK_API_URL);
     url.search = new URLSearchParams(requestParams).toString();
-    const response = await requestPage(url, SSE_STOCK_REFERER, signal, request, 'SSE 股票列表');
-    const page = parseSseStockPage(await readJson(response, 'SSE 股票列表'));
-    assertPageSequence(page, pageNo, previous, 'SSE');
+    const response = await requestPage(url, SSE_STOCK_REFERER, pageSignal, request, sourceLabel);
+    return parseSseStockPage(await readJson(response, sourceLabel));
+  };
 
+  const first = await fetchPage(1, signal);
+  assertPageSequence(first, 1, undefined, 'SSE');
+  const pages = first.pageCount <= 1
+    ? [first]
+    : await fetchRemainingPages(first, signal, async (pageNo, pageSignal) => {
+      const page = await fetchPage(pageNo, pageSignal);
+      assertPageSequence(page, pageNo, first, 'SSE');
+      return page;
+    }, sourceLabel);
+
+  const rows: OfficialStockListing[] = [];
+  let excludedNonAShareRowCount = 0;
+  for (const page of pages) {
+    const requestParams = buildSseRequestParams(page.pageNo);
     for (const raw of page.rows) {
       if (classifySseStockType(raw) === 'b_share') {
         excludedNonAShareRowCount += 1;
@@ -272,15 +292,14 @@ async function fetchSseStockSnapshot(
         responseSnapshotDate: page.snapshotDate,
       }));
     }
-    previous = page;
   }
 
-  if (!previous || rows.length + excludedNonAShareRowCount !== previous.total) {
-    throw new StockUniverseError('INCOMPLETE_UNIVERSE', `SSE 股票列表不完整：${rows.length + excludedNonAShareRowCount}/${previous?.total ?? 0}`, {
+  if (rows.length + excludedNonAShareRowCount !== first.total) {
+    throw new StockUniverseError('INCOMPLETE_UNIVERSE', `SSE 股票列表不完整：${rows.length + excludedNonAShareRowCount}/${first.total}`, {
       exchange: 'SSE',
       normalizedRowCount: rows.length,
       excludedNonAShareRowCount,
-      total: previous?.total ?? 0,
+      total: first.total,
     });
   }
   const queryDate = chinaDateKey(requestedAt);
@@ -295,10 +314,10 @@ async function fetchSseStockSnapshot(
     endpoint: SSE_STOCK_API_URL,
     queryId: SSE_STOCK_QUERY.sqlId,
     requestedAt,
-    snapshotDate: previous.snapshotDate,
-    pageSize: previous.pageSize,
-    pageCount: previous.pageCount,
-    total: previous.total,
+    snapshotDate: first.snapshotDate,
+    pageSize: first.pageSize,
+    pageCount: first.pageCount,
+    total: first.total,
     fetchedRowCount: rows.length + excludedNonAShareRowCount,
     excludedNonAShareRowCount,
     rows: Object.freeze(rowsWithSuspension),
@@ -541,11 +560,13 @@ export async function fetchOfficialStockUniverse(
   signal.addEventListener('abort', onParentAbort, { once: true });
   if (signal.aborted) acquisition.abort();
 
+  // Acquire SSE and SZSE in parallel with independent pagination contracts. Each page
+  // after page 1 uses the bounded 4-worker pool and the shared request limiter; any
+  // failure or cancellation aborts the sibling market and rejects the whole snapshot.
+  const ssePromise = fetchSseStockSnapshot(acquisition.signal, request, now);
+  const szsePromise = fetchSzseStockSnapshot(acquisition.signal, request, now);
   try {
-    // Keep SSE then SZSE source acquisition sequential; SZSE pages after page 1
-    // use a bounded pool and are each validated against page 1's immutable metadata.
-    const sse = await fetchSseStockSnapshot(acquisition.signal, request, now);
-    const szse = await fetchSzseStockSnapshot(acquisition.signal, request, now);
+    const [sse, szse] = await Promise.all([ssePromise, szsePromise]);
     if (signal.aborted) throw new StockUniverseError('ABORTED', '官方股票列表获取已取消');
     // 沪深代码段在 normalize 阶段按交易所校验（SSE 60/68、SZSE 00/30），
     // 代码段互不重叠，跨交易所重复码会以 EXCHANGE_MISMATCH 显式拒绝。
@@ -560,6 +581,7 @@ export async function fetchOfficialStockUniverse(
     });
   } catch (error) {
     acquisition.abort();
+    await Promise.allSettled([ssePromise, szsePromise]);
     if (signal.aborted) throw new StockUniverseError('ABORTED', '官方股票列表获取已取消');
     throw error;
   } finally {
