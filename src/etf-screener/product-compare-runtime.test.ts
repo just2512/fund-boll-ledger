@@ -11,7 +11,9 @@ import {
   P9_UNVERIFIED_FIELDS,
   compareProductProfile,
   compareProductProfiles,
+  prepareProductCompareIndex,
   type ProductCompareInput,
+  type ProductCompareResult,
 } from './product-compare-runtime';
 
 const FIXTURE_DIR = new URL('./__fixtures__/p9-product-compare/', import.meta.url);
@@ -562,5 +564,320 @@ describe('P9 产品比较运行时：口径、门槛与 MISSING', () => {
     expect(result.trackingError).toBeDefined();
     expect(Number.isFinite(result.trackingError!)).toBe(true);
     expect(result.missing.some((m) => m.field === 'trackingDeviation' || m.field === 'trackingError')).toBe(false);
+  });
+});
+
+function serializeStable(value: unknown): string {
+  return JSON.stringify(value, (_key, v: unknown) => {
+    if (v === undefined) return '__undefined__';
+    if (typeof v === 'number' && !Number.isFinite(v)) return `__nonfinite:${String(v)}__`;
+    return v;
+  });
+}
+
+function fingerprint(result: ProductCompareResult): string {
+  return serializeStable({
+    code: result.code,
+    name: result.name,
+    indexCode: result.indexCode,
+    fees: result.fees,
+    feeEvidence: result.feeEvidence,
+    scale: result.scale,
+    trackingDeviation: result.trackingDeviation,
+    trackingError: result.trackingError,
+    annualizedReturn: result.annualizedReturn,
+    annualizationTradingDays: result.annualizationTradingDays,
+    indexProvenance: result.indexProvenance,
+    missing: result.missing,
+    unverified: result.unverified,
+  });
+}
+
+type CompareOutcome =
+  | { readonly ok: true; readonly fingerprint: string; readonly frozen: boolean }
+  | { readonly ok: false; readonly errorName: string; readonly error: string };
+
+function outcomeOf(run: () => ProductCompareResult): CompareOutcome {
+  try {
+    const result = run();
+    return { ok: true, fingerprint: fingerprint(result), frozen: Object.isFrozen(result) };
+  } catch (error) {
+    return {
+      ok: false,
+      errorName: error instanceof Error ? error.name : typeof error,
+      error: error instanceof Error ? error.message : String(error),
+    };
+  }
+}
+
+interface InstrumentStats {
+  elementReads: number;
+  filterCalls: number;
+  iteratorCalls: number;
+}
+
+function instrumentedIndex(series: readonly LevelPoint[]): { readonly proxy: readonly LevelPoint[]; readonly stats: InstrumentStats } {
+  const stats: InstrumentStats = { elementReads: 0, filterCalls: 0, iteratorCalls: 0 };
+  const proxy = new Proxy(series as unknown as LevelPoint[], {
+    get(target, prop, receiver) {
+      if (typeof prop === 'string' && /^\d+$/.test(prop)) stats.elementReads += 1;
+      if (prop === 'filter') stats.filterCalls += 1;
+      if (prop === Symbol.iterator) stats.iteratorCalls += 1;
+      return Reflect.get(target, prop, receiver);
+    },
+  });
+  return { proxy: proxy as readonly LevelPoint[], stats };
+}
+
+describe('P9 产品比较运行时：多产品共享指数序列派生计算', () => {
+  const SHARED_INDEX_METADATA: IndexLevelMetadata = {
+    indexProvider: 'CSI',
+    indexCode: '000300',
+    seriesCode: 'H00300',
+    returnType: 'total_return',
+    sourceId: 'csindex',
+    url: 'https://www.csindex.com.cn/example?indexCode=H00300',
+    httpStatus: 200,
+    responseBytes: 4096,
+    responseSha256: 'b'.repeat(64),
+    fetchedAt: '2026-12-31T00:00:00.000Z',
+  };
+  const BASE_DATES = PROFILE_510300.totalReturnSeries!.map((point) => point.date);
+  const SHARED_INDEX: LevelPoint[] = [
+    L('2026-11-20', 0.9),
+    ...BASE_DATES.map((date, i) => ({ date, value: 1 + i * 0.002 })),
+    L('2026-12-31', 1.2),
+  ];
+
+  function seriesOn(dates: readonly string[], offset: number): LevelPoint[] {
+    return dates.map((date, i) => ({ date, value: 1 + offset + i * 0.0015 }));
+  }
+
+  const SHARED_PROFILES: FundProductProfile[] = [
+    PROFILE_510300,
+    PROFILE_159915,
+    PROFILE_511660,
+    PROFILE_511990,
+    makeProfile({ code: '159010', totalReturnSeries: seriesOn(BASE_DATES, 0.1) }),
+    makeProfile({ code: '159011', fees: {}, latestScale: undefined, totalReturnSeries: seriesOn(BASE_DATES.slice(3, 20), 0.2) }),
+    makeProfile({ code: '159012', totalReturnSeries: undefined, totalReturnBasis: undefined }),
+    makeProfile({ code: '159013', totalReturnSeries: [...seriesOn(BASE_DATES, 0.05), { date: BASE_DATES[2], value: 99 }] }),
+  ];
+
+  const sharedInput = (profile: FundProductProfile, overrides: Partial<ProductCompareInput> = {}): ProductCompareInput => ({
+    profile,
+    indexLevels: SHARED_INDEX,
+    indexCode: '000300',
+    indexReturnType: 'total_return',
+    requiredIndexReturnType: 'total_return',
+    indexMetadata: SHARED_INDEX_METADATA,
+    ...overrides,
+  });
+
+  it('prepared / compareProductProfiles 与逐产品 compareProductProfile 逐字段完全相等（fees/scale/annualized/TD/TE/missing/unverified/indexProvenance）', () => {
+    const inputs = SHARED_PROFILES.map((profile) => sharedInput(profile));
+    const singles = inputs.map((input) => compareProductProfile(input));
+    const prepared = prepareProductCompareIndex(SHARED_INDEX);
+    const shared = inputs.map((input) => compareProductProfile(input, prepared));
+    const batch = compareProductProfiles(inputs);
+
+    for (let i = 0; i < inputs.length; i += 1) {
+      for (const candidate of [shared[i], batch[i]]) {
+        expect(fingerprint(candidate)).toBe(fingerprint(singles[i]));
+        expect(candidate).toStrictEqual(singles[i]);
+        expect(candidate.fees).toStrictEqual(singles[i].fees);
+        expect(candidate.feeEvidence).toStrictEqual(singles[i].feeEvidence);
+        expect(candidate.scale).toStrictEqual(singles[i].scale);
+        expect(candidate.annualizedReturn).toBe(singles[i].annualizedReturn);
+        expect(candidate.trackingDeviation).toStrictEqual(singles[i].trackingDeviation);
+        expect(candidate.trackingError).toBe(singles[i].trackingError);
+        expect(candidate.indexProvenance).toStrictEqual(singles[i].indexProvenance);
+        expect(candidate.missing).toStrictEqual(singles[i].missing);
+        expect(candidate.unverified).toStrictEqual(singles[i].unverified);
+        expect(Object.isFrozen(candidate)).toBe(true);
+        expect(Object.isFrozen(candidate.fees)).toBe(true);
+        expect(Object.isFrozen(candidate.missing)).toBe(true);
+        expect(Object.isFrozen(candidate.unverified)).toBe(true);
+      }
+    }
+
+    // 共享路径确实覆盖了可计算与缺失分支
+    expect(shared[0].trackingDeviation).toBeDefined();
+    expect(shared[0].trackingError).toBeDefined();
+    expect(shared[0].indexProvenance).toEqual(SHARED_INDEX_METADATA);
+    expect(shared[4].trackingDeviation).toBeDefined();
+    expect(shared[4].annualizedReturn).toBeDefined();
+    expect(shared[5].annualizedReturn).toBeDefined();
+    expect(shared[5].trackingDeviation).toBeDefined();
+    expect(shared[5].scale).toBeUndefined();
+    expect(shared[5].missing.map((m) => m.field)).toEqual(expect.arrayContaining(['scale', 'fees.managementPercentPerYear']));
+    expect(shared[6].annualizedReturn).toBeUndefined();
+    expect(shared[6].missing.map((m) => m.field)).toEqual(expect.arrayContaining(['totalReturnSeries', 'trackingDeviation', 'trackingError']));
+    expect(shared[7].trackingDeviation).toBeUndefined();
+    expect(shared[7].trackingError).toBeUndefined();
+    expect(shared[7].annualizedReturn).toBeUndefined();
+  });
+
+  it('同一次批量比较共享指数窗口派生：5 只产品只迭代/过滤指数各一次（逐产品单算为 5 次）', () => {
+    const dates = BASE_DATES.slice(0, 12);
+    const index = dates.map((date, i) => L(date, 1 + i * 0.003));
+    const profiles = Array.from({ length: 5 }, (_, i) => makeProfile({
+      code: `15910${i}`,
+      totalReturnSeries: seriesOn(dates, i * 0.01),
+    }));
+
+    const sharedInstrument = instrumentedIndex(index);
+    const sharedResults = compareProductProfiles(profiles.map((profile) => ({ profile, indexLevels: sharedInstrument.proxy })));
+    expect(sharedInstrument.stats.filterCalls).toBe(1);
+    expect(sharedInstrument.stats.iteratorCalls).toBe(1);
+
+    const singleInstrument = instrumentedIndex(index);
+    const singleResults = profiles.map((profile) => compareProductProfile({ profile, indexLevels: singleInstrument.proxy }));
+    expect(singleInstrument.stats.filterCalls).toBe(5);
+    expect(singleInstrument.stats.iteratorCalls).toBe(5);
+    expect(sharedInstrument.stats.elementReads).toBeLessThan(singleInstrument.stats.elementReads);
+
+    for (let i = 0; i < profiles.length; i += 1) {
+      expect(fingerprint(sharedResults[i])).toBe(fingerprint(singleResults[i]));
+      expect(sharedResults[i].trackingDeviation).toBeDefined();
+      expect(sharedResults[i].trackingError).toBeDefined();
+    }
+  });
+
+  it('不同窗口分别缓存且不串用；相同窗口复用同一份派生数据', () => {
+    const dates = BASE_DATES.slice(0, 10);
+    const index = dates.map((date, i) => L(date, 1 + i * 0.004));
+    const earlyA = makeProfile({
+      code: '159020',
+      totalReturnSeries: [L('2026-11-19', 0.99), ...seriesOn(dates.slice(0, 6), 0.1)],
+    });
+    const earlyB = makeProfile({
+      code: '159021',
+      totalReturnSeries: [L('2026-11-19', 0.98), ...seriesOn(dates.slice(0, 6), 0.2)],
+    });
+    const late = makeProfile({
+      code: '159022',
+      totalReturnSeries: [...seriesOn(dates.slice(4), 0.3), L('2026-12-31', 1.4)],
+    });
+    const profiles = [earlyA, earlyB, late];
+
+    const instrument = instrumentedIndex(index);
+    const shared = compareProductProfiles(profiles.map((profile) => ({ profile, indexLevels: instrument.proxy })));
+    // earlyA 与 earlyB 默认窗口相同（2026-11-19 起），late 默认窗口不同（至 2026-12-31 止）→ 只派生两次。
+    expect(instrument.stats.filterCalls).toBe(2);
+    expect(instrument.stats.iteratorCalls).toBe(1);
+
+    const singles = profiles.map((profile) => compareProductProfile({ profile, indexLevels: index }));
+    for (let i = 0; i < profiles.length; i += 1) {
+      expect(fingerprint(shared[i])).toBe(fingerprint(singles[i]));
+    }
+    expect(shared[0].trackingDeviation?.startDate).toBe(dates[0]);
+    expect(shared[0].trackingDeviation?.endDate).toBe(dates[5]);
+    expect(shared[2].trackingDeviation?.startDate).toBe(dates[4]);
+    expect(shared[2].trackingDeviation?.endDate).toBe(dates[9]);
+  });
+
+  it('prepared 只绑定同一指数序列引用：其他序列/窗口/口径/元数据不跨用，结果与独立计算一致', () => {
+    const dates = BASE_DATES.slice(0, 10);
+    const indexA = dates.map((date, i) => L(date, 1 + i * 0.01));
+    const indexB = dates.map((date, i) => L(date, 2 + (i % 3 === 0 ? i * 0.05 : i * 0.015)));
+    const profileA = makeProfile({ code: '159030', totalReturnSeries: seriesOn(dates, 0.1) });
+    const preparedA = prepareProductCompareIndex(indexA);
+
+    const withA = sharedInput(profileA, { indexLevels: indexA });
+    const withB = sharedInput(profileA, { indexLevels: indexB });
+    const resultA = compareProductProfile(withA, preparedA);
+    const resultBShared = compareProductProfile(withB, preparedA);
+    const resultBFresh = compareProductProfile(withB);
+    expect(fingerprint(resultBShared)).toBe(fingerprint(resultBFresh));
+    expect(fingerprint(resultBShared)).not.toBe(fingerprint(resultA));
+    expect(resultA.trackingDeviation).toBeDefined();
+    expect(resultBShared.trackingDeviation).toBeDefined();
+
+    const window1 = { startDate: dates[2], endDate: dates[7] };
+    const window2 = { startDate: dates[1], endDate: dates[8] };
+    const firstW1 = compareProductProfile({ ...withA, window: window1 }, preparedA);
+    const firstW2 = compareProductProfile({ ...withA, window: window2 }, preparedA);
+    const reuseW1 = compareProductProfile({ ...withA, window: window1 }, preparedA);
+    expect(fingerprint(firstW1)).toBe(fingerprint(compareProductProfile({ ...withA, window: window1 })));
+    expect(fingerprint(firstW2)).toBe(fingerprint(compareProductProfile({ ...withA, window: window2 })));
+    expect(fingerprint(reuseW1)).toBe(fingerprint(firstW1));
+    expect(fingerprint(firstW1)).not.toBe(fingerprint(firstW2));
+
+    const mismatch = compareProductProfile({
+      ...withA,
+      indexReturnType: 'price_return',
+      requiredIndexReturnType: 'total_return',
+    }, preparedA);
+    expect(mismatch.trackingDeviation).toBeUndefined();
+    expect(mismatch.trackingError).toBeUndefined();
+    expect(fingerprint(mismatch)).toBe(fingerprint(compareProductProfile({
+      ...withA,
+      indexReturnType: 'price_return',
+      requiredIndexReturnType: 'total_return',
+    })));
+
+    const badMetadata = compareProductProfile({
+      ...withA,
+      indexMetadata: { ...SHARED_INDEX_METADATA, responseSha256: 'xyz' },
+    }, preparedA);
+    expect(badMetadata.indexProvenance).toBeUndefined();
+    expect(badMetadata.trackingDeviation).toBeDefined();
+    expect(fingerprint(badMetadata)).toBe(fingerprint(compareProductProfile({
+      ...withA,
+      indexMetadata: { ...SHARED_INDEX_METADATA, responseSha256: 'xyz' },
+    })));
+  });
+
+  it('边界与非法输入下共享路径与单产品路径结果/抛错完全一致（缺索引/冲突/非法值/样本不足/口径/窗口/空点）', () => {
+    const dates = BASE_DATES.slice(0, 8);
+    const baseIndex = dates.map((date, i) => L(date, 1 + i * 0.01));
+    const baseSeries = seriesOn(dates, 0.1);
+    const profileBase = makeProfile({ code: '159040', totalReturnSeries: baseSeries });
+    const edgeInputs: Array<{ readonly name: string; readonly input: ProductCompareInput }> = [
+      { name: 'no-index', input: { profile: profileBase } },
+      { name: 'empty-index', input: { profile: profileBase, indexLevels: [] } },
+      { name: 'one-point-index', input: { profile: profileBase, indexLevels: [baseIndex[0]] } },
+      { name: 'unsorted-index', input: { profile: profileBase, indexLevels: [...baseIndex].reverse() } },
+      { name: 'index-duplicate-equal', input: { profile: profileBase, indexLevels: [...baseIndex, { ...baseIndex[3] }] } },
+      { name: 'index-duplicate-conflict', input: { profile: profileBase, indexLevels: [...baseIndex, { date: baseIndex[3].date, value: baseIndex[3].value + 1 }] } },
+      { name: 'index-invalid-date', input: { profile: profileBase, indexLevels: [...baseIndex, { date: '2026/01/01', value: 1 }] } },
+      { name: 'index-invalid-date-in-window', input: { profile: profileBase, indexLevels: [...baseIndex, { date: '2026/01/01', value: 1 }], window: { startDate: dates[0], endDate: '2026-12-31' } } },
+      { name: 'index-nonpositive', input: { profile: profileBase, indexLevels: [...baseIndex, { date: '2026-12-31', value: 0 }] } },
+      { name: 'index-null-point', input: { profile: profileBase, indexLevels: [...baseIndex, null as unknown as LevelPoint] } },
+      { name: 'index-null-point-window', input: { profile: profileBase, indexLevels: [...baseIndex, null as unknown as LevelPoint], window: { startDate: dates[0], endDate: dates[7] } } },
+      { name: 'etf-conflict', input: { profile: makeProfile({ code: '159041', totalReturnSeries: [...baseSeries, { date: dates[3], value: 9 }] }), indexLevels: baseIndex } },
+      { name: 'etf-one-point', input: { profile: makeProfile({ code: '159042', totalReturnSeries: [baseSeries[0]] }), indexLevels: baseIndex } },
+      { name: 'no-overlap', input: { profile: profileBase, indexLevels: baseIndex.map((p) => ({ date: p.date.replace('2026-', '2020-'), value: p.value })) } },
+      { name: 'window-outside', input: { profile: profileBase, indexLevels: baseIndex, window: { startDate: '1990-01-01', endDate: '1990-12-31' } } },
+      { name: 'window-partial', input: { profile: profileBase, indexLevels: baseIndex, window: { startDate: dates[2], endDate: dates[5] } } },
+      { name: 'min-observations-high', input: { profile: profileBase, indexLevels: baseIndex, minObservations: 6 } },
+      { name: 'missing-etf-series', input: { profile: makeProfile({ code: '159043', totalReturnSeries: undefined }), indexLevels: baseIndex } },
+      { name: 'missing-fees-scale', input: { profile: makeProfile({ code: '159044', totalReturnSeries: baseSeries, fees: {}, latestScale: undefined }), indexLevels: baseIndex } },
+      { name: 'caliber-mismatch', input: { profile: profileBase, indexLevels: baseIndex, indexReturnType: 'price_return', requiredIndexReturnType: 'total_return' } },
+      { name: 'caliber-match', input: { profile: profileBase, indexLevels: baseIndex, indexReturnType: 'price_return', requiredIndexReturnType: 'price_return' } },
+      { name: 'unavailable-reason', input: { profile: profileBase, indexLevelsUnavailableReason: '指数水平 HTTP 503' } },
+      { name: 'valid-metadata', input: { profile: profileBase, indexLevels: baseIndex, indexCode: '000300', indexReturnType: 'total_return', requiredIndexReturnType: 'total_return', indexMetadata: SHARED_INDEX_METADATA } },
+      { name: 'invalid-metadata', input: { profile: profileBase, indexLevels: baseIndex, indexCode: '000300', indexReturnType: 'total_return', requiredIndexReturnType: 'total_return', indexMetadata: { ...SHARED_INDEX_METADATA, httpStatus: 500 } } },
+      { name: 'non-etf', input: { profile: { ...profileBase, name: '测试混合基金' }, indexLevels: baseIndex } },
+    ];
+
+    for (const { name, input } of edgeInputs) {
+      const single = outcomeOf(() => compareProductProfile(input));
+      const prepared = prepareProductCompareIndex(input.indexLevels);
+      const withPrepared = outcomeOf(() => compareProductProfile(input, prepared));
+      const batch = outcomeOf(() => compareProductProfiles([input])[0]);
+      expect(withPrepared, name).toStrictEqual(single);
+      expect(batch, name).toStrictEqual(single);
+    }
+
+    const conflictResult = compareProductProfile({
+      profile: profileBase,
+      indexLevels: [...baseIndex, { date: baseIndex[3].date, value: baseIndex[3].value + 1 }],
+    });
+    expect(conflictResult.trackingDeviation).toBeUndefined();
+    expect(conflictResult.trackingError).toBeUndefined();
+    expect(conflictResult.annualizedReturn).toBeDefined();
+    expect(conflictResult.missing.map((m) => m.field)).toEqual(expect.arrayContaining(['trackingDeviation', 'trackingError']));
   });
 });
