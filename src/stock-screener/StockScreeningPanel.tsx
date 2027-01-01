@@ -1,7 +1,7 @@
 /**
  * 股票筛选入口面板（Batch33 Worker B）。
  *
- * 只负责：加载官方股票池、按代码/勾选限定有界批量、逐只有界调用注入的
+ * 只负责：加载官方股票池、按代码/勾选限定有界批量、逐只有界并发调用注入的
  * `StockHistoryLoader`、调用 `evaluateStockScreening` 并展示真实结果。
  * 不复制 Worker A 的历史/复权 Provider；未注入 loader 时明确显示不可用，
  * 不伪造结果，也不写基金账本（Fund）。
@@ -31,7 +31,7 @@ import { fetchOfficialStockUniverse } from './official-stock-universe-fetch';
 
 /**
  * 大批量二次确认阈值：选择超过该数量时需用户显式确认后才开始筛选。
- * 这不是数量上限，超过后仍按批次完整筛选。
+ * 这不是数量上限，超过后仍完整筛选。
  */
 export const BULK_CONFIRMATION_THRESHOLD = 20;
 /** 官方股票池勾选列表每次最多渲染的行数（配合筛选输入框），不是筛选数量上限。 */
@@ -174,7 +174,7 @@ export function resolveListingsByCodes(
   return { selected, missing };
 }
 
-/** 生成按代码定位后的提示文案：定位数量、非法/重复/未找到计数，超过确认阈值时说明分批请求。 */
+/** 生成按代码定位后的提示文案：定位数量、非法/重复/未找到计数，超过确认阈值时说明有界并发请求。 */
 export function formatCodeResolutionNotice(
   parsed: ParsedStockCodes,
   resolution: StockCodeResolution,
@@ -187,7 +187,7 @@ export function formatCodeResolutionNotice(
   if (parsed.codes.length === 0) parts.push('未输入有效的 6 位股票代码');
   if (requiresBulkConfirmation(resolution.selected.length)) {
     parts.push(
-      `超过 ${BULK_CONFIRMATION_THRESHOLD} 只，开始前需二次确认；将分批请求 ${resolution.selected.length} 只（每批 ${STOCK_SCREENING_BATCH_SIZE} 只，批内并发上限 ${STOCK_SCREENING_CONCURRENCY_LIMIT}）`,
+      `超过 ${BULK_CONFIRMATION_THRESHOLD} 只，开始前需二次确认；将以并发上限 ${STOCK_SCREENING_CONCURRENCY_LIMIT} 直接请求 ${resolution.selected.length} 只`,
     );
   }
   return parts.join('；');
@@ -205,13 +205,6 @@ export interface ScreenStocksInput {
 
 /** 股票筛选默认/最大并发：不超过 Provider 共享限流（4 in-flight / 150ms 起点间隔）。 */
 export const STOCK_SCREENING_CONCURRENCY_LIMIT = 4;
-/**
- * 分批调度批次大小：每批 10 只，批内并发上限 4。
- * 值取 10（10–50 区间偏小值）：既能让 4 个 worker 吃饱（10 = 2.5 轮），
- * 又能让取消在每批边界及时生效，避免一次创建大量任务/Promise。
- */
-export const STOCK_SCREENING_BATCH_SIZE = 10;
-
 /** 解析并发上限：缺省或非法值取上限，传入值只允许调小，不能放大超过上限。 */
 export function resolveStockScreeningConcurrency(requested?: number): number {
   if (requested === undefined || !Number.isFinite(requested)) return STOCK_SCREENING_CONCURRENCY_LIMIT;
@@ -283,54 +276,6 @@ export async function screenStocks(input: ScreenStocksInput): Promise<StockScree
 
   await Promise.all(Array.from({ length: Math.min(concurrency, total) }, () => worker()));
   if (aborted || signal?.aborted) throw new Error('STOCK_SCREENING_ABORTED');
-  return buildStockScreeningResult(rows, asOfDate ?? null);
-}
-
-/** 解析分批大小：缺省或非法值取 STOCK_SCREENING_BATCH_SIZE，最小值 1。 */
-export function resolveStockScreeningBatchSize(requested?: number): number {
-  if (requested === undefined || !Number.isFinite(requested)) return STOCK_SCREENING_BATCH_SIZE;
-  return Math.max(1, Math.floor(requested));
-}
-
-export interface ScreenStocksInBatchesInput extends ScreenStocksInput {
-  /** 每批数量，默认 STOCK_SCREENING_BATCH_SIZE（10）。 */
-  batchSize?: number;
-}
-
-/**
- * 分批调度：按 batchSize 顺序逐批调用 screenStocks（每批内并发 ≤4、批间串行，
- * 全局并发 ≤4；每次 loader 调用仍经其内部共享限流器）。不一次创建全部任务/Promise。
- * 结果行严格按原始 listings 顺序拼接；onProgress 分子为跨批已完成数，分母为全部总数。
- * 取消后不再启动下一批，由 screenStocks 等待在途任务 settle 后抛出 STOCK_SCREENING_ABORTED。
- */
-export async function screenStocksInBatches(
-  input: ScreenStocksInBatchesInput,
-): Promise<StockScreeningResult> {
-  const { listings, batchSize, asOfDate, onProgress, ...rest } = input;
-  const size = resolveStockScreeningBatchSize(batchSize);
-  const total = listings.length;
-  if (rest.signal?.aborted) throw new Error('STOCK_SCREENING_ABORTED');
-  if (total === 0) return buildStockScreeningResult([], asOfDate ?? null);
-
-  const rows: StockScreeningRow[] = [];
-  let completedBefore = 0;
-  for (let start = 0; start < total; start += size) {
-    if (rest.signal?.aborted) throw new Error('STOCK_SCREENING_ABORTED');
-    const batchResult = await screenStocks({
-      ...rest,
-      listings: listings.slice(start, start + size),
-      ...(asOfDate !== undefined ? { asOfDate } : {}),
-      ...(onProgress
-        ? {
-            onProgress: ({ completed }: { completed: number; total: number }) => {
-              onProgress({ completed: completedBefore + completed, total });
-            },
-          }
-        : {}),
-    });
-    rows.push(...batchResult.rows);
-    completedBefore += batchResult.rows.length;
-  }
   return buildStockScreeningResult(rows, asOfDate ?? null);
 }
 
@@ -595,10 +540,9 @@ export default function StockScreeningPanel({
     setResult(null);
     setProgress({ completed: 0, total: listings.length });
     try {
-      const next = await screenStocksInBatches({
+      const next = await screenStocks({
         listings,
         loader,
-        batchSize: STOCK_SCREENING_BATCH_SIZE,
         signal: controller.signal,
         onProgress: setProgress,
       });
@@ -654,7 +598,7 @@ export default function StockScreeningPanel({
           <div>
             <h2>股票筛选</h2>
             <p>
-              先加载官方股票池，再按代码输入或勾选限定批量（超过 {BULK_CONFIRMATION_THRESHOLD} 只需二次确认，按每批 {STOCK_SCREENING_BATCH_SIZE} 只分批请求、批内并发上限 {STOCK_SCREENING_CONCURRENCY_LIMIT}），逐只加载复权历史后执行股票适用策略。
+              先加载官方股票池，再按代码输入或勾选限定批量（超过 {BULK_CONFIRMATION_THRESHOLD} 只需二次确认，直接以并发上限 {STOCK_SCREENING_CONCURRENCY_LIMIT} 有界并发请求），逐只加载复权历史后执行股票适用策略。
               复权口径固定为 {STOCK_SCREENING_ADJUSTMENT}，未验证复权或加载失败一律 UNKNOWN，不伪造匹配结果；股票结果不写入基金账本。
             </p>
           </div>
@@ -697,7 +641,7 @@ export default function StockScreeningPanel({
         {selectionNotice && <p className="scanner-notice" role="status" data-testid="stock-selection-notice">{selectionNotice}</p>}
         {requiresBulkConfirmation(selectedCount) && (
           <p className="scanner-notice" role="status" data-testid="stock-screening-bulk-hint">
-            已选 {selectedCount} 只（超过 {BULK_CONFIRMATION_THRESHOLD} 只确认阈值）；点击“开始股票筛选”后需二次确认，将分批请求 {selectedCount} 只（每批 {STOCK_SCREENING_BATCH_SIZE} 只，批内并发上限 {STOCK_SCREENING_CONCURRENCY_LIMIT}）。
+            已选 {selectedCount} 只（超过 {BULK_CONFIRMATION_THRESHOLD} 只确认阈值）；点击“开始股票筛选”后需二次确认，将以并发上限 {STOCK_SCREENING_CONCURRENCY_LIMIT} 直接请求 {selectedCount} 只。
           </p>
         )}
         {universe && (
@@ -768,7 +712,7 @@ export default function StockScreeningPanel({
         {pendingBulkConfirm && !screening && (
           <div className="stock-screening-bulk-confirm" data-testid="stock-screening-confirm-dialog">
             <p className="scanner-notice" role="status" data-testid="stock-screening-bulk-notice">
-              已选择 {selectedCount} 只股票，超过 {BULK_CONFIRMATION_THRESHOLD} 只确认阈值；将分批请求 {selectedCount} 只（每批 {STOCK_SCREENING_BATCH_SIZE} 只，批内并发上限 {STOCK_SCREENING_CONCURRENCY_LIMIT}），每次 loader 调用仍经共享 Provider 限流器。确认后才会开始筛选。
+              已选择 {selectedCount} 只股票，超过 {BULK_CONFIRMATION_THRESHOLD} 只确认阈值；将以并发上限 {STOCK_SCREENING_CONCURRENCY_LIMIT} 直接请求 {selectedCount} 只，每次 loader 调用仍经共享 Provider 限流器。确认后才会开始筛选。
             </p>
             <div className="scanner-actions">
               <button
