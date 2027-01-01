@@ -79,7 +79,8 @@ function readPersistedManifest(db: IDBDatabase): Promise<HistoryCacheManifest | 
         return;
       }
       const manifest = new Map<string, HistoryCacheManifestEntry>();
-      for (const [index, key] of keys.entries()) {
+      for (let index = 0; index < keys.length; index += 1) {
+        const key = keys[index];
         if (key === MANIFEST_MIGRATION_KEY) continue;
         const value = values[index];
         if (isPersistedManifestEntry(value)) manifest.set(String(key), { historyComplete: value.historyComplete });
@@ -376,8 +377,10 @@ export function createHistoryCacheRepository(driver: HistoryCacheDriver): Histor
       const loaded = new Map<string, HistoryCacheValidation>();
       for (const [index, identity] of identities.entries()) {
         const key = keys[index];
-        if (key === undefined || !rawByKey.has(key)) continue;
-        loaded.set(key, validateHistoryCacheRecord(rawByKey.get(key), identity));
+        if (key === undefined) continue;
+        const raw = rawByKey.get(key);
+        if (raw === undefined && !rawByKey.has(key)) continue;
+        loaded.set(key, validateHistoryCacheRecord(raw, identity));
       }
       return loaded;
     },

@@ -582,6 +582,39 @@ describe('bounded manifest and per-ETF cache reads', () => {
       .toMatchObject({ valid: false, reason: 'identity_mismatch:provider' });
   });
 
+  it('reports exact bar indices and missing entries independently within one batch', async () => {
+    const driver = memoryDriver();
+    const repository = createHistoryCacheRepository(driver);
+    const corruptId = identityFor('510500');
+    const missingId = identityFor('510600');
+    await repository.save(record());
+    const corrupt = recordFor(corruptId);
+    driver.values.set(historyCacheIdentityKey(corruptId), {
+      ...corrupt,
+      bars: [corrupt.bars[0], { ...corrupt.bars[1]!, close: 0 }],
+    });
+
+    const loaded = await repository.loadMany!([identity, corruptId, missingId]);
+    expect(loaded?.get(historyCacheIdentityKey(identity))).toMatchObject({ valid: true });
+    expect(loaded?.get(historyCacheIdentityKey(corruptId)))
+      .toEqual({ valid: false, reason: 'bar_invalid:1' });
+    expect(loaded?.has(historyCacheIdentityKey(missingId))).toBe(false);
+    expect(driver.getMany).toHaveBeenCalledTimes(1);
+  });
+
+  it('validates a batch entry that is present with value undefined instead of dropping it', async () => {
+    const key = historyCacheIdentityKey(identity);
+    const driver: HistoryCacheDriver = {
+      get: vi.fn(async () => undefined),
+      put: vi.fn(async () => undefined),
+      getMany: vi.fn(async () => new Map<string, unknown>([[key, undefined]])),
+    };
+    const repository = createHistoryCacheRepository(driver);
+    const loaded = await repository.loadMany!([identity]);
+    expect(loaded?.has(key)).toBe(true);
+    expect(loaded?.get(key)).toEqual({ valid: false, reason: 'record_not_object' });
+  });
+
   it('degrades to undefined manifest and batch reads when the driver has no cursor or batch support', async () => {
     const values = new Map<string, unknown>();
     const driver: HistoryCacheDriver = {
@@ -1008,5 +1041,90 @@ describe('persisted header manifest and legacy backfill', () => {
     fake.openedDatabases[0]!.onversionchange?.({} as IDBVersionChangeEvent);
     await driver.get('missing');
     expect(fake.log.openCalls).toBe(2);
+  });
+
+  async function seedManifest(
+    factory: IDBFactory,
+    entries: ReadonlyArray<readonly [string, unknown]>,
+  ): Promise<void> {
+    const db = await new Promise<IDBDatabase>((resolve, reject) => {
+      const request = factory.open(HISTORY_DB, 2);
+      request.onupgradeneeded = () => {
+        if (!request.result.objectStoreNames.contains('history-records')) {
+          request.result.createObjectStore('history-records');
+        }
+        if (!request.result.objectStoreNames.contains('history-manifest')) {
+          request.result.createObjectStore('history-manifest');
+        }
+      };
+      request.onsuccess = () => resolve(request.result);
+      request.onerror = () => reject(request.error);
+    });
+    await new Promise<void>((resolve, reject) => {
+      const tx = db.transaction('history-manifest', 'readwrite');
+      const store = tx.objectStore('history-manifest');
+      for (const [key, value] of entries) store.put(value, key);
+      tx.oncomplete = () => resolve();
+      tx.onerror = () => reject(tx.error);
+      tx.onabort = () => reject(tx.error);
+    });
+    db.close();
+  }
+
+  it('reads only marker-verified header entries and skips corrupt persisted values', async () => {
+    const fake = createFakeIndexedDb();
+    const validKey = historyCacheIdentityKey(identityFor('510300'));
+    const partialKey = historyCacheIdentityKey(identityFor('510500'));
+    await seedManifest(fake.factory, [
+      ['__manifest-migration__', 1],
+      [validKey, { historyComplete: true }],
+      [partialKey, { historyComplete: false }],
+      ['corrupt-null', null],
+      ['corrupt-array', []],
+      ['corrupt-string-flag', { historyComplete: 'true' }],
+      ['corrupt-number-flag', { historyComplete: 1 }],
+      ['corrupt-missing-flag', {}],
+    ]);
+    fake.log.transactions.length = 0;
+    const driver = createIndexedDbHistoryCacheDriver(fake.factory);
+    const manifest = await driver.loadManifest!();
+    expect([...(manifest?.entries() ?? [])].sort(([a], [b]) => String(a).localeCompare(String(b))))
+      .toEqual([
+        [partialKey, { historyComplete: false }],
+        [validKey, { historyComplete: true }],
+      ].sort(([a], [b]) => String(a).localeCompare(String(b))));
+    expect(manifest?.has('__manifest-migration__')).toBe(false);
+    expect(fake.log.transactions.every((tx) => tx.mode === 'readonly')).toBe(true);
+  });
+
+  it('treats a marker-only v2 header store as an empty manifest without backfill', async () => {
+    const fake = createFakeIndexedDb();
+    await seedManifest(fake.factory, [['__manifest-migration__', 1]]);
+    fake.log.transactions.length = 0;
+    const driver = createIndexedDbHistoryCacheDriver(fake.factory);
+    const manifest = await driver.loadManifest!();
+    expect(manifest?.size).toBe(0);
+    expect(fake.log.transactions.every((tx) => tx.mode === 'readonly')).toBe(true);
+    expect(fake.log.transactions.flatMap((tx) => tx.ops).some((op) => op.startsWith('openCursor'))).toBe(false);
+  });
+
+  it('falls back to a full backfill when the persisted marker is missing or invalid', async () => {
+    for (const markerEntries of [
+      [] as Array<readonly [string, unknown]>,
+      [['__manifest-migration__', 0] as const],
+      [['__manifest-migration__', '1'] as const],
+    ]) {
+      const fake = createFakeIndexedDb();
+      const staleKey = historyCacheIdentityKey(identityFor('510300'));
+      await seedManifest(fake.factory, [...markerEntries, [staleKey, { historyComplete: true }]]);
+      const driver = createIndexedDbHistoryCacheDriver(fake.factory);
+      const manifest = await driver.loadManifest!();
+      // Stale headers are replaced by the record-derived backfill (empty records store).
+      expect(manifest?.size).toBe(0);
+      const headers = fake.databases.get(HISTORY_DB)!.stores.get('history-manifest')!;
+      expect(headers.get('__manifest-migration__')).toBe(1);
+      expect(headers.has(staleKey)).toBe(false);
+      expect(headers.size).toBe(1);
+    }
   });
 });
