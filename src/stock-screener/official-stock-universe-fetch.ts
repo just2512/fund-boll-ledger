@@ -18,7 +18,6 @@ import {
   SSE_SUSPENSION_PAGE_SIZE,
   SSE_SUSPENSION_QUERY,
   STOCK_EXCHANGE_COVERAGE,
-  STOCK_TECHNICAL_SCREENING_GATE,
   StockUniverseError,
   SZSE_DELISTING_PERIOD_TAB,
   SZSE_RISK_WARNING_REPORT_QUERY,
@@ -546,8 +545,8 @@ async function fetchSzseStockSnapshot(
 /**
  * Fetch the complete official SSE + SZSE A-share stock universe (identity/status only).
  * Both markets are required: a failure or incomplete pagination rejects the whole snapshot
- * instead of returning partial success. Output carries no technical screening or strategy MATCH
- * because the stock adjustment basis is still UNFROZEN.
+ * instead of returning partial success. Output carries no technical screening or strategy MATCH;
+ * stock adjustment verification and screening are handled per stock by stock-history / stock-screening.
  */
 export async function fetchOfficialStockUniverse(
   signal: AbortSignal,
@@ -577,7 +576,6 @@ export async function fetchOfficialStockUniverse(
       szse,
       rows: Object.freeze([...sse.rows, ...szse.rows]),
       exchangeCoverage: STOCK_EXCHANGE_COVERAGE,
-      technicalScreening: STOCK_TECHNICAL_SCREENING_GATE,
     });
   } catch (error) {
     acquisition.abort();

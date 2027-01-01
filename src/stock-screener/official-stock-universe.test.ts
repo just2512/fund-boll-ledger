@@ -2,7 +2,6 @@ import { readFileSync } from 'node:fs';
 import { describe, expect, it } from 'vitest';
 import {
   applySseSuspensionStatus,
-  assertStockTechnicalScreeningAllowed,
   classifySseStockType,
   collectSseSuspendedCodes,
   DEFAULT_STOCK_UNIVERSE_FILTER_POLICY,
@@ -16,7 +15,6 @@ import {
   SSE_STOCK_QUERY,
   SSE_SUSPENSION_QUERY,
   STOCK_EXCHANGE_COVERAGE,
-  STOCK_TECHNICAL_SCREENING_GATE,
   StockUniverseError,
   SZSE_RISK_WARNING_REPORT_QUERY,
   SZSE_STOCK_QUERY,
@@ -130,23 +128,12 @@ function captureStockError(action: () => unknown): StockUniverseError {
   throw new Error('Expected StockUniverseError');
 }
 
-describe('stock universe source constants and gates', () => {
+describe('stock universe source constants', () => {
   it('defines the official SSE/SZSE stock list endpoints and query parameters', () => {
     expect(SSE_STOCK_QUERY.sqlId).toBe('COMMON_SSE_CP_GPJCTPZ_GPLB_GP_L');
     expect(SSE_STOCK_QUERY.isPagination).toBe('true');
     expect(SZSE_STOCK_QUERY).toEqual({ SHOWTYPE: 'JSON', CATALOGID: '1110', TABKEY: 'tab1' });
     expect(STOCK_EXCHANGE_COVERAGE).toEqual({ SSE: 'SUPPORTED', SZSE: 'SUPPORTED', BSE: 'BLOCKED' });
-  });
-
-  it('blocks technical screening and strategy MATCH until the stock adjustment basis is frozen', () => {
-    expect(STOCK_TECHNICAL_SCREENING_GATE).toMatchObject({
-      adjustmentBasis: 'UNFROZEN',
-      technicalScreeningAllowed: false,
-      strategyMatchAllowed: false,
-    });
-    const error = captureStockError(() => assertStockTechnicalScreeningAllowed());
-    expect(error.code).toBe('SCREENING_BLOCKED');
-    expect(error.message).toContain('复权口径尚未冻结');
   });
 });
 
