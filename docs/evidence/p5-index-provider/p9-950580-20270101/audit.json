@@ -1,0 +1,244 @@
+{
+  "task": "p9-950580-20270101",
+  "performedBy": "Batch39 Worker B",
+  "date": "2027-01-01",
+  "baseCommit": "9621491f592a36ba6d832815744beba28e20854f",
+  "purpose": "CSI/950580 price_return CSIndex-only verified mapping (seriesCode=950580, csindexCode=950580)",
+  "mapping": {
+    "indexProvider": "CSI",
+    "indexCode": "950580",
+    "priceReturn": {
+      "seriesCode": "950580",
+      "sourceId": "csindex",
+      "csindexCode": "950580"
+    },
+    "priceReturnNote": "CSIndex-only：仅请求 index-perf?indexCode=950580；东方财富 1.950580 与腾讯 sh950580 此前实测不可用，未核实，不提供 eastmoney/tencent 来源。950580CNY010/950580CNY020 仅为 total_return/net_total_return，不得当 price_return。",
+    "totalReturn": {
+      "seriesCode": "950580CNY010",
+      "sourceId": "csindex",
+      "csindexCode": "950580CNY010"
+    },
+    "netTotalReturn": {
+      "seriesCode": "950580CNY020",
+      "sourceId": "csindex",
+      "csindexCode": "950580CNY020"
+    }
+  },
+  "officialSeries": {
+    "950580": {
+      "code": "950580",
+      "url": "https://www.csindex.com.cn/csindex-home/perf/index-perf?indexCode=950580&startDate=19900101&endDate=20991231",
+      "httpStatus": 200,
+      "headers": {
+        "access-control-allow-credentials": "false",
+        "access-control-allow-headers": "Origin, X-Requested-With, Content-Type, Accept",
+        "access-control-allow-methods": "POST, GET, PATCH, DELETE, PUT",
+        "access-control-allow-origin": "https://www.csindex.com.cn",
+        "access-control-max-age": "3600",
+        "connection": "keep-alive",
+        "content-encoding": "gzip",
+        "content-type": "application/json;charset=UTF-8",
+        "date": "Fri, 01 Jan 2027 12:32:38 GMT",
+        "p3p": "CP=CAO PSA OUR",
+        "transfer-encoding": "chunked",
+        "vary": "accept-encoding"
+      },
+      "bytes": 649290,
+      "sha256": "dc1f47f47f687c0b4f575a5de4131e57c95e4304df23431c86c99c1127265a6f",
+      "file": "docs/evidence/p5-index-provider/p9-950580-20270101/raw/csindex_perf_950580.json",
+      "indexCodeField": [
+        "950580"
+      ],
+      "indexNameCnAll": [
+        "上证580指数"
+      ],
+      "rowCount": 1943,
+      "firstDate": "1990-01-01",
+      "lastDate": "2026-12-31",
+      "firstClose": 1000,
+      "lastClose": 1617.51,
+      "strictlyAscending": true,
+      "uniqueDates": true,
+      "allCloseFinitePositive": true
+    },
+    "950580CNY010": {
+      "code": "950580CNY010",
+      "url": "https://www.csindex.com.cn/csindex-home/perf/index-perf?indexCode=950580CNY010&startDate=19900101&endDate=20991231",
+      "httpStatus": 200,
+      "headers": {
+        "access-control-allow-credentials": "false",
+        "access-control-allow-headers": "Origin, X-Requested-With, Content-Type, Accept",
+        "access-control-allow-methods": "POST, GET, PATCH, DELETE, PUT",
+        "access-control-allow-origin": "https://www.csindex.com.cn",
+        "access-control-max-age": "3600",
+        "connection": "keep-alive",
+        "content-encoding": "gzip",
+        "content-type": "application/json;charset=UTF-8",
+        "date": "Fri, 01 Jan 2027 12:32:39 GMT",
+        "p3p": "CP=CAO PSA OUR",
+        "transfer-encoding": "chunked",
+        "vary": "accept-encoding"
+      },
+      "bytes": 712099,
+      "sha256": "c26741b2a43a8621ea79007119c15f875776de47b4c55b6ce35c912f9c44136e",
+      "file": "docs/evidence/p5-index-provider/p9-950580-20270101/raw/csindex_perf_950580CNY010.json",
+      "indexCodeField": [
+        "950580CNY010"
+      ],
+      "indexNameCnAll": [
+        "上证580全收益指数"
+      ],
+      "rowCount": 1943,
+      "firstDate": "1990-01-01",
+      "lastDate": "2026-12-31",
+      "firstClose": 1000,
+      "lastClose": 1759.28,
+      "strictlyAscending": true,
+      "uniqueDates": true,
+      "allCloseFinitePositive": true
+    },
+    "950580CNY020": {
+      "code": "950580CNY020",
+      "url": "https://www.csindex.com.cn/csindex-home/perf/index-perf?indexCode=950580CNY020&startDate=19900101&endDate=20991231",
+      "httpStatus": 200,
+      "headers": {
+        "access-control-allow-credentials": "false",
+        "access-control-allow-headers": "Origin, X-Requested-With, Content-Type, Accept",
+        "access-control-allow-methods": "POST, GET, PATCH, DELETE, PUT",
+        "access-control-allow-origin": "https://www.csindex.com.cn",
+        "access-control-max-age": "3600",
+        "connection": "keep-alive",
+        "content-encoding": "gzip",
+        "content-type": "application/json;charset=UTF-8",
+        "date": "Fri, 01 Jan 2027 12:32:39 GMT",
+        "p3p": "CP=CAO PSA OUR",
+        "transfer-encoding": "chunked",
+        "vary": "accept-encoding"
+      },
+      "bytes": 721808,
+      "sha256": "29df488c78242ee61e65e3448ad66a65d139d83d2e655e7d4ac01463efc489d7",
+      "file": "docs/evidence/p5-index-provider/p9-950580-20270101/raw/csindex_perf_950580CNY020.json",
+      "indexCodeField": [
+        "950580CNY020"
+      ],
+      "indexNameCnAll": [
+        "上证580净收益指数"
+      ],
+      "rowCount": 1943,
+      "firstDate": "1990-01-01",
+      "lastDate": "2026-12-31",
+      "firstClose": 1000,
+      "lastClose": 1744.01,
+      "strictlyAscending": true,
+      "uniqueDates": true,
+      "allCloseFinitePositive": true
+    }
+  },
+  "liveProductionVerification": {
+    "function": "fetchIndexLevels (default fetchWithTransientRetry -> fetchWithTauriTransport -> globalThis.fetch under Node)",
+    "nodeVersion": "v24.14.1",
+    "transport": "fetchIndexLevels 默认 fetchWithTransientRetry -> fetchWithTauriTransport（Node 下 isTauri()=false）-> globalThis.fetch",
+    "executedAt": "2027-01-01T12:32:25.379Z",
+    "finishedAt": "2027-01-01T12:32:31.467Z",
+    "resolution": {
+      "ok": true,
+      "seriesCode": "950580",
+      "sources": [
+        {
+          "sourceId": "csindex",
+          "url": "https://www.csindex.com.cn/csindex-home/perf/index-perf?indexCode=950580&startDate=19900101&endDate=20991231"
+        }
+      ]
+    },
+    "result": {
+      "ok": true,
+      "metadata": {
+        "indexProvider": "CSI",
+        "indexCode": "950580",
+        "seriesCode": "950580",
+        "returnType": "price_return",
+        "sourceId": "csindex",
+        "url": "https://www.csindex.com.cn/csindex-home/perf/index-perf?indexCode=950580&startDate=19900101&endDate=20991231",
+        "httpStatus": 200,
+        "responseBytes": 649290,
+        "responseSha256": "dc1f47f47f687c0b4f575a5de4131e57c95e4304df23431c86c99c1127265a6f",
+        "fetchedAt": "2027-01-01T12:32:25.381Z"
+      },
+      "series": {
+        "length": 1943,
+        "first": {
+          "date": "1990-01-01",
+          "value": 1000
+        },
+        "last": {
+          "date": "2026-12-31",
+          "value": 1617.51
+        },
+        "allFinitePositive": true,
+        "strictlyAscending": true,
+        "uniqueDates": true
+      },
+      "parsedByProductionParser": "csindex"
+    },
+    "rawConsistency": {
+      "officialRows": 1943,
+      "okSeriesLength": 1943,
+      "equalLength": true,
+      "allEqual": true,
+      "metadataUrlEqualsRawUrl": true,
+      "metadataBytesEqualsRawBytes": true,
+      "metadataShaEqualsRawSha": true
+    }
+  },
+  "comparison": {
+    "sharedDates": 1943,
+    "baseDateNote": "1990-01-01 为三条序列共同基期 1000",
+    "statsOnNonBaseDates": {
+      "dates": 1942,
+      "priceDiffersFromTotal": 1877,
+      "priceDiffersFromNet": 1877,
+      "totalDiffersFromNet": 1875,
+      "priceDiffersFromBothEveryDate": false,
+      "allThreePairwiseDifferentEveryDate": false
+    },
+    "priceEqualsTotalOnAllDates": false,
+    "samples": [
+      {
+        "date": "1990-01-01",
+        "price950580": 1000,
+        "totalReturn950580CNY010": 1000,
+        "netTotalReturn950580CNY020": 1000
+      },
+      {
+        "date": "2022-12-28",
+        "price950580": 1500.33,
+        "totalReturn950580CNY010": 1562.86,
+        "netTotalReturn950580CNY020": 1556.28
+      },
+      {
+        "date": "2026-12-29",
+        "price950580": 1600.73,
+        "totalReturn950580CNY010": 1740.89,
+        "netTotalReturn950580CNY020": 1725.8
+      },
+      {
+        "date": "2026-12-30",
+        "price950580": 1582.28,
+        "totalReturn950580CNY010": 1720.87,
+        "netTotalReturn950580CNY020": 1705.94
+      },
+      {
+        "date": "2026-12-31",
+        "price950580": 1617.51,
+        "totalReturn950580CNY010": 1759.28,
+        "netTotalReturn950580CNY020": 1744.01
+      }
+    ]
+  },
+  "priorEvidenceShaCheck": {
+    "priorFile": "docs/evidence/p5-index-provider/p9-950580-20261231/raw/csindex_perf_950580.json",
+    "priorSha256": "31cc0db5de1334037e07f02c70170300840ecada5505acd244de90172237b2cc",
+    "currentSha256": "dc1f47f47f687c0b4f575a5de4131e57c95e4304df23431c86c99c1127265a6f",
+    "sameAsPrior": false
+  }
+}

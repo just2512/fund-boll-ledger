@@ -1,0 +1,22 @@
+{
+  "url": "https://www.csindex.com.cn/csindex-home/perf/index-perf?indexCode=950580&startDate=19900101&endDate=20991231",
+  "finalUrl": "https://www.csindex.com.cn/csindex-home/perf/index-perf?indexCode=950580&startDate=19900101&endDate=20991231",
+  "httpStatus": 200,
+  "headers": {
+    "access-control-allow-credentials": "false",
+    "access-control-allow-headers": "Origin, X-Requested-With, Content-Type, Accept",
+    "access-control-allow-methods": "POST, GET, PATCH, DELETE, PUT",
+    "access-control-allow-origin": "https://www.csindex.com.cn",
+    "access-control-max-age": "3600",
+    "connection": "keep-alive",
+    "content-encoding": "gzip",
+    "content-type": "application/json;charset=UTF-8",
+    "date": "Fri, 01 Jan 2027 12:32:38 GMT",
+    "p3p": "CP=CAO PSA OUR",
+    "transfer-encoding": "chunked",
+    "vary": "accept-encoding"
+  },
+  "bytes": 649290,
+  "sha256": "dc1f47f47f687c0b4f575a5de4131e57c95e4304df23431c86c99c1127265a6f",
+  "capturedAt": "2027-01-01T12:32:38.447Z"
+}

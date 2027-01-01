@@ -12,7 +12,8 @@
  *    实测 sh000300 / sz399006 HTTP 200 日线（价格指数）。
  * 3. 中证指数官网 `csindex-home/perf/index-perf`：实测 000300（价格）、H00300（全收益）、
  *    N00300（净收益）HTTP 200 日线；全收益/净收益代码映射来自
- *    docs/evidence/p5-index-provider（000300 的 H/N 变体经官方 basic-info 与衍生指数清单核验）。
+ *    docs/evidence/p5-index-provider（000300 的 H/N 变体经官方 basic-info 与衍生指数清单核验）；
+ *    CSI/950580 价格序列仅走 CSIndex `indexCode=950580`（CSIndex-only，2027-01-01 真实验证）。
  * 4. 国证指数官网 `market/market/getIndexDailyData`：实测 399606（创业板全收益，创业板R /
  *    ChiNext TRI）HTTP 200 日线（2026-12-30 实测 2026-11-26..2026-12-29 共 24 行、全历史 4029 行）；
  *    399006 为创业板价格指数，全收益映射 399606 来自国证官方编制方案。该接口对 399606 返回
@@ -103,16 +104,21 @@ export type IndexTargetResolution =
   | { readonly ok: true; readonly target: ResolvedIndexTarget }
   | IndexLevelFailure;
 
+/** 价格指数来源字段：至少提供一个真实已核实来源（东方财富 / 腾讯 / 中证），空映射在类型层不允许。 */
+type PriceReturnSourceFields =
+  | { readonly eastmoneySecid: string; readonly tencentSymbol?: string; readonly csindexCode?: string }
+  | { readonly tencentSymbol: string; readonly eastmoneySecid?: string; readonly csindexCode?: string }
+  | { readonly csindexCode: string; readonly eastmoneySecid?: string; readonly tencentSymbol?: string };
+
+export type VerifiedPriceMapping = {
+  readonly seriesCode: string;
+} & PriceReturnSourceFields;
+
 interface VerifiedIndexMapping {
   readonly indexProvider: string;
   readonly indexCode: string;
-  /** 价格指数映射可选：仅核实了总收益/净收益序列的指数（如 950580）不提供，绝不猜测价格源。 */
-  readonly priceReturn?: {
-    readonly seriesCode: string;
-    readonly eastmoneySecid: string;
-    readonly tencentSymbol: string;
-    readonly csindexCode?: string;
-  };
+  /** 价格指数映射可选：仅核实了总收益/净收益序列的指数不提供，绝不猜测价格源。 */
+  readonly priceReturn?: VerifiedPriceMapping;
   readonly totalReturn?: VerifiedReturnMapping;
   readonly netTotalReturn?: VerifiedReturnMapping;
 }
@@ -198,7 +204,11 @@ export const VERIFIED_INDEX_MAPPINGS: readonly VerifiedIndexMapping[] = Object.f
   Object.freeze({
     indexProvider: 'CSI',
     indexCode: '950580',
-    // 价格源（东方财富 1.950580 / 腾讯 sh950580）未核实，未提供 priceReturn；仅核实官方全收益/净收益序列。
+    // 东方财富 1.950580 / 腾讯 sh950580 未核实；价格序列仅走中证官网已核实的 indexCode=950580。
+    priceReturn: Object.freeze({
+      seriesCode: '950580',
+      csindexCode: '950580',
+    }),
     totalReturn: Object.freeze({ seriesCode: '950580CNY010', sourceId: 'csindex' as const, csindexCode: '950580CNY010' }),
     netTotalReturn: Object.freeze({ seriesCode: '950580CNY020', sourceId: 'csindex' as const, csindexCode: '950580CNY020' }),
   }),
@@ -439,6 +449,23 @@ function failure(code: string, error: string): IndexLevelFailure {
   return Object.freeze({ ok: false as const, code, error });
 }
 
+/** 仅按实际存在的已核实来源字段构造 price sources，顺序固定 eastmoney → tencent → csindex；空映射返回空数组。 */
+export function resolvePriceSources(
+  price: VerifiedPriceMapping,
+): readonly { sourceId: IndexLevelSourceId; url: string }[] {
+  const sources: Array<{ sourceId: IndexLevelSourceId; url: string }> = [];
+  if (typeof price.eastmoneySecid === 'string' && price.eastmoneySecid.trim() !== '') {
+    sources.push({ sourceId: 'eastmoney', url: eastmoneyUrl(price.eastmoneySecid) });
+  }
+  if (typeof price.tencentSymbol === 'string' && price.tencentSymbol.trim() !== '') {
+    sources.push({ sourceId: 'tencent', url: tencentUrl(price.tencentSymbol) });
+  }
+  if (typeof price.csindexCode === 'string' && price.csindexCode.trim() !== '') {
+    sources.push({ sourceId: 'csindex', url: csindexUrl(price.csindexCode) });
+  }
+  return Object.freeze(sources);
+}
+
 function targetFor(
   request: IndexLevelRequest,
   seriesCode: string,
@@ -485,19 +512,28 @@ export function resolveIndexTarget(request: IndexLevelRequest): IndexTargetResol
         `未核实 ${request.indexProvider}/${request.indexCode} 的 price_return 价格指数代码映射（不猜测 market/secid 或腾讯代码，不把总收益指数冒充价格指数）`,
       );
     }
-    const sources: Array<{ sourceId: IndexLevelSourceId; url: string }> = [
-      { sourceId: 'eastmoney', url: eastmoneyUrl(price.eastmoneySecid) },
-      { sourceId: 'tencent', url: tencentUrl(price.tencentSymbol) },
-    ];
-    if (price.csindexCode) {
-      sources.push({ sourceId: 'csindex', url: csindexUrl(price.csindexCode) });
+    const sources = resolvePriceSources(price);
+    if (sources.length === 0) {
+      return failure(
+        code,
+        `未核实 ${request.indexProvider}/${request.indexCode} 的 price_return 价格来源映射（至少需要一个已核实来源，不猜测 market/secid 或腾讯代码）`,
+      );
     }
     return {
       ok: true,
       target: targetFor(request, price.seriesCode, sources, {
-        eastmoney: (payload) => parseEastmoneyIndexKlines(payload, price.seriesCode),
-        tencent: (payload) => parseTencentIndexKlines(payload, price.tencentSymbol),
-        csindex: (payload) => parseCsindexIndexPerf(payload, price.csindexCode as string),
+        eastmoney: (payload) => {
+          if (!price.eastmoneySecid) throw new Error('价格指数未核实东方财富映射');
+          return parseEastmoneyIndexKlines(payload, price.seriesCode);
+        },
+        tencent: (payload) => {
+          if (!price.tencentSymbol) throw new Error('价格指数未核实腾讯映射');
+          return parseTencentIndexKlines(payload, price.tencentSymbol);
+        },
+        csindex: (payload) => {
+          if (!price.csindexCode) throw new Error('价格指数未核实中证映射');
+          return parseCsindexIndexPerf(payload, price.csindexCode);
+        },
         cnindex: () => { throw new Error('价格指数未核实国证映射'); },
       }),
     };
