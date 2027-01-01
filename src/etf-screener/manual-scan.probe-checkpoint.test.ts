@@ -15,12 +15,26 @@ vi.mock('../market-data', async (importOriginal) => {
 const TRADING_DATE = '2026-12-14';
 const PREVIOUS_DATE = '2026-12-11';
 
-function weekdaysEnding(endDate: string, count: number): Array<{ date: string; close: number }> {
+function completeBar(date: string, close: number) {
+  return {
+    date,
+    open: close,
+    high: close + 0.01,
+    low: close - 0.01,
+    close,
+    volume: 1000,
+    amount: 100_000,
+  };
+}
+
+type TestBar = ReturnType<typeof completeBar>;
+
+function weekdaysEnding(endDate: string, count: number): TestBar[] {
   const cursor = new Date(`${endDate}T00:00:00.000Z`);
-  const bars: Array<{ date: string; close: number }> = [];
+  const bars: TestBar[] = [];
   while (bars.length < count) {
     const day = cursor.getUTCDay();
-    if (day !== 0 && day !== 6) bars.unshift({ date: cursor.toISOString().slice(0, 10), close: 3 + bars.length * 0.001 });
+    if (day !== 0 && day !== 6) bars.unshift(completeBar(cursor.toISOString().slice(0, 10), 3 + bars.length * 0.001));
     cursor.setUTCDate(cursor.getUTCDate() - 1);
   }
   return bars;
@@ -43,7 +57,7 @@ function identity(provider: 'eastmoney' | 'BaoStock' | '腾讯行情') {
     assetType: 'etf' as const, code: ITEM.code, exchange: ITEM.exchange, provider,
     adjustment: 'none' as const, timeframe: '1d' as const, schemaVersion: 1,
     parserVersion: provider === 'eastmoney' ? 'eastmoney-kline-v2'
-      : provider === 'BaoStock' ? 'baostock-rust-v1' : 'tencent-kline-v1',
+      : provider === 'BaoStock' ? 'baostock-rust-v2' : 'tencent-kline-v2',
   };
 }
 
@@ -56,7 +70,14 @@ function repositoryFixture() {
       if (failPut) throw new Error('IndexedDB write failed');
       values.set(key, value);
     }),
-    getAll: vi.fn(async () => [...values.entries()].map(([key, value]) => ({ key, value }))),
+    scan: vi.fn(async (onEntry: (key: string, value: unknown) => void) => {
+      for (const [key, value] of values.entries()) onEntry(key, value);
+    }),
+    getMany: vi.fn(async (keys: readonly string[]) => {
+      const found = new Map<string, unknown>();
+      for (const key of keys) if (values.has(key)) found.set(key, values.get(key));
+      return found;
+    }),
   };
   return { values, driver, failWrites: () => { failPut = true; }, repository: createHistoryCacheRepository(driver) };
 }

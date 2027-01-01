@@ -11,6 +11,9 @@ export const ANNUALIZATION_TRADING_DAYS = 252;
 /** 样本标准差自由度（ddof）。 */
 export const SAMPLE_STD_DDOF = 1;
 
+/** 指数收益口径（与 P5 基准元数据同一套取值）；P9 指数水平按此选择同口径序列。 */
+export type IndexReturnType = 'price_return' | 'total_return' | 'net_total_return';
+
 /** 水平序列（单位净值复权总收益 / 同口径指数水平），按日期升序。 */
 export interface LevelPoint {
   date: string; // YYYY-MM-DD
