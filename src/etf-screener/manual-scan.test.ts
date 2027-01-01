@@ -1511,13 +1511,17 @@ describe('bounded per-ETF cache reads (manifest + batch)', () => {
     expect(snapshot.rows.map((row) => row.code)).toEqual(pool.map((item) => item.code));
     expect(snapshot.rows.every((row) => row.periods.daily.status === 'ready')).toBe(true);
     const reads = driver.getMany.mock.calls.map(([keys]) => [...keys]);
+    const isFallbackKey = (key: string) => key.includes('|BaoStock|') || key.includes('|腾讯行情|');
     const primaryReads = reads.filter((keys) => keys.every((key) => key.includes('|eastmoney|')));
-    const fallbackReads = reads.filter((keys) => keys.every((key) => key.includes('|BaoStock|') || key.includes('|腾讯行情|')));
+    const fallbackReads = reads.filter((keys) => keys.every(isFallbackKey));
     expect(primaryReads.map((keys) => keys.length)).toEqual([32, 32, 6]);
-    // One bounded fallback batch per chunk replaces one 2-key transaction per ETF.
-    expect(fallbackReads.map((keys) => keys.length)).toEqual([64, 64, 12]);
-    expect(reads).toHaveLength(6);
-    expect(reads.filter((keys) => keys.length === 2)).toEqual([]);
+    // Only the fallback identities these stale warm items actually requested are
+    // read; concurrent item requests merge into bounded batches without duplicates.
+    const fallbackFlat = fallbackReads.flat();
+    expect(fallbackFlat).toHaveLength(70 * 2);
+    expect(new Set(fallbackFlat).size).toBe(70 * 2);
+    expect(fallbackReads.length).toBeLessThan(70);
+    expect(fallbackReads.every((keys) => keys.length <= 64)).toBe(true);
     expect(reads.flat()).toHaveLength(70 * 3);
     expect(new Set(reads.flat()).size).toBe(70 * 3);
     expect(reads.every((keys) => keys.length <= 64)).toBe(true);
@@ -1527,13 +1531,14 @@ describe('bounded per-ETF cache reads (manifest + batch)', () => {
   it('produces identical rows when the chunk fallback batch fails and degrades to per-item reads', async () => {
     const pool = chunkPool(70);
     const bars = historyBars(TRADING, 60);
-    const scan = async (failLargeBatch: boolean) => {
+    const isFallbackKey = (key: string) => key.includes('|BaoStock|') || key.includes('|腾讯行情|');
+    const scan = async (failLargeFallbackBatch: boolean) => {
       const { driver, repository } = fixture();
       for (const item of pool) await seedStaleThreeProviders(repository, item, bars);
-      if (failLargeBatch) {
+      if (failLargeFallbackBatch) {
         const baseGetMany = driver.getMany.getMockImplementation()!;
         driver.getMany.mockImplementation(async (keys: readonly string[]) => {
-          if (keys.length > 32) throw new Error('chunk fallback batch failed');
+          if (keys.length > 2 && keys.every(isFallbackKey)) throw new Error('chunk fallback batch failed');
           return baseGetMany(keys);
         });
       }
@@ -1555,10 +1560,13 @@ describe('bounded per-ETF cache reads (manifest + batch)', () => {
       JSON.stringify(rows.map((row) => ({ ...row, fetchedAt: undefined })));
     expect(comparable(degraded.snapshot.rows)).toBe(comparable(batched.snapshot.rows));
     expect(degraded.snapshot.rows.every((row) => row.periods.daily.status === 'ready')).toBe(true);
-    const degradedKeyCounts = degraded.driver.getMany.mock.calls.map(([keys]) => keys.length);
-    // The failed 64-key chunks fall back to the existing per-item 2-key reads.
-    expect(degradedKeyCounts.filter((count) => count === 64)).toEqual([64, 64]);
-    expect(degradedKeyCounts.filter((count) => count === 2)).toHaveLength(64);
+    const degradedCalls = degraded.driver.getMany.mock.calls.map(([keys]) => [...keys]);
+    const degradedPrimary = degradedCalls.filter((keys) => keys.every((key) => key.includes('|eastmoney|')));
+    const degradedFallback = degradedCalls.filter((keys) => keys.every(isFallbackKey));
+    expect(degradedPrimary.map((keys) => keys.length)).toEqual([32, 32, 6]);
+    // The failed merged fallback batches fall back to the existing per-item 2-key reads.
+    expect(degradedFallback.filter((keys) => keys.length > 2).length).toBeGreaterThan(0);
+    expect(degradedFallback.filter((keys) => keys.length === 2)).toHaveLength(70);
     expect(degraded.driver.get).not.toHaveBeenCalled();
   });
 
@@ -1589,6 +1597,225 @@ describe('bounded per-ETF cache reads (manifest + batch)', () => {
     // The cold cohort still reads only its assigned provider identity.
     const coldReads = reads.flat().filter((key) => key.includes(`|${coldCode}|`));
     expect(coldReads).toHaveLength(1);
+    expect(driver.get).not.toHaveBeenCalled();
+  });
+
+  it('reads only the fallback identities requested by mixed fresh and stale items in one chunk', async () => {
+    const { driver, repository } = fixture();
+    const pool = chunkPool(4);
+    const bars = historyBars(TRADING, 60);
+    const freshFetchedAt = `${TRADING}T07:30:00.000Z`;
+    // Two fresh primary items take the same-day fast path and never request fallback providers.
+    for (const item of pool.slice(0, 2)) {
+      await repository.save(createHistoryCacheRecord({
+        identity: providerIdentity(item, 'eastmoney'), fetchedAt: freshFetchedAt, bars,
+      }));
+    }
+    // Two stale primary items must read their own fallback provider caches.
+    for (const item of pool.slice(2)) await seedStaleThreeProviders(repository, item, bars);
+    stubFreshFallbackProviders();
+    const loadDailyHistory = vi.fn(async () => historyBars(TRADING, 60));
+
+    const snapshot = await runManualEtfScan(
+      new AbortController().signal,
+      () => undefined,
+      poolDeps(repository, pool, loadDailyHistory),
+      emptyFilterConfig(),
+    );
+
+    expect(snapshot.rows.map((row) => row.code)).toEqual(pool.map((item) => item.code));
+    expect(snapshot.rows.every((row) => row.periods.daily.status === 'ready')).toBe(true);
+    const isFallbackKey = (key: string) => key.includes('|BaoStock|') || key.includes('|腾讯行情|');
+    const fallbackKeys = driver.getMany.mock.calls
+      .flatMap(([keys]) => [...keys])
+      .filter(isFallbackKey);
+    const expectedFallbackKeys = pool.slice(2).flatMap((item) => [
+      historyCacheIdentityKey(providerIdentity(item, 'BaoStock')),
+      historyCacheIdentityKey(providerIdentity(item, '腾讯行情')),
+    ]);
+    expect(fallbackKeys).toHaveLength(expectedFallbackKeys.length);
+    expect(new Set(fallbackKeys)).toEqual(new Set(expectedFallbackKeys));
+    // Fresh-primary rows never trigger fallback cache reads for their own identities.
+    for (const item of pool.slice(0, 2)) {
+      expect(fallbackKeys.some((key) => key.includes(`|${item.code}|`))).toBe(false);
+    }
+    const fallbackBatches = driver.getMany.mock.calls
+      .map(([keys]) => [...keys])
+      .filter((keys) => keys.every(isFallbackKey));
+    expect(fallbackBatches).toHaveLength(1);
+  });
+
+  it('deduplicates fallback identities shared by items in the same chunk', async () => {
+    const { driver, repository } = fixture();
+    const bars = historyBars(TRADING, 60);
+    const duplicate = chunkPool(1)[0]!;
+    const pool = [duplicate, { ...duplicate }];
+    await seedStaleThreeProviders(repository, duplicate, bars);
+    stubFreshFallbackProviders();
+    const loadDailyHistory = vi.fn(async () => historyBars(TRADING, 60));
+
+    const snapshot = await runManualEtfScan(
+      new AbortController().signal,
+      () => undefined,
+      poolDeps(repository, pool, loadDailyHistory),
+      emptyFilterConfig(),
+    );
+
+    expect(snapshot.rows.every((row) => row.periods.daily.status === 'ready')).toBe(true);
+    const fallbackKeys = driver.getMany.mock.calls
+      .flatMap(([keys]) => [...keys])
+      .filter((key) => key.includes('|BaoStock|') || key.includes('|腾讯行情|'));
+    // Both rows request the same two fallback identities; the chunk batcher reads each once.
+    expect(fallbackKeys).toHaveLength(2);
+    expect(new Set(fallbackKeys).size).toBe(2);
+  });
+
+  it('fully validates a corrupt fallback cache record and keeps the provider fallback', async () => {
+    const { values, driver, repository } = fixture();
+    const item = chunkPool(1)[0]!;
+    const bars = historyBars(TRADING, 60);
+    const stored = createHistoryCacheRecord({
+      identity: providerIdentity(item, 'BaoStock'),
+      fetchedAt: `${TRADING}T07:30:00.000Z`,
+      bars,
+    });
+    await repository.save(stored);
+    const key = historyCacheIdentityKey(providerIdentity(item, 'BaoStock'));
+    const corrupt = values.get(key) as HistoryCacheRecord;
+    values.set(key, {
+      ...corrupt,
+      bars: corrupt.bars.map((bar, index) => (index === 5 ? { ...bar, close: -1 } : bar)),
+    });
+    const loadDailyHistory = vi.fn(async () => { throw new Error('Eastmoney TLS unavailable'); });
+    vi.mocked(fetchNoAdjustTechnicalHistoryFromProvider).mockImplementation(async (_request, _quote, provider) => {
+      if (provider === 'BaoStock') throw new Error('unexpected corrupt fallback reuse');
+      const fresh = historyBars(TRADING, 60);
+      const closeOnly = fresh.map((bar) => ({ date: bar.date, close: bar.close }));
+      return {
+        validity: 'VALID',
+        series: {
+          interval: 'daily', asOfDate: TRADING, bars: closeOnly,
+          excludedInProgressBar: false, source: provider,
+        },
+        sourceBars: closeOnly,
+      } as never;
+    });
+
+    const snapshot = await runManualEtfScan(
+      new AbortController().signal,
+      () => undefined,
+      poolDeps(repository, [item], loadDailyHistory),
+      emptyFilterConfig(),
+    );
+
+    // The header claimed completion, but the on-demand fallback batch fully validated
+    // the record, rejected the corrupt bars, and the scan fell through to providers.
+    expect(driver.getMany.mock.calls.flatMap(([keys]) => [...keys])).toContain(key);
+    expect(fetchNoAdjustTechnicalHistoryFromProvider).toHaveBeenCalled();
+    expect(snapshot.rows[0].periods.daily.status).toBe('ready');
+    expect(snapshot.rows[0].historySource).toBe('腾讯行情');
+  });
+
+  it('falls back to providers and counts cache errors when fallback cache reads throw', async () => {
+    const { driver, repository } = fixture();
+    const item = chunkPool(1)[0]!;
+    const bars = historyBars(TRADING, 60);
+    const staleFetchedAt = '2026-12-11T08:00:00.000Z';
+    await repository.save(createHistoryCacheRecord({
+      identity: providerIdentity(item, 'BaoStock'), fetchedAt: staleFetchedAt, bars,
+    }));
+    await repository.save(createHistoryCacheRecord({
+      identity: providerIdentity(item, '腾讯行情'), fetchedAt: staleFetchedAt,
+      bars: bars.map(({ date, close }) => ({ date, close })),
+    }));
+    const baseGetMany = driver.getMany.getMockImplementation()!;
+    driver.getMany.mockImplementation(async (keys: readonly string[]) => {
+      if (keys.every((key) => key.includes('|BaoStock|') || key.includes('|腾讯行情|'))) {
+        throw new Error('fallback cache read failed');
+      }
+      return baseGetMany(keys);
+    });
+    const baseGet = driver.get.getMockImplementation()!;
+    driver.get.mockImplementation(async (key: string) => {
+      if (key.includes('|BaoStock|') || key.includes('|腾讯行情|')) {
+        throw new Error('fallback cache read failed');
+      }
+      return baseGet(key);
+    });
+    const loadDailyHistory = vi.fn(async () => {
+      throw new Error('Eastmoney history unavailable');
+    });
+    vi.mocked(fetchNoAdjustTechnicalHistoryFromProvider).mockImplementation(async (_request, _quote, provider) => {
+      if (provider === 'BaoStock') throw new Error('BaoStock history unavailable');
+      const fresh = historyBars(TRADING, 60);
+      const closeOnly = fresh.map((bar) => ({ date: bar.date, close: bar.close }));
+      return {
+        validity: 'VALID',
+        series: {
+          interval: 'daily', asOfDate: TRADING, bars: closeOnly,
+          excludedInProgressBar: false, source: provider,
+        },
+        sourceBars: closeOnly,
+      } as never;
+    });
+    const progress = vi.fn();
+
+    const snapshot = await runManualEtfScan(
+      new AbortController().signal,
+      progress,
+      poolDeps(repository, [item], loadDailyHistory),
+      emptyFilterConfig(),
+    );
+
+    expect(snapshot.rows[0].periods.daily.status).toBe('ready');
+    expect(snapshot.rows[0].historySource).toBe('腾讯行情');
+    expect(progress).toHaveBeenLastCalledWith(expect.objectContaining({
+      failed: 0,
+    }));
+    expect(progress.mock.lastCall?.[0]?.cacheErrors).toBeGreaterThan(0);
+    // Every attempted fallback read stayed within this item's own provider identities.
+    const itemCode = item.code;
+    expect(driver.getMany.mock.calls.flatMap(([keys]) => [...keys])
+      .every((key) => key.includes(`|${itemCode}|`))).toBe(true);
+  });
+
+  it('leaves no pending fallback batch work when the scan is cancelled', async () => {
+    const { driver, repository } = fixture();
+    const pool = chunkPool(2);
+    const bars = historyBars(TRADING, 60);
+    for (const item of pool) await seedStaleThreeProviders(repository, item, bars);
+    stubFreshFallbackProviders();
+    const loadDailyHistory = vi.fn(async () => historyBars(TRADING, 60));
+    const controller = new AbortController();
+    let releaseGate: () => void = () => undefined;
+    const gate = new Promise<void>((resolve) => { releaseGate = resolve; });
+    let releaseInFlight: () => void = () => undefined;
+    const inFlight = new Promise<void>((resolve) => { releaseInFlight = resolve; });
+    let fallbackBatchCalls = 0;
+    const baseGetMany = driver.getMany.getMockImplementation()!;
+    driver.getMany.mockImplementation(async (keys: readonly string[]) => {
+      if (keys.every((key) => key.includes('|BaoStock|') || key.includes('|腾讯行情|'))) {
+        fallbackBatchCalls += 1;
+        controller.abort();
+        releaseInFlight();
+        await gate;
+      }
+      return baseGetMany(keys);
+    });
+
+    const scan = runManualEtfScan(
+      controller.signal,
+      () => undefined,
+      poolDeps(repository, pool, loadDailyHistory),
+      emptyFilterConfig(),
+    );
+    await inFlight;
+    releaseGate();
+    await expect(scan).rejects.toThrow('ETF 扫描已取消');
+    expect(fallbackBatchCalls).toBe(1);
+    await Promise.resolve();
+    await Promise.resolve();
+    expect(fallbackBatchCalls).toBe(1);
     expect(driver.get).not.toHaveBeenCalled();
   });
 });
