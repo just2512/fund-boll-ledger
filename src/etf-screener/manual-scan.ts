@@ -114,7 +114,7 @@ export interface ManualEtfScanPerformance {
   manifestMs: number;
   planMs: number;
   primaryPrefetchMs: number;
-  /** Time spent in the lazy chunk-level fallback cache batch read (warm paths). */
+  /** Time spent in the lazy on-demand fallback cache batch reads (warm paths). */
   fallbackPrefetchMs: number;
   itemsMs: number;
   phase2Ms: number;
@@ -520,15 +520,21 @@ interface ItemCacheReader {
   getAssigned(identity: HistoryCacheIdentity): Promise<HistoryCacheValidation>;
 }
 
-/** Chunk-level lazy batch read of both fallback provider caches for warm items. */
-type FallbackCachePrefetchLoader = () => Promise<ReadonlyMap<string, HistoryCacheValidation> | undefined>;
+/**
+ * Chunk-scoped lazy batch read of fallback provider caches for warm items.
+ * The loader receives only the identities the requesting item actually needs.
+ */
+type FallbackCachePrefetchLoader = (
+  identities: readonly HistoryCacheIdentity[],
+) => Promise<ReadonlyMap<string, HistoryCacheValidation> | undefined>;
 
 /**
  * Per-ETF cache reader. Reading the primary identity never touches fallback
  * provider histories; when a warm path needs fallback providers, it first
- * consults the chunk-level lazy fallback batch and otherwise reads both
- * fallback identities together in one driver transaction, while a cold cohort
- * reads only its assigned provider. Nothing outlives the item pass.
+ * consults the chunk-level on-demand fallback batch for exactly this item's
+ * identities and otherwise reads both fallback identities together in one
+ * driver transaction, while a cold cohort reads only its assigned provider.
+ * Nothing outlives the item pass.
  */
 function createItemCacheReader(
   repository: HistoryCacheRepository,
@@ -549,7 +555,7 @@ function createItemCacheReader(
     if (allowPrefetchedFallback && prefetchedFallbacks) {
       const keys = identities.map(historyCacheIdentityKey);
       if (keys.every((key) => fallbackKeys.has(key))) {
-        const prefetched = await prefetchedFallbacks();
+        const prefetched = await prefetchedFallbacks(identities);
         if (prefetched && keys.every((key) => prefetched.has(key))) {
           for (const key of keys) loaded.set(key, prefetched.get(key)!);
           return;
@@ -646,6 +652,93 @@ async function prefetchCacheValidations(
   } catch {
     return undefined;
   }
+}
+
+/**
+ * Chunk-scoped on-demand fallback cache batcher. Only identities actually
+ * requested by warm items are read and fully validated: concurrent requests
+ * inside the chunk are merged into one bounded loadMany transaction and each
+ * identity is read at most once per chunk. A failed batch resolves as
+ * undefined so every item keeps its existing per-record read path and
+ * cacheErrors accounting.
+ */
+function createFallbackCachePrefetch(
+  repository: HistoryCacheRepository | undefined,
+  performanceState?: ScanPerformanceState,
+): FallbackCachePrefetchLoader {
+  const resolved = new Map<string, HistoryCacheValidation>();
+  const failed = new Set<string>();
+  const requestedKeys = new Set<string>();
+  let pending: HistoryCacheIdentity[] = [];
+  let waiters: Array<{
+    keys: readonly string[];
+    resolve: (value: ReadonlyMap<string, HistoryCacheValidation> | undefined) => void;
+  }> = [];
+  let flushScheduled = false;
+  let flushing = false;
+
+  const settleWaiters = () => {
+    const remaining: typeof waiters = [];
+    for (const waiter of waiters) {
+      if (waiter.keys.some((key) => failed.has(key))) {
+        waiter.resolve(undefined);
+      } else if (waiter.keys.every((key) => resolved.has(key))) {
+        const validations = new Map<string, HistoryCacheValidation>();
+        for (const key of waiter.keys) validations.set(key, resolved.get(key)!);
+        waiter.resolve(validations);
+      } else {
+        remaining.push(waiter);
+      }
+    }
+    waiters = remaining;
+  };
+
+  const flush = async () => {
+    flushScheduled = false;
+    flushing = true;
+    const batch = pending;
+    pending = [];
+    const startedAt = performanceState ? monotonicNow() : 0;
+    try {
+      const validations = await prefetchCacheValidations(repository, batch);
+      if (validations) {
+        for (const identity of batch) {
+          const key = historyCacheIdentityKey(identity);
+          resolved.set(key, validations.get(key) ?? { valid: false, reason: 'cache_missing' });
+        }
+      } else {
+        for (const identity of batch) failed.add(historyCacheIdentityKey(identity));
+      }
+    } finally {
+      if (performanceState) performanceState.fallbackPrefetchMs += monotonicNow() - startedAt;
+      flushing = false;
+    }
+    settleWaiters();
+    if (pending.length > 0) scheduleFlush();
+  };
+
+  const scheduleFlush = () => {
+    if (flushing || flushScheduled) return;
+    flushScheduled = true;
+    void Promise.resolve().then(flush);
+  };
+
+  return (identities) => {
+    const keys = identities.map(historyCacheIdentityKey);
+    let queued = false;
+    for (const identity of identities) {
+      const key = historyCacheIdentityKey(identity);
+      if (resolved.has(key) || failed.has(key) || requestedKeys.has(key)) continue;
+      requestedKeys.add(key);
+      pending.push(identity);
+      queued = true;
+    }
+    if (queued) scheduleFlush();
+    return new Promise((resolve) => {
+      waiters.push({ keys, resolve });
+      settleWaiters();
+    });
+  };
 }
 
 interface ScanQuote extends HistoryQuoteContext {
@@ -2390,29 +2483,14 @@ export async function runManualEtfScan(
       );
       return identity ? [identity] : [];
     });
-    // Warm items may consult both fallback provider caches. Read them lazily per
-    // bounded chunk in one batch transaction; the batch only fires when an item
-    // in this chunk actually needs fallback history, so the fresh-primary fast
-    // path still never touches fallback records. Cold cohorts keep their
-    // assigned-provider-only reads and are excluded from this batch.
-    const fallbackIdentities = allRowsCold ? [] : chunkRows.flatMap((item) => {
-      if (coldCohorts?.has(`${item.exchange}:${item.code}`)) return [];
-      return FALLBACK_HISTORY_PROVIDERS.map((provider) =>
-        cacheIdentity(item, provider, FALLBACK_PARSER_VERSION[provider]));
-    });
-    let fallbackPrefetch: Promise<CacheValidationPrefetch | undefined> | undefined;
-    const loadFallbackPrefetch: FallbackCachePrefetchLoader = () => {
-      if (fallbackIdentities.length === 0) return Promise.resolve(undefined);
-      fallbackPrefetch ??= (async () => {
-        const startedAt = performanceState ? monotonicNow() : 0;
-        try {
-          return await prefetchCacheValidations(repository, fallbackIdentities);
-        } finally {
-          if (performanceState) performanceState.fallbackPrefetchMs += monotonicNow() - startedAt;
-        }
-      })();
-      return fallbackPrefetch;
-    };
+    // Warm items may consult both fallback provider caches. Only the identities a
+    // chunk's items actually request are batch-read and fully validated on demand
+    // (deduplicated per chunk); the fresh-primary fast path still never touches
+    // fallback records. Cold cohorts keep their assigned-provider-only reads and
+    // never request this batch.
+    const loadFallbackPrefetch = allRowsCold
+      ? undefined
+      : createFallbackCachePrefetch(repository, performanceState);
     const prefetchStartedAt = performanceState ? monotonicNow() : 0;
     let primaryPrefetch = allRowsCold
       ? undefined
@@ -2482,7 +2560,6 @@ export async function runManualEtfScan(
       signal,
     );
     primaryPrefetch = undefined;
-    fallbackPrefetch = undefined;
     results.push(...chunkResults);
     if (signal.aborted) break;
   }

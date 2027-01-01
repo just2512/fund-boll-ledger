@@ -43,7 +43,7 @@ vi.mock('../market-data', async (importOriginal) => {
 
 // Synchronous CPU accounting for cache validation: single-threaded timing is
 // accurate even while four scan workers interleave their awaited cache reads.
-const validationCpu = vi.hoisted(() => ({ loadMs: 0, saveMs: 0, inSave: 0 }));
+const validationCpu = vi.hoisted(() => ({ loadMs: 0, saveMs: 0, inSave: 0, loadCalls: 0, saveCalls: 0 }));
 vi.mock('./history', async (importOriginal) => {
   const actual = await importOriginal<typeof import('./history')>();
   return {
@@ -54,8 +54,13 @@ vi.mock('./history', async (importOriginal) => {
         return actual.validateHistoryCacheRecord(value as never, expected as never);
       } finally {
         const elapsed = performance.now() - start;
-        if (validationCpu.inSave > 0) validationCpu.saveMs += elapsed;
-        else validationCpu.loadMs += elapsed;
+        if (validationCpu.inSave > 0) {
+          validationCpu.saveMs += elapsed;
+          validationCpu.saveCalls += 1;
+        } else {
+          validationCpu.loadMs += elapsed;
+          validationCpu.loadCalls += 1;
+        }
       }
     },
   };
@@ -167,7 +172,7 @@ const QUOTE_CHUNKS = Array.from(
   (_, index) => UNIVERSE.slice(index * 50, (index + 1) * 50),
 );
 
-type Scenario = 'same_day_complete' | 'multi_provider_warm' | 'missing_latest_day' | 'partial_cache' | 'cold_start' | 'provider_failure_fallback';
+type Scenario = 'same_day_complete' | 'multi_provider_warm' | 'missing_latest_day' | 'partial_cache' | 'mixed_fallback_cache' | 'cold_start' | 'provider_failure_fallback';
 type CachePlan = 'fresh' | 'stale' | 'incomplete' | 'none';
 type CacheProvider = 'eastmoney' | 'BaoStock' | '腾讯行情';
 
@@ -184,6 +189,8 @@ function planFor(scenario: Scenario, index: number): CachePlan {
       if (index < Math.round(COUNT * 0.8)) return 'stale';
       return 'none';
     }
+    case 'mixed_fallback_cache':
+      return index < Math.round(COUNT * 0.5) ? 'fresh' : 'stale';
     case 'cold_start':
       return 'none';
     case 'provider_failure_fallback':
@@ -239,6 +246,8 @@ interface MetricSink {
   loadCalls: number;
   loadManifestCalls: number;
   loadManyCalls: number;
+  loadManyIdentities: number;
+  loadManyMaxBatch: number;
   eastmoneyIncrementalCalls: number;
   eastmoneyFullCalls: number;
   eastmoneyHistoryHttpRequests: number;
@@ -268,7 +277,7 @@ function createSink(): MetricSink {
   return {
     loadUniverseMs: 0, manifestMs: 0, loadQuotesMs: 0, historyAwaitMs: 0, saveMs: 0,
     providerAwaitMs: 0, itemCacheMs: 0, loadMs: 0, saveCalls: 0, loadCalls: 0,
-    loadManifestCalls: 0, loadManyCalls: 0,
+    loadManifestCalls: 0, loadManyCalls: 0, loadManyIdentities: 0, loadManyMaxBatch: 0,
     eastmoneyIncrementalCalls: 0, eastmoneyFullCalls: 0, eastmoneyHistoryHttpRequests: 0,
     eastmoneyQuoteHttpBatches: 0, providerCalls: {}, providerHttpRequests: {},
     cacheRecords: 0, cacheBars: 0, cacheRecordsByProvider: {},
@@ -289,7 +298,9 @@ interface ScenarioResult {
     cacheSaveMs: number;
     cacheReadMs: number;
     validationMs: number;
+    validationCalls: number;
     saveValidationMs: number;
+    saveValidationCalls: number;
     itemCacheWallMs: number;
     unattributedMs: number;
   };
@@ -307,6 +318,9 @@ interface ScenarioResult {
     driverScan: number;
     driverGetMany: number;
     driverPuts: number;
+    loadManyCalls: number;
+    loadManyIdentities: number;
+    loadManyMaxBatch: number;
     cacheRecordsSeeded: number;
     cacheBarsSeeded: number;
     cacheRecordsByProvider: Record<string, number>;
@@ -332,6 +346,7 @@ async function runScenario(scenario: Scenario): Promise<ScenarioResult> {
   for (const [index, item] of UNIVERSE.entries()) {
     const plan = planFor(scenario, index);
     const providers: readonly CacheProvider[] = scenario === 'multi_provider_warm'
+      || scenario === 'mixed_fallback_cache'
       ? ['eastmoney', 'BaoStock', '腾讯行情']
       : ['eastmoney'];
     for (const provider of providers) {
@@ -421,6 +436,8 @@ async function runScenario(scenario: Scenario): Promise<ScenarioResult> {
     },
     async loadMany(identities: readonly HistoryCacheIdentity[]) {
       sink.loadManyCalls += 1;
+      sink.loadManyIdentities += identities.length;
+      if (identities.length > sink.loadManyMaxBatch) sink.loadManyMaxBatch = identities.length;
       const start = performance.now();
       try {
         const loaded = await repository.loadMany!(identities);
@@ -572,6 +589,8 @@ async function runScenario(scenario: Scenario): Promise<ScenarioResult> {
   const sampler = setInterval(sampleMemory, 25);
   validationCpu.loadMs = 0;
   validationCpu.saveMs = 0;
+  validationCpu.loadCalls = 0;
+  validationCpu.saveCalls = 0;
   const totalStart = performance.now();
   let snapshot: Awaited<ReturnType<typeof runManualEtfScan>>;
   try {
@@ -630,7 +649,9 @@ async function runScenario(scenario: Scenario): Promise<ScenarioResult> {
       cacheSaveMs: sink.saveMs,
       cacheReadMs,
       validationMs,
+      validationCalls: validationCpu.loadCalls,
       saveValidationMs,
+      saveValidationCalls: validationCpu.saveCalls,
       itemCacheWallMs: sink.itemCacheMs,
       unattributedMs: totalMs - stagesKnown,
     },
@@ -648,6 +669,9 @@ async function runScenario(scenario: Scenario): Promise<ScenarioResult> {
       driverScan: sink.driverScan,
       driverGetMany: sink.driverGetMany,
       driverPuts: sink.driverPuts,
+      loadManyCalls: sink.loadManyCalls,
+      loadManyIdentities: sink.loadManyIdentities,
+      loadManyMaxBatch: sink.loadManyMaxBatch,
       cacheRecordsSeeded: sink.cacheRecords,
       cacheBarsSeeded: sink.cacheBars,
       cacheRecordsByProvider: sink.cacheRecordsByProvider,
@@ -698,6 +722,7 @@ describe.skipIf(!process.env.ETF_PERF_BENCH)('ETF history cache refresh benchmar
       'multi_provider_warm',
       'missing_latest_day',
       'partial_cache',
+      'mixed_fallback_cache',
       'cold_start',
       'provider_failure_fallback',
     ];
