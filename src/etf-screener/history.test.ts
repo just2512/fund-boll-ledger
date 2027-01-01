@@ -350,3 +350,178 @@ describe('OHLCV retention and conflict detection', () => {
     expect(validateHistoryCacheRecord(corrupted, cacheIdentity())).toMatchObject({ valid: false, reason: 'bar_invalid:0' });
   });
 });
+
+describe('cache record validation fast-path parity', () => {
+  const identity = cacheIdentity();
+  const threeBars = [
+    { date: '2026-12-03', close: 4.21 },
+    { date: '2026-12-04', close: 4.23 },
+    { date: '2026-12-07', close: 4.25 },
+  ];
+  const recordFromBars = (bars: DailyBar[]) => createHistoryCacheRecord({
+    identity, fetchedAt: '2026-12-07T00:00:00.000Z', bars,
+  });
+  const singleBarCandidate = (bar: Record<string, unknown>) => ({
+    ...makeRecord(),
+    barCount: 1,
+    firstBarDate: '2026-12-03',
+    lastBarDate: '2026-12-03',
+    cacheKey: 'etf|510300|SH|eastmoney|none|1d|v1|kline-v1|2026-12-03',
+    bars: [bar],
+  });
+
+  it('reports the exact corrupt bar index and keeps bar_invalid ahead of ordering errors', () => {
+    const record = recordFromBars(threeBars);
+    const lastCorrupt = { ...record, bars: [threeBars[0], threeBars[1], { date: '2026-12-07', close: 0 }] };
+    expect(validateHistoryCacheRecord(lastCorrupt, identity)).toEqual({ valid: false, reason: 'bar_invalid:2' });
+
+    const malformedAndOutOfOrder = {
+      ...record,
+      bars: [threeBars[0], { date: '2026-12-03', close: -1 }, threeBars[2]],
+    };
+    expect(validateHistoryCacheRecord(malformedAndOutOfOrder, identity))
+      .toEqual({ valid: false, reason: 'bar_invalid:1' });
+
+    const reordered = { ...record, bars: [threeBars[0], threeBars[2], threeBars[1]] };
+    expect(validateHistoryCacheRecord(reordered, identity))
+      .toEqual({ valid: false, reason: 'bars_not_strictly_ascending' });
+  });
+
+  it.each([
+    ['null', null],
+    ['array', []],
+    ['string', '2026-12-04'],
+    ['number', 42],
+    ['undefined', undefined],
+  ])('rejects a non-object bar entry (%s) at its exact index', (_label, badBar) => {
+    const record = recordFromBars(threeBars);
+    const corrupted = { ...record, bars: [record.bars[0], badBar, record.bars[2]] };
+    expect(validateHistoryCacheRecord(corrupted, identity))
+      .toEqual({ valid: false, reason: 'bar_invalid:1' });
+  });
+
+  it('accepts close-only and complete OHLCV bars but rejects every partial or invalid field set', () => {
+    const base = { date: '2026-12-03', close: 4.2, open: 4.1, high: 4.3, low: 4.0, volume: 0, amount: 0 };
+    const fields = ['open', 'high', 'low', 'volume', 'amount'] as const;
+    for (let mask = 0; mask < 32; mask += 1) {
+      const bar: Record<string, unknown> = { date: base.date, close: base.close };
+      fields.forEach((field, fieldIndex) => {
+        if (mask & (1 << fieldIndex)) bar[field] = base[field];
+      });
+      const validation = validateHistoryCacheRecord(singleBarCandidate(bar), identity);
+      expect(validation.valid, `mask ${mask}`).toBe(mask === 0 || mask === 31);
+      if (!validation.valid) expect(validation.reason, `mask ${mask}`).toBe('bar_invalid:0');
+    }
+
+    const accepted = [
+      { ...base, high: base.close },
+      { ...base, low: base.open },
+      { date: base.date, close: 4.2, open: 4.2, high: 4.2, low: 4.0, volume: 0, amount: 0 },
+      { date: base.date, close: 4.2, open: 4.2, high: 4.2, low: 4.2, volume: 0, amount: 0 },
+      { ...base, volume: -0, amount: -0 },
+    ];
+    for (const bar of accepted) {
+      expect(validateHistoryCacheRecord(singleBarCandidate(bar), identity).valid, JSON.stringify(bar)).toBe(true);
+    }
+
+    const rejected = [
+      { ...base, high: 4.19 },
+      { ...base, low: 4.21 },
+      { ...base, high: 3.9, low: 4.1 },
+      { ...base, open: 0 },
+      { ...base, high: 0 },
+      { ...base, low: 0 },
+      { ...base, open: -0.1 },
+      { ...base, volume: -1 },
+      { ...base, amount: -1 },
+      { ...base, volume: Number.NaN },
+      { ...base, amount: Number.POSITIVE_INFINITY },
+      { ...base, low: Number.NEGATIVE_INFINITY },
+      { ...base, open: '4.1' },
+      { ...base, high: null },
+      { ...base, volume: undefined },
+      { ...base, amount: '0' },
+      { ...base, high: Number.NaN },
+    ];
+    for (const bar of rejected) {
+      expect(validateHistoryCacheRecord(singleBarCandidate(bar), identity), JSON.stringify(bar))
+        .toEqual({ valid: false, reason: 'bar_invalid:0' });
+    }
+  });
+
+  it('compares dates as calendar ordinals across month, year and leap boundaries', () => {
+    const candidate = (dates: string[]) => {
+      const bars = dates.map((date) => ({ date, close: 1 }));
+      const first = dates[0]!;
+      const last = dates[dates.length - 1]!;
+      return {
+        ...makeRecord(),
+        bars,
+        barCount: bars.length,
+        firstBarDate: first,
+        lastBarDate: last,
+        cacheKey: ['etf', '510300', 'SH', 'eastmoney', 'none', '1d', 'v1', 'kline-v1', last].join('|'),
+      };
+    };
+    for (const dates of [
+      ['2025-12-31', '2026-01-01'],
+      ['2024-02-28', '2024-02-29', '2024-03-01'],
+      ['0000-02-29', '0000-03-01'],
+      ['9999-12-30', '9999-12-31'],
+    ]) {
+      expect(validateHistoryCacheRecord(candidate(dates), identity), dates.join(','))
+        .toMatchObject({ valid: true });
+    }
+    for (const dates of [
+      ['2026-01-01', '2025-12-31'],
+      ['2024-03-01', '2024-02-29'],
+      ['2026-12-03', '2026-12-03'],
+      ['2026-12-03', '2026-12-04', '2026-12-03'],
+    ]) {
+      expect(validateHistoryCacheRecord(candidate(dates), identity), dates.join(','))
+        .toEqual({ valid: false, reason: 'bars_not_strictly_ascending' });
+    }
+  });
+
+  it('keeps the original error priority between header, bar and suffix checks', () => {
+    const base = makeRecord();
+    const corruptBars = {
+      ...base,
+      bars: [{ date: '2026-12-03', close: 1 }, { date: '2026-12-04', close: 0 }],
+    };
+    expect(validateHistoryCacheRecord(corruptBars, cacheIdentity({ code: '510301' })))
+      .toEqual({ valid: false, reason: 'identity_mismatch:code' });
+    expect(validateHistoryCacheRecord({ ...corruptBars, fetchedAt: 'bad' }, identity))
+      .toEqual({ valid: false, reason: 'fetched_at_invalid' });
+    expect(validateHistoryCacheRecord({ ...corruptBars, barCount: 9 }, identity))
+      .toEqual({ valid: false, reason: 'bar_count_mismatch' });
+    expect(validateHistoryCacheRecord({
+      ...corruptBars, firstBarDate: 'bad', cacheKey: 'bad', historyComplete: false,
+    }, identity)).toEqual({ valid: false, reason: 'bar_invalid:1' });
+
+    expect(validateHistoryCacheRecord({ ...base, firstBarDate: '2026-12-01', historyComplete: 'yes' }, identity))
+      .toEqual({ valid: false, reason: 'date_bounds_mismatch' });
+    expect(validateHistoryCacheRecord({ ...base, historyComplete: 'yes', cacheKey: 'bad' }, identity))
+      .toEqual({ valid: false, reason: 'history_complete_invalid' });
+    expect(validateHistoryCacheRecord({ ...base, historyComplete: false, cacheKey: 'bad' }, identity))
+      .toEqual({ valid: false, reason: 'page_cursor_invalid' });
+    expect(validateHistoryCacheRecord({
+      ...base, lastSuccessfulProbeAt: '2026-12-07T00:00:00.000Z', cacheKey: 'bad',
+    }, identity)).toEqual({ valid: false, reason: 'probe_fields_incomplete' });
+    expect(validateHistoryCacheRecord({
+      ...base, lastSuccessfulProbeAt: 'bad', lastSuccessfulProbeTradingDate: '2026-12-04', cacheKey: 'bad',
+    }, identity)).toEqual({ valid: false, reason: 'probe_at_invalid' });
+    expect(validateHistoryCacheRecord({
+      ...base,
+      lastSuccessfulProbeAt: '2026-12-07T00:00:00.000Z',
+      lastSuccessfulProbeTradingDate: '2026-12-03',
+      cacheKey: 'bad',
+    }, identity)).toEqual({ valid: false, reason: 'probe_date_invalid' });
+    expect(validateHistoryCacheRecord({
+      ...base,
+      lastSuccessfulProbeAt: '2026-12-07T00:00:00.000Z',
+      lastSuccessfulProbeTradingDate: '2026-12-04',
+      cacheKey: 'bad',
+    }, identity)).toEqual({ valid: false, reason: 'cache_key_mismatch' });
+  });
+});

@@ -231,9 +231,11 @@ export type HistoryCacheValidation =
 function isCacheRecord(value: unknown): value is Record<string, unknown> {
   return value !== null && typeof value === 'object' && !Array.isArray(value);
 }
-/** Fast equivalent of isIsoDate for hot bar loops (calendar range check only, no epoch-day math). */
-function isCacheDate(value: unknown): value is string {
-  if (typeof value !== 'string' || value.length !== 10 || value[4] !== '-' || value[7] !== '-') return false;
+/** Fast equivalent of isIsoDate for hot bar loops (calendar range check only, no epoch-day math).
+ *  Returns a positive YYYYMMDD ordinal so bar loops can also compare dates as integers. */
+function cacheDateOrdinal(value: unknown): number {
+  if (typeof value !== 'string' || value.length !== 10) return 0;
+  if (value.charCodeAt(4) !== 45 || value.charCodeAt(7) !== 45) return 0;
   const c0 = value.charCodeAt(0) - 48;
   const c1 = value.charCodeAt(1) - 48;
   const c2 = value.charCodeAt(2) - 48;
@@ -242,16 +244,26 @@ function isCacheDate(value: unknown): value is string {
   const c6 = value.charCodeAt(6) - 48;
   const c8 = value.charCodeAt(8) - 48;
   const c9 = value.charCodeAt(9) - 48;
-  if ((c0 | c1 | c2 | c3 | c5 | c6 | c8 | c9) < 0) return false;
-  if (c0 > 9 || c1 > 9 || c2 > 9 || c3 > 9 || c5 > 9 || c6 > 9 || c8 > 9 || c9 > 9) return false;
+  if ((c0 | c1 | c2 | c3 | c5 | c6 | c8 | c9) < 0) return 0;
+  if (c0 > 9 || c1 > 9 || c2 > 9 || c3 > 9 || c5 > 9 || c6 > 9 || c8 > 9 || c9 > 9) return 0;
   const year = c0 * 1000 + c1 * 100 + c2 * 10 + c3;
   const month = c5 * 10 + c6;
   const day = c8 * 10 + c9;
-  if (month < 1 || month > 12 || day < 1) return false;
-  const leap = year % 4 === 0 && (year % 100 !== 0 || year % 400 === 0);
-  const daysInMonth = month === 2 ? (leap ? 29 : 28)
-    : month === 4 || month === 6 || month === 9 || month === 11 ? 30 : 31;
-  return day <= daysInMonth;
+  if (month < 1 || month > 12 || day < 1) return 0;
+  let daysInMonth: number;
+  if (month === 2) {
+    const leap = year % 4 === 0 && (year % 100 !== 0 || year % 400 === 0);
+    daysInMonth = leap ? 29 : 28;
+  } else if (month === 4 || month === 6 || month === 9 || month === 11) {
+    daysInMonth = 30;
+  } else {
+    daysInMonth = 31;
+  }
+  if (day > daysInMonth) return 0;
+  return year * 10000 + month * 100 + day;
+}
+function isCacheDate(value: unknown): value is string {
+  return cacheDateOrdinal(value) !== 0;
 }
 function isPageCursor(value: unknown): value is string {
   if (typeof value !== 'string' || !/^\d{8}$/.test(value)) return false;
@@ -268,12 +280,15 @@ function assertCacheIdentity(identity: HistoryCacheIdentity): void {
   if (!Number.isSafeInteger(identity.schemaVersion) || identity.schemaVersion <= 0) throw new Error('缓存 schemaVersion 必须为正整数');
   if (!identity.parserVersion.trim() || identity.parserVersion.includes('|')) throw new Error('缓存 parserVersion 必须非空且不能包含分隔符 |');
 }
+/** Callers already validated the identity and lastBarDate (assertCacheIdentity /
+ *  bar validation), so build the same key text as makeHistoryCacheKey without
+ *  re-running its field validation for every cached record. */
 function cacheManifestKey(identity: HistoryCacheIdentity, lastBarDate: string): string {
-  return makeHistoryCacheKey({
-    assetType: identity.assetType, code: identity.code, exchange: identity.exchange,
-    historySource: identity.provider, adjustment: identity.adjustment, timeframe: identity.timeframe,
-    schemaVersion: identity.schemaVersion, parserVersion: identity.parserVersion, lastBarDate,
-  });
+  return [
+    identity.assetType, identity.code, identity.exchange, identity.provider,
+    identity.adjustment, identity.timeframe, `v${identity.schemaVersion}`,
+    identity.parserVersion, lastBarDate,
+  ].join('|');
 }
 export function createHistoryCacheRecord(args: {
   identity: HistoryCacheIdentity; fetchedAt: string; bars: readonly CachedDailyBar[];
@@ -473,24 +488,41 @@ export function validateHistoryCacheRecord(value: unknown, expected: HistoryCach
   const prefix = validateHistoryCacheHeaderPrefix(value, expected);
   if (!prefix.valid) return { valid: false, reason: prefix.reason };
   const rawBars = prefix.bars;
-  let previous: string | undefined;
+  let previousOrdinal = 0;
   for (let index = 0; index < rawBars.length; index += 1) {
     const rawBar = rawBars[index] as unknown;
     if (rawBar === null || typeof rawBar !== 'object' || Array.isArray(rawBar)) {
       return { valid: false, reason: `bar_invalid:${index}` };
     }
     const bar = rawBar as Record<string, unknown>;
-    const date = bar.date;
-    if (!isCacheDate(date)) return { valid: false, reason: `bar_invalid:${index}` };
+    const dateOrdinal = cacheDateOrdinal(bar.date);
+    if (dateOrdinal === 0) return { valid: false, reason: `bar_invalid:${index}` };
     const close = bar.close;
     if (typeof close !== 'number' || !Number.isFinite(close) || close <= 0) {
       return { valid: false, reason: `bar_invalid:${index}` };
     }
-    if (!isValidOhlcvValues(close, bar.open, bar.high, bar.low, bar.volume, bar.amount)) {
+    // Inlined isValidOhlcvValues: close-only bars stay valid; any partial or
+    // non-finite/inconsistent OHLCV set rejects the bar with the same reason.
+    const open = bar.open;
+    if (open !== undefined) {
+      const high = bar.high;
+      const low = bar.low;
+      const volume = bar.volume;
+      const amount = bar.amount;
+      if (typeof open !== 'number' || typeof high !== 'number' || typeof low !== 'number'
+        || typeof volume !== 'number' || typeof amount !== 'number'
+        || !(open > 0 && open < Infinity) || !(high > 0 && high < Infinity)
+        || !(low > 0 && low < Infinity) || !(volume >= 0 && volume < Infinity)
+        || !(amount >= 0 && amount < Infinity)
+        || high < open || high < close || low > open || low > close) {
+        return { valid: false, reason: `bar_invalid:${index}` };
+      }
+    } else if (bar.high !== undefined || bar.low !== undefined
+      || bar.volume !== undefined || bar.amount !== undefined) {
       return { valid: false, reason: `bar_invalid:${index}` };
     }
-    if (previous !== undefined && date <= previous) return { valid: false, reason: 'bars_not_strictly_ascending' };
-    previous = date;
+    if (dateOrdinal <= previousOrdinal) return { valid: false, reason: 'bars_not_strictly_ascending' };
+    previousOrdinal = dateOrdinal;
   }
   // Validated bars stay shared with the input record instead of being copied
   // bar-by-bar: preloading the full warm cache previously held both the raw
