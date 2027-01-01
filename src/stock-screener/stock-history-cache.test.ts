@@ -1,4 +1,4 @@
-import { describe, expect, it, vi } from 'vitest';
+import { beforeEach, describe, expect, it, vi } from 'vitest';
 import type { DailyBar } from '../etf-screener/history';
 import {
   createHistoryCacheRecord,
@@ -13,8 +13,10 @@ import {
 } from '../etf-screener/history-cache-storage';
 import {
   STOCK_QFQ_ADJUSTMENT_VERIFICATION,
+  createStockProviderCooldown,
   eastmoneyStockKlineUrl,
   fetchStockDailyHistory,
+  resetStockProviderCooldown,
   tencentStockKlineUrl,
 } from './stock-history';
 import { STOCK_HISTORY_PROVIDERS } from './stock-history-providers';
@@ -29,6 +31,10 @@ const TODAY = '2026-12-31';
 const DAY1_NOW = () => new Date('2026-12-30T08:00:00.000Z');
 const DAY2_NOW = () => new Date('2026-12-31T08:00:00.000Z');
 const QFQ_REQUEST = { code: '600000', exchange: 'SSE' as const, adjustment: 'qfq' as const };
+
+beforeEach(() => {
+  resetStockProviderCooldown();
+});
 
 function isoDateFromDay(startDate: string, offset: number): string {
   const value = new Date(`${startDate}T00:00:00.000Z`);
@@ -512,6 +518,8 @@ describe('股票历史缓存：损坏/身份不匹配/数据不足自动恢复',
         fetchImpl,
         now: DAY2_NOW,
         cacheRepository: repository,
+        // 本用例重复注入东财传输失败以遍历损坏场景，显式关闭 Provider 退避以保持每轮都请求。
+        providerCooldown: null,
       }));
       expect(fetchImpl).toHaveBeenCalledTimes(2);
       expect(driver.put).toHaveBeenCalledTimes(1);
@@ -683,6 +691,7 @@ describe('股票历史缓存：Provider / 复权 / 交易所隔离', () => {
       fetchImpl: tencentOnly(bars),
       now: DAY2_NOW,
       cacheRepository: repository,
+      providerCooldown: null,
     }));
     expect(driver.put).toHaveBeenCalledTimes(1);
 
@@ -694,7 +703,7 @@ describe('股票历史缓存：Provider / 复权 / 交易所隔离', () => {
       });
       const history = expectOk(await fetchStockDailyHistory(
         { ...QFQ_REQUEST, adjustment },
-        { fetchImpl, now: DAY2_NOW, cacheRepository: repository },
+        { fetchImpl, now: DAY2_NOW, cacheRepository: repository, providerCooldown: null },
       ));
       expect(fetchImpl).toHaveBeenCalledTimes(2);
       expect(history.adjustment).toBe(adjustment);
@@ -850,5 +859,60 @@ describe('股票历史缓存：取消、失败与静默降级', () => {
     expectOk(await fetchStockDailyHistory(QFQ_REQUEST, { fetchImpl, now: DAY2_NOW, cacheRepository: null }));
     expectOk(await fetchStockDailyHistory(QFQ_REQUEST, { fetchImpl, now: DAY2_NOW, cacheRepository: null }));
     expect(fetchImpl).toHaveBeenCalledTimes(4);
+  });
+});
+
+describe('股票历史缓存与 Provider 退避互不影响', () => {
+  it('东财传输故障冷却后回退腾讯并写腾讯身份缓存；跳过期间不改变缓存身份，同日暖缓存 0 网络', async () => {
+    const { values, repository } = memoryStore();
+    const cooldown = createStockProviderCooldown({ nowMs: () => 1_000_000 });
+    const stocks = [
+      { code: '600000', exchange: 'SSE' as const },
+      { code: '600001', exchange: 'SSE' as const },
+      { code: '600002', exchange: 'SSE' as const },
+    ];
+    const barsByCode = new Map(stocks.map((stock, index) => [stock.code, makeBars(130, '2025-01-01', 10 + index)]));
+    const requested: string[] = [];
+    const fetchImpl = vi.fn(async (input: RequestInfo | URL) => {
+      const url = String(input);
+      if (url.includes('push2his.eastmoney.com')) {
+        requested.push('eastmoney');
+        throw new Error('Failed to fetch');
+      }
+      requested.push('tencent');
+      const code = /sh(\d{6})/.exec(decodeURIComponent(url))![1]!;
+      const bars = barsByCode.get(code)!;
+      return jsonResponse(tencentPayload(code, 'SSE', 'qfqday', bars));
+    });
+    for (const stock of stocks) {
+      const history = expectOk(await fetchStockDailyHistory(
+        { ...stock, adjustment: 'qfq' },
+        { fetchImpl, now: DAY2_NOW, cacheRepository: repository, providerCooldown: cooldown },
+      ));
+      expect(history.provider).toBe('腾讯行情');
+      expect(history.parserVersion).toBe('tencent-newfqkline-stock-v1');
+      expect(history.bars).toEqual(barsByCode.get(stock.code));
+      expect(values.get(historyCacheIdentityKey(stockHistoryCacheIdentity({ ...stock, adjustment: 'qfq' }, STOCK_HISTORY_PROVIDERS[1]))))
+        .toMatchObject({ provider: 'tencent', barCount: 130, lastSuccessfulProbeTradingDate: TODAY });
+      expect(values.has(historyCacheIdentityKey(stockHistoryCacheIdentity({ ...stock, adjustment: 'qfq' }, STOCK_HISTORY_PROVIDERS[0]))))
+        .toBe(false);
+    }
+    // 前两只各尝试东财后回退腾讯；第三只东财冷却被跳过，仅请求腾讯。
+    expect(requested).toEqual(['eastmoney', 'tencent', 'eastmoney', 'tencent', 'tencent']);
+    expect(cooldown.isOpen('eastmoney')).toBe(true);
+
+    // 同日暖缓存：完全 0 网络返回腾讯缓存，身份/来源/解析版本不变。
+    const warmFetch = vi.fn(async () => { throw new Error('warm must not reach network'); });
+    for (const stock of stocks) {
+      const warm = expectOk(await fetchStockDailyHistory(
+        { ...stock, adjustment: 'qfq' },
+        { fetchImpl: warmFetch, now: DAY2_NOW, cacheRepository: repository, providerCooldown: cooldown },
+      ));
+      expect(warm.provider).toBe('腾讯行情');
+      expect(warm.sourceUrl).toBe(tencentStockKlineUrl(stock.code, stock.exchange, 'qfq'));
+      expect(warm.bars).toEqual(barsByCode.get(stock.code));
+    }
+    expect(warmFetch).not.toHaveBeenCalled();
+    expect(values.size).toBe(3);
   });
 });

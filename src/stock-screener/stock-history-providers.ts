@@ -19,7 +19,11 @@ import { fetchWithTransientRetry } from '../etf-screener/eastmoney-request';
 import { runWithEastmoneyRequestLimit } from '../etf-screener/eastmoney-request-limit';
 import type { DailyBar } from '../etf-screener/history';
 import type { StockAdjustment, StockExchange } from './stock-history-contract';
-import { normalizeStockBar, StockHistoryError } from './stock-history-validation';
+import {
+  normalizeStockBar,
+  StockHistoryError,
+  type StockHistoryErrorCode,
+} from './stock-history-validation';
 
 export const EASTMONEY_STOCK_KLINE_URL = 'https://push2his.eastmoney.com/api/qt/stock/kline/get';
 export const TENCENT_STOCK_KLINE_URL = 'https://ifzq.gtimg.cn/appstock/app/newfqkline/get';
@@ -304,11 +308,135 @@ export const STOCK_HISTORY_PROVIDERS: readonly StockHistoryProvider[] = Object.f
 
 export type StockHistoryFetchImpl = (input: RequestInfo | URL, init?: RequestInit) => Promise<Response>;
 
+/** 连续 Provider 级传输/账户故障达到该阈值后，才在 cooldown 内短路该 Provider。 */
+export const STOCK_HISTORY_PROVIDER_COOLDOWN_THRESHOLD = 2;
+/** Provider 级退避时长（短 cooldown）：到期后自动恢复一次探测。 */
+export const STOCK_HISTORY_PROVIDER_COOLDOWN_MS = 60_000;
+
+export interface StockProviderCooldownOptions {
+  readonly nowMs?: () => number;
+  readonly threshold?: number;
+  readonly cooldownMs?: number;
+}
+
+export interface StockProviderCooldownSkip {
+  readonly code: StockHistoryErrorCode;
+  readonly message: string;
+}
+
+interface StockProviderHealthEntry {
+  readonly consecutiveTransportFailures: number;
+  readonly retryAt?: number;
+  readonly lastFailureCode?: StockHistoryErrorCode;
+  readonly lastFailureMessage?: string;
+}
+
+/**
+ * 股票历史 Provider 的进程内有界退避（仅作用于 stock-history 路径）。
+ * 只统计 Provider 级传输/账户故障（未拿到 HTTP 响应的请求失败、超时、明确的
+ * 连接/TLS 标记），连续达到阈值才在短 cooldown 内跳过该 Provider 的重复尝试；
+ * 单只股票的 HTTP 状态错误、解析/代码/复权/数据无效错误与取消都不计入，
+ * 成功响应（HTTP 到达或载荷解析成功）会重置连续失败计数。
+ */
+export class StockProviderCooldown {
+  private readonly entries = new Map<StockHistoryProviderId, StockProviderHealthEntry>();
+  private readonly nowMs: () => number;
+  private readonly threshold: number;
+  private readonly cooldownMs: number;
+
+  constructor(options: StockProviderCooldownOptions = {}) {
+    this.nowMs = options.nowMs ?? Date.now;
+    this.threshold = options.threshold ?? STOCK_HISTORY_PROVIDER_COOLDOWN_THRESHOLD;
+    this.cooldownMs = options.cooldownMs ?? STOCK_HISTORY_PROVIDER_COOLDOWN_MS;
+  }
+
+  /** 处于 cooldown 时返回跳过原因；到期自动失效以便恢复探测。 */
+  activeSkip(providerId: StockHistoryProviderId): StockProviderCooldownSkip | undefined {
+    const entry = this.entries.get(providerId);
+    if (!entry || entry.retryAt === undefined) return undefined;
+    if (entry.retryAt <= this.nowMs()) {
+      // 到期只解除短路，保留连续失败计数：探测再失败会立即重新打开冷却。
+      const { retryAt: _expired, ...rest } = entry;
+      this.entries.set(providerId, rest);
+      return undefined;
+    }
+    return {
+      code: entry.lastFailureCode ?? 'PROVIDER_HTTP_ERROR',
+      message: entry.lastFailureMessage ?? '传输故障冷却中',
+    };
+  }
+
+  isOpen(providerId: StockHistoryProviderId): boolean {
+    return this.activeSkip(providerId) !== undefined;
+  }
+
+  /** 记录一次 Provider 级传输/账户故障；连续达到阈值时打开 cooldown。 */
+  recordTransportFailure(
+    providerId: StockHistoryProviderId,
+    code: StockHistoryErrorCode,
+    message: string,
+  ): boolean {
+    const previous = this.entries.get(providerId);
+    const consecutive = (previous?.consecutiveTransportFailures ?? 0) + 1;
+    const next: StockProviderHealthEntry = {
+      consecutiveTransportFailures: consecutive,
+      ...(previous?.retryAt !== undefined ? { retryAt: previous.retryAt } : {}),
+      lastFailureCode: code,
+      lastFailureMessage: message,
+      ...(consecutive >= this.threshold ? { retryAt: this.nowMs() + this.cooldownMs } : {}),
+    };
+    this.entries.set(providerId, next);
+    return consecutive >= this.threshold;
+  }
+
+  /** Provider 有响应（HTTP 到达或载荷解析成功）：传输可达，清除连续故障与冷却。 */
+  recordResponse(providerId: StockHistoryProviderId): void {
+    this.entries.delete(providerId);
+  }
+
+  reset(): void {
+    this.entries.clear();
+  }
+}
+
+const defaultStockProviderCooldown = new StockProviderCooldown();
+
+export function createStockProviderCooldown(options: StockProviderCooldownOptions = {}): StockProviderCooldown {
+  return new StockProviderCooldown(options);
+}
+
+export function getDefaultStockProviderCooldown(): StockProviderCooldown {
+  return defaultStockProviderCooldown;
+}
+
+/** 清除默认进程内退避状态（测试隔离用；不触碰任何持久化存储）。 */
+export function resetStockProviderCooldown(): void {
+  defaultStockProviderCooldown.reset();
+}
+
+/** 缺省使用进程内单例；`null` 显式关闭退避。 */
+export function resolveStockProviderCooldown(
+  option: StockProviderCooldown | null | undefined,
+): StockProviderCooldown | undefined {
+  if (option === null) return undefined;
+  return option ?? defaultStockProviderCooldown;
+}
+
+/**
+ * 默认 fetchWithTransientRetry 在 HTTP 状态失败（含重试耗尽）时抛出的错误文案：
+ * 属于 Provider 有 HTTP 响应的单只错误，不得计入传输故障。
+ */
+function isExhaustedHttpResponseMessage(message: string): boolean {
+  return /\bHTTP \d{3}\b/.test(message) || message.includes('请求重试次数已用尽');
+}
+
 export interface StockHistoryTransportOptions {
   readonly signal?: AbortSignal;
   readonly timeoutMs?: number;
   /** 测试注入；默认 fetchWithTransientRetry（内部走 fetchWithTauriTransport）。 */
   readonly fetchImpl?: StockHistoryFetchImpl;
+  /** 测试注入独立退避实例；缺省进程内单例，`null` 显式关闭。 */
+  readonly providerCooldown?: StockProviderCooldown | null;
 }
 
 function linkAbortSignal(external: AbortSignal | undefined, timeoutMs: number): {
@@ -348,9 +476,11 @@ export async function fetchStockHistoryPayload(
 ): Promise<unknown> {
   if (options.signal?.aborted) throw new StockHistoryError('ABORTED', '请求已取消');
   const timeoutMs = options.timeoutMs ?? STOCK_HISTORY_TIMEOUT_MS;
+  const cooldown = resolveStockProviderCooldown(options.providerCooldown);
   const { controller, cleanup, timedOut } = linkAbortSignal(options.signal, timeoutMs);
   const request: StockHistoryFetchImpl = options.fetchImpl
     ?? ((input, init) => fetchWithTransientRetry(input, init ?? {}, provider.sourceLabel));
+  let transportFailure = false;
   try {
     return await runWithEastmoneyRequestLimit(controller.signal, async () => {
       if (options.signal?.aborted) throw new StockHistoryError('ABORTED', '请求已取消');
@@ -359,13 +489,19 @@ export async function fetchStockHistoryPayload(
         response = await request(url, { cache: 'no-store', signal: controller.signal });
       } catch (error) {
         if (options.signal?.aborted) throw new StockHistoryError('ABORTED', '请求已取消');
-        if (timedOut()) throw new StockHistoryError('PROVIDER_TIMEOUT', `${provider.sourceLabel}请求超时（${timeoutMs}ms）`);
+        if (timedOut()) {
+          transportFailure = true;
+          throw new StockHistoryError('PROVIDER_TIMEOUT', `${provider.sourceLabel}请求超时（${timeoutMs}ms）`);
+        }
         if (error instanceof StockHistoryError) throw error;
         const message = error instanceof Error ? error.message : String(error);
+        if (!isExhaustedHttpResponseMessage(message)) transportFailure = true;
         throw new StockHistoryError('PROVIDER_HTTP_ERROR', `${provider.sourceLabel}请求失败：${message}`);
       }
       if (!response.ok) {
         try { await response.body?.cancel(); } catch { /* 保留 HTTP 状态为主错误 */ }
+        // 收到 HTTP 响应说明传输可达：单只 HTTP 错误不计入传输故障，但会重置连续失败计数。
+        cooldown?.recordResponse(provider.id);
         throw new StockHistoryError('PROVIDER_HTTP_ERROR', `${provider.sourceLabel} HTTP ${response.status}`);
       }
       let text: string;
@@ -373,18 +509,36 @@ export async function fetchStockHistoryPayload(
         text = await response.text();
       } catch (error) {
         if (options.signal?.aborted) throw new StockHistoryError('ABORTED', '请求已取消');
-        if (timedOut()) throw new StockHistoryError('PROVIDER_TIMEOUT', `${provider.sourceLabel}响应读取超时（${timeoutMs}ms）`);
+        if (timedOut()) {
+          transportFailure = true;
+          throw new StockHistoryError('PROVIDER_TIMEOUT', `${provider.sourceLabel}响应读取超时（${timeoutMs}ms）`);
+        }
+        transportFailure = true;
         const message = error instanceof Error ? error.message : String(error);
         throw new StockHistoryError('PROVIDER_HTTP_ERROR', `${provider.sourceLabel}响应读取失败：${message}`);
       }
+      let payload: unknown;
       try {
-        return JSON.parse(text) as unknown;
+        payload = JSON.parse(text) as unknown;
       } catch {
+        // 响应已到达但内容无法解析：属于单只解析错误，不触发退避。
+        cooldown?.recordResponse(provider.id);
         throw new StockHistoryError('INVALID_PROVIDER_PAYLOAD', `${provider.sourceLabel}返回内容不是有效 JSON`);
       }
+      cooldown?.recordResponse(provider.id);
+      return payload;
     });
   } catch (error) {
-    if (options.signal?.aborted) throw new StockHistoryError('ABORTED', '请求已取消');
+    if (options.signal?.aborted) {
+      // 取消既不触发退避也不重置已有 Provider 状态。
+      throw new StockHistoryError('ABORTED', '请求已取消');
+    }
+    if (transportFailure) {
+      const recorded = error instanceof StockHistoryError
+        ? error
+        : new StockHistoryError('PROVIDER_HTTP_ERROR', error instanceof Error ? error.message : String(error));
+      cooldown?.recordTransportFailure(provider.id, recorded.code, recorded.message);
+    }
     if (timedOut()) throw new StockHistoryError('PROVIDER_TIMEOUT', `${provider.sourceLabel}请求超时（${timeoutMs}ms）`);
     if (error instanceof StockHistoryError) throw error;
     const message = error instanceof Error ? error.message : String(error);

@@ -25,8 +25,10 @@ import {
 } from './stock-history-contract';
 import {
   fetchStockHistoryPayload,
+  resolveStockProviderCooldown,
   STOCK_HISTORY_PROVIDERS,
   type StockHistoryFetchImpl,
+  type StockProviderCooldown,
 } from './stock-history-providers';
 import {
   buildStockHistorySeries,
@@ -56,12 +58,20 @@ export {
 export {
   EASTMONEY_STOCK_KLINE_URL,
   STOCK_HISTORY_PROVIDERS,
+  STOCK_HISTORY_PROVIDER_COOLDOWN_MS,
+  STOCK_HISTORY_PROVIDER_COOLDOWN_THRESHOLD,
+  StockProviderCooldown,
   TENCENT_STOCK_KLINE_URL,
+  createStockProviderCooldown,
   eastmoneyStockKlineUrl,
+  getDefaultStockProviderCooldown,
   parseEastmoneyStockKlinePayload,
   parseTencentStockKlinePayload,
+  resetStockProviderCooldown,
   tencentStockKlineUrl,
   type StockHistoryProvider,
+  type StockProviderCooldownOptions,
+  type StockProviderCooldownSkip,
 } from './stock-history-providers';
 
 export const STOCK_HISTORY_EVIDENCE_DIR = 'docs/evidence/stock-screener/history-adjustment-20261231';
@@ -127,6 +137,11 @@ export interface StockHistoryFetchOptions {
    * （环境不支持 IndexedDB 时自动关闭缓存），`null` 显式关闭缓存。
    */
   readonly cacheRepository?: HistoryCacheRepository | null;
+  /**
+   * Provider 级传输故障退避；缺省使用进程内单例，`null` 显式关闭。
+   * 仅对连续/明确的 Provider 级传输或账户故障生效，不改变 Provider 优先级与回退语义。
+   */
+  readonly providerCooldown?: StockProviderCooldown | null;
 }
 
 const SHANGHAI_DATE_FORMATTER = new Intl.DateTimeFormat('en-CA', {
@@ -241,10 +256,21 @@ export async function fetchStockDailyHistory(
       }
     }
   }
+  const providerCooldown = resolveStockProviderCooldown(options.providerCooldown);
   const failures: Array<{ provider: string; code: StockHistoryErrorCode; message: string }> = [];
   for (const provider of STOCK_HISTORY_PROVIDERS) {
     if (signal?.aborted) {
       return failureResult(code, exchange, adjustment, 'ABORTED', '请求已取消');
+    }
+    const cooldownSkip = providerCooldown?.activeSkip(provider.id);
+    if (cooldownSkip) {
+      // 该 Provider 处于短 cooldown：直接按同等传输失败记录并继续下一 Provider 回退。
+      failures.push({
+        provider: provider.id,
+        code: cooldownSkip.code,
+        message: `${provider.provider}传输故障冷却中，已跳过重复请求（${cooldownSkip.message}）`,
+      });
+      continue;
     }
     const identity = stockHistoryCacheIdentity(normalized, provider);
     const staleCache = staleCaches.get(provider.id);
@@ -258,6 +284,7 @@ export async function fetchStockDailyHistory(
         signal,
         timeoutMs: options.timeoutMs,
         fetchImpl: options.fetchImpl,
+        providerCooldown: providerCooldown ?? null,
       });
       const parsed = provider.parse(payload, { code, exchange, adjustment });
       const bars = validateStockHistoryBars(parsed, { today });

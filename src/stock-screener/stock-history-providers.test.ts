@@ -1,16 +1,25 @@
-import { describe, expect, it, vi } from 'vitest';
+import { beforeEach, describe, expect, it, vi } from 'vitest';
 import type { DailyBar } from '../etf-screener/history';
 import {
   EASTMONEY_STOCK_KLINE_URL,
   STOCK_HISTORY_PROVIDERS,
+  STOCK_HISTORY_PROVIDER_COOLDOWN_MS,
+  STOCK_HISTORY_PROVIDER_COOLDOWN_THRESHOLD,
   TENCENT_STOCK_KLINE_URL,
+  createStockProviderCooldown,
   eastmoneyStockKlineUrl,
   fetchStockHistoryPayload,
+  getDefaultStockProviderCooldown,
   parseEastmoneyStockKlinePayload,
   parseTencentStockKlinePayload,
+  resetStockProviderCooldown,
   tencentStockKlineUrl,
 } from './stock-history-providers';
 import { StockHistoryError } from './stock-history-validation';
+
+beforeEach(() => {
+  resetStockProviderCooldown();
+});
 
 function isoDateFromDay(startDate: string, offset: number): string {
   const value = new Date(`${startDate}T00:00:00.000Z`);
@@ -403,5 +412,143 @@ describe('Provider 载荷获取：复用限流/重试/超时/取消语义', () =
     } catch (error) {
       expect((error as StockHistoryError).code).toBe('ABORTED');
     }
+  });
+});
+
+describe('Provider 级传输故障退避状态与故障分类', () => {
+  const [eastmoney] = STOCK_HISTORY_PROVIDERS;
+  const url = eastmoneyStockKlineUrl('600000', 'SSE', 'qfq');
+
+  function createFakeClock(startMs = 1_000_000) {
+    let current = startMs;
+    return {
+      nowMs: () => current,
+      advance: (ms: number) => { current += ms; },
+    };
+  }
+
+  it('连续传输失败达到阈值后进入冷却；成功响应清除退避与连续计数', async () => {
+    const clock = createFakeClock();
+    const cooldown = createStockProviderCooldown({ nowMs: clock.nowMs });
+    const failing = vi.fn(async () => { throw new Error('Failed to fetch'); });
+    for (let index = 0; index < STOCK_HISTORY_PROVIDER_COOLDOWN_THRESHOLD; index += 1) {
+      await expect(fetchStockHistoryPayload(eastmoney, url, { fetchImpl: failing, providerCooldown: cooldown }))
+        .rejects.toMatchObject({ code: 'PROVIDER_HTTP_ERROR' });
+      if (index < STOCK_HISTORY_PROVIDER_COOLDOWN_THRESHOLD - 1) {
+        expect(cooldown.isOpen('eastmoney')).toBe(false);
+      }
+    }
+    expect(cooldown.isOpen('eastmoney')).toBe(true);
+    expect(cooldown.activeSkip('eastmoney')).toMatchObject({ code: 'PROVIDER_HTTP_ERROR' });
+
+    // cooldown 到期自动解除，允许探测。
+    clock.advance(STOCK_HISTORY_PROVIDER_COOLDOWN_MS);
+    expect(cooldown.isOpen('eastmoney')).toBe(false);
+
+    const succeeding = vi.fn(async () => jsonResponse({ ok: true }));
+    await expect(fetchStockHistoryPayload(eastmoney, url, { fetchImpl: succeeding, providerCooldown: cooldown }))
+      .resolves.toEqual({ ok: true });
+    expect(cooldown.isOpen('eastmoney')).toBe(false);
+
+    // 成功后再次失败只累计 1 次，不达阈值不会立即冷却。
+    await expect(fetchStockHistoryPayload(eastmoney, url, { fetchImpl: failing, providerCooldown: cooldown }))
+      .rejects.toMatchObject({ code: 'PROVIDER_HTTP_ERROR' });
+    expect(cooldown.isOpen('eastmoney')).toBe(false);
+  });
+
+  it('明确的账户/TLS 传输标记计入；HTTP 状态错误（含重试耗尽文案）与解析错误不计入', async () => {
+    const explicitMarker = vi.fn(async () => {
+      throw new Error('请求失败：EASTMONEY_TLS_BACKEND_UNAVAILABLE: push2his 需要已安装的 OpenSSL curl.exe');
+    });
+    const markerCooldown = createStockProviderCooldown({ nowMs: () => 1_000_000 });
+    for (let index = 0; index < STOCK_HISTORY_PROVIDER_COOLDOWN_THRESHOLD; index += 1) {
+      await expect(fetchStockHistoryPayload(eastmoney, url, { fetchImpl: explicitMarker, providerCooldown: markerCooldown }))
+        .rejects.toMatchObject({ code: 'PROVIDER_HTTP_ERROR' });
+    }
+    expect(markerCooldown.isOpen('eastmoney')).toBe(true);
+
+    const nonTransport = createStockProviderCooldown({ nowMs: () => 1_000_000 });
+    const attempts = STOCK_HISTORY_PROVIDER_COOLDOWN_THRESHOLD + 2;
+    // fetchWithTransientRetry 在 HTTP 状态失败时抛出的错误文案。
+    for (let index = 0; index < attempts; index += 1) {
+      await expect(fetchStockHistoryPayload(eastmoney, url, {
+        fetchImpl: async () => { throw new Error('东方财富股票历史 HTTP 503'); },
+        providerCooldown: nonTransport,
+      })).rejects.toMatchObject({ code: 'PROVIDER_HTTP_ERROR' });
+    }
+    // 注入 fetchImpl 直接返回非 2xx 响应。
+    for (let index = 0; index < attempts; index += 1) {
+      await expect(fetchStockHistoryPayload(eastmoney, url, {
+        fetchImpl: async () => new Response('', { status: 503 }),
+        providerCooldown: nonTransport,
+      })).rejects.toMatchObject({ code: 'PROVIDER_HTTP_ERROR' });
+    }
+    // 响应到达但不是 JSON。
+    for (let index = 0; index < attempts; index += 1) {
+      await expect(fetchStockHistoryPayload(eastmoney, url, {
+        fetchImpl: async () => new Response('<html>bad</html>', { status: 200 }),
+        providerCooldown: nonTransport,
+      })).rejects.toMatchObject({ code: 'INVALID_PROVIDER_PAYLOAD' });
+    }
+    expect(nonTransport.isOpen('eastmoney')).toBe(false);
+  });
+
+  it('请求超时计入 Provider 传输失败；取消不计入也不重置', async () => {
+    const timeoutCooldown = createStockProviderCooldown({ nowMs: () => 1_000_000 });
+    const hanging = vi.fn((_input: RequestInfo | URL, init?: RequestInit) => new Promise<Response>((_resolve, reject) => {
+      init?.signal?.addEventListener('abort', () => reject(new DOMException('aborted', 'AbortError')));
+    }));
+    for (let index = 0; index < STOCK_HISTORY_PROVIDER_COOLDOWN_THRESHOLD; index += 1) {
+      // 等共享 150ms 起点间隔过去，确保超时发生在请求阶段而非本地限流排队阶段。
+      await new Promise((resolve) => setTimeout(resolve, 200));
+      await expect(fetchStockHistoryPayload(eastmoney, url, {
+        fetchImpl: hanging,
+        timeoutMs: 20,
+        providerCooldown: timeoutCooldown,
+      })).rejects.toMatchObject({ code: 'PROVIDER_TIMEOUT' });
+    }
+    expect(timeoutCooldown.isOpen('eastmoney')).toBe(true);
+    expect(timeoutCooldown.activeSkip('eastmoney')).toMatchObject({ code: 'PROVIDER_TIMEOUT' });
+
+    const abortCooldown = createStockProviderCooldown({ nowMs: () => 1_000_000 });
+    const aborted = new AbortController();
+    aborted.abort();
+    const neverCalled = vi.fn(async () => jsonResponse({}));
+    for (let index = 0; index < STOCK_HISTORY_PROVIDER_COOLDOWN_THRESHOLD + 1; index += 1) {
+      await expect(fetchStockHistoryPayload(eastmoney, url, {
+        fetchImpl: neverCalled,
+        signal: aborted.signal,
+        providerCooldown: abortCooldown,
+      })).rejects.toMatchObject({ code: 'ABORTED' });
+    }
+    expect(neverCalled).not.toHaveBeenCalled();
+    expect(abortCooldown.isOpen('eastmoney')).toBe(false);
+
+    for (let index = 0; index < STOCK_HISTORY_PROVIDER_COOLDOWN_THRESHOLD + 1; index += 1) {
+      const controller = new AbortController();
+      const midFlight = vi.fn((_input: RequestInfo | URL, init?: RequestInit) => new Promise<Response>((_resolve, reject) => {
+        init?.signal?.addEventListener('abort', () => reject(new DOMException('aborted', 'AbortError')));
+      }));
+      setTimeout(() => controller.abort(), 5);
+      await expect(fetchStockHistoryPayload(eastmoney, url, {
+        fetchImpl: midFlight,
+        signal: controller.signal,
+        timeoutMs: 5000,
+        providerCooldown: abortCooldown,
+      })).rejects.toMatchObject({ code: 'ABORTED' });
+    }
+    expect(abortCooldown.isOpen('eastmoney')).toBe(false);
+  });
+
+  it('providerCooldown: null 显式关闭退避，不触碰默认进程内单例', async () => {
+    resetStockProviderCooldown();
+    const failing = vi.fn(async () => { throw new Error('Failed to fetch'); });
+    for (let index = 0; index < STOCK_HISTORY_PROVIDER_COOLDOWN_THRESHOLD + 1; index += 1) {
+      await expect(fetchStockHistoryPayload(eastmoney, url, {
+        fetchImpl: failing,
+        providerCooldown: null,
+      })).rejects.toMatchObject({ code: 'PROVIDER_HTTP_ERROR' });
+    }
+    expect(getDefaultStockProviderCooldown().isOpen('eastmoney')).toBe(false);
   });
 });
