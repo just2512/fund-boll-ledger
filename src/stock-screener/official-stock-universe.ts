@@ -22,9 +22,10 @@
  *   仅对上市状态行按当日停牌列表成员资格给出 suspended/trading；未核实到官方
  *   停牌字段时保持 UNKNOWN。退市整理期在上交所无已核实的官方逐股字段，保持 UNKNOWN。
  *
- * 股票复权口径（none/qfq/hfq）尚未冻结：本模块只输出官方证券池与身份/状态数据，
- * 不提供任何技术指标、筛选命中或策略 MATCH；STOCK_TECHNICAL_SCREENING_GATE 与
- * assertStockTechnicalScreeningAllowed() 是显式闸门，后续 K 线/复权/筛选另行验证。
+ * 本模块只输出官方证券池与身份/状态数据，不提供任何技术指标、筛选命中或策略 MATCH。
+ * 股票复权验证与筛选由 stock-history / stock-screening 按每只股票处理：qfq 当前已验证，
+ * 但未验证、历史不足或来源不一致的股票仍为 UNKNOWN，不可输出 MATCH；不声称全市场
+ * 每只股票都已验证。
  */
 
 export type StockExchange = 'SSE' | 'SZSE';
@@ -79,13 +80,6 @@ export const STOCK_EXCHANGE_COVERAGE = Object.freeze({
   BSE: 'BLOCKED',
 } as const);
 
-export const STOCK_TECHNICAL_SCREENING_GATE = Object.freeze({
-  adjustmentBasis: 'UNFROZEN',
-  technicalScreeningAllowed: false,
-  strategyMatchAllowed: false,
-  reason: '股票复权口径尚未冻结（none/qfq/hfq 未验证）；本模块只输出官方证券池与身份/状态数据，不输出技术筛选结果或策略 MATCH',
-} as const);
-
 export type StockUniverseErrorCode =
   | 'ABORTED'
   | 'TIMEOUT'
@@ -100,8 +94,7 @@ export type StockUniverseErrorCode =
   | 'EXCHANGE_MISMATCH'
   | 'OFFICIAL_STATUS_MISMATCH'
   | 'INVALID_DATE'
-  | 'INVALID_FILTER'
-  | 'SCREENING_BLOCKED';
+  | 'INVALID_FILTER';
 
 export class StockUniverseError extends Error {
   readonly code: StockUniverseErrorCode;
@@ -117,11 +110,6 @@ export class StockUniverseError extends Error {
     this.code = code;
     this.details = Object.freeze({ ...details });
   }
-}
-
-/** 复权口径未冻结前的显式闸门：任何试图输出股票技术筛选/策略 MATCH 的调用都必须失败。 */
-export function assertStockTechnicalScreeningAllowed(): never {
-  throw new StockUniverseError('SCREENING_BLOCKED', STOCK_TECHNICAL_SCREENING_GATE.reason);
 }
 
 export interface OfficialStockSourceEvidence {
@@ -734,7 +722,6 @@ export interface OfficialStockUniverseSnapshot {
   szse: OfficialStockSourceSnapshot;
   rows: readonly OfficialStockListing[];
   exchangeCoverage: typeof STOCK_EXCHANGE_COVERAGE;
-  technicalScreening: typeof STOCK_TECHNICAL_SCREENING_GATE;
 }
 
 export interface StockUniverseFilterPolicy {

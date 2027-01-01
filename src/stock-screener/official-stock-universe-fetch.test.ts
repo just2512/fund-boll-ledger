@@ -5,7 +5,6 @@ import {
 } from './official-stock-universe-fetch';
 import {
   STOCK_EXCHANGE_COVERAGE,
-  STOCK_TECHNICAL_SCREENING_GATE,
   StockUniverseError,
 } from './official-stock-universe';
 
@@ -232,12 +231,10 @@ describe('fetchOfficialStockUniverse', () => {
     });
     expect(snapshot.rows.map((row) => row.code)).toEqual(['600000', '600001', '000001', '300750']);
     expect(snapshot.exchangeCoverage).toBe(STOCK_EXCHANGE_COVERAGE);
-    expect(snapshot.technicalScreening).toBe(STOCK_TECHNICAL_SCREENING_GATE);
-    expect(snapshot.technicalScreening).toMatchObject({
-      adjustmentBasis: 'UNFROZEN',
-      technicalScreeningAllowed: false,
-      strategyMatchAllowed: false,
-    });
+    expect('technicalScreening' in snapshot).toBe(false);
+    expect(Object.keys(snapshot).sort()).toEqual([
+      'exchangeCoverage', 'fetchedAt', 'rows', 'schemaVersion', 'sse', 'szse',
+    ]);
 
     expect(Object.isFrozen(snapshot)).toBe(true);
     expect(Object.isFrozen(snapshot.sse)).toBe(true);
