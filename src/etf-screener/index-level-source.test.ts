@@ -2,6 +2,9 @@ import { readFileSync } from 'node:fs';
 import { createHash } from 'node:crypto';
 import { describe, expect, it, vi } from 'vitest';
 import {
+  INDEX_LEVEL_MAX_ATTEMPTS,
+  INDEX_LEVEL_TIMEOUT_MS,
+  INDEX_LEVEL_TOTAL_TIMEOUT_MS,
   INDEX_RETURN_TYPES,
   VERIFIED_INDEX_MAPPINGS,
   fetchIndexLevels,
@@ -948,6 +951,14 @@ describe('P9 指数水平源：fetch 回退、取消、超时与错误隔离', (
     expect(hangingFetch.mock.calls.length).toBeGreaterThanOrEqual(1);
     expect(hangingFetch.mock.calls.length).toBeLessThanOrEqual(3);
     for (const signal of signals) expect(signal?.aborted).toBe(true);
+  });
+});
+
+describe('P9 指数水平源：慢响应超时预算默认值', () => {
+  it('默认单次 45s、总预算 120s、最多 3 轮，适配 CSIndex 全量历史偶发慢响应', () => {
+    expect(INDEX_LEVEL_TIMEOUT_MS).toBe(45_000);
+    expect(INDEX_LEVEL_TOTAL_TIMEOUT_MS).toBe(120_000);
+    expect(INDEX_LEVEL_MAX_ATTEMPTS).toBe(3);
   });
 });
 

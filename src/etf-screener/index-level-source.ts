@@ -32,11 +32,11 @@ import type { IndexReturnType, LevelPoint } from './product-compare';
 export type { IndexReturnType } from './product-compare';
 
 /** 单次 source 尝试的超时上限（ms）：每次尝试独立计时，不共享一个被永久中止的 signal。 */
-export const INDEX_LEVEL_TIMEOUT_MS = 15_000;
+export const INDEX_LEVEL_TIMEOUT_MS = 45_000;
 /** 整次 fetchIndexLevels 的总时间预算（ms）；跨所有 source 与重试，耗尽后不再发起新尝试。 */
-export const INDEX_LEVEL_TOTAL_TIMEOUT_MS = 60_000;
+export const INDEX_LEVEL_TOTAL_TIMEOUT_MS = 120_000;
 /** 每个已核实 source 的最大尝试轮数（默认 2）：单次慢响应超时后可在总预算内用新 signal 重试。 */
-export const INDEX_LEVEL_MAX_ATTEMPTS = 2;
+export const INDEX_LEVEL_MAX_ATTEMPTS = 3;
 export const INDEX_CODE_RE = /^(?:[A-Z][0-9]{5}|[0-9]{6})$/;
 export const INDEX_RETURN_TYPES: readonly IndexReturnType[] = Object.freeze([
   'price_return',
@@ -683,7 +683,7 @@ async function attemptSource(
 /**
  * 获取同口径指数水平序列。返回显式成功或失败；不抛网络/解析异常（取消也返回明确失败）。
  *
- * 超时/重试语义：每个 source 每次尝试使用独立的有界超时 signal（totalTimeoutMs 为整次总预算），
+ * 超时/重试语义：每个 source 每次尝试使用独立的有界超时 signal（默认单次 45s，总预算 120s，最多 3 轮），
  * 超时或网络/瞬态 HTTP 失败后可在剩余总预算内重试同一 source 或切换到下一个已核实 source；
  * 外部 AbortSignal 立即取消整个获取；解析/口径/代码不一致不重试。
  */
