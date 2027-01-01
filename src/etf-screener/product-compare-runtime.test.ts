@@ -5,7 +5,7 @@ import {
   type FundProductProfile,
 } from './fund-product-source';
 import type { LevelPoint } from './product-compare';
-import { parseTencentIndexKlines } from './index-level-source';
+import { parseTencentIndexKlines, type IndexLevelMetadata } from './index-level-source';
 import {
   ANNUALIZATION_TRADING_DAYS,
   P9_UNVERIFIED_FIELDS,
@@ -216,6 +216,98 @@ describe('P9 产品比较运行时：口径、门槛与 MISSING', () => {
     expect(matched.trackingDeviation?.signed).toBeCloseTo(0.02, 12);
     expect(matched.trackingError).toBeCloseTo(expectedTe(makeProfile().totalReturnSeries!, INDEX_5), 12);
     expect(matched.missing).toEqual([]);
+  });
+
+  it('指数来源证据：完整且同口径的 metadata 透传到结果；不完整/口径或代码不一致/无序列时不产出（不伪造）', () => {
+    const metadata = {
+      indexProvider: 'CSI',
+      indexCode: '000300',
+      seriesCode: 'H00300',
+      returnType: 'total_return',
+      sourceId: 'csindex',
+      url: 'https://www.csindex.com.cn/csindex-home/perf/index-perf?indexCode=H00300&startDate=19900101&endDate=20991231',
+      httpStatus: 200,
+      responseBytes: 4096,
+      responseSha256: 'd'.repeat(64),
+      fetchedAt: '2026-12-31T00:00:00.000Z',
+    } as const;
+
+    const matched = compareProductProfile({
+      profile: makeProfile(),
+      indexLevels: INDEX_5,
+      indexCode: '000300',
+      indexReturnType: 'total_return',
+      requiredIndexReturnType: 'total_return',
+      indexMetadata: metadata,
+    });
+    expect(matched.indexProvenance).toEqual(metadata);
+    expect(Object.isFrozen(matched.indexProvenance)).toBe(true);
+    expect(matched.trackingDeviation).toBeDefined();
+    expect(matched.missing).toEqual([]);
+
+    const caliberMismatch = compareProductProfile({
+      profile: makeProfile(),
+      indexLevels: INDEX_5,
+      indexCode: '000300',
+      indexReturnType: 'price_return',
+      requiredIndexReturnType: 'total_return',
+      indexMetadata: metadata,
+    });
+    expect(caliberMismatch.indexProvenance).toBeUndefined();
+    expect(caliberMismatch.trackingDeviation).toBeUndefined();
+    expect(caliberMismatch.trackingError).toBeUndefined();
+
+    const codeMismatch = compareProductProfile({
+      profile: makeProfile(),
+      indexLevels: INDEX_5,
+      indexCode: '000016',
+      indexReturnType: 'total_return',
+      requiredIndexReturnType: 'total_return',
+      indexMetadata: metadata,
+    });
+    expect(codeMismatch.indexProvenance).toBeUndefined();
+
+    const noLevels = compareProductProfile({
+      profile: makeProfile(),
+      indexCode: '000300',
+      indexReturnType: 'total_return',
+      requiredIndexReturnType: 'total_return',
+      indexMetadata: metadata,
+    });
+    expect(noLevels.indexProvenance).toBeUndefined();
+
+    const noMetadata = compareProductProfile({
+      profile: makeProfile(),
+      indexLevels: INDEX_5,
+      indexCode: '000300',
+      indexReturnType: 'total_return',
+      requiredIndexReturnType: 'total_return',
+    });
+    expect(noMetadata.indexProvenance).toBeUndefined();
+    expect(noMetadata.trackingDeviation).toBeDefined();
+
+    const incomplete: IndexLevelMetadata[] = [
+      { ...metadata, httpStatus: 302 },
+      { ...metadata, responseSha256: 'xyz' },
+      { ...metadata, responseBytes: 0 },
+      { ...metadata, sourceId: 'bogus' as unknown as IndexLevelMetadata['sourceId'] },
+      { ...metadata, url: '' },
+      { ...metadata, seriesCode: '' },
+      { ...metadata, fetchedAt: '' },
+      { ...metadata, indexProvider: '' },
+      { ...metadata, returnType: 'net_total_return' as const },
+    ];
+    for (const bad of incomplete) {
+      const result = compareProductProfile({
+        profile: makeProfile(),
+        indexLevels: INDEX_5,
+        indexCode: '000300',
+        indexReturnType: 'total_return',
+        requiredIndexReturnType: 'total_return',
+        indexMetadata: bad,
+      });
+      expect(result.indexProvenance).toBeUndefined();
+    }
   });
 
   it('真实 510300 profile + 真实 000300 指数日线：TD/TE 真计算并对齐日期', () => {
