@@ -211,6 +211,31 @@ function buildSseSuspensionRequestParams(pageNo: number, queryDate: string): Rec
 }
 
 /**
+ * Run independent request groups concurrently under one shared child AbortSignal.
+ * The first failure aborts every sibling; all siblings settle before the error propagates,
+ * so no request, timer or abort listener outlives a rejected snapshot.
+ */
+async function runParallelWithSiblingAbort<T extends readonly unknown[]>(
+  signal: AbortSignal,
+  tasks: readonly [...{ [K in keyof T]: (taskSignal: AbortSignal) => Promise<T[K]> }],
+): Promise<T> {
+  const controller = new AbortController();
+  const onParentAbort = () => controller.abort();
+  signal.addEventListener('abort', onParentAbort, { once: true });
+  if (signal.aborted) controller.abort();
+  const pending = tasks.map((task) => task(controller.signal));
+  try {
+    return await Promise.all(pending) as unknown as T;
+  } catch (error) {
+    controller.abort();
+    await Promise.allSettled(pending);
+    throw error;
+  } finally {
+    signal.removeEventListener('abort', onParentAbort);
+  }
+}
+
+/**
  * 获取上交所当日停牌 A 股代码集合（官方停复牌接口 GW_PL_JYTS_TFPXX）。
  * 查询参数与官网交易提示页一致（startStopDate=当天，endStopDate 为空，按区间返回），
  * 再由 collectSseSuspendedCodes 过滤出当天实际处于停牌区间的上交所 A 股。
@@ -266,48 +291,62 @@ async function fetchSseStockSnapshot(
     return parseSseStockPage(await readJson(response, sourceLabel));
   };
 
-  const first = await fetchPage(1, signal);
-  assertPageSequence(first, 1, undefined, 'SSE');
-  const pages = first.pageCount <= 1
-    ? [first]
-    : await fetchRemainingPages(first, signal, async (pageNo, pageSignal) => {
-      const page = await fetchPage(pageNo, pageSignal);
-      assertPageSequence(page, pageNo, first, 'SSE');
-      return page;
-    }, sourceLabel);
+  const fetchStockPages = async (taskSignal: AbortSignal): Promise<{
+    first: OfficialStockPage;
+    rows: OfficialStockListing[];
+    excludedNonAShareRowCount: number;
+  }> => {
+    const firstPage = await fetchPage(1, taskSignal);
+    assertPageSequence(firstPage, 1, undefined, 'SSE');
+    const stockPages = firstPage.pageCount <= 1
+      ? [firstPage]
+      : await fetchRemainingPages(firstPage, taskSignal, async (pageNo, pageSignal) => {
+        const page = await fetchPage(pageNo, pageSignal);
+        assertPageSequence(page, pageNo, firstPage, 'SSE');
+        return page;
+      }, sourceLabel);
 
-  const rows: OfficialStockListing[] = [];
-  let excludedNonAShareRowCount = 0;
-  for (const page of pages) {
-    const requestParams = buildSseRequestParams(page.pageNo);
-    for (const raw of page.rows) {
-      if (classifySseStockType(raw) === 'b_share') {
-        excludedNonAShareRowCount += 1;
-        continue;
+    const stockRows: OfficialStockListing[] = [];
+    let excluded = 0;
+    for (const page of stockPages) {
+      const requestParams = buildSseRequestParams(page.pageNo);
+      for (const raw of page.rows) {
+        if (classifySseStockType(raw) === 'b_share') {
+          excluded += 1;
+          continue;
+        }
+        stockRows.push(normalizeSseStockRow(raw, {
+          requestedAt,
+          requestParams,
+          responseSnapshotDate: page.snapshotDate,
+        }));
       }
-      rows.push(normalizeSseStockRow(raw, {
-        requestedAt,
-        requestParams,
-        responseSnapshotDate: page.snapshotDate,
-      }));
     }
-  }
+    if (stockRows.length + excluded !== firstPage.total) {
+      throw new StockUniverseError('INCOMPLETE_UNIVERSE', `SSE 股票列表不完整：${stockRows.length + excluded}/${firstPage.total}`, {
+        exchange: 'SSE',
+        normalizedRowCount: stockRows.length,
+        excludedNonAShareRowCount: excluded,
+        total: firstPage.total,
+      });
+    }
+    assertUniqueCodes(stockRows, 'SSE');
+    return { first: firstPage, rows: stockRows, excludedNonAShareRowCount: excluded };
+  };
 
-  if (rows.length + excludedNonAShareRowCount !== first.total) {
-    throw new StockUniverseError('INCOMPLETE_UNIVERSE', `SSE 股票列表不完整：${rows.length + excludedNonAShareRowCount}/${first.total}`, {
-      exchange: 'SSE',
-      normalizedRowCount: rows.length,
-      excludedNonAShareRowCount,
-      total: first.total,
-    });
-  }
   const queryDate = chinaDateKey(requestedAt);
+  // 股票列表与当日停复牌接口是独立官方端点/独立分页契约，同时发起并共享同一取消域：
+  // 任一路失败或取消会 abort 另一路在途请求，仅在两路全部成功后才合并状态。
+  const [{ first, rows, excludedNonAShareRowCount }, suspendedCodes] = await runParallelWithSiblingAbort(signal, [
+    (taskSignal: AbortSignal) => fetchStockPages(taskSignal),
+    (taskSignal: AbortSignal) => fetchSseSuspendedCodes(taskSignal, request, queryDate),
+  ]);
+
   const suspension: SseSuspensionContext = Object.freeze({
     queryDate,
-    suspendedCodes: await fetchSseSuspendedCodes(signal, request, queryDate),
+    suspendedCodes,
   });
   const rowsWithSuspension = rows.map((row) => applySseSuspensionStatus(row, suspension));
-  assertUniqueCodes(rowsWithSuspension, 'SSE');
   return Object.freeze({
     exchange: 'SSE',
     endpoint: SSE_STOCK_API_URL,
@@ -446,51 +485,68 @@ async function fetchSzseStockSnapshot(
     return parseSzseStockPage(await readJson(response, 'SZSE 股票列表'));
   };
 
-  const first = await fetchPage(1, signal);
-  assertPageSequence(first, 1, undefined, 'SZSE');
-  const pages = first.pageCount === 1
-    ? [first]
-    : await fetchRemainingPages(first, signal, async (pageNo, pageSignal) => {
-      const page = await fetchPage(pageNo, pageSignal);
-      assertPageSequence(page, pageNo, first, 'SZSE');
-      return page;
-    }, 'SZSE 股票列表');
+  const fetchStockPages = async (taskSignal: AbortSignal): Promise<{
+    first: OfficialStockPage;
+    entries: Array<{
+      raw: Readonly<Record<string, unknown>>;
+      requestParams: Record<string, string>;
+      snapshotDate: string | null;
+    }>;
+    listedCodes: Set<string>;
+  }> => {
+    const firstPage = await fetchPage(1, taskSignal);
+    assertPageSequence(firstPage, 1, undefined, 'SZSE');
+    const stockPages = firstPage.pageCount === 1
+      ? [firstPage]
+      : await fetchRemainingPages(firstPage, taskSignal, async (pageNo, pageSignal) => {
+        const page = await fetchPage(pageNo, pageSignal);
+        assertPageSequence(page, pageNo, firstPage, 'SZSE');
+        return page;
+      }, 'SZSE 股票列表');
 
-  const entries: Array<{
-    raw: Readonly<Record<string, unknown>>;
-    requestParams: Record<string, string>;
-    snapshotDate: string | null;
-  }> = [];
-  const listedCodes = new Set<string>();
-  for (const page of pages) {
-    const requestParams: Record<string, string> = {
-      ...SZSE_STOCK_QUERY,
-      PAGENO: String(page.pageNo),
-    };
-    for (const raw of page.rows) {
-      const code = String(raw.agdm ?? '').trim();
-      if (listedCodes.has(code)) {
-        throw new StockUniverseError('DUPLICATE_CODE', `SZSE 重复股票代码: ${code}`, { exchange: 'SZSE', code });
+    const entries: Array<{
+      raw: Readonly<Record<string, unknown>>;
+      requestParams: Record<string, string>;
+      snapshotDate: string | null;
+    }> = [];
+    const listedCodes = new Set<string>();
+    for (const page of stockPages) {
+      const requestParams: Record<string, string> = {
+        ...SZSE_STOCK_QUERY,
+        PAGENO: String(page.pageNo),
+      };
+      for (const raw of page.rows) {
+        const code = String(raw.agdm ?? '').trim();
+        if (listedCodes.has(code)) {
+          throw new StockUniverseError('DUPLICATE_CODE', `SZSE 重复股票代码: ${code}`, { exchange: 'SZSE', code });
+        }
+        listedCodes.add(code);
+        entries.push({ raw, requestParams, snapshotDate: page.snapshotDate });
       }
-      listedCodes.add(code);
-      entries.push({ raw, requestParams, snapshotDate: page.snapshotDate });
     }
-  }
-  if (entries.length !== first.total) {
-    throw new StockUniverseError('INCOMPLETE_UNIVERSE', `SZSE 股票列表不完整：${entries.length}/${first.total}`, {
-      exchange: 'SZSE',
-      normalizedRowCount: entries.length,
-      total: first.total,
-    });
-  }
-  if (!isIsoDate(first.snapshotDate)) {
-    throw new StockUniverseError('INVALID_OFFICIAL_PAYLOAD', 'SZSE 股票列表缺少可核验的源端快照日期', {
-      snapshotDate: first.snapshotDate,
-    });
-  }
+    if (entries.length !== firstPage.total) {
+      throw new StockUniverseError('INCOMPLETE_UNIVERSE', `SZSE 股票列表不完整：${entries.length}/${firstPage.total}`, {
+        exchange: 'SZSE',
+        normalizedRowCount: entries.length,
+        total: firstPage.total,
+      });
+    }
+    if (!isIsoDate(firstPage.snapshotDate)) {
+      throw new StockUniverseError('INVALID_OFFICIAL_PAYLOAD', 'SZSE 股票列表缺少可核验的源端快照日期', {
+        snapshotDate: firstPage.snapshotDate,
+      });
+    }
+    return { first: firstPage, entries, listedCodes };
+  };
 
-  const riskWarning = await fetchSzseStatusList(SZSE_RISK_WARNING_TAB, signal, request);
-  const delistingPeriod = await fetchSzseStatusList(SZSE_DELISTING_PERIOD_TAB, signal, request);
+  // 股票列表、风险警示列表与退市整理列表使用互相独立的官方报表与分页契约，
+  // 三路同时发起并共享同一取消域：任一路失败/取消即 abort 其余在途并拒绝整个快照。
+  const [{ first, entries, listedCodes }, riskWarning, delistingPeriod] = await runParallelWithSiblingAbort(signal, [
+    (taskSignal: AbortSignal) => fetchStockPages(taskSignal),
+    (taskSignal: AbortSignal) => fetchSzseStatusList(SZSE_RISK_WARNING_TAB, taskSignal, request),
+    (taskSignal: AbortSignal) => fetchSzseStatusList(SZSE_DELISTING_PERIOD_TAB, taskSignal, request),
+  ]);
+
   if (riskWarning.codes.length === 0) {
     // 风险警示股票列表为空是异常上游响应：拒绝把全部 A 股据此判为 not_st。
     throw new StockUniverseError('INVALID_OFFICIAL_PAYLOAD', 'SZSE 风险警示股票官方列表为空，拒绝推断全部 A 股为非 ST', {

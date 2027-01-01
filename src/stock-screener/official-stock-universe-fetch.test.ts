@@ -137,6 +137,12 @@ function abortError(): DOMException {
   return new DOMException('aborted', 'AbortError');
 }
 
+function deferred(): { promise: Promise<void>; resolve: () => void } {
+  let resolve!: () => void;
+  const promise = new Promise<void>((r) => { resolve = r; });
+  return { promise, resolve };
+}
+
 async function captureStockError(action: () => Promise<unknown>): Promise<StockUniverseError> {
   try {
     await action();
@@ -409,6 +415,11 @@ describe('fetchOfficialStockUniverse', () => {
       const url = new URL(String(input));
       if (isSseSuspensionRequest(url)) return sseSuspensionPage(1, 200, 0, 0, []);
       if (url.hostname === 'query.sse.com.cn') return ssePage(1, 1, 1, 1, [sseListed]);
+      if (url.searchParams.get('CATALOGID') === 'fxjsb') {
+        const tabKey = url.searchParams.get('TABKEY') as 'tab1' | 'tab2';
+        if (tabKey === 'tab2') return szseStatusPage('tab2', 1, 20, 0, 0, []);
+        return szseStatusPage('tab1', 1, 20, 1, 1, [{ zqdm: '000001', gsjc: '<a><u>平安银行</u></a>' }]);
+      }
       const pageNo = Number(url.searchParams.get('PAGENO'));
       return pageNo === 1
         ? szsePage(1, 1, 2, 2, [szseRowA])
@@ -696,13 +707,16 @@ describe('fetchOfficialStockUniverse', () => {
       request,
       () => '2026-12-31T00:00:00.000Z',
     );
-    await vi.waitFor(() => {
-      expect(startedHosts).toContain('query.sse.com.cn');
-      expect(startedHosts).toContain('www.szse.cn');
-    }, { timeout: 5000 });
-    // Both markets issued their first page before either first page resolved.
-    expect(startedHosts.slice(0, 2).sort()).toEqual(['query.sse.com.cn', 'www.szse.cn']);
-    releaseGate();
+    try {
+      await vi.waitFor(() => {
+        expect(startedHosts).toContain('query.sse.com.cn');
+        expect(startedHosts).toContain('www.szse.cn');
+      }, { timeout: 5000 });
+      // Both markets issued their first page while the gate held both first-page responses unresolved.
+      expect(new Set(startedHosts)).toEqual(new Set(['query.sse.com.cn', 'www.szse.cn']));
+    } finally {
+      releaseGate();
+    }
     const snapshot = await pending;
     expect(maxInFlight).toBeLessThanOrEqual(4);
     expect(maxInFlight).toBeGreaterThanOrEqual(2);
@@ -754,9 +768,14 @@ describe('fetchOfficialStockUniverse', () => {
     const request: OfficialStockUniverseRequest = vi.fn((input, init) => {
       const url = new URL(String(input));
       const signal = init.signal as AbortSignal;
+      const isFxjsb = url.searchParams.get('CATALOGID') === 'fxjsb';
       const tag = url.hostname === 'query.sse.com.cn'
-        ? `sse-${url.searchParams.get('pageHelp.pageNo')}`
-        : `szse-${url.searchParams.get('PAGENO')}`;
+        ? isSseSuspensionRequest(url)
+          ? `sse-susp-${url.searchParams.get('pageHelp.pageNo')}`
+          : `sse-${url.searchParams.get('pageHelp.pageNo')}`
+        : isFxjsb
+          ? `szse-fxjsb-${url.searchParams.get('TABKEY')}-${url.searchParams.get('PAGENO')}`
+          : `szse-${url.searchParams.get('PAGENO')}`;
       started.push(tag);
       if (controller.signal.aborted) startedAfterAbort += 1;
       if (tag === 'sse-1') return Promise.resolve(ssePage(1, 1, 8, 8, [sseListed]));
@@ -792,6 +811,11 @@ describe('fetchOfficialStockUniverse', () => {
         if (isSseSuspensionRequest(url)) return sseSuspensionPage(1, 200, 0, 0, []);
         return ssePage(1, 1, 1, 1, [sseListed]);
       }
+      if (url.searchParams.get('CATALOGID') === 'fxjsb') {
+        const tabKey = url.searchParams.get('TABKEY') as 'tab1' | 'tab2';
+        if (tabKey === 'tab2') return szseStatusPage('tab2', 1, 20, 0, 0, []);
+        return szseStatusPage('tab1', 1, 20, 1, 1, [{ zqdm: '000001', gsjc: '<a><u>平安银行</u></a>' }]);
+      }
       const pageNo = Number(url.searchParams.get('PAGENO'));
       return pageNo === 1
         ? szsePage(1, 1, 2, 2, [szseRowA])
@@ -800,5 +824,269 @@ describe('fetchOfficialStockUniverse', () => {
     const error = await captureStockError(() => fetchOfficialStockUniverse(new AbortController().signal, request));
     expect(error.code).toBe('HTTP_ERROR');
     expect(error.details.status).toBe(500);
+  });
+
+  it('starts SSE stock list and suspension report in parallel before either completes', async () => {
+    const listGate = deferred();
+    const suspensionGate = deferred();
+    const startedKinds: string[] = [];
+    const resolvedKinds: string[] = [];
+    let inFlight = 0;
+    let maxInFlight = 0;
+    const request: OfficialStockUniverseRequest = vi.fn(async (input) => {
+      const url = new URL(String(input));
+      inFlight += 1;
+      if (inFlight > maxInFlight) maxInFlight = inFlight;
+      try {
+        if (url.hostname === 'www.szse.cn') return validSzseResponse(url);
+        if (isSseSuspensionRequest(url)) {
+          startedKinds.push('suspension');
+          await suspensionGate.promise;
+          resolvedKinds.push('suspension');
+          return sseSuspensionPage(1, 200, 1, 1, [
+            { productCode: '600180', startStopDate: '20261215', endStopDate: '' },
+          ]);
+        }
+        startedKinds.push('list');
+        await listGate.promise;
+        resolvedKinds.push('list');
+        return ssePage(1, 1, 1, 1, [{
+          ...sseListed, A_STOCK_CODE: '600180', SEC_NAME_CN: '东珠', COMPANY_ABBR: '东珠',
+        }]);
+      } finally {
+        inFlight -= 1;
+      }
+    });
+    const pending = fetchOfficialStockUniverse(
+      new AbortController().signal,
+      request,
+      () => '2026-12-31T00:00:00.000Z',
+    );
+    await vi.waitFor(() => {
+      expect(startedKinds).toContain('list');
+      expect(startedKinds).toContain('suspension');
+    }, { timeout: 5000 });
+    // Both requests were already started while neither had completed.
+    expect(startedKinds.slice(0, 2)).toEqual(['list', 'suspension']);
+    expect(resolvedKinds).toEqual([]);
+    // The suspension report completes while the stock list is still pending.
+    suspensionGate.resolve();
+    await vi.waitFor(() => expect(resolvedKinds).toContain('suspension'), { timeout: 5000 });
+    expect(resolvedKinds).not.toContain('list');
+    listGate.resolve();
+    const snapshot = await pending;
+    expect(snapshot.sse.rows.map((row) => [row.code, row.suspensionStatus])).toEqual([['600180', 'suspended']]);
+    expect(snapshot.sse.total).toBe(1);
+    expect(snapshot.sse.snapshotDate).toBeNull();
+    expect(maxInFlight).toBeLessThanOrEqual(4);
+    expect(maxInFlight).toBeGreaterThanOrEqual(2);
+  });
+
+  it('starts SZSE stock list, risk-warning and delisting reports in parallel and keeps order when they complete out of order', async () => {
+    const listGate = deferred();
+    const page2Gate = deferred();
+    const page3Gate = deferred();
+    const riskGate = deferred();
+    const delistingGate = deferred();
+    const started: string[] = [];
+    const resolved: string[] = [];
+    let inFlight = 0;
+    let maxInFlight = 0;
+    const request: OfficialStockUniverseRequest = vi.fn(async (input) => {
+      const url = new URL(String(input));
+      inFlight += 1;
+      if (inFlight > maxInFlight) maxInFlight = inFlight;
+      try {
+        if (url.hostname === 'query.sse.com.cn') {
+          if (isSseSuspensionRequest(url)) return sseSuspensionPage(1, 200, 0, 0, []);
+          return ssePage(1, 1, 1, 1, [sseListed]);
+        }
+        if (url.searchParams.get('CATALOGID') === 'fxjsb') {
+          const tabKey = url.searchParams.get('TABKEY') as 'tab1' | 'tab2';
+          started.push(`fxjsb:${tabKey}`);
+          if (tabKey === 'tab1') {
+            await riskGate.promise;
+            resolved.push('fxjsb:tab1');
+            return szseStatusPage('tab1', 1, 20, 1, 1, [{ zqdm: '300750', gsjc: '<a><u>宁德时代</u></a>' }]);
+          }
+          await delistingGate.promise;
+          resolved.push('fxjsb:tab2');
+          return szseStatusPage('tab2', 1, 20, 0, 0, []);
+        }
+        const pageNo = Number(url.searchParams.get('PAGENO'));
+        started.push(`list:${pageNo}`);
+        if (pageNo === 1) {
+          await listGate.promise;
+          resolved.push('list:1');
+          return szsePage(1, 1, 3, 3, [szseRowA]);
+        }
+        if (pageNo === 2) {
+          await page2Gate.promise;
+          resolved.push('list:2');
+          return szsePage(2, 1, 3, 3, [szseRowB]);
+        }
+        await page3Gate.promise;
+        resolved.push('list:3');
+        return szsePage(3, 1, 3, 3, [{ ...szseRowA, agdm: '000002', agjc: '<a><u>万科A</u></a>' }]);
+      } finally {
+        inFlight -= 1;
+      }
+    });
+    const pending = fetchOfficialStockUniverse(
+      new AbortController().signal,
+      request,
+      () => '2026-12-31T00:00:00.000Z',
+    );
+    await vi.waitFor(() => expect(started).toEqual(['list:1', 'fxjsb:tab1', 'fxjsb:tab2']), { timeout: 5000 });
+    // All three SZSE lists were started while none had completed.
+    expect(resolved).toEqual([]);
+    // Out-of-order completion: delisting -> risk warning -> list page 1 -> page 3 before page 2.
+    delistingGate.resolve();
+    await vi.waitFor(() => expect(resolved).toEqual(['fxjsb:tab2']), { timeout: 5000 });
+    riskGate.resolve();
+    await vi.waitFor(() => expect(resolved).toEqual(['fxjsb:tab2', 'fxjsb:tab1']), { timeout: 5000 });
+    expect(resolved).not.toContain('list:1');
+    listGate.resolve();
+    page3Gate.resolve();
+    await vi.waitFor(() => expect(resolved).toContain('list:3'), { timeout: 5000 });
+    expect(resolved).toContain('list:1');
+    expect(resolved).not.toContain('list:2');
+    page2Gate.resolve();
+    const snapshot = await pending;
+    expect(resolved).toEqual(['fxjsb:tab2', 'fxjsb:tab1', 'list:1', 'list:3', 'list:2']);
+    expect(started).toEqual(['list:1', 'fxjsb:tab1', 'fxjsb:tab2', 'list:2', 'list:3']);
+    expect(snapshot.szse.snapshotDate).toBe('2026-12-31');
+    expect(snapshot.szse.pageCount).toBe(3);
+    expect(snapshot.szse.total).toBe(3);
+    expect(snapshot.szse.rows.map((row) => row.code)).toEqual(['000001', '300750', '000002']);
+    expect(snapshot.szse.rows.map((row) => row.stStatus)).toEqual(['not_st', 'st', 'not_st']);
+    expect(snapshot.szse.rows.map((row) => row.delistingPeriod)).toEqual(['no', 'no', 'no']);
+    expect(snapshot.szse.rows.map((row) => row.sourceEvidence.requestParams.PAGENO)).toEqual(['1', '2', '3']);
+    expect(snapshot.rows.map((row) => row.code)).toEqual(['600000', '000001', '300750', '000002']);
+    expect(maxInFlight).toBeLessThanOrEqual(4);
+    expect(maxInFlight).toBeGreaterThanOrEqual(3);
+  });
+
+  it('aborts the in-flight SSE stock list and rejects the snapshot when the parallel suspension report fails', async () => {
+    const suspensionGate = deferred();
+    const listPage2Started = deferred();
+    const aborted: string[] = [];
+    const request: OfficialStockUniverseRequest = vi.fn((input, init) => {
+      const url = new URL(String(input));
+      const signal = init.signal as AbortSignal;
+      if (url.hostname === 'www.szse.cn') return Promise.resolve(validSzseResponse(url));
+      if (isSseSuspensionRequest(url)) {
+        return (async () => {
+          await suspensionGate.promise;
+          return new Response(null, { status: 503 });
+        })();
+      }
+      const pageNo = Number(url.searchParams.get('pageHelp.pageNo'));
+      if (pageNo === 1) return Promise.resolve(ssePage(1, 1, 2, 2, [sseListed]));
+      listPage2Started.resolve();
+      return new Promise<Response>((_resolve, reject) => {
+        const onAbort = () => { aborted.push('sse-list-2'); reject(abortError()); };
+        if (signal.aborted) { onAbort(); return; }
+        signal.addEventListener('abort', onAbort, { once: true });
+      });
+    });
+    const pending = captureStockError(() => fetchOfficialStockUniverse(
+      new AbortController().signal,
+      request,
+      () => '2026-12-31T00:00:00.000Z',
+    ));
+    await listPage2Started.promise;
+    suspensionGate.resolve();
+    const error = await pending;
+    expect(error.code).toBe('HTTP_ERROR');
+    expect(error.details.status).toBe(503);
+    expect(error.details.sourceLabel).toBe('SSE 停复牌信息');
+    expect(aborted).toEqual(['sse-list-2']);
+  });
+
+  it('aborts in-flight SZSE stock list and delisting report and rejects the snapshot when the risk-warning report fails', async () => {
+    const riskGate = deferred();
+    const started: string[] = [];
+    const aborted: string[] = [];
+    const request: OfficialStockUniverseRequest = vi.fn((input, init) => {
+      const url = new URL(String(input));
+      const signal = init.signal as AbortSignal;
+      if (url.hostname === 'query.sse.com.cn') {
+        if (isSseSuspensionRequest(url)) return Promise.resolve(sseSuspensionPage(1, 200, 0, 0, []));
+        return Promise.resolve(ssePage(1, 1, 1, 1, [sseListed]));
+      }
+      const pendingUntilAbort = (tag: string) => {
+        started.push(tag);
+        return new Promise<Response>((_resolve, reject) => {
+          const onAbort = () => { aborted.push(tag); reject(abortError()); };
+          if (signal.aborted) { onAbort(); return; }
+          signal.addEventListener('abort', onAbort, { once: true });
+        });
+      };
+      if (url.searchParams.get('CATALOGID') === 'fxjsb') {
+        if (url.searchParams.get('TABKEY') === 'tab1') {
+          started.push('szse-fxjsb-tab1');
+          return (async () => {
+            await riskGate.promise;
+            return new Response(null, { status: 503 });
+          })();
+        }
+        return pendingUntilAbort('szse-fxjsb-tab2');
+      }
+      return pendingUntilAbort('szse-list-1');
+    });
+    const pending = captureStockError(() => fetchOfficialStockUniverse(
+      new AbortController().signal,
+      request,
+      () => '2026-12-31T00:00:00.000Z',
+    ));
+    await vi.waitFor(
+      () => expect(started).toEqual(['szse-list-1', 'szse-fxjsb-tab1', 'szse-fxjsb-tab2']),
+      { timeout: 5000 },
+    );
+    riskGate.resolve();
+    const error = await pending;
+    expect(error.code).toBe('HTTP_ERROR');
+    expect(error.details.status).toBe(503);
+    expect(error.details.sourceLabel).toBe('SZSE 风险警示板 tab1');
+    expect(aborted.slice().sort()).toEqual(['szse-fxjsb-tab2', 'szse-list-1']);
+  });
+
+  it('cancels all in-flight parallel SZSE lists on parent abort without starting new requests', async () => {
+    const controller = new AbortController();
+    const started: string[] = [];
+    const aborted: string[] = [];
+    let startedAfterAbort = 0;
+    const request: OfficialStockUniverseRequest = vi.fn((input, init) => {
+      const url = new URL(String(input));
+      const signal = init.signal as AbortSignal;
+      if (url.hostname === 'query.sse.com.cn') {
+        if (isSseSuspensionRequest(url)) return Promise.resolve(sseSuspensionPage(1, 200, 0, 0, []));
+        return Promise.resolve(ssePage(1, 1, 1, 1, [sseListed]));
+      }
+      const tag = url.searchParams.get('CATALOGID') === 'fxjsb'
+        ? `fxjsb-${url.searchParams.get('TABKEY')}`
+        : 'list-1';
+      started.push(tag);
+      if (controller.signal.aborted) startedAfterAbort += 1;
+      return new Promise<Response>((_resolve, reject) => {
+        const onAbort = () => { aborted.push(tag); reject(abortError()); };
+        if (signal.aborted) { onAbort(); return; }
+        signal.addEventListener('abort', onAbort, { once: true });
+      });
+    });
+    const pending = captureStockError(() => fetchOfficialStockUniverse(
+      controller.signal,
+      request,
+      () => '2026-12-31T00:00:00.000Z',
+    ));
+    await vi.waitFor(() => expect(started).toEqual(['list-1', 'fxjsb-tab1', 'fxjsb-tab2']), { timeout: 5000 });
+    controller.abort();
+    const error = await pending;
+    expect(error.code).toBe('ABORTED');
+    expect(aborted.slice().sort()).toEqual(['fxjsb-tab1', 'fxjsb-tab2', 'list-1']);
+    await new Promise((resolve) => setTimeout(resolve, 250));
+    expect(startedAfterAbort).toBe(0);
+    expect(started).toEqual(['list-1', 'fxjsb-tab1', 'fxjsb-tab2']);
   });
 });
