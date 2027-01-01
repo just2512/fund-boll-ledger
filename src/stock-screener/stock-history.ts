@@ -35,6 +35,14 @@ import {
   validateStockHistoryBars,
   type StockHistoryErrorCode,
 } from './stock-history-validation';
+import type { HistoryCacheRecord } from '../etf-screener/history';
+import type { HistoryCacheRepository } from '../etf-screener/history-cache-storage';
+import {
+  getDefaultStockHistoryCacheRepository,
+  persistStockHistoryCache,
+  readStockHistoryCache,
+  stockHistoryCacheIdentity,
+} from './stock-history-cache';
 
 export {
   STOCK_HISTORY_MIN_BARS,
@@ -114,6 +122,11 @@ export interface StockHistoryFetchOptions {
   /** 测试注入；默认 fetchWithTransientRetry（内部走 fetchWithTauriTransport）。 */
   readonly fetchImpl?: StockHistoryFetchImpl;
   readonly now?: () => Date;
+  /**
+   * 历史缓存仓库；缺省复用与 ETF 扫描共享同一 IndexedDB 的默认单例
+   * （环境不支持 IndexedDB 时自动关闭缓存），`null` 显式关闭缓存。
+   */
+  readonly cacheRepository?: HistoryCacheRepository | null;
 }
 
 const SHANGHAI_DATE_FORMATTER = new Intl.DateTimeFormat('en-CA', {
@@ -187,8 +200,54 @@ export async function fetchStockDailyHistory(
     return failureResult(code, exchange, adjustment, 'ABORTED', '请求已取消');
   }
 
+  const cacheRepository = options.cacheRepository === null
+    ? undefined
+    : options.cacheRepository ?? getDefaultStockHistoryCacheRepository();
+  const staleCaches = new Map<string, HistoryCacheRecord>();
+  if (cacheRepository) {
+    // 同一交易日复用：按 Provider 优先级逐个读取各自身份缓存，任何 Provider 已有本交易日
+    // 成功探测的完整有效缓存即直接返回（该缓存自身来源/parser/fetchedAt 如实回填，不发网络）。
+    for (const provider of STOCK_HISTORY_PROVIDERS) {
+      if (signal?.aborted) {
+        return failureResult(code, exchange, adjustment, 'ABORTED', '请求已取消');
+      }
+      const identity = stockHistoryCacheIdentity(normalized, provider);
+      const cached = await readStockHistoryCache(cacheRepository, identity, today);
+      if (signal?.aborted) {
+        return failureResult(code, exchange, adjustment, 'ABORTED', '请求已取消');
+      }
+      if (cached.status === 'hit' && cached.record) {
+        try {
+          const sourceUrl = provider.buildUrl(code, exchange, adjustment);
+          provider.assertSourceAdjustment(sourceUrl, adjustment);
+          const history: StockHistorySeries = buildStockHistorySeries({
+            code,
+            exchange,
+            adjustment,
+            provider: provider.provider,
+            parserVersion: provider.parserVersion,
+            sourceUrl,
+            // 不伪造成当前时间：复用缓存时必须返回该缓存实际抓取时间。
+            fetchedAt: cached.record.fetchedAt,
+            bars: cached.record.bars,
+            adjustmentVerification: stockAdjustmentVerificationFor(adjustment),
+          });
+          return Object.freeze({ ok: true as const, history });
+        } catch {
+          // 记录无法组装为契约序列视为不可复用的 miss，继续后续 Provider。
+        }
+      } else if (cached.status === 'stale' && cached.record) {
+        staleCaches.set(provider.id, cached.record);
+      }
+    }
+  }
   const failures: Array<{ provider: string; code: StockHistoryErrorCode; message: string }> = [];
   for (const provider of STOCK_HISTORY_PROVIDERS) {
+    if (signal?.aborted) {
+      return failureResult(code, exchange, adjustment, 'ABORTED', '请求已取消');
+    }
+    const identity = stockHistoryCacheIdentity(normalized, provider);
+    const staleCache = staleCaches.get(provider.id);
     if (signal?.aborted) {
       return failureResult(code, exchange, adjustment, 'ABORTED', '请求已取消');
     }
@@ -202,6 +261,22 @@ export async function fetchStockDailyHistory(
       });
       const parsed = provider.parse(payload, { code, exchange, adjustment });
       const bars = validateStockHistoryBars(parsed, { today });
+      if (signal?.aborted) {
+        return failureResult(code, exchange, adjustment, 'ABORTED', '请求已取消');
+      }
+      const seriesBars = cacheRepository
+        ? await persistStockHistoryCache({
+          repository: cacheRepository,
+          identity,
+          bars,
+          fetchedAt,
+          today,
+          ...(staleCache ? { cached: staleCache } : {}),
+        })
+        : bars;
+      if (signal?.aborted) {
+        return failureResult(code, exchange, adjustment, 'ABORTED', '请求已取消');
+      }
       const history: StockHistorySeries = buildStockHistorySeries({
         code,
         exchange,
@@ -210,7 +285,7 @@ export async function fetchStockDailyHistory(
         parserVersion: provider.parserVersion,
         sourceUrl,
         fetchedAt,
-        bars,
+        bars: seriesBars,
         adjustmentVerification: stockAdjustmentVerificationFor(adjustment),
       });
       return Object.freeze({ ok: true as const, history });
