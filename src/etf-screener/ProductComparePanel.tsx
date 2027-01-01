@@ -26,6 +26,7 @@ import {
 } from './index-level-source';
 import {
   compareProductProfile,
+  prepareProductCompareIndex,
   resolveIndexProvenance,
   type ProductCompareIndexProvenance,
   type ProductCompareResult,
@@ -186,6 +187,8 @@ export function buildProductCompareView(
   const rows: ProductCompareViewRow[] = [];
   const failures: ProductCompareFailure[] = [];
   const levels = index?.levels && index.levels.length > 0 ? index.levels : undefined;
+  // 同一次视图内所有产品共享同一指数序列的窗口过滤/日期→值 Map/日收益，只计算一次（不跨序列复用）。
+  const preparedIndex = prepareProductCompareIndex(levels);
   for (const entry of results.values()) {
     if (!entry.ok) {
       failures.push({ code: entry.code, error: entry.error });
@@ -200,7 +203,7 @@ export function buildProductCompareView(
         requiredIndexReturnType: index?.requiredReturnType,
         indexLevelsUnavailableReason: levels ? undefined : index?.unavailableReason,
         indexMetadata: levels ? index?.metadata : undefined,
-      });
+      }, preparedIndex);
       rows.push({
         code: entry.code,
         name: entry.profile.name,

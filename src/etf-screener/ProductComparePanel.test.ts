@@ -27,8 +27,8 @@ import ProductComparePanel, {
 } from './ProductComparePanel';
 import { groupByIndex, type IndexGroup } from './group-by-index';
 import { parseFundProductProfile, type FundProductFetchResult, type FundProductProfile } from './fund-product-source';
-import { fetchIndexLevels as fetchIndexLevelsWithFetch, parseTencentIndexKlines, type IndexLevelResult } from './index-level-source';
-import { ANNUALIZATION_TRADING_DAYS, compareProductProfile } from './product-compare-runtime';
+import { fetchIndexLevels as fetchIndexLevelsWithFetch, parseTencentIndexKlines, type IndexLevelMetadata, type IndexLevelResult } from './index-level-source';
+import { ANNUALIZATION_TRADING_DAYS, compareProductProfile, type ProductCompareResult } from './product-compare-runtime';
 import type { LevelPoint } from './product-compare';
 import type { OverallVerdict, PeriodVerdict } from './filter';
 import type { EtfBenchmarkMetadata, EtfScanRow, EtfScanSnapshot, PeriodKey } from './types';
@@ -1045,5 +1045,231 @@ describe('P9 产品比较 UI：ScannerResultsPanel 原有行为不被破坏', ()
     // 视口完全在总高度之外返回空范围
     expect(visibleRange(layout.positions, 0, -10, 2)).toEqual({ start: 0, end: 0 });
     expect(visibleRange(layout.positions, layout.totalHeight, layout.totalHeight + 600, 2)).toEqual({ start: 0, end: 0 });
+  });
+});
+
+function viewSerialize(value: unknown): string {
+  return JSON.stringify(value, (_key, v: unknown) => {
+    if (v === undefined) return '__undefined__';
+    if (typeof v === 'number' && !Number.isFinite(v)) return `__nonfinite:${String(v)}__`;
+    return v;
+  });
+}
+
+function viewFingerprint(result: ProductCompareResult): string {
+  return viewSerialize({
+    code: result.code,
+    name: result.name,
+    indexCode: result.indexCode,
+    fees: result.fees,
+    feeEvidence: result.feeEvidence,
+    scale: result.scale,
+    trackingDeviation: result.trackingDeviation,
+    trackingError: result.trackingError,
+    annualizedReturn: result.annualizedReturn,
+    annualizationTradingDays: result.annualizationTradingDays,
+    indexProvenance: result.indexProvenance,
+    missing: result.missing,
+    unverified: result.unverified,
+  });
+}
+
+function instrumentedViewIndex(series: readonly LevelPoint[]): { readonly proxy: readonly LevelPoint[]; readonly stats: { elementReads: number; filterCalls: number; iteratorCalls: number } } {
+  const stats = { elementReads: 0, filterCalls: 0, iteratorCalls: 0 };
+  const proxy = new Proxy(series as unknown as LevelPoint[], {
+    get(target, prop, receiver) {
+      if (typeof prop === 'string' && /^\d+$/.test(prop)) stats.elementReads += 1;
+      if (prop === 'filter') stats.filterCalls += 1;
+      if (prop === Symbol.iterator) stats.iteratorCalls += 1;
+      return Reflect.get(target, prop, receiver);
+    },
+  });
+  return { proxy: proxy as readonly LevelPoint[], stats };
+}
+
+describe('P9 产品比较视图：多产品共享指数预处理', () => {
+  const VIEW_METADATA: IndexLevelMetadata = {
+    indexProvider: 'CSI',
+    indexCode: '000300',
+    seriesCode: 'H00300',
+    returnType: 'price_return',
+    sourceId: 'tencent',
+    url: 'https://web.ifzq.gtimg.cn/appstock/app/fqkline/get?param=sh000300,day,,,320,qfq',
+    httpStatus: 200,
+    responseBytes: 2048,
+    responseSha256: 'e'.repeat(64),
+    fetchedAt: '2026-12-31T02:03:04.000Z',
+  };
+
+  it('buildProductCompareView 多产品结果与逐产品 compareProductProfile 逐字段相等（含失败隔离/provenance/缺失）', () => {
+    const index = REAL_INDEX_000300;
+    const alignedSeries = (offset: number): LevelPoint[] => index.map((p, i) => ({ date: p.date, value: 1 + offset + i * 0.0012 }));
+    const profiles = new Map<string, FundProductProfile>([
+      ['510300', PROFILE_510300],
+      ['159915', PROFILE_159915],
+      ['511660', PROFILE_511660],
+      ['511990', PROFILE_511990],
+      ['530100', profile({ code: '530100', name: '合成ETF', totalReturnSeries: alignedSeries(0.1) })],
+      ['530101', profile({ code: '530101', name: '无序列ETF', totalReturnSeries: undefined, fees: {}, latestScale: undefined })],
+      ['530103', profile({ code: '530103', name: '冲突ETF', totalReturnSeries: [...alignedSeries(0.2), { date: index[3].date, value: 9 }] })],
+    ]);
+    const results = new Map<string, FundProductFetchResult>([
+      ...[...profiles.entries()].map(([code, p]): [string, FundProductFetchResult] => [code, { code, ok: true, profile: p }]),
+      ['530102', { code: '530102', ok: true, profile: profile({ code: '530102', name: '非指数混合', totalReturnSeries: alignedSeries(0.3) }) }],
+      ['999999', { code: '999999', ok: false, error: '资料源未返回该代码的结果' }],
+    ]);
+    const indexContext = {
+      levels: index,
+      indexCode: '000300',
+      indexReturnType: 'price_return' as const,
+      requiredReturnType: 'price_return' as const,
+      metadata: VIEW_METADATA,
+    };
+    const view = buildProductCompareView(results, indexContext);
+
+    expect(view.rows.map((row) => row.code)).toEqual(['510300', '159915', '511660', '511990', '530100', '530101', '530103']);
+    expect(view.failures).toHaveLength(2);
+    expect(view.failures[0]).toEqual({ code: '530102', error: expect.stringContaining('仅支持 ETF') });
+    expect(view.failures[1]).toEqual({ code: '999999', error: '资料源未返回该代码的结果' });
+    expect(view.indexProvenance).toEqual(VIEW_METADATA);
+    expect(view.indexProvenanceMissingReason).toBeUndefined();
+
+    for (const row of view.rows) {
+      const source = profiles.get(row.code)!;
+      const single = compareProductProfile({
+        profile: source,
+        indexLevels: index,
+        indexCode: indexContext.indexCode,
+        indexReturnType: indexContext.indexReturnType,
+        requiredIndexReturnType: indexContext.requiredReturnType,
+        indexMetadata: indexContext.metadata,
+      });
+      expect(viewFingerprint(row.result), row.code).toBe(viewFingerprint(single));
+      expect(row.result).toStrictEqual(single);
+      expect(row.result.indexProvenance).toEqual(VIEW_METADATA);
+      expect(row.result.fees).toStrictEqual(single.fees);
+      expect(row.result.scale).toStrictEqual(single.scale);
+      expect(row.result.annualizedReturn).toBe(single.annualizedReturn);
+      expect(row.result.trackingDeviation).toStrictEqual(single.trackingDeviation);
+      expect(row.result.trackingError).toBe(single.trackingError);
+      expect(row.result.missing).toStrictEqual(single.missing);
+      expect(row.result.unverified).toStrictEqual(single.unverified);
+      expect(row.totalReturnSummary).toBe(describeTotalReturnSeries(source.totalReturnSeries));
+    }
+    const byCode = new Map(view.rows.map((row) => [row.code, row.result]));
+    expect(byCode.get('510300')!.trackingDeviation).toBeDefined();
+    expect(byCode.get('510300')!.trackingDeviation!.n).toBe(24);
+    expect(byCode.get('510300')!.trackingError).toBeDefined();
+    expect(byCode.get('530100')!.trackingDeviation).toBeDefined();
+    expect(byCode.get('530100')!.missing.map((m) => m.field)).toEqual(expect.arrayContaining(['scale', 'fees.managementPercentPerYear']));
+    expect(byCode.get('530101')!.annualizedReturn).toBeUndefined();
+    expect(byCode.get('530103')!.trackingDeviation).toBeUndefined();
+    expect(byCode.get('530103')!.trackingError).toBeUndefined();
+    expect(byCode.get('530103')!.annualizedReturn).toBeUndefined();
+    expect(byCode.get('510300')!.indexProvenance).toEqual(VIEW_METADATA);
+  });
+
+  it('同一次视图内多产品共享同一指数序列：指数只迭代/过滤一次（逐产品单算按产品数重复）', () => {
+    const baseDates = REAL_INDEX_000300.slice(0, 10).map((p) => p.date);
+    const index = baseDates.map((date, i) => L(date, 1 + i * 0.005));
+    const profiles = Array.from({ length: 5 }, (_, i) => profile({
+      code: `53020${i}`,
+      name: `合成${i}ETF`,
+      totalReturnSeries: baseDates.map((date, j) => ({ date, value: 1 + (i + 1) * 0.001 + j * 0.002 })),
+    }));
+    const makeMap = (): Map<string, FundProductFetchResult> => new Map(
+      profiles.map((p): [string, FundProductFetchResult] => [p.code, { code: p.code, ok: true, profile: p }]),
+    );
+
+    const sharedInstrument = instrumentedViewIndex(index);
+    const view = buildProductCompareView(makeMap(), {
+      levels: sharedInstrument.proxy,
+      indexCode: '000300',
+      indexReturnType: 'price_return',
+      requiredReturnType: 'price_return',
+    });
+    expect(view.rows).toHaveLength(5);
+    expect(sharedInstrument.stats.filterCalls).toBe(1);
+    expect(sharedInstrument.stats.iteratorCalls).toBe(1);
+
+    const singleInstrument = instrumentedViewIndex(index);
+    const singles = profiles.map((p) => compareProductProfile({
+      profile: p,
+      indexLevels: singleInstrument.proxy,
+      indexCode: '000300',
+      indexReturnType: 'price_return',
+      requiredIndexReturnType: 'price_return',
+    }));
+    expect(singleInstrument.stats.filterCalls).toBe(5);
+    expect(singleInstrument.stats.iteratorCalls).toBe(5);
+    expect(sharedInstrument.stats.elementReads).toBeLessThan(singleInstrument.stats.elementReads);
+    for (let i = 0; i < profiles.length; i += 1) {
+      expect(viewFingerprint(view.rows[i].result)).toBe(viewFingerprint(singles[i]));
+      expect(view.rows[i].result.trackingDeviation).toBeDefined();
+      expect(view.rows[i].result.trackingError).toBeDefined();
+    }
+  });
+
+  it('共享预处理不改变缺失/冲突语义：指数同日冲突时多行 TD/TE 仍 MISSING 且原因与单只一致', () => {
+    const conflicted = [...REAL_INDEX_000300, { date: REAL_INDEX_000300[3].date, value: REAL_INDEX_000300[3].value + 1 }];
+    const series = REAL_INDEX_000300.map((p, i) => ({ date: p.date, value: 1 + i * 0.001 }));
+    const profiles = ['530300', '530301'].map((code, i) => profile({
+      code,
+      name: `冲突${i}ETF`,
+      totalReturnSeries: series.map((p, j) => ({ date: p.date, value: 1 + i * 0.01 + j * 0.0011 })),
+    }));
+    const results = new Map<string, FundProductFetchResult>(
+      profiles.map((p): [string, FundProductFetchResult] => [p.code, { code: p.code, ok: true, profile: p }]),
+    );
+    const view = buildProductCompareView(results, {
+      levels: conflicted,
+      indexCode: '000300',
+      indexReturnType: 'price_return',
+      requiredReturnType: 'price_return',
+    });
+    expect(view.rows).toHaveLength(2);
+    for (let i = 0; i < profiles.length; i += 1) {
+      const single = compareProductProfile({
+        profile: profiles[i],
+        indexLevels: conflicted,
+        indexCode: '000300',
+        indexReturnType: 'price_return',
+        requiredIndexReturnType: 'price_return',
+      });
+      const row = view.rows[i].result;
+      expect(viewFingerprint(row)).toBe(viewFingerprint(single));
+      expect(row.trackingDeviation).toBeUndefined();
+      expect(row.trackingError).toBeUndefined();
+      expect(row.annualizedReturn).toBeDefined();
+      expect(missingReason(row, 'trackingDeviation')).toContain('同日冲突或非法值');
+      expect(missingReason(row, 'trackingDeviation')).toBe(missingReason(single, 'trackingDeviation'));
+      expect(missingReason(row, 'trackingError')).toBe(missingReason(single, 'trackingError'));
+      expect(row.missing).toStrictEqual(single.missing);
+    }
+    expect(view.indexProvenance).toBeUndefined();
+    expect(view.indexProvenanceMissingReason).toContain('元数据缺失或不完整');
+  });
+
+  it('空指数/不可用原因下共享路径仍保持既有 MISSING 原因与 provenance 缺失说明', () => {
+    const p = profile({ code: '530400', name: '空指数ETF', totalReturnSeries: REAL_INDEX_000300.slice(0, 6).map((x, i) => ({ date: x.date, value: 1 + i * 0.001 })) });
+    const results = new Map<string, FundProductFetchResult>([['530400', { code: '530400', ok: true, profile: p }]]);
+    const empty = buildProductCompareView(results, {
+      levels: [],
+      indexCode: '000300',
+      requiredReturnType: 'total_return',
+      unavailableReason: '指数水平获取失败（HTTP 503）',
+    });
+    const singleEmpty = compareProductProfile({
+      profile: p,
+      indexLevels: undefined,
+      indexCode: '000300',
+      requiredIndexReturnType: 'total_return',
+      indexLevelsUnavailableReason: '指数水平获取失败（HTTP 503）',
+    });
+    expect(viewFingerprint(empty.rows[0].result)).toBe(viewFingerprint(singleEmpty));
+    expect(empty.rows[0].result.trackingDeviation).toBeUndefined();
+    expect(missingReason(empty.rows[0].result, 'trackingDeviation')).toContain('HTTP 503');
+    expect(empty.indexProvenance).toBeUndefined();
+    expect(empty.indexProvenanceMissingReason).toContain('HTTP 503');
   });
 });
