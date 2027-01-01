@@ -1,0 +1,11 @@
+HTTP/1.1 200 OK
+Server: nginx
+Date: Fri, 01 Jan 2027 10:25:36 GMT
+Content-Type: application/json;charset=UTF-8
+Transfer-Encoding: chunked
+Connection: keep-alive
+Accept-Ranges: none
+x-envoy-upstream-service-time: 3
+Ohc-Cache-HIT: nb2ctcache83 [1], czix53 [1]
+X-Cache-Status: MISS
+

@@ -17,6 +17,8 @@
  *    ChiNext TRI）HTTP 200 日线（2026-12-30 实测 2026-11-26..2026-12-29 共 24 行、全历史 4029 行）；
  *    399006 为创业板价格指数，全收益映射 399606 来自国证官方编制方案。该接口对 399606 返回
  *    `data.item` 列名 + `data.data` 行数组；timestamp 为 UTC+8 交易日午夜毫秒 epoch，需 +8h 再取日期。
+ *    2027-01-01 实测全历史查询偶发把同一份 4030 行日线原样拼接两次（8060 行，前半与后半逐行相等），
+ *    解析器仅折叠这种完全重复，其余重复/乱序仍整条拒绝。
  *
  * 请求经现有 fetchWithTransientRetry → fetchWithTauriTransport（eastmoney-request.ts），
  * 不新增依赖；支持外部 AbortSignal 立即取消与超时；每个 source 尝试使用独立、有界的超时
@@ -345,6 +347,29 @@ function cnindexDate(timestamp: unknown, label: string): string {
   return date;
 }
 
+function isSameRow(a: unknown, b: unknown): boolean {
+  if (!Array.isArray(a) || !Array.isArray(b) || a.length !== b.length) return false;
+  for (let index = 0; index < a.length; index += 1) {
+    if (a[index] !== b[index]) return false;
+  }
+  return true;
+}
+
+/**
+ * 国证 getIndexDailyData 对全历史查询（1990-01-01..2099-12-31）实测偶发把同一份完整日线
+ * 原样拼接两次：HTTP 200、data.data 为 2N 行，前半 N 行与后半 N 行逐元素相等（2027-01-01 实测
+ * 399606 在全量区间 8 次请求中 3 次返回 8060 行 = 4030 行原样重复）。仅当后半逐行与前半完全
+ * 相同才折叠为一份；任何非完全重复（值不同、顺序不同、非对半）都保持原样交给重复日期校验拒绝。
+ */
+function collapseExactDoubledRows(rows: unknown[]): unknown[] {
+  if (rows.length < 4 || rows.length % 2 !== 0) return rows;
+  const half = rows.length / 2;
+  for (let index = 0; index < half; index += 1) {
+    if (!isSameRow(rows[index], rows[index + half])) return rows;
+  }
+  return rows.slice(0, half);
+}
+
 /** 国证指数官网 getIndexDailyData：data.item 定位 timestamp / close 列，timestamp 为 UTC+8 午夜毫秒。 */
 export function parseCnindexIndexDaily(payload: unknown, expectedCode: string): readonly LevelPoint[] {
   if (!isRecord(payload)) throw new Error('国证指数响应不是对象');
@@ -368,8 +393,9 @@ export function parseCnindexIndexDaily(payload: unknown, expectedCode: string): 
   }
   if (!Array.isArray(data.data)) throw new Error('国证指数响应缺少 data 行数组');
   if (data.data.length === 0) throw new Error('国证指数响应 data 为空');
+  const sourceRows = collapseExactDoubledRows(data.data);
   const requiredLength = Math.max(timestampIndex, closeIndex) + 1;
-  const rows = data.data.map((row, index) => {
+  const rows = sourceRows.map((row, index) => {
     if (!Array.isArray(row)) throw new Error(`国证指数第 ${index + 1} 条不是数组`);
     if (row.length < requiredLength) throw new Error(`国证指数第 ${index + 1} 条字段不足`);
     const date = cnindexDate(row[timestampIndex], `国证指数第 ${index + 1} 条`);

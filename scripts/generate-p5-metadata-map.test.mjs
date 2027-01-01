@@ -1,17 +1,22 @@
 import { execFileSync } from 'node:child_process';
-import { readFileSync } from 'node:fs';
+import { createHash } from 'node:crypto';
+import { mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
+import os from 'node:os';
 import path from 'node:path';
 import { describe, expect, it } from 'vitest';
 import {
   FX_AUDIT_SOURCE,
   FX_AUDIT_SOURCE_20261231,
   INDEX_SOURCE,
+  REVISION_AUDIT_SOURCE,
   ROOT,
   buildIndexMap,
   checkOutputFresh,
   fxHedgedEvidenceValid,
   mergeFxHedgedEvidence,
+  mergeMethodologyRevisionEvidence,
   render,
+  revisionVersionEvidenceValid,
 } from './generate-p5-metadata-map.mjs';
 
 function readJson(relativePath) {
@@ -21,6 +26,7 @@ function readJson(relativePath) {
 const canonical = readJson(INDEX_SOURCE);
 const audit = readJson(FX_AUDIT_SOURCE);
 const audit20261231 = readJson(FX_AUDIT_SOURCE_20261231);
+const revisionAudit = readJson(REVISION_AUDIT_SOURCE);
 const NEW_CODES = ['000009', '000021', '950580'];
 
 describe('P5 generator fxHedged evidence gate', () => {
@@ -148,6 +154,173 @@ describe('P5 generator fxHedged evidence gate', () => {
     delete missingEntry.entries['000021'];
     missingEntry.entries['999999'] = { ...structuredClone(audit20261231.entries['000021']), indexCode: '999999' };
     expect(() => mergeFxHedgedEvidence(canonical, missingEntry, ROOT, FX_AUDIT_SOURCE_20261231)).toThrow(/not in canonical/);
+  });
+});
+
+describe('P5 generator official methodology revision evidence gate (399006)', () => {
+  const FIXTURE_TEXT = '关于修订创业板指数编制方案的公告\n指数代码：399006\n本次修订采用版本号V2.0，修订于2026 年12 月14 日定期调整时生效。\n';
+
+  function fixtureAudit(text = FIXTURE_TEXT, entryOverrides = {}, file = 'notice.txt') {
+    const buffer = Buffer.from(text, 'utf8');
+    const baseEntry = {
+      indexCode: '399006',
+      indexProvider: 'CNI',
+      methodologyVersion: '版本号V2.0',
+      effectiveDate: '2026-12-14',
+      versionEvidence: {
+        sourceKind: 'official_announcement_pdf',
+        url: 'https://www.cnindex.com.cn/zh_information/notices_news/2026/202611/fixture.pdf',
+        httpStatus: 200,
+        page: 1,
+        version: '版本号V2.0',
+        excerpt: '本次修订采用版本号V2.0，修订于2026 年12 月14 日定期调整时生效。指数代码：399006',
+        fetchedAt: '2027-01-01',
+        file,
+        bytes: buffer.length,
+        sha256: createHash('sha256').update(buffer).digest('hex'),
+      },
+    };
+    return { entries: { '399006': { ...baseEntry, ...entryOverrides } } };
+  }
+
+  function withTempRoot(fn) {
+    const dir = mkdtempSync(path.join(os.tmpdir(), 'p5-revision-audit-'));
+    try {
+      writeFileSync(path.join(dir, 'notice.txt'), FIXTURE_TEXT, 'utf8');
+      return fn(dir);
+    } finally {
+      rmSync(dir, { recursive: true, force: true });
+    }
+  }
+
+  it('399006 official evidence has no version marker: audit verifies raw bytes and leaves the field MISSING', () => {
+    const entry = revisionAudit.entries['399006'];
+    expect(entry.indexCode).toBe('399006');
+    expect(entry.indexProvider).toBe('CNI');
+    expect(entry.methodologyVersion).toBeNull();
+    expect(entry.versionEvidence).toBeNull();
+    expect(entry.effectiveDate).toBe('2026-12-14');
+    expect(entry.effectiveDateEvidence.excerpt).toContain('生效');
+    expect(entry.methodologyDocument.versionMarker).toBeNull();
+    expect(entry.methodologyDocument.versionTermSearch.hits).toBe(0);
+
+    const merged = mergeMethodologyRevisionEvidence(canonical, revisionAudit, ROOT, REVISION_AUDIT_SOURCE);
+    expect(merged).toEqual(canonical);
+    expect(merged.codes['399006'].methodologyVersion).toBeNull();
+    const map = buildIndexMap(merged);
+    expect(map['399006']).toEqual({ indexProvider: 'CNI', returnType: 'price_return' });
+    expect(revisionVersionEvidenceValid(canonical.codes['399006'])).toBe(false);
+    expect(canonical.codes['399006'].currency).toBeNull();
+    expect(canonical.codes['399006'].fxHedged).toBeNull();
+  });
+
+  it('accepts a byte-verified official excerpt that literally contains version marker, effective date and index identity', () => {
+    withTempRoot((dir) => {
+      const original = structuredClone(canonical);
+      const merged = mergeMethodologyRevisionEvidence(canonical, fixtureAudit(), dir, 'fixture-revision');
+      expect(canonical).toEqual(original);
+      expect(merged.codes['399006'].methodologyVersion).toBe('版本号V2.0');
+      expect(merged.codes['399006'].methodologyRevisionEvidence.source.file).toBe('notice.txt');
+      expect(merged.codes['399006'].methodologyRevisionEvidence.auditRef).toBe('fixture-revision#399006');
+      expect(revisionVersionEvidenceValid(merged.codes['399006'])).toBe(true);
+      const map = buildIndexMap(merged);
+      expect(map['399006']).toMatchObject({
+        indexProvider: 'CNI',
+        indexMethodologyVersion: '版本号V2.0',
+        returnType: 'price_return',
+      });
+      expect(map['399006'].currency).toBeUndefined();
+      expect(map['399006'].fxHedged).toBeUndefined();
+    });
+  });
+
+  it('rejects forged, empty, name-only, date-only and identity-less revision evidence', () => {
+    withTempRoot((dir) => {
+      // Excerpt body does not contain the claimed version marker.
+      const forged = fixtureAudit(FIXTURE_TEXT, {
+        methodologyVersion: '版本号V2.0',
+        versionEvidence: { ...fixtureAudit().entries['399006'].versionEvidence, version: '版本号V2.0', excerpt: '本次修订采用版本号V2.0，修订于2026 年12 月14 日定期调整时生效。指数代码：399006'.replace('V2.0', 'V1.9') },
+      });
+      expect(() => mergeMethodologyRevisionEvidence(canonical, forged, dir)).toThrow(/rejected/);
+
+      // Evidence present but version value empty/null.
+      const empty = fixtureAudit(FIXTURE_TEXT, { methodologyVersion: null });
+      expect(() => mergeMethodologyRevisionEvidence(canonical, empty, dir)).toThrow(/rejected/);
+
+      // Excerpt omits the effective date wording.
+      const noDate = fixtureAudit(FIXTURE_TEXT, {
+        versionEvidence: { ...fixtureAudit().entries['399006'].versionEvidence, excerpt: '版本号V2.0 指数代码：399006' },
+      });
+      expect(() => mergeMethodologyRevisionEvidence(canonical, noDate, dir)).toThrow(/rejected/);
+
+      // Excerpt omits the index identifier.
+      const noIdentity = fixtureAudit(FIXTURE_TEXT, {
+        versionEvidence: { ...fixtureAudit().entries['399006'].versionEvidence, excerpt: '版本号V2.0 修订于2026 年12 月14 日定期调整时生效。' },
+      });
+      expect(() => mergeMethodologyRevisionEvidence(canonical, noIdentity, dir)).toThrow(/rejected/);
+
+      // Name-only "version" never qualifies, even with a matching excerpt.
+      const nameOnly = [
+        '创业板指数',
+      ].map((name) => ({
+        methodologyVersion: name,
+        methodologyRevisionEvidence: {
+          value: name,
+          version: name,
+          effectiveDate: '2026-12-14',
+          indexCode: '399006',
+          indexFullName: '创业板指数',
+          source: {
+            ...fixtureAudit().entries['399006'].versionEvidence,
+            excerpt: `${name} 2026年12月14日生效 指数代码：399006`,
+          },
+        },
+      }));
+      for (const entry of nameOnly) expect(revisionVersionEvidenceValid(entry)).toBe(false);
+
+      // Missing SHA-256 or forged hash in version evidence.
+      const missingSha = fixtureAudit(FIXTURE_TEXT, {
+        versionEvidence: { ...fixtureAudit().entries['399006'].versionEvidence, sha256: 'short' },
+      });
+      expect(() => mergeMethodologyRevisionEvidence(canonical, missingSha, dir)).toThrow(/missing bytes\/sha256/);
+      const wrongSha = fixtureAudit(FIXTURE_TEXT, {
+        versionEvidence: { ...fixtureAudit().entries['399006'].versionEvidence, sha256: '0'.repeat(64) },
+      });
+      expect(() => mergeMethodologyRevisionEvidence(canonical, wrongSha, dir)).toThrow(/sha256 mismatch/);
+      const wrongBytes = fixtureAudit(FIXTURE_TEXT, {
+        versionEvidence: { ...fixtureAudit().entries['399006'].versionEvidence, bytes: 1 },
+      });
+      expect(() => mergeMethodologyRevisionEvidence(canonical, wrongBytes, dir)).toThrow(/bytes mismatch/);
+
+      // Hand-built entry without auditable source fields never reaches the map.
+      const headerOnly = {
+        indexProvider: 'CNI',
+        currency: '人民币',
+        currencyEvidence: 'official column',
+        methodologyVersion: '版本号V2.0',
+        methodologyRevisionEvidence: { value: '版本号V2.0', version: '版本号V2.0', effectiveDate: '2026-12-14', indexCode: '399006' },
+      };
+      expect(buildIndexMap({ codes: { '399006': headerOnly } })['399006'].indexMethodologyVersion).toBeUndefined();
+    });
+  });
+
+  it('verifies the real 399006 audit raw files and identity before merging', () => {
+    const tamperedBytes = structuredClone(revisionAudit);
+    tamperedBytes.entries['399006'].effectiveDateEvidence.bytes += 1;
+    expect(() => mergeMethodologyRevisionEvidence(canonical, tamperedBytes, ROOT)).toThrow(/bytes mismatch/);
+
+    const tamperedSha = structuredClone(revisionAudit);
+    tamperedSha.entries['399006'].methodologyDocument.sha256 = '0'.repeat(64);
+    expect(() => mergeMethodologyRevisionEvidence(canonical, tamperedSha, ROOT)).toThrow(/sha256 mismatch/);
+
+    const wrongProvider = structuredClone(revisionAudit);
+    wrongProvider.entries['399006'].indexProvider = 'CSI';
+    expect(() => mergeMethodologyRevisionEvidence(canonical, wrongProvider, ROOT)).toThrow(/provider mismatch/);
+
+    const missingEntry = structuredClone(revisionAudit);
+    delete missingEntry.entries['399006'];
+    missingEntry.entries['999999'] = { ...structuredClone(revisionAudit.entries['399006']), indexCode: '999999' };
+    expect(() => mergeMethodologyRevisionEvidence(canonical, missingEntry, ROOT)).toThrow(/not in canonical/);
   });
 });
 

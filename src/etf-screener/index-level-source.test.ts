@@ -459,6 +459,33 @@ describe('P9 指数水平源：真实 CNI 399606 fixture 与严格解析', () =>
     expect(series[0].value).not.toBe(price[0].value);
   });
 
+  it('国证 399606 全历史响应原样重复两份（前半逐行 === 后半）时折叠为一份；非完全重复仍拒绝', () => {
+    const original = parseCnindexIndexDaily(cnindexFixture(), '399606');
+    expect(original).toHaveLength(24);
+
+    const doubled = cnindexFixture();
+    doubled.data.data = [...cnindexFixture().data.data, ...cnindexFixture().data.data];
+    expect(doubled.data.data).toHaveLength(48);
+    expect(parseCnindexIndexDaily(doubled, '399606')).toEqual(original);
+
+    // 后半任一行与前半不同 → 不折叠，按重复日期拒绝（不猜测以哪份为准）。
+    const tampered = cnindexFixture();
+    const tamperedRows = [...cnindexFixture().data.data, ...cnindexFixture().data.data];
+    tamperedRows[24][5] = 9999;
+    tampered.data.data = tamperedRows;
+    expect(() => parseCnindexIndexDaily(tampered, '399606')).toThrow(/日期重复/);
+
+    // 相邻重复 [A,A,B,B,...] 不是整份对半复制 → 拒绝。
+    const adjacent = cnindexFixture();
+    adjacent.data.data = cnindexFixture().data.data.flatMap((row) => [row, [...row]]);
+    expect(() => parseCnindexIndexDaily(adjacent, '399606')).toThrow(/日期重复/);
+
+    // 三份拼接 → 拒绝。
+    const tripled = cnindexFixture();
+    tripled.data.data = [...cnindexFixture().data.data, ...cnindexFixture().data.data, ...cnindexFixture().data.data];
+    expect(() => parseCnindexIndexDaily(tripled, '399606')).toThrow(/日期重复/);
+  });
+
   it('严格边界：代码/顺序/重复/timestamp/日期/close/列/行/响应码异常整条失败', () => {
     const wrongCode = cnindexFixture();
     wrongCode.data.indexCode = '399006';
@@ -748,6 +775,31 @@ describe('P9 指数水平源：fetch 回退、取消、超时与错误隔离', (
       fetchedAt: '2026-12-30T02:03:04.000Z',
     });
     expect(result.metadata.responseSha256).toMatch(/^[0-9a-f]{64}$/);
+  });
+
+  it('CNI/399006 total_return：官方 399606 响应整份原样重复两次时仍返回同一真实序列与完整响应 SHA', async () => {
+    const payload = indexFixtureJson('399606.day.json') as { data: { data: unknown[][] } };
+    payload.data.data = [...payload.data.data, ...payload.data.data];
+    const bodyText = JSON.stringify(payload);
+    const calls: string[] = [];
+    const fetchImpl = vi.fn<IndexLevelFetch>(async (input) => {
+      calls.push(String(input));
+      return new Response(bodyText, { status: 200, headers: { 'content-type': 'application/json' } });
+    });
+    const result = await fetchIndexLevels(CNINDEX_REQUEST_TOTAL_RETURN, {
+      fetchImpl,
+      now: () => new Date('2027-01-01T10:00:00.000Z'),
+    });
+    expect(result.ok).toBe(true);
+    if (!result.ok) return;
+    expect(calls).toHaveLength(1);
+    expect(calls[0]).toContain('indexCode=399606');
+    expect(result.series).toHaveLength(24);
+    expect(result.series[0]).toEqual({ date: '2026-11-26', value: 2448.4135 });
+    expect(result.series[23]).toEqual({ date: '2026-12-29', value: 2459.9807 });
+    expect(result.metadata.seriesCode).toBe('399606');
+    expect(result.metadata.responseBytes).toBe(Buffer.byteLength(bodyText, 'utf8'));
+    expect(result.metadata.responseSha256).toBe(sha256HexOf(bodyText));
   });
 
   it('CNI total_return 上游 HTTP 失败 / 坏 payload / 399006 价格响应均明确失败，不伪造序列', async () => {

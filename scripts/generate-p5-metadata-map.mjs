@@ -33,6 +33,7 @@ export const FX_AUDIT_SOURCE = 'docs/evidence/p5-index-provider/fxhedged-audit-2
 export const FX_AUDIT_SOURCE_20261231 = 'docs/evidence/p5-index-provider/fxhedged-audit-20261231/audit.json';
 export const FX_AUDIT_SOURCES = Object.freeze([FX_AUDIT_SOURCE, FX_AUDIT_SOURCE_20261231]);
 export const FUND_SOURCE = 'docs/evidence/p5-fund-documents/field-extraction/field_extraction.json';
+export const REVISION_AUDIT_SOURCE = 'docs/evidence/p5-index-provider/cni-399006-official-20270101/revision-audit.json';
 export const OUTPUT = 'src/etf-screener/p5-metadata-map.generated.ts';
 
 const RETURN_TYPES = new Set(['price_return', 'total_return', 'net_total_return', 'unknown']);
@@ -41,6 +42,9 @@ const REPLICATION_METHODS = new Set(['full', 'sampling', 'synthetic', 'other', '
 const FX_EVIDENCE_BASIS = 'official_definition_rmb_onshore_no_fx';
 const FX_REQUIRED_TERMS = ['汇率', '对冲', '外币'];
 const SHA256_RE = /^[a-f0-9]{64}$/;
+const ISO_DATE_RE = /^\d{4}-\d{2}-\d{2}$/;
+const VERSION_TOKEN_RE = /V\d+(?:\.\d+)*/i;
+const INDEX_CODE_RE = /^(?:[A-Z][0-9]{5}|[0-9]{6})$/;
 
 function readJsonAt(root, relativePath) {
   return JSON.parse(readFileSync(path.join(root, relativePath), 'utf8'));
@@ -60,6 +64,46 @@ function versionEvidenceValid(entry) {
     if (typeof candidate.version !== 'string' || !candidate.version.trim()) return false;
     return normalizeVersion(candidate.version) === normalizeVersion(version);
   });
+}
+
+function isIsoDateText(value) {
+  if (typeof value !== 'string' || !ISO_DATE_RE.test(value)) return false;
+  const date = new Date(`${value}T00:00:00Z`);
+  return !Number.isNaN(date.getTime()) && date.toISOString().slice(0, 10) === value;
+}
+
+function chineseDateText(isoDate) {
+  const [year, month, day] = isoDate.split('-');
+  return `${year}年${Number(month)}月${Number(day)}日`;
+}
+
+/**
+ * indexMethodologyVersion from a structured official revision notice: the version
+ * marker and the effective date must appear literally in the official excerpt, and
+ * the excerpt must identify the index. Names, file names, or dates alone never qualify.
+ */
+export function revisionVersionEvidenceValid(entry) {
+  if (!entry || typeof entry !== 'object') return false;
+  const version = entry.methodologyVersion;
+  if (typeof version !== 'string' || !version.trim()) return false;
+  if (!VERSION_TOKEN_RE.test(normalizeVersion(version))) return false;
+  const evidence = entry.methodologyRevisionEvidence;
+  if (!evidence || typeof evidence !== 'object' || Array.isArray(evidence)) return false;
+  if (evidence.value !== version) return false;
+  if (typeof evidence.version !== 'string' || normalizeVersion(evidence.version) !== normalizeVersion(version)) return false;
+  if (!isIsoDateText(evidence.effectiveDate)) return false;
+  if (typeof evidence.indexCode !== 'string' || !INDEX_CODE_RE.test(evidence.indexCode)) return false;
+  const source = evidence.source;
+  if (!officialSourceValid(source)) return false;
+  if (!Number.isInteger(source.page) || source.page < 1) return false;
+  if (typeof source.fetchedAt !== 'string' || !source.fetchedAt.trim()) return false;
+  const compact = source.excerpt.replace(/\s+/g, '');
+  if (!compact.toUpperCase().includes(normalizeVersion(version))) return false;
+  if (!compact.includes(chineseDateText(evidence.effectiveDate)) || !compact.includes('生效')) return false;
+  return compact.includes(evidence.indexCode)
+    || (typeof evidence.indexFullName === 'string'
+      && evidence.indexFullName.trim() !== ''
+      && compact.includes(evidence.indexFullName.trim()));
 }
 
 function explicitReturnTypeValid(entry) {
@@ -150,7 +194,7 @@ export function buildIndexMap(canonical) {
     if (typeof entry.currency === 'string' && entry.currency && entry.currencyEvidence) {
       metadata.currency = entry.currency;
     }
-    if (versionEvidenceValid(entry)) {
+    if (versionEvidenceValid(entry) || revisionVersionEvidenceValid(entry)) {
       metadata.indexMethodologyVersion = entry.methodologyVersion;
     }
     if (explicitReturnTypeValid(entry)) {
@@ -206,26 +250,26 @@ function writeJsonAt(root, relativePath, value) {
   writeFileSync(path.join(root, relativePath), JSON.stringify(value, null, 2) + '\n', 'utf8');
 }
 
-function verifyAuditFile(root, source, label) {
+function verifyAuditFile(root, source, label, auditName = 'fxHedged audit') {
   if (!source || typeof source !== 'object' || typeof source.file !== 'string') {
-    throw new Error(`fxHedged audit ${label}: missing raw file reference`);
+    throw new Error(`${auditName} ${label}: missing raw file reference`);
   }
   if (!Number.isInteger(source.bytes) || !SHA256_RE.test(source.sha256 || '')) {
-    throw new Error(`fxHedged audit ${label}: missing bytes/sha256`);
+    throw new Error(`${auditName} ${label}: missing bytes/sha256`);
   }
   const absolute = path.join(root, source.file);
   let buffer;
   try {
     buffer = readFileSync(absolute);
   } catch (error) {
-    throw new Error(`fxHedged audit ${label}: cannot read ${source.file}: ${error instanceof Error ? error.message : String(error)}`);
+    throw new Error(`${auditName} ${label}: cannot read ${source.file}: ${error instanceof Error ? error.message : String(error)}`);
   }
   if (buffer.length !== source.bytes) {
-    throw new Error(`fxHedged audit ${label}: bytes mismatch for ${source.file}`);
+    throw new Error(`${auditName} ${label}: bytes mismatch for ${source.file}`);
   }
   const digest = createHash('sha256').update(buffer).digest('hex');
   if (digest !== source.sha256) {
-    throw new Error(`fxHedged audit ${label}: sha256 mismatch for ${source.file}`);
+    throw new Error(`${auditName} ${label}: sha256 mismatch for ${source.file}`);
   }
 }
 
@@ -289,6 +333,60 @@ export function mergeFxHedgedEvidence(canonical, audit, root = ROOT, auditSource
   return next;
 }
 
+function revisionSourceView(source) {
+  const view = {};
+  for (const key of ['sourceKind', 'url', 'httpStatus', 'page', 'excerpt', 'fetchedAt', 'file', 'bytes', 'sha256']) {
+    if (source[key] !== undefined) view[key] = source[key];
+  }
+  return view;
+}
+
+/**
+ * Deterministically apply structured official methodology-revision evidence. Every
+ * referenced raw file is re-hashed; a code whose official evidence carries no version
+ * marker is never filled and stays MISSING in the generated map.
+ */
+export function mergeMethodologyRevisionEvidence(canonical, audit, root = ROOT, auditSource = REVISION_AUDIT_SOURCE) {
+  if (!audit || typeof audit !== 'object' || !audit.entries || typeof audit.entries !== 'object') {
+    throw new Error('methodology revision audit missing entries');
+  }
+  const next = structuredClone(canonical);
+  next.codes = next.codes || {};
+  for (const code of Object.keys(audit.entries).sort()) {
+    const evidence = audit.entries[code];
+    const target = next.codes[code];
+    if (!target) throw new Error(`methodology revision audit code ${code} not in canonical`);
+    if (!evidence || evidence.indexCode !== code) throw new Error(`methodology revision audit code mismatch: ${code}`);
+    if (evidence.indexProvider !== target.indexProvider) throw new Error(`methodology revision audit provider mismatch: ${code}`);
+    if (evidence.effectiveDateEvidence) {
+      verifyAuditFile(root, evidence.effectiveDateEvidence, `${code}.effectiveDateEvidence`, 'methodology revision audit');
+    }
+    if (evidence.methodologyDocument) {
+      verifyAuditFile(root, evidence.methodologyDocument, `${code}.methodologyDocument`, 'methodology revision audit');
+    }
+    if (!evidence.versionEvidence) continue;
+    verifyAuditFile(root, evidence.versionEvidence, `${code}.versionEvidence`, 'methodology revision audit');
+    const candidate = {
+      ...target,
+      methodologyVersion: evidence.methodologyVersion,
+      methodologyRevisionEvidence: {
+        value: evidence.methodologyVersion,
+        version: evidence.versionEvidence.version,
+        effectiveDate: evidence.effectiveDate,
+        indexCode: code,
+        indexFullName: target.indexFullName,
+        source: revisionSourceView(evidence.versionEvidence),
+        auditRef: `${auditSource}#${code}`,
+      },
+    };
+    if (!revisionVersionEvidenceValid(candidate)) {
+      throw new Error(`methodology revision evidence rejected: ${code}`);
+    }
+    next.codes[code] = candidate;
+  }
+  return next;
+}
+
 /** Compare generated output text; returns null when fresh or an error message. */
 export function checkOutputFresh(actualText, expectedText) {
   const actual = String(actualText).replace(/\r\n?/g, '\n');
@@ -313,6 +411,12 @@ export function main(argv = process.argv, root = ROOT) {
     }
     if (!check) writeJsonAt(root, INDEX_SOURCE, canonical);
   }
+  canonical = mergeMethodologyRevisionEvidence(
+    canonical,
+    readJsonAt(root, REVISION_AUDIT_SOURCE),
+    root,
+    REVISION_AUDIT_SOURCE,
+  );
   const indexMap = buildIndexMap(canonical);
   const fundMap = buildFundMap(extraction);
   const expected = render(indexMap, fundMap);
