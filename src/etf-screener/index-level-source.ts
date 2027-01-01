@@ -19,8 +19,10 @@
  *    `data.item` 列名 + `data.data` 行数组；timestamp 为 UTC+8 交易日午夜毫秒 epoch，需 +8h 再取日期。
  *
  * 请求经现有 fetchWithTransientRetry → fetchWithTauriTransport（eastmoney-request.ts），
- * 不新增依赖；支持 AbortSignal 与超时；单源 HTTP/网络/解析失败只记录该源错误并尝试下一个
- * 已核实来源，全部失败返回明确错误。
+ * 不新增依赖；支持外部 AbortSignal 立即取消与超时；每个 source 尝试使用独立、有界的超时
+ * signal，超时/网络失败可在剩余总预算内重试已核实 source 或切换下一已核实来源，全部失败
+ * 返回明确错误。成功 metadata 记录实际 HTTP 状态、原始响应字节数与 SHA-256（来自真实读取
+ * 的响应字节，失败不产出 metadata，不伪造来源证据）。
  */
 
 import { isIsoDate } from '../iso-date';
@@ -29,7 +31,12 @@ import type { IndexReturnType, LevelPoint } from './product-compare';
 
 export type { IndexReturnType } from './product-compare';
 
+/** 单次 source 尝试的超时上限（ms）：每次尝试独立计时，不共享一个被永久中止的 signal。 */
 export const INDEX_LEVEL_TIMEOUT_MS = 15_000;
+/** 整次 fetchIndexLevels 的总时间预算（ms）；跨所有 source 与重试，耗尽后不再发起新尝试。 */
+export const INDEX_LEVEL_TOTAL_TIMEOUT_MS = 60_000;
+/** 每个已核实 source 的最大尝试轮数（默认 2）：单次慢响应超时后可在总预算内用新 signal 重试。 */
+export const INDEX_LEVEL_MAX_ATTEMPTS = 2;
 export const INDEX_CODE_RE = /^(?:[A-Z][0-9]{5}|[0-9]{6})$/;
 export const INDEX_RETURN_TYPES: readonly IndexReturnType[] = Object.freeze([
   'price_return',
@@ -53,6 +60,12 @@ export interface IndexLevelMetadata {
   readonly returnType: IndexReturnType;
   readonly sourceId: IndexLevelSourceId;
   readonly url: string;
+  /** 实际响应的 HTTP 状态码（仅在 2xx 成功响应上产生）。 */
+  readonly httpStatus: number;
+  /** 实际读取的原始响应字节数（解码前的 UTF-8 字节长度）。 */
+  readonly responseBytes: number;
+  /** 实际读取的原始响应字节 SHA-256（小写十六进制，64 位）。 */
+  readonly responseSha256: string;
   readonly fetchedAt: string;
 }
 
@@ -505,7 +518,12 @@ function defaultFetch(input: RequestInfo | URL, init: RequestInit = {}): Promise
 
 export interface IndexLevelFetchOptions {
   readonly signal?: AbortSignal;
+  /** 单次 source 尝试的超时（ms，默认 INDEX_LEVEL_TIMEOUT_MS）；每次尝试使用独立 signal。 */
   readonly timeoutMs?: number;
+  /** 整次获取的总时间预算（ms，默认 INDEX_LEVEL_TOTAL_TIMEOUT_MS）；耗尽后不再发起新尝试。 */
+  readonly totalTimeoutMs?: number;
+  /** 每个已核实 source 的最大尝试轮数（默认 INDEX_LEVEL_MAX_ATTEMPTS）。 */
+  readonly maxAttempts?: number;
   /** 测试注入；默认 fetchWithTransientRetry（内部走 fetchWithTauriTransport）。 */
   readonly fetchImpl?: IndexLevelFetch;
   readonly now?: () => Date;
@@ -541,11 +559,18 @@ function linkSignal(external: AbortSignal | undefined, timeoutMs: number): {
   };
 }
 
-function abortFailure(code: string, signal: AbortSignal, external: AbortSignal | undefined, timeoutMs: number): IndexLevelFailure {
-  if (external?.aborted) return failure(code, '请求已取消');
+function timeoutMessage(signal: AbortSignal, timeoutMs: number): string {
   const reason = signal.reason;
-  if (reason instanceof Error && reason.message) return failure(code, reason.message);
-  return failure(code, `请求已取消（超时 ${timeoutMs}ms）`);
+  if (reason instanceof Error && reason.message) return reason.message;
+  return `请求超时（${timeoutMs}ms）`;
+}
+
+function positiveNumber(value: number | undefined, fallback: number): number {
+  return typeof value === 'number' && Number.isFinite(value) && value > 0 ? value : fallback;
+}
+
+function positiveAttempts(value: number | undefined, fallback: number): number {
+  return typeof value === 'number' && Number.isFinite(value) && value >= 1 ? Math.floor(value) : fallback;
 }
 
 function fetchedAtIso(now: (() => Date) | undefined): string {
@@ -553,8 +578,114 @@ function fetchedAtIso(now: (() => Date) | undefined): string {
   return Number.isNaN(value.getTime()) ? new Date().toISOString() : value.toISOString();
 }
 
+/** 计算实际读取的原始响应字节 SHA-256；环境不支持 crypto.subtle 时显式失败，不伪造摘要。 */
+async function sha256Hex(buffer: ArrayBuffer): Promise<string> {
+  const subtle = globalThis.crypto?.subtle;
+  if (!subtle) throw new Error('当前环境不支持 crypto.subtle，无法计算原始响应 SHA-256');
+  const digest = await subtle.digest('SHA-256', buffer);
+  return Array.from(new Uint8Array(digest), (byte) => byte.toString(16).padStart(2, '0')).join('');
+}
+
+type IndexAttemptOutcome =
+  | { readonly kind: 'success'; readonly result: IndexLevelSuccess }
+  | { readonly kind: 'aborted'; readonly failure: IndexLevelFailure }
+  | { readonly kind: 'failed'; readonly error: string; readonly retryable: boolean };
+
+interface AttemptContext {
+  readonly code: string;
+  readonly target: ResolvedIndexTarget;
+  readonly fetchImpl: IndexLevelFetch;
+  readonly externalSignal: AbortSignal | undefined;
+  readonly fetchedAt: string;
+}
+
+/** 对单个已核实 source 发起一次尝试：独立超时 signal，外部取消立即中止。 */
+async function attemptSource(
+  context: AttemptContext,
+  source: IndexSourceTarget,
+  attemptTimeoutMs: number,
+): Promise<IndexAttemptOutcome> {
+  const { code, target, fetchImpl, externalSignal, fetchedAt } = context;
+  const { signal, cleanup } = linkSignal(externalSignal, attemptTimeoutMs);
+  try {
+    let response: Response;
+    try {
+      response = await fetchImpl(source.url, { signal, cache: 'no-store' });
+    } catch (error) {
+      if (externalSignal?.aborted) return { kind: 'aborted', failure: failure(code, '请求已取消') };
+      if (signal.aborted) {
+        return { kind: 'failed', error: timeoutMessage(signal, attemptTimeoutMs), retryable: true };
+      }
+      return { kind: 'failed', error: errorMessage(error), retryable: true };
+    }
+    if (!response.ok) {
+      try { await response.body?.cancel(); } catch { /* 保留 HTTP 状态为主错误 */ }
+      // 非 2xx 不产出 metadata（不伪造 HTTP/SHA）；5xx/429 等瞬态状态交给外层在总预算内重试。
+      const retryable = response.status === 408 || response.status === 425 || response.status === 429
+        || response.status >= 500;
+      return { kind: 'failed', error: `HTTP ${response.status}`, retryable };
+    }
+
+    let buffer: ArrayBuffer;
+    let text: string;
+    try {
+      buffer = await response.arrayBuffer();
+      text = new TextDecoder('utf-8').decode(buffer);
+    } catch (error) {
+      if (externalSignal?.aborted) return { kind: 'aborted', failure: failure(code, '请求已取消') };
+      if (signal.aborted) {
+        return { kind: 'failed', error: timeoutMessage(signal, attemptTimeoutMs), retryable: true };
+      }
+      return { kind: 'failed', error: errorMessage(error), retryable: true };
+    }
+
+    try {
+      let payload: unknown;
+      try {
+        payload = JSON.parse(text) as unknown;
+      } catch {
+        throw new Error('响应不是有效 JSON');
+      }
+      const series = source.parse(payload);
+      const responseSha256 = await sha256Hex(buffer);
+      return {
+        kind: 'success',
+        result: Object.freeze({
+          ok: true as const,
+          series,
+          metadata: Object.freeze({
+            indexProvider: target.indexProvider,
+            indexCode: target.indexCode,
+            seriesCode: target.seriesCode,
+            returnType: target.returnType,
+            sourceId: source.sourceId,
+            url: source.url,
+            httpStatus: response.status,
+            responseBytes: buffer.byteLength,
+            responseSha256,
+            fetchedAt,
+          }),
+        }),
+      };
+    } catch (error) {
+      if (externalSignal?.aborted) return { kind: 'aborted', failure: failure(code, '请求已取消') };
+      if (signal.aborted) {
+        return { kind: 'failed', error: timeoutMessage(signal, attemptTimeoutMs), retryable: true };
+      }
+      // 解析/口径/代码不一致/哈希失败均为确定性失败，不在外层重试，直接尝试下一已核实 source。
+      return { kind: 'failed', error: errorMessage(error), retryable: false };
+    }
+  } finally {
+    cleanup();
+  }
+}
+
 /**
  * 获取同口径指数水平序列。返回显式成功或失败；不抛网络/解析异常（取消也返回明确失败）。
+ *
+ * 超时/重试语义：每个 source 每次尝试使用独立的有界超时 signal（totalTimeoutMs 为整次总预算），
+ * 超时或网络/瞬态 HTTP 失败后可在剩余总预算内重试同一 source 或切换到下一个已核实 source；
+ * 外部 AbortSignal 立即取消整个获取；解析/口径/代码不一致不重试。
  */
 export async function fetchIndexLevels(
   request: IndexLevelRequest,
@@ -568,64 +699,52 @@ export async function fetchIndexLevels(
 
   const target = resolution.target;
   const fetchImpl = options.fetchImpl ?? defaultFetch;
-  const timeoutMs = options.timeoutMs ?? INDEX_LEVEL_TIMEOUT_MS;
+  const perAttemptTimeoutMs = positiveNumber(options.timeoutMs, INDEX_LEVEL_TIMEOUT_MS);
+  const totalTimeoutMs = positiveNumber(options.totalTimeoutMs, INDEX_LEVEL_TOTAL_TIMEOUT_MS);
+  const maxAttempts = positiveAttempts(options.maxAttempts, INDEX_LEVEL_MAX_ATTEMPTS);
   const fetchedAt = fetchedAtIso(options.now);
-  const { signal, cleanup } = linkSignal(options.signal, timeoutMs);
+  const deadline = Date.now() + totalTimeoutMs;
+  const context: AttemptContext = {
+    code,
+    target,
+    fetchImpl,
+    externalSignal: options.signal,
+    fetchedAt,
+  };
   const failures: string[] = [];
+  let budgetExhausted = false;
+  let pendingSources: readonly IndexSourceTarget[] = target.sources;
 
-  try {
-    for (const source of target.sources) {
-      if (signal.aborted) return abortFailure(code, signal, options.signal, timeoutMs);
-      let response: Response;
-      try {
-        response = await fetchImpl(source.url, { signal, cache: 'no-store' });
-      } catch (error) {
-        if (options.signal?.aborted) return failure(code, '请求已取消');
-        if (signal.aborted) return abortFailure(code, signal, options.signal, timeoutMs);
-        failures.push(`${source.sourceId}: ${errorMessage(error)}`);
-        continue;
+  for (let round = 0; round < maxAttempts && pendingSources.length > 0; round += 1) {
+    const retryable: IndexSourceTarget[] = [];
+    for (const source of pendingSources) {
+      if (options.signal?.aborted) return failure(code, '请求已取消');
+      const remainingMs = deadline - Date.now();
+      if (remainingMs <= 0) {
+        budgetExhausted = true;
+        break;
       }
-      if (!response.ok) {
-        try { await response.body?.cancel(); } catch { /* 保留 HTTP 状态为主错误 */ }
-        failures.push(`${source.sourceId}: HTTP ${response.status}`);
-        continue;
-      }
-      try {
-        const text = await response.text();
-        let payload: unknown;
-        try {
-          payload = JSON.parse(text) as unknown;
-        } catch {
-          throw new Error('响应不是有效 JSON');
-        }
-        const series = source.parse(payload);
-        return Object.freeze({
-          ok: true as const,
-          series,
-          metadata: Object.freeze({
-            indexProvider: target.indexProvider,
-            indexCode: target.indexCode,
-            seriesCode: target.seriesCode,
-            returnType: target.returnType,
-            sourceId: source.sourceId,
-            url: source.url,
-            fetchedAt,
-          }),
-        });
-      } catch (error) {
-        if (options.signal?.aborted) return failure(code, '请求已取消');
-        if (signal.aborted) return abortFailure(code, signal, options.signal, timeoutMs);
-        failures.push(`${source.sourceId}: ${errorMessage(error)}`);
-        continue;
-      }
+      const attemptTimeoutMs = Math.min(perAttemptTimeoutMs, remainingMs);
+      const outcome = await attemptSource(context, source, attemptTimeoutMs);
+      if (outcome.kind === 'success') return outcome.result;
+      if (outcome.kind === 'aborted') return outcome.failure;
+      failures.push(`${source.sourceId}: ${outcome.error}`);
+      if (outcome.retryable) retryable.push(source);
     }
+    pendingSources = retryable;
+    if (budgetExhausted) break;
+  }
+
+  if (failures.length === 0) {
     return failure(
       code,
-      failures.length > 0
-        ? `指数水平获取失败（${failures.join('；')}）`
+      budgetExhausted
+        ? `指数水平获取失败（总预算 ${totalTimeoutMs}ms 已耗尽）`
         : '指数水平无可用已核实数据源',
     );
-  } finally {
-    cleanup();
   }
+  return failure(
+    code,
+    `指数水平获取失败（${failures.join('；')}）${budgetExhausted ? `；总预算 ${totalTimeoutMs}ms 已耗尽` : ''}`,
+  );
 }

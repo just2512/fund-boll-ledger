@@ -20,10 +20,16 @@ import { dailyReturns, type IndexReturnType, type LevelPoint } from './product-c
 import {
   fetchIndexLevels as defaultFetchIndexLevels,
   type IndexLevelFetchOptions,
+  type IndexLevelMetadata,
   type IndexLevelRequest,
   type IndexLevelResult,
 } from './index-level-source';
-import { compareProductProfile, type ProductCompareResult } from './product-compare-runtime';
+import {
+  compareProductProfile,
+  resolveIndexProvenance,
+  type ProductCompareIndexProvenance,
+  type ProductCompareResult,
+} from './product-compare-runtime';
 import type { IndexGroup } from './group-by-index';
 
 export const MISSING = 'MISSING';
@@ -141,6 +147,8 @@ export interface ProductCompareIndexContext {
   readonly indexReturnType?: IndexReturnType;
   readonly requiredReturnType?: IndexReturnType;
   readonly unavailableReason?: string;
+  /** 指数序列来源证据（index-level-source metadata：实际 HTTP/SHA-256 等）；缺失时不展示来源。 */
+  readonly metadata?: IndexLevelMetadata;
 }
 
 export interface ProductCompareViewRow {
@@ -158,6 +166,15 @@ export interface ProductCompareFailure {
 export interface ProductCompareView {
   readonly rows: readonly ProductCompareViewRow[];
   readonly failures: readonly ProductCompareFailure[];
+  /** 同口径指数序列来源证据（seriesCode/机构代码/口径/数据源/URL/HTTP/SHA-256/抓取时间）。 */
+  readonly indexProvenance?: ProductCompareIndexProvenance;
+  /** 指数序列来源缺失或不完整时的明确 MISSING 原因。 */
+  readonly indexProvenanceMissingReason?: string;
+}
+
+/** 指数来源证据展示文本：全部字段来自实际响应 metadata，缺失时不调用（不伪造 HTTP/SHA）。 */
+export function formatIndexProvenance(provenance: ProductCompareIndexProvenance): string {
+  return `指数序列来源：${provenance.indexProvider}/${provenance.indexCode} → ${provenance.seriesCode} ｜ 收益口径：${provenance.returnType} ｜ 数据源：${provenance.sourceId} ｜ URL：${provenance.url} ｜ HTTP ${provenance.httpStatus} ｜ 原始响应字节：${provenance.responseBytes} ｜ SHA-256：${provenance.responseSha256} ｜ 抓取时间：${provenance.fetchedAt}`;
 }
 
 /** 把抓取结果转成展示行；保持输入（选择）顺序，不排序、不排名；单只失败/抛错隔离。
@@ -182,6 +199,7 @@ export function buildProductCompareView(
         indexReturnType: index?.indexReturnType,
         requiredIndexReturnType: index?.requiredReturnType,
         indexLevelsUnavailableReason: levels ? undefined : index?.unavailableReason,
+        indexMetadata: levels ? index?.metadata : undefined,
       });
       rows.push({
         code: entry.code,
@@ -193,7 +211,25 @@ export function buildProductCompareView(
       failures.push({ code: entry.code, error: error instanceof Error ? error.message : String(error) });
     }
   }
-  return { rows, failures };
+  const indexProvenance = resolveIndexProvenance({
+    metadata: index?.metadata,
+    indexCode: index?.indexCode,
+    indexReturnType: index?.indexReturnType,
+    requiredIndexReturnType: index?.requiredReturnType,
+    hasLevels: Boolean(levels),
+  });
+  let indexProvenanceMissingReason: string | undefined;
+  if (index && !indexProvenance) {
+    const unavailable = index.unavailableReason?.trim();
+    if (!levels) {
+      indexProvenanceMissingReason = unavailable
+        ? `指数序列来源缺失：${unavailable}`
+        : '缺少同口径指数水平序列（未取得指数来源证据）';
+    } else {
+      indexProvenanceMissingReason = '指数序列来源元数据缺失或不完整（需实际 HTTP 2xx 状态、原始响应 SHA-256 且口径一致），不展示来源证据';
+    }
+  }
+  return { rows, failures, indexProvenance, indexProvenanceMissingReason };
 }
 
 export interface FetchSelectedOptions {
@@ -333,6 +369,17 @@ export function ProductCompareResults({ view }: { view: ProductCompareView }) {
           </table>
         </div>
       )}
+      {(view.indexProvenance || view.indexProvenanceMissingReason) && (
+        <div className="product-compare-index-source" data-testid="product-compare-index-source">
+          {view.indexProvenance ? (
+            <p data-testid="index-source-provenance">{formatIndexProvenance(view.indexProvenance)}</p>
+          ) : (
+            <p className="product-compare-missing" data-testid="index-source-missing">
+              {MISSING}（{view.indexProvenanceMissingReason}）
+            </p>
+          )}
+        </div>
+      )}
       {view.rows.some((row) => row.result.feeEvidence.length > 0) && (
         <div className="product-compare-fee-source" data-testid="product-compare-fee-source">
           {view.rows.map(({ code, result }) => {
@@ -435,6 +482,7 @@ export function ProductComparePanel({
             indexCode: group.indexCode,
             indexReturnType: indexResult.metadata.returnType,
             requiredReturnType: COMPARE_INDEX_RETURN_TYPE,
+            metadata: indexResult.metadata,
           }
         : {
             indexCode: group.indexCode,

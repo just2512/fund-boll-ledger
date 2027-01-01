@@ -1,4 +1,5 @@
 import { readFileSync } from 'node:fs';
+import { createHash } from 'node:crypto';
 import { describe, expect, it, vi } from 'vitest';
 import {
   INDEX_RETURN_TYPES,
@@ -54,6 +55,10 @@ function jsonResponse(body: unknown, status = 200): Response {
     status,
     headers: { 'content-type': 'application/json' },
   });
+}
+
+function sha256HexOf(text: string): string {
+  return createHash('sha256').update(Buffer.from(text, 'utf8')).digest('hex');
 }
 
 const CSINDEX_000300 = {
@@ -705,10 +710,11 @@ describe('P9 指数水平源：fetch 回退、取消、超时与错误隔离', (
   });
 
   it('CNI/399006 total_return：单源请求国证 399606，真实 fixture 返回成功 metadata', async () => {
+    const bodyText = JSON.stringify(indexFixtureJson('399606.day.json'));
     const calls: string[] = [];
     const fetchImpl = vi.fn<IndexLevelFetch>(async (input) => {
       calls.push(String(input));
-      return jsonResponse(indexFixtureJson('399606.day.json'));
+      return new Response(bodyText, { status: 200, headers: { 'content-type': 'application/json' } });
     });
     const result = await fetchIndexLevels(CNINDEX_REQUEST_TOTAL_RETURN, {
       fetchImpl,
@@ -733,8 +739,12 @@ describe('P9 指数水平源：fetch 回退、取消、超时与错误隔离', (
       returnType: 'total_return',
       sourceId: 'cnindex',
       url: calls[0],
+      httpStatus: 200,
+      responseBytes: Buffer.byteLength(bodyText, 'utf8'),
+      responseSha256: sha256HexOf(bodyText),
       fetchedAt: '2026-12-30T02:03:04.000Z',
     });
+    expect(result.metadata.responseSha256).toMatch(/^[0-9a-f]{64}$/);
   });
 
   it('CNI total_return 上游 HTTP 失败 / 坏 payload / 399006 价格响应均明确失败，不伪造序列', async () => {
@@ -766,6 +776,178 @@ describe('P9 指数水平源：fetch 回退、取消、超时与错误隔离', (
     });
     expect(pricePayload.ok).toBe(false);
     if (!pricePayload.ok) expect(pricePayload.error).toContain('cnindex:');
+  });
+
+  it('单次慢响应超时后在同一总预算内用全新 signal 重试 csindex（950580 全收益缺陷回归）', async () => {
+    const bodyText = JSON.stringify(CSINDEX_950580CNY010);
+    const signals: Array<AbortSignal | null | undefined> = [];
+    const fetchImpl = vi.fn<IndexLevelFetch>((_input, init) => {
+      const signal = init?.signal;
+      signals.push(signal);
+      if (signals.length === 1) {
+        return new Promise<Response>((_resolve, reject) => {
+          if (!signal) return;
+          if (signal.aborted) { reject(signal.reason); return; }
+          signal.addEventListener('abort', () => reject(signal.reason), { once: true });
+        });
+      }
+      return Promise.resolve(new Response(bodyText, { status: 200, headers: { 'content-type': 'application/json' } }));
+    });
+    const result = await fetchIndexLevels(
+      { indexProvider: 'CSI', indexCode: '950580', returnType: 'total_return' },
+      { fetchImpl, timeoutMs: 20, totalTimeoutMs: 2000, maxAttempts: 2 },
+    );
+    expect(result.ok).toBe(true);
+    if (!result.ok) return;
+    expect(fetchImpl).toHaveBeenCalledTimes(2);
+    expect(signals).toHaveLength(2);
+    expect(signals[0]).not.toBe(signals[1]);
+    expect(signals[0]?.aborted).toBe(true);
+    expect(signals[1]?.aborted).toBe(false);
+    expect(result.series).toEqual([
+      { date: '2026-12-29', value: 1740.89 },
+      { date: '2026-12-30', value: 1720.87 },
+    ]);
+    expect(result.metadata).toMatchObject({
+      indexProvider: 'CSI',
+      indexCode: '950580',
+      seriesCode: '950580CNY010',
+      returnType: 'total_return',
+      sourceId: 'csindex',
+      httpStatus: 200,
+      responseBytes: Buffer.byteLength(bodyText, 'utf8'),
+      responseSha256: sha256HexOf(bodyText),
+    });
+  });
+
+  it('主源超时后切换到下一已核实 source（eastmoney 超时 → tencent 成功）', async () => {
+    const urls: string[] = [];
+    const fetchImpl = vi.fn<IndexLevelFetch>((input, init) => {
+      const url = String(input);
+      urls.push(url);
+      if (url.includes('push2his.eastmoney.com')) {
+        return new Promise<Response>((_resolve, reject) => {
+          const signal = init?.signal;
+          if (!signal) return;
+          if (signal.aborted) { reject(signal.reason); return; }
+          signal.addEventListener('abort', () => reject(signal.reason), { once: true });
+        });
+      }
+      return Promise.resolve(jsonResponse(indexFixtureJson('000300.day.json')));
+    });
+    const result = await fetchIndexLevels(PRICE_REQUEST, { fetchImpl, timeoutMs: 20, totalTimeoutMs: 2000 });
+    expect(result.ok).toBe(true);
+    if (!result.ok) return;
+    expect(result.metadata.sourceId).toBe('tencent');
+    expect(result.metadata.httpStatus).toBe(200);
+    expect(urls).toHaveLength(2);
+    expect(urls[0]).toContain('push2his.eastmoney.com');
+    expect(urls[1]).toContain('web.ifzq.gtimg.cn');
+  });
+
+  it('解析失败 / 代码或口径不一致为确定性失败：不在外层重试，只切换下一已核实 source', async () => {
+    const urls: string[] = [];
+    const fetchImpl = vi.fn<IndexLevelFetch>(async (input) => {
+      const url = String(input);
+      urls.push(url);
+      if (url.includes('push2his.eastmoney.com')) return jsonResponse({ rc: 0, data: { code: '000905', klines: [] } });
+      if (url.includes('web.ifzq.gtimg.cn')) return jsonResponse('not-json');
+      return jsonResponse(CSINDEX_000300);
+    });
+    const result = await fetchIndexLevels(PRICE_REQUEST, { fetchImpl, timeoutMs: 100, totalTimeoutMs: 2000, maxAttempts: 2 });
+    expect(result.ok).toBe(true);
+    if (!result.ok) return;
+    expect(result.metadata.sourceId).toBe('csindex');
+    expect(urls).toHaveLength(3);
+
+    const mismatchCalls = vi.fn<IndexLevelFetch>(async () => jsonResponse(CSINDEX_000300));
+    const mismatch = await fetchIndexLevels(
+      { indexProvider: 'CSI', indexCode: '000300', returnType: 'total_return' },
+      { fetchImpl: mismatchCalls, timeoutMs: 100, totalTimeoutMs: 2000, maxAttempts: 3 },
+    );
+    expect(mismatch.ok).toBe(false);
+    if (!mismatch.ok) {
+      expect(mismatch.error).toContain('代码不一致');
+      expect(mismatch.error).not.toContain('总预算');
+    }
+    expect(mismatchCalls).toHaveBeenCalledTimes(1);
+    expect(mismatch).not.toHaveProperty('metadata');
+  });
+
+  it('失败（非 200 / 解析失败）不产出 metadata，不伪造 HTTP/SHA', async () => {
+    const httpFailed = await fetchIndexLevels(CNINDEX_REQUEST_TOTAL_RETURN, {
+      fetchImpl: async () => new Response('<html>error</html>', { status: 503 }),
+      timeoutMs: 100,
+      totalTimeoutMs: 300,
+      maxAttempts: 1,
+    });
+    expect(httpFailed.ok).toBe(false);
+    expect(Object.keys(httpFailed).sort()).toEqual(['code', 'error', 'ok']);
+    expect(httpFailed).not.toHaveProperty('metadata');
+    expect(httpFailed).not.toHaveProperty('series');
+    if (!httpFailed.ok) {
+      expect(httpFailed.error).toContain('HTTP 503');
+      expect(httpFailed.error).not.toMatch(/[0-9a-f]{64}/);
+    }
+
+    const parseFailed = await fetchIndexLevels(CNINDEX_REQUEST_TOTAL_RETURN, {
+      fetchImpl: async () => jsonResponse('not-json'),
+    });
+    expect(parseFailed.ok).toBe(false);
+    expect(Object.keys(parseFailed).sort()).toEqual(['code', 'error', 'ok']);
+    expect(parseFailed).not.toHaveProperty('metadata');
+    if (!parseFailed.ok) expect(parseFailed.error).toContain('cnindex: 响应不是有效 JSON');
+  });
+
+  it('总时间有界：持续超时在 totalTimeoutMs 内停止，不无限重试且保留超时原因', async () => {
+    const hangingFetch = vi.fn<IndexLevelFetch>((_input, init) => new Promise<Response>((_resolve, reject) => {
+      const signal = init?.signal;
+      if (!signal) return;
+      if (signal.aborted) { reject(signal.reason); return; }
+      signal.addEventListener('abort', () => reject(signal.reason), { once: true });
+    }));
+    const startedAt = Date.now();
+    const timedOut = await fetchIndexLevels(CNINDEX_REQUEST_TOTAL_RETURN, {
+      fetchImpl: hangingFetch,
+      timeoutMs: 25,
+      totalTimeoutMs: 80,
+      maxAttempts: 10,
+    });
+    const elapsed = Date.now() - startedAt;
+    expect(timedOut.ok).toBe(false);
+    if (timedOut.ok) return;
+    expect(timedOut.error).toContain('请求超时');
+    expect(timedOut.error).toContain('总预算 80ms 已耗尽');
+    expect(hangingFetch.mock.calls.length).toBeGreaterThanOrEqual(2);
+    expect(hangingFetch.mock.calls.length).toBeLessThanOrEqual(5);
+    expect(elapsed).toBeLessThan(1000);
+  });
+
+  it('外部取消在重试期间立即生效：返回请求已取消并停止后续尝试', async () => {
+    const controller = new AbortController();
+    const signals: Array<AbortSignal | null | undefined> = [];
+    const hangingFetch = vi.fn<IndexLevelFetch>((_input, init) => {
+      const signal = init?.signal;
+      signals.push(signal);
+      return new Promise<Response>((_resolve, reject) => {
+        if (!signal) return;
+        if (signal.aborted) { reject(signal.reason); return; }
+        signal.addEventListener('abort', () => reject(signal.reason), { once: true });
+      });
+    });
+    const timer = setTimeout(() => controller.abort(), 55);
+    const cancelled = await fetchIndexLevels(CNINDEX_REQUEST_TOTAL_RETURN, {
+      fetchImpl: hangingFetch,
+      signal: controller.signal,
+      timeoutMs: 25,
+      totalTimeoutMs: 5000,
+      maxAttempts: 10,
+    });
+    clearTimeout(timer);
+    expect(cancelled).toEqual({ ok: false, code: '399006', error: '请求已取消' });
+    expect(hangingFetch.mock.calls.length).toBeGreaterThanOrEqual(1);
+    expect(hangingFetch.mock.calls.length).toBeLessThanOrEqual(3);
+    for (const signal of signals) expect(signal?.aborted).toBe(true);
   });
 });
 

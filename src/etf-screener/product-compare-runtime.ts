@@ -28,6 +28,7 @@ import type {
   FundProductProfile,
 } from './fund-product-source';
 import { feeEvidenceMissingReason } from './fund-product-source';
+import type { IndexLevelMetadata } from './index-level-source';
 
 export { ANNUALIZATION_TRADING_DAYS } from './product-compare';
 
@@ -53,6 +54,8 @@ export interface ProductCompareInput {
   readonly requiredIndexReturnType?: IndexReturnType;
   /** 指数水平获取/校验失败的明确原因；只在缺少 indexLevels 时用于 MISSING 说明。 */
   readonly indexLevelsUnavailableReason?: string;
+  /** 指数水平来源元数据（来自 index-level-source）；缺失或不完整时不产出 indexProvenance。 */
+  readonly indexMetadata?: IndexLevelMetadata;
   /** 观察窗口；缺省取 ETF 与指数序列的最早/最晚日期。 */
   readonly window?: CompareWindow;
   /** 最小观测门槛（默认 2，对齐 product-compare.ts 的样本 <2 → MISSING 约定）。 */
@@ -76,6 +79,19 @@ export interface ProductScaleView {
   readonly display: string;
 }
 
+export interface ProductCompareIndexProvenance {
+  readonly indexProvider: string;
+  readonly indexCode: string;
+  readonly seriesCode: string;
+  readonly returnType: IndexReturnType;
+  readonly sourceId: string;
+  readonly url: string;
+  readonly httpStatus: number;
+  readonly responseBytes: number;
+  readonly responseSha256: string;
+  readonly fetchedAt: string;
+}
+
 export interface ProductCompareResult {
   readonly code: string;
   readonly name: string;
@@ -88,10 +104,59 @@ export interface ProductCompareResult {
   readonly trackingError?: number;
   readonly annualizedReturn?: number;
   readonly annualizationTradingDays: number;
+  /** 本次 TD/TE 实际使用的同口径指数序列来源证据；未使用、口径不一致或元数据不完整时 undefined（不伪造）。 */
+  readonly indexProvenance?: ProductCompareIndexProvenance;
   /** 缺失字段（含 profile 自带缺失与本次计算不满足口径的指标），status 固定 MISSING。 */
   readonly missing: readonly FundProductIssue[];
   /** 无已验证数据源的字段，固定显式 MISSING。 */
   readonly unverified: readonly FundProductIssue[];
+}
+
+const PROVENANCE_SHA256_RE = /^[0-9a-f]{64}$/;
+const PROVENANCE_RETURN_TYPES: readonly IndexReturnType[] = ['price_return', 'total_return', 'net_total_return'];
+const PROVENANCE_SOURCE_IDS: readonly string[] = ['eastmoney', 'tencent', 'csindex', 'cnindex'];
+
+/**
+ * 校验并冻结指数序列来源证据（HTTP 状态必须为实际 2xx、SHA-256 必须为 64 位小写十六进制）；
+ * 不完整、与本次请求口径/代码不一致或没有同口径序列时不产出证据，调用方显示 MISSING。
+ */
+export function resolveIndexProvenance(args: {
+  readonly metadata?: IndexLevelMetadata;
+  readonly indexCode?: string;
+  readonly indexReturnType?: IndexReturnType;
+  readonly requiredIndexReturnType?: IndexReturnType;
+  readonly hasLevels: boolean;
+}): ProductCompareIndexProvenance | undefined {
+  if (!args.hasLevels) return undefined;
+  const meta = args.metadata;
+  if (!meta || typeof meta !== 'object') return undefined;
+  if (typeof meta.indexProvider !== 'string' || meta.indexProvider.trim() === '') return undefined;
+  if (typeof meta.indexCode !== 'string' || meta.indexCode.trim() === '') return undefined;
+  if (typeof meta.seriesCode !== 'string' || meta.seriesCode.trim() === '') return undefined;
+  if (!PROVENANCE_RETURN_TYPES.includes(meta.returnType)) return undefined;
+  if (typeof meta.sourceId !== 'string' || !PROVENANCE_SOURCE_IDS.includes(meta.sourceId)) return undefined;
+  if (typeof meta.url !== 'string' || meta.url.trim() === '') return undefined;
+  if (typeof meta.httpStatus !== 'number' || !Number.isInteger(meta.httpStatus) || meta.httpStatus < 200 || meta.httpStatus >= 300) {
+    return undefined;
+  }
+  if (typeof meta.responseBytes !== 'number' || !Number.isInteger(meta.responseBytes) || meta.responseBytes <= 0) return undefined;
+  if (typeof meta.responseSha256 !== 'string' || !PROVENANCE_SHA256_RE.test(meta.responseSha256)) return undefined;
+  if (typeof meta.fetchedAt !== 'string' || meta.fetchedAt.trim() === '') return undefined;
+  if (args.indexCode !== undefined && meta.indexCode !== args.indexCode) return undefined;
+  if (args.indexReturnType !== undefined && meta.returnType !== args.indexReturnType) return undefined;
+  if (args.requiredIndexReturnType !== undefined && meta.returnType !== args.requiredIndexReturnType) return undefined;
+  return Object.freeze({
+    indexProvider: meta.indexProvider,
+    indexCode: meta.indexCode,
+    seriesCode: meta.seriesCode,
+    returnType: meta.returnType,
+    sourceId: meta.sourceId,
+    url: meta.url,
+    httpStatus: meta.httpStatus,
+    responseBytes: meta.responseBytes,
+    responseSha256: meta.responseSha256,
+    fetchedAt: meta.fetchedAt,
+  });
 }
 
 export const P9_UNVERIFIED_FIELDS: readonly FundProductIssue[] = Object.freeze([
@@ -298,6 +363,14 @@ export function compareProductProfile(input: ProductCompareInput): ProductCompar
     }
   }
 
+  const indexProvenance = resolveIndexProvenance({
+    metadata: input.indexMetadata,
+    indexCode: input.indexCode,
+    indexReturnType: input.indexReturnType,
+    requiredIndexReturnType: input.requiredIndexReturnType,
+    hasLevels: Boolean(indexSeries && indexSeries.length > 0),
+  });
+
   return Object.freeze({
     code: profile.code,
     name: profile.name,
@@ -309,6 +382,7 @@ export function compareProductProfile(input: ProductCompareInput): ProductCompar
     trackingError: te,
     annualizedReturn,
     annualizationTradingDays: ANNUALIZATION_TRADING_DAYS,
+    indexProvenance,
     missing: Object.freeze(missing),
     unverified: P9_UNVERIFIED_FIELDS,
   });

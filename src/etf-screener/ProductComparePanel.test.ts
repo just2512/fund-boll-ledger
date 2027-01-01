@@ -1,4 +1,5 @@
 import { readFileSync } from 'node:fs';
+import { createHash } from 'node:crypto';
 import { createElement } from 'react';
 import { renderToStaticMarkup } from 'react-dom/server';
 import { describe, expect, it, vi } from 'vitest';
@@ -15,6 +16,7 @@ import ProductComparePanel, {
   feeStatusOf,
   formatAnnualizedReturn,
   formatFeeEvidenceSource,
+  formatIndexProvenance,
   formatTrackingDeviation,
   formatTrackingError,
   isVerifiedComparableGroup,
@@ -268,6 +270,9 @@ describe('P9 产品比较 UI：默认不选中、用户明确触发才请求', (
         returnType: 'total_return',
         sourceId: 'csindex',
         url: 'https://www.csindex.com.cn/csindex-home/perf/index-perf?indexCode=H00300',
+        httpStatus: 200,
+        responseBytes: 512,
+        responseSha256: 'a'.repeat(64),
         fetchedAt: '2026-12-30T00:00:00.000Z',
       },
     };
@@ -320,6 +325,9 @@ describe('P9 产品比较 UI：默认不选中、用户明确触发才请求', (
         returnType: 'total_return',
         sourceId: 'csindex',
         url: 'https://www.csindex.com.cn/csindex-home/perf/index-perf?indexCode=H00016',
+        httpStatus: 200,
+        responseBytes: 640,
+        responseSha256: 'b'.repeat(64),
         fetchedAt: '2026-12-30T00:00:00.000Z',
       },
     };
@@ -379,12 +387,13 @@ describe('P9 产品比较 UI：默认不选中、用户明确触发才请求', (
         { tradeDate: '20261201', indexCode: '950580CNY010', close: 1816.63 },
       ],
     };
+    const bodyText = JSON.stringify(csindexResponse);
     const requestedUrls: string[] = [];
     const productionFetch: FetchIndexLevels = (request, options) => fetchIndexLevelsWithFetch(request, {
       ...options,
       fetchImpl: async (input) => {
         requestedUrls.push(String(input));
-        return new Response(JSON.stringify(csindexResponse), {
+        return new Response(bodyText, {
           status: 200,
           headers: { 'content-type': 'application/json' },
         });
@@ -419,7 +428,11 @@ describe('P9 产品比较 UI：默认不选中、用户明确触发才请求', (
       seriesCode: '950580CNY010',
       returnType: 'total_return',
       sourceId: 'csindex',
+      httpStatus: 200,
+      responseBytes: Buffer.byteLength(bodyText, 'utf8'),
+      responseSha256: createHash('sha256').update(Buffer.from(bodyText, 'utf8')).digest('hex'),
     });
+    expect(result.metadata.url).toBe(requestedUrls[0]);
 
     const etfSeries: LevelPoint[] = [
       L('2026-11-26', 1.0), L('2026-11-27', 1.006), L('2026-11-30', 1.004), L('2026-12-01', 1.022),
@@ -433,12 +446,15 @@ describe('P9 产品比较 UI：默认不选中、用户明确触发才请求', (
       indexCode: group.indexCode,
       indexReturnType: result.metadata.returnType,
       requiredReturnType: 'total_return',
+      metadata: result.metadata,
     });
     expect(view.failures).toEqual([]);
     expect(view.rows).toHaveLength(2);
+    expect(view.indexProvenance).toEqual(result.metadata);
     for (const row of view.rows) {
       expect(row.result.trackingDeviation).toBeDefined();
       expect(row.result.trackingError).toBeDefined();
+      expect(row.result.indexProvenance).toEqual(result.metadata);
       expect(row.result.missing.some((m) => m.field === 'trackingDeviation' || m.field === 'trackingError')).toBe(false);
     }
 
@@ -474,6 +490,167 @@ describe('P9 产品比较 UI：默认不选中、用户明确触发才请求', (
     const fetchProfiles = vi.fn<FetchFundProductProfiles>().mockResolvedValue(fetched);
     const outcome = await fetchSelectedProductProfiles(['510300', '159915'], ['510300', '159915'], { fetchProfiles });
     expect(outcome.results.get('159915')?.ok).toBe(false);
+  });
+});
+
+describe('P9 产品比较 UI：指数序列来源证据与 MISSING 原因', () => {
+  const PROVENANCE_METADATA = {
+    indexProvider: 'CSI',
+    indexCode: '950580',
+    seriesCode: '950580CNY010',
+    returnType: 'total_return' as const,
+    sourceId: 'csindex' as const,
+    url: 'https://www.csindex.com.cn/csindex-home/perf/index-perf?indexCode=950580CNY010&startDate=19900101&endDate=20991231',
+    httpStatus: 200,
+    responseBytes: 2048,
+    responseSha256: 'c'.repeat(64),
+    fetchedAt: '2026-12-31T03:04:05.000Z',
+  };
+  const INDEX_LEVELS: LevelPoint[] = [
+    L('2026-11-26', 1.0), L('2026-11-27', 1.01), L('2026-11-30', 1.02), L('2026-12-01', 1.03),
+  ];
+  const results = (): Map<string, FundProductFetchResult> => new Map<string, FundProductFetchResult>([
+    ['530100', { code: '530100', ok: true, profile: profile({ code: '530100', name: '上证580ETF', totalReturnSeries: INDEX_LEVELS }) }],
+  ]);
+
+  it('SSR 展示 seriesCode/机构代码/口径/sourceId/URL/HTTP/SHA-256/fetchedAt，全部来自实际 metadata', () => {
+    const view = buildProductCompareView(results(), {
+      levels: INDEX_LEVELS,
+      indexCode: '950580',
+      indexReturnType: 'total_return',
+      requiredReturnType: 'total_return',
+      metadata: PROVENANCE_METADATA,
+    });
+    expect(view.indexProvenance).toEqual(PROVENANCE_METADATA);
+    expect(view.indexProvenanceMissingReason).toBeUndefined();
+    expect(view.rows[0].result.indexProvenance).toEqual(PROVENANCE_METADATA);
+    expect(formatIndexProvenance(view.indexProvenance!)).toContain(`SHA-256：${'c'.repeat(64)}`);
+
+    const markup = renderToStaticMarkup(createElement(ProductCompareResults, { view }));
+    expect(markup).toContain('data-testid="index-source-provenance"');
+    expect(markup).not.toContain('data-testid="index-source-missing"');
+    const text = collectText(markup);
+    for (const fragment of [
+      'CSI/950580',
+      '950580CNY010',
+      'total_return',
+      'csindex',
+      'www.csindex.com.cn/csindex-home/perf/index-perf',
+      'HTTP 200',
+      '原始响应字节：2048',
+      'c'.repeat(64),
+      '2026-12-31T03:04:05.000Z',
+    ]) {
+      expect(text).toContain(fragment);
+    }
+    // 仍不排名/不推荐/不按 MACD 评分：结果表不出现排名/评分/推荐列。
+    expect(markup).not.toMatch(/排名|推荐|MACD 评分/);
+  });
+
+  it('口径不一致（收到 price_return ≠ 要求总收益口径）：不展示来源证据，TD/TE MISSING，视图显示 MISSING 原因', () => {
+    const view = buildProductCompareView(results(), {
+      levels: INDEX_LEVELS,
+      indexCode: '950580',
+      indexReturnType: 'price_return',
+      requiredReturnType: 'total_return',
+      metadata: { ...PROVENANCE_METADATA, returnType: 'price_return' },
+    });
+    expect(view.indexProvenance).toBeUndefined();
+    expect(view.rows[0].result.indexProvenance).toBeUndefined();
+    expect(view.rows[0].result.trackingDeviation).toBeUndefined();
+    expect(view.rows[0].result.trackingError).toBeUndefined();
+    expect(view.indexProvenanceMissingReason).toContain('不展示来源证据');
+    const markup = renderToStaticMarkup(createElement(ProductCompareResults, { view }));
+    expect(markup).toContain('data-testid="index-source-missing"');
+    expect(markup).not.toContain('data-testid="index-source-provenance"');
+    expect(collectText(markup)).toContain(MISSING);
+  });
+
+  it('来源元数据不完整（缺 HTTP/SHA、非 2xx、0 字节）不展示假证据；比较只用同口径序列', () => {
+    const incomplete: Array<typeof PROVENANCE_METADATA> = [
+      { ...PROVENANCE_METADATA, httpStatus: 0 },
+      { ...PROVENANCE_METADATA, httpStatus: 503 },
+      { ...PROVENANCE_METADATA, responseSha256: 'not-a-sha' },
+      { ...PROVENANCE_METADATA, responseSha256: 'C'.repeat(64) },
+      { ...PROVENANCE_METADATA, responseBytes: 0 },
+      { ...PROVENANCE_METADATA, url: '' },
+      { ...PROVENANCE_METADATA, fetchedAt: '' },
+    ];
+    for (const metadata of incomplete) {
+      const view = buildProductCompareView(results(), {
+        levels: INDEX_LEVELS,
+        indexCode: '950580',
+        indexReturnType: 'total_return',
+        requiredReturnType: 'total_return',
+        metadata,
+      });
+      expect(view.indexProvenance).toBeUndefined();
+      expect(view.rows[0].result.indexProvenance).toBeUndefined();
+      expect(view.indexProvenanceMissingReason).toBeTruthy();
+      expect(view.rows[0].result.trackingDeviation).toBeDefined();
+      const markup = renderToStaticMarkup(createElement(ProductCompareResults, { view }));
+      expect(markup).toContain('data-testid="index-source-missing"');
+      expect(markup).not.toContain('data-testid="index-source-provenance"');
+      expect(markup).not.toContain('c'.repeat(64));
+    }
+  });
+
+  it('指数获取失败/缺失：UI 明确显示 MISSING 原因，不展示 HTTP/SHA 假值', () => {
+    const unavailable = buildProductCompareView(results(), {
+      indexCode: '950580',
+      requiredReturnType: 'total_return',
+      unavailableReason: '指数水平获取失败（csindex: 请求超时（15000ms）；csindex: 请求超时（15000ms））',
+    });
+    expect(unavailable.indexProvenance).toBeUndefined();
+    expect(unavailable.indexProvenanceMissingReason).toContain('请求超时');
+    expect(unavailable.rows[0].result.trackingDeviation).toBeUndefined();
+    expect(unavailable.rows[0].result.trackingError).toBeUndefined();
+    const markup = renderToStaticMarkup(createElement(ProductCompareResults, { view: unavailable }));
+    expect(markup).toContain('data-testid="index-source-missing"');
+    expect(markup).not.toContain('data-testid="index-source-provenance"');
+    expect(markup).not.toContain('SHA-256：');
+    expect(markup).not.toContain('HTTP 200');
+    expect(collectText(markup)).toContain('请求超时');
+
+    // 没有任何指数上下文时同样不伪造来源证据。
+    const noContext = buildProductCompareView(results());
+    expect(noContext.indexProvenance).toBeUndefined();
+    expect(noContext.indexProvenanceMissingReason).toBeUndefined();
+    const plain = renderToStaticMarkup(createElement(ProductCompareResults, { view: noContext }));
+    expect(plain).not.toContain('product-compare-index-source');
+  });
+
+  it('399006 P5 六字段未核实保持 pending：未核验组不开放比较、不请求资料与指数水平', async () => {
+    const fetchProfiles = vi.fn<FetchFundProductProfiles>();
+    const fetchIndexLevels = vi.fn<FetchIndexLevels>();
+    const cniBench = (): EtfBenchmarkMetadata => bench({
+      indexProvider: 'CNI',
+      indexCode: '399006',
+      indexName: '创业板指数',
+      verification: 'pending',
+    });
+    const group: IndexGroup = {
+      indexProvider: 'CNI',
+      indexCode: '399006',
+      indexMethodologyVersion: '待核实',
+      returnType: 'price_return',
+      currency: '人民币',
+      fxHedged: false,
+      rows: [scanRow('159915', '创业板ETF', cniBench()), scanRow('159949', '创业板50ETF', cniBench())],
+    };
+    expect(isVerifiedComparableGroup(group)).toBe(false);
+    const markup = renderToStaticMarkup(createElement(ProductComparePanel, { group, fetchProfiles, fetchIndexLevels }));
+    expect(markup).toContain('data-testid="product-compare-unverified"');
+    expect(markup).not.toContain('product-compare-fetch');
+    expect(markup).not.toContain('product-compare-select');
+    expect(markup).not.toContain('product-compare-table');
+    expect(fetchProfiles).not.toHaveBeenCalled();
+    expect(fetchIndexLevels).not.toHaveBeenCalled();
+
+    const resolved = await fetchSelectedIndexLevels(group, { fetchIndexLevels });
+    expect(resolved.ok).toBe(false);
+    if (!resolved.ok) expect(resolved.error).toContain('未通过核验');
+    expect(fetchIndexLevels).not.toHaveBeenCalled();
   });
 });
 
