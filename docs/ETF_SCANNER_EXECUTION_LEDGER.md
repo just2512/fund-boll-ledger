@@ -5,7 +5,7 @@
 > v1.1 文档分支起点 main SHA：607e603b080e0e52243b6bec76c5601769fde580  
 > 当前状态：v1.1 原有实现证据保留；v1.2 股票扩展、多选入口、策略适用性与手动刷新约束尚未实现，具体状态按下表与新增记录  
 > v1.2 基线 main SHA：c48cbac4434230d3f444cc4d13d73d76f337d2c9  
-> 更新时间：2026-12-06
+> 更新时间：2026-12-30（Batch 27 真实运行 / Batch 28 三线交付 / Batch 29 D 盘迁移与 exact-SHA 实机复验校准见文末）
 
 本文件跟踪 A 股股票与沪深场内 ETF 扫描器。状态不能仅凭文档或口头报告更新；PASS 必须有准确 commit SHA、GitHub Actions / 专项验收 URL 和测试范围。
 
@@ -36,12 +36,12 @@ NOT_STARTED / IN_PROGRESS / PASS / FAIL / BLOCKED / MISSING / UNKNOWN。
 | P1 证券池 | IN_PROGRESS | 先完成沪深 ETF 池；ETF P0-P4 验收后再扩展 A 股股票池及过滤配置 | ETF 官方列表与元数据证据；股票证券池、ST/北交所/退市整理期/新股配置单独验收 |
 | P2 历史数据与缓存 | IN_PROGRESS | 日线历史、缓存、全局限流、进度、取消、断点续跑；后续接入股票和 Provider 适配 | 缓存键完整；同源同复权；股票复权研究；BaoStock 实测准入 |
 | P3 周月聚合与指标 | IN_PROGRESS | 先完成 ETF 同源日线聚合、MACD、historyTail；股票启用需先冻结复权 | 真实数据逐根对照、周期确认、历史深度与数据质量测试 |
-| P4 条件与策略配置 | IN_PROGRESS | 保留 ETF MACD 条件 UI；后续增加策略注册表、资产适用性及股票/ETF 独立参数 | 条件本地重算；策略算法版本、所需字段/指标/历史长度和逐根测试 |
+| P4 条件与策略配置 | IN_PROGRESS（#339 集成分支含 MaVolume/TurtleTrade/HighTightFlag + RPS 生产实现；待合并 main） | 保留 ETF MACD 条件 UI；后续增加策略注册表、资产适用性及股票/ETF 独立参数 | 条件本地重算；策略算法版本、所需字段/指标/历史长度和逐根测试 |
 | P5 统一入口、结果视图与 ETF 同指数分组 | IN_PROGRESS | 单页股票/ETF 多选、单次刷新、双池独立进度与统一 SecurityScanRow；同指数分组仍仅 ETF | 空选择阻止；资产池与策略隔离；双池共用限流器；ETF 分组不排名 |
 | P6 用户自主加入我的基金 | IN_PROGRESS | 仅用户主动将 ETF 加入基金账本；股票结果只展示 | 股票不调用 newFund；ETF 不覆盖既有 Fund；账本 CRUD / 备份回归 |
-| P7 可选手动盘中预览 | IN_PROGRESS | 仅用户主动刷新临时行情；不轮询 | provisional 隔离、不覆盖确认数据、可信时间与三周期同源 |
-| P8 手动刷新完整性验收 | IN_PROGRESS | 手动刷新、进度、取消/恢复、失败隔离、性能和数据一致性 | 不含定时扫描、后台调度、飞书推送或市场扫描 Actions schedule |
-| P9 同指数 ETF 产品质量比较 | IN_PROGRESS | 独立 ETF 产品质量比较 | 仅 ETF；产品数据源与算法口径核验；不使用 MACD 排名，不阻塞 P0-P8 |
+| P7 可选手动盘中预览 | IN_PROGRESS（#339 集成生产实现；Tauri 1740 只真实验收完成；待合并 main） | 仅用户主动刷新临时行情；不轮询 | provisional 隔离、不覆盖确认数据、可信时间与三周期同源 |
+| P8 手动刷新完整性验收 | IN_PROGRESS（#339 Tauri 1740 只真实验收 + 首日新上市修复；Batch29 exact-SHA 1740 行 0 失败；剩余长尾 MISSING） | 手动刷新、进度、取消/恢复、失败隔离、性能和数据一致性 | 不含定时扫描、后台调度、飞书推送或市场扫描 Actions schedule |
+| P9 同指数 ETF 产品质量比较 | IN_PROGRESS（#339 产品数据源/比较运行时/UI + 指数水平源；Batch29 CNI/399006 total_return→399606 生产函数实算；真实 UI 分组仍待核验；部分口径 MISSING） | 独立 ETF 产品质量比较 | 仅 ETF；产品数据源与算法口径核验；不使用 MACD 排名，不阻塞 P0-P8 |
 
 ## 阶段证据
 
@@ -103,14 +103,14 @@ NOT_STARTED / IN_PROGRESS / PASS / FAIL / BLOCKED / MISSING / UNKNOWN。
 - blocker / 未覆盖：端到端写入 `AppData.funds` 后 JSON 备份与账本 CRUD / 盈亏回归需打包产物实测
 
 ### P7
-- 状态：IN_PROGRESS
+- 状态：IN_PROGRESS（最新生产实现与真实验收见文末 2026-12-30 校准；本段保留历史纯函数记录）
 - 实现 SHA：f9ee49a（`preview.ts`）
 - 验证：`preview.test.ts` 4 用例通过（晚于确认最后一根→生成 / 不覆盖确认 K 线 / 非法价拒绝 / isProvisionalNewer）；`npm test` 228 passed
 - 失败记录：无
 - 未覆盖：手动触发预览的数据源、可信时间判定（交易日历）、三周期同源预览、缓存隔离；不得实现交易时段自动轮询
 
 ### P8
-- 状态：IN_PROGRESS
+- 状态：IN_PROGRESS（最新真实验收与历史覆盖修复见文末 2026-12-30 校准）
 - 实现 SHA：9756893（`scan-batch.live.test.ts`）+ 59672c8（`snapshot-publish.ts`）
 - 验证：`ETF_LIVE=1 ETF_BATCH_SAMPLE=1 ETF_BATCH_LIMIT=3` 端到端产出 `dist-etf-screener/confirmed-scan.json`（mode=confirmed、日线 2000/周线 422/月线 100/historyTail 10）；`snapshot-publish.test.ts` 5 用例（结构校验 / 校验和决定论 / same-asOf 幂等 noop / same-asOf 冲突 / 更旧拒）；`npm test` 全量 243 passed / 5 skipped
 - 历史实现形态（2026-12-06）：静态快照文件管线可供手动读取；该记录不授权定时生成、后台调度或常驻服务，v1.2 最终运行时按 Tauri 宿主能力审计
@@ -118,7 +118,7 @@ NOT_STARTED / IN_PROGRESS / PASS / FAIL / BLOCKED / MISSING / UNKNOWN。
 - 未覆盖：手动刷新完整性、取消/恢复、失败保留上次成功结果并标 stale、JSON/本地快照一致性与回滚；不实施收盘调度
 
 ### P9
-- 状态：IN_PROGRESS
+- 状态：IN_PROGRESS（最新数据源/运行时/UI 与指数水平源见文末 2026-12-30 校准；本段保留历史纯函数记录）
 - 实现 SHA：f9ee49a（`product-compare.ts`）
 - 验证：`product-compare.test.ts` 9 用例通过（日度收益 / 对齐非同步跳过不填零 / 跟踪偏离符号·绝对值·n / 观测不足·同日期冲突→undefined / 跟踪误差 std×sqrt(252) / 折溢价参考值 0 拒绝 / 跨境参考值 staleness / 年化）；`npm test` 228 passed
 - 失败记录：无
@@ -339,3 +339,29 @@ NOT_STARTED / IN_PROGRESS / PASS / FAIL / BLOCKED / MISSING / UNKNOWN。
 - PR #295（`audit/p5-provider-unresolved-66-20261218`，head `943062df9fa21a27dcd957d41c4367a5d0f72060`）已合并：新增 unresolved provider 66 条逐码审计；官方 CSI API 返回 3 条精确代码及官方名称候选（930915、930975、931455），未改 canonical；squash 合并 SHA `b177afe476965ef0db0f6962d3d9aefdc36432a4`。
 - 本批分支 `feat/p5-csi-provider-3-20261218`：以 3 条 CSI 官方 `index-basic-info` 原始响应 SHA256 与官方中文全称逐条精确匹配，确定性合并写入 `indexProvider=CSI`、`indexFullName` 与 `providerEvidence`；provider 从 432/498 提升至 **435/498**（缺失 66→63）。不改 returnType/currency/methodologyVersion/fxHedged；未改 UI/DB/MACD/provider/缓存/调度/六字段 gate。
 - generated map 使用 `scripts/generate-p5-metadata-map.mjs` 重新生成：`indexCodes=435`、`fundCodes=1424`、`returnTypes=127`、`fxHedged=0`。
+
+## 2026-12-30：Batch 27 真实运行与 Batch 28 三线产品交付校准（#339 集成分支，非 main PASS）
+
+- 基线：`origin/main` 仍为 `00b75ac71c612fc4839d71bb83e9d82269721599`；本记录位于 Open PR #339 分支 `integrate/scan-cache-chain-20261228`，**未合入 main，全部状态不计 main PASS**。Batch 27 集成基线为 `af47bf80494e56468417ee28b8ae451e3e7f58f4`；Batch 28 集成代码提交为 `3ae9726`（合并 A/B/C 交付并修复共享测试与预览文案）。
+- **Batch 27 真实 Tauri 运行（1740 只 ETF，无 SZSE 注入，live 生产传输）**：exact-SHA CI Windows artifact `fund-boll-ledger.exe`（run `52655144262`，SHA-256 `08cf9c5a1183e5841939bd786476efdc590783087c3705d1ac9a792097e4b3fa`）；复制 C 盘生产 profile 到 D 盘运行，源 profile 未改写。首轮 113.1s，1740 行、1 失败（589670 首日新上市）、汇总匹配 12/不匹配 0/无法判断 1728；官方源 live SSE 1 call ok、SZSE 119 calls ok；Eastmoney quote 35（1 ok/34 fail）→ Tencent quote 34 ok；Eastmoney history 2 fail、BaoStock 1 fail → Tencent history 1740 ok；同日再次 45.7s，缓存命中 1739，Tencent history 仅 6 calls；取消扫描 6.8s 后保留原 1740 行；证据：`D:\fund-boll-ledger-data\recovery\verification\batch27-real-acceptance-20261230\`。
+- **P7 生产实现与真实验收**：`preview-scan.ts` / `preview-runtime.ts` / `ScannerPage.tsx` 提供手动盘中预览；Tauri 实测 11.9s、1740 临时行、详情 `mode=preview` 与 provisional 标记，预览 IDB 1740 次只读事务且写事务 0，未增加基金/未写账本，退出恢复原 confirmed 汇总与 rows；预览行禁用加入文案已在 Batch 28 集成为“预览不可加入”。
+- **P8 真实缺口与修复**：48 只 `barCount<35` 经逐只核验均为真实新上市短历史（首根 2026-11-17～2026-12-29），保留 `insufficient_history`/UNKNOWN；真实缺缓存为 1 只（589670；原统计 5 只中 4 只因 DOM “（已加入）”后缀误判）。589670 根因是首日只有当日未收盘单根 K 线时 `manual-scan.ts` 将 `INSUFFICIENT` 当错误；修复提交 `933982f`（PR #348）保留可信报价与 tradingDate、空确认序列不写缓存、输出 `unavailable`/UNKNOWN，不伪造已确认 bar。
+- **P9 生产数据源/运行时/UI 与指数水平**：`fund-product-source.ts` 提供费率/规模/复权净值总收益 `equityReturn` 复利序列；`ProductComparePanel.tsx` 仅对 verified 同指数组开放、用户选择 ≥2 只并点击后请求；`index-level-source.ts`（提交 `8c5059a`，PR #349）增加经核实的指数水平映射与多源回退（CSI/000300 价格 `000300`、总收益 `H00300`、净总收益 `N00300`；CNI/399006 价格 `399006`；东方财富→腾讯→中证官网），严格口径校验并把 `indexLevels` 传入既有 `compareProductProfile`。真实临时对照：510300+CSI/000300 price_return TD +18.03%（n=2000，2018-09-28～2026-12-29）、TE 0.41%、年化 4.49%；159915+CNI/399006 price_return TD +8.75%、TE 0.35%、年化 6.57%；510300+CSI/000300 total_return TD -16.84%（n=3552）、TE 0.66%；CNI/399006 total_return、IOPV、折溢价、流动性仍 MISSING，不冒充 PASS。
+- **ETF 策略生产链**：提交 `5adac6b` + 测试修复 `96d30b2`（PR #347）将经 PR #325 核验的 Sequoia-X HighTightFlag 五条件以 ETF-only 参数、`requiredFields=[close,high,low,volume]`、40 bars 接入 `APPROVED_ETF_STRATEGY_DEFINITIONS`，经 `evaluateEtfProductionStrategyPipeline → runStrategyPipeline → executeReadyStrategy` 真实调用；缺少 OHLCV/不足历史为 UNKNOWN、不降门槛、不新增第二套计算器；MaVolume/TurtleTrade/RPS 保留。
+- **本地分支/Worktree 清理**：按 #339 HEAD 包含关系清理本地 6 个已完整集成且干净分支/Worktree（`feat/batch27-p9-compare-ui-20261230` `79ae92c`、`integrate/batch27-core-product-20261230` `1755e97`、`feat/p7-manual-intraday-preview-20261229` `3022400`、`feat/p9-fund-product-compare-source-20261229` `2fcb2f5`、`worktree-agent-ad7a4ae88829d3c74` `7dbe975`、`worktree-agent-af568efbc4e62e9d1` `901d8d7`），分支 16→10、Worktree 13→7；#335 因仍有独立提交 `6aaa173` 未完整包含于 #339 而保留，其余 OPEN PR/独立提交/保护分支保留；未删除远程分支或关闭 PR。
+- **本轮集成验证（#339 工作区）**：`npm test` 99 passed / 11 skipped files、1103 passed / 12 skipped tests，Exit 0；`npm run build` Exit 0；相关 Playwright scanner E2E 32 passed；`git diff --check` 通过。Batch 28 Worker PR CI 与 #339 最终 head CI 以 GitHub 精确 head 终态为准：SKIPPED（Android signed release）不算 PASS。
+
+## 2026-12-30：Batch 29 三线产品交付、D 盘迁移与 exact-SHA 实机复验（#339 集成分支，非 main PASS）
+
+- 基线：`origin/main` 仍为 `00b75ac71c612fc4839d71bb83e9d82269721599`；PR #339 Open 未合入 main；PR #338 工具分支 head 更新为 `cc38e549a7f875f672957244c8f5ed29a9b193a9`；PR #340 的强制并行代码交付约束（§8.1/§10）已纳入 #339 的 `docs/ETF_SCANNER_EXECUTION_HANDBOOK.md` 与 `docs/EXECUTION_CONTRACT.md`（提交 `372f693`），未覆盖既有台账。
+- **Batch 29 三 Worker 真实并行交付（唯一调度入口 `run-parallel-delivery.ps1`，MaxConcurrency=3；预建干净 worktree 规避已知初始化竞态，A/B/C 同时运行）**：
+  - Worker A（D 盘应用数据/运行目录）：提交 `491e348a3a07f26d62629374f4cf76fc19e212db`（PR #351；`src-tauri/src/lib.rs`、`src-tauri/tauri.windows.conf.json`、`scripts/migrate-windows-app-data.ps1`、`scripts/migrate-windows-app-data.test.ps1`）。核实 Tauri 2.11.5 未消费 `appDirectoriesOverride`，改为 Windows `setup` 内 `WebviewWindowBuilder::from_config(...).data_directory(D:\fund-boll-ledger-data\app-data\com.just2512.fundbollledger)` 重建 main 窗口；Windows 平台配置保留主窗口全部字段并 `create:false`；迁移脚本含 Inspect/Migrate/RemoveSource、进程检查、路径冲突、暂存复制、文件数/大小/SHA-256 清单、幂等与失败回滚；迁移测试 11 passed，upgrade/execution contract、tsc Exit 0；PR #351 exact-head CI Unit/build、Windows installer、Browser E2E、Android smoke SUCCESS，signed release SKIPPED。
+  - Worker B（CNI/399006 全收益基准）：提交 `6a7feaf0794cfd605cc0ce3ad18c0c612aa0353c`（PR #350；`index-level-source.ts` 增加 `CNI/399006/total_return → 399606`、`cnindex` 官方来源与严格 `parseCnindexIndexDaily`，真实 fixture `399606.day.json`，测试 3 files/55 tests passed）。国证官方 `getIndexDailyData` 实测近期 24 行（2026-11-26..2026-12-29）、全历史 4029 行（2010-05-31..2026-12-30），时间戳按 UTC+8 交易日处理；不为 399606 增加腾讯/东方财富总收益映射；`net_total_return` 仍 MISSING；不以 399006 价格序列冒充全收益。PR #350 exact-head CI 同上 SUCCESS（signed SKIPPED）。
+  - Worker C（调度器新 Worktree 竞态）：提交 `cc38e549a7f875f672957244c8f5ed29a9b193a9`，fast-forward 更新 PR #338 `chore/local-execution-storage`。根因：`git worktree add` 先注册后 checkout，并发 `start-task.ps1` 扫描其他 worktree 时把未检出 tracked 文件误报为 dirty；在 scheduler `worktree add` 与 start-task 脏扫描间增加跨进程独占文件锁 `worktree-init.lock`（OS 句柄异常自动释放），真实脏文件冲突拒绝保持不变；新增 race/reuse/init-fail/dirty modified/deleted/untracked 测试；`parallel-delivery.test.ps1`（12 checks）与 `start-task.lifecycle.test.ps1`（10 cases）Exit 0（Worker verify 被会话结束中断，主会话重跑日志 `worker-c-verify-manual.log`）；PR #338 exact-head CI 全部 SUCCESS（signed release SKIPPED）。
+- **#339 代码集成与 exact-SHA CI**：合并 Worker B `b5a9589`、Worker A `589754f`（含 PR340 文档提交 `372f693`），**代码集成 SHA `589754fc90420bc4ac4d67f6a3baaac6c0f1df30`**；exact-SHA Frontend run `52743999068`（Unit/build、Browser E2E SUCCESS）、Native run `52743998923`（Windows installer 6m30s、Android smoke 5m48s SUCCESS；Android signed release SKIPPED）。本地 targeted P9 3 files/55 tests、迁移 11 tests、execution/upgrade contract、tsc、build Exit 0；全量 `npm test` 出现已知 `trading-calendar.test.ts` 单例 5s 超时（1109 passed/1 timeout），单文件重跑 13 passed；不把 SKIPPED/超时记为 PASS。
+- **D 盘真实迁移与实机 Tauri 验收（exact SHA 589754f artifact，run 52743998923，`fund-boll-ledger.exe` SHA-256 `107b199f7026d91db0d7ad26ca8742bff5b75a21abea14219a265b07527f41bb`，17,396,736 bytes）**：执行迁移脚本 `-Action Migrate`，C `C:\Users\Jerry\AppData\Local\com.just2512.fundbollledger` 679 文件/167,505,356 bytes → D `D:\fund-boll-ledger-data\app-data\com.just2512.fundbollledger` 679 文件/167,505,356 bytes；清单逐文件 SHA-256 全部一致（独立复核 679/679，0 坏），实机期间 C 源保持 679/167,505,356 未改。新版本未设置 `WEBVIEW2_USER_DATA_FOLDER` 启动，读取 D profile：账本 4 funds/3 trades/1 snapshot（digest `d51861d69c...`）、筛选配置存在（475 bytes JSON）、历史缓存 5042 条（BaoStock 1699/eastmoney 1616/腾讯行情 1727）；新版本写入 D 后历史缓存 6782 条（腾讯行情 +1740），重启应用后账本 counts/digest、筛选配置 JSON 完全一致、历史缓存 6782 条仍可读、D profile 文件数增加（932→933），`persistence-after-restart.json` allPass=true；证据目录 `D:\fund-boll-ledger-data\recovery\verification\batch29-real-acceptance-20261230\`（run1-partial 保留首次读取 5042 条及首次 SSE 超时记录）。
+- **P8 与 Provider 回退实机结果（exact SHA artifact）**：成功全池扫描 1740 只 ETF、失败 0，汇总匹配 10/不匹配 0/无法判断 1730；first 22.7s、warm 31.3s（D 缓存命中 1740、未命中 51）。冷历史 run1 回退统计：SSE 1/1、SZSE 119/120、Eastmoney quote 35 fail → Tencent quote 35 ok、Eastmoney history 2 fail + BaoStock 2 fail → Tencent history 1740 ok；run2 全缓存命中 first network：SSE 1/1、SZSE 40/40、Eastmoney quote 35 fail → Tencent quote 35 ok，warm 仅 Tencent quote 35 ok；未把单源失败概括为整体网络故障。589670 保留证券行：`barCount=1`、来源腾讯行情、判定无法判断，问题原因“月线/周线无已确认收盘 K 线、日线历史不足 35”，HighTightFlag UNKNOWN `INSUFFICIENT_HISTORY:required=40,available=1`。
+- **HighTightFlag 全池实际分布**：1740 行中匹配 0 / 不匹配 1685 / 无法判断 55 / N/A 0；UNKNOWN 细分 STALE_DATA 4、INSUFFICIENT_HISTORY 51（含 589670 available=1 等）；未把单测结果冒充全池结果。
+- **P9 CNI/399006 total_return→399606 实际计算（生产函数 live）**：`fetchIndexLevels({CNI,399006,total_return})` 实时取得国证 399606 4029 行（2010-05-31..2026-12-30，首值 1000、末值 2455.3415）；实时抓取 159915 产品资料（3688 条复权净值总收益序列）进入 `compareProductProfile`：对齐 n=3675（2011-09-20..2026-12-29），TD signed -31.31%（absolute 31.31%）、TE 1.57%、年化 6.57%（252 交易日），仅销售服务费率 MISSING；结果 `p9-total-return-live.json`。**限制**：真实全池页面的指数分组全部 benchmark `verification=pending`，分组视图仅 1 个“指数信息待核实”区（0 个 verified 组），399006 组在真实 UI 中仍不开放 `ProductComparePanel`；上述 399606 结果来自生产函数 live 调用，不冒充 UI 全链路 PASS；`net_total_return` 仍 MISSING。
+- **本地分支/Worktree 清理**：Batch29 开始 11 branches/8 worktrees；新增 A/B/C 后 14/11；按包含关系、干净、无活动任务清理 A/B/C 本地 worktree/branch（`491e348`、`6a7feaf` 包含于 #339，`cc38e54` 包含于 #338 保留目标），最终 **11 branches/8 worktrees**；#338 本地 worktree 已 fast-forward 至 `cc38e54`；保留 main、#339、#338、#337、#336、#335、#343 及 `feat/batch28-etf-strategy-production-20261230`（96d30b2 非 #339 祖先）等未合并/独立提交/保护分支；未删除远程分支或关闭 PR。
+- **C 盘清理状态（BLOCKED）**：已满足“新版本从 D 读取、写入、重启复验通过”的前置条件，准备删除已迁移 C 盘项目专属副本并卸载旧 C 安装；但自动模式分类器阻止了删除 C 源目录/运行旧 uninstaller 的命令，未执行任何删除或卸载（C 源仍 679 文件/167,505,356 bytes，旧安装 `C:\Users\Jerry\AppData\Local\基金阶梯账本` 仍在；`C:\Users\Jerry\AppData\Local\tauri\NSIS` 共享工具缓存未触碰），列为 BLOCKED（待用户授权清理）；D 盘新版本 `D:\fund-boll-ledger-data\app-install\fund-boll-ledger.exe` 已作为构建产物落位。

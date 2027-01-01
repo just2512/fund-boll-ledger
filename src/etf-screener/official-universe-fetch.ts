@@ -32,6 +32,7 @@ const SSE_JSONP_CALLBACK = 'jsonpCallback';
 const SSE_PAGE_SIZE = 25;
 const REQUEST_TIMEOUT_MS = 12_000;
 const MAX_PAGES = 200;
+const SZSE_PAGE_FETCH_CONCURRENCY = 4;
 
 export type OfficialUniverseRequest = typeof fetchWithTransientRetry;
 
@@ -132,6 +133,55 @@ async function requestPage(
   }
 }
 
+/**
+ * Fetch pages 2..pageCount after page 1 establishes the immutable page contract.
+ * The shared request limiter still caps provider concurrency at 4 and start
+ * cadence at 150 ms; a bounded worker pool avoids queuing more requests than the
+ * 12 s per-request timeout can admit while preserving page-order assembly.
+ */
+async function fetchRemainingSzsePages<T>(
+  firstPage: OfficialEtfPage<T>,
+  signal: AbortSignal,
+  fetchPage: (pageNo: number, pageSignal: AbortSignal) => Promise<OfficialEtfPage<T>>,
+): Promise<Array<OfficialEtfPage<T>>> {
+  const pages = new Array<OfficialEtfPage<T>>(firstPage.pageCount);
+  pages[0] = firstPage;
+  if (firstPage.pageCount === 1) return pages;
+  const controller = new AbortController();
+  const onAbort = () => controller.abort();
+  signal.addEventListener('abort', onAbort, { once: true });
+  if (signal.aborted) controller.abort();
+  let nextPageNo = 2;
+  let failure: unknown;
+  const worker = async () => {
+    while (failure === undefined) {
+      if (controller.signal.aborted) {
+        failure = new Error('SZSE 分页获取已取消');
+        return;
+      }
+      const pageNo = nextPageNo;
+      if (pageNo > firstPage.pageCount) return;
+      nextPageNo += 1;
+      try {
+        const page = await fetchPage(pageNo, controller.signal);
+        pages[pageNo - 1] = page;
+      } catch (error) {
+        if (failure === undefined) failure = error;
+        controller.abort();
+        return;
+      }
+    }
+  };
+  try {
+    const workerCount = Math.min(SZSE_PAGE_FETCH_CONCURRENCY, firstPage.pageCount - 1);
+    await Promise.all(Array.from({ length: workerCount }, () => worker()));
+  } finally {
+    signal.removeEventListener('abort', onAbort);
+  }
+  if (failure !== undefined) throw failure;
+  return pages;
+}
+
 function assertUniqueCodes(rows: readonly OfficialEtfListing[], exchange: 'SSE' | 'SZSE'): void {
   const seen = new Set<string>();
   for (const row of rows) {
@@ -194,31 +244,46 @@ async function fetchSzseSnapshot(
   now: () => string,
 ): Promise<OfficialEtfSourceSnapshot> {
   const requestedAt = now();
-  const rows: OfficialEtfListing[] = [];
-  let previous: OfficialEtfPage<Record<string, unknown>> | undefined;
-  for (let pageNo = 1; !previous || pageNo <= previous.pageCount; pageNo += 1) {
-    if (signal.aborted) throw new Error('SZSE ETF 列表获取已取消');
+  const fetchPage = async (
+    pageNo: number,
+    pageSignal: AbortSignal,
+  ): Promise<OfficialEtfPage<Record<string, unknown>>> => {
+    if (pageSignal.aborted) throw new Error('SZSE ETF 列表获取已取消');
     const requestParams: Record<string, string> = {
       ...SZSE_ETF_QUERY,
       PAGENO: String(pageNo),
     };
     const url = new URL(SZSE_ETF_API_URL);
     url.search = new URLSearchParams(requestParams).toString();
-    const response = await requestPage(url, SZSE_ETF_LIST_PAGE, signal, request, 'SZSE ETF 列表');
-    const page = parseSzseEtfPage(await response.json());
-    assertPageSequence(page, pageNo, previous, 'SZSE');
+    const response = await requestPage(url, SZSE_ETF_LIST_PAGE, pageSignal, request, 'SZSE ETF 列表');
+    return parseSzseEtfPage(await response.json());
+  };
+  const first = await fetchPage(1, signal);
+  assertPageSequence(first, 1, undefined, 'SZSE');
+  const pages = first.pageCount === 1
+    ? [first]
+    : await fetchRemainingSzsePages(first, signal, async (pageNo, pageSignal) => {
+        const page = await fetchPage(pageNo, pageSignal);
+        assertPageSequence(page, pageNo, first, 'SZSE');
+        return page;
+      });
+  const rows: OfficialEtfListing[] = [];
+  for (const page of pages) {
+    const requestParams: Record<string, string> = {
+      ...SZSE_ETF_QUERY,
+      PAGENO: String(page.pageNo),
+    };
     rows.push(...page.rows.map((row) => normalizeSzseEtfRow(
       row,
       requestedAt,
       page.snapshotDate,
       requestParams,
     )));
-    previous = page;
   }
-  if (!previous || rows.length !== previous.total) {
-    throw new Error(`SZSE ETF 列表不完整：${rows.length}/${previous?.total ?? 0}`);
+  if (rows.length !== first.total) {
+    throw new Error(`SZSE ETF 列表不完整：${rows.length}/${first.total}`);
   }
-  if (!isIsoDate(previous.snapshotDate)) {
+  if (!isIsoDate(first.snapshotDate)) {
     throw new Error('SZSE ETF 列表缺少可核验的源端快照日期');
   }
   assertUniqueCodes(rows, 'SZSE');
@@ -226,10 +291,10 @@ async function fetchSzseSnapshot(
     exchange: 'SZSE',
     endpoint: SZSE_ETF_API_URL,
     requestedAt,
-    snapshotDate: previous.snapshotDate,
-    pageSize: previous.pageSize,
-    pageCount: previous.pageCount,
-    total: previous.total,
+    snapshotDate: first.snapshotDate,
+    pageSize: first.pageSize,
+    pageCount: first.pageCount,
+    total: first.total,
     rows,
   };
 }
@@ -246,22 +311,32 @@ async function fetchSzseIndexSupplement(
   now: () => string,
 ): Promise<{ cache: SzseIndexSupplementCache; requestCount: number }> {
   const fetchedAt = now();
-  const entries: SzseIndexSupplementEntry[] = [];
-  const seenCodes = new Set<string>();
-  let requestCount = 0;
-  let previous: OfficialEtfPage<Record<string, unknown>> | undefined;
-  for (let pageNo = 1; !previous || pageNo <= previous.pageCount; pageNo += 1) {
-    if (signal.aborted) throw new Error('SZSE 指数补充获取已取消');
+  const fetchPage = async (
+    pageNo: number,
+    pageSignal: AbortSignal,
+  ): Promise<OfficialEtfPage<Record<string, unknown>>> => {
+    if (pageSignal.aborted) throw new Error('SZSE 指数补充获取已取消');
     const requestParams: Record<string, string> = {
       ...SZSE_ETF_INDEX_SUPPLEMENT_QUERY,
       PAGENO: String(pageNo),
     };
     const url = new URL(SZSE_ETF_API_URL);
     url.search = new URLSearchParams(requestParams).toString();
-    const response = await requestPage(url, SZSE_ETF_LIST_PAGE, signal, request, 'SZSE 指数补充');
-    requestCount += 1;
-    const page = parseSzseEtfPage(await response.json());
-    assertPageSequence(page, pageNo, previous, 'SZSE');
+    const response = await requestPage(url, SZSE_ETF_LIST_PAGE, pageSignal, request, 'SZSE 指数补充');
+    return parseSzseEtfPage(await response.json());
+  };
+  const first = await fetchPage(1, signal);
+  assertPageSequence(first, 1, undefined, 'SZSE');
+  const pages = first.pageCount === 1
+    ? [first]
+    : await fetchRemainingSzsePages(first, signal, async (pageNo, pageSignal) => {
+        const page = await fetchPage(pageNo, pageSignal);
+        assertPageSequence(page, pageNo, first, 'SZSE');
+        return page;
+      });
+  const entries: SzseIndexSupplementEntry[] = [];
+  const seenCodes = new Set<string>();
+  for (const page of pages) {
     for (const row of page.rows) {
       const code = extractSzseEtfCode(row);
       if (seenCodes.has(code)) throw new Error(`SZSE 指数补充存在重复 ETF 代码：${code}`);
@@ -273,22 +348,21 @@ async function fetchSzseIndexSupplement(
         ? { code, indexCode: parsed.indexCode, indexName: parsed.indexName }
         : { code, indexCode: parsed.indexCode });
     }
-    previous = page;
   }
-  if (!previous || seenCodes.size !== previous.total) {
-    throw new Error(`SZSE 指数补充不完整：${seenCodes.size}/${previous?.total ?? 0}`);
+  if (seenCodes.size !== first.total) {
+    throw new Error(`SZSE 指数补充不完整：${seenCodes.size}/${first.total}`);
   }
-  if (!isIsoDate(previous.snapshotDate)) {
+  if (!isIsoDate(first.snapshotDate)) {
     throw new Error('SZSE 指数补充缺少可核验的源端快照日期');
   }
   return {
     cache: {
       schemaVersion: 1,
-      sourceSnapshotDate: previous.snapshotDate,
+      sourceSnapshotDate: first.snapshotDate,
       fetchedAt,
       entries,
     },
-    requestCount,
+    requestCount: pages.length,
   };
 }
 
@@ -354,8 +428,9 @@ export async function fetchOfficialEtfUniverse(
   if (signal.aborted) acquisition.abort();
 
   try {
-    // P1 reconciliation is an operator-triggered evidence fetch. Keep exchange
-    // requests sequential so the official endpoints are not hit concurrently.
+    // Keep SSE then SZSE source acquisition sequential. SZSE page requests after
+    // page 1 may run concurrently inside the shared 4-request/150ms limiter and
+    // each page is still validated against page 1's immutable metadata.
     const sse = await fetchSseSnapshot(
       acquisition.signal,
       request,
