@@ -44,6 +44,278 @@ function memoryDriver(): HistoryCacheDriver & { values: Map<string, unknown> } {
   };
 }
 
+interface FakeIndexedDbOptions {
+  failPut?: (storeName: string, key: string, value: unknown) => boolean;
+}
+
+type FakeRequest = {
+  result: unknown;
+  error: unknown;
+  onsuccess: (() => void) | null;
+  onerror: (() => void) | null;
+};
+
+interface FakeDatabaseState {
+  version: number;
+  stores: Map<string, Map<string, unknown>>;
+}
+
+class FakeTransaction {
+  oncomplete: (() => void) | null = null;
+  onerror: (() => void) | null = null;
+  onabort: (() => void) | null = null;
+  error: unknown = null;
+  private readonly queue: Array<() => void> = [];
+  private scheduled = false;
+  private aborted = false;
+  private readonly snapshots: Map<string, Map<string, unknown>>;
+
+  constructor(
+    private readonly state: FakeDatabaseState,
+    readonly names: string[],
+    readonly mode: IDBTransactionMode,
+    private readonly options: FakeIndexedDbOptions,
+    readonly logOps: string[],
+  ) {
+    this.snapshots = new Map(names.map((name) => [name, new Map(state.stores.get(name)!)]));
+  }
+
+  enqueue(op: () => void): void {
+    this.queue.push(op);
+    if (!this.scheduled) {
+      this.scheduled = true;
+      queueMicrotask(() => this.drain());
+    }
+  }
+
+  private drain(): void {
+    this.scheduled = false;
+    const op = this.queue.shift();
+    if (!op) {
+      if (!this.aborted) this.oncomplete?.();
+      return;
+    }
+    if (this.aborted) return;
+    try {
+      op();
+    } catch (error) {
+      this.fail(error);
+      return;
+    }
+    if (this.aborted) return;
+    if (this.queue.length > 0) {
+      this.scheduled = true;
+      queueMicrotask(() => this.drain());
+      return;
+    }
+    this.oncomplete?.();
+  }
+
+  fail(error: unknown): void {
+    if (this.aborted) return;
+    this.aborted = true;
+    this.error = error;
+    this.queue.length = 0;
+    for (const [name, snapshot] of this.snapshots) {
+      const live = this.state.stores.get(name)!;
+      live.clear();
+      for (const [key, value] of snapshot) live.set(key, value);
+    }
+    this.onabort?.();
+  }
+
+  objectStore(name: string) {
+    if (!this.names.includes(name)) throw new Error(`NotFoundError: ${name}`);
+    const store = this.state.stores.get(name)!;
+    const makeRequest = (op: () => unknown): FakeRequest => {
+      const request: FakeRequest = { result: undefined, error: null, onsuccess: null, onerror: null };
+      this.enqueue(() => {
+        if (this.aborted) return;
+        const result = op();
+        request.result = result;
+        request.onsuccess?.();
+      });
+      return request;
+    };
+    const writable = () => {
+      if (this.mode !== 'readwrite') throw new Error('ReadOnlyError');
+    };
+    return {
+      get: (key: string) => {
+        this.logOps.push(`get:${name}`);
+        return makeRequest(() => {
+          const value = store.get(String(key));
+          return value === undefined ? undefined : structuredClone(value);
+        });
+      },
+      put: (value: unknown, key: string) => {
+        this.logOps.push(`put:${name}`);
+        return makeRequest(() => {
+          writable();
+          if (this.options.failPut?.(name, String(key), value)) throw new Error('fake put failure');
+          store.set(String(key), structuredClone(value));
+          return key;
+        });
+      },
+      delete: (key: string) => {
+        this.logOps.push(`delete:${name}`);
+        return makeRequest(() => {
+          writable();
+          store.delete(String(key));
+        });
+      },
+      clear: () => {
+        this.logOps.push(`clear:${name}`);
+        return makeRequest(() => {
+          writable();
+          store.clear();
+        });
+      },
+      getAll: () => {
+        this.logOps.push(`getAll:${name}`);
+        return makeRequest(() => [...store.values()].map((value) => structuredClone(value)));
+      },
+      getAllKeys: () => {
+        this.logOps.push(`getAllKeys:${name}`);
+        return makeRequest(() => [...store.keys()]);
+      },
+      openCursor: () => {
+        this.logOps.push(`openCursor:${name}`);
+        const entries = [...store.entries()];
+        let index = -1;
+        const request: FakeRequest = { result: undefined, error: null, onsuccess: null, onerror: null };
+        const advance = () => {
+          this.enqueue(() => {
+            index += 1;
+            if (index >= entries.length) {
+              request.result = null;
+              request.onsuccess?.();
+              return;
+            }
+            const [key, value] = entries[index]!;
+            request.result = {
+              key,
+              value: structuredClone(value),
+              continue: () => advance(),
+            };
+            request.onsuccess?.();
+          });
+        };
+        advance();
+        return request;
+      },
+    };
+  }
+}
+
+function createFakeIndexedDb(options: FakeIndexedDbOptions = {}) {
+  const databases = new Map<string, FakeDatabaseState>();
+  const log = {
+    transactions: [] as Array<{ stores: string[]; mode: IDBTransactionMode; ops: string[] }>,
+    openCalls: 0,
+  };
+  const openedDatabases: Array<{ onversionchange: ((event: IDBVersionChangeEvent) => void) | null }> = [];
+
+  const makeDb = (name: string, state: FakeDatabaseState) => {
+    const db = {
+      name,
+      get version() { return state.version; },
+      objectStoreNames: { contains: (storeName: string) => state.stores.has(storeName) },
+      createObjectStore: (storeName: string) => {
+        state.stores.set(storeName, new Map());
+        return {};
+      },
+      transaction: (stores: string | string[], mode: IDBTransactionMode = 'readonly') => {
+        const names = Array.isArray(stores) ? [...stores] : [stores];
+        for (const storeName of names) {
+          if (!state.stores.has(storeName)) throw new Error(`NotFoundError: ${storeName}`);
+        }
+        const logEntry = { stores: names, mode, ops: [] as string[] };
+        log.transactions.push(logEntry);
+        return new FakeTransaction(state, names, mode, options, logEntry.ops);
+      },
+      close: () => undefined,
+      onversionchange: null as ((event: IDBVersionChangeEvent) => void) | null,
+    };
+    openedDatabases.push(db);
+    return db;
+  };
+
+  const factory = {
+    open: (name: string, version = 1) => {
+      log.openCalls += 1;
+      const request = {
+        result: undefined as unknown,
+        onupgradeneeded: null as ((event: unknown) => void) | null,
+        onsuccess: null as ((event: unknown) => void) | null,
+        onerror: null as ((event: unknown) => void) | null,
+        onblocked: null as ((event: unknown) => void) | null,
+      };
+      queueMicrotask(() => {
+        let state = databases.get(name);
+        if (!state) {
+          state = { version: 0, stores: new Map() };
+          databases.set(name, state);
+        }
+        const oldVersion = state.version;
+        if (version > oldVersion) {
+          state.version = version;
+          request.result = makeDb(name, state);
+          request.onupgradeneeded?.({ oldVersion, newVersion: version, target: request });
+        } else {
+          request.result = makeDb(name, state);
+        }
+        request.onsuccess?.({ target: request });
+      });
+      return request;
+    },
+    deleteDatabase: () => { throw new Error('fake deleteDatabase is not implemented'); },
+  };
+
+  return { factory: factory as unknown as IDBFactory, databases, log, openedDatabases };
+}
+
+async function seedLegacyHistory(
+  factory: IDBFactory,
+  entries: ReadonlyArray<readonly [string, unknown]>,
+): Promise<void> {
+  const db = await new Promise<IDBDatabase>((resolve, reject) => {
+    const request = factory.open('fund-boll-ledger-etf-history', 1);
+    request.onupgradeneeded = () => {
+      if (!request.result.objectStoreNames.contains('history-records')) {
+        request.result.createObjectStore('history-records');
+      }
+    };
+    request.onsuccess = () => resolve(request.result);
+    request.onerror = () => reject(request.error);
+  });
+  await new Promise<void>((resolve, reject) => {
+    const tx = db.transaction('history-records', 'readwrite');
+    const store = tx.objectStore('history-records');
+    for (const [key, value] of entries) store.put(value, key);
+    tx.oncomplete = () => resolve();
+    tx.onerror = () => reject(tx.error);
+    tx.onabort = () => reject(tx.error);
+  });
+  db.close();
+}
+
+function identityFor(code: string, overrides: Partial<HistoryCacheIdentity> = {}): HistoryCacheIdentity {
+  return { ...identity, code, ...overrides };
+}
+
+function recordFor(
+  target: HistoryCacheIdentity,
+  options: { historyComplete?: boolean; nextPageEnd?: string } = {},
+): HistoryCacheRecord {
+  return createHistoryCacheRecord({
+    identity: target,
+    fetchedAt: '2026-12-07T00:00:00.000Z',
+    bars: [{ date: '2026-12-04', close: 4.2 }, { date: '2026-12-07', close: 4.3 }],
+    ...options,
+  });
+}
+
 describe('scanner history cache repository', () => {
   it('returns missing without manufacturing an empty history', async () => {
     const driver = memoryDriver();
@@ -83,39 +355,50 @@ describe('scanner history cache repository', () => {
 
 
   it('reuses one open connection across cache reads and writes', async () => {
-    const values = new Map<string, unknown>();
+    const records = new Map<string, unknown>();
+    const headers = new Map<string, unknown>();
     const db = {
       objectStoreNames: { contains: () => true },
       close: vi.fn(),
       onversionchange: null as ((event: IDBVersionChangeEvent) => void) | null,
-      transaction: vi.fn((_store: string, mode: IDBTransactionMode) => {
+      transaction: vi.fn((stores: string | string[], mode: IDBTransactionMode) => {
+        const names = Array.isArray(stores) ? stores : [stores];
         const tx: {
           oncomplete: (() => void) | null;
           onerror: (() => void) | null;
           onabort: (() => void) | null;
-          objectStore: () => {
+          objectStore: (name: string) => {
             get: (key: string) => IDBRequest<unknown>;
             put: (value: unknown, key: string) => void;
+            delete: (key: string) => void;
           };
         } = {
           oncomplete: null,
           onerror: null,
           onabort: null,
-          objectStore: () => ({
-            get: (key) => {
-              const request = { result: values.get(key), onsuccess: null as (() => void) | null, onerror: null };
-              queueMicrotask(() => {
-                request.onsuccess?.();
-                tx.oncomplete?.();
-              });
-              return request as unknown as IDBRequest<unknown>;
-            },
-            put: (value, key) => {
-              expect(mode).toBe('readwrite');
-              values.set(key, value);
-              queueMicrotask(() => tx.oncomplete?.());
-            },
-          }),
+          objectStore: (name: string) => {
+            const store = name === 'history-manifest' ? headers : records;
+            return {
+              get: (key) => {
+                const request = { result: store.get(key), onsuccess: null as (() => void) | null, onerror: null };
+                queueMicrotask(() => {
+                  request.onsuccess?.();
+                  tx.oncomplete?.();
+                });
+                return request as unknown as IDBRequest<unknown>;
+              },
+              put: (value, key) => {
+                expect(mode).toBe('readwrite');
+                expect(names).toEqual(['history-records', 'history-manifest']);
+                store.set(key, value);
+                queueMicrotask(() => tx.oncomplete?.());
+              },
+              delete: (key) => {
+                store.delete(key);
+                queueMicrotask(() => tx.oncomplete?.());
+              },
+            };
+          },
         };
         return tx as unknown as IDBTransaction;
       }),
@@ -135,8 +418,12 @@ describe('scanner history cache repository', () => {
     await expect(firstRead).resolves.toBeUndefined();
     await driver.put('second', record());
     await expect(driver.get('second')).resolves.toEqual(record());
+    // The record is filed under a key that does not match its identity, so no
+    // completed header entry is recorded for it.
+    expect(headers.has('second')).toBe(false);
 
     expect(factory.open).toHaveBeenCalledTimes(1);
+    expect(factory.open).toHaveBeenCalledWith('fund-boll-ledger-etf-history', 2);
     expect(db.transaction).toHaveBeenCalledTimes(3);
     expect(db.close).not.toHaveBeenCalled();
   });
@@ -504,5 +791,222 @@ describe('OHLCV cache storage roundtrip', () => {
     await repository.save(value);
     const loaded = await repository.load({ ...identity, parserVersion: 'eastmoney-kline-v2' });
     expect(loaded).toEqual({ valid: true, record: value });
+  });
+});
+
+describe('persisted header manifest and legacy backfill', () => {
+  const HISTORY_DB = 'fund-boll-ledger-etf-history';
+
+  function legacyFixture() {
+    const validId = identityFor('510300');
+    const legacyId = identityFor('510500');
+    const incompleteId = identityFor('510700');
+    const barCorruptId = identityFor('510800');
+    const corruptKeyId = identityFor('510810');
+    const invalidFlagId = identityFor('510820');
+    const misplacedId = identityFor('510600');
+
+    const valid = recordFor(validId);
+    const legacyRecord = recordFor(legacyId);
+    delete (legacyRecord as unknown as Record<string, unknown>).historyComplete;
+    const incomplete = recordFor(incompleteId, { historyComplete: false, nextPageEnd: '20200101' });
+    const barCorrupt = recordFor(barCorruptId);
+    barCorrupt.bars[0] = { ...barCorrupt.bars[0]!, close: 0 };
+    const corruptKey = { ...recordFor(corruptKeyId), cacheKey: `${recordFor(corruptKeyId).cacheKey}x` };
+    const invalidFlag = { ...recordFor(invalidFlagId), historyComplete: 'true' as unknown as boolean };
+    const misplaced = recordFor(misplacedId);
+    const misplacedKey = historyCacheIdentityKey({
+      ...misplacedId,
+      provider: 'BaoStock',
+      parserVersion: 'baostock-rust-v2',
+    });
+
+    const entries: Array<[string, unknown]> = [
+      [historyCacheIdentityKey(validId), valid],
+      [historyCacheIdentityKey(legacyId), legacyRecord],
+      [historyCacheIdentityKey(incompleteId), incomplete],
+      [historyCacheIdentityKey(barCorruptId), barCorrupt],
+      [historyCacheIdentityKey(corruptKeyId), corruptKey],
+      [historyCacheIdentityKey(invalidFlagId), invalidFlag],
+      [misplacedKey, misplaced],
+    ];
+    const expected = [
+      [historyCacheIdentityKey(validId), { historyComplete: true }],
+      [historyCacheIdentityKey(legacyId), { historyComplete: true }],
+      [historyCacheIdentityKey(incompleteId), { historyComplete: false }],
+      [historyCacheIdentityKey(barCorruptId), { historyComplete: true }],
+    ].sort(([a], [b]) => String(a).localeCompare(String(b))) as Array<[string, { historyComplete: boolean }]>;
+    return { validId, legacyId, incompleteId, barCorruptId, corruptKeyId, invalidFlagId, misplacedKey, entries, expected, barCorrupt };
+  }
+
+  it('backfills a legacy v1 database once, filters invalid headers, and later manifests never scan full records', async () => {
+    const fixture = legacyFixture();
+    const fake = createFakeIndexedDb();
+    await seedLegacyHistory(fake.factory, fixture.entries);
+    const driver = createIndexedDbHistoryCacheDriver(fake.factory);
+    const repository = createHistoryCacheRepository(driver);
+
+    const first = await repository.loadManifest!();
+    expect([...(first?.entries() ?? [])].sort(([a], [b]) => String(a).localeCompare(String(b))))
+      .toEqual(fixture.expected);
+    expect(first?.has(fixture.misplacedKey)).toBe(false);
+    expect(first?.has(historyCacheIdentityKey(fixture.corruptKeyId))).toBe(false);
+    expect(first?.has(historyCacheIdentityKey(fixture.invalidFlagId))).toBe(false);
+    // Loaded through the exact same header validation as the streaming manifest.
+    expect(first?.get(historyCacheIdentityKey(fixture.incompleteId)))
+      .toEqual({ historyComplete: false });
+
+    // The v1 database was upgraded in place; every full record is still stored untouched.
+    const state = fake.databases.get(HISTORY_DB)!;
+    expect(state.version).toBe(2);
+    expect([...state.stores.keys()].sort()).toEqual(['history-manifest', 'history-records']);
+    expect(state.stores.get('history-records')!.size).toBe(fixture.entries.length);
+    expect(state.stores.get('history-records')!.get(historyCacheIdentityKey(fixture.validId)))
+      .toEqual(recordFor(fixture.validId));
+    expect(state.stores.get('history-manifest')!.size).toBe(fixture.expected.length + 1);
+    const migrationTx = fake.log.transactions.find((tx) => tx.ops.includes('openCursor:history-records'));
+    expect(migrationTx).toBeDefined();
+    expect(migrationTx?.mode).toBe('readwrite');
+    expect(migrationTx?.stores).toEqual(['history-records', 'history-manifest']);
+
+    // Second call reads only the header store: no cursor scan, no connection reopen.
+    fake.log.transactions.length = 0;
+    const opensBefore = fake.log.openCalls;
+    const second = await repository.loadManifest!();
+    expect([...(second?.entries() ?? [])].sort(([a], [b]) => String(a).localeCompare(String(b))))
+      .toEqual(fixture.expected);
+    expect(fake.log.openCalls).toBe(opensBefore);
+    expect(fake.log.transactions.length).toBeGreaterThan(0);
+    expect(fake.log.transactions.every((tx) => !tx.stores.includes('history-records'))).toBe(true);
+    expect(fake.log.transactions.flatMap((tx) => tx.ops).some((op) => op.startsWith('openCursor'))).toBe(false);
+    expect(state.stores.get('history-records')!.size).toBe(fixture.entries.length);
+
+    // A header-valid record with corrupt bars still fails full validation on read:
+    // the manifest is plan metadata only and never bypasses load/loadMany validation.
+    expect(second?.get(historyCacheIdentityKey(fixture.barCorruptId)))
+      .toEqual({ historyComplete: true });
+    const loaded = await repository.loadMany!([fixture.barCorruptId]);
+    expect(loaded?.get(historyCacheIdentityKey(fixture.barCorruptId)))
+      .toMatchObject({ valid: false, reason: 'bar_invalid:0' });
+    await expect(repository.load(fixture.barCorruptId))
+      .resolves.toMatchObject({ valid: false, reason: 'bar_invalid:0' });
+    await expect(repository.load(fixture.validId))
+      .resolves.toMatchObject({ valid: true });
+  });
+
+  it('keeps the persisted manifest consistent with save, overwrite, and invalid direct puts', async () => {
+    const fake = createFakeIndexedDb();
+    const driver = createIndexedDbHistoryCacheDriver(fake.factory);
+    const repository = createHistoryCacheRepository(driver);
+
+    // First load on an empty v2 database writes the backfill marker; later manifests are header-only.
+    expect([...(await repository.loadManifest!())?.entries() ?? []]).toEqual([]);
+    fake.log.transactions.length = 0;
+
+    const completeId = identityFor('510300');
+    const completeKey = historyCacheIdentityKey(completeId);
+    await repository.save(recordFor(completeId));
+    expect((await repository.loadManifest!())?.get(completeKey)).toEqual({ historyComplete: true });
+    expect(fake.log.transactions.some((tx) =>
+      tx.mode === 'readwrite'
+      && tx.stores.includes('history-records')
+      && tx.stores.includes('history-manifest'))).toBe(true);
+    expect(fake.log.transactions.flatMap((tx) => tx.ops).some((op) => op.startsWith('openCursor'))).toBe(false);
+
+    const partialId = identityFor('510500');
+    const partialKey = historyCacheIdentityKey(partialId);
+    await repository.save(recordFor(partialId, { historyComplete: false, nextPageEnd: '20200101' }));
+    expect((await repository.loadManifest!())?.get(partialKey)).toEqual({ historyComplete: false });
+
+    // Overwriting the same identity replaces its header in the same transaction.
+    await repository.save(recordFor(partialId));
+    expect((await repository.loadManifest!())?.get(partialKey)).toEqual({ historyComplete: true });
+    await repository.save(recordFor(partialId, { historyComplete: false, nextPageEnd: '20200101' }));
+    expect((await repository.loadManifest!())?.get(partialKey)).toEqual({ historyComplete: false });
+
+    // A record stored without going through repository.save (invalid header) must
+    // not leave a completed header behind.
+    const rawId = identityFor('510600');
+    const rawKey = historyCacheIdentityKey(rawId);
+    const rawRecord = recordFor(rawId);
+    await driver.put(rawKey, { ...rawRecord, cacheKey: `${rawRecord.cacheKey}x` });
+    expect((await repository.loadManifest!())?.has(rawKey)).toBe(false);
+    await expect(repository.load(rawId)).resolves.toMatchObject({ valid: false, reason: 'cache_key_mismatch' });
+    await driver.put(rawKey, rawRecord);
+    expect((await repository.loadManifest!())?.get(rawKey)).toEqual({ historyComplete: true });
+  });
+
+  it('does not leave a dirty header when either store write fails', async () => {
+    let failPut: FakeIndexedDbOptions['failPut'] | undefined;
+    const fake = createFakeIndexedDb({
+      failPut: (storeName, key, value) => failPut?.(storeName, key, value) ?? false,
+    });
+    const driver = createIndexedDbHistoryCacheDriver(fake.factory);
+    const repository = createHistoryCacheRepository(driver);
+    await repository.loadManifest!();
+
+    const id = identityFor('510300');
+    const key = historyCacheIdentityKey(id);
+    const original = recordFor(id);
+    await repository.save(original);
+    expect((await repository.loadManifest!())?.get(key)).toEqual({ historyComplete: true });
+
+    // Header store write fails: the full record write rolls back with it.
+    const replacement = createHistoryCacheRecord({
+      identity: id,
+      fetchedAt: '2026-12-08T00:00:00.000Z',
+      bars: [{ date: '2026-12-04', close: 4.2 }, { date: '2026-12-07', close: 4.3 }],
+    });
+    failPut = (storeName) => storeName === 'history-manifest';
+    await expect(repository.save(replacement)).rejects.toThrow();
+    failPut = undefined;
+    await expect(repository.load(id)).resolves.toEqual({ valid: true, record: original });
+    expect((await repository.loadManifest!())?.get(key)).toEqual({ historyComplete: true });
+
+    // Records store write fails: no header for the new identity is committed either.
+    const newId = identityFor('510500');
+    const newKey = historyCacheIdentityKey(newId);
+    failPut = (storeName) => storeName === 'history-records';
+    await expect(repository.save(recordFor(newId))).rejects.toThrow();
+    failPut = undefined;
+    expect((await repository.loadManifest!())?.has(newKey)).toBe(false);
+    const records = fake.databases.get(HISTORY_DB)!.stores.get('history-records')!;
+    expect(records.has(newKey)).toBe(false);
+    expect(records.get(key)).toEqual(original);
+  });
+
+  it('retries an interrupted backfill on the next loadManifest instead of exposing a partial manifest', async () => {
+    const fixture = legacyFixture();
+    const validKey = historyCacheIdentityKey(fixture.validId);
+    let failHeaderPut = true;
+    const fake = createFakeIndexedDb({
+      failPut: (storeName, key, value) =>
+        failHeaderPut && storeName === 'history-manifest' && key === validKey && typeof value === 'object' && value !== null,
+    });
+    await seedLegacyHistory(fake.factory, [[validKey, recordFor(fixture.validId)]]);
+    const driver = createIndexedDbHistoryCacheDriver(fake.factory);
+    const repository = createHistoryCacheRepository(driver);
+
+    await expect(repository.loadManifest!()).rejects.toThrow();
+    const state = fake.databases.get(HISTORY_DB)!;
+    expect(state.version).toBe(2);
+    expect(state.stores.get('history-manifest')!.size).toBe(0);
+    expect(state.stores.get('history-records')!.size).toBe(1);
+
+    failHeaderPut = false;
+    const manifest = await repository.loadManifest!();
+    expect(manifest?.get(validKey)).toEqual({ historyComplete: true });
+    expect(state.stores.get('history-manifest')!.get('__manifest-migration__')).toBe(1);
+    expect(state.stores.get('history-records')!.size).toBe(1);
+  });
+
+  it('reopens the scanner-only database after a versionchange closes the connection', async () => {
+    const fake = createFakeIndexedDb();
+    const driver = createIndexedDbHistoryCacheDriver(fake.factory);
+    await driver.get('missing');
+    expect(fake.log.openCalls).toBe(1);
+    fake.openedDatabases[0]!.onversionchange?.({} as IDBVersionChangeEvent);
+    await driver.get('missing');
+    expect(fake.log.openCalls).toBe(2);
   });
 });

@@ -8,8 +8,15 @@ import {
 import { isIsoDate } from '../iso-date';
 
 const DATABASE_NAME = 'fund-boll-ledger-etf-history';
-const DATABASE_VERSION = 1;
+// Version 2 adds the scanner-only header manifest store; version 1 databases are
+// upgraded in place and their existing full records are kept untouched.
+const DATABASE_VERSION = 2;
 const STORE_NAME = 'history-records';
+const MANIFEST_STORE_NAME = 'history-manifest';
+// Identity keys always contain '|', so this reserved key cannot collide with one.
+// Its presence marks that the header store was backfilled from every record.
+const MANIFEST_MIGRATION_KEY = '__manifest-migration__';
+const MANIFEST_MIGRATION_VERSION = 1;
 
 /** Header-only cache metadata kept in the whole-market scan manifest; bars are never retained. */
 export interface HistoryCacheManifestEntry {
@@ -24,6 +31,11 @@ export interface HistoryCacheDriver {
   scan?(onEntry: (key: string, value: unknown) => void): Promise<void>;
   /** Read several records in one readonly transaction (one ETF's provider caches). */
   getMany?(keys: readonly string[]): Promise<ReadonlyMap<string, unknown>>;
+  /**
+   * Read the persisted header-only manifest. A driver that keeps no header store
+   * omits this method so callers fall back to the streaming scan.
+   */
+  loadManifest?(): Promise<HistoryCacheManifest | undefined>;
 }
 
 export interface HistoryCacheRepository {
@@ -42,6 +54,77 @@ export function historyCacheIdentityKey(identity: HistoryCacheIdentity): string 
   ].join('|');
 }
 
+function isPersistedManifestEntry(value: unknown): value is HistoryCacheManifestEntry {
+  return value !== null && typeof value === 'object' && !Array.isArray(value)
+    && typeof (value as { historyComplete?: unknown }).historyComplete === 'boolean';
+}
+
+/** Read the header store in one readonly transaction; undefined until the one-time backfill ran. */
+function readPersistedManifest(db: IDBDatabase): Promise<HistoryCacheManifest | undefined> {
+  return new Promise<HistoryCacheManifest | undefined>((resolve, reject) => {
+    const tx = db.transaction(MANIFEST_STORE_NAME, 'readonly');
+    const store = tx.objectStore(MANIFEST_STORE_NAME);
+    const markerRequest = store.get(MANIFEST_MIGRATION_KEY);
+    const keysRequest = store.getAllKeys();
+    const valuesRequest = store.getAll();
+    let marker: unknown;
+    let keys: unknown[] = [];
+    let values: unknown[] = [];
+    markerRequest.onsuccess = () => { marker = markerRequest.result; };
+    keysRequest.onsuccess = () => { keys = keysRequest.result; };
+    valuesRequest.onsuccess = () => { values = valuesRequest.result; };
+    tx.oncomplete = () => {
+      if (marker !== MANIFEST_MIGRATION_VERSION) {
+        resolve(undefined);
+        return;
+      }
+      const manifest = new Map<string, HistoryCacheManifestEntry>();
+      for (const [index, key] of keys.entries()) {
+        if (key === MANIFEST_MIGRATION_KEY) continue;
+        const value = values[index];
+        if (isPersistedManifestEntry(value)) manifest.set(String(key), { historyComplete: value.historyComplete });
+      }
+      resolve(manifest);
+    };
+    tx.onerror = () => reject(tx.error ?? new Error('读取扫描历史缓存头清单事务失败'));
+    tx.onabort = () => reject(tx.error ?? new Error('读取扫描历史缓存头清单事务已中断'));
+  });
+}
+
+/**
+ * One-time backfill from the full records. It validates each record header with the
+ * same cacheManifestEntryOf rules as the streaming manifest, atomically replaces the
+ * header store, and only then writes the migration marker, so an interrupted backfill
+ * is retried on the next loadManifest instead of leaving a partial manifest.
+ */
+function backfillPersistedManifest(db: IDBDatabase): Promise<HistoryCacheManifest> {
+  return new Promise<HistoryCacheManifest>((resolve, reject) => {
+    const manifest = new Map<string, HistoryCacheManifestEntry>();
+    const tx = db.transaction([STORE_NAME, MANIFEST_STORE_NAME], 'readwrite');
+    const headers = tx.objectStore(MANIFEST_STORE_NAME);
+    headers.clear();
+    const request = tx.objectStore(STORE_NAME).openCursor();
+    request.onsuccess = () => {
+      const cursor = request.result;
+      if (!cursor) {
+        headers.put(MANIFEST_MIGRATION_VERSION, MANIFEST_MIGRATION_KEY);
+        return;
+      }
+      const key = String(cursor.key);
+      const entry = cacheManifestEntryOf(key, cursor.value);
+      if (entry) {
+        headers.put(entry, key);
+        manifest.set(key, entry);
+      }
+      cursor.continue();
+    };
+    request.onerror = () => reject(request.error ?? new Error('迁移扫描历史缓存头清单失败'));
+    tx.oncomplete = () => resolve(manifest);
+    tx.onerror = () => reject(tx.error ?? new Error('迁移扫描历史缓存头清单事务失败'));
+    tx.onabort = () => reject(tx.error ?? new Error('迁移扫描历史缓存头清单事务已中断'));
+  });
+}
+
 /** Durable scanner-only IndexedDB driver. It never opens or changes the ledger database. */
 export function createIndexedDbHistoryCacheDriver(
   factory: IDBFactory = globalThis.indexedDB,
@@ -53,6 +136,7 @@ export function createIndexedDbHistoryCacheDriver(
   // cycles during a full-pool scan. The connection is released on versionchange.
   let connection: IDBDatabase | undefined;
   let opening: Promise<IDBDatabase> | undefined;
+  let manifestBackfill: Promise<HistoryCacheManifest> | undefined;
 
   const open = (): Promise<IDBDatabase> => {
     if (connection) return Promise.resolve(connection);
@@ -63,6 +147,9 @@ export function createIndexedDbHistoryCacheDriver(
       request.onupgradeneeded = () => {
         if (!request.result.objectStoreNames.contains(STORE_NAME)) {
           request.result.createObjectStore(STORE_NAME);
+        }
+        if (!request.result.objectStoreNames.contains(MANIFEST_STORE_NAME)) {
+          request.result.createObjectStore(MANIFEST_STORE_NAME);
         }
       };
 
@@ -115,13 +202,26 @@ export function createIndexedDbHistoryCacheDriver(
     },
     async put(key, value) {
       const db = await open();
+      // The full record and its header entry commit in one transaction, so a
+      // failed write leaves neither a new record nor a dirty header behind.
+      const entry = cacheManifestEntryOf(key, value);
       await new Promise<void>((resolve, reject) => {
-        const tx = db.transaction(STORE_NAME, 'readwrite');
+        const tx = db.transaction([STORE_NAME, MANIFEST_STORE_NAME], 'readwrite');
         tx.objectStore(STORE_NAME).put(value, key);
+        const headers = tx.objectStore(MANIFEST_STORE_NAME);
+        if (entry) headers.put(entry, key);
+        else headers.delete(key);
         tx.oncomplete = () => resolve();
         tx.onerror = () => reject(tx.error ?? new Error('写入扫描历史缓存失败'));
         tx.onabort = () => reject(tx.error ?? new Error('扫描历史缓存写入事务已中断'));
       });
+    },
+    async loadManifest() {
+      const db = await open();
+      const persisted = await readPersistedManifest(db);
+      if (persisted) return persisted;
+      manifestBackfill ??= backfillPersistedManifest(db).finally(() => { manifestBackfill = undefined; });
+      return manifestBackfill;
     },
     async scan(onEntry) {
       const db = await open();
@@ -260,6 +360,7 @@ export function createHistoryCacheRepository(driver: HistoryCacheDriver): Histor
       await driver.put(historyCacheIdentityKey(record), validation.record);
     },
     async loadManifest() {
+      if (driver.loadManifest) return driver.loadManifest();
       if (!driver.scan) return undefined;
       const manifest = new Map<string, HistoryCacheManifestEntry>();
       await driver.scan((key, raw) => {
