@@ -1,6 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import { emptyFilterConfig } from './presets';
-import { evaluateEtfRowWithStrategyPipeline } from './etf-strategy-adapter';
+import { compileFilterConfig } from './filter';
+import { evaluateEtfRowWithCompiledPlan, evaluateEtfRowWithStrategyPipeline } from './etf-strategy-adapter';
 import type { EtfScanRow, PeriodMetricSnapshot } from './types';
 
 const point = (date: string) => ({
@@ -219,5 +220,143 @@ describe('ETF production strategy adapter', () => {
     const result = evaluateEtfRowWithStrategyPipeline(row, config, 'none');
     expect(result.overall).toBe('invalid_config');
     expect(result.reason).toBe('INVALID_FILTER_CONFIG');
+  });
+});
+
+describe('ETF 行求值计划复用（Batch40）', () => {
+  it('无效配置编译失败且公共入口仍返回 INVALID_FILTER_CONFIG', () => {
+    const config = readyConfig();
+    config.daily.rules = [];
+    const compiled = compileFilterConfig(config);
+    expect(compiled.plan).toBeNull();
+    expect(compiled.errors).toContain('daily 已启用但没有有效规则');
+    const result = evaluateEtfRowWithStrategyPipeline(row, config, 'none');
+    expect(result).toEqual({
+      overall: 'invalid_config',
+      periods: { monthly: 'disabled', weekly: 'disabled', daily: 'disabled' },
+      reason: 'INVALID_FILTER_CONFIG',
+    });
+  });
+
+  it('全周期禁用且未选策略（空配置）保持 invalid_config', () => {
+    const config = emptyFilterConfig();
+    expect(compileFilterConfig(config).plan).toBeNull();
+    const result = evaluateEtfRowWithStrategyPipeline(row, config, 'none');
+    expect(result.overall).toBe('invalid_config');
+    expect(result.reason).toBe('INVALID_FILTER_CONFIG');
+  });
+
+  it.each([
+    ['就绪匹配', () => ({ rowData: row, config: readyConfig(), adjustment: 'none' as const })],
+    ['stale 仪器', () => ({ rowData: { ...row, instrumentStatus: 'stale' as const }, config: readyConfig(), adjustment: 'none' as const })],
+    ['suspended 仪器', () => ({ rowData: { ...row, instrumentStatus: 'suspended' as const }, config: readyConfig(), adjustment: 'none' as const })],
+    ['qfq 复权', () => ({ rowData: row, config: readyConfig(), adjustment: 'qfq' as const })],
+    ['跨周期 AND 含 null', () => {
+      const config = readyConfig();
+      config.monthly.minBars = 100;
+      return {
+        rowData: { ...row, periods: { ...row.periods, monthly: { ...period('monthly', 'insufficient_history'), barCount: 10 } } },
+        config,
+        adjustment: 'none' as const,
+      };
+    }],
+    ['跨周期 OR', () => {
+      const config = readyConfig();
+      config.periodCombine = 'or';
+      config.daily.enabled = false;
+      return { rowData: row, config, adjustment: 'none' as const };
+    }],
+    ['lag + cross 规则', () => {
+      const config = readyConfig();
+      config.weekly.rules = [
+        { kind: 'compare', left: { kind: 'metric', metric: 'dif', lagBars: 5, transform: 'abs' }, op: 'gt', right: { kind: 'constant', value: 0.01, unit: 'canonical-price-difference' } },
+        { kind: 'cross', metric: 'dif', direction: 'up', withinBars: 3 },
+      ];
+      return { rowData: row, config, adjustment: 'none' as const };
+    }],
+    ['历史尾部不足（readiness 未通过）', () => {
+      const config = readyConfig();
+      config.weekly.rules = [{ kind: 'cross', metric: 'histogram', direction: 'up', withinBars: 5 }];
+      const weekly = period('weekly');
+      return {
+        rowData: { ...row, periods: { ...row.periods, weekly: { ...weekly, historyTail: weekly.historyTail.slice(-3) } } },
+        config,
+        adjustment: 'none' as const,
+      };
+    }],
+    ['策略缺省结果 → STRATEGY_RESULT_MISSING', () => {
+      const config = readyConfig();
+      config.strategies = ['sequoia-ma-volume', 'ma-alignment'];
+      return { rowData: row, config, adjustment: 'none' as const };
+    }],
+    ['策略资产类型不匹配 → STRATEGY_RESULT_ASSET_MISMATCH', () => {
+      const config = readyConfig();
+      config.strategies = ['sequoia-ma-volume', 'ma-alignment'];
+      const rowData: EtfScanRow = {
+        ...row,
+        strategyResults: [
+          { strategyId: 'sequoia-ma-volume', assetType: 'stock', status: 'MATCH' },
+          { strategyId: 'ma-alignment', assetType: 'etf', status: 'MATCH' },
+        ],
+      };
+      return { rowData, config, adjustment: 'none' as const };
+    }],
+    ['仅策略（周期全禁用）', () => {
+      const config = readyConfig();
+      config.monthly.enabled = config.weekly.enabled = config.daily.enabled = false;
+      config.strategies = ['ma-alignment'];
+      const rowData: EtfScanRow = {
+        ...row,
+        strategyResults: [{ strategyId: 'ma-alignment', assetType: 'etf', status: 'MATCH' }],
+      };
+      return { rowData, config, adjustment: 'none' as const };
+    }],
+  ])('计划复用求值与公共入口逐行一致：%s', (_label, build) => {
+    const { rowData, config, adjustment } = build();
+    const compiled = compileFilterConfig(config);
+    const expected = evaluateEtfRowWithStrategyPipeline(rowData, config, adjustment);
+    if (compiled.plan === null) {
+      expect(expected.reason).toBe('INVALID_FILTER_CONFIG');
+      return;
+    }
+    const first = evaluateEtfRowWithCompiledPlan(rowData, compiled.plan, adjustment);
+    const second = evaluateEtfRowWithCompiledPlan(rowData, compiled.plan, adjustment);
+    expect(first).toEqual(expected);
+    expect(second).toEqual(expected);
+    // 每次调用的结果对象与 periods 互相独立。
+    first.periods.daily = 'false';
+    expect(evaluateEtfRowWithCompiledPlan(rowData, compiled.plan, adjustment).periods.daily).toBe(expected.periods.daily);
+  });
+
+  it('同一计划对多行重复求值不改变配置/行数据，且结果与逐行公共入口一致', () => {
+    const config = readyConfig();
+    config.strategies = ['ma-alignment'];
+    const rows: EtfScanRow[] = [
+      row,
+      { ...row, code: '510500', instrumentStatus: 'stale' },
+      { ...row, code: '159915', periods: { ...row.periods, daily: { ...period('daily'), barCount: 20 } } },
+      { ...row, code: '588000', strategyResults: [{ strategyId: 'ma-alignment', assetType: 'etf', status: 'NO_MATCH' }] },
+      {
+        ...row,
+        code: '588001',
+        strategyResults: [{ strategyId: 'ma-alignment', assetType: 'etf', status: 'MATCH' }],
+      },
+    ];
+    const configSnapshot = JSON.stringify(config);
+    const rowsSnapshot = JSON.stringify(rows);
+    const compiled = compileFilterConfig(config);
+    expect(compiled.plan).not.toBeNull();
+    const planned = rows.map((candidate) => evaluateEtfRowWithCompiledPlan(candidate, compiled.plan!, 'none'));
+    const publicResults = rows.map((candidate) => evaluateEtfRowWithStrategyPipeline(candidate, config, 'none'));
+    expect(planned).toEqual(publicResults);
+    expect(JSON.stringify(config)).toBe(configSnapshot);
+    expect(JSON.stringify(rows)).toBe(rowsSnapshot);
+  });
+
+  it('计划复用时配置中的策略参数与算法版本仍与公共入口一致', () => {
+    const config = readyConfig();
+    const compiled = compileFilterConfig(config);
+    expect(compiled.plan?.config).toBe(config);
+    expect(compiled.plan?.periods.weekly.condition).toBe(config.weekly);
   });
 });

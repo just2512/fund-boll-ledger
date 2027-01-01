@@ -9,6 +9,7 @@
 import { MIN_MACD_BARS } from '../macd';
 import { APPROVED_STRATEGY_IDS } from './types';
 import type {
+  ApprovedStrategyId,
   CompareOp,
   FilterConfig,
   LagBars,
@@ -57,22 +58,19 @@ function applyTransform(value: number, transform: MetricTransform | undefined): 
   return transform === 'abs' ? Math.abs(value) : value;
 }
 
-/** 按历史尾部展开的规范化指标序列（与 historyTail 对齐）。 */
-function metricSeries(tail: readonly MacdHistorySnapshotPoint[], metric: MacdMetric): (number | undefined)[] {
-  return tail.map((point) => {
-    if (metric === 'dif') return point.dif;
-    if (metric === 'dea') return point.dea;
-    return point.histogram / 2;
-  });
+/** 按历史尾部读取某一根的规范化指标值（与历史序列对齐，histogram 归一化为 H/2）。 */
+function metricValueAt(point: MacdHistorySnapshotPoint, metric: MacdMetric): number | undefined {
+  if (metric === 'dif') return point.dif;
+  if (metric === 'dea') return point.dea;
+  return point.histogram / 2;
 }
 
 /** 解析操作数到单个数；lagBars 越界或值缺失返回 undefined。 */
 function resolveOperand(tail: readonly MacdHistorySnapshotPoint[], operand: Operand): number | undefined {
   if (operand.kind === 'constant') return operand.value;
-  const series = metricSeries(tail, operand.metric);
-  const index = series.length - 1 - operand.lagBars;
-  if (index < 0 || index >= series.length) return undefined;
-  const value = series[index];
+  const index = tail.length - 1 - operand.lagBars;
+  if (index < 0 || index >= tail.length) return undefined;
+  const value = metricValueAt(tail[index], operand.metric);
   if (value === undefined || !Number.isFinite(value)) return undefined;
   return applyTransform(value, operand.transform);
 }
@@ -85,13 +83,12 @@ export function evaluateCompareRule(tail: readonly MacdHistorySnapshotPoint[], r
 }
 
 export function evaluateCrossRule(tail: readonly MacdHistorySnapshotPoint[], rule: Extract<Rule, { kind: 'cross' }>, eps: number): RuleVerdict {
-  const series = metricSeries(tail, rule.metric);
   const n = rule.withinBars;
-  if (series.length < n + 1) return 'null';
+  if (tail.length < n + 1) return 'null';
   let sawUndefined = false;
-  for (let i = series.length - n; i < series.length; i += 1) {
-    const prev = series[i - 1];
-    const curr = series[i];
+  for (let i = tail.length - n; i < tail.length; i += 1) {
+    const prev = metricValueAt(tail[i - 1], rule.metric);
+    const curr = metricValueAt(tail[i], rule.metric);
     if (prev === undefined || curr === undefined || !Number.isFinite(prev) || !Number.isFinite(curr)) {
       sawUndefined = true;
       continue;
@@ -144,15 +141,99 @@ function combinePeriods(verdicts: PeriodVerdict[], periodCombine: 'and' | 'or'):
   return 'unjudgeable';
 }
 
-export function evaluateRow(row: EtfScanRow, config: FilterConfig): PeriodEvaluation {
+/** 规则要求的最短历史尾部根数：cross 需要 withinBars+1 根，compare 需要最大 lagBars+1 根。 */
+function requiredRuleHistory(condition: PeriodCondition): number {
+  let required = 1;
+  for (const rule of condition.rules) {
+    if (rule.kind === 'cross') required = Math.max(required, rule.withinBars + 1);
+    else {
+      if (rule.left.kind === 'metric') required = Math.max(required, rule.left.lagBars + 1);
+      if (rule.right.kind === 'metric') required = Math.max(required, rule.right.lagBars + 1);
+    }
+  }
+  return required;
+}
+
+/** 规则引用的指标集合（稳定顺序：规则顺序，compare 先左后右）。 */
+function requiredIndicators(condition: PeriodCondition): string[] {
+  const indicators = new Set<string>();
+  for (const rule of condition.rules) {
+    if (rule.kind === 'cross') indicators.add(rule.metric);
+    else {
+      if (rule.left.kind === 'metric') indicators.add(rule.left.metric);
+      if (rule.right.kind === 'metric') indicators.add(rule.right.metric);
+    }
+  }
+  return [...indicators];
+}
+
+export interface CompiledPeriodPlan {
+  /** 已验证的周期条件（evaluatePeriod 直接使用）。 */
+  condition: PeriodCondition;
+  /** 规则要求的最短历史尾部根数（与 evaluatePeriod 的 lag/cross 语义一致）。 */
+  requiredHistory: number;
+  /** 规则引用的指标集合，供策略就绪证据使用。 */
+  indicators: readonly string[];
+}
+
+/** 已验证配置的预编译计划：同一 config 对整个 ETF 池求值时只需校验一次。 */
+export interface CompiledFilterPlan {
+  /** 通过校验的原始配置（策略参数与算法版本引用）。 */
+  config: FilterConfig;
+  periodCombine: 'and' | 'or';
+  toleranceValue: number;
+  periods: Readonly<Record<PeriodKey, CompiledPeriodPlan>>;
+  enabledPeriods: readonly PeriodKey[];
+  /** 已选策略（缺省为空数组）。 */
+  strategies: readonly ApprovedStrategyId[];
+}
+
+export interface CompiledFilterConfig {
+  errors: string[];
+  plan: CompiledFilterPlan | null;
+}
+
+/** 校验并预编译配置；校验失败时保持 validateFilterConfig 的完整错误文案，plan 为 null。 */
+export function compileFilterConfig(config: FilterConfig): CompiledFilterConfig {
+  const errors = validateFilterConfig(config);
+  if (errors.length > 0) return { errors, plan: null };
+  const compilePeriod = (key: PeriodKey): CompiledPeriodPlan => ({
+    condition: config[key],
+    requiredHistory: requiredRuleHistory(config[key]),
+    indicators: requiredIndicators(config[key]),
+  });
+  return {
+    errors: [],
+    plan: {
+      config,
+      periodCombine: config.periodCombine,
+      toleranceValue: config.tolerance.value,
+      periods: {
+        monthly: compilePeriod('monthly'),
+        weekly: compilePeriod('weekly'),
+        daily: compilePeriod('daily'),
+      },
+      enabledPeriods: PERIOD_KEYS.filter((key) => config[key].enabled),
+      strategies: config.strategies ?? [],
+    },
+  };
+}
+
+/** 使用已编译计划逐行求值；不重复校验配置，结果与 evaluateRow 完全一致。 */
+export function evaluateRowWithPlan(row: EtfScanRow, plan: CompiledFilterPlan): PeriodEvaluation {
   const periods = { monthly: 'disabled', weekly: 'disabled', daily: 'disabled' } as Record<PeriodKey, PeriodVerdict>;
-  if (validateFilterConfig(config).length > 0) {
-    return { overall: 'invalid_config', periods };
-  }
   for (const key of PERIOD_KEYS) {
-    periods[key] = evaluatePeriod(row.periods[key], config[key], config.tolerance.value);
+    periods[key] = evaluatePeriod(row.periods[key], plan.periods[key].condition, plan.toleranceValue);
   }
-  return { overall: combinePeriods([periods.monthly, periods.weekly, periods.daily], config.periodCombine), periods };
+  return { overall: combinePeriods([periods.monthly, periods.weekly, periods.daily], plan.periodCombine), periods };
+}
+
+export function evaluateRow(row: EtfScanRow, config: FilterConfig): PeriodEvaluation {
+  const compiled = compileFilterConfig(config);
+  if (compiled.plan === null) {
+    return { overall: 'invalid_config', periods: { monthly: 'disabled', weekly: 'disabled', daily: 'disabled' } };
+  }
+  return evaluateRowWithPlan(row, compiled.plan);
 }
 
 
@@ -288,9 +369,10 @@ export interface ScanSummary {
 
 export function summarizeRows(rows: readonly EtfScanRow[], config: FilterConfig): ScanSummary {
   const summary: ScanSummary = { total: rows.length, match: 0, no_match: 0, unjudgeable: 0, invalid_config: false };
-  if (validateFilterConfig(config).length > 0) { summary.invalid_config = true; return summary; }
+  const compiled = compileFilterConfig(config);
+  if (compiled.plan === null) { summary.invalid_config = true; return summary; }
   for (const row of rows) {
-    const overall = evaluateRow(row, config).overall;
+    const overall = evaluateRowWithPlan(row, compiled.plan).overall;
     if (overall === 'match') summary.match += 1;
     else if (overall === 'no_match') summary.no_match += 1;
     else if (overall === 'unjudgeable') summary.unjudgeable += 1;

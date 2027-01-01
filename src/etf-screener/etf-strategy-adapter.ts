@@ -6,7 +6,13 @@ import type {
   StrategyDefinition,
   StrategyResult,
 } from './types';
-import { PERIOD_KEYS, evaluateRow, validateFilterConfig, type OverallVerdict, type PeriodVerdict } from './filter';
+import {
+  compileFilterConfig,
+  evaluateRowWithPlan,
+  type CompiledFilterPlan,
+  type OverallVerdict,
+  type PeriodVerdict,
+} from './filter';
 import { runStrategyPipeline } from './strategy-pipeline';
 import { aggregateStrategyResults } from './strategy-results';
 
@@ -18,40 +24,16 @@ export interface EtfStrategyEvaluation {
   strategyResults?: StrategyResult[];
 }
 
-function requiredRuleHistory(condition: FilterConfig[PeriodKey]): number {
-  let required = 1;
-  for (const rule of condition.rules) {
-    if (rule.kind === 'cross') required = Math.max(required, rule.withinBars + 1);
-    else {
-      if (rule.left.kind === 'metric') required = Math.max(required, rule.left.lagBars + 1);
-      if (rule.right.kind === 'metric') required = Math.max(required, rule.right.lagBars + 1);
-    }
-  }
-  return required;
-}
-
-function requiredIndicators(condition: FilterConfig[PeriodKey]): string[] {
-  const indicators = new Set<string>();
-  for (const rule of condition.rules) {
-    if (rule.kind === 'cross') indicators.add(rule.metric);
-    else {
-      if (rule.left.kind === 'metric') indicators.add(rule.left.metric);
-      if (rule.right.kind === 'metric') indicators.add(rule.right.metric);
-    }
-  }
-  return [...indicators];
-}
-
 function hasIndicator(period: PeriodMetricSnapshot, indicator: string, historyBars: number): boolean {
   if (period.status !== 'ready' || period.historyTail.length < historyBars) return false;
   return period.historyTail.every((point) => Number.isFinite(point[indicator as 'dif' | 'dea' | 'histogram']));
 }
 
-function strategyDefinition(config: FilterConfig, required: string[]): StrategyDefinition {
+function strategyDefinition(plan: CompiledFilterPlan, required: readonly string[]): StrategyDefinition {
   return {
     id: 'etf-user-filter',
     name: 'ETF 用户筛选条件',
-    algorithmVersion: config.tolerance.version,
+    algorithmVersion: plan.config.tolerance.version,
     supportedAssets: ['etf'],
     requiredFields: ['close', 'historyTail'],
     requiredIndicators: required,
@@ -59,16 +41,16 @@ function strategyDefinition(config: FilterConfig, required: string[]): StrategyD
     // indicator evidence. The configured minBars checks belong to evaluateRow(),
     // which evaluates each enabled period independently before three-valued AND/OR.
     requiredBars: 1,
-    parametersByAsset: { etf: { filterConfig: config } },
+    parametersByAsset: { etf: { filterConfig: plan.config } },
   };
 }
 
 function evaluateEnabledMacdFilter(
   row: EtfScanRow,
-  config: FilterConfig,
+  plan: CompiledFilterPlan,
   adjustment: 'none' | 'qfq',
-  enabled: PeriodKey[],
-): { macdResult: StrategyResult; evaluation: ReturnType<typeof evaluateRow> | undefined } {
+): { macdResult: StrategyResult; evaluation: ReturnType<typeof evaluateRowWithPlan> | undefined } {
+  const enabled = plan.enabledPeriods;
   if (enabled.length === 0) {
     return {
       macdResult: {
@@ -82,8 +64,8 @@ function evaluateEnabledMacdFilter(
   }
   const periodRequirements = enabled.map((key) => ({
     period: row.periods[key],
-    requiredTailBars: requiredRuleHistory(config[key]),
-    indicators: requiredIndicators(config[key]),
+    requiredTailBars: plan.periods[key].requiredHistory,
+    indicators: plan.periods[key].indicators,
   }));
   // Keep each period's field requirements local. A weekly DEA requirement must not
   // prevent a monthly DIF-only rule from executing when weekly DEA evidence is absent.
@@ -110,14 +92,14 @@ function evaluateEnabledMacdFilter(
     adjustment,
   };
 
-  let evaluation: ReturnType<typeof evaluateRow> | undefined;
+  let evaluation: ReturnType<typeof evaluateRowWithPlan> | undefined;
   const output = runStrategyPipeline({
     assetType: 'etf',
-    definitions: [strategyDefinition(config, availableIndicators)],
+    definitions: [strategyDefinition(plan, availableIndicators)],
     evidence,
     combine: 'AND',
     execute: (definition, assetType): StrategyResult => {
-      evaluation = evaluateRow(row, config);
+      evaluation = evaluateRowWithPlan(row, plan);
       if (evaluation.overall === 'match') {
         return { strategyId: definition.id, assetType, status: 'MATCH' };
       }
@@ -145,17 +127,30 @@ export function evaluateEtfRowWithStrategyPipeline(
   config: FilterConfig,
   adjustment: 'none' | 'qfq',
 ): EtfStrategyEvaluation {
-  if (validateFilterConfig(config).length > 0) {
+  const compiled = compileFilterConfig(config);
+  if (compiled.plan === null) {
     return {
       overall: 'invalid_config',
       periods: { monthly: 'disabled', weekly: 'disabled', daily: 'disabled' },
       reason: 'INVALID_FILTER_CONFIG',
     };
   }
+  return evaluateEtfRowWithCompiledPlan(row, compiled.plan, adjustment);
+}
 
-  const enabled = PERIOD_KEYS.filter((period) => config[period].enabled);
-  const selectedStrategyIds = config.strategies ?? [];
-  const { macdResult, evaluation } = evaluateEnabledMacdFilter(row, config, adjustment, enabled);
+/**
+ * Same evaluation as evaluateEtfRowWithStrategyPipeline, but reuses a plan compiled
+ * once from a validated config. Callers must recompile whenever the config changes;
+ * the plan is read-only input and the result is identical row by row.
+ */
+export function evaluateEtfRowWithCompiledPlan(
+  row: EtfScanRow,
+  plan: CompiledFilterPlan,
+  adjustment: 'none' | 'qfq',
+): EtfStrategyEvaluation {
+  const enabled = plan.enabledPeriods;
+  const selectedStrategyIds = plan.strategies;
+  const { macdResult, evaluation } = evaluateEnabledMacdFilter(row, plan, adjustment);
 
   const selectedStrategyResults: StrategyResult[] = selectedStrategyIds.map((strategyId) => {
     const stored = row.strategyResults?.find((result) => result.strategyId === strategyId);
@@ -195,19 +190,21 @@ export function evaluateEtfRowWithStrategyPipeline(
     : aggregate.status === 'NO_MATCH'
       ? 'no_match'
       : 'unjudgeable';
-  const periodVerdicts = evaluation?.periods ?? Object.fromEntries(
-    PERIOD_KEYS.map((period) => [period, config[period].enabled ? 'null' : 'disabled']),
-  ) as Record<PeriodKey, PeriodVerdict>;
+  const periodVerdicts: Record<PeriodKey, PeriodVerdict> = evaluation?.periods ?? {
+    monthly: plan.periods.monthly.condition.enabled ? 'null' : 'disabled',
+    weekly: plan.periods.weekly.condition.enabled ? 'null' : 'disabled',
+    daily: plan.periods.daily.condition.enabled ? 'null' : 'disabled',
+  };
   const insufficientPeriods = enabled.filter((period) =>
     row.periods[period].status === 'insufficient_history' ||
-    (row.periods[period].status === 'ready' && row.periods[period].barCount < config[period].minBars),
+    (row.periods[period].status === 'ready' && row.periods[period].barCount < plan.periods[period].condition.minBars),
   );
   const allEnabledPeriodsInsufficient = enabled.length > 0 && insufficientPeriods.length === enabled.length;
   let reason: string | undefined;
   if (aggregate.status === 'UNKNOWN') {
     reason = aggregate.reason ?? macdResult.reason ?? selectedStrategyResults.find((result) => result.status === 'UNKNOWN')?.reason ?? 'STRATEGY_RESULT_UNKNOWN';
     if (selectedStrategyIds.length === 0 && evaluation?.overall === 'unjudgeable' && allEnabledPeriodsInsufficient) {
-      reason = `INSUFFICIENT_HISTORY:${insufficientPeriods.map((period) => `${period}=${row.periods[period].barCount}/${config[period].minBars}`).join(',')}`;
+      reason = `INSUFFICIENT_HISTORY:${insufficientPeriods.map((period) => `${period}=${row.periods[period].barCount}/${plan.periods[period].condition.minBars}`).join(',')}`;
     }
   }
 
