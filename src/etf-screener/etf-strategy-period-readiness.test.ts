@@ -1,6 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import { emptyFilterConfig } from './presets';
-import { evaluateEtfRowWithStrategyPipeline } from './etf-strategy-adapter';
+import { compileFilterConfig } from './filter';
+import { evaluateEtfRowWithCompiledPlan, evaluateEtfRowWithStrategyPipeline } from './etf-strategy-adapter';
 import type { EtfScanRow, PeriodMetricSnapshot } from './types';
 
 const daily: PeriodMetricSnapshot = {
@@ -75,5 +76,60 @@ describe('ETF per-period history qualification', () => {
       weekly: 'disabled',
       daily: 'null',
     });
+  });
+});
+
+describe('ETF period readiness with compiled plan reuse (Batch40)', () => {
+  it('复用计划时保持 period readiness 判定与 INSUFFICIENT_HISTORY 原因完全一致', () => {
+    const config = emptyFilterConfig();
+    config.daily = {
+      enabled: true,
+      minBars: 160,
+      combine: 'and',
+      rules: [{
+        kind: 'compare',
+        left: { kind: 'metric', metric: 'dif', lagBars: 0 },
+        op: 'gt',
+        right: { kind: 'constant', value: 0, unit: 'canonical-price-difference' },
+      }],
+    };
+    const compiled = compileFilterConfig(config);
+    expect(compiled.plan).not.toBeNull();
+    expect(compiled.plan!.periods.daily.requiredHistory).toBe(1);
+    expect(compiled.plan!.periods.daily.indicators).toEqual(['dif']);
+
+    const publicResult = evaluateEtfRowWithStrategyPipeline(row, config, 'none');
+    const plannedResult = evaluateEtfRowWithCompiledPlan(row, compiled.plan!, 'none');
+    expect(plannedResult).toEqual(publicResult);
+    expect(plannedResult.reason).toBe('INSUFFICIENT_HISTORY:daily=159/160');
+    expect(plannedResult.periods).toMatchObject({ monthly: 'disabled', weekly: 'disabled', daily: 'null' });
+  });
+
+  it('计划按规则派生 requiredHistory 供 readiness 使用（cross withinBars+1）', () => {
+    const config = emptyFilterConfig();
+    config.weekly = {
+      enabled: true,
+      minBars: 35,
+      combine: 'and',
+      rules: [{ kind: 'cross', metric: 'histogram', direction: 'up', withinBars: 3 }],
+    };
+    const compiled = compileFilterConfig(config);
+    expect(compiled.plan).not.toBeNull();
+    expect(compiled.plan!.periods.weekly.requiredHistory).toBe(4);
+    expect(compiled.plan!.periods.weekly.indicators).toEqual(['histogram']);
+
+    const shortWeekly: EtfScanRow = {
+      ...row,
+      periods: {
+        ...row.periods,
+        weekly: { ...row.periods.daily, period: 'weekly', historyTail: row.periods.daily.historyTail.slice(-3), barCount: 200 },
+      },
+    };
+    const publicResult = evaluateEtfRowWithStrategyPipeline(shortWeekly, config, 'none');
+    const plannedResult = evaluateEtfRowWithCompiledPlan(shortWeekly, compiled.plan!, 'none');
+    expect(plannedResult).toEqual(publicResult);
+    expect(plannedResult.overall).toBe('unjudgeable');
+    expect(plannedResult.reason).toContain('MISSING_FIELD');
+    expect(plannedResult.periods).toMatchObject({ monthly: 'disabled', weekly: 'null', daily: 'disabled' });
   });
 });

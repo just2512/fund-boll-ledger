@@ -2,9 +2,9 @@ import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import type { Fund } from '../types';
 import type { ApprovedStrategyId, EtfScanSnapshot, FilterConfig, Operand, PeriodKey, Rule } from './types';
 import { APPROVED_STRATEGY_IDS } from './types';
-import { validateFilterConfig, type OverallVerdict, type PeriodVerdict } from './filter';
+import { compileFilterConfig, type OverallVerdict, type PeriodVerdict } from './filter';
 import { ETF_SELECTABLE_STRATEGY_DEFINITIONS } from './etf-production-strategies';
-import { evaluateEtfRowWithStrategyPipeline } from './etf-strategy-adapter';
+import { evaluateEtfRowWithCompiledPlan } from './etf-strategy-adapter';
 import { migrateFilterConfig } from './migration';
 import { DEFAULT_MIN_BARS, emptyFilterConfig } from './presets';
 import { MIN_MACD_BARS } from '../macd';
@@ -455,15 +455,16 @@ export default function ScannerPage({ funds, onAddFunds, onRefreshScan, onRefres
     }
   };
 
+  const compiledConfig = useMemo(() => compileFilterConfig(config), [config]);
   const configErrors = useMemo(() => {
     if (loadStatus === 'loading') return ['配置仍在读取中，尚未可编辑或扫描'];
     if (loadStatus === 'or-pending') return ['旧配置的 OR 组合尚未确认转换为 AND'];
     if (loadStatus === 'migration-failed') return [`旧配置迁移失败：${loadError}`];
     if (loadStatus === 'corrupted') return [`配置损坏：${loadError}`];
     if (loadStatus === 'read-failed') return [`读取筛选配置失败：${loadError}`];
-    return validateFilterConfig(config);
-  }, [loadStatus, loadError, config]);
-  const isConfigValid = loadStatus === 'ready' && configErrors.length === 0;
+    return compiledConfig.errors;
+  }, [loadStatus, loadError, compiledConfig]);
+  const isConfigValid = loadStatus === 'ready' && compiledConfig.plan !== null;
   const configEditingDisabled = loadStatus !== 'ready' || configSaving;
   const requiredBars = useMemo<Record<PeriodKey, number>>(() => ({
     monthly: config.monthly.minBars,
@@ -476,10 +477,10 @@ export default function ScannerPage({ funds, onAddFunds, onRefreshScan, onRefres
 
   const evaluated = useMemo<EvaluatedScanRow[]>(() => rows.map((row) => ({
     row,
-    ev: isConfigValid
-      ? evaluateEtfRowWithStrategyPipeline(row, config, displaySnapshot?.adjustment ?? 'none')
+    ev: isConfigValid && compiledConfig.plan !== null
+      ? evaluateEtfRowWithCompiledPlan(row, compiledConfig.plan, displaySnapshot?.adjustment ?? 'none')
       : { overall: 'invalid_config' as OverallVerdict, periods: { monthly: 'disabled', weekly: 'disabled', daily: 'disabled' } as Record<PeriodKey, PeriodVerdict> },
-  })), [rows, config, isConfigValid, displaySnapshot?.adjustment]);
+  })), [rows, compiledConfig, isConfigValid, displaySnapshot?.adjustment]);
 
   const summary = useMemo<ScannerSummary>(() => {
     const counts = { total: evaluated.length, match: 0, no_match: 0, unjudgeable: 0, invalid_config: !isConfigValid };

@@ -1,15 +1,19 @@
 import { describe, it, expect } from 'vitest';
-import type { FilterConfig, MacdHistorySnapshotPoint, PeriodKey, PeriodMetricSnapshot, Rule } from './types';
+import type { EtfScanRow, FilterConfig, MacdHistorySnapshotPoint, PeriodKey, PeriodMetricSnapshot, Rule } from './types';
 import {
   computeEpsilon,
   compareValues,
   evaluateRule,
   evaluatePeriod,
   evaluateRow,
+  evaluateRowWithPlan,
+  compileFilterConfig,
   summarizeRows,
   validateFilterConfig,
   expandConsecutiveChange,
   formatRule,
+  type PeriodVerdict,
+  type OverallVerdict,
 } from './filter';
 import { DEFAULT_MIN_BARS, LOOSE_MONTHLY_MIN_BARS } from './presets';
 import { MIN_MACD_BARS } from '../macd';
@@ -450,5 +454,187 @@ describe('histogram cross 使用规范化 H/2 尺度', () => {
     ];
     expect(evaluateRule(tail, { ...up, withinBars: 1 }, eps)).toBe('false');
     expect(evaluateRule(tail, { ...up, withinBars: 2 }, eps)).toBe('true');
+  });
+});
+
+describe('配置预编译计划（Batch40：全池求值复用单次校验）', () => {
+  /** 旧实现的基准函数：逐行校验 + 逐周期求值 + 周期间三值组合，用于逐行对比新实现。 */
+  function legacyEvaluateRow(target: EtfScanRow, config: FilterConfig) {
+    const periods = { monthly: 'disabled', weekly: 'disabled', daily: 'disabled' } as Record<PeriodKey, PeriodVerdict>;
+    if (validateFilterConfig(config).length > 0) {
+      return { overall: 'invalid_config' as OverallVerdict, periods };
+    }
+    for (const key of ['monthly', 'weekly', 'daily'] as const) {
+      periods[key] = evaluatePeriod(target.periods[key], config[key], config.tolerance.value);
+    }
+    const enabled = [periods.monthly, periods.weekly, periods.daily].filter((verdict) => verdict !== 'disabled');
+    let overall: OverallVerdict;
+    if (enabled.length === 0) overall = 'invalid_config';
+    else if (config.periodCombine === 'and') {
+      if (enabled.some((v) => v === 'false')) overall = 'no_match';
+      else overall = enabled.every((v) => v === 'true') ? 'match' : 'unjudgeable';
+    } else {
+      if (enabled.some((v) => v === 'true')) overall = 'match';
+      else overall = enabled.every((v) => v === 'false') ? 'no_match' : 'unjudgeable';
+    }
+    return { overall, periods };
+  }
+
+  it('无效配置编译失败并保留 validateFilterConfig 的完整错误文案', () => {
+    const enabledButEmpty = cfg();
+    enabledButEmpty.daily.rules = [];
+    const lowMinBars = cfg();
+    lowMinBars.daily.minBars = 34;
+    const unknownStrategy = cfg();
+    (unknownStrategy as { strategies?: unknown }).strategies = ['not-approved'];
+    const duplicateStrategy = cfg();
+    (duplicateStrategy as { strategies?: unknown }).strategies = ['ma-alignment', 'ma-alignment'];
+    const allDisabledNoStrategy = cfg();
+    allDisabledNoStrategy.monthly.enabled = allDisabledNoStrategy.weekly.enabled = allDisabledNoStrategy.daily.enabled = false;
+    const badRules = cfg();
+    badRules.daily.rules = [
+      { kind: 'compare', left: { kind: 'metric', metric: 'dif', lagBars: 6 }, op: 'gt', right: { kind: 'constant', value: 0, unit: 'canonical-price-difference' } },
+      { kind: 'cross', metric: 'dea', direction: 'sideways', withinBars: 6 },
+    ] as unknown as Rule[];
+
+    const invalidConfigs: unknown[] = [
+      null,
+      {},
+      { ...cfg(), schemaVersion: 3 },
+      { ...cfg(), daily: null },
+      enabledButEmpty,
+      lowMinBars,
+      unknownStrategy,
+      duplicateStrategy,
+      allDisabledNoStrategy,
+      badRules,
+    ];
+    for (const invalid of invalidConfigs) {
+      const expected = validateFilterConfig(invalid as FilterConfig);
+      expect(expected.length).toBeGreaterThan(0);
+      const compiled = compileFilterConfig(invalid as FilterConfig);
+      expect(compiled.errors).toEqual(expected);
+      expect(compiled.plan).toBeNull();
+    }
+  });
+
+  it('有效配置编译一次并派生出周期启用/所需历史/指标集合', () => {
+    const config = cfg({
+      strategies: ['ma-alignment'],
+    });
+    config.monthly.rules = [const0()];
+    config.weekly = {
+      enabled: false,
+      minBars: 160,
+      combine: 'or',
+      rules: [{ kind: 'cross', metric: 'histogram', direction: 'up', withinBars: 3 }],
+    };
+    config.daily.rules = [
+      { kind: 'compare', left: { kind: 'metric', metric: 'dif', lagBars: 5 }, op: 'gt', right: { kind: 'metric', metric: 'dea', lagBars: 2, transform: 'abs' } },
+      { kind: 'cross', metric: 'dif', direction: 'down', withinBars: 2 },
+    ];
+
+    const compiled = compileFilterConfig(config);
+    expect(compiled.errors).toEqual([]);
+    expect(compiled.plan).not.toBeNull();
+    const plan = compiled.plan!;
+    expect(plan.enabledPeriods).toEqual(['monthly', 'daily']);
+    expect(plan.periodCombine).toBe('and');
+    expect(plan.toleranceValue).toBe(1e-4);
+    expect(plan.strategies).toEqual(['ma-alignment']);
+    expect(plan.periods.monthly.requiredHistory).toBe(1);
+    expect(plan.periods.monthly.indicators).toEqual(['dif']);
+    expect(plan.periods.weekly.requiredHistory).toBe(4);
+    expect(plan.periods.weekly.indicators).toEqual(['histogram']);
+    expect(plan.periods.daily.requiredHistory).toBe(6);
+    expect(plan.periods.daily.indicators).toEqual(['dif', 'dea']);
+  });
+
+  it('策略缺省时 plan.strategies 为空数组，且编译/求值不修改原配置', () => {
+    const config = cfg();
+    delete (config as { strategies?: unknown }).strategies;
+    const snapshot = JSON.stringify(config);
+    const compiled = compileFilterConfig(config);
+    expect(compiled.plan?.strategies).toEqual([]);
+    evaluateRowWithPlan(row(), compiled.plan!);
+    expect(JSON.stringify(config)).toBe(snapshot);
+  });
+
+  it.each([
+    ['默认 AND 配置', () => cfg()],
+    ['周期间 OR 配置', () => cfg({ periodCombine: 'or' })],
+    ['每日禁用', () => { const c = cfg(); c.daily.enabled = false; return c; }],
+    ['仅策略（全周期禁用）', () => {
+      const c = cfg({ strategies: ['ma-alignment'] });
+      c.monthly.enabled = c.weekly.enabled = c.daily.enabled = false;
+      return c;
+    }],
+    ['lag + abs + cross', () => {
+      const c = cfg();
+      c.daily.rules = [
+        { kind: 'compare', left: { kind: 'metric', metric: 'dif', lagBars: 5, transform: 'abs' }, op: 'gte', right: { kind: 'metric', metric: 'dea', lagBars: 1 } },
+        { kind: 'cross', metric: 'histogram', direction: 'up', withinBars: 3 },
+      ];
+      c.weekly.combine = 'or';
+      return c;
+    }],
+    ['全部禁用且未选策略（无效语义）', () => {
+      const c = cfg();
+      c.monthly.enabled = c.weekly.enabled = c.daily.enabled = false;
+      return c;
+    }],
+    ['已启用但规则为空（无效）', () => { const c = cfg(); c.daily.rules = []; return c; }],
+  ])('计划求值与旧基准/公共 evaluateRow 逐行一致：%s', (_label, makeConfig) => {
+    const config = makeConfig();
+    const variantRows: EtfScanRow[] = [
+      row(),
+      row({ dailyDif: -0.5 }),
+      row({ monthlyStatus: 'insufficient_history' }),
+      (() => {
+        const candidate = row();
+        candidate.periods.daily.historyTail = [pt({ dif: 0.01 }), pt({ dif: -0.01 })];
+        return candidate;
+      })(),
+      (() => {
+        const candidate = row();
+        candidate.periods.weekly = snap([pt({ dif: -0.02 }), pt({ dif: 0.02 })], { period: 'weekly' });
+        candidate.periods.monthly = snap([pt({ dif: 0.02 }), pt({ dif: -0.02 })], { period: 'monthly' });
+        return candidate;
+      })(),
+    ];
+    const compiled = compileFilterConfig(config);
+    const legacy = variantRows.map((candidate) => legacyEvaluateRow(candidate, config));
+    const publicRows = variantRows.map((candidate) => evaluateRow(candidate, config));
+    expect(publicRows).toEqual(legacy);
+    if (compiled.plan !== null) {
+      const planned = variantRows.map((candidate) => evaluateRowWithPlan(candidate, compiled.plan!));
+      expect(planned).toEqual(legacy);
+    } else {
+      expect(compiled.errors).toEqual(validateFilterConfig(config));
+    }
+  });
+
+  it('summarizeRows 与逐行 evaluateRow 分类计数一致', () => {
+    const config = cfg({ periodCombine: 'or' });
+    const variantRows = [row(), row({ dailyDif: -0.5 }), row({ monthlyStatus: 'insufficient_history' }), row({ dailyDif: 0 })];
+    const manual = { total: variantRows.length, match: 0, no_match: 0, unjudgeable: 0, invalid_config: false };
+    for (const candidate of variantRows) {
+      const overall = evaluateRow(candidate, config).overall;
+      if (overall === 'match') manual.match += 1;
+      else if (overall === 'no_match') manual.no_match += 1;
+      else if (overall === 'unjudgeable') manual.unjudgeable += 1;
+    }
+    expect(summarizeRows(variantRows, config)).toEqual(manual);
+  });
+
+  it('重复使用同一计划求值返回独立结果对象，结果不受前一次调用影响', () => {
+    const compiled = compileFilterConfig(cfg());
+    const plan = compiled.plan!;
+    const first = evaluateRowWithPlan(row(), plan);
+    first.periods.daily = 'false';
+    const second = evaluateRowWithPlan(row(), plan);
+    expect(second).toEqual(legacyEvaluateRow(row(), cfg()));
+    expect(second).not.toBe(first);
+    expect(second.periods).not.toBe(first.periods);
   });
 });
