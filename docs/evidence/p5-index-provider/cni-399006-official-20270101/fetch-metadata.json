@@ -1,0 +1,78 @@
+{
+  "fetchedAt": "2027-01-01T09:16:47Z",
+  "method": "curl -sS -L (no tracking query params)",
+  "note": "The task-supplied URLs carried tracking query act_menu=2; requests used the canonical URLs without tracking parameters and the final URL is recorded per file. CNI 399606 日线 headers were captured by curl on 2027-01-01T10:25:35Z/36Z for the doubled/normal variants; bodies were captured from production fetchIndexLevels.",
+  "files": [
+    {
+      "role": "official_methodology_pdf",
+      "requestedUrl": "https://www.cnindex.com.cn/docs/gz_399006.pdf",
+      "finalUrl": "https://www.cnindex.com.cn/docs/gz_399006.pdf",
+      "httpStatus": 200,
+      "contentType": "application/pdf",
+      "dateHeader": "Fri, 01 Jan 2027 09:16:47 GMT",
+      "lastModified": "Mon, 21 Dec 2026 07:48:57 GMT",
+      "rawFile": "docs/evidence/p5-index-provider/cni-399006-official-20270101/raw/gz_399006.pdf",
+      "headersFile": "docs/evidence/p5-index-provider/cni-399006-official-20270101/raw/gz_399006.headers.txt",
+      "extractedTextFile": "docs/evidence/p5-index-provider/cni-399006-official-20270101/raw/gz_399006.txt",
+      "extraction": "PyMuPDF page text, all 9 pages, UTF-8 with page markers",
+      "bytes": 262643,
+      "sha256": "23858b1ec7c4ecb8b9befa590d514f0049f9e5e6c981cc1d93e775839c8a78ac"
+    },
+    {
+      "role": "official_revision_announcement_pdf",
+      "requestedUrl": "https://www.cnindex.com.cn/zh_information/notices_news/2026/202611/P020261106683336733126.pdf",
+      "finalUrl": "https://www.cnindex.com.cn/zh_information/notices_news/2026/202611/P020261106683336733126.pdf",
+      "httpStatus": 200,
+      "contentType": "application/pdf",
+      "dateHeader": "Fri, 01 Jan 2027 09:16:47 GMT",
+      "lastModified": "Thu, 03 Dec 2026 04:35:35 GMT",
+      "rawFile": "docs/evidence/p5-index-provider/cni-399006-official-20270101/raw/notice_20261106.pdf",
+      "headersFile": "docs/evidence/p5-index-provider/cni-399006-official-20270101/raw/notice_20261106.headers.txt",
+      "extractedTextFile": "docs/evidence/p5-index-provider/cni-399006-official-20270101/raw/notice_20261106.txt",
+      "extraction": "PyMuPDF page text, 1 page, UTF-8 with page marker",
+      "bytes": 122991,
+      "sha256": "0dc56d90b26284169bc34477741079d843ea27c05466df17ab5604a469c12cac"
+    },
+    {
+      "role": "official_foreign_currency_announcement_html",
+      "requestedUrl": "https://www.cnindex.com.cn/zh_information/notices_news/2021/202104/t20210426_17296.html",
+      "finalUrl": "https://www.cnindex.com.cn/zh_information/notices_news/2021/202104/t20210426_17296.html",
+      "httpStatus": 200,
+      "contentType": "text/html",
+      "dateHeader": "Fri, 01 Jan 2027 09:16:48 GMT",
+      "lastModified": "Thu, 03 Dec 2026 04:35:51 GMT",
+      "rawFile": "docs/evidence/p5-index-provider/cni-399006-official-20270101/raw/fx_notice_20210426.html",
+      "headersFile": "docs/evidence/p5-index-provider/cni-399006-official-20270101/raw/fx_notice_20210426.headers.txt",
+      "extractedTextFile": "docs/evidence/p5-index-provider/cni-399006-official-20270101/raw/fx_notice_20210426.txt",
+      "extraction": "HTML tag-stripped text (script/style removed), UTF-8",
+      "bytes": 20650,
+      "sha256": "341189f5028bcd4c44c047109b5d542a66c4680ebbac5321809753d29e75881c"
+    },
+    {
+      "role": "official_cnindex_399606_daily_normal",
+      "requestedUrl": "https://www.cnindex.com.cn/market/market/getIndexDailyData?indexCode=399606&startDate=1990-01-01&endDate=2099-12-31",
+      "finalUrl": "https://www.cnindex.com.cn/market/market/getIndexDailyData?indexCode=399606&startDate=1990-01-01&endDate=2099-12-31",
+      "httpStatus": 200,
+      "contentType": "application/json;charset=UTF-8",
+      "capturedVia": "production fetchIndexLevels capturing fetch (raw response bytes)",
+      "headersFile": "docs/evidence/p5-index-provider/cni-399006-official-20270101/raw/cnindex_getIndexDailyData_399606_normal.headers.txt",
+      "rawFile": "docs/evidence/p5-index-provider/cni-399006-official-20270101/raw/cnindex_getIndexDailyData_399606_20270101_4030rows.json",
+      "rows": 4030,
+      "bytes": 474376,
+      "sha256": "093a83560393c04ac383a9d8d206ccf5795b5a8f3a989c535fb80aaec9cde3a3"
+    },
+    {
+      "role": "official_cnindex_399606_daily_doubled_anomaly",
+      "requestedUrl": "https://www.cnindex.com.cn/market/market/getIndexDailyData?indexCode=399606&startDate=1990-01-01&endDate=2099-12-31",
+      "finalUrl": "https://www.cnindex.com.cn/market/market/getIndexDailyData?indexCode=399606&startDate=1990-01-01&endDate=2099-12-31",
+      "httpStatus": 200,
+      "contentType": "application/json;charset=UTF-8",
+      "capturedVia": "production fetchIndexLevels capturing fetch (raw response bytes); body is the same 4030 rows concatenated twice (8060 rows, first half identical to second half)",
+      "headersFile": "docs/evidence/p5-index-provider/cni-399006-official-20270101/raw/cnindex_getIndexDailyData_399606_doubled.headers.txt",
+      "rawFile": "docs/evidence/p5-index-provider/cni-399006-official-20270101/raw/cnindex_getIndexDailyData_399606_20270101_8060rows_doubled.json",
+      "rows": 8060,
+      "bytes": 948435,
+      "sha256": "82f66fd3246dfb2c77d02d17b3e9d830292c3aab026de3694e829e2cd45cbdca"
+    }
+  ]
+}

@@ -1,0 +1,94 @@
+{
+  "task": "Batch38 Worker B: CNI/399006 official methodology revision evidence",
+  "auditedAt": "2027-01-01",
+  "baseCommit": "6a50b02e86cb45371f350e58416f285aa72e292c",
+  "fetchedAt": "2027-01-01T09:16:47Z",
+  "rule": "indexMethodologyVersion only from structured official revision/methodology evidence whose version marker and effective date appear literally in the official excerpt and whose raw bytes are SHA-256 verified; never inferred from document dates, file names, or index names",
+  "entries": {
+    "399006": {
+      "indexCode": "399006",
+      "indexProvider": "CNI",
+      "indexFullName": "创业板指数",
+      "methodologyVersion": null,
+      "versionEvidence": null,
+      "versionRejectedReason": "官方创业板指数编制方案（gz_399006.pdf，9 页）全文 0 次出现「版本号/版本」；2026-11-06 修订公告仅载明修订于 2026-12-14 定期调整时生效，未给出任何版本号。生效日期证据成立不等于版本证据，按严格门槛不填 indexMethodologyVersion，保持 MISSING。",
+      "effectiveDate": "2026-12-14",
+      "effectiveDateEvidence": {
+        "sourceKind": "official_announcement_pdf",
+        "url": "https://www.cnindex.com.cn/zh_information/notices_news/2026/202611/P020261106683336733126.pdf",
+        "httpStatus": 200,
+        "contentType": "application/pdf",
+        "page": 1,
+        "excerpt": "本次修订于2026 年12 月14 日定期调整时生效。",
+        "file": "docs/evidence/p5-index-provider/cni-399006-official-20270101/raw/notice_20261106.pdf",
+        "bytes": 122991,
+        "sha256": "0dc56d90b26284169bc34477741079d843ea27c05466df17ab5604a469c12cac"
+      },
+      "methodologyDocument": {
+        "sourceKind": "official_methodology_pdf",
+        "url": "https://www.cnindex.com.cn/docs/gz_399006.pdf",
+        "httpStatus": 200,
+        "contentType": "application/pdf",
+        "pageCount": 9,
+        "page1Excerpt": "指数名称：创业板指数\n指数简称：创业板指\n英文名称：ChiNext Index\n英文简称：ChiNext\n指数代码：399006\n指数名称：创业板全收益指数\n指数简称：创业板R\n英文名称：ChiNext Total Return Index\n英文简称：ChiNext TRI\n指数代码：399606",
+        "revisedRuleExcerpt": "在指数计算中，设置权重调整因子，使单只样本股权重在\n每次定期调整时不超过15%。",
+        "revisedRulePage": 7,
+        "versionMarker": null,
+        "versionTermSearch": {
+          "scope": "full PyMuPDF text extraction of all 9 pages of raw/gz_399006.pdf",
+          "terms": [
+            "版本号",
+            "版本",
+            "修订",
+            "V1",
+            "V2"
+          ],
+          "hits": 0
+        },
+        "file": "docs/evidence/p5-index-provider/cni-399006-official-20270101/raw/gz_399006.pdf",
+        "bytes": 262643,
+        "sha256": "23858b1ec7c4ecb8b9befa590d514f0049f9e5e6c981cc1d93e775839c8a78ac"
+      },
+      "methodologyEvidenceDrift": {
+        "canonicalSha256": "02f76513f29ee502570053034051aa5644cc0ae0560b702deabea4a16f0666b8",
+        "currentOfficialSha256": "23858b1ec7c4ecb8b9befa590d514f0049f9e5e6c981cc1d93e775839c8a78ac",
+        "note": "canonical coverage_completion.json 记录的旧 PDF SHA-256 与 2027-01-01 官方现行 PDF 不一致（官方 Last-Modified 2026-12-21）；现行 9 页 PDF 含 2026-12-14 生效的 15% 权重上限修订条款，旧 SHA 对应版本已被官方替换。canonical 证据未在本任务允许修改范围内，未改动；本审计以现行官方原文件为准，且现行文件同样无版本标记。"
+      },
+      "currencyEvidence": {
+        "conclusion": "CNI 主列表无 currency 字段；外币计价公告仅证明另行发布了港币/美元计价的 970006/970007/470006/470007 指数，未对 399006 给出 currency 字段或币种声明；不得据此推断 399006 为人民币。currency 保持 MISSING。",
+        "externalCurrencyNotice": {
+          "sourceKind": "official_announcement_html",
+          "url": "https://www.cnindex.com.cn/zh_information/notices_news/2021/202104/t20210426_17296.html",
+          "httpStatus": 200,
+          "contentType": "text/html",
+          "excerpt": "为进一步满足投资者的投资需求，深圳证券信息有限公司定于2021年4月26日正式发布创业板指港币和美元计价指数。",
+          "foreignCurrencyCodesExcerpt": "970006\n创业板指\n(\n港币\n)(\nCNH\n)\n创业板指数\n(\n港币\n)(\nCNH\n)\nChiNext\nIndex\n(\nHKD\n)(\nCNH\n)\nCNTHKD",
+          "foreignCurrencyCodes": [
+            "970006",
+            "970007",
+            "470006",
+            "470007"
+          ],
+          "currencyTermsInMethodology": {
+            "terms": [
+              "汇率",
+              "对冲",
+              "外币",
+              "currency",
+              "hedge",
+              "CNY",
+              "RMB"
+            ],
+            "hits": 0
+          },
+          "file": "docs/evidence/p5-index-provider/cni-399006-official-20270101/raw/fx_notice_20210426.html",
+          "bytes": 20650,
+          "sha256": "341189f5028bcd4c44c047109b5d542a66c4680ebbac5321809753d29e75881c"
+        }
+      },
+      "fxHedgedEvidence": {
+        "conclusion": "fxHedged 门槛要求官方 currency 字段 + 样本空间 + 公式 + 全文无 FX/对冲词；399006 缺 currency 字段且货币相关词 0 命中不能替代 currency 字段，fxHedged 保持 MISSING（不从名称/代码/本币推断）。"
+      }
+    }
+  }
+}

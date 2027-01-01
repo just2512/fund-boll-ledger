@@ -1,0 +1,15 @@
+HTTP/1.1 200 OK
+Server: nginx
+Date: Fri, 01 Jan 2027 09:16:47 GMT
+Content-Type: application/pdf
+Content-Length: 122991
+Connection: keep-alive
+Last-Modified: Thu, 03 Dec 2026 04:35:35 GMT
+ETag: "6b10f197-1e06f"
+Age: 142881
+Accept-Ranges: bytes
+Ohc-Global-Saved-Time: Wed, 30 Dec 2026 10:55:45 GMT
+Ohc-Cache-HIT: nb2ctcache72 [4], tz2ix157 [4]
+Ohc-File-Size: 122991
+X-Cache-Status: HIT
+
