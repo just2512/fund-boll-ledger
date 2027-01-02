@@ -14,6 +14,7 @@
 
 import {
   StockUniverseError,
+  type OfficialStockSourceSnapshot,
   type OfficialStockUniverseSnapshot,
 } from './official-stock-universe';
 import { fetchOfficialStockUniverse } from './official-stock-universe-fetch';
@@ -69,6 +70,21 @@ function isValidIsoDate(value: unknown): value is string {
   if (typeof value !== 'string' || !/^\d{4}-\d{2}-\d{2}$/.test(value)) return false;
   const parsed = new Date(`${value}T00:00:00.000Z`);
   return Number.isFinite(parsed.getTime()) && parsed.toISOString().slice(0, 10) === value;
+}
+
+export interface OfficialStockUniverseSnapshotDateSource {
+  szse: Pick<OfficialStockSourceSnapshot, 'snapshotDate'>;
+}
+
+/**
+ * 官方数据快照日期（深交所官方 SZSE snapshotDate）。
+ * 缺失或非法返回 null，由界面明确显示“未知”，不猜测，也不用 fetchedAt 冒充。
+ */
+export function officialStockUniverseSnapshotDate(
+  snapshot: OfficialStockUniverseSnapshotDateSource,
+): string | null {
+  const value = snapshot?.szse?.snapshotDate;
+  return isValidIsoDate(value) ? value : null;
 }
 
 /**

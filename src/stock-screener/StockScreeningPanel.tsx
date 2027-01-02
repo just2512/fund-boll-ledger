@@ -29,7 +29,9 @@ import type {
 } from './official-stock-universe';
 import {
   loadOfficialStockUniverse,
+  officialStockUniverseSnapshotDate,
   type OfficialStockUniverseLoader,
+  type OfficialStockUniverseSnapshotDateSource,
 } from './stock-universe-cache';
 
 /**
@@ -398,6 +400,30 @@ export function StockScreeningResults({ result }: StockScreeningResultsProps) {
   );
 }
 
+export interface StockUniverseFreshnessProps {
+  snapshot: OfficialStockUniverseSnapshotDateSource & { fetchedAt: string };
+}
+
+/**
+ * 分别展示官方数据快照日期（SZSE snapshotDate）与实际抓取时间（fetchedAt）：
+ * 快照日期缺失或非法时明确显示“未知”，不猜测，也不把 fetchedAt 标成官方数据日期
+ * 或用缓存命中时间冒充官方数据更新时间。
+ */
+export function StockUniverseFreshness({ snapshot }: StockUniverseFreshnessProps) {
+  const snapshotDate = officialStockUniverseSnapshotDate(snapshot);
+  return (
+    <>
+      <span data-testid="stock-universe-snapshot-date">
+        官方数据快照日期（SZSE snapshotDate）：<strong>{snapshotDate ?? '未知'}</strong>
+      </span>
+      {'；'}
+      <span data-testid="stock-universe-fetched-at">
+        实际抓取时间（fetchedAt）：<strong>{snapshot.fetchedAt}</strong>
+      </span>
+    </>
+  );
+}
+
 export interface StockScreeningPanelProps {
   /** 由主集成注入的股票复权历史 loader；未注入时股票入口明确不可用。 */
   stockHistoryLoader?: StockHistoryLoader;
@@ -626,7 +652,7 @@ export default function StockScreeningPanel({
         {universeError && <p className="scanner-config-error" role="alert" data-testid="stock-universe-error">{universeError}</p>}
         {universe && (
           <p className="scanner-notice" role="status" data-testid="stock-universe-summary">
-            官方股票池：共 {universe.rows.length} 只（上交所 {universe.sse.rows.length} / 深交所 {universe.szse.rows.length}），抓取时间 {universe.fetchedAt}。
+            官方股票池：共 {universe.rows.length} 只（上交所 {universe.sse.rows.length} / 深交所 {universe.szse.rows.length}），<StockUniverseFreshness snapshot={universe} />。
             官方字段未核实计数：ST 状态 unknown {universeUnknownCounts.stStatus}；停牌状态 unknown {universeUnknownCounts.suspensionStatus}；退市整理期 unknown {universeUnknownCounts.delistingPeriod}；上市状态 unknown {universeUnknownCounts.listingStatus}。
           </p>
         )}

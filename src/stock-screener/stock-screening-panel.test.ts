@@ -15,6 +15,7 @@ import StockScreeningPanel, {
   BULK_CONFIRMATION_THRESHOLD,
   STOCK_SCREENING_CONCURRENCY_LIMIT,
   StockScreeningResults,
+  StockUniverseFreshness,
   decideStockScreeningRun,
   formatCodeResolutionNotice,
   parseStockCodeList,
@@ -841,5 +842,48 @@ describe('StockScreeningPanel SSR rendering', () => {
     expect(markup).toContain('>已排除<');
     expect(markup).toContain('ST/*ST(st)');
     expect(markup).toContain('不会写入基金账本（Fund）');
+  });
+});
+
+describe('StockUniverseFreshness', () => {
+  const fetchedAt = '2027-01-01T01:30:00.000Z';
+
+  function spans(markup: string): { snapshotDate: string; fetchedAt: string } {
+    const snapshotDate = markup.match(/data-testid="stock-universe-snapshot-date".*?<\/span>/)?.[0] ?? '';
+    const fetched = markup.match(/data-testid="stock-universe-fetched-at".*?<\/span>/)?.[0] ?? '';
+    return { snapshotDate, fetchedAt: fetched };
+  }
+
+  it('shows the official SZSE snapshotDate and fetchedAt separately without confusing them', () => {
+    const markup = renderToStaticMarkup(createElement(StockUniverseFreshness, {
+      snapshot: { szse: { snapshotDate: '2026-12-31' }, fetchedAt },
+    }));
+    const parts = spans(markup);
+    expect(parts.snapshotDate).toContain('官方数据快照日期');
+    expect(parts.snapshotDate).toContain('2026-12-31');
+    expect(parts.snapshotDate).not.toContain(fetchedAt);
+    expect(parts.fetchedAt).toContain('实际抓取时间');
+    expect(parts.fetchedAt).toContain(fetchedAt);
+    expect(parts.fetchedAt).not.toContain('官方数据快照日期');
+  });
+
+  it('shows 未知 when the snapshot date is missing and never substitutes fetchedAt for it', () => {
+    const markup = renderToStaticMarkup(createElement(StockUniverseFreshness, {
+      snapshot: { szse: { snapshotDate: null }, fetchedAt },
+    }));
+    const parts = spans(markup);
+    expect(parts.snapshotDate).toContain('未知');
+    expect(parts.snapshotDate).not.toContain(fetchedAt);
+    expect(parts.fetchedAt).toContain(fetchedAt);
+  });
+
+  it('shows 未知 when the snapshot date is not a valid calendar date', () => {
+    const markup = renderToStaticMarkup(createElement(StockUniverseFreshness, {
+      snapshot: { szse: { snapshotDate: '2026-02-30' }, fetchedAt },
+    }));
+    const parts = spans(markup);
+    expect(parts.snapshotDate).toContain('未知');
+    expect(parts.snapshotDate).not.toContain('2026-02-30');
+    expect(parts.snapshotDate).not.toContain(fetchedAt);
   });
 });

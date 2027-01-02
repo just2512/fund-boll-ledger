@@ -11,6 +11,7 @@ import {
   createStockUniverseSnapshotCache,
   isCompleteOfficialStockUniverseSnapshot,
   loadOfficialStockUniverse,
+  officialStockUniverseSnapshotDate,
   shanghaiCalendarDateKey,
 } from './stock-universe-cache';
 
@@ -104,6 +105,16 @@ describe('shanghaiCalendarDateKey', () => {
   it('derives the Shanghai calendar day across the UTC boundary', () => {
     expect(shanghaiCalendarDateKey(new Date('2026-12-31T15:59:59.000Z'))).toBe('2026-12-31');
     expect(shanghaiCalendarDateKey(new Date('2026-12-31T16:00:00.000Z'))).toBe('2027-01-01');
+  });
+});
+
+describe('officialStockUniverseSnapshotDate', () => {
+  it('returns the official SZSE snapshotDate only when it is a valid ISO calendar date', () => {
+    expect(officialStockUniverseSnapshotDate({ szse: { snapshotDate: '2026-12-31' } })).toBe('2026-12-31');
+    expect(officialStockUniverseSnapshotDate({ szse: { snapshotDate: null } })).toBeNull();
+    expect(officialStockUniverseSnapshotDate({ szse: { snapshotDate: '' } })).toBeNull();
+    expect(officialStockUniverseSnapshotDate({ szse: { snapshotDate: '2026-02-30' } })).toBeNull();
+    expect(officialStockUniverseSnapshotDate({ szse: { snapshotDate: '2026/12/31' } })).toBeNull();
   });
 });
 
