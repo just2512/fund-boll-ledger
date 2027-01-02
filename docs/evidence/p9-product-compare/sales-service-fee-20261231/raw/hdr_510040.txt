@@ -1,0 +1,16 @@
+HTTP/1.1 200 OK
+Date: Thu, 31 Dec 2026 12:29:44 GMT
+Content-Type: text/html; charset=utf-8
+Set-Cookie: ASP.NET_SessionId=deqba1qmzmiwcxc0l2nm1xya; path=/; HttpOnly; SameSite=Lax
+X-AspNet-Version: 4.0.30319
+X-Powered-By: ASP.NET
+Server: Lego Server
+X-Cache-Lookup: Cache Miss
+Cache-Control: private
+Age: 0
+Content-Length: 42751
+Accept-Ranges: bytes
+X-NWS-LOG-UUID: 3669220622012824609
+Connection: keep-alive
+X-Cache-Lookup: Cache Miss
+

@@ -19,6 +19,8 @@ export interface EastmoneyEtfScanQuote {
   name?: string;
   tradingDate: string;
   quoteTime: string;
+  /** 最新价 f43；缺失或非法时省略，供腾讯回退接手（仅 P7 预览使用）。 */
+  price?: number;
   source?: '东方财富' | '腾讯行情';
 }
 
@@ -62,18 +64,30 @@ export function eastmoneyEtfScanQuoteKey(target: EastmoneyEtfScanQuoteTarget): s
   return `${target.exchange}:${normalizeCode(target.code)}`;
 }
 
+function parsePositivePrice(value: unknown): number | undefined {
+  const parsed = typeof value === 'number'
+    ? value
+    : typeof value === 'string' && value.trim() !== ''
+      ? Number(value.trim())
+      : Number.NaN;
+  return Number.isFinite(parsed) && parsed > 0 ? parsed : undefined;
+}
+
 function parseScanQuoteRow(
   code: string,
   nameValue: unknown,
   timestampValue: unknown,
+  priceValue?: unknown,
 ): EastmoneyEtfScanQuote {
   const stamp = shanghaiTimestamp(timestampValue);
   const name = typeof nameValue === 'string' ? nameValue.trim() : '';
+  const price = parsePositivePrice(priceValue);
   return {
     code,
     ...(name ? { name } : {}),
     tradingDate: stamp.date,
     quoteTime: stamp.time,
+    ...(price !== undefined ? { price } : {}),
   };
 }
 
@@ -112,7 +126,7 @@ export function parseEastmoneyScanQuoteBatch(
     if (!expected.has(key)) continue;
     if (quotes.has(key)) throw new Error(`东方财富批量报价证券重复：${key}`);
     try {
-      quotes.set(key, parseScanQuoteRow(code, row.f14, row.f124));
+      quotes.set(key, parseScanQuoteRow(code, row.f14, row.f124, row.f43));
     } catch {
       // A missing/invalid timestamp is not a trusted quote. Leave it absent so
       // the existing per-symbol stock/get request can retrieve this security.
@@ -157,7 +171,7 @@ export async function fetchEastmoneyEtfScanQuotes(
       return await withEastmoneyRequest(signal, async (requestSignal) => {
         const params = new URLSearchParams({
           secids,
-          fields: 'f12,f13,f14,f124',
+          fields: 'f12,f13,f14,f124,f43',
           fltt: '2',
           invt: '2',
           ut: 'bd1d9ddb04089700cf9c27f6f7426281',
@@ -205,7 +219,7 @@ export function parseEastmoneyScanQuote(payload: unknown, expectedCode: string):
   if (!data || typeof data !== 'object') throw new Error('东方财富未返回报价数据');
   const row = data as Record<string, unknown>;
   if (String(row.f57 ?? '').trim() !== expectedCode) throw new Error('东方财富报价代码不匹配');
-  return parseScanQuoteRow(expectedCode, row.f58, row.f86);
+  return parseScanQuoteRow(expectedCode, row.f58, row.f86, row.f43);
 }
 
 function isIsoCalendarDate(value: string | undefined): value is string {
@@ -313,7 +327,7 @@ export async function fetchEastmoneyEtfScanQuote(
   const normalizedCode = normalizeCode(code);
   const secid = securityId(normalizedCode, exchange);
   return withEastmoneyRequest(signal, async (requestSignal) => {
-    const params = new URLSearchParams({ secid, fields: 'f57,f58,f86', _: String(Date.now()) });
+    const params = new URLSearchParams({ secid, fields: 'f57,f58,f86,f43', _: String(Date.now()) });
     const payload = await eastmoneyJson('https://push2.eastmoney.com/api/qt/stock/get?' + params, requestSignal);
     return parseEastmoneyScanQuote(payload, normalizedCode);
   });

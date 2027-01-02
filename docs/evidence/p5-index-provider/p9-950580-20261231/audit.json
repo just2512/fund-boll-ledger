@@ -1,0 +1,211 @@
+{
+  "task": "p9-950580-20261231",
+  "auditedAt": "2026-12-31",
+  "baseCommit": "427d40cceb7cd845ed1e38e880acf9c39587b878",
+  "purpose": "P9 total-return-only verified mapping for CSI/950580 (price source unverified)",
+  "mapping": {
+    "indexProvider": "CSI",
+    "indexCode": "950580",
+    "priceReturn": null,
+    "priceReturnNote": "东方财富 1.950580 (rc=100 data=null) 与腾讯 sh950580 (code=0 day=[]) 价格源不可用，未核实，不猜测；P9 price_return 显式失败。",
+    "totalReturn": {
+      "seriesCode": "950580CNY010",
+      "sourceId": "csindex",
+      "csindexCode": "950580CNY010"
+    },
+    "netTotalReturn": {
+      "seriesCode": "950580CNY020",
+      "sourceId": "csindex",
+      "csindexCode": "950580CNY020"
+    }
+  },
+  "officialSeries": {
+    "950580": {
+      "url": "https://www.csindex.com.cn/csindex-home/perf/index-perf?indexCode=950580&startDate=19900101&endDate=20991231",
+      "method": "GET",
+      "httpStatus": 200,
+      "file": "docs/evidence/p5-index-provider/p9-950580-20261231/raw/csindex_perf_950580.json",
+      "bytes": 648953,
+      "sha256": "31cc0db5de1334037e07f02c70170300840ecada5505acd244de90172237b2cc",
+      "responseCode": "200",
+      "responseMsg": "Success",
+      "indexCodeField": [
+        "950580"
+      ],
+      "indexCodeMatchesExpected": true,
+      "indexNameCnAll": "上证580指数",
+      "rowCount": 1942,
+      "dateRange": {
+        "first": "19900101",
+        "last": "20261230"
+      },
+      "firstClose": 1000,
+      "lastClose": 1582.28,
+      "strictlyAscending": true,
+      "uniqueDates": true,
+      "datesAndCloseValid": true
+    },
+    "950580CNY010": {
+      "url": "https://www.csindex.com.cn/csindex-home/perf/index-perf?indexCode=950580CNY010&startDate=19900101&endDate=20991231",
+      "method": "GET",
+      "httpStatus": 200,
+      "file": "docs/evidence/p5-index-provider/p9-950580-20261231/raw/csindex_perf_950580CNY010.json",
+      "bytes": 711730,
+      "sha256": "cacd9ff18cb42047d25147dbf7ac0ce31fb05c54e54a91b59e1489f96496d84c",
+      "responseCode": "200",
+      "responseMsg": "Success",
+      "indexCodeField": [
+        "950580CNY010"
+      ],
+      "indexCodeMatchesExpected": true,
+      "indexNameCnAll": "上证580全收益指数",
+      "rowCount": 1942,
+      "dateRange": {
+        "first": "19900101",
+        "last": "20261230"
+      },
+      "firstClose": 1000,
+      "lastClose": 1720.87,
+      "strictlyAscending": true,
+      "uniqueDates": true,
+      "datesAndCloseValid": true
+    },
+    "950580CNY020": {
+      "url": "https://www.csindex.com.cn/csindex-home/perf/index-perf?indexCode=950580CNY020&startDate=19900101&endDate=20991231",
+      "method": "GET",
+      "httpStatus": 200,
+      "file": "docs/evidence/p5-index-provider/p9-950580-20261231/raw/csindex_perf_950580CNY020.json",
+      "bytes": 721434,
+      "sha256": "259690c75c3a6a289a80eae3ce2e8396b9cfc63094bf369c5a840c102803f7e2",
+      "responseCode": "200",
+      "responseMsg": "Success",
+      "indexCodeField": [
+        "950580CNY020"
+      ],
+      "indexCodeMatchesExpected": true,
+      "indexNameCnAll": "上证580净收益指数",
+      "rowCount": 1942,
+      "dateRange": {
+        "first": "19900101",
+        "last": "20261230"
+      },
+      "firstClose": 1000,
+      "lastClose": 1705.94,
+      "strictlyAscending": true,
+      "uniqueDates": true,
+      "datesAndCloseValid": true
+    }
+  },
+  "liveProductionVerification": {
+    "function": "fetchIndexLevels (default fetchWithTransientRetry -> fetchWithTauriTransport -> global fetch under Node)",
+    "executedAt": "2026-12-31T07:08:23Z",
+    "total_return": {
+      "resolution": {
+        "ok": true,
+        "seriesCode": "950580CNY010",
+        "sources": [
+          {
+            "sourceId": "csindex",
+            "url": "https://www.csindex.com.cn/csindex-home/perf/index-perf?indexCode=950580CNY010&startDate=19900101&endDate=20991231"
+          }
+        ]
+      },
+      "result": {
+        "ok": true,
+        "metadata": {
+          "indexProvider": "CSI",
+          "indexCode": "950580",
+          "seriesCode": "950580CNY010",
+          "returnType": "total_return",
+          "sourceId": "csindex",
+          "url": "https://www.csindex.com.cn/csindex-home/perf/index-perf?indexCode=950580CNY010&startDate=19900101&endDate=20991231",
+          "fetchedAt": "2026-12-31T07:08:23.145Z"
+        },
+        "seriesLength": 1942,
+        "first": {
+          "date": "1990-01-01",
+          "value": 1000
+        },
+        "last": {
+          "date": "2026-12-30",
+          "value": 1720.87
+        }
+      },
+      "rawCheck": {
+        "seriesCode": "950580CNY010",
+        "officialRows": 1942,
+        "okSeriesLength": 1942,
+        "first": {
+          "date": "1990-01-01",
+          "value": 1000
+        },
+        "last": {
+          "date": "2026-12-30",
+          "value": 1720.87
+        },
+        "equalLength": true,
+        "allEqual": true
+      }
+    },
+    "net_total_return": {
+      "resolution": {
+        "ok": true,
+        "seriesCode": "950580CNY020",
+        "sources": [
+          {
+            "sourceId": "csindex",
+            "url": "https://www.csindex.com.cn/csindex-home/perf/index-perf?indexCode=950580CNY020&startDate=19900101&endDate=20991231"
+          }
+        ]
+      },
+      "result": {
+        "ok": true,
+        "metadata": {
+          "indexProvider": "CSI",
+          "indexCode": "950580",
+          "seriesCode": "950580CNY020",
+          "returnType": "net_total_return",
+          "sourceId": "csindex",
+          "url": "https://www.csindex.com.cn/csindex-home/perf/index-perf?indexCode=950580CNY020&startDate=19900101&endDate=20991231",
+          "fetchedAt": "2026-12-31T07:08:23.333Z"
+        },
+        "seriesLength": 1942,
+        "first": {
+          "date": "1990-01-01",
+          "value": 1000
+        },
+        "last": {
+          "date": "2026-12-30",
+          "value": 1705.94
+        }
+      },
+      "rawCheck": {
+        "seriesCode": "950580CNY020",
+        "officialRows": 1942,
+        "okSeriesLength": 1942,
+        "first": {
+          "date": "1990-01-01",
+          "value": 1000
+        },
+        "last": {
+          "date": "2026-12-30",
+          "value": 1705.94
+        },
+        "equalLength": true,
+        "allEqual": true
+      }
+    },
+    "price_return": {
+      "resolution": {
+        "ok": false,
+        "code": "950580",
+        "error": "未核实 CSI/950580 的 price_return 价格指数代码映射（不猜测 market/secid 或腾讯代码，不把总收益指数冒充价格指数）"
+      },
+      "result": {
+        "ok": false,
+        "code": "950580",
+        "error": "未核实 CSI/950580 的 price_return 价格指数代码映射（不猜测 market/secid 或腾讯代码，不把总收益指数冒充价格指数）"
+      }
+    }
+  }
+}

@@ -9,8 +9,18 @@ export type AssetType = 'stock' | 'etf';
 export type StrategyOutcome = 'MATCH' | 'NO_MATCH' | 'UNKNOWN' | 'N/A';
 export type StrategyCombine = 'AND' | 'OR';
 
-/** v1.2 approved production strategies for ETF scan wiring; RPS is intentionally excluded. */
-export const APPROVED_STRATEGY_IDS = ['sequoia-ma-volume', 'sequoia-turtle-trade'] as const;
+/** v1.2 approved ETF strategy ids: four single-security strategies plus scan-level RPS. */
+export const HIGH_TIGHT_FLAG_STRATEGY_ID = 'sequoia-high-tight-flag' as const;
+/** Project-defined MA alignment rule (handbook §4 approved range); not a Sequoia-X port. */
+export const MA_ALIGNMENT_STRATEGY_ID = 'ma-alignment' as const;
+export const RPS_STRATEGY_ID = 'sequoia-rps-breakout' as const;
+export const APPROVED_STRATEGY_IDS = [
+  'sequoia-ma-volume',
+  'sequoia-turtle-trade',
+  HIGH_TIGHT_FLAG_STRATEGY_ID,
+  MA_ALIGNMENT_STRATEGY_ID,
+  RPS_STRATEGY_ID,
+] as const;
 export type ApprovedStrategyId = typeof APPROVED_STRATEGY_IDS[number];
 
 export interface StrategyDefinition {
@@ -28,6 +38,13 @@ export interface StrategyDefinition {
 interface StrategyResultBase {
   strategyId: string;
   assetType: AssetType;
+  /** Scan-level RPS diagnostics (optional; absent on legacy snapshots and single-security strategies). */
+  rps?: number;
+  periodReturn?: number;
+  rollingHigh?: number;
+  poolCoverage?: number;
+  poolRankable?: number;
+  poolTotal?: number;
 }
 
 /** UNKNOWN 必须携带可追溯原因；不允许用无原因 UNKNOWN 或默认值伪装成可判断结果。 */

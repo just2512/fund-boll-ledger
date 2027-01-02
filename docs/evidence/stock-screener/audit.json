@@ -1,0 +1,3004 @@
+{
+  "schemaVersion": 1,
+  "task": "Batch32 Worker C: official stock securities universe",
+  "generatedAt": "2026-12-31T04:14:54.488Z",
+  "fetch": {
+    "fetchedAt": "2026-12-31T04:14:54.432Z",
+    "sse": {
+      "exchange": "SSE",
+      "endpoint": "https://query.sse.com.cn/sseQuery/commonQuery.do",
+      "queryId": "COMMON_SSE_CP_GPJCTPZ_GPLB_GP_L",
+      "requestedAt": "2026-12-31T04:14:29.144Z",
+      "snapshotDate": null,
+      "pageSize": 2000,
+      "pageCount": 2,
+      "total": 2523,
+      "fetchedRowCount": 2523,
+      "excludedNonAShareRowCount": 54,
+      "normalizedARowCount": 2469,
+      "codePrefixCounts": {
+        "SSE:600": 874,
+        "SSE:601": 233,
+        "SSE:603": 625,
+        "SSE:605": 113,
+        "SSE:688": 623,
+        "SSE:689": 1
+      },
+      "boardCounts": {
+        "main": 1845,
+        "star": 624
+      },
+      "listingStatusCounts": {
+        "listed": 2319,
+        "delisted": 150
+      },
+      "stStatusCounts": {
+        "not_st": 2240,
+        "unknown": 150,
+        "st": 79
+      },
+      "delistingPeriodCounts": {
+        "unknown": 2469
+      },
+      "suspensionStatusCounts": {
+        "unknown": 2469
+      },
+      "uniqueCodes": 2469,
+      "stSamples": [
+        {
+          "exchange": "SSE",
+          "code": "600053",
+          "name": "*ST九鼎",
+          "board": "main",
+          "listingDate": "1997-04-18",
+          "listingStatus": "listed",
+          "stStatus": "st",
+          "delistingPeriod": "unknown",
+          "suspensionStatus": "unknown"
+        },
+        {
+          "exchange": "SSE",
+          "code": "600079",
+          "name": "ST人福",
+          "board": "main",
+          "listingDate": "1997-06-06",
+          "listingStatus": "listed",
+          "stStatus": "st",
+          "delistingPeriod": "unknown",
+          "suspensionStatus": "unknown"
+        },
+        {
+          "exchange": "SSE",
+          "code": "600080",
+          "name": "ST金花",
+          "board": "main",
+          "listingDate": "1997-06-12",
+          "listingStatus": "listed",
+          "stStatus": "st",
+          "delistingPeriod": "unknown",
+          "suspensionStatus": "unknown"
+        },
+        {
+          "exchange": "SSE",
+          "code": "600082",
+          "name": "ST海泰",
+          "board": "main",
+          "listingDate": "1997-06-20",
+          "listingStatus": "listed",
+          "stStatus": "st",
+          "delistingPeriod": "unknown",
+          "suspensionStatus": "unknown"
+        },
+        {
+          "exchange": "SSE",
+          "code": "600084",
+          "name": "*ST尼雅",
+          "board": "main",
+          "listingDate": "1997-07-11",
+          "listingStatus": "listed",
+          "stStatus": "st",
+          "delistingPeriod": "unknown",
+          "suspensionStatus": "unknown"
+        }
+      ],
+      "delistedSamples": [
+        {
+          "exchange": "SSE",
+          "code": "600001",
+          "name": "邯郸钢铁",
+          "board": "main",
+          "listingDate": "1998-01-22",
+          "listingStatus": "delisted",
+          "stStatus": "unknown",
+          "delistingPeriod": "unknown",
+          "suspensionStatus": "unknown"
+        },
+        {
+          "exchange": "SSE",
+          "code": "600002",
+          "name": "齐鲁退市",
+          "board": "main",
+          "listingDate": "1998-04-08",
+          "listingStatus": "delisted",
+          "stStatus": "unknown",
+          "delistingPeriod": "unknown",
+          "suspensionStatus": "unknown"
+        },
+        {
+          "exchange": "SSE",
+          "code": "600003",
+          "name": "ST东北高",
+          "board": "main",
+          "listingDate": "1999-08-10",
+          "listingStatus": "delisted",
+          "stStatus": "unknown",
+          "delistingPeriod": "unknown",
+          "suspensionStatus": "unknown"
+        },
+        {
+          "exchange": "SSE",
+          "code": "600005",
+          "name": "武钢股份",
+          "board": "main",
+          "listingDate": "1999-08-03",
+          "listingStatus": "delisted",
+          "stStatus": "unknown",
+          "delistingPeriod": "unknown",
+          "suspensionStatus": "unknown"
+        },
+        {
+          "exchange": "SSE",
+          "code": "600065",
+          "name": "*ST联 谊",
+          "board": "main",
+          "listingDate": "1997-05-23",
+          "listingStatus": "delisted",
+          "stStatus": "unknown",
+          "delistingPeriod": "unknown",
+          "suspensionStatus": "unknown"
+        }
+      ],
+      "unknownStatusSamples": [
+        {
+          "exchange": "SSE",
+          "code": "600001",
+          "name": "邯郸钢铁",
+          "board": "main",
+          "listingDate": "1998-01-22",
+          "listingStatus": "delisted",
+          "stStatus": "unknown",
+          "delistingPeriod": "unknown",
+          "suspensionStatus": "unknown"
+        },
+        {
+          "exchange": "SSE",
+          "code": "600002",
+          "name": "齐鲁退市",
+          "board": "main",
+          "listingDate": "1998-04-08",
+          "listingStatus": "delisted",
+          "stStatus": "unknown",
+          "delistingPeriod": "unknown",
+          "suspensionStatus": "unknown"
+        },
+        {
+          "exchange": "SSE",
+          "code": "600003",
+          "name": "ST东北高",
+          "board": "main",
+          "listingDate": "1999-08-10",
+          "listingStatus": "delisted",
+          "stStatus": "unknown",
+          "delistingPeriod": "unknown",
+          "suspensionStatus": "unknown"
+        },
+        {
+          "exchange": "SSE",
+          "code": "600005",
+          "name": "武钢股份",
+          "board": "main",
+          "listingDate": "1999-08-03",
+          "listingStatus": "delisted",
+          "stStatus": "unknown",
+          "delistingPeriod": "unknown",
+          "suspensionStatus": "unknown"
+        },
+        {
+          "exchange": "SSE",
+          "code": "600065",
+          "name": "*ST联 谊",
+          "board": "main",
+          "listingDate": "1997-05-23",
+          "listingStatus": "delisted",
+          "stStatus": "unknown",
+          "delistingPeriod": "unknown",
+          "suspensionStatus": "unknown"
+        }
+      ],
+      "firstRows": [
+        {
+          "exchange": "SSE",
+          "code": "600000",
+          "name": "浦发银行",
+          "board": "main",
+          "listingDate": "1999-11-10",
+          "listingStatus": "listed",
+          "stStatus": "not_st",
+          "listingStatusEvidence": {
+            "field": "STATE_CODE/STATE_CODE_STOCK",
+            "value": "2/4"
+          },
+          "stStatusEvidence": {
+            "field": "STATE_CODE+SEC_NAME_CN",
+            "value": "2|no_prefix"
+          }
+        },
+        {
+          "exchange": "SSE",
+          "code": "600001",
+          "name": "邯郸钢铁",
+          "board": "main",
+          "listingDate": "1998-01-22",
+          "listingStatus": "delisted",
+          "stStatus": "unknown",
+          "listingStatusEvidence": {
+            "field": "STATE_CODE/STATE_CODE_STOCK",
+            "value": "3/6"
+          },
+          "stStatusEvidence": {
+            "field": "STATE_CODE+SEC_NAME_CN",
+            "value": "3|no_prefix"
+          }
+        },
+        {
+          "exchange": "SSE",
+          "code": "600002",
+          "name": "齐鲁退市",
+          "board": "main",
+          "listingDate": "1998-04-08",
+          "listingStatus": "delisted",
+          "stStatus": "unknown",
+          "listingStatusEvidence": {
+            "field": "STATE_CODE/STATE_CODE_STOCK",
+            "value": "3/6"
+          },
+          "stStatusEvidence": {
+            "field": "STATE_CODE+SEC_NAME_CN",
+            "value": "3|no_prefix"
+          }
+        }
+      ]
+    },
+    "szse": {
+      "exchange": "SZSE",
+      "endpoint": "https://www.szse.cn/api/report/ShowReport/data",
+      "queryId": "CATALOGID=1110&TABKEY=tab1",
+      "requestedAt": "2026-12-31T04:14:31.082Z",
+      "snapshotDate": "2026-12-31",
+      "pageSize": 20,
+      "pageCount": 146,
+      "total": 2907,
+      "fetchedRowCount": 2907,
+      "excludedNonAShareRowCount": 0,
+      "codePrefixCounts": {
+        "SZSE:000": 411,
+        "SZSE:001": 123,
+        "SZSE:002": 917,
+        "SZSE:003": 42,
+        "SZSE:300": 936,
+        "SZSE:301": 477,
+        "SZSE:302": 1
+      },
+      "boardCounts": {
+        "main": 1493,
+        "chinext": 1414
+      },
+      "listingStatusCounts": {
+        "listed": 2907
+      },
+      "stStatusCounts": {
+        "not_st": 2794,
+        "st": 113
+      },
+      "delistingPeriodCounts": {
+        "unknown": 2907
+      },
+      "suspensionStatusCounts": {
+        "unknown": 2907
+      },
+      "uniqueCodes": 2907,
+      "stSamples": [
+        {
+          "exchange": "SZSE",
+          "code": "000010",
+          "name": "*ST美丽",
+          "board": "main",
+          "listingDate": "1995-10-27",
+          "listingStatus": "listed",
+          "stStatus": "st",
+          "delistingPeriod": "unknown",
+          "suspensionStatus": "unknown"
+        },
+        {
+          "exchange": "SZSE",
+          "code": "000056",
+          "name": "*ST皇庭",
+          "board": "main",
+          "listingDate": "1996-07-08",
+          "listingStatus": "listed",
+          "stStatus": "st",
+          "delistingPeriod": "unknown",
+          "suspensionStatus": "unknown"
+        },
+        {
+          "exchange": "SZSE",
+          "code": "000078",
+          "name": "ST海王",
+          "board": "main",
+          "listingDate": "1998-12-18",
+          "listingStatus": "listed",
+          "stStatus": "st",
+          "delistingPeriod": "unknown",
+          "suspensionStatus": "unknown"
+        },
+        {
+          "exchange": "SZSE",
+          "code": "000488",
+          "name": "ST晨鸣",
+          "board": "main",
+          "listingDate": "2000-11-20",
+          "listingStatus": "listed",
+          "stStatus": "st",
+          "delistingPeriod": "unknown",
+          "suspensionStatus": "unknown"
+        },
+        {
+          "exchange": "SZSE",
+          "code": "000609",
+          "name": "*ST中迪",
+          "board": "main",
+          "listingDate": "1996-10-10",
+          "listingStatus": "listed",
+          "stStatus": "st",
+          "delistingPeriod": "unknown",
+          "suspensionStatus": "unknown"
+        }
+      ],
+      "delistedSamples": [],
+      "unknownStatusSamples": [],
+      "firstRows": [
+        {
+          "exchange": "SZSE",
+          "code": "000001",
+          "name": "平安银行",
+          "board": "main",
+          "listingDate": "1991-04-03",
+          "listingStatus": "listed",
+          "stStatus": "not_st",
+          "listingStatusEvidence": {
+            "field": "CATALOGID=1110&TABKEY=tab1(A股列表) membership",
+            "value": "2026-12-31"
+          },
+          "stStatusEvidence": {
+            "field": "agjc 证券简称前缀",
+            "value": "no_prefix"
+          }
+        },
+        {
+          "exchange": "SZSE",
+          "code": "000002",
+          "name": "万 科Ａ",
+          "board": "main",
+          "listingDate": "1991-01-29",
+          "listingStatus": "listed",
+          "stStatus": "not_st",
+          "listingStatusEvidence": {
+            "field": "CATALOGID=1110&TABKEY=tab1(A股列表) membership",
+            "value": "2026-12-31"
+          },
+          "stStatusEvidence": {
+            "field": "agjc 证券简称前缀",
+            "value": "no_prefix"
+          }
+        },
+        {
+          "exchange": "SZSE",
+          "code": "000006",
+          "name": "深振业Ａ",
+          "board": "main",
+          "listingDate": "1992-04-27",
+          "listingStatus": "listed",
+          "stStatus": "not_st",
+          "listingStatusEvidence": {
+            "field": "CATALOGID=1110&TABKEY=tab1(A股列表) membership",
+            "value": "2026-12-31"
+          },
+          "stStatusEvidence": {
+            "field": "agjc 证券简称前缀",
+            "value": "no_prefix"
+          }
+        }
+      ]
+    },
+    "combined": {
+      "rows": 5376,
+      "exchangeCoverage": {
+        "SSE": "SUPPORTED",
+        "SZSE": "SUPPORTED",
+        "BSE": "BLOCKED"
+      },
+      "technicalScreening": {
+        "adjustmentBasis": "UNFROZEN",
+        "technicalScreeningAllowed": false,
+        "strategyMatchAllowed": false,
+        "reason": "股票复权口径尚未冻结（none/qfq/hfq 未验证）；本模块只输出官方证券池与身份/状态数据，不输出技术筛选结果或策略 MATCH"
+      },
+      "crossExchangeDuplicateCodes": []
+    }
+  },
+  "normalization": {
+    "sseFieldSemantics": {
+      "STOCK_TYPE": "'1'=主板A股, '2'=主板B股, '8'=科创板A股 (official SSE page script comment)",
+      "LIST_BOARD": "'1'=主板, '2'=科创板",
+      "STATE_CODE_STATE_CODE_STOCK": "2/4=正常上市, 7/8=风险警示(ST/*ST), 3/6=终止上市(DELIST_DATE present)",
+      "nonAShareRows": "STOCK_TYPE=2 (B股) rows counted and excluded from A-share universe"
+    },
+    "szseFieldSemantics": {
+      "report": "CATALOGID=1110 TABKEY=tab1 = A股列表 (current listed A-shares, fixed page size 20)",
+      "bk": "主板 / 创业板",
+      "listingStatus": "membership in current official A股列表 -> listed",
+      "stStatus": "official short name (agjc) prefix ST / *ST",
+      "delistingPeriod": "no official field in 1110 tab1 -> unknown",
+      "suspensionStatus": "no official field in 1110 tab1 -> unknown"
+    },
+    "unknownPolicy": "missing/unrecognized/conflicting official fields remain unknown; never inferred"
+  },
+  "defaultFilter": {
+    "policy": {
+      "excludeSt": true,
+      "excludeDelistingPeriod": true,
+      "excludeSuspended": true,
+      "excludeDelisted": true,
+      "excludeNewListingsWithinDays": 0,
+      "asOf": null,
+      "excludeUnknownStatuses": false
+    },
+    "included": 5034,
+    "excluded": 342,
+    "excludedByReason": {
+      "not_listed": 150,
+      "st": 192
+    },
+    "unknownStatusCounts": {
+      "stStatus": 150,
+      "delistingPeriod": 5376,
+      "suspensionStatus": 5376,
+      "listingStatus": 0
+    }
+  },
+  "requests": [
+    {
+      "seq": 1,
+      "sourceLabel": "SSE 股票列表",
+      "url": "https://query.sse.com.cn/sseQuery/commonQuery.do?sqlId=COMMON_SSE_CP_GPJCTPZ_GPLB_GP_L&isPagination=true&pageHelp.cacheSize=1&pageHelp.beginPage=1&pageHelp.endPage=1&pageHelp.pageSize=2000&pageHelp.pageNo=1",
+      "referer": "https://www.sse.com.cn/",
+      "requestedAt": "2026-12-31T04:14:29.162Z",
+      "httpStatus": 200,
+      "bytes": 2280364,
+      "sha256": "d34c661b8eea513f6a3509711f5b2ef53d8ada75dab8ea400a37f031d14d1e0c",
+      "rawFile": "raw/sse-query-page-1.json",
+      "page": 1
+    },
+    {
+      "seq": 2,
+      "sourceLabel": "SSE 股票列表",
+      "url": "https://query.sse.com.cn/sseQuery/commonQuery.do?sqlId=COMMON_SSE_CP_GPJCTPZ_GPLB_GP_L&isPagination=true&pageHelp.cacheSize=1&pageHelp.beginPage=2&pageHelp.endPage=2&pageHelp.pageSize=2000&pageHelp.pageNo=2",
+      "referer": "https://www.sse.com.cn/",
+      "requestedAt": "2026-12-31T04:14:30.235Z",
+      "httpStatus": 200,
+      "bytes": 605278,
+      "sha256": "c2a74cb62e3fb8013472cb9da786e2e44c8a349100026334cda51593e6cc9561",
+      "rawFile": "raw/sse-query-page-2.json",
+      "page": 2
+    },
+    {
+      "seq": 3,
+      "sourceLabel": "SZSE 股票列表",
+      "url": "https://www.szse.cn/api/report/ShowReport/data?SHOWTYPE=JSON&CATALOGID=1110&TABKEY=tab1&PAGENO=1",
+      "referer": "https://www.szse.cn/",
+      "requestedAt": "2026-12-31T04:14:31.082Z",
+      "httpStatus": 200,
+      "bytes": 21479,
+      "sha256": "f2241e393a30cdddff5eab2caf7b04c765a9defc2d08308e64c28da8fbd1bd46",
+      "rawFile": "raw/szse-1110-tab1-page-001.json",
+      "page": 1
+    },
+    {
+      "seq": 4,
+      "sourceLabel": "SZSE 股票列表",
+      "url": "https://www.szse.cn/api/report/ShowReport/data?SHOWTYPE=JSON&CATALOGID=1110&TABKEY=tab1&PAGENO=2",
+      "referer": "https://www.szse.cn/",
+      "requestedAt": "2026-12-31T04:14:31.407Z",
+      "httpStatus": 200,
+      "bytes": 21497,
+      "sha256": "ad52684b2dd8b0e65a6360b73d19cda8df005287bf929f6e7a348561938b88f1",
+      "rawFile": "raw/szse-1110-tab1-page-002.json",
+      "page": 2
+    },
+    {
+      "seq": 5,
+      "sourceLabel": "SZSE 股票列表",
+      "url": "https://www.szse.cn/api/report/ShowReport/data?SHOWTYPE=JSON&CATALOGID=1110&TABKEY=tab1&PAGENO=3",
+      "referer": "https://www.szse.cn/",
+      "requestedAt": "2026-12-31T04:14:31.566Z",
+      "httpStatus": 200,
+      "bytes": 21520,
+      "sha256": "d6b7fd43768108b4d24be1fe5a3707234167fce3cb3ec5a2110290127050f880",
+      "rawFile": "raw/szse-1110-tab1-page-003.json",
+      "page": 3
+    },
+    {
+      "seq": 6,
+      "sourceLabel": "SZSE 股票列表",
+      "url": "https://www.szse.cn/api/report/ShowReport/data?SHOWTYPE=JSON&CATALOGID=1110&TABKEY=tab1&PAGENO=4",
+      "referer": "https://www.szse.cn/",
+      "requestedAt": "2026-12-31T04:14:31.721Z",
+      "httpStatus": 200,
+      "bytes": 21502,
+      "sha256": "79c05a05dcbcddbacf330a1a166ab654df098c3d84894fe5d14415818b41f069",
+      "rawFile": "raw/szse-1110-tab1-page-004.json",
+      "page": 4
+    },
+    {
+      "seq": 7,
+      "sourceLabel": "SZSE 股票列表",
+      "url": "https://www.szse.cn/api/report/ShowReport/data?SHOWTYPE=JSON&CATALOGID=1110&TABKEY=tab1&PAGENO=5",
+      "referer": "https://www.szse.cn/",
+      "requestedAt": "2026-12-31T04:14:31.876Z",
+      "httpStatus": 200,
+      "bytes": 21485,
+      "sha256": "336d9e20e711468192d47f1716a6f4c3393dbb4aa671114167db21e667f6b13b",
+      "rawFile": "raw/szse-1110-tab1-page-005.json",
+      "page": 5
+    },
+    {
+      "seq": 8,
+      "sourceLabel": "SZSE 股票列表",
+      "url": "https://www.szse.cn/api/report/ShowReport/data?SHOWTYPE=JSON&CATALOGID=1110&TABKEY=tab1&PAGENO=6",
+      "referer": "https://www.szse.cn/",
+      "requestedAt": "2026-12-31T04:14:32.027Z",
+      "httpStatus": 200,
+      "bytes": 21491,
+      "sha256": "8dec71407471d326b0ac15d51b2c891798bd25335f3b26e03ac9f21e06cfdcc0",
+      "rawFile": "raw/szse-1110-tab1-page-006.json",
+      "page": 6
+    },
+    {
+      "seq": 9,
+      "sourceLabel": "SZSE 股票列表",
+      "url": "https://www.szse.cn/api/report/ShowReport/data?SHOWTYPE=JSON&CATALOGID=1110&TABKEY=tab1&PAGENO=7",
+      "referer": "https://www.szse.cn/",
+      "requestedAt": "2026-12-31T04:14:32.189Z",
+      "httpStatus": 200,
+      "bytes": 21501,
+      "sha256": "05f545e6fb94b9fc1937e0696611fbf8f286606f41beead1e2a96eb75ad9c57f",
+      "rawFile": "raw/szse-1110-tab1-page-007.json",
+      "page": 7
+    },
+    {
+      "seq": 10,
+      "sourceLabel": "SZSE 股票列表",
+      "url": "https://www.szse.cn/api/report/ShowReport/data?SHOWTYPE=JSON&CATALOGID=1110&TABKEY=tab1&PAGENO=8",
+      "referer": "https://www.szse.cn/",
+      "requestedAt": "2026-12-31T04:14:32.345Z",
+      "httpStatus": 200,
+      "bytes": 21488,
+      "sha256": "a60033f0d222d9a28c68646090535ecf64c6dee7471628741785ec68ec607b4d",
+      "rawFile": "raw/szse-1110-tab1-page-008.json",
+      "page": 8
+    },
+    {
+      "seq": 11,
+      "sourceLabel": "SZSE 股票列表",
+      "url": "https://www.szse.cn/api/report/ShowReport/data?SHOWTYPE=JSON&CATALOGID=1110&TABKEY=tab1&PAGENO=9",
+      "referer": "https://www.szse.cn/",
+      "requestedAt": "2026-12-31T04:14:32.504Z",
+      "httpStatus": 200,
+      "bytes": 21492,
+      "sha256": "bc28993747053c5260afa6c6d51c3ac2abc543089eb1eff140e70c2e1fe33a1b",
+      "rawFile": "raw/szse-1110-tab1-page-009.json",
+      "page": 9
+    },
+    {
+      "seq": 12,
+      "sourceLabel": "SZSE 股票列表",
+      "url": "https://www.szse.cn/api/report/ShowReport/data?SHOWTYPE=JSON&CATALOGID=1110&TABKEY=tab1&PAGENO=10",
+      "referer": "https://www.szse.cn/",
+      "requestedAt": "2026-12-31T04:14:32.662Z",
+      "httpStatus": 200,
+      "bytes": 21482,
+      "sha256": "78f65eedcc33a4545a0bf7758d93bbf36610833327e619c1ea44882a67a84003",
+      "rawFile": "raw/szse-1110-tab1-page-010.json",
+      "page": 10
+    },
+    {
+      "seq": 13,
+      "sourceLabel": "SZSE 股票列表",
+      "url": "https://www.szse.cn/api/report/ShowReport/data?SHOWTYPE=JSON&CATALOGID=1110&TABKEY=tab1&PAGENO=11",
+      "referer": "https://www.szse.cn/",
+      "requestedAt": "2026-12-31T04:14:32.819Z",
+      "httpStatus": 200,
+      "bytes": 21501,
+      "sha256": "5851d427609a27190a71703557b965f369270c0b3c6ff73934b5bd30432aecb8",
+      "rawFile": "raw/szse-1110-tab1-page-011.json",
+      "page": 11
+    },
+    {
+      "seq": 14,
+      "sourceLabel": "SZSE 股票列表",
+      "url": "https://www.szse.cn/api/report/ShowReport/data?SHOWTYPE=JSON&CATALOGID=1110&TABKEY=tab1&PAGENO=12",
+      "referer": "https://www.szse.cn/",
+      "requestedAt": "2026-12-31T04:14:32.974Z",
+      "httpStatus": 200,
+      "bytes": 21504,
+      "sha256": "5651fb248d670e4bc1c49bb9d3e0d831c9444a90713a0f8cbaf08f2db81eb1bb",
+      "rawFile": "raw/szse-1110-tab1-page-012.json",
+      "page": 12
+    },
+    {
+      "seq": 15,
+      "sourceLabel": "SZSE 股票列表",
+      "url": "https://www.szse.cn/api/report/ShowReport/data?SHOWTYPE=JSON&CATALOGID=1110&TABKEY=tab1&PAGENO=13",
+      "referer": "https://www.szse.cn/",
+      "requestedAt": "2026-12-31T04:14:33.130Z",
+      "httpStatus": 200,
+      "bytes": 21499,
+      "sha256": "7493bbe68e4a21c2260933d87a9e6724ad482a00763d1202a0d8879796798f58",
+      "rawFile": "raw/szse-1110-tab1-page-013.json",
+      "page": 13
+    },
+    {
+      "seq": 16,
+      "sourceLabel": "SZSE 股票列表",
+      "url": "https://www.szse.cn/api/report/ShowReport/data?SHOWTYPE=JSON&CATALOGID=1110&TABKEY=tab1&PAGENO=14",
+      "referer": "https://www.szse.cn/",
+      "requestedAt": "2026-12-31T04:14:33.291Z",
+      "httpStatus": 200,
+      "bytes": 21493,
+      "sha256": "2de25a150bcc00e3695171a3263f6f207e3119753a022de61540edefee2ca143",
+      "rawFile": "raw/szse-1110-tab1-page-014.json",
+      "page": 14
+    },
+    {
+      "seq": 17,
+      "sourceLabel": "SZSE 股票列表",
+      "url": "https://www.szse.cn/api/report/ShowReport/data?SHOWTYPE=JSON&CATALOGID=1110&TABKEY=tab1&PAGENO=15",
+      "referer": "https://www.szse.cn/",
+      "requestedAt": "2026-12-31T04:14:33.444Z",
+      "httpStatus": 200,
+      "bytes": 21479,
+      "sha256": "c05e537c7767639b200650880508995628a077a0e3c7610412ebc03edea0790a",
+      "rawFile": "raw/szse-1110-tab1-page-015.json",
+      "page": 15
+    },
+    {
+      "seq": 18,
+      "sourceLabel": "SZSE 股票列表",
+      "url": "https://www.szse.cn/api/report/ShowReport/data?SHOWTYPE=JSON&CATALOGID=1110&TABKEY=tab1&PAGENO=16",
+      "referer": "https://www.szse.cn/",
+      "requestedAt": "2026-12-31T04:14:33.603Z",
+      "httpStatus": 200,
+      "bytes": 21493,
+      "sha256": "30c4e0cb2abdf76a463a53483b465028ccb4bcdf55f4be22f57323db66ac3450",
+      "rawFile": "raw/szse-1110-tab1-page-016.json",
+      "page": 16
+    },
+    {
+      "seq": 19,
+      "sourceLabel": "SZSE 股票列表",
+      "url": "https://www.szse.cn/api/report/ShowReport/data?SHOWTYPE=JSON&CATALOGID=1110&TABKEY=tab1&PAGENO=17",
+      "referer": "https://www.szse.cn/",
+      "requestedAt": "2026-12-31T04:14:33.757Z",
+      "httpStatus": 200,
+      "bytes": 21493,
+      "sha256": "5aaf3ada2268284c02429df76260b46330bc4f4802041d8cc170246d2d7fff74",
+      "rawFile": "raw/szse-1110-tab1-page-017.json",
+      "page": 17
+    },
+    {
+      "seq": 20,
+      "sourceLabel": "SZSE 股票列表",
+      "url": "https://www.szse.cn/api/report/ShowReport/data?SHOWTYPE=JSON&CATALOGID=1110&TABKEY=tab1&PAGENO=18",
+      "referer": "https://www.szse.cn/",
+      "requestedAt": "2026-12-31T04:14:33.911Z",
+      "httpStatus": 200,
+      "bytes": 21477,
+      "sha256": "151697f5d091bfd4b0ddeae4cfe651305d991f603b94c05e56bf367cdc4d1c01",
+      "rawFile": "raw/szse-1110-tab1-page-018.json",
+      "page": 18
+    },
+    {
+      "seq": 21,
+      "sourceLabel": "SZSE 股票列表",
+      "url": "https://www.szse.cn/api/report/ShowReport/data?SHOWTYPE=JSON&CATALOGID=1110&TABKEY=tab1&PAGENO=19",
+      "referer": "https://www.szse.cn/",
+      "requestedAt": "2026-12-31T04:14:34.064Z",
+      "httpStatus": 200,
+      "bytes": 21494,
+      "sha256": "ad104256dc6f800940cfdd90e65fe413aa83119aeb330b1d16fc3bb9780efe57",
+      "rawFile": "raw/szse-1110-tab1-page-019.json",
+      "page": 19
+    },
+    {
+      "seq": 22,
+      "sourceLabel": "SZSE 股票列表",
+      "url": "https://www.szse.cn/api/report/ShowReport/data?SHOWTYPE=JSON&CATALOGID=1110&TABKEY=tab1&PAGENO=20",
+      "referer": "https://www.szse.cn/",
+      "requestedAt": "2026-12-31T04:14:34.225Z",
+      "httpStatus": 200,
+      "bytes": 21503,
+      "sha256": "da3dbb331184febdb07fad331ba05d06c7e5bc6e408e150c442c8f36c9e545c2",
+      "rawFile": "raw/szse-1110-tab1-page-020.json",
+      "page": 20
+    },
+    {
+      "seq": 23,
+      "sourceLabel": "SZSE 股票列表",
+      "url": "https://www.szse.cn/api/report/ShowReport/data?SHOWTYPE=JSON&CATALOGID=1110&TABKEY=tab1&PAGENO=21",
+      "referer": "https://www.szse.cn/",
+      "requestedAt": "2026-12-31T04:14:34.384Z",
+      "httpStatus": 200,
+      "bytes": 21497,
+      "sha256": "c42ce1ad5ce62cdf1e28c3c3ed61f7c676465f2043733f56e2df8e7e31bd08c9",
+      "rawFile": "raw/szse-1110-tab1-page-021.json",
+      "page": 21
+    },
+    {
+      "seq": 24,
+      "sourceLabel": "SZSE 股票列表",
+      "url": "https://www.szse.cn/api/report/ShowReport/data?SHOWTYPE=JSON&CATALOGID=1110&TABKEY=tab1&PAGENO=22",
+      "referer": "https://www.szse.cn/",
+      "requestedAt": "2026-12-31T04:14:34.539Z",
+      "httpStatus": 200,
+      "bytes": 21489,
+      "sha256": "82270627f3394b5f58e1732652f590283b2445ffd86ada9f792fb8b12a66592e",
+      "rawFile": "raw/szse-1110-tab1-page-022.json",
+      "page": 22
+    },
+    {
+      "seq": 25,
+      "sourceLabel": "SZSE 股票列表",
+      "url": "https://www.szse.cn/api/report/ShowReport/data?SHOWTYPE=JSON&CATALOGID=1110&TABKEY=tab1&PAGENO=23",
+      "referer": "https://www.szse.cn/",
+      "requestedAt": "2026-12-31T04:14:34.689Z",
+      "httpStatus": 200,
+      "bytes": 21518,
+      "sha256": "48442915a4563963a8dc8016e1a4eb36d2b465f034e3605f282eeeb35284dfde",
+      "rawFile": "raw/szse-1110-tab1-page-023.json",
+      "page": 23
+    },
+    {
+      "seq": 26,
+      "sourceLabel": "SZSE 股票列表",
+      "url": "https://www.szse.cn/api/report/ShowReport/data?SHOWTYPE=JSON&CATALOGID=1110&TABKEY=tab1&PAGENO=24",
+      "referer": "https://www.szse.cn/",
+      "requestedAt": "2026-12-31T04:14:34.843Z",
+      "httpStatus": 200,
+      "bytes": 21520,
+      "sha256": "9b904a743a04eadc56a8acfc0bb982c99471220930ffc6c45df76148608a3762",
+      "rawFile": "raw/szse-1110-tab1-page-024.json",
+      "page": 24
+    },
+    {
+      "seq": 27,
+      "sourceLabel": "SZSE 股票列表",
+      "url": "https://www.szse.cn/api/report/ShowReport/data?SHOWTYPE=JSON&CATALOGID=1110&TABKEY=tab1&PAGENO=25",
+      "referer": "https://www.szse.cn/",
+      "requestedAt": "2026-12-31T04:14:35.007Z",
+      "httpStatus": 200,
+      "bytes": 21505,
+      "sha256": "154bbe49f179514a112d8ecdd18e9165733a42fbd568c0e7454fb07f4189a499",
+      "rawFile": "raw/szse-1110-tab1-page-025.json",
+      "page": 25
+    },
+    {
+      "seq": 28,
+      "sourceLabel": "SZSE 股票列表",
+      "url": "https://www.szse.cn/api/report/ShowReport/data?SHOWTYPE=JSON&CATALOGID=1110&TABKEY=tab1&PAGENO=26",
+      "referer": "https://www.szse.cn/",
+      "requestedAt": "2026-12-31T04:14:35.165Z",
+      "httpStatus": 200,
+      "bytes": 21565,
+      "sha256": "29d11f0dc3a130b44f18aa35cc5a7bee2bd8620e90548c62f30f0605b9063d76",
+      "rawFile": "raw/szse-1110-tab1-page-026.json",
+      "page": 26
+    },
+    {
+      "seq": 29,
+      "sourceLabel": "SZSE 股票列表",
+      "url": "https://www.szse.cn/api/report/ShowReport/data?SHOWTYPE=JSON&CATALOGID=1110&TABKEY=tab1&PAGENO=27",
+      "referer": "https://www.szse.cn/",
+      "requestedAt": "2026-12-31T04:14:35.320Z",
+      "httpStatus": 200,
+      "bytes": 21545,
+      "sha256": "4b1027b9daabe8c4402285ac38437fc01502079326cc07d2cb69a7c80c941fb3",
+      "rawFile": "raw/szse-1110-tab1-page-027.json",
+      "page": 27
+    },
+    {
+      "seq": 30,
+      "sourceLabel": "SZSE 股票列表",
+      "url": "https://www.szse.cn/api/report/ShowReport/data?SHOWTYPE=JSON&CATALOGID=1110&TABKEY=tab1&PAGENO=28",
+      "referer": "https://www.szse.cn/",
+      "requestedAt": "2026-12-31T04:14:35.475Z",
+      "httpStatus": 200,
+      "bytes": 21487,
+      "sha256": "bf40dfa58aa340446a6db906012f2b41be0816d435c944eeefecc1359eadf045",
+      "rawFile": "raw/szse-1110-tab1-page-028.json",
+      "page": 28
+    },
+    {
+      "seq": 31,
+      "sourceLabel": "SZSE 股票列表",
+      "url": "https://www.szse.cn/api/report/ShowReport/data?SHOWTYPE=JSON&CATALOGID=1110&TABKEY=tab1&PAGENO=29",
+      "referer": "https://www.szse.cn/",
+      "requestedAt": "2026-12-31T04:14:35.630Z",
+      "httpStatus": 200,
+      "bytes": 21486,
+      "sha256": "1a2bcef6b1d9c80c8feef8b1398dce20b4304e791bac66bdaaf5cc8df6ed6947",
+      "rawFile": "raw/szse-1110-tab1-page-029.json",
+      "page": 29
+    },
+    {
+      "seq": 32,
+      "sourceLabel": "SZSE 股票列表",
+      "url": "https://www.szse.cn/api/report/ShowReport/data?SHOWTYPE=JSON&CATALOGID=1110&TABKEY=tab1&PAGENO=30",
+      "referer": "https://www.szse.cn/",
+      "requestedAt": "2026-12-31T04:14:35.785Z",
+      "httpStatus": 200,
+      "bytes": 21493,
+      "sha256": "dc1c17467e10dbee8fb2860fc2d72bf583c757267e0a289f4f0f228d3c7845c4",
+      "rawFile": "raw/szse-1110-tab1-page-030.json",
+      "page": 30
+    },
+    {
+      "seq": 33,
+      "sourceLabel": "SZSE 股票列表",
+      "url": "https://www.szse.cn/api/report/ShowReport/data?SHOWTYPE=JSON&CATALOGID=1110&TABKEY=tab1&PAGENO=31",
+      "referer": "https://www.szse.cn/",
+      "requestedAt": "2026-12-31T04:14:35.950Z",
+      "httpStatus": 200,
+      "bytes": 21492,
+      "sha256": "028286e59c8504aad28d9e7f6f29239ff91a483f10e55c61315358840f431862",
+      "rawFile": "raw/szse-1110-tab1-page-031.json",
+      "page": 31
+    },
+    {
+      "seq": 34,
+      "sourceLabel": "SZSE 股票列表",
+      "url": "https://www.szse.cn/api/report/ShowReport/data?SHOWTYPE=JSON&CATALOGID=1110&TABKEY=tab1&PAGENO=32",
+      "referer": "https://www.szse.cn/",
+      "requestedAt": "2026-12-31T04:14:36.106Z",
+      "httpStatus": 200,
+      "bytes": 21471,
+      "sha256": "e05131072cf722f41548100ff82f341fd87e8b69fda9743fd7305cf25243b8e8",
+      "rawFile": "raw/szse-1110-tab1-page-032.json",
+      "page": 32
+    },
+    {
+      "seq": 35,
+      "sourceLabel": "SZSE 股票列表",
+      "url": "https://www.szse.cn/api/report/ShowReport/data?SHOWTYPE=JSON&CATALOGID=1110&TABKEY=tab1&PAGENO=33",
+      "referer": "https://www.szse.cn/",
+      "requestedAt": "2026-12-31T04:14:36.278Z",
+      "httpStatus": 200,
+      "bytes": 21501,
+      "sha256": "0edc30357963aff0da121b147608c78c165cc32a6826108123218421dc147794",
+      "rawFile": "raw/szse-1110-tab1-page-033.json",
+      "page": 33
+    },
+    {
+      "seq": 36,
+      "sourceLabel": "SZSE 股票列表",
+      "url": "https://www.szse.cn/api/report/ShowReport/data?SHOWTYPE=JSON&CATALOGID=1110&TABKEY=tab1&PAGENO=34",
+      "referer": "https://www.szse.cn/",
+      "requestedAt": "2026-12-31T04:14:36.451Z",
+      "httpStatus": 200,
+      "bytes": 21490,
+      "sha256": "01bbdca1b2d1b245944bd45d83c1b0fb113afa96ed5ea28c2138bf03868d381b",
+      "rawFile": "raw/szse-1110-tab1-page-034.json",
+      "page": 34
+    },
+    {
+      "seq": 37,
+      "sourceLabel": "SZSE 股票列表",
+      "url": "https://www.szse.cn/api/report/ShowReport/data?SHOWTYPE=JSON&CATALOGID=1110&TABKEY=tab1&PAGENO=35",
+      "referer": "https://www.szse.cn/",
+      "requestedAt": "2026-12-31T04:14:36.605Z",
+      "httpStatus": 200,
+      "bytes": 21463,
+      "sha256": "a9cef84a631e6b974ea8815eaf572a6531d78e575174e6290cda1801660ea45f",
+      "rawFile": "raw/szse-1110-tab1-page-035.json",
+      "page": 35
+    },
+    {
+      "seq": 38,
+      "sourceLabel": "SZSE 股票列表",
+      "url": "https://www.szse.cn/api/report/ShowReport/data?SHOWTYPE=JSON&CATALOGID=1110&TABKEY=tab1&PAGENO=36",
+      "referer": "https://www.szse.cn/",
+      "requestedAt": "2026-12-31T04:14:36.760Z",
+      "httpStatus": 200,
+      "bytes": 21489,
+      "sha256": "a919a719b97524d672e2db913048d4fdb88c6276ee1245899385b3d85384901a",
+      "rawFile": "raw/szse-1110-tab1-page-036.json",
+      "page": 36
+    },
+    {
+      "seq": 39,
+      "sourceLabel": "SZSE 股票列表",
+      "url": "https://www.szse.cn/api/report/ShowReport/data?SHOWTYPE=JSON&CATALOGID=1110&TABKEY=tab1&PAGENO=37",
+      "referer": "https://www.szse.cn/",
+      "requestedAt": "2026-12-31T04:14:36.919Z",
+      "httpStatus": 200,
+      "bytes": 21467,
+      "sha256": "d8a2b4d14f7c1dc2e0a075fdf8a74b1ad20eb4d4fcdd51eaab75d137c645f919",
+      "rawFile": "raw/szse-1110-tab1-page-037.json",
+      "page": 37
+    },
+    {
+      "seq": 40,
+      "sourceLabel": "SZSE 股票列表",
+      "url": "https://www.szse.cn/api/report/ShowReport/data?SHOWTYPE=JSON&CATALOGID=1110&TABKEY=tab1&PAGENO=38",
+      "referer": "https://www.szse.cn/",
+      "requestedAt": "2026-12-31T04:14:37.071Z",
+      "httpStatus": 200,
+      "bytes": 21487,
+      "sha256": "38cc1425d3b518f068c692294630176d78883dbc814ced7807ad956d2e79ff0b",
+      "rawFile": "raw/szse-1110-tab1-page-038.json",
+      "page": 38
+    },
+    {
+      "seq": 41,
+      "sourceLabel": "SZSE 股票列表",
+      "url": "https://www.szse.cn/api/report/ShowReport/data?SHOWTYPE=JSON&CATALOGID=1110&TABKEY=tab1&PAGENO=39",
+      "referer": "https://www.szse.cn/",
+      "requestedAt": "2026-12-31T04:14:37.227Z",
+      "httpStatus": 200,
+      "bytes": 21494,
+      "sha256": "7bdd50504c2754a50e3262220a03e393c2a52bc464c4a8d986958a8464196bd6",
+      "rawFile": "raw/szse-1110-tab1-page-039.json",
+      "page": 39
+    },
+    {
+      "seq": 42,
+      "sourceLabel": "SZSE 股票列表",
+      "url": "https://www.szse.cn/api/report/ShowReport/data?SHOWTYPE=JSON&CATALOGID=1110&TABKEY=tab1&PAGENO=40",
+      "referer": "https://www.szse.cn/",
+      "requestedAt": "2026-12-31T04:14:37.500Z",
+      "httpStatus": 200,
+      "bytes": 21497,
+      "sha256": "c3d8d9d1d2842a4e9a8ee794e85639e717f695e2dc43e0dc3fe8fec0396dd45e",
+      "rawFile": "raw/szse-1110-tab1-page-040.json",
+      "page": 40
+    },
+    {
+      "seq": 43,
+      "sourceLabel": "SZSE 股票列表",
+      "url": "https://www.szse.cn/api/report/ShowReport/data?SHOWTYPE=JSON&CATALOGID=1110&TABKEY=tab1&PAGENO=41",
+      "referer": "https://www.szse.cn/",
+      "requestedAt": "2026-12-31T04:14:37.655Z",
+      "httpStatus": 200,
+      "bytes": 21469,
+      "sha256": "37428ba3e833790485103d663b3ff165a197df83af57beda68df1ef21333eb02",
+      "rawFile": "raw/szse-1110-tab1-page-041.json",
+      "page": 41
+    },
+    {
+      "seq": 44,
+      "sourceLabel": "SZSE 股票列表",
+      "url": "https://www.szse.cn/api/report/ShowReport/data?SHOWTYPE=JSON&CATALOGID=1110&TABKEY=tab1&PAGENO=42",
+      "referer": "https://www.szse.cn/",
+      "requestedAt": "2026-12-31T04:14:37.828Z",
+      "httpStatus": 200,
+      "bytes": 21494,
+      "sha256": "0016cbf5394d42e7449d4742e0198aaf5d24c424c72df0797d55ada0e509810b",
+      "rawFile": "raw/szse-1110-tab1-page-042.json",
+      "page": 42
+    },
+    {
+      "seq": 45,
+      "sourceLabel": "SZSE 股票列表",
+      "url": "https://www.szse.cn/api/report/ShowReport/data?SHOWTYPE=JSON&CATALOGID=1110&TABKEY=tab1&PAGENO=43",
+      "referer": "https://www.szse.cn/",
+      "requestedAt": "2026-12-31T04:14:38.039Z",
+      "httpStatus": 200,
+      "bytes": 21462,
+      "sha256": "9427b4c09885731cec573830a41e2b6ef14738dd42b12517a4deac8f24d2b8a6",
+      "rawFile": "raw/szse-1110-tab1-page-043.json",
+      "page": 43
+    },
+    {
+      "seq": 46,
+      "sourceLabel": "SZSE 股票列表",
+      "url": "https://www.szse.cn/api/report/ShowReport/data?SHOWTYPE=JSON&CATALOGID=1110&TABKEY=tab1&PAGENO=44",
+      "referer": "https://www.szse.cn/",
+      "requestedAt": "2026-12-31T04:14:38.199Z",
+      "httpStatus": 200,
+      "bytes": 21482,
+      "sha256": "381823ecfd9134286fd8ed43ba41cf0aaa056db4863d644c8d9a5ffc4a33e24f",
+      "rawFile": "raw/szse-1110-tab1-page-044.json",
+      "page": 44
+    },
+    {
+      "seq": 47,
+      "sourceLabel": "SZSE 股票列表",
+      "url": "https://www.szse.cn/api/report/ShowReport/data?SHOWTYPE=JSON&CATALOGID=1110&TABKEY=tab1&PAGENO=45",
+      "referer": "https://www.szse.cn/",
+      "requestedAt": "2026-12-31T04:14:38.360Z",
+      "httpStatus": 200,
+      "bytes": 21483,
+      "sha256": "20bdc1bf3940ac4eaa296c2962e7337dc44496faa61791434899472a62f07355",
+      "rawFile": "raw/szse-1110-tab1-page-045.json",
+      "page": 45
+    },
+    {
+      "seq": 48,
+      "sourceLabel": "SZSE 股票列表",
+      "url": "https://www.szse.cn/api/report/ShowReport/data?SHOWTYPE=JSON&CATALOGID=1110&TABKEY=tab1&PAGENO=46",
+      "referer": "https://www.szse.cn/",
+      "requestedAt": "2026-12-31T04:14:38.519Z",
+      "httpStatus": 200,
+      "bytes": 21478,
+      "sha256": "210e61ae142d58fdfd984b03c2d23da904df80b9bba8b746cebded702d009220",
+      "rawFile": "raw/szse-1110-tab1-page-046.json",
+      "page": 46
+    },
+    {
+      "seq": 49,
+      "sourceLabel": "SZSE 股票列表",
+      "url": "https://www.szse.cn/api/report/ShowReport/data?SHOWTYPE=JSON&CATALOGID=1110&TABKEY=tab1&PAGENO=47",
+      "referer": "https://www.szse.cn/",
+      "requestedAt": "2026-12-31T04:14:38.672Z",
+      "httpStatus": 200,
+      "bytes": 21495,
+      "sha256": "4e1857806a7a30e351d9738bc5b7551c88ff4b6058ba9c0ebc20b8397f8ca333",
+      "rawFile": "raw/szse-1110-tab1-page-047.json",
+      "page": 47
+    },
+    {
+      "seq": 50,
+      "sourceLabel": "SZSE 股票列表",
+      "url": "https://www.szse.cn/api/report/ShowReport/data?SHOWTYPE=JSON&CATALOGID=1110&TABKEY=tab1&PAGENO=48",
+      "referer": "https://www.szse.cn/",
+      "requestedAt": "2026-12-31T04:14:38.828Z",
+      "httpStatus": 200,
+      "bytes": 21474,
+      "sha256": "2f525eee41521533440948d54a5a788fbcd5af63f2e37baa123aa79406fb428b",
+      "rawFile": "raw/szse-1110-tab1-page-048.json",
+      "page": 48
+    },
+    {
+      "seq": 51,
+      "sourceLabel": "SZSE 股票列表",
+      "url": "https://www.szse.cn/api/report/ShowReport/data?SHOWTYPE=JSON&CATALOGID=1110&TABKEY=tab1&PAGENO=49",
+      "referer": "https://www.szse.cn/",
+      "requestedAt": "2026-12-31T04:14:38.982Z",
+      "httpStatus": 200,
+      "bytes": 21492,
+      "sha256": "fc1b8f8c378fa84169e6d5ae8352efdb766144988e2e1f50d968cfd90f91e273",
+      "rawFile": "raw/szse-1110-tab1-page-049.json",
+      "page": 49
+    },
+    {
+      "seq": 52,
+      "sourceLabel": "SZSE 股票列表",
+      "url": "https://www.szse.cn/api/report/ShowReport/data?SHOWTYPE=JSON&CATALOGID=1110&TABKEY=tab1&PAGENO=50",
+      "referer": "https://www.szse.cn/",
+      "requestedAt": "2026-12-31T04:14:39.136Z",
+      "httpStatus": 200,
+      "bytes": 21480,
+      "sha256": "310b3910e1685121601c81c5363aad46f7de359a13d8dba7c98df972fc01f181",
+      "rawFile": "raw/szse-1110-tab1-page-050.json",
+      "page": 50
+    },
+    {
+      "seq": 53,
+      "sourceLabel": "SZSE 股票列表",
+      "url": "https://www.szse.cn/api/report/ShowReport/data?SHOWTYPE=JSON&CATALOGID=1110&TABKEY=tab1&PAGENO=51",
+      "referer": "https://www.szse.cn/",
+      "requestedAt": "2026-12-31T04:14:39.291Z",
+      "httpStatus": 200,
+      "bytes": 21477,
+      "sha256": "b0e41fb40e54a0d8c078c7f41440e2d878ea9134e1ad762e4827165f130d409a",
+      "rawFile": "raw/szse-1110-tab1-page-051.json",
+      "page": 51
+    },
+    {
+      "seq": 54,
+      "sourceLabel": "SZSE 股票列表",
+      "url": "https://www.szse.cn/api/report/ShowReport/data?SHOWTYPE=JSON&CATALOGID=1110&TABKEY=tab1&PAGENO=52",
+      "referer": "https://www.szse.cn/",
+      "requestedAt": "2026-12-31T04:14:39.446Z",
+      "httpStatus": 200,
+      "bytes": 21465,
+      "sha256": "0e5a492a8e176205a4db2ee3b12d1f2c08dcab8c701395cccce8d7c8aa38dcb8",
+      "rawFile": "raw/szse-1110-tab1-page-052.json",
+      "page": 52
+    },
+    {
+      "seq": 55,
+      "sourceLabel": "SZSE 股票列表",
+      "url": "https://www.szse.cn/api/report/ShowReport/data?SHOWTYPE=JSON&CATALOGID=1110&TABKEY=tab1&PAGENO=53",
+      "referer": "https://www.szse.cn/",
+      "requestedAt": "2026-12-31T04:14:39.598Z",
+      "httpStatus": 200,
+      "bytes": 21481,
+      "sha256": "b4362dedd60dff86871cc09b2bed1f1e451b05a1c2b92aa563db60162f87226d",
+      "rawFile": "raw/szse-1110-tab1-page-053.json",
+      "page": 53
+    },
+    {
+      "seq": 56,
+      "sourceLabel": "SZSE 股票列表",
+      "url": "https://www.szse.cn/api/report/ShowReport/data?SHOWTYPE=JSON&CATALOGID=1110&TABKEY=tab1&PAGENO=54",
+      "referer": "https://www.szse.cn/",
+      "requestedAt": "2026-12-31T04:14:39.751Z",
+      "httpStatus": 200,
+      "bytes": 21460,
+      "sha256": "5d9bb91fe5c750f4741907565c42c8cb71d8f666dea48e5203287ea67586995c",
+      "rawFile": "raw/szse-1110-tab1-page-054.json",
+      "page": 54
+    },
+    {
+      "seq": 57,
+      "sourceLabel": "SZSE 股票列表",
+      "url": "https://www.szse.cn/api/report/ShowReport/data?SHOWTYPE=JSON&CATALOGID=1110&TABKEY=tab1&PAGENO=55",
+      "referer": "https://www.szse.cn/",
+      "requestedAt": "2026-12-31T04:14:39.906Z",
+      "httpStatus": 200,
+      "bytes": 21479,
+      "sha256": "1b264650f586a8c82f1472ccb008f3bfba10fba36f5da39e7add974cc7687423",
+      "rawFile": "raw/szse-1110-tab1-page-055.json",
+      "page": 55
+    },
+    {
+      "seq": 58,
+      "sourceLabel": "SZSE 股票列表",
+      "url": "https://www.szse.cn/api/report/ShowReport/data?SHOWTYPE=JSON&CATALOGID=1110&TABKEY=tab1&PAGENO=56",
+      "referer": "https://www.szse.cn/",
+      "requestedAt": "2026-12-31T04:14:40.058Z",
+      "httpStatus": 200,
+      "bytes": 21471,
+      "sha256": "34a5176897267b287f526ca0dbbba8e7adf5cb0ab10ee3b89152ab5c46371d82",
+      "rawFile": "raw/szse-1110-tab1-page-056.json",
+      "page": 56
+    },
+    {
+      "seq": 59,
+      "sourceLabel": "SZSE 股票列表",
+      "url": "https://www.szse.cn/api/report/ShowReport/data?SHOWTYPE=JSON&CATALOGID=1110&TABKEY=tab1&PAGENO=57",
+      "referer": "https://www.szse.cn/",
+      "requestedAt": "2026-12-31T04:14:40.211Z",
+      "httpStatus": 200,
+      "bytes": 21476,
+      "sha256": "6da3c56f450eb422b036b04c69e21477f11332c5a549ec6ce11c5cf18158b652",
+      "rawFile": "raw/szse-1110-tab1-page-057.json",
+      "page": 57
+    },
+    {
+      "seq": 60,
+      "sourceLabel": "SZSE 股票列表",
+      "url": "https://www.szse.cn/api/report/ShowReport/data?SHOWTYPE=JSON&CATALOGID=1110&TABKEY=tab1&PAGENO=58",
+      "referer": "https://www.szse.cn/",
+      "requestedAt": "2026-12-31T04:14:40.368Z",
+      "httpStatus": 200,
+      "bytes": 21463,
+      "sha256": "6c163db040b0a9e9e64761f0a9e7f9d87474ad40dbd718796cd8c68103968018",
+      "rawFile": "raw/szse-1110-tab1-page-058.json",
+      "page": 58
+    },
+    {
+      "seq": 61,
+      "sourceLabel": "SZSE 股票列表",
+      "url": "https://www.szse.cn/api/report/ShowReport/data?SHOWTYPE=JSON&CATALOGID=1110&TABKEY=tab1&PAGENO=59",
+      "referer": "https://www.szse.cn/",
+      "requestedAt": "2026-12-31T04:14:40.523Z",
+      "httpStatus": 200,
+      "bytes": 21471,
+      "sha256": "d297df383f4d0289daf94708c3060124c5d9d095a93865473d5365445b2f2daf",
+      "rawFile": "raw/szse-1110-tab1-page-059.json",
+      "page": 59
+    },
+    {
+      "seq": 62,
+      "sourceLabel": "SZSE 股票列表",
+      "url": "https://www.szse.cn/api/report/ShowReport/data?SHOWTYPE=JSON&CATALOGID=1110&TABKEY=tab1&PAGENO=60",
+      "referer": "https://www.szse.cn/",
+      "requestedAt": "2026-12-31T04:14:40.676Z",
+      "httpStatus": 200,
+      "bytes": 21482,
+      "sha256": "8ec380978e80fdfb913ca3ea730527527244a5bb62ce1ad4b0fac58b34cd34f6",
+      "rawFile": "raw/szse-1110-tab1-page-060.json",
+      "page": 60
+    },
+    {
+      "seq": 63,
+      "sourceLabel": "SZSE 股票列表",
+      "url": "https://www.szse.cn/api/report/ShowReport/data?SHOWTYPE=JSON&CATALOGID=1110&TABKEY=tab1&PAGENO=61",
+      "referer": "https://www.szse.cn/",
+      "requestedAt": "2026-12-31T04:14:40.845Z",
+      "httpStatus": 200,
+      "bytes": 21469,
+      "sha256": "49ce0cf60080b1e4ffe0b86f4ca1fcd98cebc675d689bc4590b6005cecf5eba4",
+      "rawFile": "raw/szse-1110-tab1-page-061.json",
+      "page": 61
+    },
+    {
+      "seq": 64,
+      "sourceLabel": "SZSE 股票列表",
+      "url": "https://www.szse.cn/api/report/ShowReport/data?SHOWTYPE=JSON&CATALOGID=1110&TABKEY=tab1&PAGENO=62",
+      "referer": "https://www.szse.cn/",
+      "requestedAt": "2026-12-31T04:14:41.002Z",
+      "httpStatus": 200,
+      "bytes": 21454,
+      "sha256": "49a4ae87b7ec005e3fd8c7b804a27b2cd40ca520d9a21a2127642aa9fd1e6373",
+      "rawFile": "raw/szse-1110-tab1-page-062.json",
+      "page": 62
+    },
+    {
+      "seq": 65,
+      "sourceLabel": "SZSE 股票列表",
+      "url": "https://www.szse.cn/api/report/ShowReport/data?SHOWTYPE=JSON&CATALOGID=1110&TABKEY=tab1&PAGENO=63",
+      "referer": "https://www.szse.cn/",
+      "requestedAt": "2026-12-31T04:14:41.156Z",
+      "httpStatus": 200,
+      "bytes": 21467,
+      "sha256": "312c226cc26e7db31c20a2185f6793fdd2887961473c2677fea26b1f67b78b7f",
+      "rawFile": "raw/szse-1110-tab1-page-063.json",
+      "page": 63
+    },
+    {
+      "seq": 66,
+      "sourceLabel": "SZSE 股票列表",
+      "url": "https://www.szse.cn/api/report/ShowReport/data?SHOWTYPE=JSON&CATALOGID=1110&TABKEY=tab1&PAGENO=64",
+      "referer": "https://www.szse.cn/",
+      "requestedAt": "2026-12-31T04:14:41.310Z",
+      "httpStatus": 200,
+      "bytes": 21476,
+      "sha256": "b7e1b77faf3174f72e48168c65891fd1c761e3b10c6cdd84be6a25988c3945c7",
+      "rawFile": "raw/szse-1110-tab1-page-064.json",
+      "page": 64
+    },
+    {
+      "seq": 67,
+      "sourceLabel": "SZSE 股票列表",
+      "url": "https://www.szse.cn/api/report/ShowReport/data?SHOWTYPE=JSON&CATALOGID=1110&TABKEY=tab1&PAGENO=65",
+      "referer": "https://www.szse.cn/",
+      "requestedAt": "2026-12-31T04:14:41.463Z",
+      "httpStatus": 200,
+      "bytes": 21458,
+      "sha256": "98a6b430ee41d3ccc408334c0abe7b383006a8faf1f250ff97bad6b21f9a4be6",
+      "rawFile": "raw/szse-1110-tab1-page-065.json",
+      "page": 65
+    },
+    {
+      "seq": 68,
+      "sourceLabel": "SZSE 股票列表",
+      "url": "https://www.szse.cn/api/report/ShowReport/data?SHOWTYPE=JSON&CATALOGID=1110&TABKEY=tab1&PAGENO=66",
+      "referer": "https://www.szse.cn/",
+      "requestedAt": "2026-12-31T04:14:41.617Z",
+      "httpStatus": 200,
+      "bytes": 21447,
+      "sha256": "eccc402b267c982e67b553067b72309b28522dd447e2c5a4c51a30e453f846f4",
+      "rawFile": "raw/szse-1110-tab1-page-066.json",
+      "page": 66
+    },
+    {
+      "seq": 69,
+      "sourceLabel": "SZSE 股票列表",
+      "url": "https://www.szse.cn/api/report/ShowReport/data?SHOWTYPE=JSON&CATALOGID=1110&TABKEY=tab1&PAGENO=67",
+      "referer": "https://www.szse.cn/",
+      "requestedAt": "2026-12-31T04:14:41.771Z",
+      "httpStatus": 200,
+      "bytes": 21460,
+      "sha256": "4a558171e8897479c4ab1362a42071aff5c65109de412fc88bc2770eabbd8cc7",
+      "rawFile": "raw/szse-1110-tab1-page-067.json",
+      "page": 67
+    },
+    {
+      "seq": 70,
+      "sourceLabel": "SZSE 股票列表",
+      "url": "https://www.szse.cn/api/report/ShowReport/data?SHOWTYPE=JSON&CATALOGID=1110&TABKEY=tab1&PAGENO=68",
+      "referer": "https://www.szse.cn/",
+      "requestedAt": "2026-12-31T04:14:41.925Z",
+      "httpStatus": 200,
+      "bytes": 21464,
+      "sha256": "747ed77ba357b43428a4e31864a6be579e15b539fd00ec3f7e5b8726adcf102e",
+      "rawFile": "raw/szse-1110-tab1-page-068.json",
+      "page": 68
+    },
+    {
+      "seq": 71,
+      "sourceLabel": "SZSE 股票列表",
+      "url": "https://www.szse.cn/api/report/ShowReport/data?SHOWTYPE=JSON&CATALOGID=1110&TABKEY=tab1&PAGENO=69",
+      "referer": "https://www.szse.cn/",
+      "requestedAt": "2026-12-31T04:14:42.079Z",
+      "httpStatus": 200,
+      "bytes": 21472,
+      "sha256": "ab9b766a2eedd7ad745b3806c05c8fb1f84fbdd8ab2096c2036025551098315f",
+      "rawFile": "raw/szse-1110-tab1-page-069.json",
+      "page": 69
+    },
+    {
+      "seq": 72,
+      "sourceLabel": "SZSE 股票列表",
+      "url": "https://www.szse.cn/api/report/ShowReport/data?SHOWTYPE=JSON&CATALOGID=1110&TABKEY=tab1&PAGENO=70",
+      "referer": "https://www.szse.cn/",
+      "requestedAt": "2026-12-31T04:14:42.236Z",
+      "httpStatus": 200,
+      "bytes": 21474,
+      "sha256": "de2c6d4c8df354c66e0e58079b5b5ea0070dfe6668602a9736577eb8469941a2",
+      "rawFile": "raw/szse-1110-tab1-page-070.json",
+      "page": 70
+    },
+    {
+      "seq": 73,
+      "sourceLabel": "SZSE 股票列表",
+      "url": "https://www.szse.cn/api/report/ShowReport/data?SHOWTYPE=JSON&CATALOGID=1110&TABKEY=tab1&PAGENO=71",
+      "referer": "https://www.szse.cn/",
+      "requestedAt": "2026-12-31T04:14:42.391Z",
+      "httpStatus": 200,
+      "bytes": 21467,
+      "sha256": "e0eeed1c4a3e79724075ee631ca48104c06bc0185144dff9125c450dbf92f20b",
+      "rawFile": "raw/szse-1110-tab1-page-071.json",
+      "page": 71
+    },
+    {
+      "seq": 74,
+      "sourceLabel": "SZSE 股票列表",
+      "url": "https://www.szse.cn/api/report/ShowReport/data?SHOWTYPE=JSON&CATALOGID=1110&TABKEY=tab1&PAGENO=72",
+      "referer": "https://www.szse.cn/",
+      "requestedAt": "2026-12-31T04:14:42.549Z",
+      "httpStatus": 200,
+      "bytes": 21463,
+      "sha256": "40120ae5ef1b8f117ce03f8f5d6746314a5b4868b647bbbdd8e4131bf0b21752",
+      "rawFile": "raw/szse-1110-tab1-page-072.json",
+      "page": 72
+    },
+    {
+      "seq": 75,
+      "sourceLabel": "SZSE 股票列表",
+      "url": "https://www.szse.cn/api/report/ShowReport/data?SHOWTYPE=JSON&CATALOGID=1110&TABKEY=tab1&PAGENO=73",
+      "referer": "https://www.szse.cn/",
+      "requestedAt": "2026-12-31T04:14:42.719Z",
+      "httpStatus": 200,
+      "bytes": 21482,
+      "sha256": "10bcaf2c6e950a13dc372ea6afa0007114ab94f02cfc776cb49e679df34587d1",
+      "rawFile": "raw/szse-1110-tab1-page-073.json",
+      "page": 73
+    },
+    {
+      "seq": 76,
+      "sourceLabel": "SZSE 股票列表",
+      "url": "https://www.szse.cn/api/report/ShowReport/data?SHOWTYPE=JSON&CATALOGID=1110&TABKEY=tab1&PAGENO=74",
+      "referer": "https://www.szse.cn/",
+      "requestedAt": "2026-12-31T04:14:42.877Z",
+      "httpStatus": 200,
+      "bytes": 21477,
+      "sha256": "179553eabf5cdb7842dad372b60be706afa2b52a1e48682fb922e419a80d319a",
+      "rawFile": "raw/szse-1110-tab1-page-074.json",
+      "page": 74
+    },
+    {
+      "seq": 77,
+      "sourceLabel": "SZSE 股票列表",
+      "url": "https://www.szse.cn/api/report/ShowReport/data?SHOWTYPE=JSON&CATALOGID=1110&TABKEY=tab1&PAGENO=75",
+      "referer": "https://www.szse.cn/",
+      "requestedAt": "2026-12-31T04:14:43.033Z",
+      "httpStatus": 200,
+      "bytes": 21502,
+      "sha256": "c061968c37fd8e838889342d1c77fcd1f7cdb7c7040b699ab0efcf0a672a3683",
+      "rawFile": "raw/szse-1110-tab1-page-075.json",
+      "page": 75
+    },
+    {
+      "seq": 78,
+      "sourceLabel": "SZSE 股票列表",
+      "url": "https://www.szse.cn/api/report/ShowReport/data?SHOWTYPE=JSON&CATALOGID=1110&TABKEY=tab1&PAGENO=76",
+      "referer": "https://www.szse.cn/",
+      "requestedAt": "2026-12-31T04:14:43.188Z",
+      "httpStatus": 200,
+      "bytes": 21554,
+      "sha256": "75d5b880d949dc79dffee9ea67e78c35f39b3bb1e3338d8e795546a950f7547e",
+      "rawFile": "raw/szse-1110-tab1-page-076.json",
+      "page": 76
+    },
+    {
+      "seq": 79,
+      "sourceLabel": "SZSE 股票列表",
+      "url": "https://www.szse.cn/api/report/ShowReport/data?SHOWTYPE=JSON&CATALOGID=1110&TABKEY=tab1&PAGENO=77",
+      "referer": "https://www.szse.cn/",
+      "requestedAt": "2026-12-31T04:14:43.344Z",
+      "httpStatus": 200,
+      "bytes": 21544,
+      "sha256": "ab7d1d15a8d7bfc4333aaec43e0c239366ebdeef187aaccc983f739718bb3781",
+      "rawFile": "raw/szse-1110-tab1-page-077.json",
+      "page": 77
+    },
+    {
+      "seq": 80,
+      "sourceLabel": "SZSE 股票列表",
+      "url": "https://www.szse.cn/api/report/ShowReport/data?SHOWTYPE=JSON&CATALOGID=1110&TABKEY=tab1&PAGENO=78",
+      "referer": "https://www.szse.cn/",
+      "requestedAt": "2026-12-31T04:14:43.500Z",
+      "httpStatus": 200,
+      "bytes": 21534,
+      "sha256": "926f650aed316d0d0de66fe52437e377aa55208255d47b08c2b04bd68cab7aec",
+      "rawFile": "raw/szse-1110-tab1-page-078.json",
+      "page": 78
+    },
+    {
+      "seq": 81,
+      "sourceLabel": "SZSE 股票列表",
+      "url": "https://www.szse.cn/api/report/ShowReport/data?SHOWTYPE=JSON&CATALOGID=1110&TABKEY=tab1&PAGENO=79",
+      "referer": "https://www.szse.cn/",
+      "requestedAt": "2026-12-31T04:14:43.651Z",
+      "httpStatus": 200,
+      "bytes": 21533,
+      "sha256": "378ff64c903bd72759480bbd237763344b2955dfd636508f6d4c8d53dd532c31",
+      "rawFile": "raw/szse-1110-tab1-page-079.json",
+      "page": 79
+    },
+    {
+      "seq": 82,
+      "sourceLabel": "SZSE 股票列表",
+      "url": "https://www.szse.cn/api/report/ShowReport/data?SHOWTYPE=JSON&CATALOGID=1110&TABKEY=tab1&PAGENO=80",
+      "referer": "https://www.szse.cn/",
+      "requestedAt": "2026-12-31T04:14:43.813Z",
+      "httpStatus": 200,
+      "bytes": 21530,
+      "sha256": "69cc6a68fb6fd93caf6988679908e78d14026a42ee57f334a94f50e0cadd1720",
+      "rawFile": "raw/szse-1110-tab1-page-080.json",
+      "page": 80
+    },
+    {
+      "seq": 83,
+      "sourceLabel": "SZSE 股票列表",
+      "url": "https://www.szse.cn/api/report/ShowReport/data?SHOWTYPE=JSON&CATALOGID=1110&TABKEY=tab1&PAGENO=81",
+      "referer": "https://www.szse.cn/",
+      "requestedAt": "2026-12-31T04:14:43.967Z",
+      "httpStatus": 200,
+      "bytes": 21541,
+      "sha256": "486a813777c8891e148b07200e4b0f268cbfd4c9ec10880640701d75e47bb955",
+      "rawFile": "raw/szse-1110-tab1-page-081.json",
+      "page": 81
+    },
+    {
+      "seq": 84,
+      "sourceLabel": "SZSE 股票列表",
+      "url": "https://www.szse.cn/api/report/ShowReport/data?SHOWTYPE=JSON&CATALOGID=1110&TABKEY=tab1&PAGENO=82",
+      "referer": "https://www.szse.cn/",
+      "requestedAt": "2026-12-31T04:14:44.124Z",
+      "httpStatus": 200,
+      "bytes": 21536,
+      "sha256": "b8651c0070a252eb9ea86ec1f447bb4f2aedbd4d675f2a59191b229c82850c1f",
+      "rawFile": "raw/szse-1110-tab1-page-082.json",
+      "page": 82
+    },
+    {
+      "seq": 85,
+      "sourceLabel": "SZSE 股票列表",
+      "url": "https://www.szse.cn/api/report/ShowReport/data?SHOWTYPE=JSON&CATALOGID=1110&TABKEY=tab1&PAGENO=83",
+      "referer": "https://www.szse.cn/",
+      "requestedAt": "2026-12-31T04:14:44.277Z",
+      "httpStatus": 200,
+      "bytes": 21536,
+      "sha256": "51a3e0a267ba898c2f8cf0af5e557dd353383e7917ef8d34a206f0868aa2dd5a",
+      "rawFile": "raw/szse-1110-tab1-page-083.json",
+      "page": 83
+    },
+    {
+      "seq": 86,
+      "sourceLabel": "SZSE 股票列表",
+      "url": "https://www.szse.cn/api/report/ShowReport/data?SHOWTYPE=JSON&CATALOGID=1110&TABKEY=tab1&PAGENO=84",
+      "referer": "https://www.szse.cn/",
+      "requestedAt": "2026-12-31T04:14:44.431Z",
+      "httpStatus": 200,
+      "bytes": 21539,
+      "sha256": "7e0c84a647d851a22eea21a8b1af75de559a1bb1c2c64d97e8a7f4cb4c39d208",
+      "rawFile": "raw/szse-1110-tab1-page-084.json",
+      "page": 84
+    },
+    {
+      "seq": 87,
+      "sourceLabel": "SZSE 股票列表",
+      "url": "https://www.szse.cn/api/report/ShowReport/data?SHOWTYPE=JSON&CATALOGID=1110&TABKEY=tab1&PAGENO=85",
+      "referer": "https://www.szse.cn/",
+      "requestedAt": "2026-12-31T04:14:44.592Z",
+      "httpStatus": 200,
+      "bytes": 21527,
+      "sha256": "37cb82f6ff4217b80bbf25bbbf67d99421abbbee06a506891f58a487427ae436",
+      "rawFile": "raw/szse-1110-tab1-page-085.json",
+      "page": 85
+    },
+    {
+      "seq": 88,
+      "sourceLabel": "SZSE 股票列表",
+      "url": "https://www.szse.cn/api/report/ShowReport/data?SHOWTYPE=JSON&CATALOGID=1110&TABKEY=tab1&PAGENO=86",
+      "referer": "https://www.szse.cn/",
+      "requestedAt": "2026-12-31T04:14:44.747Z",
+      "httpStatus": 200,
+      "bytes": 21526,
+      "sha256": "660e18d8cdfcb37509ca6fe2baf5fa811af12e45a6a448e419a6b25202573706",
+      "rawFile": "raw/szse-1110-tab1-page-086.json",
+      "page": 86
+    },
+    {
+      "seq": 89,
+      "sourceLabel": "SZSE 股票列表",
+      "url": "https://www.szse.cn/api/report/ShowReport/data?SHOWTYPE=JSON&CATALOGID=1110&TABKEY=tab1&PAGENO=87",
+      "referer": "https://www.szse.cn/",
+      "requestedAt": "2026-12-31T04:14:44.904Z",
+      "httpStatus": 200,
+      "bytes": 21549,
+      "sha256": "fa87646072936cad39827dbbf82c56a039a97845304a16b088156088b3afa2e3",
+      "rawFile": "raw/szse-1110-tab1-page-087.json",
+      "page": 87
+    },
+    {
+      "seq": 90,
+      "sourceLabel": "SZSE 股票列表",
+      "url": "https://www.szse.cn/api/report/ShowReport/data?SHOWTYPE=JSON&CATALOGID=1110&TABKEY=tab1&PAGENO=88",
+      "referer": "https://www.szse.cn/",
+      "requestedAt": "2026-12-31T04:14:45.058Z",
+      "httpStatus": 200,
+      "bytes": 21525,
+      "sha256": "f04ba77e4870b9a449265f1a1b0d317a97d71a9c5ab3a3212da29ded30a9a258",
+      "rawFile": "raw/szse-1110-tab1-page-088.json",
+      "page": 88
+    },
+    {
+      "seq": 91,
+      "sourceLabel": "SZSE 股票列表",
+      "url": "https://www.szse.cn/api/report/ShowReport/data?SHOWTYPE=JSON&CATALOGID=1110&TABKEY=tab1&PAGENO=89",
+      "referer": "https://www.szse.cn/",
+      "requestedAt": "2026-12-31T04:14:45.208Z",
+      "httpStatus": 200,
+      "bytes": 21549,
+      "sha256": "57a55e1790c3875e6789764d46922fcc6b6a88a6a1474f984c7129c6c45176c8",
+      "rawFile": "raw/szse-1110-tab1-page-089.json",
+      "page": 89
+    },
+    {
+      "seq": 92,
+      "sourceLabel": "SZSE 股票列表",
+      "url": "https://www.szse.cn/api/report/ShowReport/data?SHOWTYPE=JSON&CATALOGID=1110&TABKEY=tab1&PAGENO=90",
+      "referer": "https://www.szse.cn/",
+      "requestedAt": "2026-12-31T04:14:45.368Z",
+      "httpStatus": 200,
+      "bytes": 21540,
+      "sha256": "aad0136dba3f8effa64279eb3dd392a31fcc6f3365b23b4928163bb9045c6f79",
+      "rawFile": "raw/szse-1110-tab1-page-090.json",
+      "page": 90
+    },
+    {
+      "seq": 93,
+      "sourceLabel": "SZSE 股票列表",
+      "url": "https://www.szse.cn/api/report/ShowReport/data?SHOWTYPE=JSON&CATALOGID=1110&TABKEY=tab1&PAGENO=91",
+      "referer": "https://www.szse.cn/",
+      "requestedAt": "2026-12-31T04:14:45.523Z",
+      "httpStatus": 200,
+      "bytes": 21538,
+      "sha256": "effdb9b0bff4329876dedc3aae75793e7cecc5b89e722e6919685914a918211a",
+      "rawFile": "raw/szse-1110-tab1-page-091.json",
+      "page": 91
+    },
+    {
+      "seq": 94,
+      "sourceLabel": "SZSE 股票列表",
+      "url": "https://www.szse.cn/api/report/ShowReport/data?SHOWTYPE=JSON&CATALOGID=1110&TABKEY=tab1&PAGENO=92",
+      "referer": "https://www.szse.cn/",
+      "requestedAt": "2026-12-31T04:14:45.680Z",
+      "httpStatus": 200,
+      "bytes": 21542,
+      "sha256": "81d7d0c983906ce6b1000b392c4901ae9f8c42feb85fd2fcadc87a965a8a11e4",
+      "rawFile": "raw/szse-1110-tab1-page-092.json",
+      "page": 92
+    },
+    {
+      "seq": 95,
+      "sourceLabel": "SZSE 股票列表",
+      "url": "https://www.szse.cn/api/report/ShowReport/data?SHOWTYPE=JSON&CATALOGID=1110&TABKEY=tab1&PAGENO=93",
+      "referer": "https://www.szse.cn/",
+      "requestedAt": "2026-12-31T04:14:45.836Z",
+      "httpStatus": 200,
+      "bytes": 21529,
+      "sha256": "acb362ee162dac8f6a9b90cc0ab4eecce7c79f6ed9d08c1cfd36ea4bc7943ef6",
+      "rawFile": "raw/szse-1110-tab1-page-093.json",
+      "page": 93
+    },
+    {
+      "seq": 96,
+      "sourceLabel": "SZSE 股票列表",
+      "url": "https://www.szse.cn/api/report/ShowReport/data?SHOWTYPE=JSON&CATALOGID=1110&TABKEY=tab1&PAGENO=94",
+      "referer": "https://www.szse.cn/",
+      "requestedAt": "2026-12-31T04:14:45.995Z",
+      "httpStatus": 200,
+      "bytes": 21537,
+      "sha256": "e46ddd5b2e5c9635022c2aeefa10821e82cddfe363ef486ade802c385babe1c7",
+      "rawFile": "raw/szse-1110-tab1-page-094.json",
+      "page": 94
+    },
+    {
+      "seq": 97,
+      "sourceLabel": "SZSE 股票列表",
+      "url": "https://www.szse.cn/api/report/ShowReport/data?SHOWTYPE=JSON&CATALOGID=1110&TABKEY=tab1&PAGENO=95",
+      "referer": "https://www.szse.cn/",
+      "requestedAt": "2026-12-31T04:14:46.162Z",
+      "httpStatus": 200,
+      "bytes": 21530,
+      "sha256": "da7333bf84aa597644ab9830aa26da9dcb69a748c788d7b629eb9aab2e6b9289",
+      "rawFile": "raw/szse-1110-tab1-page-095.json",
+      "page": 95
+    },
+    {
+      "seq": 98,
+      "sourceLabel": "SZSE 股票列表",
+      "url": "https://www.szse.cn/api/report/ShowReport/data?SHOWTYPE=JSON&CATALOGID=1110&TABKEY=tab1&PAGENO=96",
+      "referer": "https://www.szse.cn/",
+      "requestedAt": "2026-12-31T04:14:46.318Z",
+      "httpStatus": 200,
+      "bytes": 21531,
+      "sha256": "3e7ab183b68021aa85ce595dfe2fb5acc13a1bdf195677693d09c7da0b931360",
+      "rawFile": "raw/szse-1110-tab1-page-096.json",
+      "page": 96
+    },
+    {
+      "seq": 99,
+      "sourceLabel": "SZSE 股票列表",
+      "url": "https://www.szse.cn/api/report/ShowReport/data?SHOWTYPE=JSON&CATALOGID=1110&TABKEY=tab1&PAGENO=97",
+      "referer": "https://www.szse.cn/",
+      "requestedAt": "2026-12-31T04:14:46.473Z",
+      "httpStatus": 200,
+      "bytes": 21529,
+      "sha256": "6b07eebb6ffc652e38dbb9cffaa732c5130bf7af78465ad930186181419a92b6",
+      "rawFile": "raw/szse-1110-tab1-page-097.json",
+      "page": 97
+    },
+    {
+      "seq": 100,
+      "sourceLabel": "SZSE 股票列表",
+      "url": "https://www.szse.cn/api/report/ShowReport/data?SHOWTYPE=JSON&CATALOGID=1110&TABKEY=tab1&PAGENO=98",
+      "referer": "https://www.szse.cn/",
+      "requestedAt": "2026-12-31T04:14:46.629Z",
+      "httpStatus": 200,
+      "bytes": 21528,
+      "sha256": "73239da7b7a6917ff58f8daa4b9552714424124194d5517245cc8244126bf6f0",
+      "rawFile": "raw/szse-1110-tab1-page-098.json",
+      "page": 98
+    },
+    {
+      "seq": 101,
+      "sourceLabel": "SZSE 股票列表",
+      "url": "https://www.szse.cn/api/report/ShowReport/data?SHOWTYPE=JSON&CATALOGID=1110&TABKEY=tab1&PAGENO=99",
+      "referer": "https://www.szse.cn/",
+      "requestedAt": "2026-12-31T04:14:46.787Z",
+      "httpStatus": 200,
+      "bytes": 21532,
+      "sha256": "bb491305e7e7e74b662a2fc1e3c46c947064cd38960f7644ab9f7f15676fb538",
+      "rawFile": "raw/szse-1110-tab1-page-099.json",
+      "page": 99
+    },
+    {
+      "seq": 102,
+      "sourceLabel": "SZSE 股票列表",
+      "url": "https://www.szse.cn/api/report/ShowReport/data?SHOWTYPE=JSON&CATALOGID=1110&TABKEY=tab1&PAGENO=100",
+      "referer": "https://www.szse.cn/",
+      "requestedAt": "2026-12-31T04:14:46.936Z",
+      "httpStatus": 200,
+      "bytes": 21543,
+      "sha256": "fb6cc00eda223b3683565be0e219e6e2e8730ef347ac5b8bffde83246721f4a3",
+      "rawFile": "raw/szse-1110-tab1-page-100.json",
+      "page": 100
+    },
+    {
+      "seq": 103,
+      "sourceLabel": "SZSE 股票列表",
+      "url": "https://www.szse.cn/api/report/ShowReport/data?SHOWTYPE=JSON&CATALOGID=1110&TABKEY=tab1&PAGENO=101",
+      "referer": "https://www.szse.cn/",
+      "requestedAt": "2026-12-31T04:14:47.093Z",
+      "httpStatus": 200,
+      "bytes": 21537,
+      "sha256": "535a98cee816a62b28d6d4d59021e7387e6547405fc967836a8d5bdde06f567a",
+      "rawFile": "raw/szse-1110-tab1-page-101.json",
+      "page": 101
+    },
+    {
+      "seq": 104,
+      "sourceLabel": "SZSE 股票列表",
+      "url": "https://www.szse.cn/api/report/ShowReport/data?SHOWTYPE=JSON&CATALOGID=1110&TABKEY=tab1&PAGENO=102",
+      "referer": "https://www.szse.cn/",
+      "requestedAt": "2026-12-31T04:14:47.250Z",
+      "httpStatus": 200,
+      "bytes": 21530,
+      "sha256": "13d4182e02713546c21aef2a26a4eb2f127a844e1a4931bca61600a24cd861aa",
+      "rawFile": "raw/szse-1110-tab1-page-102.json",
+      "page": 102
+    },
+    {
+      "seq": 105,
+      "sourceLabel": "SZSE 股票列表",
+      "url": "https://www.szse.cn/api/report/ShowReport/data?SHOWTYPE=JSON&CATALOGID=1110&TABKEY=tab1&PAGENO=103",
+      "referer": "https://www.szse.cn/",
+      "requestedAt": "2026-12-31T04:14:47.407Z",
+      "httpStatus": 200,
+      "bytes": 21528,
+      "sha256": "f3e95323f9ca1b7504acf0e1270a2d9db2dc1709c86a85adc24859e3a31b6796",
+      "rawFile": "raw/szse-1110-tab1-page-103.json",
+      "page": 103
+    },
+    {
+      "seq": 106,
+      "sourceLabel": "SZSE 股票列表",
+      "url": "https://www.szse.cn/api/report/ShowReport/data?SHOWTYPE=JSON&CATALOGID=1110&TABKEY=tab1&PAGENO=104",
+      "referer": "https://www.szse.cn/",
+      "requestedAt": "2026-12-31T04:14:47.563Z",
+      "httpStatus": 200,
+      "bytes": 21541,
+      "sha256": "cf8597ac6640d32dd9978f98b2deed62e6e1e0952cacdb546c783351fa1cda26",
+      "rawFile": "raw/szse-1110-tab1-page-104.json",
+      "page": 104
+    },
+    {
+      "seq": 107,
+      "sourceLabel": "SZSE 股票列表",
+      "url": "https://www.szse.cn/api/report/ShowReport/data?SHOWTYPE=JSON&CATALOGID=1110&TABKEY=tab1&PAGENO=105",
+      "referer": "https://www.szse.cn/",
+      "requestedAt": "2026-12-31T04:14:47.717Z",
+      "httpStatus": 200,
+      "bytes": 21531,
+      "sha256": "8ba32697c62ac492cfb67d3b8f35ebf6437e44b70b6fad550bceefb818c8e92c",
+      "rawFile": "raw/szse-1110-tab1-page-105.json",
+      "page": 105
+    },
+    {
+      "seq": 108,
+      "sourceLabel": "SZSE 股票列表",
+      "url": "https://www.szse.cn/api/report/ShowReport/data?SHOWTYPE=JSON&CATALOGID=1110&TABKEY=tab1&PAGENO=106",
+      "referer": "https://www.szse.cn/",
+      "requestedAt": "2026-12-31T04:14:47.867Z",
+      "httpStatus": 200,
+      "bytes": 21537,
+      "sha256": "75b3a7c9275e58ca69c2117756143c1f1db8340a01ece89c93ef1bc4c4ebf327",
+      "rawFile": "raw/szse-1110-tab1-page-106.json",
+      "page": 106
+    },
+    {
+      "seq": 109,
+      "sourceLabel": "SZSE 股票列表",
+      "url": "https://www.szse.cn/api/report/ShowReport/data?SHOWTYPE=JSON&CATALOGID=1110&TABKEY=tab1&PAGENO=107",
+      "referer": "https://www.szse.cn/",
+      "requestedAt": "2026-12-31T04:14:48.029Z",
+      "httpStatus": 200,
+      "bytes": 21545,
+      "sha256": "35d6ccb7e422ef43b85af883f0fe49c4177f04ad2f1bcb3ebcf1768a6507cf71",
+      "rawFile": "raw/szse-1110-tab1-page-107.json",
+      "page": 107
+    },
+    {
+      "seq": 110,
+      "sourceLabel": "SZSE 股票列表",
+      "url": "https://www.szse.cn/api/report/ShowReport/data?SHOWTYPE=JSON&CATALOGID=1110&TABKEY=tab1&PAGENO=108",
+      "referer": "https://www.szse.cn/",
+      "requestedAt": "2026-12-31T04:14:48.198Z",
+      "httpStatus": 200,
+      "bytes": 21519,
+      "sha256": "6f1f7f1a286298bb63850d284ac4a5b43eb3d2cf6f24ac9e25586ce51d5e3834",
+      "rawFile": "raw/szse-1110-tab1-page-108.json",
+      "page": 108
+    },
+    {
+      "seq": 111,
+      "sourceLabel": "SZSE 股票列表",
+      "url": "https://www.szse.cn/api/report/ShowReport/data?SHOWTYPE=JSON&CATALOGID=1110&TABKEY=tab1&PAGENO=109",
+      "referer": "https://www.szse.cn/",
+      "requestedAt": "2026-12-31T04:14:48.357Z",
+      "httpStatus": 200,
+      "bytes": 21532,
+      "sha256": "7240b18138570ad3878a7111e73cdf519c52f841005cd8ce9d795ee4efad4045",
+      "rawFile": "raw/szse-1110-tab1-page-109.json",
+      "page": 109
+    },
+    {
+      "seq": 112,
+      "sourceLabel": "SZSE 股票列表",
+      "url": "https://www.szse.cn/api/report/ShowReport/data?SHOWTYPE=JSON&CATALOGID=1110&TABKEY=tab1&PAGENO=110",
+      "referer": "https://www.szse.cn/",
+      "requestedAt": "2026-12-31T04:14:48.512Z",
+      "httpStatus": 200,
+      "bytes": 21548,
+      "sha256": "6489aa278b75e323a48aaf112484f9644b09d7f24a9b7c2bfc04c6c39e91e34d",
+      "rawFile": "raw/szse-1110-tab1-page-110.json",
+      "page": 110
+    },
+    {
+      "seq": 113,
+      "sourceLabel": "SZSE 股票列表",
+      "url": "https://www.szse.cn/api/report/ShowReport/data?SHOWTYPE=JSON&CATALOGID=1110&TABKEY=tab1&PAGENO=111",
+      "referer": "https://www.szse.cn/",
+      "requestedAt": "2026-12-31T04:14:48.669Z",
+      "httpStatus": 200,
+      "bytes": 21553,
+      "sha256": "4a404f0427c90cf9942c377abfea78cd18d2a8d33b90b7af1e3576db4429def3",
+      "rawFile": "raw/szse-1110-tab1-page-111.json",
+      "page": 111
+    },
+    {
+      "seq": 114,
+      "sourceLabel": "SZSE 股票列表",
+      "url": "https://www.szse.cn/api/report/ShowReport/data?SHOWTYPE=JSON&CATALOGID=1110&TABKEY=tab1&PAGENO=112",
+      "referer": "https://www.szse.cn/",
+      "requestedAt": "2026-12-31T04:14:48.825Z",
+      "httpStatus": 200,
+      "bytes": 21543,
+      "sha256": "b5aaa207d02c103eced581db73ad72bebc0522020632707fa5979e157df85466",
+      "rawFile": "raw/szse-1110-tab1-page-112.json",
+      "page": 112
+    },
+    {
+      "seq": 115,
+      "sourceLabel": "SZSE 股票列表",
+      "url": "https://www.szse.cn/api/report/ShowReport/data?SHOWTYPE=JSON&CATALOGID=1110&TABKEY=tab1&PAGENO=113",
+      "referer": "https://www.szse.cn/",
+      "requestedAt": "2026-12-31T04:14:48.984Z",
+      "httpStatus": 200,
+      "bytes": 21545,
+      "sha256": "2ba1737f12eb74e9908a082fbf7d321b4fb359968b582a4e56a13e1f0b7d8b47",
+      "rawFile": "raw/szse-1110-tab1-page-113.json",
+      "page": 113
+    },
+    {
+      "seq": 116,
+      "sourceLabel": "SZSE 股票列表",
+      "url": "https://www.szse.cn/api/report/ShowReport/data?SHOWTYPE=JSON&CATALOGID=1110&TABKEY=tab1&PAGENO=114",
+      "referer": "https://www.szse.cn/",
+      "requestedAt": "2026-12-31T04:14:49.140Z",
+      "httpStatus": 200,
+      "bytes": 21530,
+      "sha256": "9497035ffd3c765b0ec690e30c2461ddd1866ba721a0f33d3cef3733f28de7e4",
+      "rawFile": "raw/szse-1110-tab1-page-114.json",
+      "page": 114
+    },
+    {
+      "seq": 117,
+      "sourceLabel": "SZSE 股票列表",
+      "url": "https://www.szse.cn/api/report/ShowReport/data?SHOWTYPE=JSON&CATALOGID=1110&TABKEY=tab1&PAGENO=115",
+      "referer": "https://www.szse.cn/",
+      "requestedAt": "2026-12-31T04:14:49.302Z",
+      "httpStatus": 200,
+      "bytes": 21579,
+      "sha256": "f5a688edd6f57035ffdfec1d48de7120d7ccbde727ec86298ad1dabde4a5eaf5",
+      "rawFile": "raw/szse-1110-tab1-page-115.json",
+      "page": 115
+    },
+    {
+      "seq": 118,
+      "sourceLabel": "SZSE 股票列表",
+      "url": "https://www.szse.cn/api/report/ShowReport/data?SHOWTYPE=JSON&CATALOGID=1110&TABKEY=tab1&PAGENO=116",
+      "referer": "https://www.szse.cn/",
+      "requestedAt": "2026-12-31T04:14:49.466Z",
+      "httpStatus": 200,
+      "bytes": 21645,
+      "sha256": "254c89597c9dc2bde5e3870184d7f89d794fc811c9c9f7352e2c4509de661358",
+      "rawFile": "raw/szse-1110-tab1-page-116.json",
+      "page": 116
+    },
+    {
+      "seq": 119,
+      "sourceLabel": "SZSE 股票列表",
+      "url": "https://www.szse.cn/api/report/ShowReport/data?SHOWTYPE=JSON&CATALOGID=1110&TABKEY=tab1&PAGENO=117",
+      "referer": "https://www.szse.cn/",
+      "requestedAt": "2026-12-31T04:14:49.623Z",
+      "httpStatus": 200,
+      "bytes": 21651,
+      "sha256": "1ec6178078b6cae0510f118b93dd8632aae4fef53baf8b1d484f5f7cc6ea296a",
+      "rawFile": "raw/szse-1110-tab1-page-117.json",
+      "page": 117
+    },
+    {
+      "seq": 120,
+      "sourceLabel": "SZSE 股票列表",
+      "url": "https://www.szse.cn/api/report/ShowReport/data?SHOWTYPE=JSON&CATALOGID=1110&TABKEY=tab1&PAGENO=118",
+      "referer": "https://www.szse.cn/",
+      "requestedAt": "2026-12-31T04:14:49.777Z",
+      "httpStatus": 200,
+      "bytes": 21648,
+      "sha256": "e663757f6de94aa9829e0c6d5dc6d74db5bf3125e47efb1e713af949ecf134ca",
+      "rawFile": "raw/szse-1110-tab1-page-118.json",
+      "page": 118
+    },
+    {
+      "seq": 121,
+      "sourceLabel": "SZSE 股票列表",
+      "url": "https://www.szse.cn/api/report/ShowReport/data?SHOWTYPE=JSON&CATALOGID=1110&TABKEY=tab1&PAGENO=119",
+      "referer": "https://www.szse.cn/",
+      "requestedAt": "2026-12-31T04:14:49.928Z",
+      "httpStatus": 200,
+      "bytes": 21657,
+      "sha256": "ea938062003636da7a9de7dd8fa3c918e924a6eb3be021ebb4de1c72e41f3818",
+      "rawFile": "raw/szse-1110-tab1-page-119.json",
+      "page": 119
+    },
+    {
+      "seq": 122,
+      "sourceLabel": "SZSE 股票列表",
+      "url": "https://www.szse.cn/api/report/ShowReport/data?SHOWTYPE=JSON&CATALOGID=1110&TABKEY=tab1&PAGENO=120",
+      "referer": "https://www.szse.cn/",
+      "requestedAt": "2026-12-31T04:14:50.078Z",
+      "httpStatus": 200,
+      "bytes": 21657,
+      "sha256": "957fa1ba6d6cfad19153e9df43f0969c73d2af879a541035ba225c279bcdcf35",
+      "rawFile": "raw/szse-1110-tab1-page-120.json",
+      "page": 120
+    },
+    {
+      "seq": 123,
+      "sourceLabel": "SZSE 股票列表",
+      "url": "https://www.szse.cn/api/report/ShowReport/data?SHOWTYPE=JSON&CATALOGID=1110&TABKEY=tab1&PAGENO=121",
+      "referer": "https://www.szse.cn/",
+      "requestedAt": "2026-12-31T04:14:50.230Z",
+      "httpStatus": 200,
+      "bytes": 21671,
+      "sha256": "eb5166f73294e695214714b4f6d5d2abfd925f20d4397cd71a7151fba1c32778",
+      "rawFile": "raw/szse-1110-tab1-page-121.json",
+      "page": 121
+    },
+    {
+      "seq": 124,
+      "sourceLabel": "SZSE 股票列表",
+      "url": "https://www.szse.cn/api/report/ShowReport/data?SHOWTYPE=JSON&CATALOGID=1110&TABKEY=tab1&PAGENO=122",
+      "referer": "https://www.szse.cn/",
+      "requestedAt": "2026-12-31T04:14:50.386Z",
+      "httpStatus": 200,
+      "bytes": 21643,
+      "sha256": "12717c0cbb0d9bee942dbe3f60517728d3bc272faf3bd3522e442686a17bfd15",
+      "rawFile": "raw/szse-1110-tab1-page-122.json",
+      "page": 122
+    },
+    {
+      "seq": 125,
+      "sourceLabel": "SZSE 股票列表",
+      "url": "https://www.szse.cn/api/report/ShowReport/data?SHOWTYPE=JSON&CATALOGID=1110&TABKEY=tab1&PAGENO=123",
+      "referer": "https://www.szse.cn/",
+      "requestedAt": "2026-12-31T04:14:50.540Z",
+      "httpStatus": 200,
+      "bytes": 21645,
+      "sha256": "b69cb285a05436a89efc73569f3eacb4a14e4338d30031fef2aaa053ca9d8ef7",
+      "rawFile": "raw/szse-1110-tab1-page-123.json",
+      "page": 123
+    },
+    {
+      "seq": 126,
+      "sourceLabel": "SZSE 股票列表",
+      "url": "https://www.szse.cn/api/report/ShowReport/data?SHOWTYPE=JSON&CATALOGID=1110&TABKEY=tab1&PAGENO=124",
+      "referer": "https://www.szse.cn/",
+      "requestedAt": "2026-12-31T04:14:50.701Z",
+      "httpStatus": 200,
+      "bytes": 21653,
+      "sha256": "54e56a3f129a65c5626e5ee61adb2791d1ea9b39a4fddda47b207eb4c39a248a",
+      "rawFile": "raw/szse-1110-tab1-page-124.json",
+      "page": 124
+    },
+    {
+      "seq": 127,
+      "sourceLabel": "SZSE 股票列表",
+      "url": "https://www.szse.cn/api/report/ShowReport/data?SHOWTYPE=JSON&CATALOGID=1110&TABKEY=tab1&PAGENO=125",
+      "referer": "https://www.szse.cn/",
+      "requestedAt": "2026-12-31T04:14:50.853Z",
+      "httpStatus": 200,
+      "bytes": 21648,
+      "sha256": "ac97cc347931cca9e85cd98b98a79245bb7d027b47c0274bcee0db5c9b87902c",
+      "rawFile": "raw/szse-1110-tab1-page-125.json",
+      "page": 125
+    },
+    {
+      "seq": 128,
+      "sourceLabel": "SZSE 股票列表",
+      "url": "https://www.szse.cn/api/report/ShowReport/data?SHOWTYPE=JSON&CATALOGID=1110&TABKEY=tab1&PAGENO=126",
+      "referer": "https://www.szse.cn/",
+      "requestedAt": "2026-12-31T04:14:51.008Z",
+      "httpStatus": 200,
+      "bytes": 21661,
+      "sha256": "6dbb4f1e0f7b7903d818f29804e877e2efc2e7aae4d8abd527dc260fb70c2f24",
+      "rawFile": "raw/szse-1110-tab1-page-126.json",
+      "page": 126
+    },
+    {
+      "seq": 129,
+      "sourceLabel": "SZSE 股票列表",
+      "url": "https://www.szse.cn/api/report/ShowReport/data?SHOWTYPE=JSON&CATALOGID=1110&TABKEY=tab1&PAGENO=127",
+      "referer": "https://www.szse.cn/",
+      "requestedAt": "2026-12-31T04:14:51.158Z",
+      "httpStatus": 200,
+      "bytes": 21659,
+      "sha256": "f91fe852f55e28c2234a9ecdc70704414b893fdc5b62adfc2f65923c7effa86b",
+      "rawFile": "raw/szse-1110-tab1-page-127.json",
+      "page": 127
+    },
+    {
+      "seq": 130,
+      "sourceLabel": "SZSE 股票列表",
+      "url": "https://www.szse.cn/api/report/ShowReport/data?SHOWTYPE=JSON&CATALOGID=1110&TABKEY=tab1&PAGENO=128",
+      "referer": "https://www.szse.cn/",
+      "requestedAt": "2026-12-31T04:14:51.311Z",
+      "httpStatus": 200,
+      "bytes": 21657,
+      "sha256": "3752354c95c50ac2b5df6c4a3ea264a24d9c2d82310ef11715ccadbfe2e6ff41",
+      "rawFile": "raw/szse-1110-tab1-page-128.json",
+      "page": 128
+    },
+    {
+      "seq": 131,
+      "sourceLabel": "SZSE 股票列表",
+      "url": "https://www.szse.cn/api/report/ShowReport/data?SHOWTYPE=JSON&CATALOGID=1110&TABKEY=tab1&PAGENO=129",
+      "referer": "https://www.szse.cn/",
+      "requestedAt": "2026-12-31T04:14:51.462Z",
+      "httpStatus": 200,
+      "bytes": 21671,
+      "sha256": "a5d00e1beb9a1471c0245fbb99312e10d90360a72757605d6048b97edcd814f9",
+      "rawFile": "raw/szse-1110-tab1-page-129.json",
+      "page": 129
+    },
+    {
+      "seq": 132,
+      "sourceLabel": "SZSE 股票列表",
+      "url": "https://www.szse.cn/api/report/ShowReport/data?SHOWTYPE=JSON&CATALOGID=1110&TABKEY=tab1&PAGENO=130",
+      "referer": "https://www.szse.cn/",
+      "requestedAt": "2026-12-31T04:14:51.626Z",
+      "httpStatus": 200,
+      "bytes": 21661,
+      "sha256": "00dfca772d1e53209f05defcad118e05206f0c98efa8b0c897e64a44703de311",
+      "rawFile": "raw/szse-1110-tab1-page-130.json",
+      "page": 130
+    },
+    {
+      "seq": 133,
+      "sourceLabel": "SZSE 股票列表",
+      "url": "https://www.szse.cn/api/report/ShowReport/data?SHOWTYPE=JSON&CATALOGID=1110&TABKEY=tab1&PAGENO=131",
+      "referer": "https://www.szse.cn/",
+      "requestedAt": "2026-12-31T04:14:51.776Z",
+      "httpStatus": 200,
+      "bytes": 21665,
+      "sha256": "ac8bb92e48b59fd7c0523ae3ff2ac5f2bf87e56f7411c2bcafef7c1eda025c25",
+      "rawFile": "raw/szse-1110-tab1-page-131.json",
+      "page": 131
+    },
+    {
+      "seq": 134,
+      "sourceLabel": "SZSE 股票列表",
+      "url": "https://www.szse.cn/api/report/ShowReport/data?SHOWTYPE=JSON&CATALOGID=1110&TABKEY=tab1&PAGENO=132",
+      "referer": "https://www.szse.cn/",
+      "requestedAt": "2026-12-31T04:14:51.929Z",
+      "httpStatus": 200,
+      "bytes": 21664,
+      "sha256": "add9b968cbd27cb7e04fe11ea01a23adbce366bf5e98fc14a5c042335e04f1e0",
+      "rawFile": "raw/szse-1110-tab1-page-132.json",
+      "page": 132
+    },
+    {
+      "seq": 135,
+      "sourceLabel": "SZSE 股票列表",
+      "url": "https://www.szse.cn/api/report/ShowReport/data?SHOWTYPE=JSON&CATALOGID=1110&TABKEY=tab1&PAGENO=133",
+      "referer": "https://www.szse.cn/",
+      "requestedAt": "2026-12-31T04:14:52.088Z",
+      "httpStatus": 200,
+      "bytes": 21642,
+      "sha256": "9ae9b2beeb9baa7c90f4e4b07aff58c02ff59f4208ef138a99f61cbac5e5078d",
+      "rawFile": "raw/szse-1110-tab1-page-133.json",
+      "page": 133
+    },
+    {
+      "seq": 136,
+      "sourceLabel": "SZSE 股票列表",
+      "url": "https://www.szse.cn/api/report/ShowReport/data?SHOWTYPE=JSON&CATALOGID=1110&TABKEY=tab1&PAGENO=134",
+      "referer": "https://www.szse.cn/",
+      "requestedAt": "2026-12-31T04:14:52.239Z",
+      "httpStatus": 200,
+      "bytes": 21636,
+      "sha256": "c02f40cc544101bbc63a92111aff97685b520077125e6437afb889e30d3fd8ab",
+      "rawFile": "raw/szse-1110-tab1-page-134.json",
+      "page": 134
+    },
+    {
+      "seq": 137,
+      "sourceLabel": "SZSE 股票列表",
+      "url": "https://www.szse.cn/api/report/ShowReport/data?SHOWTYPE=JSON&CATALOGID=1110&TABKEY=tab1&PAGENO=135",
+      "referer": "https://www.szse.cn/",
+      "requestedAt": "2026-12-31T04:14:52.401Z",
+      "httpStatus": 200,
+      "bytes": 21644,
+      "sha256": "e8c5e8e34c32e8f542d23dfc97847286b551aa6dae3019816671835c4a6d4589",
+      "rawFile": "raw/szse-1110-tab1-page-135.json",
+      "page": 135
+    },
+    {
+      "seq": 138,
+      "sourceLabel": "SZSE 股票列表",
+      "url": "https://www.szse.cn/api/report/ShowReport/data?SHOWTYPE=JSON&CATALOGID=1110&TABKEY=tab1&PAGENO=136",
+      "referer": "https://www.szse.cn/",
+      "requestedAt": "2026-12-31T04:14:52.559Z",
+      "httpStatus": 200,
+      "bytes": 21642,
+      "sha256": "2cdc39a090dc73c9c579f79b0eb67d49990b479ebb2ad6e2511692ead4188bf6",
+      "rawFile": "raw/szse-1110-tab1-page-136.json",
+      "page": 136
+    },
+    {
+      "seq": 139,
+      "sourceLabel": "SZSE 股票列表",
+      "url": "https://www.szse.cn/api/report/ShowReport/data?SHOWTYPE=JSON&CATALOGID=1110&TABKEY=tab1&PAGENO=137",
+      "referer": "https://www.szse.cn/",
+      "requestedAt": "2026-12-31T04:14:52.715Z",
+      "httpStatus": 200,
+      "bytes": 21648,
+      "sha256": "59af13a827ac8da012b3441307e3f0a83d36d910971f346a1f8c96b15cb10468",
+      "rawFile": "raw/szse-1110-tab1-page-137.json",
+      "page": 137
+    },
+    {
+      "seq": 140,
+      "sourceLabel": "SZSE 股票列表",
+      "url": "https://www.szse.cn/api/report/ShowReport/data?SHOWTYPE=JSON&CATALOGID=1110&TABKEY=tab1&PAGENO=138",
+      "referer": "https://www.szse.cn/",
+      "requestedAt": "2026-12-31T04:14:52.869Z",
+      "httpStatus": 200,
+      "bytes": 21654,
+      "sha256": "66b826cc29d5c95d87a0d36a3cce8847071a7841bdd67caaffadf8d3993b446a",
+      "rawFile": "raw/szse-1110-tab1-page-138.json",
+      "page": 138
+    },
+    {
+      "seq": 141,
+      "sourceLabel": "SZSE 股票列表",
+      "url": "https://www.szse.cn/api/report/ShowReport/data?SHOWTYPE=JSON&CATALOGID=1110&TABKEY=tab1&PAGENO=139",
+      "referer": "https://www.szse.cn/",
+      "requestedAt": "2026-12-31T04:14:53.026Z",
+      "httpStatus": 200,
+      "bytes": 21651,
+      "sha256": "095232080e09a2b5eb68524cb31e8abbccb5b4f2a6a81f314f8fc288cca9ae52",
+      "rawFile": "raw/szse-1110-tab1-page-139.json",
+      "page": 139
+    },
+    {
+      "seq": 142,
+      "sourceLabel": "SZSE 股票列表",
+      "url": "https://www.szse.cn/api/report/ShowReport/data?SHOWTYPE=JSON&CATALOGID=1110&TABKEY=tab1&PAGENO=140",
+      "referer": "https://www.szse.cn/",
+      "requestedAt": "2026-12-31T04:14:53.180Z",
+      "httpStatus": 200,
+      "bytes": 21651,
+      "sha256": "5db1ec4f92e1cfaba947170fe4f6dce2a5a4fcb5a1470c81cdf5dd2f7fe9d1f5",
+      "rawFile": "raw/szse-1110-tab1-page-140.json",
+      "page": 140
+    },
+    {
+      "seq": 143,
+      "sourceLabel": "SZSE 股票列表",
+      "url": "https://www.szse.cn/api/report/ShowReport/data?SHOWTYPE=JSON&CATALOGID=1110&TABKEY=tab1&PAGENO=141",
+      "referer": "https://www.szse.cn/",
+      "requestedAt": "2026-12-31T04:14:53.335Z",
+      "httpStatus": 200,
+      "bytes": 21647,
+      "sha256": "608ba0bb03aca37c191b03417553e752b33b60993565bee8c3229197d1494dd4",
+      "rawFile": "raw/szse-1110-tab1-page-141.json",
+      "page": 141
+    },
+    {
+      "seq": 144,
+      "sourceLabel": "SZSE 股票列表",
+      "url": "https://www.szse.cn/api/report/ShowReport/data?SHOWTYPE=JSON&CATALOGID=1110&TABKEY=tab1&PAGENO=142",
+      "referer": "https://www.szse.cn/",
+      "requestedAt": "2026-12-31T04:14:53.493Z",
+      "httpStatus": 200,
+      "bytes": 21651,
+      "sha256": "35943eff2e85c1416acd016900fb4f0ebe3c0df4a458f479fcc8a1183d06ec6f",
+      "rawFile": "raw/szse-1110-tab1-page-142.json",
+      "page": 142
+    },
+    {
+      "seq": 145,
+      "sourceLabel": "SZSE 股票列表",
+      "url": "https://www.szse.cn/api/report/ShowReport/data?SHOWTYPE=JSON&CATALOGID=1110&TABKEY=tab1&PAGENO=143",
+      "referer": "https://www.szse.cn/",
+      "requestedAt": "2026-12-31T04:14:53.656Z",
+      "httpStatus": 200,
+      "bytes": 21648,
+      "sha256": "7e58cb72290c5965ff0ff6dc1b1a7156b96936dd020026c7b21322e22e49ca5c",
+      "rawFile": "raw/szse-1110-tab1-page-143.json",
+      "page": 143
+    },
+    {
+      "seq": 146,
+      "sourceLabel": "SZSE 股票列表",
+      "url": "https://www.szse.cn/api/report/ShowReport/data?SHOWTYPE=JSON&CATALOGID=1110&TABKEY=tab1&PAGENO=144",
+      "referer": "https://www.szse.cn/",
+      "requestedAt": "2026-12-31T04:14:53.814Z",
+      "httpStatus": 200,
+      "bytes": 21653,
+      "sha256": "e2f7c3b5db62d6ad00f6f7a45de10885a52ac40b3b25d1f7f7ec61f4da3bc579",
+      "rawFile": "raw/szse-1110-tab1-page-144.json",
+      "page": 144
+    },
+    {
+      "seq": 147,
+      "sourceLabel": "SZSE 股票列表",
+      "url": "https://www.szse.cn/api/report/ShowReport/data?SHOWTYPE=JSON&CATALOGID=1110&TABKEY=tab1&PAGENO=145",
+      "referer": "https://www.szse.cn/",
+      "requestedAt": "2026-12-31T04:14:53.976Z",
+      "httpStatus": 200,
+      "bytes": 21642,
+      "sha256": "5a3866a65f85248fe766809c2156b0c3f435df3b196f2d0b6f4c2fd430f180d4",
+      "rawFile": "raw/szse-1110-tab1-page-145.json",
+      "page": 145
+    },
+    {
+      "seq": 148,
+      "sourceLabel": "SZSE 股票列表",
+      "url": "https://www.szse.cn/api/report/ShowReport/data?SHOWTYPE=JSON&CATALOGID=1110&TABKEY=tab1&PAGENO=146",
+      "referer": "https://www.szse.cn/",
+      "requestedAt": "2026-12-31T04:14:54.140Z",
+      "httpStatus": 200,
+      "bytes": 17962,
+      "sha256": "ff437db017b1fcc5181899c920c2508b1972eb165beb1159a3ba288714c7f7b6",
+      "rawFile": "raw/szse-1110-tab1-page-146.json",
+      "page": 146
+    }
+  ],
+  "rawFiles": {
+    "directory": "docs/evidence/stock-screener/raw",
+    "count": 148,
+    "totalBytes": 6026064,
+    "files": [
+      {
+        "file": "raw/sse-query-page-1.json",
+        "bytes": 2280364,
+        "sha256": "d34c661b8eea513f6a3509711f5b2ef53d8ada75dab8ea400a37f031d14d1e0c"
+      },
+      {
+        "file": "raw/sse-query-page-2.json",
+        "bytes": 605278,
+        "sha256": "c2a74cb62e3fb8013472cb9da786e2e44c8a349100026334cda51593e6cc9561"
+      },
+      {
+        "file": "raw/szse-1110-tab1-page-001.json",
+        "bytes": 21479,
+        "sha256": "f2241e393a30cdddff5eab2caf7b04c765a9defc2d08308e64c28da8fbd1bd46"
+      },
+      {
+        "file": "raw/szse-1110-tab1-page-002.json",
+        "bytes": 21497,
+        "sha256": "ad52684b2dd8b0e65a6360b73d19cda8df005287bf929f6e7a348561938b88f1"
+      },
+      {
+        "file": "raw/szse-1110-tab1-page-003.json",
+        "bytes": 21520,
+        "sha256": "d6b7fd43768108b4d24be1fe5a3707234167fce3cb3ec5a2110290127050f880"
+      },
+      {
+        "file": "raw/szse-1110-tab1-page-004.json",
+        "bytes": 21502,
+        "sha256": "79c05a05dcbcddbacf330a1a166ab654df098c3d84894fe5d14415818b41f069"
+      },
+      {
+        "file": "raw/szse-1110-tab1-page-005.json",
+        "bytes": 21485,
+        "sha256": "336d9e20e711468192d47f1716a6f4c3393dbb4aa671114167db21e667f6b13b"
+      },
+      {
+        "file": "raw/szse-1110-tab1-page-006.json",
+        "bytes": 21491,
+        "sha256": "8dec71407471d326b0ac15d51b2c891798bd25335f3b26e03ac9f21e06cfdcc0"
+      },
+      {
+        "file": "raw/szse-1110-tab1-page-007.json",
+        "bytes": 21501,
+        "sha256": "05f545e6fb94b9fc1937e0696611fbf8f286606f41beead1e2a96eb75ad9c57f"
+      },
+      {
+        "file": "raw/szse-1110-tab1-page-008.json",
+        "bytes": 21488,
+        "sha256": "a60033f0d222d9a28c68646090535ecf64c6dee7471628741785ec68ec607b4d"
+      },
+      {
+        "file": "raw/szse-1110-tab1-page-009.json",
+        "bytes": 21492,
+        "sha256": "bc28993747053c5260afa6c6d51c3ac2abc543089eb1eff140e70c2e1fe33a1b"
+      },
+      {
+        "file": "raw/szse-1110-tab1-page-010.json",
+        "bytes": 21482,
+        "sha256": "78f65eedcc33a4545a0bf7758d93bbf36610833327e619c1ea44882a67a84003"
+      },
+      {
+        "file": "raw/szse-1110-tab1-page-011.json",
+        "bytes": 21501,
+        "sha256": "5851d427609a27190a71703557b965f369270c0b3c6ff73934b5bd30432aecb8"
+      },
+      {
+        "file": "raw/szse-1110-tab1-page-012.json",
+        "bytes": 21504,
+        "sha256": "5651fb248d670e4bc1c49bb9d3e0d831c9444a90713a0f8cbaf08f2db81eb1bb"
+      },
+      {
+        "file": "raw/szse-1110-tab1-page-013.json",
+        "bytes": 21499,
+        "sha256": "7493bbe68e4a21c2260933d87a9e6724ad482a00763d1202a0d8879796798f58"
+      },
+      {
+        "file": "raw/szse-1110-tab1-page-014.json",
+        "bytes": 21493,
+        "sha256": "2de25a150bcc00e3695171a3263f6f207e3119753a022de61540edefee2ca143"
+      },
+      {
+        "file": "raw/szse-1110-tab1-page-015.json",
+        "bytes": 21479,
+        "sha256": "c05e537c7767639b200650880508995628a077a0e3c7610412ebc03edea0790a"
+      },
+      {
+        "file": "raw/szse-1110-tab1-page-016.json",
+        "bytes": 21493,
+        "sha256": "30c4e0cb2abdf76a463a53483b465028ccb4bcdf55f4be22f57323db66ac3450"
+      },
+      {
+        "file": "raw/szse-1110-tab1-page-017.json",
+        "bytes": 21493,
+        "sha256": "5aaf3ada2268284c02429df76260b46330bc4f4802041d8cc170246d2d7fff74"
+      },
+      {
+        "file": "raw/szse-1110-tab1-page-018.json",
+        "bytes": 21477,
+        "sha256": "151697f5d091bfd4b0ddeae4cfe651305d991f603b94c05e56bf367cdc4d1c01"
+      },
+      {
+        "file": "raw/szse-1110-tab1-page-019.json",
+        "bytes": 21494,
+        "sha256": "ad104256dc6f800940cfdd90e65fe413aa83119aeb330b1d16fc3bb9780efe57"
+      },
+      {
+        "file": "raw/szse-1110-tab1-page-020.json",
+        "bytes": 21503,
+        "sha256": "da3dbb331184febdb07fad331ba05d06c7e5bc6e408e150c442c8f36c9e545c2"
+      },
+      {
+        "file": "raw/szse-1110-tab1-page-021.json",
+        "bytes": 21497,
+        "sha256": "c42ce1ad5ce62cdf1e28c3c3ed61f7c676465f2043733f56e2df8e7e31bd08c9"
+      },
+      {
+        "file": "raw/szse-1110-tab1-page-022.json",
+        "bytes": 21489,
+        "sha256": "82270627f3394b5f58e1732652f590283b2445ffd86ada9f792fb8b12a66592e"
+      },
+      {
+        "file": "raw/szse-1110-tab1-page-023.json",
+        "bytes": 21518,
+        "sha256": "48442915a4563963a8dc8016e1a4eb36d2b465f034e3605f282eeeb35284dfde"
+      },
+      {
+        "file": "raw/szse-1110-tab1-page-024.json",
+        "bytes": 21520,
+        "sha256": "9b904a743a04eadc56a8acfc0bb982c99471220930ffc6c45df76148608a3762"
+      },
+      {
+        "file": "raw/szse-1110-tab1-page-025.json",
+        "bytes": 21505,
+        "sha256": "154bbe49f179514a112d8ecdd18e9165733a42fbd568c0e7454fb07f4189a499"
+      },
+      {
+        "file": "raw/szse-1110-tab1-page-026.json",
+        "bytes": 21565,
+        "sha256": "29d11f0dc3a130b44f18aa35cc5a7bee2bd8620e90548c62f30f0605b9063d76"
+      },
+      {
+        "file": "raw/szse-1110-tab1-page-027.json",
+        "bytes": 21545,
+        "sha256": "4b1027b9daabe8c4402285ac38437fc01502079326cc07d2cb69a7c80c941fb3"
+      },
+      {
+        "file": "raw/szse-1110-tab1-page-028.json",
+        "bytes": 21487,
+        "sha256": "bf40dfa58aa340446a6db906012f2b41be0816d435c944eeefecc1359eadf045"
+      },
+      {
+        "file": "raw/szse-1110-tab1-page-029.json",
+        "bytes": 21486,
+        "sha256": "1a2bcef6b1d9c80c8feef8b1398dce20b4304e791bac66bdaaf5cc8df6ed6947"
+      },
+      {
+        "file": "raw/szse-1110-tab1-page-030.json",
+        "bytes": 21493,
+        "sha256": "dc1c17467e10dbee8fb2860fc2d72bf583c757267e0a289f4f0f228d3c7845c4"
+      },
+      {
+        "file": "raw/szse-1110-tab1-page-031.json",
+        "bytes": 21492,
+        "sha256": "028286e59c8504aad28d9e7f6f29239ff91a483f10e55c61315358840f431862"
+      },
+      {
+        "file": "raw/szse-1110-tab1-page-032.json",
+        "bytes": 21471,
+        "sha256": "e05131072cf722f41548100ff82f341fd87e8b69fda9743fd7305cf25243b8e8"
+      },
+      {
+        "file": "raw/szse-1110-tab1-page-033.json",
+        "bytes": 21501,
+        "sha256": "0edc30357963aff0da121b147608c78c165cc32a6826108123218421dc147794"
+      },
+      {
+        "file": "raw/szse-1110-tab1-page-034.json",
+        "bytes": 21490,
+        "sha256": "01bbdca1b2d1b245944bd45d83c1b0fb113afa96ed5ea28c2138bf03868d381b"
+      },
+      {
+        "file": "raw/szse-1110-tab1-page-035.json",
+        "bytes": 21463,
+        "sha256": "a9cef84a631e6b974ea8815eaf572a6531d78e575174e6290cda1801660ea45f"
+      },
+      {
+        "file": "raw/szse-1110-tab1-page-036.json",
+        "bytes": 21489,
+        "sha256": "a919a719b97524d672e2db913048d4fdb88c6276ee1245899385b3d85384901a"
+      },
+      {
+        "file": "raw/szse-1110-tab1-page-037.json",
+        "bytes": 21467,
+        "sha256": "d8a2b4d14f7c1dc2e0a075fdf8a74b1ad20eb4d4fcdd51eaab75d137c645f919"
+      },
+      {
+        "file": "raw/szse-1110-tab1-page-038.json",
+        "bytes": 21487,
+        "sha256": "38cc1425d3b518f068c692294630176d78883dbc814ced7807ad956d2e79ff0b"
+      },
+      {
+        "file": "raw/szse-1110-tab1-page-039.json",
+        "bytes": 21494,
+        "sha256": "7bdd50504c2754a50e3262220a03e393c2a52bc464c4a8d986958a8464196bd6"
+      },
+      {
+        "file": "raw/szse-1110-tab1-page-040.json",
+        "bytes": 21497,
+        "sha256": "c3d8d9d1d2842a4e9a8ee794e85639e717f695e2dc43e0dc3fe8fec0396dd45e"
+      },
+      {
+        "file": "raw/szse-1110-tab1-page-041.json",
+        "bytes": 21469,
+        "sha256": "37428ba3e833790485103d663b3ff165a197df83af57beda68df1ef21333eb02"
+      },
+      {
+        "file": "raw/szse-1110-tab1-page-042.json",
+        "bytes": 21494,
+        "sha256": "0016cbf5394d42e7449d4742e0198aaf5d24c424c72df0797d55ada0e509810b"
+      },
+      {
+        "file": "raw/szse-1110-tab1-page-043.json",
+        "bytes": 21462,
+        "sha256": "9427b4c09885731cec573830a41e2b6ef14738dd42b12517a4deac8f24d2b8a6"
+      },
+      {
+        "file": "raw/szse-1110-tab1-page-044.json",
+        "bytes": 21482,
+        "sha256": "381823ecfd9134286fd8ed43ba41cf0aaa056db4863d644c8d9a5ffc4a33e24f"
+      },
+      {
+        "file": "raw/szse-1110-tab1-page-045.json",
+        "bytes": 21483,
+        "sha256": "20bdc1bf3940ac4eaa296c2962e7337dc44496faa61791434899472a62f07355"
+      },
+      {
+        "file": "raw/szse-1110-tab1-page-046.json",
+        "bytes": 21478,
+        "sha256": "210e61ae142d58fdfd984b03c2d23da904df80b9bba8b746cebded702d009220"
+      },
+      {
+        "file": "raw/szse-1110-tab1-page-047.json",
+        "bytes": 21495,
+        "sha256": "4e1857806a7a30e351d9738bc5b7551c88ff4b6058ba9c0ebc20b8397f8ca333"
+      },
+      {
+        "file": "raw/szse-1110-tab1-page-048.json",
+        "bytes": 21474,
+        "sha256": "2f525eee41521533440948d54a5a788fbcd5af63f2e37baa123aa79406fb428b"
+      },
+      {
+        "file": "raw/szse-1110-tab1-page-049.json",
+        "bytes": 21492,
+        "sha256": "fc1b8f8c378fa84169e6d5ae8352efdb766144988e2e1f50d968cfd90f91e273"
+      },
+      {
+        "file": "raw/szse-1110-tab1-page-050.json",
+        "bytes": 21480,
+        "sha256": "310b3910e1685121601c81c5363aad46f7de359a13d8dba7c98df972fc01f181"
+      },
+      {
+        "file": "raw/szse-1110-tab1-page-051.json",
+        "bytes": 21477,
+        "sha256": "b0e41fb40e54a0d8c078c7f41440e2d878ea9134e1ad762e4827165f130d409a"
+      },
+      {
+        "file": "raw/szse-1110-tab1-page-052.json",
+        "bytes": 21465,
+        "sha256": "0e5a492a8e176205a4db2ee3b12d1f2c08dcab8c701395cccce8d7c8aa38dcb8"
+      },
+      {
+        "file": "raw/szse-1110-tab1-page-053.json",
+        "bytes": 21481,
+        "sha256": "b4362dedd60dff86871cc09b2bed1f1e451b05a1c2b92aa563db60162f87226d"
+      },
+      {
+        "file": "raw/szse-1110-tab1-page-054.json",
+        "bytes": 21460,
+        "sha256": "5d9bb91fe5c750f4741907565c42c8cb71d8f666dea48e5203287ea67586995c"
+      },
+      {
+        "file": "raw/szse-1110-tab1-page-055.json",
+        "bytes": 21479,
+        "sha256": "1b264650f586a8c82f1472ccb008f3bfba10fba36f5da39e7add974cc7687423"
+      },
+      {
+        "file": "raw/szse-1110-tab1-page-056.json",
+        "bytes": 21471,
+        "sha256": "34a5176897267b287f526ca0dbbba8e7adf5cb0ab10ee3b89152ab5c46371d82"
+      },
+      {
+        "file": "raw/szse-1110-tab1-page-057.json",
+        "bytes": 21476,
+        "sha256": "6da3c56f450eb422b036b04c69e21477f11332c5a549ec6ce11c5cf18158b652"
+      },
+      {
+        "file": "raw/szse-1110-tab1-page-058.json",
+        "bytes": 21463,
+        "sha256": "6c163db040b0a9e9e64761f0a9e7f9d87474ad40dbd718796cd8c68103968018"
+      },
+      {
+        "file": "raw/szse-1110-tab1-page-059.json",
+        "bytes": 21471,
+        "sha256": "d297df383f4d0289daf94708c3060124c5d9d095a93865473d5365445b2f2daf"
+      },
+      {
+        "file": "raw/szse-1110-tab1-page-060.json",
+        "bytes": 21482,
+        "sha256": "8ec380978e80fdfb913ca3ea730527527244a5bb62ce1ad4b0fac58b34cd34f6"
+      },
+      {
+        "file": "raw/szse-1110-tab1-page-061.json",
+        "bytes": 21469,
+        "sha256": "49ce0cf60080b1e4ffe0b86f4ca1fcd98cebc675d689bc4590b6005cecf5eba4"
+      },
+      {
+        "file": "raw/szse-1110-tab1-page-062.json",
+        "bytes": 21454,
+        "sha256": "49a4ae87b7ec005e3fd8c7b804a27b2cd40ca520d9a21a2127642aa9fd1e6373"
+      },
+      {
+        "file": "raw/szse-1110-tab1-page-063.json",
+        "bytes": 21467,
+        "sha256": "312c226cc26e7db31c20a2185f6793fdd2887961473c2677fea26b1f67b78b7f"
+      },
+      {
+        "file": "raw/szse-1110-tab1-page-064.json",
+        "bytes": 21476,
+        "sha256": "b7e1b77faf3174f72e48168c65891fd1c761e3b10c6cdd84be6a25988c3945c7"
+      },
+      {
+        "file": "raw/szse-1110-tab1-page-065.json",
+        "bytes": 21458,
+        "sha256": "98a6b430ee41d3ccc408334c0abe7b383006a8faf1f250ff97bad6b21f9a4be6"
+      },
+      {
+        "file": "raw/szse-1110-tab1-page-066.json",
+        "bytes": 21447,
+        "sha256": "eccc402b267c982e67b553067b72309b28522dd447e2c5a4c51a30e453f846f4"
+      },
+      {
+        "file": "raw/szse-1110-tab1-page-067.json",
+        "bytes": 21460,
+        "sha256": "4a558171e8897479c4ab1362a42071aff5c65109de412fc88bc2770eabbd8cc7"
+      },
+      {
+        "file": "raw/szse-1110-tab1-page-068.json",
+        "bytes": 21464,
+        "sha256": "747ed77ba357b43428a4e31864a6be579e15b539fd00ec3f7e5b8726adcf102e"
+      },
+      {
+        "file": "raw/szse-1110-tab1-page-069.json",
+        "bytes": 21472,
+        "sha256": "ab9b766a2eedd7ad745b3806c05c8fb1f84fbdd8ab2096c2036025551098315f"
+      },
+      {
+        "file": "raw/szse-1110-tab1-page-070.json",
+        "bytes": 21474,
+        "sha256": "de2c6d4c8df354c66e0e58079b5b5ea0070dfe6668602a9736577eb8469941a2"
+      },
+      {
+        "file": "raw/szse-1110-tab1-page-071.json",
+        "bytes": 21467,
+        "sha256": "e0eeed1c4a3e79724075ee631ca48104c06bc0185144dff9125c450dbf92f20b"
+      },
+      {
+        "file": "raw/szse-1110-tab1-page-072.json",
+        "bytes": 21463,
+        "sha256": "40120ae5ef1b8f117ce03f8f5d6746314a5b4868b647bbbdd8e4131bf0b21752"
+      },
+      {
+        "file": "raw/szse-1110-tab1-page-073.json",
+        "bytes": 21482,
+        "sha256": "10bcaf2c6e950a13dc372ea6afa0007114ab94f02cfc776cb49e679df34587d1"
+      },
+      {
+        "file": "raw/szse-1110-tab1-page-074.json",
+        "bytes": 21477,
+        "sha256": "179553eabf5cdb7842dad372b60be706afa2b52a1e48682fb922e419a80d319a"
+      },
+      {
+        "file": "raw/szse-1110-tab1-page-075.json",
+        "bytes": 21502,
+        "sha256": "c061968c37fd8e838889342d1c77fcd1f7cdb7c7040b699ab0efcf0a672a3683"
+      },
+      {
+        "file": "raw/szse-1110-tab1-page-076.json",
+        "bytes": 21554,
+        "sha256": "75d5b880d949dc79dffee9ea67e78c35f39b3bb1e3338d8e795546a950f7547e"
+      },
+      {
+        "file": "raw/szse-1110-tab1-page-077.json",
+        "bytes": 21544,
+        "sha256": "ab7d1d15a8d7bfc4333aaec43e0c239366ebdeef187aaccc983f739718bb3781"
+      },
+      {
+        "file": "raw/szse-1110-tab1-page-078.json",
+        "bytes": 21534,
+        "sha256": "926f650aed316d0d0de66fe52437e377aa55208255d47b08c2b04bd68cab7aec"
+      },
+      {
+        "file": "raw/szse-1110-tab1-page-079.json",
+        "bytes": 21533,
+        "sha256": "378ff64c903bd72759480bbd237763344b2955dfd636508f6d4c8d53dd532c31"
+      },
+      {
+        "file": "raw/szse-1110-tab1-page-080.json",
+        "bytes": 21530,
+        "sha256": "69cc6a68fb6fd93caf6988679908e78d14026a42ee57f334a94f50e0cadd1720"
+      },
+      {
+        "file": "raw/szse-1110-tab1-page-081.json",
+        "bytes": 21541,
+        "sha256": "486a813777c8891e148b07200e4b0f268cbfd4c9ec10880640701d75e47bb955"
+      },
+      {
+        "file": "raw/szse-1110-tab1-page-082.json",
+        "bytes": 21536,
+        "sha256": "b8651c0070a252eb9ea86ec1f447bb4f2aedbd4d675f2a59191b229c82850c1f"
+      },
+      {
+        "file": "raw/szse-1110-tab1-page-083.json",
+        "bytes": 21536,
+        "sha256": "51a3e0a267ba898c2f8cf0af5e557dd353383e7917ef8d34a206f0868aa2dd5a"
+      },
+      {
+        "file": "raw/szse-1110-tab1-page-084.json",
+        "bytes": 21539,
+        "sha256": "7e0c84a647d851a22eea21a8b1af75de559a1bb1c2c64d97e8a7f4cb4c39d208"
+      },
+      {
+        "file": "raw/szse-1110-tab1-page-085.json",
+        "bytes": 21527,
+        "sha256": "37cb82f6ff4217b80bbf25bbbf67d99421abbbee06a506891f58a487427ae436"
+      },
+      {
+        "file": "raw/szse-1110-tab1-page-086.json",
+        "bytes": 21526,
+        "sha256": "660e18d8cdfcb37509ca6fe2baf5fa811af12e45a6a448e419a6b25202573706"
+      },
+      {
+        "file": "raw/szse-1110-tab1-page-087.json",
+        "bytes": 21549,
+        "sha256": "fa87646072936cad39827dbbf82c56a039a97845304a16b088156088b3afa2e3"
+      },
+      {
+        "file": "raw/szse-1110-tab1-page-088.json",
+        "bytes": 21525,
+        "sha256": "f04ba77e4870b9a449265f1a1b0d317a97d71a9c5ab3a3212da29ded30a9a258"
+      },
+      {
+        "file": "raw/szse-1110-tab1-page-089.json",
+        "bytes": 21549,
+        "sha256": "57a55e1790c3875e6789764d46922fcc6b6a88a6a1474f984c7129c6c45176c8"
+      },
+      {
+        "file": "raw/szse-1110-tab1-page-090.json",
+        "bytes": 21540,
+        "sha256": "aad0136dba3f8effa64279eb3dd392a31fcc6f3365b23b4928163bb9045c6f79"
+      },
+      {
+        "file": "raw/szse-1110-tab1-page-091.json",
+        "bytes": 21538,
+        "sha256": "effdb9b0bff4329876dedc3aae75793e7cecc5b89e722e6919685914a918211a"
+      },
+      {
+        "file": "raw/szse-1110-tab1-page-092.json",
+        "bytes": 21542,
+        "sha256": "81d7d0c983906ce6b1000b392c4901ae9f8c42feb85fd2fcadc87a965a8a11e4"
+      },
+      {
+        "file": "raw/szse-1110-tab1-page-093.json",
+        "bytes": 21529,
+        "sha256": "acb362ee162dac8f6a9b90cc0ab4eecce7c79f6ed9d08c1cfd36ea4bc7943ef6"
+      },
+      {
+        "file": "raw/szse-1110-tab1-page-094.json",
+        "bytes": 21537,
+        "sha256": "e46ddd5b2e5c9635022c2aeefa10821e82cddfe363ef486ade802c385babe1c7"
+      },
+      {
+        "file": "raw/szse-1110-tab1-page-095.json",
+        "bytes": 21530,
+        "sha256": "da7333bf84aa597644ab9830aa26da9dcb69a748c788d7b629eb9aab2e6b9289"
+      },
+      {
+        "file": "raw/szse-1110-tab1-page-096.json",
+        "bytes": 21531,
+        "sha256": "3e7ab183b68021aa85ce595dfe2fb5acc13a1bdf195677693d09c7da0b931360"
+      },
+      {
+        "file": "raw/szse-1110-tab1-page-097.json",
+        "bytes": 21529,
+        "sha256": "6b07eebb6ffc652e38dbb9cffaa732c5130bf7af78465ad930186181419a92b6"
+      },
+      {
+        "file": "raw/szse-1110-tab1-page-098.json",
+        "bytes": 21528,
+        "sha256": "73239da7b7a6917ff58f8daa4b9552714424124194d5517245cc8244126bf6f0"
+      },
+      {
+        "file": "raw/szse-1110-tab1-page-099.json",
+        "bytes": 21532,
+        "sha256": "bb491305e7e7e74b662a2fc1e3c46c947064cd38960f7644ab9f7f15676fb538"
+      },
+      {
+        "file": "raw/szse-1110-tab1-page-100.json",
+        "bytes": 21543,
+        "sha256": "fb6cc00eda223b3683565be0e219e6e2e8730ef347ac5b8bffde83246721f4a3"
+      },
+      {
+        "file": "raw/szse-1110-tab1-page-101.json",
+        "bytes": 21537,
+        "sha256": "535a98cee816a62b28d6d4d59021e7387e6547405fc967836a8d5bdde06f567a"
+      },
+      {
+        "file": "raw/szse-1110-tab1-page-102.json",
+        "bytes": 21530,
+        "sha256": "13d4182e02713546c21aef2a26a4eb2f127a844e1a4931bca61600a24cd861aa"
+      },
+      {
+        "file": "raw/szse-1110-tab1-page-103.json",
+        "bytes": 21528,
+        "sha256": "f3e95323f9ca1b7504acf0e1270a2d9db2dc1709c86a85adc24859e3a31b6796"
+      },
+      {
+        "file": "raw/szse-1110-tab1-page-104.json",
+        "bytes": 21541,
+        "sha256": "cf8597ac6640d32dd9978f98b2deed62e6e1e0952cacdb546c783351fa1cda26"
+      },
+      {
+        "file": "raw/szse-1110-tab1-page-105.json",
+        "bytes": 21531,
+        "sha256": "8ba32697c62ac492cfb67d3b8f35ebf6437e44b70b6fad550bceefb818c8e92c"
+      },
+      {
+        "file": "raw/szse-1110-tab1-page-106.json",
+        "bytes": 21537,
+        "sha256": "75b3a7c9275e58ca69c2117756143c1f1db8340a01ece89c93ef1bc4c4ebf327"
+      },
+      {
+        "file": "raw/szse-1110-tab1-page-107.json",
+        "bytes": 21545,
+        "sha256": "35d6ccb7e422ef43b85af883f0fe49c4177f04ad2f1bcb3ebcf1768a6507cf71"
+      },
+      {
+        "file": "raw/szse-1110-tab1-page-108.json",
+        "bytes": 21519,
+        "sha256": "6f1f7f1a286298bb63850d284ac4a5b43eb3d2cf6f24ac9e25586ce51d5e3834"
+      },
+      {
+        "file": "raw/szse-1110-tab1-page-109.json",
+        "bytes": 21532,
+        "sha256": "7240b18138570ad3878a7111e73cdf519c52f841005cd8ce9d795ee4efad4045"
+      },
+      {
+        "file": "raw/szse-1110-tab1-page-110.json",
+        "bytes": 21548,
+        "sha256": "6489aa278b75e323a48aaf112484f9644b09d7f24a9b7c2bfc04c6c39e91e34d"
+      },
+      {
+        "file": "raw/szse-1110-tab1-page-111.json",
+        "bytes": 21553,
+        "sha256": "4a404f0427c90cf9942c377abfea78cd18d2a8d33b90b7af1e3576db4429def3"
+      },
+      {
+        "file": "raw/szse-1110-tab1-page-112.json",
+        "bytes": 21543,
+        "sha256": "b5aaa207d02c103eced581db73ad72bebc0522020632707fa5979e157df85466"
+      },
+      {
+        "file": "raw/szse-1110-tab1-page-113.json",
+        "bytes": 21545,
+        "sha256": "2ba1737f12eb74e9908a082fbf7d321b4fb359968b582a4e56a13e1f0b7d8b47"
+      },
+      {
+        "file": "raw/szse-1110-tab1-page-114.json",
+        "bytes": 21530,
+        "sha256": "9497035ffd3c765b0ec690e30c2461ddd1866ba721a0f33d3cef3733f28de7e4"
+      },
+      {
+        "file": "raw/szse-1110-tab1-page-115.json",
+        "bytes": 21579,
+        "sha256": "f5a688edd6f57035ffdfec1d48de7120d7ccbde727ec86298ad1dabde4a5eaf5"
+      },
+      {
+        "file": "raw/szse-1110-tab1-page-116.json",
+        "bytes": 21645,
+        "sha256": "254c89597c9dc2bde5e3870184d7f89d794fc811c9c9f7352e2c4509de661358"
+      },
+      {
+        "file": "raw/szse-1110-tab1-page-117.json",
+        "bytes": 21651,
+        "sha256": "1ec6178078b6cae0510f118b93dd8632aae4fef53baf8b1d484f5f7cc6ea296a"
+      },
+      {
+        "file": "raw/szse-1110-tab1-page-118.json",
+        "bytes": 21648,
+        "sha256": "e663757f6de94aa9829e0c6d5dc6d74db5bf3125e47efb1e713af949ecf134ca"
+      },
+      {
+        "file": "raw/szse-1110-tab1-page-119.json",
+        "bytes": 21657,
+        "sha256": "ea938062003636da7a9de7dd8fa3c918e924a6eb3be021ebb4de1c72e41f3818"
+      },
+      {
+        "file": "raw/szse-1110-tab1-page-120.json",
+        "bytes": 21657,
+        "sha256": "957fa1ba6d6cfad19153e9df43f0969c73d2af879a541035ba225c279bcdcf35"
+      },
+      {
+        "file": "raw/szse-1110-tab1-page-121.json",
+        "bytes": 21671,
+        "sha256": "eb5166f73294e695214714b4f6d5d2abfd925f20d4397cd71a7151fba1c32778"
+      },
+      {
+        "file": "raw/szse-1110-tab1-page-122.json",
+        "bytes": 21643,
+        "sha256": "12717c0cbb0d9bee942dbe3f60517728d3bc272faf3bd3522e442686a17bfd15"
+      },
+      {
+        "file": "raw/szse-1110-tab1-page-123.json",
+        "bytes": 21645,
+        "sha256": "b69cb285a05436a89efc73569f3eacb4a14e4338d30031fef2aaa053ca9d8ef7"
+      },
+      {
+        "file": "raw/szse-1110-tab1-page-124.json",
+        "bytes": 21653,
+        "sha256": "54e56a3f129a65c5626e5ee61adb2791d1ea9b39a4fddda47b207eb4c39a248a"
+      },
+      {
+        "file": "raw/szse-1110-tab1-page-125.json",
+        "bytes": 21648,
+        "sha256": "ac97cc347931cca9e85cd98b98a79245bb7d027b47c0274bcee0db5c9b87902c"
+      },
+      {
+        "file": "raw/szse-1110-tab1-page-126.json",
+        "bytes": 21661,
+        "sha256": "6dbb4f1e0f7b7903d818f29804e877e2efc2e7aae4d8abd527dc260fb70c2f24"
+      },
+      {
+        "file": "raw/szse-1110-tab1-page-127.json",
+        "bytes": 21659,
+        "sha256": "f91fe852f55e28c2234a9ecdc70704414b893fdc5b62adfc2f65923c7effa86b"
+      },
+      {
+        "file": "raw/szse-1110-tab1-page-128.json",
+        "bytes": 21657,
+        "sha256": "3752354c95c50ac2b5df6c4a3ea264a24d9c2d82310ef11715ccadbfe2e6ff41"
+      },
+      {
+        "file": "raw/szse-1110-tab1-page-129.json",
+        "bytes": 21671,
+        "sha256": "a5d00e1beb9a1471c0245fbb99312e10d90360a72757605d6048b97edcd814f9"
+      },
+      {
+        "file": "raw/szse-1110-tab1-page-130.json",
+        "bytes": 21661,
+        "sha256": "00dfca772d1e53209f05defcad118e05206f0c98efa8b0c897e64a44703de311"
+      },
+      {
+        "file": "raw/szse-1110-tab1-page-131.json",
+        "bytes": 21665,
+        "sha256": "ac8bb92e48b59fd7c0523ae3ff2ac5f2bf87e56f7411c2bcafef7c1eda025c25"
+      },
+      {
+        "file": "raw/szse-1110-tab1-page-132.json",
+        "bytes": 21664,
+        "sha256": "add9b968cbd27cb7e04fe11ea01a23adbce366bf5e98fc14a5c042335e04f1e0"
+      },
+      {
+        "file": "raw/szse-1110-tab1-page-133.json",
+        "bytes": 21642,
+        "sha256": "9ae9b2beeb9baa7c90f4e4b07aff58c02ff59f4208ef138a99f61cbac5e5078d"
+      },
+      {
+        "file": "raw/szse-1110-tab1-page-134.json",
+        "bytes": 21636,
+        "sha256": "c02f40cc544101bbc63a92111aff97685b520077125e6437afb889e30d3fd8ab"
+      },
+      {
+        "file": "raw/szse-1110-tab1-page-135.json",
+        "bytes": 21644,
+        "sha256": "e8c5e8e34c32e8f542d23dfc97847286b551aa6dae3019816671835c4a6d4589"
+      },
+      {
+        "file": "raw/szse-1110-tab1-page-136.json",
+        "bytes": 21642,
+        "sha256": "2cdc39a090dc73c9c579f79b0eb67d49990b479ebb2ad6e2511692ead4188bf6"
+      },
+      {
+        "file": "raw/szse-1110-tab1-page-137.json",
+        "bytes": 21648,
+        "sha256": "59af13a827ac8da012b3441307e3f0a83d36d910971f346a1f8c96b15cb10468"
+      },
+      {
+        "file": "raw/szse-1110-tab1-page-138.json",
+        "bytes": 21654,
+        "sha256": "66b826cc29d5c95d87a0d36a3cce8847071a7841bdd67caaffadf8d3993b446a"
+      },
+      {
+        "file": "raw/szse-1110-tab1-page-139.json",
+        "bytes": 21651,
+        "sha256": "095232080e09a2b5eb68524cb31e8abbccb5b4f2a6a81f314f8fc288cca9ae52"
+      },
+      {
+        "file": "raw/szse-1110-tab1-page-140.json",
+        "bytes": 21651,
+        "sha256": "5db1ec4f92e1cfaba947170fe4f6dce2a5a4fcb5a1470c81cdf5dd2f7fe9d1f5"
+      },
+      {
+        "file": "raw/szse-1110-tab1-page-141.json",
+        "bytes": 21647,
+        "sha256": "608ba0bb03aca37c191b03417553e752b33b60993565bee8c3229197d1494dd4"
+      },
+      {
+        "file": "raw/szse-1110-tab1-page-142.json",
+        "bytes": 21651,
+        "sha256": "35943eff2e85c1416acd016900fb4f0ebe3c0df4a458f479fcc8a1183d06ec6f"
+      },
+      {
+        "file": "raw/szse-1110-tab1-page-143.json",
+        "bytes": 21648,
+        "sha256": "7e58cb72290c5965ff0ff6dc1b1a7156b96936dd020026c7b21322e22e49ca5c"
+      },
+      {
+        "file": "raw/szse-1110-tab1-page-144.json",
+        "bytes": 21653,
+        "sha256": "e2f7c3b5db62d6ad00f6f7a45de10885a52ac40b3b25d1f7f7ec61f4da3bc579"
+      },
+      {
+        "file": "raw/szse-1110-tab1-page-145.json",
+        "bytes": 21642,
+        "sha256": "5a3866a65f85248fe766809c2156b0c3f435df3b196f2d0b6f4c2fd430f180d4"
+      },
+      {
+        "file": "raw/szse-1110-tab1-page-146.json",
+        "bytes": 17962,
+        "sha256": "ff437db017b1fcc5181899c920c2508b1972eb165beb1159a3ba288714c7f7b6"
+      }
+    ]
+  }
+}

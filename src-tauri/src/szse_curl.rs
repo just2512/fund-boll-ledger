@@ -30,7 +30,7 @@ static TEMP_SEQUENCE: AtomicU64 = AtomicU64::new(1);
 pub(crate) fn uses_curl_for_host(host: &str) -> bool {
     matches!(
         host,
-        "fund.szse.cn" | "push2.eastmoney.com" | "push2his.eastmoney.com"
+        "fund.szse.cn" | "www.szse.cn" | "push2.eastmoney.com" | "push2his.eastmoney.com"
     )
 }
 
@@ -203,7 +203,9 @@ enum CurlBackendRequirement {
 fn curl_backend_requirement(host: &str) -> Option<CurlBackendRequirement> {
     match host {
         "push2his.eastmoney.com" => Some(CurlBackendRequirement::OpenSslCompatible),
-        "fund.szse.cn" | "push2.eastmoney.com" => Some(CurlBackendRequirement::System),
+        "fund.szse.cn" | "www.szse.cn" | "push2.eastmoney.com" => {
+            Some(CurlBackendRequirement::System)
+        }
         _ => None,
     }
 }
@@ -506,6 +508,7 @@ mod tests {
     #[test]
     fn curl_transport_is_scoped_to_the_exact_approved_market_hosts() {
         assert!(uses_curl_for_host("fund.szse.cn"));
+        assert!(uses_curl_for_host("www.szse.cn"));
         assert!(uses_curl_for_host("push2.eastmoney.com"));
         assert!(uses_curl_for_host("push2his.eastmoney.com"));
         assert!(!uses_curl_for_host("fund.szse.cn.evil.example"));

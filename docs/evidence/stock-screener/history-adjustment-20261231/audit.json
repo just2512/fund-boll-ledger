@@ -1,0 +1,1318 @@
+{
+  "schemaVersion": 1,
+  "capturedAt": "2026-12-31T07:45:26.000Z",
+  "tradingDateShanghai": "2026-12-31",
+  "stocks": [
+    {
+      "symbol": "sh600000",
+      "code": "600000",
+      "exchange": "SSE",
+      "board": "main",
+      "name": "浦发银行"
+    },
+    {
+      "symbol": "sz000001",
+      "code": "000001",
+      "exchange": "SZSE",
+      "board": "main",
+      "name": "平安银行"
+    },
+    {
+      "symbol": "sh600519",
+      "code": "600519",
+      "exchange": "SSE",
+      "board": "main",
+      "name": "贵州茅台"
+    },
+    {
+      "symbol": "sz300750",
+      "code": "300750",
+      "exchange": "SZSE",
+      "board": "chinext",
+      "name": "宁德时代"
+    }
+  ],
+  "providerEndpoints": {
+    "tencentNewfqkline": "https://ifzq.gtimg.cn/appstock/app/newfqkline/get",
+    "tencentFqklineAuditOnly": "https://ifzq.gtimg.cn/appstock/app/fqkline/get",
+    "tencentQuote": "https://qt.gtimg.cn/q=",
+    "eastmoneyKline": "https://push2his.eastmoney.com/api/qt/stock/kline/get",
+    "eastmoneyLiveStatus": "UNREACHABLE_FROM_WORKSTATION_DIRECT: curl (IPv4/HTTP1.1) schannel server closed abruptly; production uses existing Tauri native IPv4 adapter, not live-verified in this batch"
+  },
+  "rawFiles": [
+    {
+      "file": "raw/tencent-quote-sh600000.txt",
+      "url": "https://qt.gtimg.cn/q=sh600000",
+      "httpStatus": 200,
+      "bytes": 529,
+      "sha256": "4d5d87a83180ec313a15e424f806068df0d5bc917a799dde355285f5efe28df3"
+    },
+    {
+      "file": "raw/tencent-newfqkline-sh600000-qfq.json",
+      "url": "https://ifzq.gtimg.cn/appstock/app/newfqkline/get?param=sh600000%2Cday%2C%2C%2C2000%2Cqfq",
+      "httpStatus": 200,
+      "bytes": 53755,
+      "sha256": "4cd408c2b6fd68d52c1bc45420ada768285c64c6e49545501e9b00a17363f226"
+    },
+    {
+      "file": "raw/tencent-newfqkline-sh600000-hfq.json",
+      "url": "https://ifzq.gtimg.cn/appstock/app/newfqkline/get?param=sh600000%2Cday%2C%2C%2C2000%2Chfq",
+      "httpStatus": 200,
+      "bytes": 57982,
+      "sha256": "77c0ae934494cbbe76c2d10862e637ff88362c2424dcbe43386874eedfe416ca"
+    },
+    {
+      "file": "raw/tencent-newfqkline-sh600000-bfq.json",
+      "url": "https://ifzq.gtimg.cn/appstock/app/newfqkline/get?param=sh600000%2Cday%2C%2C%2C2000%2Cbfq",
+      "httpStatus": 200,
+      "bytes": 186482,
+      "sha256": "dc51455215d9d070fec8a92c80f4edfa6bee7fbcd41f6aee9a6e56a8ffb81b76"
+    },
+    {
+      "file": "raw/tencent-fqkline-sh600000-hfq.json",
+      "url": "https://ifzq.gtimg.cn/appstock/app/fqkline/get?param=sh600000%2Cday%2C%2C%2C2000%2Chfq",
+      "httpStatus": 200,
+      "bytes": 45643,
+      "sha256": "f8d0e9a05324fd7d279ff1f75885034337ff2775d8821554c6df53c1b33252e8"
+    },
+    {
+      "file": "raw/tencent-quote-sz000001.txt",
+      "url": "https://qt.gtimg.cn/q=sz000001",
+      "httpStatus": 200,
+      "bytes": 527,
+      "sha256": "489e40fd357a6b1d22ee267dd5392a9e6856f272b7353a4a576acf31b0d20963"
+    },
+    {
+      "file": "raw/tencent-newfqkline-sz000001-qfq.json",
+      "url": "https://ifzq.gtimg.cn/appstock/app/newfqkline/get?param=sz000001%2Cday%2C%2C%2C2000%2Cqfq",
+      "httpStatus": 200,
+      "bytes": 55716,
+      "sha256": "b60ae294076353971d467ef534a6dceb1b1a2598aaf5bb19166220d025d95351"
+    },
+    {
+      "file": "raw/tencent-newfqkline-sz000001-hfq.json",
+      "url": "https://ifzq.gtimg.cn/appstock/app/newfqkline/get?param=sz000001%2Cday%2C%2C%2C2000%2Chfq",
+      "httpStatus": 200,
+      "bytes": 61349,
+      "sha256": "420337d7dd0415a3a015c5ae8cc74088011fa1d49e42b2106232f8f207c102ff"
+    },
+    {
+      "file": "raw/tencent-newfqkline-sz000001-bfq.json",
+      "url": "https://ifzq.gtimg.cn/appstock/app/newfqkline/get?param=sz000001%2Cday%2C%2C%2C2000%2Cbfq",
+      "httpStatus": 200,
+      "bytes": 192812,
+      "sha256": "3ec9d520c139065481b41e1fd24f87c44ead315451ce7731418ab11c0a843606"
+    },
+    {
+      "file": "raw/tencent-fqkline-sz000001-hfq.json",
+      "url": "https://ifzq.gtimg.cn/appstock/app/fqkline/get?param=sz000001%2Cday%2C%2C%2C2000%2Chfq",
+      "httpStatus": 200,
+      "bytes": 48749,
+      "sha256": "0a70e0b717700d383689d028fb88ba704df54e529ac6ca198717f8944624f862"
+    },
+    {
+      "file": "raw/tencent-quote-sh600519.txt",
+      "url": "https://qt.gtimg.cn/q=sh600519",
+      "httpStatus": 200,
+      "bytes": 544,
+      "sha256": "e65ace9c558df73869304b876d277371fe4c79d8846967004c2d1e2dfaaf418c"
+    },
+    {
+      "file": "raw/tencent-newfqkline-sh600519-qfq.json",
+      "url": "https://ifzq.gtimg.cn/appstock/app/newfqkline/get?param=sh600519%2Cday%2C%2C%2C2000%2Cqfq",
+      "httpStatus": 200,
+      "bytes": 60687,
+      "sha256": "85e68f4389160cf55061be6a9250a4bba93f4a626eb4dfff9e6bb384ea5752df"
+    },
+    {
+      "file": "raw/tencent-newfqkline-sh600519-hfq.json",
+      "url": "https://ifzq.gtimg.cn/appstock/app/newfqkline/get?param=sh600519%2Cday%2C%2C%2C2000%2Chfq",
+      "httpStatus": 200,
+      "bytes": 61232,
+      "sha256": "0433d3dc1480cd5746d89dc3b5cdb431f9b84080b684c1e58b3452fa23bccab4"
+    },
+    {
+      "file": "raw/tencent-newfqkline-sh600519-bfq.json",
+      "url": "https://ifzq.gtimg.cn/appstock/app/newfqkline/get?param=sh600519%2Cday%2C%2C%2C2000%2Cbfq",
+      "httpStatus": 200,
+      "bytes": 206475,
+      "sha256": "f5e2f5976e74c2a3994b0d9340fe22bdde782f34bf4c33f467cea6de10d13b1e"
+    },
+    {
+      "file": "raw/tencent-fqkline-sh600519-hfq.json",
+      "url": "https://ifzq.gtimg.cn/appstock/app/fqkline/get?param=sh600519%2Cday%2C%2C%2C2000%2Chfq",
+      "httpStatus": 200,
+      "bytes": 48370,
+      "sha256": "224d80430790053211994b1f79cfbb7a2e61d01b82e2fae924fbba4189380d40"
+    },
+    {
+      "file": "raw/tencent-quote-sz300750.txt",
+      "url": "https://qt.gtimg.cn/q=sz300750",
+      "httpStatus": 200,
+      "bytes": 535,
+      "sha256": "4b2e947c32fe65acd53b1afd11378e8ba12687c4bce4754eaaf1ae58111dcc7b"
+    },
+    {
+      "file": "raw/tencent-newfqkline-sz300750-qfq.json",
+      "url": "https://ifzq.gtimg.cn/appstock/app/newfqkline/get?param=sz300750%2Cday%2C%2C%2C2000%2Cqfq",
+      "httpStatus": 200,
+      "bytes": 59018,
+      "sha256": "516ce13d46c9a00ba2fa69e50637aa52ce34fc9fc831f90f810c4d4a7e085e9d"
+    },
+    {
+      "file": "raw/tencent-newfqkline-sz300750-hfq.json",
+      "url": "https://ifzq.gtimg.cn/appstock/app/newfqkline/get?param=sz300750%2Cday%2C%2C%2C2000%2Chfq",
+      "httpStatus": 200,
+      "bytes": 59018,
+      "sha256": "af2fa5af3c6f7c6e698acc92947d74d5b6c27a2f67a31260478c779adbf09b16"
+    },
+    {
+      "file": "raw/tencent-newfqkline-sz300750-bfq.json",
+      "url": "https://ifzq.gtimg.cn/appstock/app/newfqkline/get?param=sz300750%2Cday%2C%2C%2C2000%2Cbfq",
+      "httpStatus": 200,
+      "bytes": 199643,
+      "sha256": "02c9d12530b6d843d1a9fb8e6b4020a87faa50329340864ec63a339a9bd6afb9"
+    },
+    {
+      "file": "raw/tencent-fqkline-sz300750-hfq.json",
+      "url": "https://ifzq.gtimg.cn/appstock/app/fqkline/get?param=sz300750%2Cday%2C%2C%2C2000%2Chfq",
+      "httpStatus": 200,
+      "bytes": 45771,
+      "sha256": "881f927e24f1ddbcd90d458b529b9d0b0fa3ed40cb0448d5bf6b77f5dad2d254"
+    }
+  ],
+  "quotes": {
+    "sh600000": {
+      "file": "raw/tencent-quote-sh600000.txt",
+      "url": "https://qt.gtimg.cn/q=sh600000",
+      "httpStatus": 200,
+      "bytes": 529,
+      "sha256": "4d5d87a83180ec313a15e424f806068df0d5bc917a799dde355285f5efe28df3",
+      "name": "浦发银行",
+      "code": "600000",
+      "price": 11.58,
+      "prevClose": 11.75,
+      "open": 11.78,
+      "time": "20261231154511",
+      "high": 11.8,
+      "low": 11.43
+    },
+    "sz000001": {
+      "file": "raw/tencent-quote-sz000001.txt",
+      "url": "https://qt.gtimg.cn/q=sz000001",
+      "httpStatus": 200,
+      "bytes": 527,
+      "sha256": "489e40fd357a6b1d22ee267dd5392a9e6856f272b7353a4a576acf31b0d20963",
+      "name": "平安银行",
+      "code": "000001",
+      "price": 12.14,
+      "prevClose": 12.32,
+      "open": 12.3,
+      "time": "20261231154500",
+      "high": 12.33,
+      "low": 12.1
+    },
+    "sh600519": {
+      "file": "raw/tencent-quote-sh600519.txt",
+      "url": "https://qt.gtimg.cn/q=sh600519",
+      "httpStatus": 200,
+      "bytes": 544,
+      "sha256": "e65ace9c558df73869304b876d277371fe4c79d8846967004c2d1e2dfaaf418c",
+      "name": "贵州茅台",
+      "code": "600519",
+      "price": 1568,
+      "prevClose": 1568,
+      "open": 1567.9,
+      "time": "20261231154517",
+      "high": 1576,
+      "low": 1555.88
+    },
+    "sz300750": {
+      "file": "raw/tencent-quote-sz300750.txt",
+      "url": "https://qt.gtimg.cn/q=sz300750",
+      "httpStatus": 200,
+      "bytes": 535,
+      "sha256": "4b2e947c32fe65acd53b1afd11378e8ba12687c4bce4754eaaf1ae58111dcc7b",
+      "name": "宁德时代",
+      "code": "300750",
+      "price": 214.77,
+      "prevClose": 215.85,
+      "open": 214.99,
+      "time": "20261231154445",
+      "high": 217.27,
+      "low": 211.22
+    }
+  },
+  "stocksDetail": {
+    "sh600000": {
+      "symbol": "sh600000",
+      "code": "600000",
+      "exchange": "SSE",
+      "board": "main",
+      "adjustments": {
+        "qfq": {
+          "file": "raw/tencent-newfqkline-sh600000-qfq.json",
+          "url": "https://ifzq.gtimg.cn/appstock/app/newfqkline/get?param=sh600000%2Cday%2C%2C%2C2000%2Cqfq",
+          "httpStatus": 200,
+          "bytes": 53755,
+          "sha256": "4cd408c2b6fd68d52c1bc45420ada768285c64c6e49545501e9b00a17363f226",
+          "key": "qfqday",
+          "rowCount": 641,
+          "firstDate": "2024-05-16",
+          "lastDate": "2026-12-31",
+          "lastClose": 11.58,
+          "quality": {
+            "ascending": true,
+            "duplicates": 0,
+            "invalidDates": 0,
+            "futureDates": 0,
+            "zeroOrNegativePrices": 0,
+            "ohlcvBoundViolations": 0,
+            "missingOrNegativeVolumeAmount": 0
+          },
+          "maxAbsReturnPct": 8.601,
+          "date": "2025-04-07"
+        },
+        "hfq": {
+          "file": "raw/tencent-newfqkline-sh600000-hfq.json",
+          "url": "https://ifzq.gtimg.cn/appstock/app/newfqkline/get?param=sh600000%2Cday%2C%2C%2C2000%2Chfq",
+          "httpStatus": 200,
+          "bytes": 57982,
+          "sha256": "77c0ae934494cbbe76c2d10862e637ff88362c2424dcbe43386874eedfe416ca",
+          "key": "hfqday",
+          "rowCount": 641,
+          "firstDate": "2024-05-16",
+          "lastDate": "2026-12-31",
+          "lastClose": 150.14,
+          "quality": {
+            "ascending": true,
+            "duplicates": 0,
+            "invalidDates": 0,
+            "futureDates": 0,
+            "zeroOrNegativePrices": 0,
+            "ohlcvBoundViolations": 0,
+            "missingOrNegativeVolumeAmount": 0
+          },
+          "maxAbsReturnPct": 5.3227,
+          "date": "2025-04-07"
+        },
+        "none": {
+          "file": "raw/tencent-newfqkline-sh600000-bfq.json",
+          "url": "https://ifzq.gtimg.cn/appstock/app/newfqkline/get?param=sh600000%2Cday%2C%2C%2C2000%2Cbfq",
+          "httpStatus": 200,
+          "bytes": 186482,
+          "sha256": "dc51455215d9d070fec8a92c80f4edfa6bee7fbcd41f6aee9a6e56a8ffb81b76",
+          "key": "day",
+          "rowCount": 2001,
+          "firstDate": "2018-10-08",
+          "lastDate": "2026-12-31",
+          "lastClose": 11.58,
+          "quality": {
+            "ascending": true,
+            "duplicates": 0,
+            "invalidDates": 0,
+            "futureDates": 0,
+            "zeroOrNegativePrices": 0,
+            "ohlcvBoundViolations": 0,
+            "missingOrNegativeVolumeAmount": 0
+          },
+          "maxAbsReturnPct": 9.0259,
+          "date": "2020-07-06"
+        }
+      },
+      "oldFqklineHfqFile": "raw/tencent-fqkline-sh600000-hfq.json",
+      "oldFqklineHfqUrl": "https://ifzq.gtimg.cn/appstock/app/fqkline/get?param=sh600000%2Cday%2C%2C%2C2000%2Chfq",
+      "oldFqklineHfqHttpStatus": 200,
+      "oldFqklineHfqBytes": 45643,
+      "oldFqklineHfqSha256": "f8d0e9a05324fd7d279ff1f75885034337ff2775d8821554c6df53c1b33252e8"
+    },
+    "sz000001": {
+      "symbol": "sz000001",
+      "code": "000001",
+      "exchange": "SZSE",
+      "board": "main",
+      "adjustments": {
+        "qfq": {
+          "file": "raw/tencent-newfqkline-sz000001-qfq.json",
+          "url": "https://ifzq.gtimg.cn/appstock/app/newfqkline/get?param=sz000001%2Cday%2C%2C%2C2000%2Cqfq",
+          "httpStatus": 200,
+          "bytes": 55716,
+          "sha256": "b60ae294076353971d467ef534a6dceb1b1a2598aaf5bb19166220d025d95351",
+          "key": "qfqday",
+          "rowCount": 641,
+          "firstDate": "2024-05-16",
+          "lastDate": "2026-12-31",
+          "lastClose": 12.14,
+          "quality": {
+            "ascending": true,
+            "duplicates": 0,
+            "invalidDates": 0,
+            "futureDates": 0,
+            "zeroOrNegativePrices": 0,
+            "ohlcvBoundViolations": 0,
+            "missingOrNegativeVolumeAmount": 0
+          },
+          "maxAbsReturnPct": 10.4987,
+          "date": "2024-10-09"
+        },
+        "hfq": {
+          "file": "raw/tencent-newfqkline-sz000001-hfq.json",
+          "url": "https://ifzq.gtimg.cn/appstock/app/newfqkline/get?param=sz000001%2Cday%2C%2C%2C2000%2Chfq",
+          "httpStatus": 200,
+          "bytes": 61349,
+          "sha256": "420337d7dd0415a3a015c5ae8cc74088011fa1d49e42b2106232f8f207c102ff",
+          "key": "hfqday",
+          "rowCount": 641,
+          "firstDate": "2024-05-16",
+          "lastDate": "2026-12-31",
+          "lastClose": 2392.91,
+          "quality": {
+            "ascending": true,
+            "duplicates": 0,
+            "invalidDates": 0,
+            "futureDates": 0,
+            "zeroOrNegativePrices": 0,
+            "ohlcvBoundViolations": 0,
+            "missingOrNegativeVolumeAmount": 0
+          },
+          "maxAbsReturnPct": 7.9035,
+          "date": "2024-10-09"
+        },
+        "none": {
+          "file": "raw/tencent-newfqkline-sz000001-bfq.json",
+          "url": "https://ifzq.gtimg.cn/appstock/app/newfqkline/get?param=sz000001%2Cday%2C%2C%2C2000%2Cbfq",
+          "httpStatus": 200,
+          "bytes": 192812,
+          "sha256": "3ec9d520c139065481b41e1fd24f87c44ead315451ce7731418ab11c0a843606",
+          "key": "day",
+          "rowCount": 2001,
+          "firstDate": "2018-10-08",
+          "lastDate": "2026-12-31",
+          "lastClose": 12.14,
+          "quality": {
+            "ascending": true,
+            "duplicates": 0,
+            "invalidDates": 0,
+            "futureDates": 0,
+            "zeroOrNegativePrices": 0,
+            "ohlcvBoundViolations": 0,
+            "missingOrNegativeVolumeAmount": 0
+          },
+          "maxAbsReturnPct": 10.0351,
+          "date": "2020-07-06"
+        }
+      },
+      "oldFqklineHfqFile": "raw/tencent-fqkline-sz000001-hfq.json",
+      "oldFqklineHfqUrl": "https://ifzq.gtimg.cn/appstock/app/fqkline/get?param=sz000001%2Cday%2C%2C%2C2000%2Chfq",
+      "oldFqklineHfqHttpStatus": 200,
+      "oldFqklineHfqBytes": 48749,
+      "oldFqklineHfqSha256": "0a70e0b717700d383689d028fb88ba704df54e529ac6ca198717f8944624f862"
+    },
+    "sh600519": {
+      "symbol": "sh600519",
+      "code": "600519",
+      "exchange": "SSE",
+      "board": "main",
+      "adjustments": {
+        "qfq": {
+          "file": "raw/tencent-newfqkline-sh600519-qfq.json",
+          "url": "https://ifzq.gtimg.cn/appstock/app/newfqkline/get?param=sh600519%2Cday%2C%2C%2C2000%2Cqfq",
+          "httpStatus": 200,
+          "bytes": 60687,
+          "sha256": "85e68f4389160cf55061be6a9250a4bba93f4a626eb4dfff9e6bb384ea5752df",
+          "key": "qfqday",
+          "rowCount": 641,
+          "firstDate": "2024-05-16",
+          "lastDate": "2026-12-31",
+          "lastClose": 1568,
+          "quality": {
+            "ascending": true,
+            "duplicates": 0,
+            "invalidDates": 0,
+            "futureDates": 0,
+            "zeroOrNegativePrices": 0,
+            "ohlcvBoundViolations": 0,
+            "missingOrNegativeVolumeAmount": 0
+          },
+          "maxAbsReturnPct": 10.2367,
+          "date": "2024-09-26"
+        },
+        "hfq": {
+          "file": "raw/tencent-newfqkline-sh600519-hfq.json",
+          "url": "https://ifzq.gtimg.cn/appstock/app/newfqkline/get?param=sh600519%2Cday%2C%2C%2C2000%2Chfq",
+          "httpStatus": 200,
+          "bytes": 61232,
+          "sha256": "0433d3dc1480cd5746d89dc3b5cdb431f9b84080b684c1e58b3452fa23bccab4",
+          "key": "hfqday",
+          "rowCount": 641,
+          "firstDate": "2024-05-16",
+          "lastDate": "2026-12-31",
+          "lastClose": 10771.72,
+          "quality": {
+            "ascending": true,
+            "duplicates": 0,
+            "invalidDates": 0,
+            "futureDates": 0,
+            "zeroOrNegativePrices": 0,
+            "ohlcvBoundViolations": 0,
+            "missingOrNegativeVolumeAmount": 0
+          },
+          "maxAbsReturnPct": 8.0447,
+          "date": "2024-09-26"
+        },
+        "none": {
+          "file": "raw/tencent-newfqkline-sh600519-bfq.json",
+          "url": "https://ifzq.gtimg.cn/appstock/app/newfqkline/get?param=sh600519%2Cday%2C%2C%2C2000%2Cbfq",
+          "httpStatus": 200,
+          "bytes": 206475,
+          "sha256": "f5e2f5976e74c2a3994b0d9340fe22bdde782f34bf4c33f467cea6de10d13b1e",
+          "key": "day",
+          "rowCount": 2001,
+          "firstDate": "2018-10-08",
+          "lastDate": "2026-12-31",
+          "lastClose": 1568,
+          "quality": {
+            "ascending": true,
+            "duplicates": 0,
+            "invalidDates": 0,
+            "futureDates": 0,
+            "zeroOrNegativePrices": 0,
+            "ohlcvBoundViolations": 0,
+            "missingOrNegativeVolumeAmount": 0
+          },
+          "maxAbsReturnPct": 10,
+          "date": "2018-10-29"
+        }
+      },
+      "oldFqklineHfqFile": "raw/tencent-fqkline-sh600519-hfq.json",
+      "oldFqklineHfqUrl": "https://ifzq.gtimg.cn/appstock/app/fqkline/get?param=sh600519%2Cday%2C%2C%2C2000%2Chfq",
+      "oldFqklineHfqHttpStatus": 200,
+      "oldFqklineHfqBytes": 48370,
+      "oldFqklineHfqSha256": "224d80430790053211994b1f79cfbb7a2e61d01b82e2fae924fbba4189380d40"
+    },
+    "sz300750": {
+      "symbol": "sz300750",
+      "code": "300750",
+      "exchange": "SZSE",
+      "board": "chinext",
+      "adjustments": {
+        "qfq": {
+          "file": "raw/tencent-newfqkline-sz300750-qfq.json",
+          "url": "https://ifzq.gtimg.cn/appstock/app/newfqkline/get?param=sz300750%2Cday%2C%2C%2C2000%2Cqfq",
+          "httpStatus": 200,
+          "bytes": 59018,
+          "sha256": "516ce13d46c9a00ba2fa69e50637aa52ce34fc9fc831f90f810c4d4a7e085e9d",
+          "key": "qfqday",
+          "rowCount": 641,
+          "firstDate": "2024-05-16",
+          "lastDate": "2026-12-31",
+          "lastClose": 214.77,
+          "quality": {
+            "ascending": true,
+            "duplicates": 0,
+            "invalidDates": 0,
+            "futureDates": 0,
+            "zeroOrNegativePrices": 0,
+            "ohlcvBoundViolations": 0,
+            "missingOrNegativeVolumeAmount": 0
+          },
+          "maxAbsReturnPct": 19.8927,
+          "date": "2024-10-08"
+        },
+        "hfq": {
+          "file": "raw/tencent-newfqkline-sz300750-hfq.json",
+          "url": "https://ifzq.gtimg.cn/appstock/app/newfqkline/get?param=sz300750%2Cday%2C%2C%2C2000%2Chfq",
+          "httpStatus": 200,
+          "bytes": 59018,
+          "sha256": "af2fa5af3c6f7c6e698acc92947d74d5b6c27a2f67a31260478c779adbf09b16",
+          "key": "hfqday",
+          "rowCount": 641,
+          "firstDate": "2024-05-16",
+          "lastDate": "2026-12-31",
+          "lastClose": 426.52,
+          "quality": {
+            "ascending": true,
+            "duplicates": 0,
+            "invalidDates": 0,
+            "futureDates": 0,
+            "zeroOrNegativePrices": 0,
+            "ohlcvBoundViolations": 0,
+            "missingOrNegativeVolumeAmount": 0
+          },
+          "maxAbsReturnPct": 18.1896,
+          "date": "2024-10-08"
+        },
+        "none": {
+          "file": "raw/tencent-newfqkline-sz300750-bfq.json",
+          "url": "https://ifzq.gtimg.cn/appstock/app/newfqkline/get?param=sz300750%2Cday%2C%2C%2C2000%2Cbfq",
+          "httpStatus": 200,
+          "bytes": 199643,
+          "sha256": "02c9d12530b6d843d1a9fb8e6b4020a87faa50329340864ec63a339a9bd6afb9",
+          "key": "day",
+          "rowCount": 2001,
+          "firstDate": "2018-10-08",
+          "lastDate": "2026-12-31",
+          "lastClose": 214.77,
+          "quality": {
+            "ascending": true,
+            "duplicates": 0,
+            "invalidDates": 0,
+            "futureDates": 0,
+            "zeroOrNegativePrices": 0,
+            "ohlcvBoundViolations": 0,
+            "missingOrNegativeVolumeAmount": 0
+          },
+          "maxAbsReturnPct": 41.8243,
+          "date": "2023-04-26"
+        }
+      },
+      "oldFqklineHfqFile": "raw/tencent-fqkline-sz300750-hfq.json",
+      "oldFqklineHfqUrl": "https://ifzq.gtimg.cn/appstock/app/fqkline/get?param=sz300750%2Cday%2C%2C%2C2000%2Chfq",
+      "oldFqklineHfqHttpStatus": 200,
+      "oldFqklineHfqBytes": 45771,
+      "oldFqklineHfqSha256": "881f927e24f1ddbcd90d458b529b9d0b0fa3ed40cb0448d5bf6b77f5dad2d254"
+    }
+  },
+  "qfqVerification": {
+    "sh600000": {
+      "barCount": 641,
+      "firstDate": "2024-05-16",
+      "lastDate": "2026-12-31",
+      "lastClose": 11.58,
+      "lastOhlc": {
+        "open": 11.78,
+        "high": 11.8,
+        "low": 11.43
+      },
+      "quotePrice": 11.58,
+      "quoteTime": "20261231154511",
+      "latestCloseMatchesQuote": true,
+      "latestBarDateMatchesQuoteTime": true,
+      "quality": {
+        "ascending": true,
+        "duplicates": 0,
+        "invalidDates": 0,
+        "futureDates": 0,
+        "zeroOrNegativePrices": 0,
+        "ohlcvBoundViolations": 0,
+        "missingOrNegativeVolumeAmount": 0
+      },
+      "maxAbsDailyReturnPct": 8.601,
+      "maxAbsDailyReturnDate": "2025-04-07",
+      "relationToNone": {
+        "commonBars": 641,
+        "differsFromNoneCount": 526,
+        "minQfqOverNoneRatio": 0.856608,
+        "latestQfqOverNoneRatio": 1,
+        "exDividendLikeEvents": [
+          {
+            "date": "2024-07-18",
+            "ratioJumpPct": 3.732,
+            "qfqReturnPct": 0.634,
+            "noneReturnPct": -2.987
+          },
+          {
+            "date": "2024-09-24",
+            "ratioJumpPct": 0.538,
+            "qfqReturnPct": 5.897,
+            "noneReturnPct": 5.33
+          },
+          {
+            "date": "2024-10-09",
+            "ratioJumpPct": -0.511,
+            "qfqReturnPct": -6.101,
+            "noneReturnPct": -5.619
+          },
+          {
+            "date": "2025-04-07",
+            "ratioJumpPct": -0.74,
+            "qfqReturnPct": -8.601,
+            "noneReturnPct": -7.92
+          },
+          {
+            "date": "2025-04-08",
+            "ratioJumpPct": 0.507,
+            "qfqReturnPct": 6.236,
+            "noneReturnPct": 5.699
+          },
+          {
+            "date": "2025-07-16",
+            "ratioJumpPct": 3.023,
+            "qfqReturnPct": -0.305,
+            "noneReturnPct": -3.23
+          },
+          {
+            "date": "2026-07-16",
+            "ratioJumpPct": 4.724,
+            "qfqReturnPct": -0.45,
+            "noneReturnPct": -4.941
+          }
+        ]
+      },
+      "passes": true
+    },
+    "sz000001": {
+      "barCount": 641,
+      "firstDate": "2024-05-16",
+      "lastDate": "2026-12-31",
+      "lastClose": 12.14,
+      "lastOhlc": {
+        "open": 12.3,
+        "high": 12.33,
+        "low": 12.1
+      },
+      "quotePrice": 12.14,
+      "quoteTime": "20261231154500",
+      "latestCloseMatchesQuote": true,
+      "latestBarDateMatchesQuoteTime": true,
+      "quality": {
+        "ascending": true,
+        "duplicates": 0,
+        "invalidDates": 0,
+        "futureDates": 0,
+        "zeroOrNegativePrices": 0,
+        "ohlcvBoundViolations": 0,
+        "missingOrNegativeVolumeAmount": 0
+      },
+      "maxAbsDailyReturnPct": 10.4987,
+      "maxAbsDailyReturnDate": "2024-10-09",
+      "relationToNone": {
+        "commonBars": 641,
+        "differsFromNoneCount": 576,
+        "minQfqOverNoneRatio": 0.799074,
+        "latestQfqOverNoneRatio": 1,
+        "exDividendLikeEvents": [
+          {
+            "date": "2024-05-17",
+            "ratioJumpPct": 0.528,
+            "qfqReturnPct": 2.778,
+            "noneReturnPct": 2.238
+          },
+          {
+            "date": "2024-06-14",
+            "ratioJumpPct": 7.32,
+            "qfqReturnPct": 1.159,
+            "noneReturnPct": -5.741
+          },
+          {
+            "date": "2024-09-24",
+            "ratioJumpPct": 0.537,
+            "qfqReturnPct": 3.842,
+            "noneReturnPct": 3.287
+          },
+          {
+            "date": "2024-09-26",
+            "ratioJumpPct": 0.934,
+            "qfqReturnPct": 7.182,
+            "noneReturnPct": 6.19
+          },
+          {
+            "date": "2024-09-30",
+            "ratioJumpPct": 0.941,
+            "qfqReturnPct": 7.924,
+            "noneReturnPct": 6.918
+          },
+          {
+            "date": "2024-10-08",
+            "ratioJumpPct": 0.701,
+            "qfqReturnPct": 6.227,
+            "noneReturnPct": 5.487
+          },
+          {
+            "date": "2024-10-09",
+            "ratioJumpPct": -1.303,
+            "qfqReturnPct": -10.499,
+            "noneReturnPct": -9.317
+          },
+          {
+            "date": "2024-10-10",
+            "ratioJumpPct": 2.642,
+            "qfqReturnPct": 5.279,
+            "noneReturnPct": 2.568
+          },
+          {
+            "date": "2025-04-07",
+            "ratioJumpPct": -0.714,
+            "qfqReturnPct": -6.318,
+            "noneReturnPct": -5.644
+          },
+          {
+            "date": "2025-06-12",
+            "ratioJumpPct": 3.363,
+            "qfqReturnPct": 1.88,
+            "noneReturnPct": -1.435
+          },
+          {
+            "date": "2025-10-15",
+            "ratioJumpPct": 2.059,
+            "qfqReturnPct": 0.559,
+            "noneReturnPct": -1.469
+          },
+          {
+            "date": "2026-06-12",
+            "ratioJumpPct": 3.355,
+            "qfqReturnPct": 2.806,
+            "noneReturnPct": -0.531
+          },
+          {
+            "date": "2026-09-24",
+            "ratioJumpPct": 2.203,
+            "qfqReturnPct": -0.441,
+            "noneReturnPct": -2.586
+          }
+        ]
+      },
+      "passes": true
+    },
+    "sh600519": {
+      "barCount": 641,
+      "firstDate": "2024-05-16",
+      "lastDate": "2026-12-31",
+      "lastClose": 1568,
+      "lastOhlc": {
+        "open": 1567.9,
+        "high": 1576,
+        "low": 1555.88
+      },
+      "quotePrice": 1568,
+      "quoteTime": "20261231154517",
+      "latestCloseMatchesQuote": true,
+      "latestBarDateMatchesQuoteTime": true,
+      "quality": {
+        "ascending": true,
+        "duplicates": 0,
+        "invalidDates": 0,
+        "futureDates": 0,
+        "zeroOrNegativePrices": 0,
+        "ohlcvBoundViolations": 0,
+        "missingOrNegativeVolumeAmount": 0
+      },
+      "maxAbsDailyReturnPct": 10.2367,
+      "maxAbsDailyReturnDate": "2024-09-26",
+      "relationToNone": {
+        "commonBars": 641,
+        "differsFromNoneCount": 631,
+        "minQfqOverNoneRatio": 0.89488,
+        "latestQfqOverNoneRatio": 1,
+        "exDividendLikeEvents": [
+          {
+            "date": "2024-06-19",
+            "ratioJumpPct": 2.139,
+            "qfqReturnPct": 0.762,
+            "noneReturnPct": -1.347
+          },
+          {
+            "date": "2024-09-24",
+            "ratioJumpPct": 0.922,
+            "qfqReturnPct": 9.807,
+            "noneReturnPct": 8.804
+          },
+          {
+            "date": "2024-09-26",
+            "ratioJumpPct": 0.864,
+            "qfqReturnPct": 10.237,
+            "noneReturnPct": 9.292
+          },
+          {
+            "date": "2024-09-27",
+            "ratioJumpPct": 0.567,
+            "qfqReturnPct": 7.157,
+            "noneReturnPct": 6.553
+          },
+          {
+            "date": "2024-09-30",
+            "ratioJumpPct": 0.585,
+            "qfqReturnPct": 7.919,
+            "noneReturnPct": 7.292
+          },
+          {
+            "date": "2024-10-09",
+            "ratioJumpPct": -0.649,
+            "qfqReturnPct": -8.021,
+            "noneReturnPct": -7.42
+          },
+          {
+            "date": "2024-12-20",
+            "ratioJumpPct": 1.538,
+            "qfqReturnPct": -0.361,
+            "noneReturnPct": -1.87
+          },
+          {
+            "date": "2025-06-26",
+            "ratioJumpPct": 2.009,
+            "qfqReturnPct": 0.882,
+            "noneReturnPct": -1.105
+          },
+          {
+            "date": "2025-12-19",
+            "ratioJumpPct": 1.711,
+            "qfqReturnPct": 0.219,
+            "noneReturnPct": -1.468
+          },
+          {
+            "date": "2026-06-26",
+            "ratioJumpPct": 2.336,
+            "qfqReturnPct": -1.334,
+            "noneReturnPct": -3.586
+          },
+          {
+            "date": "2026-12-18",
+            "ratioJumpPct": 1.722,
+            "qfqReturnPct": 2.021,
+            "noneReturnPct": 0.294
+          }
+        ]
+      },
+      "passes": true
+    },
+    "sz300750": {
+      "barCount": 641,
+      "firstDate": "2024-05-16",
+      "lastDate": "2026-12-31",
+      "lastClose": 214.77,
+      "lastOhlc": {
+        "open": 214.99,
+        "high": 217.27,
+        "low": 211.22
+      },
+      "quotePrice": 214.77,
+      "quoteTime": "20261231154445",
+      "latestCloseMatchesQuote": true,
+      "latestBarDateMatchesQuoteTime": true,
+      "quality": {
+        "ascending": true,
+        "duplicates": 0,
+        "invalidDates": 0,
+        "futureDates": 0,
+        "zeroOrNegativePrices": 0,
+        "ohlcvBoundViolations": 0,
+        "missingOrNegativeVolumeAmount": 0
+      },
+      "maxAbsDailyReturnPct": 19.8927,
+      "maxAbsDailyReturnDate": "2024-10-08",
+      "relationToNone": {
+        "commonBars": 641,
+        "differsFromNoneCount": 543,
+        "minQfqOverNoneRatio": 0.910828,
+        "latestQfqOverNoneRatio": 1,
+        "exDividendLikeEvents": [
+          {
+            "date": "2024-09-27",
+            "ratioJumpPct": 0.743,
+            "qfqReturnPct": 11.185,
+            "noneReturnPct": 10.364
+          },
+          {
+            "date": "2024-09-30",
+            "ratioJumpPct": 0.709,
+            "qfqReturnPct": 11.845,
+            "noneReturnPct": 11.058
+          },
+          {
+            "date": "2024-10-08",
+            "ratioJumpPct": 1.003,
+            "qfqReturnPct": 19.893,
+            "noneReturnPct": 18.703
+          },
+          {
+            "date": "2024-10-09",
+            "ratioJumpPct": -0.916,
+            "qfqReturnPct": -15.497,
+            "noneReturnPct": -14.716
+          },
+          {
+            "date": "2024-10-18",
+            "ratioJumpPct": 0.512,
+            "qfqReturnPct": 8.497,
+            "noneReturnPct": 7.944
+          },
+          {
+            "date": "2025-01-24",
+            "ratioJumpPct": 0.572,
+            "qfqReturnPct": 1.79,
+            "noneReturnPct": 1.212
+          },
+          {
+            "date": "2025-04-07",
+            "ratioJumpPct": -0.782,
+            "qfqReturnPct": -12.154,
+            "noneReturnPct": -11.461
+          },
+          {
+            "date": "2025-04-22",
+            "ratioJumpPct": 2.075,
+            "qfqReturnPct": 1.779,
+            "noneReturnPct": -0.29
+          },
+          {
+            "date": "2026-04-22",
+            "ratioJumpPct": 1.565,
+            "qfqReturnPct": -0.988,
+            "noneReturnPct": -2.513
+          }
+        ]
+      },
+      "passes": true
+    }
+  },
+  "noneCheck": {
+    "sh600000": {
+      "barCount": 2001,
+      "firstDate": "2018-10-08",
+      "lastDate": "2026-12-31",
+      "lastClose": 11.58,
+      "quotePrice": 11.58,
+      "latestCloseMatchesQuote": true,
+      "quality": {
+        "ascending": true,
+        "duplicates": 0,
+        "invalidDates": 0,
+        "futureDates": 0,
+        "zeroOrNegativePrices": 0,
+        "ohlcvBoundViolations": 0,
+        "missingOrNegativeVolumeAmount": 0
+      },
+      "maxAbsDailyReturnPct": 9.0259,
+      "maxAbsDailyReturnDate": "2020-07-06",
+      "note": "不复权序列仅作对照；存在真实除权除息/送转导致的日历日价格跳变，不用于股票筛选口径"
+    },
+    "sz000001": {
+      "barCount": 2001,
+      "firstDate": "2018-10-08",
+      "lastDate": "2026-12-31",
+      "lastClose": 12.14,
+      "quotePrice": 12.14,
+      "latestCloseMatchesQuote": true,
+      "quality": {
+        "ascending": true,
+        "duplicates": 0,
+        "invalidDates": 0,
+        "futureDates": 0,
+        "zeroOrNegativePrices": 0,
+        "ohlcvBoundViolations": 0,
+        "missingOrNegativeVolumeAmount": 0
+      },
+      "maxAbsDailyReturnPct": 10.0351,
+      "maxAbsDailyReturnDate": "2020-07-06",
+      "note": "不复权序列仅作对照；存在真实除权除息/送转导致的日历日价格跳变，不用于股票筛选口径"
+    },
+    "sh600519": {
+      "barCount": 2001,
+      "firstDate": "2018-10-08",
+      "lastDate": "2026-12-31",
+      "lastClose": 1568,
+      "quotePrice": 1568,
+      "latestCloseMatchesQuote": true,
+      "quality": {
+        "ascending": true,
+        "duplicates": 0,
+        "invalidDates": 0,
+        "futureDates": 0,
+        "zeroOrNegativePrices": 0,
+        "ohlcvBoundViolations": 0,
+        "missingOrNegativeVolumeAmount": 0
+      },
+      "maxAbsDailyReturnPct": 10,
+      "maxAbsDailyReturnDate": "2018-10-29",
+      "note": "不复权序列仅作对照；存在真实除权除息/送转导致的日历日价格跳变，不用于股票筛选口径"
+    },
+    "sz300750": {
+      "barCount": 2001,
+      "firstDate": "2018-10-08",
+      "lastDate": "2026-12-31",
+      "lastClose": 214.77,
+      "quotePrice": 214.77,
+      "latestCloseMatchesQuote": true,
+      "quality": {
+        "ascending": true,
+        "duplicates": 0,
+        "invalidDates": 0,
+        "futureDates": 0,
+        "zeroOrNegativePrices": 0,
+        "ohlcvBoundViolations": 0,
+        "missingOrNegativeVolumeAmount": 0
+      },
+      "maxAbsDailyReturnPct": 41.8243,
+      "maxAbsDailyReturnDate": "2023-04-26",
+      "note": "不复权序列仅作对照；存在真实除权除息/送转导致的日历日价格跳变，不用于股票筛选口径"
+    }
+  },
+  "hfqAudit": {
+    "sh600000": {
+      "newfqkline": {
+        "file": "raw/tencent-newfqkline-sh600000-hfq.json",
+        "rowCount": 641,
+        "firstDate": "2024-05-16",
+        "lastDate": "2026-12-31",
+        "lastClose": 150.14,
+        "quality": {
+          "ascending": true,
+          "duplicates": 0,
+          "invalidDates": 0,
+          "futureDates": 0,
+          "zeroOrNegativePrices": 0,
+          "ohlcvBoundViolations": 0,
+          "missingOrNegativeVolumeAmount": 0
+        },
+        "maxAbsDailyReturnPct": 5.3227,
+        "maxAbsDailyReturnDate": "2025-04-07",
+        "relationToNone": {
+          "commonBars": 641,
+          "differsFromNoneCount": 0
+        }
+      },
+      "oldFqkline": {
+        "file": "raw/tencent-fqkline-sh600000-hfq.json",
+        "url": "https://ifzq.gtimg.cn/appstock/app/fqkline/get?param=sh600000%2Cday%2C%2C%2C2000%2Chfq",
+        "httpStatus": 200,
+        "bytes": 45643,
+        "sha256": "f8d0e9a05324fd7d279ff1f75885034337ff2775d8821554c6df53c1b33252e8",
+        "oldLastBar": {
+          "date": "2026-12-31",
+          "open": 111.67,
+          "close": 109.77,
+          "high": 111.86,
+          "low": 108.35,
+          "volume": 1007689
+        },
+        "newLastBar": {
+          "date": "2026-12-31",
+          "open": 151.85,
+          "close": 150.14,
+          "high": 152.02,
+          "low": 148.85,
+          "volume": 1007689
+        },
+        "oldLastDailyReturnPct": -27.59,
+        "newLastDailyReturnPct": -0.963,
+        "differingRowCount": 1,
+        "differingRows": [
+          {
+            "date": "2026-12-31",
+            "oldFqklineClose": 109.77,
+            "newFqklineClose": 150.14
+          }
+        ],
+        "oldMaxAbsReturn": {
+          "maxAbsReturnPct": 27.5904,
+          "date": "2026-12-31"
+        },
+        "newMaxAbsReturn": {
+          "maxAbsReturnPct": 5.3227,
+          "date": "2025-04-07"
+        }
+      }
+    },
+    "sz000001": {
+      "newfqkline": {
+        "file": "raw/tencent-newfqkline-sz000001-hfq.json",
+        "rowCount": 641,
+        "firstDate": "2024-05-16",
+        "lastDate": "2026-12-31",
+        "lastClose": 2392.91,
+        "quality": {
+          "ascending": true,
+          "duplicates": 0,
+          "invalidDates": 0,
+          "futureDates": 0,
+          "zeroOrNegativePrices": 0,
+          "ohlcvBoundViolations": 0,
+          "missingOrNegativeVolumeAmount": 0
+        },
+        "maxAbsDailyReturnPct": 7.9035,
+        "maxAbsDailyReturnDate": "2024-10-09",
+        "relationToNone": {
+          "commonBars": 641,
+          "differsFromNoneCount": 0
+        }
+      },
+      "oldFqkline": {
+        "file": "raw/tencent-fqkline-sz000001-hfq.json",
+        "url": "https://ifzq.gtimg.cn/appstock/app/fqkline/get?param=sz000001%2Cday%2C%2C%2C2000%2Chfq",
+        "httpStatus": 200,
+        "bytes": 48749,
+        "sha256": "0a70e0b717700d383689d028fb88ba704df54e529ac6ca198717f8944624f862",
+        "oldLastBar": {
+          "date": "2026-12-31",
+          "open": 1916.46,
+          "close": 1891.53,
+          "high": 1921.13,
+          "low": 1885.3,
+          "volume": 1406577
+        },
+        "newLastBar": {
+          "date": "2026-12-31",
+          "open": 2417,
+          "close": 2392.91,
+          "high": 2421.51,
+          "low": 2386.89,
+          "volume": 1406577
+        },
+        "oldLastDailyReturnPct": -21.838,
+        "newLastDailyReturnPct": -1.12,
+        "differingRowCount": 1,
+        "differingRows": [
+          {
+            "date": "2026-12-31",
+            "oldFqklineClose": 1891.53,
+            "newFqklineClose": 2392.91
+          }
+        ],
+        "oldMaxAbsReturn": {
+          "maxAbsReturnPct": 21.8378,
+          "date": "2026-12-31"
+        },
+        "newMaxAbsReturn": {
+          "maxAbsReturnPct": 7.9035,
+          "date": "2024-10-09"
+        }
+      }
+    },
+    "sh600519": {
+      "newfqkline": {
+        "file": "raw/tencent-newfqkline-sh600519-hfq.json",
+        "rowCount": 641,
+        "firstDate": "2024-05-16",
+        "lastDate": "2026-12-31",
+        "lastClose": 10771.72,
+        "quality": {
+          "ascending": true,
+          "duplicates": 0,
+          "invalidDates": 0,
+          "futureDates": 0,
+          "zeroOrNegativePrices": 0,
+          "ohlcvBoundViolations": 0,
+          "missingOrNegativeVolumeAmount": 0
+        },
+        "maxAbsDailyReturnPct": 8.0447,
+        "maxAbsDailyReturnDate": "2024-09-26",
+        "relationToNone": {
+          "commonBars": 641,
+          "differsFromNoneCount": 0
+        }
+      },
+      "oldFqkline": {
+        "file": "raw/tencent-fqkline-sh600519-hfq.json",
+        "url": "https://ifzq.gtimg.cn/appstock/app/fqkline/get?param=sh600519%2Cday%2C%2C%2C2000%2Chfq",
+        "httpStatus": 200,
+        "bytes": 48370,
+        "sha256": "224d80430790053211994b1f79cfbb7a2e61d01b82e2fae924fbba4189380d40",
+        "oldLastBar": {
+          "date": "2026-12-31",
+          "open": 10025.39,
+          "close": 10026.03,
+          "high": 10077.18,
+          "low": 9948.53,
+          "volume": 28825
+        },
+        "newLastBar": {
+          "date": "2026-12-31",
+          "open": 10771.16,
+          "close": 10771.72,
+          "high": 10816.75,
+          "low": 10703.52,
+          "volume": 28825
+        },
+        "oldLastDailyReturnPct": -6.923,
+        "newLastDailyReturnPct": 0,
+        "differingRowCount": 1,
+        "differingRows": [
+          {
+            "date": "2026-12-31",
+            "oldFqklineClose": 10026.03,
+            "newFqklineClose": 10771.72
+          }
+        ],
+        "oldMaxAbsReturn": {
+          "maxAbsReturnPct": 8.0447,
+          "date": "2024-09-26"
+        },
+        "newMaxAbsReturn": {
+          "maxAbsReturnPct": 8.0447,
+          "date": "2024-09-26"
+        }
+      }
+    },
+    "sz300750": {
+      "newfqkline": {
+        "file": "raw/tencent-newfqkline-sz300750-hfq.json",
+        "rowCount": 641,
+        "firstDate": "2024-05-16",
+        "lastDate": "2026-12-31",
+        "lastClose": 426.52,
+        "quality": {
+          "ascending": true,
+          "duplicates": 0,
+          "invalidDates": 0,
+          "futureDates": 0,
+          "zeroOrNegativePrices": 0,
+          "ohlcvBoundViolations": 0,
+          "missingOrNegativeVolumeAmount": 0
+        },
+        "maxAbsDailyReturnPct": 18.1896,
+        "maxAbsDailyReturnDate": "2024-10-08",
+        "relationToNone": {
+          "commonBars": 641,
+          "differsFromNoneCount": 0
+        }
+      },
+      "oldFqkline": {
+        "file": "raw/tencent-fqkline-sz300750-hfq.json",
+        "url": "https://ifzq.gtimg.cn/appstock/app/fqkline/get?param=sz300750%2Cday%2C%2C%2C2000%2Chfq",
+        "httpStatus": 200,
+        "bytes": 45771,
+        "sha256": "881f927e24f1ddbcd90d458b529b9d0b0fa3ed40cb0448d5bf6b77f5dad2d254",
+        "oldLastBar": {
+          "date": "2026-12-31",
+          "open": 214.99,
+          "close": 214.77,
+          "high": 217.27,
+          "low": 211.22,
+          "volume": 428732
+        },
+        "newLastBar": {
+          "date": "2026-12-31",
+          "open": 426.91,
+          "close": 426.52,
+          "high": 431.02,
+          "low": 420.13,
+          "volume": 428732
+        },
+        "oldLastDailyReturnPct": -49.874,
+        "newLastDailyReturnPct": -0.453,
+        "differingRowCount": 1,
+        "differingRows": [
+          {
+            "date": "2026-12-31",
+            "oldFqklineClose": 214.77,
+            "newFqklineClose": 426.52
+          }
+        ],
+        "oldMaxAbsReturn": {
+          "maxAbsReturnPct": 49.8742,
+          "date": "2026-12-31"
+        },
+        "newMaxAbsReturn": {
+          "maxAbsReturnPct": 18.1896,
+          "date": "2024-10-08"
+        }
+      }
+    }
+  },
+  "hfqConclusion": {
+    "oldFqklineAnomalyStocks": [
+      "sh600000",
+      "sz000001",
+      "sh600519",
+      "sz300750"
+    ],
+    "summary": "腾讯旧 fqkline/get hfq 最新行（2026-12-31）在 4 只样本中全部与 newfqkline/get 不一致且产生异常跳变；newfqkline/get hfq 与旧接口其余 640 行一致且连续，但 hfq 无独立实时行情锚点，不采纳为已验证筛选口径（adjustmentVerification.hfq = unknown）。"
+  },
+  "adjustmentVerification": {
+    "status": "verified",
+    "adjustment": "qfq",
+    "qfqAllPassed": true,
+    "noneVerified": false,
+    "hfqVerified": false
+  }
+}

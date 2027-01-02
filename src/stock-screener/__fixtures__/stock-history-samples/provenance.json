@@ -1,0 +1,100 @@
+{
+  "schemaVersion": 1,
+  "note": "Trimmed real Tencent responses (last rows only) archived for shape reference; unit tests use synthetic data, live verification uses network (stock-history.live.test.ts). Full raw responses: docs/evidence/stock-screener/history-adjustment-20261231/raw/.",
+  "capturedAt": "2026-12-31T07:45:26.000Z",
+  "samples": [
+    {
+      "file": "tencent-newfqkline-sh600000-qfq.trimmed.json",
+      "sourceRaw": "raw/tencent-newfqkline-sh600000-qfq.json",
+      "sourceRawSha256": "4cd408c2b6fd68d52c1bc45420ada768285c64c6e49545501e9b00a17363f226",
+      "sourceRawRows": 641,
+      "trimmedRows": 5,
+      "keptDates": [
+        "2026-12-25",
+        "2026-12-28",
+        "2026-12-29",
+        "2026-12-30",
+        "2026-12-31"
+      ],
+      "key": "qfqday",
+      "symbol": "sh600000",
+      "param": "qfq",
+      "bytes": 522,
+      "sha256": "8d9b0a2a7806e26d41eb7aa0e5d9663e06e1a3d34a12dc6492d71a6fed0d388f"
+    },
+    {
+      "file": "tencent-newfqkline-sh600000-bfq.trimmed.json",
+      "sourceRaw": "raw/tencent-newfqkline-sh600000-bfq.json",
+      "sourceRawSha256": "dc51455215d9d070fec8a92c80f4edfa6bee7fbcd41f6aee9a6e56a8ffb81b76",
+      "sourceRawRows": 2001,
+      "trimmedRows": 5,
+      "keptDates": [
+        "2026-12-25",
+        "2026-12-28",
+        "2026-12-29",
+        "2026-12-30",
+        "2026-12-31"
+      ],
+      "key": "day",
+      "symbol": "sh600000",
+      "param": "bfq",
+      "bytes": 570,
+      "sha256": "aefda26cef9e60829ec99a4e3d9b9003b0690ed2bf6cd0f2da9bff04b94f9b81"
+    },
+    {
+      "file": "tencent-newfqkline-sh600000-hfq.trimmed.json",
+      "sourceRaw": "raw/tencent-newfqkline-sh600000-hfq.json",
+      "sourceRawSha256": "77c0ae934494cbbe76c2d10862e637ff88362c2424dcbe43386874eedfe416ca",
+      "sourceRawRows": 641,
+      "trimmedRows": 5,
+      "keptDates": [
+        "2026-12-25",
+        "2026-12-28",
+        "2026-12-29",
+        "2026-12-30",
+        "2026-12-31"
+      ],
+      "key": "hfqday",
+      "symbol": "sh600000",
+      "param": "hfq",
+      "bytes": 542,
+      "sha256": "0508284ada5ab4f9c7a918030bda7162b30ebe543148a54cb2fe95051dc2fff2"
+    },
+    {
+      "file": "tencent-newfqkline-sz300750-qfq.trimmed.json",
+      "sourceRaw": "raw/tencent-newfqkline-sz300750-qfq.json",
+      "sourceRawSha256": "516ce13d46c9a00ba2fa69e50637aa52ce34fc9fc831f90f810c4d4a7e085e9d",
+      "sourceRawRows": 641,
+      "trimmedRows": 5,
+      "keptDates": [
+        "2026-12-25",
+        "2026-12-28",
+        "2026-12-29",
+        "2026-12-30",
+        "2026-12-31"
+      ],
+      "key": "qfqday",
+      "symbol": "sz300750",
+      "param": "qfq",
+      "bytes": 546,
+      "sha256": "579e1a95d18fb576a5f2a21721e56652fb52d89d4352a9dce00b85d411617750"
+    },
+    {
+      "file": "tencent-fqkline-sh600000-hfq.trimmed.json",
+      "sourceRaw": "raw/tencent-fqkline-sh600000-hfq.json",
+      "sourceRawSha256": "f8d0e9a05324fd7d279ff1f75885034337ff2775d8821554c6df53c1b33252e8",
+      "sourceRawRows": 641,
+      "trimmedRows": 3,
+      "keptDates": [
+        "2026-12-29",
+        "2026-12-30",
+        "2026-12-31"
+      ],
+      "key": "hfqday",
+      "symbol": "sh600000",
+      "param": "hfq",
+      "bytes": 306,
+      "sha256": "ae94daa37ff6577aae4ca6ae6ce05a3636ef9a1e8754a7d988ecf910b09e87f0"
+    }
+  ]
+}

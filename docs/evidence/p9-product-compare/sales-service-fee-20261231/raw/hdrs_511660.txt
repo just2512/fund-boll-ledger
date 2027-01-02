@@ -1,0 +1,14 @@
+HTTP/1.1 200 OK
+Etag: "6b364125-54591"
+Date: Thu, 31 Dec 2026 12:19:52 GMT
+Content-Type: application/javascript
+Strict-Transport-Security: max-age=31536000; includeSubDomains
+Server: Lego Server
+X-Cache-Lookup: Cache Hit
+Last-Modified: Thu, 31 Dec 2026 11:48:53 GMT
+Content-Length: 345489
+Accept-Ranges: bytes
+X-NWS-LOG-UUID: 15822747609335863513
+Connection: keep-alive
+X-Cache-Lookup: Cache Miss
+

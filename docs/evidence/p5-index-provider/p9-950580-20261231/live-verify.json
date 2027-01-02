@@ -1,0 +1,110 @@
+{
+  "total_return": {
+    "resolution": {
+      "ok": true,
+      "seriesCode": "950580CNY010",
+      "sources": [
+        {
+          "sourceId": "csindex",
+          "url": "https://www.csindex.com.cn/csindex-home/perf/index-perf?indexCode=950580CNY010&startDate=19900101&endDate=20991231"
+        }
+      ]
+    },
+    "result": {
+      "ok": true,
+      "metadata": {
+        "indexProvider": "CSI",
+        "indexCode": "950580",
+        "seriesCode": "950580CNY010",
+        "returnType": "total_return",
+        "sourceId": "csindex",
+        "url": "https://www.csindex.com.cn/csindex-home/perf/index-perf?indexCode=950580CNY010&startDate=19900101&endDate=20991231",
+        "fetchedAt": "2026-12-31T07:08:23.145Z"
+      },
+      "seriesLength": 1942,
+      "first": {
+        "date": "1990-01-01",
+        "value": 1000
+      },
+      "last": {
+        "date": "2026-12-30",
+        "value": 1720.87
+      }
+    },
+    "rawCheck": {
+      "seriesCode": "950580CNY010",
+      "officialRows": 1942,
+      "okSeriesLength": 1942,
+      "first": {
+        "date": "1990-01-01",
+        "value": 1000
+      },
+      "last": {
+        "date": "2026-12-30",
+        "value": 1720.87
+      },
+      "equalLength": true,
+      "allEqual": true
+    }
+  },
+  "net_total_return": {
+    "resolution": {
+      "ok": true,
+      "seriesCode": "950580CNY020",
+      "sources": [
+        {
+          "sourceId": "csindex",
+          "url": "https://www.csindex.com.cn/csindex-home/perf/index-perf?indexCode=950580CNY020&startDate=19900101&endDate=20991231"
+        }
+      ]
+    },
+    "result": {
+      "ok": true,
+      "metadata": {
+        "indexProvider": "CSI",
+        "indexCode": "950580",
+        "seriesCode": "950580CNY020",
+        "returnType": "net_total_return",
+        "sourceId": "csindex",
+        "url": "https://www.csindex.com.cn/csindex-home/perf/index-perf?indexCode=950580CNY020&startDate=19900101&endDate=20991231",
+        "fetchedAt": "2026-12-31T07:08:23.333Z"
+      },
+      "seriesLength": 1942,
+      "first": {
+        "date": "1990-01-01",
+        "value": 1000
+      },
+      "last": {
+        "date": "2026-12-30",
+        "value": 1705.94
+      }
+    },
+    "rawCheck": {
+      "seriesCode": "950580CNY020",
+      "officialRows": 1942,
+      "okSeriesLength": 1942,
+      "first": {
+        "date": "1990-01-01",
+        "value": 1000
+      },
+      "last": {
+        "date": "2026-12-30",
+        "value": 1705.94
+      },
+      "equalLength": true,
+      "allEqual": true
+    }
+  },
+  "price_return": {
+    "resolution": {
+      "ok": false,
+      "code": "950580",
+      "error": "未核实 CSI/950580 的 price_return 价格指数代码映射（不猜测 market/secid 或腾讯代码，不把总收益指数冒充价格指数）"
+    },
+    "result": {
+      "ok": false,
+      "code": "950580",
+      "error": "未核实 CSI/950580 的 price_return 价格指数代码映射（不猜测 market/secid 或腾讯代码，不把总收益指数冒充价格指数）"
+    }
+  }
+}

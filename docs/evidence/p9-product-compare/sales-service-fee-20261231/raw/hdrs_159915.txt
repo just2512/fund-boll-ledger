@@ -1,0 +1,12 @@
+HTTP/1.1 200 OK
+Last-Modified: Thu, 31 Dec 2026 11:24:59 GMT
+Etag: "6b363b8b-89e7b"
+Date: Thu, 31 Dec 2026 11:26:38 GMT
+Content-Type: application/javascript
+Server: Lego Server
+Content-Length: 564859
+Accept-Ranges: bytes
+X-NWS-LOG-UUID: 12328658016753480062
+Connection: keep-alive
+X-Cache-Lookup: Cache Refresh Hit
+

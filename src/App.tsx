@@ -13,6 +13,7 @@ import { describeTechnicalMultiTimeframeState } from './technical-state/engine';
 
 import { createId, emptyAppData, newFund, type AppData, type Fund, type FundCategory, type FundPrices, type LadderDirection, type PriceBasisKey, type PriceSnapshot, type Trade, type TradeSide } from './types';
 import ScannerPage from './etf-screener/ScannerPage';
+import { fetchStockDailyHistory } from './stock-screener/stock-history';
 import { planFundImports } from './etf-screener/import-plan';
 import type { EtfScanRow, FilterConfig } from './etf-screener/types';
 import { runManualEtfScan, type ManualEtfScanProgress } from './etf-screener/manual-scan';
@@ -573,7 +574,7 @@ export default function App() {
           {activePage === 'portfolio' && <PortfolioPage funds={data.funds} trades={data.trades} onSelect={(id) => { setSelectedFundId(id); setActivePage('calculator'); }}/>} 
           {activePage === 'history' && <HistoryPage data={data} filter={historyFundFilter} setFilter={setHistoryFundFilter} lastBackupAt={lastBackupAt} onDeleteSnapshot={(id) => { if (window.confirm('确定删除这条价格快照吗？')) setData((old) => ({ ...old, snapshots: old.snapshots.filter((s) => s.id !== id) })); }} onExportCsv={exportCsv} onExportJson={exportJson} onImport={() => void handleImportClick()} onDeleteFund={handleDeleteFund}/>}
         </>}
-        {activePage === 'scanner' && <ScannerPage funds={data.funds} onRefreshScan={handleRefreshEtfScan} onRefreshOfficialUniverse={handleRefreshOfficialUniverse} onAddFunds={(rows: EtfScanRow[]) => {
+        {activePage === 'scanner' && <ScannerPage funds={data.funds} onRefreshScan={handleRefreshEtfScan} onRefreshOfficialUniverse={handleRefreshOfficialUniverse} stockHistoryLoader={fetchStockDailyHistory} onAddFunds={(rows: EtfScanRow[]) => {
             // Prepare IDs outside the updater; re-plan against its latest ledger snapshot
             // inside the updater so rapid repeated clicks cannot insert the same ETF twice.
             const prepared = planFundImports(rows, []).candidates

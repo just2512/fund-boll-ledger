@@ -1,0 +1,16 @@
+HTTP/1.1 200 OK
+Date: Wed, 30 Dec 2026 15:17:43 GMT
+Content-Type: application/pdf
+Content-Length: 138004
+Connection: keep-alive
+x-oss-request-id: 6B35209613C7C539367D0184
+Accept-Ranges: bytes
+ETag: "7BB1726A05CD5F6956FD712BD45544E6"
+Last-Modified: Sat, 30 Nov 2024 12:36:54 GMT
+x-oss-object-type: Normal
+x-oss-hash-crc64ecma: 12427400064992899146
+x-oss-storage-class: Standard
+x-oss-meta-smart: 1655345732000
+Content-MD5: e7FyagXNX2lW/XEr1FVE5g==
+x-oss-server-time: 32
+

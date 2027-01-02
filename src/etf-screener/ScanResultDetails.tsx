@@ -5,7 +5,7 @@
  * 周期级 H/2 取现有 difMinusDea 字段；historyTail 快照点未单独存 difMinusDea，
  * H/2 按既有定义（原始 histogram ÷ 2）展示，并在表头注明。
  */
-import { APPROVED_ETF_STRATEGY_DEFINITIONS } from './etf-production-strategies';
+import { ETF_SELECTABLE_STRATEGY_DEFINITIONS } from './etf-production-strategies';
 import type {
   EtfScanRow,
   MacdHistorySnapshotPoint,
@@ -13,6 +13,7 @@ import type {
   PeriodKey,
   PeriodMetricSnapshot,
   ScanMode,
+  StrategyResult,
 } from './types';
 
 export interface ScanResultDetailsProps {
@@ -52,6 +53,23 @@ function formatText(value: string | undefined): string {
 
 function formatBarRequirement(value: number | undefined): string {
   return typeof value === 'number' && Number.isFinite(value) ? String(value) : '—';
+}
+
+function formatRpsPercentile(value: number | undefined): string {
+  return typeof value === 'number' && Number.isFinite(value) ? value.toFixed(2) : '—';
+}
+
+function formatRatioPercent(value: number | undefined): string {
+  return typeof value === 'number' && Number.isFinite(value) ? `${(value * 100).toFixed(2)}%` : '—';
+}
+
+function formatPoolCoverage(result: StrategyResult): string {
+  const coverage = formatRatioPercent(result.poolCoverage);
+  if (coverage === '—') return '—';
+  const counts = typeof result.poolRankable === 'number' && typeof result.poolTotal === 'number'
+    ? ` (${result.poolRankable}/${result.poolTotal})`
+    : '';
+  return `${coverage}${counts}`;
 }
 
 function historyTailHalfHistogram(point: MacdHistorySnapshotPoint): string {
@@ -155,13 +173,27 @@ export function ScanResultDetails({ row, requiredBars, mode, asOf }: ScanResultD
         <section className="scanner-period" data-testid="scanner-strategy-details">
           <div className="scanner-period-head"><strong>策略结果</strong></div>
           <table className="scanner-table">
-            <thead><tr><th>策略</th><th>状态</th><th>原因</th></tr></thead>
+            <thead>
+              <tr>
+                <th>策略</th>
+                <th>状态</th>
+                <th>原因</th>
+                <th>RPS 百分位</th>
+                <th>120 日收益率</th>
+                <th>rollingHigh</th>
+                <th>全池覆盖率</th>
+              </tr>
+            </thead>
             <tbody>
               {row.strategyResults.map((result) => (
                 <tr key={result.strategyId}>
-                  <td>{APPROVED_ETF_STRATEGY_DEFINITIONS.find((definition) => definition.id === result.strategyId)?.name ?? result.strategyId}</td>
+                  <td>{ETF_SELECTABLE_STRATEGY_DEFINITIONS.find((definition) => definition.id === result.strategyId)?.name ?? result.strategyId}</td>
                   <td>{result.status}</td>
                   <td>{formatText(result.reason)}</td>
+                  <td>{formatRpsPercentile(result.rps)}</td>
+                  <td>{formatRatioPercent(result.periodReturn)}</td>
+                  <td>{formatNumber(result.rollingHigh)}</td>
+                  <td>{formatPoolCoverage(result)}</td>
                 </tr>
               ))}
             </tbody>

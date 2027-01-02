@@ -4,7 +4,7 @@
  * 有效日线；输出每个自然周 / 自然月一条（该周期最后一个实际交易日线的收盘价）。
  */
 
-import { formatIsoDateDay, isIsoDate, mondayEpochDay, parseIsoDateDay } from '../iso-date';
+import { formatIsoDateDay, isIsoDate, mondayEpochDay, monthIndexOfIsoDate, parseIsoDateDay } from '../iso-date';
 
 export interface DailyBar {
   date: string; // YYYY-MM-DD
@@ -24,7 +24,7 @@ export function monthKey(date: string): string {
   return date.slice(0, 7);
 }
 
-function aggregateByKey(
+function aggregateByKeyLegacy(
   bars: readonly DailyBar[],
   weekly: boolean,
 ): DailyBar[] {
@@ -56,6 +56,43 @@ function aggregateByKey(
     result.set(key, { date, close });
   }
   return [...result.values()];
+}
+
+function aggregateByKey(
+  bars: readonly DailyBar[],
+  weekly: boolean,
+): DailyBar[] {
+  if (bars.length === 0) return [];
+  // Fast path for the production contract: ascending unique dates. Stream each
+  // period's last bar directly; fall back to the sorted/deduped map path as soon
+  // as an out-of-order date is observed so duplicate/conflict semantics stay exact.
+  const result: DailyBar[] = [];
+  let previousDate = '';
+  let lastKey: number | undefined;
+  for (const bar of bars) {
+    const day = parseIsoDateDay(bar.date);
+    if (day === undefined) throw new Error(`无效日期：${bar.date}`);
+    if (!Number.isFinite(bar.close) || bar.close <= 0) throw new Error(`无效收盘价：${bar.date}`);
+    if (previousDate) {
+      if (bar.date < previousDate) return aggregateByKeyLegacy(bars, weekly);
+      if (bar.date === previousDate) {
+        const last = result[result.length - 1];
+        if (last.close !== bar.close) throw new Error(`同一交易日冲突收盘价：${bar.date}`);
+        continue;
+      }
+    }
+    previousDate = bar.date;
+    const key = weekly ? mondayEpochDay(day) : monthIndexOfIsoDate(bar.date);
+    if (result.length > 0 && key === lastKey) {
+      const last = result[result.length - 1];
+      last.date = bar.date;
+      last.close = bar.close;
+    } else {
+      result.push({ date: bar.date, close: bar.close });
+      lastKey = key;
+    }
+  }
+  return result;
 }
 
 /** 日线 → 周线：每个交易周最后一根实际交易日线的收盘价。 */

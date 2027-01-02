@@ -1,0 +1,389 @@
+{
+  "schemaVersion": 1,
+  "task": "Batch34 Worker B: official stock status fields and removal of name-based ST inference",
+  "generatedAt": "2026-12-31T14:10:00.000Z",
+  "verifiedAt": "2026-12-31T14:07:37.233Z",
+  "sources": {
+    "sseSuspension": {
+      "endpoint": "https://query.sse.com.cn/commonSoaQuery.do",
+      "queryId": "GW_PL_JYTS_TFPXX",
+      "discoveredFrom": "https://www.sse.com.cn/disclosure/dealinstruc/suspension/stock/ (交易提示 / 停复牌信息, /xhtml/home/2021public/querySearch/search_tradeTip_2021.js)",
+      "referer": "https://www.sse.com.cn/",
+      "requestParamsTemplate": {
+        "sqlId": "GW_PL_JYTS_TFPXX",
+        "isPagination": "true",
+        "pageHelp.cacheSize": "1",
+        "pageHelp.beginPage": "<N>",
+        "pageHelp.endPage": "<N>",
+        "pageHelp.pageSize": "200",
+        "pageHelp.pageNo": "<N>",
+        "productCode": "",
+        "keyWords": "",
+        "startStopDate": "<YYYYMMDD>",
+        "endStopDate": ""
+      },
+      "httpStatus": 200,
+      "requests": [
+        {
+          "page": 1,
+          "url": "https://query.sse.com.cn/commonSoaQuery.do?sqlId=GW_PL_JYTS_TFPXX&isPagination=true&pageHelp.cacheSize=1&pageHelp.beginPage=1&pageHelp.endPage=1&pageHelp.pageSize=200&pageHelp.pageNo=1&productCode=&keyWords=&startStopDate=20261231&endStopDate=",
+          "file": "raw/sse-suspension-stocks-page-1.json",
+          "bytes": 6301,
+          "sha256": "0c2ff20d1cfda5540e97905aa1bf5c63f214897d0314b6ca2dcb0eec8d84d753",
+          "headersFile": "raw/sse-suspension-stocks-page-1.headers.txt"
+        }
+      ],
+      "responseFields": [
+        "productCode",
+        "productName",
+        "controlType",
+        "type",
+        "startStopDate",
+        "endStopDate",
+        "stopTime",
+        "stopReason",
+        "endStopReason"
+      ],
+      "semantics": {
+        "productCode": "证券代码；本模块仅保留上交所 A 股代码段 ^(60|68)\\d{4}$，可转债/B股等忽略",
+        "controlType": "业务类型：实测 TR=股票，GB/GP=可转债（官网脚本 businessConversion 将其显示为可转债/转股）",
+        "type": "实测 LXTP=连续停牌",
+        "startStopDate": "停牌起始日 YYYYMMDD",
+        "endStopDate": "停牌终止日 YYYYMMDD；空串表示停牌未结束",
+        "activeRule": "查询 startStopDate=<当日>&endStopDate= 返回区间与当日之后的记录；仅保留 startStopDate<=当日 且 (endStopDate 为空或 endStopDate>=当日) 的记录为当日停牌"
+      },
+      "sample20261231": {
+        "totalRows": 14,
+        "aShareCodes": [
+          "688066 *ST航图 20261231- LXTP",
+          "600180 *ST瑞茂 20261215- LXTP",
+          "603359 *ST东珠 20261215- LXTP",
+          "603213 镇洋发展 20261204-20270105 LXTP"
+        ]
+      },
+      "resultMapping": {
+        "suspended": "SSE 上市 A 股行代码出现在当日停牌集合",
+        "trading": "SSE 上市 A 股行代码未出现在当日官方停复牌信息集合",
+        "unknown": "未提供停牌上下文，或该行 listingStatus != listed（如已退市/状态码未识别）"
+      }
+    },
+    "sseCompanyOverviewStateDescription": {
+      "endpoint": "https://query.sse.com.cn/sseQuery/commonQuery.do",
+      "queryId": "COMMON_SSE_CP_GPJCTPZ_GPLB_GPGK_GSGK_C",
+      "discoveredFrom": "https://www.sse.com.cn/assortment/stock/list/share/ 公司概况 (search_stocksDepositoryReceipts_2021.js)",
+      "purpose": "官方逐股状态描述，用于核实 STATE_CODE/STATE_CODE_STOCK 语义（不用于全量逐股抓取）",
+      "samples": [
+        {
+          "code": "600000",
+          "url": "https://query.sse.com.cn/sseQuery/commonQuery.do?isPagination=false&sqlId=COMMON_SSE_CP_GPJCTPZ_GPLB_GPGK_GSGK_C&COMPANY_CODE=600000",
+          "file": "raw/sse-company-overview-600000.json",
+          "bytes": 1740,
+          "sha256": "97b20d721560380905eb5b4ecbd10c1e2c32a03d4fc666d35cdb62d3b82d348b",
+          "abbr": "浦发银行",
+          "stateCodeADesc": "上市",
+          "statusA": "   D  F  N          "
+        },
+        {
+          "code": "600079",
+          "url": "https://query.sse.com.cn/sseQuery/commonQuery.do?isPagination=false&sqlId=COMMON_SSE_CP_GPJCTPZ_GPLB_GPGK_GSGK_C&COMPANY_CODE=600079",
+          "file": "raw/sse-company-overview-600079.json",
+          "bytes": 1752,
+          "sha256": "176e09a1a00887358dfd107251a5a5338ebcfe35c16582d2d93b4977e370b270",
+          "abbr": "ST人福",
+          "stateCodeADesc": "风险警示",
+          "statusA": "   S  F  N          "
+        },
+        {
+          "code": "600001",
+          "url": "https://query.sse.com.cn/sseQuery/commonQuery.do?isPagination=false&sqlId=COMMON_SSE_CP_GPJCTPZ_GPLB_GPGK_GSGK_C&COMPANY_CODE=600001",
+          "file": "raw/sse-company-overview-600001.json",
+          "bytes": 1641,
+          "sha256": "9e885d85c67d112ea40fb4d6e44efeab90934173b8dca39cf58fd2b5986fa92c",
+          "abbr": "邯郸钢铁",
+          "stateCodeADesc": "摘牌",
+          "statusA": "-"
+        },
+        {
+          "code": "600180",
+          "url": "https://query.sse.com.cn/sseQuery/commonQuery.do?isPagination=false&sqlId=COMMON_SSE_CP_GPJCTPZ_GPLB_GPGK_GSGK_C&COMPANY_CODE=600180",
+          "file": "raw/sse-company-overview-600180.json",
+          "bytes": 1804,
+          "sha256": "7fb72796a9e1b104bd8de9fffe4d97584650aeb7f6711dd224c4e0586b1c6232",
+          "abbr": "*ST瑞茂",
+          "stateCodeADesc": "风险警示",
+          "statusA": "   S  F  N          "
+        }
+      ],
+      "verifiedMapping": {
+        "STATE_CODE/STATE_CODE_STOCK=2/4": "STATE_CODE_A_DESC=上市（600000）",
+        "7/8": "STATE_CODE_A_DESC=风险警示（600079 ST人福、600180 *ST瑞茂）",
+        "3/6": "STATE_CODE_A_DESC=摘牌（600001 邯郸钢铁）"
+      }
+    },
+    "szseRiskWarningTab1": {
+      "endpoint": "https://www.szse.cn/api/report/ShowReport/data",
+      "queryId": "CATALOGID=fxjsb&TABKEY=tab1",
+      "reportName": "风险警示股票",
+      "discoveredFrom": "https://www.szse.cn/disclosure/listed/warn/index.html (风险警示板)",
+      "referer": "https://www.szse.cn/",
+      "httpStatus": 200,
+      "requests": [
+        {
+          "page": 1,
+          "url": "https://www.szse.cn/api/report/ShowReport/data?SHOWTYPE=JSON&CATALOGID=fxjsb&TABKEY=tab1&PAGENO=1",
+          "file": "raw/szse-fxjsb-tab1-page-1.json",
+          "bytes": 3913,
+          "sha256": "41535886523d3a3764295796a1392eb65e7d7cf90ee3f39ceaebcfd991d4ac62"
+        },
+        {
+          "page": 2,
+          "url": "https://www.szse.cn/api/report/ShowReport/data?SHOWTYPE=JSON&CATALOGID=fxjsb&TABKEY=tab1&PAGENO=2",
+          "file": "raw/szse-fxjsb-tab1-page-2.json",
+          "bytes": 3915,
+          "sha256": "84091a8ed86b3213d080164010f13ee853ff719401f952bba21f1b7f31bb67a9"
+        },
+        {
+          "page": 3,
+          "url": "https://www.szse.cn/api/report/ShowReport/data?SHOWTYPE=JSON&CATALOGID=fxjsb&TABKEY=tab1&PAGENO=3",
+          "file": "raw/szse-fxjsb-tab1-page-3.json",
+          "bytes": 3917,
+          "sha256": "aa3864b2a47a88854515944e125f6f948da2894cd524456ba4efb566cceb453d"
+        },
+        {
+          "page": 4,
+          "url": "https://www.szse.cn/api/report/ShowReport/data?SHOWTYPE=JSON&CATALOGID=fxjsb&TABKEY=tab1&PAGENO=4",
+          "file": "raw/szse-fxjsb-tab1-page-4.json",
+          "bytes": 3917,
+          "sha256": "d370dfd103faecc9be2c2a3cd303e32d260ed5334ff985f78bec874a4ffd7770"
+        },
+        {
+          "page": 5,
+          "url": "https://www.szse.cn/api/report/ShowReport/data?SHOWTYPE=JSON&CATALOGID=fxjsb&TABKEY=tab1&PAGENO=5",
+          "file": "raw/szse-fxjsb-tab1-page-5.json",
+          "bytes": 3919,
+          "sha256": "9279e4473ed8eeec70fed4c51a6769a55cdd5b761fea10e32f8ebf6cc5974b95"
+        },
+        {
+          "page": 6,
+          "url": "https://www.szse.cn/api/report/ShowReport/data?SHOWTYPE=JSON&CATALOGID=fxjsb&TABKEY=tab1&PAGENO=6",
+          "file": "raw/szse-fxjsb-tab1-page-6.json",
+          "bytes": 3218,
+          "sha256": "025ab2576d33e83145ffab905bc69e325be959da54eabc67f7c96c1cffd46225"
+        }
+      ],
+      "pageMeta": {
+        "pagesize": 20,
+        "pagecount": 6,
+        "recordcount": 115,
+        "subname": "2026-12-31 "
+      },
+      "fields": [
+        "zqdm（证券代码）",
+        "gsjc（证券简称，HTML <u>）"
+      ],
+      "totalCodes": 115,
+      "aShareCodes": 113,
+      "bShareCodes": [
+        "200056",
+        "200488"
+      ],
+      "semantics": "官方风险警示股票列表：A股代码（00/30）在表内 → stStatus=st；A股列表内但不在表内 → stStatus=not_st；不再使用证券简称前缀推断",
+      "crossCheck": {
+        "aShareListSource": "docs/evidence/stock-screener/raw/szse-1110-tab1-page-001..146.json (Batch32)",
+        "aShareListTotal": 2907,
+        "fxjsbAShareNotInAList": [],
+        "stPrefixAInAList": 113,
+        "fxjsbAShareWithoutStPrefix": [],
+        "stPrefixAWithoutFxjsb": []
+      }
+    },
+    "szseDelistingPeriodTab2": {
+      "endpoint": "https://www.szse.cn/api/report/ShowReport/data",
+      "queryId": "CATALOGID=fxjsb&TABKEY=tab2",
+      "reportName": "退市整理股票",
+      "discoveredFrom": "https://www.szse.cn/disclosure/listed/warn/index.html (风险警示板说明：风险警示板股票包括风险警示股票和退市整理股票)",
+      "referer": "https://www.szse.cn/",
+      "httpStatus": 200,
+      "requests": [
+        {
+          "page": 1,
+          "url": "https://www.szse.cn/api/report/ShowReport/data?SHOWTYPE=JSON&CATALOGID=fxjsb&TABKEY=tab2&PAGENO=1",
+          "file": "raw/szse-fxjsb-tab2-page-1.json",
+          "bytes": 1133,
+          "sha256": "aac59b2863f882588456090de2e0ffc93c22ed0df8fdc6ad7e9466e00acf081c"
+        }
+      ],
+      "pageMeta": {
+        "pagesize": 20,
+        "pagecount": 0,
+        "recordcount": 0,
+        "subname": ""
+      },
+      "fields": [
+        "zqdm（证券代码）",
+        "gsjc（证券简称，HTML <u>）"
+      ],
+      "semantics": "官方退市整理股票列表：代码在表内 → delistingPeriod=yes 且 stStatus 仅按 tab1 成员资格（不在 tab1 则 unknown，不推断 not_st）；A股列表内但不在表内 → delistingPeriod=no",
+      "emptyReportNote": "2026-12-31 实测 recordcount=0，官方响应 subname 为空串（无记录时无快照日期）；解析器不伪造日期，抓取层仅在有记录时校验快照日期与 A股列表一致"
+    },
+    "szseSuspensionChecked": {
+      "pagesChecked": [
+        {
+          "url": "https://www.szse.cn/market/stock/suspend/index.html",
+          "title": "暂停/终止上市",
+          "catalogId": "1793_ssgs",
+          "result": "tabs 暂停上市/终止上市 recordcount 均为 0；非停牌字段",
+          "raw": {
+            "file": "raw/szse-1793-ssgs-page-1.json",
+            "bytes": 2305,
+            "sha256": "cfe83c7283fb85ffc82bbd3dfa47dd78701c161e2605dd204173e5fbd56e89d1"
+          }
+        },
+        {
+          "url": "https://www.szse.cn/disclosure/notice/temp/index.html",
+          "title": "停复牌",
+          "result": "官方公告列表（新闻/公告文章），非结构化逐股停牌状态报表 → 不接入"
+        }
+      ],
+      "conclusion": "深交所无已核实的结构化官方逐股停牌状态字段 → SZSE suspensionStatus 保持 UNKNOWN"
+    },
+    "sseDelistingPeriodChecked": {
+      "pagesChecked": [
+        {
+          "url": "https://www.sse.com.cn/assortment/stock/list/delisting/",
+          "title": "暂停/终止上市公司",
+          "result": "仅暂停上市(COMPANY_STATUS=5)/终止上市(3)列表；全量主列表实测仅出现 STATE_CODE/STATE_CODE_STOCK = 2/4、7/8、3/6，无退市整理期独立官方字段"
+        },
+        {
+          "url": "https://www.sse.com.cn/services/information/delisting/",
+          "title": "已退市公司信息",
+          "result": "已退市公司信息页，不是逐股退市整理期字段"
+        }
+      ],
+      "conclusion": "上交所无已核实的逐股官方退市整理期字段 → SSE delistingPeriod 保持 UNKNOWN"
+    }
+  },
+  "liveVerification": {
+    "runner": "temp esbuild bundle of src/stock-screener/official-stock-universe-fetch.ts with curl -4 injected transport (batch34 worker-b-live/entry.ts)",
+    "summary": {
+      "fetchedAt": "2026-12-31T14:07:37.233Z",
+      "elapsedMs": 45614,
+      "requestCount": 156,
+      "allHttp200": true,
+      "totalBytes": 6056311,
+      "sse": {
+        "total": 2523,
+        "fetchedRowCount": 2523,
+        "excludedNonAShareRowCount": 54,
+        "listed": 2319,
+        "delisted": 150,
+        "unknownListing": 0,
+        "st": 79,
+        "notSt": 2240,
+        "stUnknown": 150,
+        "suspended": [
+          "600180 *ST瑞茂",
+          "603213 镇洋发展",
+          "603359 *ST东珠",
+          "688066 *ST航图"
+        ],
+        "trading": 2315,
+        "suspensionUnknown": 150,
+        "delistingPeriodUnknown": 2469
+      },
+      "szse": {
+        "total": 2907,
+        "listed": 2907,
+        "st": 113,
+        "notSt": 2794,
+        "stUnknown": 0,
+        "delistingPeriodYes": 0,
+        "delistingPeriodNo": 2907,
+        "delistingPeriodUnknown": 0,
+        "suspensionUnknown": 2907,
+        "stSamples": [
+          "000010 *ST美丽",
+          "000056 *ST皇庭",
+          "000078 ST海王",
+          "000488 ST晨鸣",
+          "000609 *ST中迪"
+        ]
+      },
+      "mergedRows": 5376,
+      "technicalScreening": {
+        "adjustmentBasis": "UNFROZEN",
+        "technicalScreeningAllowed": false,
+        "strategyMatchAllowed": false,
+        "reason": "股票复权口径尚未冻结（none/qfq/hfq 未验证）；本模块只输出官方证券池与身份/状态数据，不输出技术筛选结果或策略 MATCH"
+      }
+    },
+    "requestLogFile": "live-run.json (156 requests, URL/HTTP/bytes)"
+  },
+  "rawFiles": [
+    {
+      "file": "raw/sse-company-overview-600000.json",
+      "bytes": 1740,
+      "sha256": "97b20d721560380905eb5b4ecbd10c1e2c32a03d4fc666d35cdb62d3b82d348b"
+    },
+    {
+      "file": "raw/sse-company-overview-600001.json",
+      "bytes": 1641,
+      "sha256": "9e885d85c67d112ea40fb4d6e44efeab90934173b8dca39cf58fd2b5986fa92c"
+    },
+    {
+      "file": "raw/sse-company-overview-600079.json",
+      "bytes": 1752,
+      "sha256": "176e09a1a00887358dfd107251a5a5338ebcfe35c16582d2d93b4977e370b270"
+    },
+    {
+      "file": "raw/sse-company-overview-600180.json",
+      "bytes": 1804,
+      "sha256": "7fb72796a9e1b104bd8de9fffe4d97584650aeb7f6711dd224c4e0586b1c6232"
+    },
+    {
+      "file": "raw/sse-suspension-stocks-page-1.json",
+      "bytes": 6301,
+      "sha256": "0c2ff20d1cfda5540e97905aa1bf5c63f214897d0314b6ca2dcb0eec8d84d753"
+    },
+    {
+      "file": "raw/szse-1793-ssgs-page-1.json",
+      "bytes": 2305,
+      "sha256": "cfe83c7283fb85ffc82bbd3dfa47dd78701c161e2605dd204173e5fbd56e89d1"
+    },
+    {
+      "file": "raw/szse-fxjsb-tab1-page-1.json",
+      "bytes": 3913,
+      "sha256": "41535886523d3a3764295796a1392eb65e7d7cf90ee3f39ceaebcfd991d4ac62"
+    },
+    {
+      "file": "raw/szse-fxjsb-tab1-page-2.json",
+      "bytes": 3915,
+      "sha256": "84091a8ed86b3213d080164010f13ee853ff719401f952bba21f1b7f31bb67a9"
+    },
+    {
+      "file": "raw/szse-fxjsb-tab1-page-3.json",
+      "bytes": 3917,
+      "sha256": "aa3864b2a47a88854515944e125f6f948da2894cd524456ba4efb566cceb453d"
+    },
+    {
+      "file": "raw/szse-fxjsb-tab1-page-4.json",
+      "bytes": 3917,
+      "sha256": "d370dfd103faecc9be2c2a3cd303e32d260ed5334ff985f78bec874a4ffd7770"
+    },
+    {
+      "file": "raw/szse-fxjsb-tab1-page-5.json",
+      "bytes": 3919,
+      "sha256": "9279e4473ed8eeec70fed4c51a6769a55cdd5b761fea10e32f8ebf6cc5974b95"
+    },
+    {
+      "file": "raw/szse-fxjsb-tab1-page-6.json",
+      "bytes": 3218,
+      "sha256": "025ab2576d33e83145ffab905bc69e325be959da54eabc67f7c96c1cffd46225"
+    },
+    {
+      "file": "raw/szse-fxjsb-tab2-page-1.json",
+      "bytes": 1133,
+      "sha256": "aac59b2863f882588456090de2e0ffc93c22ed0df8fdc6ad7e9466e00acf081c"
+    }
+  ]
+}

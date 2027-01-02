@@ -17,10 +17,11 @@ use tauri::State;
 use tokio_util::sync::CancellationToken;
 
 /// Hosts this native request is allowed to target.
-pub const ALLOWED_NATIVE_IPV4_HOSTS: [&str; 3] = [
+pub const ALLOWED_NATIVE_IPV4_HOSTS: [&str; 4] = [
     "push2.eastmoney.com",
     "push2his.eastmoney.com",
     "fund.szse.cn",
+    "www.szse.cn",
 ];
 
 /// Per-endpoint send budget. Three attempts fit inside the existing 12s
@@ -83,7 +84,7 @@ pub fn assert_allowed_host(url: &reqwest::Url) -> Result<String, EastmoneyIpv4Er
         return Err(EastmoneyIpv4Error::HostNotAllowed(host.to_string()));
     }
     let allowed_path = match host {
-        "fund.szse.cn" => url.path() == "/api/report/ShowReport/data",
+        "fund.szse.cn" | "www.szse.cn" => url.path() == "/api/report/ShowReport/data",
         "push2.eastmoney.com" => matches!(url.path(), "/api/qt/stock/get" | "/api/qt/ulist.np/get"),
         "push2his.eastmoney.com" => url.path() == "/api/qt/stock/kline/get",
         _ => false,
@@ -530,6 +531,24 @@ mod tests {
             ))
             .expect("SZSE official report endpoint allowed"),
             "fund.szse.cn"
+        );
+    }
+
+    #[test]
+    fn accepts_the_www_szse_official_stock_report_endpoint() {
+        assert_eq!(
+            assert_allowed_host(&url(
+                "https://www.szse.cn/api/report/ShowReport/data?SHOWTYPE=JSON&CATALOGID=1110&TABKEY=tab1&PAGENO=1"
+            ))
+            .expect("SZSE www official stock report endpoint allowed"),
+            "www.szse.cn"
+        );
+        assert!(
+            matches!(
+                assert_allowed_host(&url("https://www.szse.cn/other/path")),
+                Err(EastmoneyIpv4Error::InvalidUrl(_))
+            ),
+            "unapproved www.szse.cn path must be rejected"
         );
     }
 
