@@ -268,6 +268,25 @@ if ($taskId -eq 'cycle-ok') {
     Trace 'END'
     exit 0
 }
+if ($taskId -like 'auto-*') {
+    Trace 'START'
+    Start-Sleep -Milliseconds 700
+    Commit-File ("src/" + $taskId + "-production.ts") ("export const value = '$taskId';`n")
+    Trace 'END'
+    exit 0
+}
+if ($taskId -eq 'dep-parent-fail') {
+    Trace 'START'
+    Write-Output 'compile error at src/app.ts:403:7'
+    exit 2
+}
+if ($taskId -eq 'dep-child-wait') {
+    Trace 'START'
+    Start-Sleep -Milliseconds 200
+    Commit-File 'src/dep-child-wait-production.ts' "export const value = 'dep-child-wait';`n"
+    Trace 'END'
+    exit 0
+}
 $fastCommitTasks = @('ci-task', 'queued-ci', 'dep-ok', 'race-a', 'race-b', 'reuse-ok', 'after-fail-ok')
 $slowCommitTasks = @('ok-a', 'ok-b', 'ok-c', 'slow-blocker', 'tail-ok')
 if ($slowCommitTasks -contains $taskId) {
@@ -549,6 +568,7 @@ switch ($mode) {
     }
     $threeWayOverlapInSummary = $overlapSet.ContainsKey('ok-a|ok-b') -and $overlapSet.ContainsKey('ok-a|ok-c') -and $overlapSet.ContainsKey('ok-b|ok-c')
     Check 'summary_concurrency_evidence' ([int]$concurrency.MaxConcurrentWorkers -ge 3 -and $threeWayOverlapInSummary) "max=$($concurrency.MaxConcurrentWorkers) intervals=$($concurrency.WorkerAttemptIntervals) pairs=$(@($concurrency.OverlappingWorkerPairs).Count)"
+    Check 'positive_cap_hard_limit' ([string]$summary.ConcurrencyPolicy -eq 'capped' -and [string]$summary.AutoConcurrency.Mode -eq 'capped' -and [int]$summary.AutoConcurrency.EffectiveLimit -eq 3 -and [int]$concurrency.MaxConcurrentWorkers -le 3) "policy=$($summary.ConcurrencyPolicy) mode=$($summary.AutoConcurrency.Mode) effective=$($summary.AutoConcurrency.EffectiveLimit) peak=$($concurrency.MaxConcurrentWorkers)"
 
     $orphanTask = $byId['orphan-child']
     $orphanPidFile = Join-Path $baseDir 'orphan-child.pid'
@@ -1022,6 +1042,9 @@ class FakeGitShim {
     Check 'dynamic_all_pass' (@($dynRun.Summary.Tasks | Where-Object { $_.Status -ne 'Pass' }).Count -eq 0) "statuses=$((@($dynRun.Summary.Tasks | ForEach-Object { "$($_.Id):$($_.Status):$($_.Error)" })) -join ';')"
     Check 'dynamic_peak_equals_ready_tasks' ([int]$dynSummary.Concurrency.MaxConcurrentWorkers -ge 4) "max=$($dynSummary.Concurrency.MaxConcurrentWorkers) intervals=$($dynSummary.Concurrency.WorkerAttemptIntervals)"
     Check 'dynamic_dependency_starts_after_pass' ($dyn1PassIndex -ge 0 -and $dynDepStartIndex -gt $dyn1PassIndex) "dyn1Pass=$dyn1PassIndex dynDepStart=$dynDepStartIndex"
+    Check 'dynamic_auto_bounded_by_ready_tasks' ([string]$dynSummary.AutoConcurrency.Mode -eq 'auto' -and [int]$dynSummary.AutoConcurrency.InitialReadyTaskCount -eq 4 -and [int]$dynSummary.Concurrency.MaxConcurrentWorkers -le 4) "mode=$($dynSummary.AutoConcurrency.Mode) ready=$($dynSummary.AutoConcurrency.InitialReadyTaskCount) peak=$($dynSummary.Concurrency.MaxConcurrentWorkers)"
+    Check 'dependency_semantics_scheduling_only' ([string]$dynSummary.DependencyGraph.Semantics -eq 'depends_on_is_scheduling_wait_only;no_upstream_commit_inheritance') "semantics=$($dynSummary.DependencyGraph.Semantics)"
+    Check 'dependency_no_upstream_commit_inheritance' ($dynRun.ById['dyn-dep'].BaseHead -eq $mainSha -and [string]$dynRun.ById['dyn-dep'].CommitSha -ne [string]$dynRun.ById['dyn-1'].CommitSha -and ([string]$dynRun.ById['dyn-dep'].CommitSha).Length -eq 40) "baseHead=$($dynRun.ById['dyn-dep'].BaseHead) depCommit=$($dynRun.ById['dyn-dep'].CommitSha) upstreamCommit=$($dynRun.ById['dyn-1'].CommitSha)"
 
     # --- Dependency cycle rejection: fail fast, launch no cycle worker, keep independent tasks running ---
     $cycleWtA = Join-Path $wtRoot 'parallel-cycle-a'
@@ -1223,6 +1246,61 @@ exit 0
     $resumeTask2 = $resumeRun2.ById['resume-ok-cached']
     $resumeMarkerLines2 = @(Get-Content -LiteralPath (Join-Path $baseDir 'resume-verify.count') -ErrorAction SilentlyContinue).Count
     Check 'resume_verification_cache_hit' ($resumeTask2.Status -eq 'Pass' -and $resumeTask2.ResumedVerification -and [string]$resumeTask2.CommitSha -eq $resumeCommit -and $resumeTask2.TestCacheHit -and $resumeTask2.TestExitCode -eq 0 -and $resumeMarkerLines2 -eq 1) "status=$($resumeTask2.Status) cacheHit=$($resumeTask2.TestCacheHit) marker=$resumeMarkerLines2 error=$($resumeTask2.Error)"
+
+    # --- Default auto concurrency: finite resource bound, never unbounded ---
+    $autoDefaultTasks = @()
+    for ($autoIndex = 1; $autoIndex -le 10; $autoIndex++) {
+        $autoDefaultTasks += [ordered]@{ id = "auto-$autoIndex"; title = "Auto $autoIndex"; branch = "worker/auto-$autoIndex"; plannedFiles = @("src/auto-$autoIndex-production.ts"); prompt = "Create src/auto-$autoIndex-production.ts and commit it."; maxAttempts = 1 }
+    }
+    $autoDefaultRun = Invoke-SchedulerRun -Name 'auto-concurrency-default' -Tasks $autoDefaultTasks -ExtraArgs @(
+        '-DefaultMaxAttempts', '1',
+        '-TotalTimeoutSeconds', '90'
+    )
+    $autoDefaultSummary = $autoDefaultRun.Summary
+    $autoDefaultDiag = $autoDefaultSummary.AutoConcurrency
+    $autoDefaultLimit = [int]$autoDefaultDiag.EffectiveLimit
+    $autoDefaultHardCap = [int]$autoDefaultDiag.HardCap
+    $autoDefaultPeak = [int]$autoDefaultSummary.Concurrency.MaxConcurrentWorkers
+    Check 'auto_default_all_pass' (@($autoDefaultSummary.Tasks | Where-Object { $_.Status -ne 'Pass' }).Count -eq 0) "statuses=$((@($autoDefaultSummary.Tasks | ForEach-Object { "$($_.Id):$($_.Status):$($_.Error)" })) -join ';')"
+    Check 'auto_default_finite_limit' ([string]$autoDefaultDiag.Mode -eq 'auto' -and [bool]$autoDefaultDiag.ResourceProbeOk -and -not [bool]$autoDefaultDiag.Fallback -and $autoDefaultLimit -ge 1 -and $autoDefaultLimit -le $autoDefaultHardCap -and $autoDefaultHardCap -gt 0 -and $autoDefaultHardCap -le 8 -and $autoDefaultLimit -lt 10) "diag=$($autoDefaultDiag | ConvertTo-Json -Compress)"
+    Check 'auto_default_peak_within_limit' ($autoDefaultPeak -ge [Math]::Min(2, $autoDefaultLimit) -and $autoDefaultPeak -le $autoDefaultLimit -and $autoDefaultPeak -lt 10) "peak=$autoDefaultPeak limit=$autoDefaultLimit"
+
+    # --- Resource detection failure: safe conservative fallback, never infinite ---
+    $autoFallbackTasks = @(
+        [ordered]@{ id = 'auto-fallback-1'; title = 'Auto Fallback 1'; branch = 'worker/auto-fallback-1'; plannedFiles = @('src/auto-fallback-1-production.ts'); prompt = 'Create src/auto-fallback-1-production.ts and commit it.'; maxAttempts = 1 },
+        [ordered]@{ id = 'auto-fallback-2'; title = 'Auto Fallback 2'; branch = 'worker/auto-fallback-2'; plannedFiles = @('src/auto-fallback-2-production.ts'); prompt = 'Create src/auto-fallback-2-production.ts and commit it.'; maxAttempts = 1 },
+        [ordered]@{ id = 'auto-fallback-3'; title = 'Auto Fallback 3'; branch = 'worker/auto-fallback-3'; plannedFiles = @('src/auto-fallback-3-production.ts'); prompt = 'Create src/auto-fallback-3-production.ts and commit it.'; maxAttempts = 1 }
+    )
+    $autoFallbackRun = Invoke-SchedulerRun -Name 'auto-concurrency-resource-failure' -Tasks $autoFallbackTasks -EnvOverrides @{
+        FAKE_GH_MODE = 'ok'
+        FUND_BOLL_LEDGER_FORCE_RESOURCE_PROBE_FAILURE = '1'
+    } -ExtraArgs @(
+        '-DefaultMaxAttempts', '1',
+        '-TotalTimeoutSeconds', '60'
+    )
+    $autoFallbackSummary = $autoFallbackRun.Summary
+    $autoFallbackDiag = $autoFallbackSummary.AutoConcurrency
+    $autoFallbackEvents = @($autoFallbackSummary.Events | Where-Object { $_.Type -eq 'concurrency_limit' })
+    Check 'auto_fallback_all_pass' (@($autoFallbackSummary.Tasks | Where-Object { $_.Status -ne 'Pass' }).Count -eq 0) "statuses=$((@($autoFallbackSummary.Tasks | ForEach-Object { "$($_.Id):$($_.Status):$($_.Error)" })) -join ';')"
+    Check 'auto_fallback_conservative_limit' ([string]$autoFallbackDiag.Mode -eq 'auto' -and -not [bool]$autoFallbackDiag.ResourceProbeOk -and [bool]$autoFallbackDiag.Fallback -and [int]$autoFallbackDiag.EffectiveLimit -eq 1 -and [int]$autoFallbackDiag.ResourceLimit -eq 1 -and ([string]$autoFallbackDiag.Reason) -match 'forced resource probe failure') "diag=$($autoFallbackDiag | ConvertTo-Json -Compress)"
+    Check 'auto_fallback_peak_one' ([int]$autoFallbackSummary.Concurrency.MaxConcurrentWorkers -eq 1 -and $autoFallbackEvents.Count -eq 1 -and ([string]$autoFallbackEvents[0].Message) -match 'fallback=True') "peak=$($autoFallbackSummary.Concurrency.MaxConcurrentWorkers) events=$($autoFallbackEvents.Count) message=$($autoFallbackEvents[0].Message)"
+
+    # --- Incomplete dependency: dependent task must not start, including when dependency fails ---
+    $depBlockedTasks = @(
+        [ordered]@{ id = 'dep-parent-fail'; title = 'Dep Parent Fail'; branch = 'worker/dep-parent-fail'; plannedFiles = @('src/dep-parent-fail-production.ts'); prompt = 'Fails with a compiler error.'; maxAttempts = 1 },
+        [ordered]@{ id = 'dep-child-wait'; title = 'Dep Child Wait'; branch = 'worker/dep-child-wait'; dependsOn = @('dep-parent-fail'); plannedFiles = @('src/dep-child-wait-production.ts'); prompt = 'Must wait for dependency.'; maxAttempts = 1 }
+    )
+    $depBlockedRun = Invoke-SchedulerRun -Name 'dependency-blocked' -Tasks $depBlockedTasks -EnvOverrides @{ FAKE_GH_MODE = 'ok' } -ExtraArgs @(
+        '-DefaultMaxAttempts', '1',
+        '-TotalTimeoutSeconds', '30'
+    )
+    $depParent = $depBlockedRun.ById['dep-parent-fail']
+    $depChild = $depBlockedRun.ById['dep-child-wait']
+    $depBlockedTrace = @(Get-TraceLines)
+    $depChildTraceHits = @($depBlockedTrace | Where-Object { $_ -match "`tdep-child-wait`t" }).Count
+    $depChildStartEvents = @($depBlockedRun.Summary.Events | Where-Object { $_.Type -eq 'worker_start' -and $_.TaskId -eq 'dep-child-wait' }).Count
+    Check 'dependency_parent_failed' ($depParent.Status -eq 'Fail' -and $depParent.Attempts -eq 1 -and ([string]$depParent.Error) -match 'worker_failed') "parent=$($depParent.Status):$($depParent.Error)"
+    Check 'dependency_incomplete_child_not_started' ($depChild.Status -eq 'Fail' -and ([string]$depChild.Error) -eq 'dependency_failed:dep-parent-fail' -and [int]$depChild.Attempts -eq 0 -and $depChildTraceHits -eq 0 -and $depChildStartEvents -eq 0 -and !(Test-Path -LiteralPath ([string]$depChild.Worktree)) -and !(Test-GitRef 'worker/dep-child-wait')) "child=$($depChild.Status):$($depChild.Error) attempts=$($depChild.Attempts) trace=$depChildTraceHits starts=$depChildStartEvents"
 
     $result = [ordered]@{
         test = 'parallel-delivery-scheduler'

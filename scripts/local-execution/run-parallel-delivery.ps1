@@ -21,7 +21,7 @@ $ErrorActionPreference = 'Continue'
 . (Join-Path $PSScriptRoot 'storage-guard.ps1')
 $startTaskPath = Join-Path $PSScriptRoot 'start-task.ps1'
 if (!(Test-Path -LiteralPath $startTaskPath)) { throw "start-task.ps1 missing: $startTaskPath" }
-if ($MaxConcurrency -lt 0) { throw 'MaxConcurrency must be >= 0 (0 = dynamic dependency-graph concurrency)' }
+if ($MaxConcurrency -lt 0) { throw 'MaxConcurrency must be >= 0 (0 = auto resource-bounded dependency-graph concurrency)' }
 if ($TotalTimeoutSeconds -le 0) { throw 'TotalTimeoutSeconds must be > 0' }
 if ($PrQueryTimeoutSeconds -le 0) { throw 'PrQueryTimeoutSeconds must be > 0' }
 if ($RepoSlug -and $RepoSlug -notmatch '^[A-Za-z0-9._-]+/[A-Za-z0-9._-]+$') { throw "Invalid RepoSlug: $RepoSlug" }
@@ -1027,6 +1027,7 @@ if ($cycleNodes.Count -gt 0) {
 }
 $dependencyGraph = [ordered]@{
     Policy = $(if ($MaxConcurrency -eq 0) { 'dependency_graph' } else { 'capped' })
+    Semantics = 'depends_on_is_scheduling_wait_only;no_upstream_commit_inheritance'
     NodeCount = @($graphTasks).Count
     EdgeCount = $graphEdgeCount
     TopologicalOrder = @($topologicalOrder)
@@ -1575,9 +1576,125 @@ function Get-RunningWorkerCount {
     return @($tasks | Where-Object { $_.Status -eq 'Running' }).Count
 }
 
+# DependsOn is a scheduling barrier only: a task becomes startable once every dependency
+# reaches Pass. It never inherits an upstream CommitSha, branch, or worktree change.
+function Get-StartableTaskCount {
+    $count = 0
+    $now = Get-Date
+    foreach ($task in $tasks) {
+        if ($task.Status -eq 'Retrying') {
+            if ($task.RepairNode -eq 'ci' -and $task.CiWaitCommand) { continue }
+            if ($task.NextRetryAt -and $now -ge $task.NextRetryAt) { $count += 1 }
+            continue
+        }
+        if ($task.Status -ne 'Pending') { continue }
+        $depsOk = $true
+        foreach ($depId in $task.DependsOn) {
+            $dep = $taskById[[string]$depId]
+            if (!$dep -or $dep.Status -ne 'Pass') { $depsOk = $false; break }
+        }
+        if ($depsOk) { $count += 1 }
+    }
+    return $count
+}
+
+function Get-AutoConcurrencyLimit {
+    $cpuCount = 0
+    $availableMemoryMB = 0.0
+    $cpuLimit = 1
+    $memoryLimit = 1
+    $hardCap = 8
+    $reservedMemoryMB = 256
+    $memoryPerWorkerMB = 256
+    try {
+        if ($env:FUND_BOLL_LEDGER_FORCE_RESOURCE_PROBE_FAILURE) { throw 'forced resource probe failure' }
+        $cpuCount = [Environment]::ProcessorCount
+        if ($cpuCount -lt 1) { throw "invalid processor count: $cpuCount" }
+        $memory = $null
+        try {
+            $memory = Get-CimInstance -ClassName Win32_PerfFormattedData_PerfOS_Memory -ErrorAction Stop | Select-Object -First 1
+        } catch { $memory = $null }
+        if ($null -ne $memory -and $null -ne $memory.PSObject.Properties['AvailableMBytes']) {
+            $availableMemoryMB = [double]$memory.AvailableMBytes
+        }
+        if ($availableMemoryMB -le 0) {
+            $os = Get-CimInstance -ClassName Win32_OperatingSystem -Property FreePhysicalMemory, TotalVisibleMemorySize -ErrorAction Stop | Select-Object -First 1
+            if ($null -eq $os) { throw 'operating system memory unavailable' }
+            $availableMemoryMB = [double]$os.FreePhysicalMemory / 1024.0
+        }
+        if ($availableMemoryMB -le 0) { throw "invalid available memory: $availableMemoryMB" }
+        $cpuLimit = [Math]::Max(1, [Math]::Min($hardCap, $cpuCount - 1))
+        $memoryLimit = [Math]::Max(1, [Math]::Floor(($availableMemoryMB - $reservedMemoryMB) / $memoryPerWorkerMB))
+        $limit = [Math]::Max(1, [Math]::Min($hardCap, [Math]::Min($cpuLimit, $memoryLimit)))
+        return [pscustomobject]@{
+            Ok = $true
+            Limit = [int]$limit
+            CpuCount = [int]$cpuCount
+            CpuLimit = [int]$cpuLimit
+            AvailableMemoryMB = [Math]::Round($availableMemoryMB, 1)
+            MemoryLimit = [int]$memoryLimit
+            HardCap = [int]$hardCap
+            Fallback = $false
+            Reason = ''
+        }
+    } catch {
+        # Detection failure must never fall back to unbounded concurrency.
+        return [pscustomobject]@{
+            Ok = $false
+            Limit = 1
+            CpuCount = [int]$cpuCount
+            CpuLimit = [int]$cpuLimit
+            AvailableMemoryMB = [Math]::Round($availableMemoryMB, 1)
+            MemoryLimit = [int]$memoryLimit
+            HardCap = [int]$hardCap
+            Fallback = $true
+            Reason = $_.Exception.Message
+        }
+    }
+}
+
+$script:concurrencyDiagnostics = [ordered]@{
+    Mode = $(if ($MaxConcurrency -eq 0) { 'auto' } else { 'capped' })
+    RequestedMaxConcurrency = $MaxConcurrency
+    EffectiveLimit = 0
+    ResourceProbeOk = $null
+    Fallback = $false
+    ResourceLimit = 0
+    CpuCount = 0
+    CpuLimit = 0
+    AvailableMemoryMB = 0
+    MemoryLimit = 0
+    HardCap = 0
+    InitialReadyTaskCount = 0
+    Reason = ''
+}
+if ($MaxConcurrency -eq 0) {
+    $autoProbe = Get-AutoConcurrencyLimit
+    $script:effectiveConcurrencyLimit = [int]$autoProbe.Limit
+    $script:concurrencyDiagnostics.ResourceProbeOk = [bool]$autoProbe.Ok
+    $script:concurrencyDiagnostics.Fallback = [bool]$autoProbe.Fallback
+    $script:concurrencyDiagnostics.ResourceLimit = [int]$autoProbe.Limit
+    $script:concurrencyDiagnostics.CpuCount = [int]$autoProbe.CpuCount
+    $script:concurrencyDiagnostics.CpuLimit = [int]$autoProbe.CpuLimit
+    $script:concurrencyDiagnostics.AvailableMemoryMB = $autoProbe.AvailableMemoryMB
+    $script:concurrencyDiagnostics.MemoryLimit = [int]$autoProbe.MemoryLimit
+    $script:concurrencyDiagnostics.HardCap = [int]$autoProbe.HardCap
+    $script:concurrencyDiagnostics.InitialReadyTaskCount = [int](Get-StartableTaskCount)
+    $script:concurrencyDiagnostics.Reason = [string]$autoProbe.Reason
+} else {
+    $script:effectiveConcurrencyLimit = [int]$MaxConcurrency
+    $script:concurrencyDiagnostics.Reason = 'capped_by_request'
+}
+$script:concurrencyDiagnostics.EffectiveLimit = [int]$script:effectiveConcurrencyLimit
+Add-SchedulerEvent 'concurrency_limit' '' ("mode=$($script:concurrencyDiagnostics.Mode) requested=$MaxConcurrency effective=$($script:effectiveConcurrencyLimit) resourceLimit=$($script:concurrencyDiagnostics.ResourceLimit) probeOk=$($script:concurrencyDiagnostics.ResourceProbeOk) fallback=$($script:concurrencyDiagnostics.Fallback) cpu=$($script:concurrencyDiagnostics.CpuCount) cpuLimit=$($script:concurrencyDiagnostics.CpuLimit) availableMemoryMB=$($script:concurrencyDiagnostics.AvailableMemoryMB) memoryLimit=$($script:concurrencyDiagnostics.MemoryLimit) hardCap=$($script:concurrencyDiagnostics.HardCap) readyTasks=$($script:concurrencyDiagnostics.InitialReadyTaskCount) reason=$($script:concurrencyDiagnostics.Reason)")
+
 function Test-CanStartMoreWorkers {
-    if ($MaxConcurrency -le 0) { return $true }
-    return ((Get-RunningWorkerCount) -lt $MaxConcurrency)
+    $limit = [int]$script:effectiveConcurrencyLimit
+    if ($limit -le 0) { $limit = 1 }
+    if ((Get-RunningWorkerCount) -ge $limit) { return $false }
+    # Auto mode never starts more workers than tasks that are actually ready right now.
+    if ($script:concurrencyDiagnostics.Mode -eq 'auto' -and (Get-StartableTaskCount) -le 0) { return $false }
+    return $true
 }
 
 # Resume only the verification node for an existing exact commit/worktree after a Worker already
@@ -1645,6 +1762,8 @@ function Update-TrackedWorkerDescendants {
     }
 }
 
+# DependsOn is a scheduling wait only: wait until dependencies Pass, then start this task
+# from its own BaseSha. No upstream CommitSha or worktree change is inherited.
 function Step-Dependencies {
     foreach ($task in $tasks) {
         if ($task.Status -ne 'Pending') { continue }
@@ -1900,6 +2019,7 @@ $summary = [ordered]@{
     TasksPath = $TasksPath
     MaxConcurrency = $MaxConcurrency
     ConcurrencyPolicy = $dependencyGraph.Policy
+    AutoConcurrency = $script:concurrencyDiagnostics
     DependencyGraph = $dependencyGraph
     VerifyCache = [ordered]@{
         Directory = $script:verifyCacheDir
