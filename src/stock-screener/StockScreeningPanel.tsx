@@ -27,7 +27,10 @@ import type {
   StockBoard,
   StockExchange,
 } from './official-stock-universe';
-import { fetchOfficialStockUniverse } from './official-stock-universe-fetch';
+import {
+  loadOfficialStockUniverse,
+  type OfficialStockUniverseLoader,
+} from './stock-universe-cache';
 
 /**
  * 大批量二次确认阈值：选择超过该数量时需用户显式确认后才开始筛选。
@@ -398,8 +401,8 @@ export function StockScreeningResults({ result }: StockScreeningResultsProps) {
 export interface StockScreeningPanelProps {
   /** 由主集成注入的股票复权历史 loader；未注入时股票入口明确不可用。 */
   stockHistoryLoader?: StockHistoryLoader;
-  /** 可注入的官方股票池加载函数（默认 fetchOfficialStockUniverse）。 */
-  loadStockUniverse?: (signal: AbortSignal) => Promise<OfficialStockUniverseSnapshot>;
+  /** 可注入的官方股票池加载函数（默认同一交易日快照缓存 loadOfficialStockUniverse）。 */
+  loadStockUniverse?: OfficialStockUniverseLoader;
 }
 
 interface ScreenProgress {
@@ -501,15 +504,15 @@ export default function StockScreeningPanel({
     setSelectionNotice(formatCodeResolutionNotice(parsed, resolution));
   };
 
-  const handleLoadUniverse = async () => {
+  const handleLoadUniverse = async (refresh: boolean) => {
     if (universeLoading) return;
     const controller = new AbortController();
     universeControllerRef.current = controller;
     setUniverseLoading(true);
     setUniverseError('');
     try {
-      const load = loadStockUniverse ?? ((signal: AbortSignal) => fetchOfficialStockUniverse(signal));
-      const snapshot = await load(controller.signal);
+      const load = loadStockUniverse ?? loadOfficialStockUniverse;
+      const snapshot = await load(controller.signal, { refresh });
       if (!controller.signal.aborted) {
         setUniverse(snapshot);
         setSelectedKeys([]);
@@ -606,7 +609,19 @@ export default function StockScreeningPanel({
         <div className="scanner-actions">
           {universeLoading
             ? <button type="button" className="button ghost" onClick={handleCancelUniverse}>取消加载</button>
-            : <button type="button" className="button ghost" onClick={() => void handleLoadUniverse()}>加载官方股票池</button>}
+            : (
+              <>
+                <button type="button" className="button ghost" onClick={() => void handleLoadUniverse(false)}>加载官方股票池</button>
+                <button
+                  type="button"
+                  className="button ghost"
+                  data-testid="stock-universe-refresh"
+                  onClick={() => void handleLoadUniverse(true)}
+                >
+                  刷新官方股票池
+                </button>
+              </>
+            )}
         </div>
         {universeError && <p className="scanner-config-error" role="alert" data-testid="stock-universe-error">{universeError}</p>}
         {universe && (
