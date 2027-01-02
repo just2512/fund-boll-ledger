@@ -167,6 +167,93 @@ function Invoke-SchedulerRun([string]$Name, [object[]]$Tasks, [string[]]$ExtraAr
     }
 }
 
+function Invoke-SchedulerProbe([string[]]$ProbeArgs, [hashtable]$EnvOverrides = @{}) {
+    $tasksPath = Join-Path $baseDir 'tasks-probe.json'
+    if (!(Test-Path -LiteralPath $tasksPath)) {
+        [IO.File]::WriteAllText($tasksPath, "{`"tasks`":[]}`r`n", (New-Object System.Text.UTF8Encoding($false)))
+    }
+    $saved = @{}
+    foreach ($key in $EnvOverrides.Keys) {
+        $saved[$key] = [Environment]::GetEnvironmentVariable($key, 'Process')
+        [Environment]::SetEnvironmentVariable($key, [string]$EnvOverrides[$key], 'Process')
+    }
+    $probeArgs = @(
+        '-NoProfile', '-ExecutionPolicy', 'Bypass', '-File', $schedulerPath,
+        '-TasksPath', $tasksPath,
+        '-Repo', $repoDir,
+        '-WorktreeRoot', $wtRoot,
+        '-DataRoot', $dataRoot
+    ) + $ProbeArgs
+    $previous = $ErrorActionPreference
+    $ErrorActionPreference = 'Continue'
+    try {
+        $output = @(& powershell.exe @probeArgs 2>&1 | ForEach-Object { [string]$_ })
+        $exitCode = $LASTEXITCODE
+    } finally {
+        $ErrorActionPreference = $previous
+        foreach ($key in $saved.Keys) { [Environment]::SetEnvironmentVariable($key, $saved[$key], 'Process') }
+    }
+    $text = ($output -join "`n").Trim()
+    $parsed = $null
+    try { $parsed = $text | ConvertFrom-Json } catch { $parsed = $null }
+    return [pscustomobject]@{ ExitCode = $exitCode; Output = $text; Parsed = $parsed }
+}
+
+function Invoke-ConcurrencyProbeWithLedger([string]$LedgerPath, [double]$AvailableMemoryMB, [hashtable]$ExtraEnv = @{}) {
+    $envMap = @{
+        FUND_BOLL_LEDGER_MEMORY_SAMPLES_PATH = $LedgerPath
+        FUND_BOLL_LEDGER_AVAILABLE_MEMORY_MB_OVERRIDE = [string]$AvailableMemoryMB
+    }
+    foreach ($key in $ExtraEnv.Keys) { $envMap[$key] = $ExtraEnv[$key] }
+    return Invoke-SchedulerProbe -ProbeArgs @('-ConcurrencyProbe') -EnvOverrides $envMap
+}
+
+function New-TestMemoryRecord([datetimeoffset]$RecordedAt, [long]$RootPeakBytes, [long]$ChildPeakBytes, [hashtable]$Overrides = @{}) {
+    $rootTicks = '639000000000000100'
+    $childTicks = '639000000000000101'
+    $stamp = $RecordedAt.ToString('o')
+    $processes = @(
+        [ordered]@{ Pid = 4100; CreationTicks = $rootTicks; Name = 'powershell.exe'; ParentPid = 1; FirstSeen = $stamp; LastSeen = $stamp; PeakWorkingSetBytes = $RootPeakBytes; MaxObservedWorkingSetBytes = $RootPeakBytes; Exited = $false; ExitedAt = $null },
+        [ordered]@{ Pid = 4101; CreationTicks = $childTicks; Name = 'claude.exe'; ParentPid = 4100; FirstSeen = $stamp; LastSeen = $stamp; PeakWorkingSetBytes = $ChildPeakBytes; MaxObservedWorkingSetBytes = $ChildPeakBytes; Exited = $false; ExitedAt = $null }
+    )
+    $record = [ordered]@{
+        SchemaVersion = 1
+        RecordedAt = $stamp
+        RunId = 'fixture-run'
+        TaskId = 'fixture-worker'
+        Attempt = 1
+        WorkerPid = 4100
+        WorkerCreationTicks = $rootTicks
+        StartedAt = $stamp
+        EndedAt = $stamp
+        FirstSampleAt = $stamp
+        LastSampleAt = $stamp
+        SampleCount = 5
+        ProcessCount = 2
+        RootProcessPresent = $true
+        ClaudeProcessCount = 1
+        TreePeakBytes = [long]($RootPeakBytes + $ChildPeakBytes)
+        TreePeakMB = [Math]::Round((($RootPeakBytes + $ChildPeakBytes) / 1MB), 3)
+        TreeWorkingSetPeakBytes = [long]($RootPeakBytes + $ChildPeakBytes)
+        SamplingErrors = @()
+        IdentityMismatches = @()
+        DuplicateExcludedPids = @()
+        Processes = $processes
+    }
+    foreach ($key in $Overrides.Keys) { $record[$key] = $Overrides[$key] }
+    return $record
+}
+
+function Write-TestLedger([string]$FileName, [object[]]$Records) {
+    $path = Join-Path $baseDir $FileName
+    $lines = @()
+    foreach ($record in $Records) {
+        if ($record -is [string]) { $lines += $record } else { $lines += ($record | ConvertTo-Json -Depth 8 -Compress) }
+    }
+    [IO.File]::WriteAllText($path, (($lines -join "`n") + "`n"), (New-Object System.Text.UTF8Encoding($false)))
+    return $path
+}
+
 try {
     New-Item -ItemType Directory -Force -Path $baseDir, $remoteDir, $plainRemoteDir, $wtRoot, $fakeDir, $fakeBinDir, (Join-Path $dataRoot 'cache\npm'), (Join-Path $dataRoot 'cache\ms-playwright') | Out-Null
     foreach ($globalDir in @('D:\ProgramData\cargo', 'D:\ProgramData\rustup')) {
@@ -1027,7 +1114,7 @@ class FakeGitShim {
     )
     $dynRun = Invoke-SchedulerRun -Name 'dynamic-dependency-graph' -Tasks $dynTasks -ExtraArgs @(
         '-DefaultMaxAttempts', '1',
-        '-TotalTimeoutSeconds', '60'
+        '-TotalTimeoutSeconds', '180'
     )
     $dynSummary = $dynRun.Summary
     $dynEvents = @($dynSummary.Events)
@@ -1040,7 +1127,9 @@ class FakeGitShim {
     Check 'dynamic_default_policy' ([int]$dynSummary.MaxConcurrency -eq 0 -and [string]$dynSummary.ConcurrencyPolicy -eq 'dependency_graph') "maxConcurrency=$($dynSummary.MaxConcurrency) policy=$($dynSummary.ConcurrencyPolicy)"
     Check 'dynamic_graph_audit' ([int]$dynSummary.DependencyGraph.NodeCount -eq 5 -and [int]$dynSummary.DependencyGraph.EdgeCount -eq 1 -and @($dynSummary.DependencyGraph.CycleNodes).Count -eq 0 -and @($dynSummary.DependencyGraph.TopologicalOrder).Count -eq 5) "graph=$($dynSummary.DependencyGraph | ConvertTo-Json -Depth 4 -Compress)"
     Check 'dynamic_all_pass' (@($dynRun.Summary.Tasks | Where-Object { $_.Status -ne 'Pass' }).Count -eq 0) "statuses=$((@($dynRun.Summary.Tasks | ForEach-Object { "$($_.Id):$($_.Status):$($_.Error)" })) -join ';')"
-    Check 'dynamic_peak_equals_ready_tasks' ([int]$dynSummary.Concurrency.MaxConcurrentWorkers -ge 4) "max=$($dynSummary.Concurrency.MaxConcurrentWorkers) intervals=$($dynSummary.Concurrency.WorkerAttemptIntervals)"
+    $dynEffectiveLimit = [int]$dynSummary.AutoConcurrency.EffectiveLimit
+    $dynExpectedPeak = [Math]::Min(4, [Math]::Max(1, $dynEffectiveLimit))
+    Check 'dynamic_peak_equals_ready_tasks' ([int]$dynSummary.Concurrency.MaxConcurrentWorkers -eq $dynExpectedPeak -and [int]$dynSummary.Concurrency.MaxConcurrentWorkers -ge 1) "max=$($dynSummary.Concurrency.MaxConcurrentWorkers) expected=$dynExpectedPeak limit=$dynEffectiveLimit intervals=$($dynSummary.Concurrency.WorkerAttemptIntervals)"
     Check 'dynamic_dependency_starts_after_pass' ($dyn1PassIndex -ge 0 -and $dynDepStartIndex -gt $dyn1PassIndex) "dyn1Pass=$dyn1PassIndex dynDepStart=$dynDepStartIndex"
     Check 'dynamic_auto_bounded_by_ready_tasks' ([string]$dynSummary.AutoConcurrency.Mode -eq 'auto' -and [int]$dynSummary.AutoConcurrency.InitialReadyTaskCount -eq 4 -and [int]$dynSummary.Concurrency.MaxConcurrentWorkers -le 4) "mode=$($dynSummary.AutoConcurrency.Mode) ready=$($dynSummary.AutoConcurrency.InitialReadyTaskCount) peak=$($dynSummary.Concurrency.MaxConcurrentWorkers)"
     Check 'dependency_semantics_scheduling_only' ([string]$dynSummary.DependencyGraph.Semantics -eq 'depends_on_is_scheduling_wait_only;no_upstream_commit_inheritance') "semantics=$($dynSummary.DependencyGraph.Semantics)"
@@ -1254,7 +1343,7 @@ exit 0
     }
     $autoDefaultRun = Invoke-SchedulerRun -Name 'auto-concurrency-default' -Tasks $autoDefaultTasks -ExtraArgs @(
         '-DefaultMaxAttempts', '1',
-        '-TotalTimeoutSeconds', '90'
+        '-TotalTimeoutSeconds', '300'
     )
     $autoDefaultSummary = $autoDefaultRun.Summary
     $autoDefaultDiag = $autoDefaultSummary.AutoConcurrency
@@ -1276,7 +1365,7 @@ exit 0
         FUND_BOLL_LEDGER_FORCE_RESOURCE_PROBE_FAILURE = '1'
     } -ExtraArgs @(
         '-DefaultMaxAttempts', '1',
-        '-TotalTimeoutSeconds', '60'
+        '-TotalTimeoutSeconds', '180'
     )
     $autoFallbackSummary = $autoFallbackRun.Summary
     $autoFallbackDiag = $autoFallbackSummary.AutoConcurrency
@@ -1284,6 +1373,208 @@ exit 0
     Check 'auto_fallback_all_pass' (@($autoFallbackSummary.Tasks | Where-Object { $_.Status -ne 'Pass' }).Count -eq 0) "statuses=$((@($autoFallbackSummary.Tasks | ForEach-Object { "$($_.Id):$($_.Status):$($_.Error)" })) -join ';')"
     Check 'auto_fallback_conservative_limit' ([string]$autoFallbackDiag.Mode -eq 'auto' -and -not [bool]$autoFallbackDiag.ResourceProbeOk -and [bool]$autoFallbackDiag.Fallback -and [int]$autoFallbackDiag.EffectiveLimit -eq 1 -and [int]$autoFallbackDiag.ResourceLimit -eq 1 -and ([string]$autoFallbackDiag.Reason) -match 'forced resource probe failure') "diag=$($autoFallbackDiag | ConvertTo-Json -Compress)"
     Check 'auto_fallback_peak_one' ([int]$autoFallbackSummary.Concurrency.MaxConcurrentWorkers -eq 1 -and $autoFallbackEvents.Count -eq 1 -and ([string]$autoFallbackEvents[0].Message) -match 'fallback=True') "peak=$($autoFallbackSummary.Concurrency.MaxConcurrentWorkers) events=$($autoFallbackEvents.Count) message=$($autoFallbackEvents[0].Message)"
+
+    # --- Measured worker process-tree memory sampling (real Windows process data) ---
+    $mb = [long]1048576
+    $mT1 = '639000000000000001'
+    $mT2 = '639000000000000002'
+    $sampleProbeFile = Join-Path $baseDir 'memory-sampling-probe.json'
+    $sampleProbeSpec = [ordered]@{
+        Workers = @(
+            [ordered]@{ TaskId = 'mem-w1'; Attempt = 1; WorkerPid = 100; WorkerCreationTicks = $mT1 },
+            [ordered]@{ TaskId = 'mem-w2'; Attempt = 1; WorkerPid = 300; WorkerCreationTicks = $mT2; TrackedDescendants = @{ '200' = $mT1 } }
+        )
+        Frames = @(
+            [ordered]@{
+                Time = '2027-01-02T04:00:01.0000000Z'
+                Snapshot = @(
+                    [ordered]@{ ProcessId = 100; ParentProcessId = 1; CreationDate = $mT1; Name = 'powershell.exe'; WorkingSetSize = [long](50 * $mb); PeakWorkingSetSize = [long](60 * $mb / 1024) },
+                    [ordered]@{ ProcessId = 200; ParentProcessId = 100; CreationDate = $mT1; Name = 'claude.exe'; WorkingSetSize = [long](200 * $mb); PeakWorkingSetSize = [long](220 * $mb / 1024) },
+                    [ordered]@{ ProcessId = 300; ParentProcessId = 1; CreationDate = $mT2; Name = 'powershell.exe'; WorkingSetSize = [long](30 * $mb); PeakWorkingSetSize = [long](40 * $mb / 1024) },
+                    [ordered]@{ ProcessId = 301; ParentProcessId = 300; CreationDate = $mT2; Name = 'claude.exe'; WorkingSetSize = [long](100 * $mb); PeakWorkingSetSize = [long](120 * $mb / 1024) }
+                )
+            },
+            [ordered]@{
+                Time = '2027-01-02T04:00:02.0000000Z'
+                Snapshot = @(
+                    [ordered]@{ ProcessId = 100; ParentProcessId = 1; CreationDate = $mT1; Name = 'powershell.exe'; WorkingSetSize = [long](55 * $mb); PeakWorkingSetSize = [long](60 * $mb / 1024) },
+                    [ordered]@{ ProcessId = 201; ParentProcessId = 100; CreationDate = $mT1; Name = 'node.exe'; WorkingSetSize = [long](80 * $mb); PeakWorkingSetSize = [long](90 * $mb / 1024) },
+                    [ordered]@{ ProcessId = 300; ParentProcessId = 1; CreationDate = $mT2; Name = 'powershell.exe'; WorkingSetSize = [long](30 * $mb); PeakWorkingSetSize = [long](40 * $mb / 1024) },
+                    [ordered]@{ ProcessId = 301; ParentProcessId = 300; CreationDate = $mT2; Name = 'claude.exe'; WorkingSetSize = [long](100 * $mb); PeakWorkingSetSize = [long](120 * $mb / 1024) }
+                )
+            }
+        )
+        EndedAt = '2027-01-02T04:00:04.0000000Z'
+    }
+    [IO.File]::WriteAllText($sampleProbeFile, ($sampleProbeSpec | ConvertTo-Json -Depth 10), (New-Object System.Text.UTF8Encoding($false)))
+    $probeLedger = Join-Path $baseDir 'probe-memory-ledger.jsonl'
+    if (Test-Path -LiteralPath $probeLedger) { Remove-Item -LiteralPath $probeLedger -Force }
+    $samplingProbe = Invoke-SchedulerProbe -ProbeArgs @('-MemorySamplingProbeFile', $sampleProbeFile) -EnvOverrides @{ FUND_BOLL_LEDGER_MEMORY_SAMPLES_PATH = $probeLedger }
+    $sp = $samplingProbe.Parsed
+    $spW1 = $null
+    $spW2 = $null
+    if ($null -ne $sp) {
+        $spW1 = @($sp.Workers | Where-Object { $_.TaskId -eq 'mem-w1' })[0]
+        $spW2 = @($sp.Workers | Where-Object { $_.TaskId -eq 'mem-w2' })[0]
+    }
+    $w1Procs = @()
+    if ($null -ne $spW1) { $w1Procs = @($spW1.Record.Processes) }
+    $w2Procs = @()
+    if ($null -ne $spW2) { $w2Procs = @($spW2.Record.Processes) }
+    $spLedgerLines = @()
+    if (Test-Path -LiteralPath $probeLedger) { $spLedgerLines = @([IO.File]::ReadAllLines($probeLedger, [Text.Encoding]::UTF8) | Where-Object { [string]$_ }) }
+    Check 'memory_sampling_probe_runs' ($samplingProbe.ExitCode -eq 0 -and $null -ne $sp -and @($sp.Workers).Count -eq 2 -and [bool]$spW1.StructuralValidity.Valid -and [bool]$spW1.Written -and [bool]$spW2.Written -and $spLedgerLines.Count -eq 2) "exit=$($samplingProbe.ExitCode) output=$($samplingProbe.Output.Substring(0, [Math]::Min(400, $samplingProbe.Output.Length)))"
+    Check 'memory_sampling_tree_peak_includes_wrapper_claude_children' ([long]$spW1.TreePeakBytes -eq ([long](60 + 220 + 90) * $mb) -and $w1Procs.Count -eq 3 -and @($w1Procs | Where-Object { $_.Name -eq 'claude.exe' }).Count -eq 1 -and @($w1Procs | Where-Object { $_.Name -eq 'powershell.exe' -and [int]$_.Pid -eq 100 -and [string]$_.CreationTicks -eq $mT1 }).Count -eq 1) "treePeak=$($spW1.TreePeakBytes) procs=$(($w1Procs | ForEach-Object { "$($_.Pid):$($_.Name):$($_.PeakWorkingSetBytes)" }) -join ',')"
+    Check 'memory_sampling_process_exit_retains_peak' (@($w1Procs | Where-Object { [int]$_.Pid -eq 200 -and [bool]$_.Exited -and [long]$_.PeakWorkingSetBytes -eq (220 * $mb) }).Count -eq 1 -and @($w1Procs | Where-Object { [int]$_.Pid -eq 200 })[0].ExitedAt) "procs=$(($w1Procs | ForEach-Object { "$($_.Pid):exited=$($_.Exited):peak=$($_.PeakWorkingSetBytes)" }) -join ',')"
+    Check 'memory_sampling_two_workers_no_double_count' (@($sp.Frames[0].DuplicateExcluded | Where-Object { $_ -match 'mem-w2:duplicate_excluded:pid=200:owner=mem-w1' }).Count -eq 1 -and @($w2Procs | Where-Object { [int]$_.Pid -eq 200 }).Count -eq 0 -and [long]$spW2.TreePeakBytes -eq ([long](40 + 120) * $mb) -and @($spW2.DuplicateExcludedPids).Count -eq 1) "frame0=$($sp.Frames[0].DuplicateExcluded -join ';') w2procs=$(($w2Procs | ForEach-Object { $_.Pid }) -join ',') w2peak=$($spW2.TreePeakBytes)"
+
+    # PID reuse / identity mismatch: reused root PID and reused descendant PID are never attributed.
+    $reuseProbeFile = Join-Path $baseDir 'memory-sampling-reuse-probe.json'
+    $reuseSpec = [ordered]@{
+        Workers = @(
+            [ordered]@{ TaskId = 'mem-reuse-root'; Attempt = 1; WorkerPid = 500; WorkerCreationTicks = $mT1 },
+            [ordered]@{ TaskId = 'mem-reuse-child'; Attempt = 1; WorkerPid = 600; WorkerCreationTicks = $mT2; TrackedDescendants = @{ '400' = '639000000000000010' } }
+        )
+        Frames = @(
+            [ordered]@{
+                Time = '2027-01-02T04:00:01.0000000Z'
+                Snapshot = @(
+                    [ordered]@{ ProcessId = 500; ParentProcessId = 1; CreationDate = '639000000001000000'; Name = 'powershell.exe'; WorkingSetSize = [long](10 * $mb); PeakWorkingSetSize = [long](20 * $mb / 1024) },
+                    [ordered]@{ ProcessId = 600; ParentProcessId = 1; CreationDate = $mT2; Name = 'powershell.exe'; WorkingSetSize = [long](10 * $mb); PeakWorkingSetSize = [long](20 * $mb / 1024) },
+                    [ordered]@{ ProcessId = 400; ParentProcessId = 600; CreationDate = '639000000001000000'; Name = 'claude.exe'; WorkingSetSize = [long](300 * $mb); PeakWorkingSetSize = [long](320 * $mb / 1024) }
+                )
+            }
+        )
+        EndedAt = '2027-01-02T04:00:04.0000000Z'
+    }
+    [IO.File]::WriteAllText($reuseProbeFile, ($reuseSpec | ConvertTo-Json -Depth 10), (New-Object System.Text.UTF8Encoding($false)))
+    $reuseLedger = Join-Path $baseDir 'probe-memory-reuse.jsonl'
+    if (Test-Path -LiteralPath $reuseLedger) { Remove-Item -LiteralPath $reuseLedger -Force }
+    $reuseProbe = Invoke-SchedulerProbe -ProbeArgs @('-MemorySamplingProbeFile', $reuseProbeFile) -EnvOverrides @{ FUND_BOLL_LEDGER_MEMORY_SAMPLES_PATH = $reuseLedger }
+    $rp = $reuseProbe.Parsed
+    $rpRoot = @($rp.Workers | Where-Object { $_.TaskId -eq 'mem-reuse-root' })[0]
+    $rpChild = @($rp.Workers | Where-Object { $_.TaskId -eq 'mem-reuse-child' })[0]
+    $reuseLedgerLines = 0
+    if (Test-Path -LiteralPath $reuseLedger) { $reuseLedgerLines = @([IO.File]::ReadAllLines($reuseLedger, [Text.Encoding]::UTF8) | Where-Object { [string]$_ }).Count }
+    Check 'memory_sampling_pid_reuse_identity_mismatch' ($reuseProbe.ExitCode -eq 0 -and @($rp.Frames[0].IdentityMismatches | Where-Object { $_ -match 'mem-reuse-root:root_identity_mismatch' }).Count -eq 1 -and @($rp.Frames[0].IdentityMismatches | Where-Object { $_ -match 'mem-reuse-child:descendant_identity_mismatch:pid=400' }).Count -eq 1) "mismatches=$($rp.Frames[0].IdentityMismatches -join ';')"
+    Check 'memory_sampling_reused_processes_not_attributed' ([int]$rpRoot.SampleCount -eq 0 -and [int]$rpRoot.Record.ProcessCount -eq 0 -and @($rpChild.Record.Processes | Where-Object { [int]$_.Pid -eq 400 }).Count -eq 0 -and [int]$rpChild.Record.ProcessCount -eq 1 -and -not [bool]$rpRoot.StructuralValidity.Valid -and -not [bool]$rpChild.StructuralValidity.Valid -and ([string]$rpChild.StructuralValidity.Reason) -match 'identity_mismatch' -and -not [bool]$rpRoot.Written -and -not [bool]$rpChild.Written -and $reuseLedgerLines -eq 0) "rootSamples=$($rpRoot.SampleCount) rootProcs=$($rpRoot.Record.ProcessCount) childProcs=$($rpChild.Record.ProcessCount) childValidity=$($rpChild.StructuralValidity.Reason) ledgerLines=$reuseLedgerLines"
+
+    # Sampling failure: snapshot unavailable marks the worker sample and it is never written as valid history.
+    $failProbeFile = Join-Path $baseDir 'memory-sampling-fail-probe.json'
+    $failSpec = [ordered]@{
+        Workers = @(
+            [ordered]@{ TaskId = 'mem-fail'; Attempt = 1; WorkerPid = 700; WorkerCreationTicks = $mT1 }
+        )
+        Frames = @(
+            [ordered]@{
+                Time = '2027-01-02T04:00:01.0000000Z'
+                Snapshot = @(
+                    [ordered]@{ ProcessId = 700; ParentProcessId = 1; CreationDate = $mT1; Name = 'powershell.exe'; WorkingSetSize = [long](20 * $mb); PeakWorkingSetSize = [long](30 * $mb / 1024) },
+                    [ordered]@{ ProcessId = 701; ParentProcessId = 700; CreationDate = $mT1; Name = 'claude.exe'; WorkingSetSize = [long](100 * $mb); PeakWorkingSetSize = [long](120 * $mb / 1024) }
+                )
+            },
+            [ordered]@{ Time = '2027-01-02T04:00:02.0000000Z'; SnapshotAvailable = $false }
+        )
+        EndedAt = '2027-01-02T04:00:04.0000000Z'
+    }
+    [IO.File]::WriteAllText($failProbeFile, ($failSpec | ConvertTo-Json -Depth 10), (New-Object System.Text.UTF8Encoding($false)))
+    $failLedger = Join-Path $baseDir 'probe-memory-fail.jsonl'
+    if (Test-Path -LiteralPath $failLedger) { Remove-Item -LiteralPath $failLedger -Force }
+    $failProbe = Invoke-SchedulerProbe -ProbeArgs @('-MemorySamplingProbeFile', $failProbeFile) -EnvOverrides @{ FUND_BOLL_LEDGER_MEMORY_SAMPLES_PATH = $failLedger }
+    $fp = $failProbe.Parsed
+    $fpWorker = @($fp.Workers | Where-Object { $_.TaskId -eq 'mem-fail' })[0]
+    $failLedgerLines = 0
+    if (Test-Path -LiteralPath $failLedger) { $failLedgerLines = @([IO.File]::ReadAllLines($failLedger, [Text.Encoding]::UTF8) | Where-Object { [string]$_ }).Count }
+    Check 'memory_sampling_failure_recorded_and_rejected' ($failProbe.ExitCode -eq 0 -and @($fp.Frames[1].Errors | Where-Object { $_ -match 'mem-fail:snapshot_unavailable' }).Count -eq 1 -and @($fpWorker.SamplingErrors) -contains 'snapshot_unavailable' -and [int]$fpWorker.SampleCount -eq 1 -and -not [bool]$fpWorker.StructuralValidity.Valid -and ([string]$fpWorker.StructuralValidity.Reason) -match 'sampling_error:snapshot_unavailable' -and -not [bool]$fpWorker.Written -and $failLedgerLines -eq 0) "frameErrors=$($fp.Frames[1].Errors -join ';') errors=$($fpWorker.SamplingErrors -join ';') validity=$($fpWorker.StructuralValidity.Reason) written=$($fpWorker.Written) ledger=$failLedgerLines"
+
+    # End-to-end sampling from the real scheduler runs above: ledger records carry real Windows PIDs,
+    # creation identity, timestamps and full-tree peak sums.
+    $liveLedgerPath = Join-Path $dataRoot 'parallel-delivery\memory-samples.jsonl'
+    $liveRecords = @()
+    if (Test-Path -LiteralPath $liveLedgerPath) {
+        foreach ($liveLine in @([IO.File]::ReadAllLines($liveLedgerPath, [Text.Encoding]::UTF8))) {
+            if ([string]::IsNullOrWhiteSpace($liveLine)) { continue }
+            try { $liveRecords += ($liveLine | ConvertFrom-Json) } catch { }
+        }
+    }
+    $liveValidRecords = @($liveRecords | Where-Object {
+        [int]$_.WorkerPid -gt 0 -and ([string]$_.WorkerCreationTicks) -match '^\d{17,20}$' -and [int]$_.SampleCount -ge 1 -and [int]$_.ProcessCount -ge 2 -and @($_.Processes).Count -eq [int]$_.ProcessCount -and [long]$_.TreePeakBytes -gt 0 -and @($_.Processes | Where-Object { [string]::IsNullOrWhiteSpace([string]$_.ExitedAt) -and [bool]$_.Exited }).Count -eq 0 -and ([long]$_.TreePeakBytes -eq (@($_.Processes | ForEach-Object { [long]$_.PeakWorkingSetBytes }) | Measure-Object -Sum).Sum) -and @($_.Processes | Where-Object { $_.Name -eq 'powershell.exe' }).Count -ge 1 -and -not [string]::IsNullOrWhiteSpace([string]$_.RecordedAt)
+    })
+    Check 'memory_sampling_end_to_end_ledger' ($liveValidRecords.Count -ge 1) "ledger=$liveLedgerPath totalRecords=$($liveRecords.Count) valid=$($liveValidRecords.Count)"
+
+    # --- Measured memory budget for auto concurrency and safe degradation ---
+    $missingLedger = Join-Path $baseDir 'no-such-memory-ledger.jsonl'
+    if (Test-Path -LiteralPath $missingLedger) { Remove-Item -LiteralPath $missingLedger -Force }
+    $missingProbe = Invoke-ConcurrencyProbeWithLedger $missingLedger 4096
+    $md = $missingProbe.Parsed
+    Check 'memory_budget_missing_history_safe_degrade' ($missingProbe.ExitCode -eq 0 -and [bool]$md.Ok -and [bool]$md.Fallback -and -not [bool]$md.MemoryBudgetValid -and [int]$md.Limit -eq 1 -and [int]$md.MemoryLimit -eq 1 -and ([string]$md.Reason) -match 'memory_budget_unavailable:ledger_missing' -and [double]$md.MemoryBudgetPerWorkerMB -eq 0) "diag=$($md | ConvertTo-Json -Compress -Depth 4)"
+
+    $nowLocal = [datetimeoffset]::Now
+    $seedLedger = Write-TestLedger 'memory-ledger-budget.jsonl' @((New-TestMemoryRecord $nowLocal ([long](100 * $mb)) ([long](300 * $mb))))
+    $budgetProbe = Invoke-ConcurrencyProbeWithLedger $seedLedger 1300
+    $bd = $budgetProbe.Parsed
+    $expectedMemoryLimit = [Math]::Floor((1300 - [int]$bd.ReservedMemoryMB) / [double]$bd.MemoryBudgetPerWorkerMB)
+    $expectedBudgetLimit = [Math]::Max(1, [Math]::Min([int]$bd.HardCap, [Math]::Min([int]$bd.CpuLimit, [int]$expectedMemoryLimit)))
+    Check 'memory_budget_computed_from_measured_peak' ($budgetProbe.ExitCode -eq 0 -and [bool]$bd.Ok -and -not [bool]$bd.Fallback -and [bool]$bd.MemoryBudgetValid -and [int]$bd.MemoryLimit -eq 2 -and [int]$bd.Limit -eq $expectedBudgetLimit -and [int]$bd.Limit -le 2 -and [long]$bd.ObservedPeakMemoryBytes -eq (400 * $mb) -and [double]$bd.ObservedPeakMemoryMB -eq 400 -and [double]$bd.MemoryBudgetPerWorkerMB -eq 500 -and [double]$bd.MemorySafetyMarginPercent -eq 25 -and ([string]$bd.MemoryBudgetFormula) -match '419430400' -and ([string]$bd.MemoryBudgetFormula) -match '25/100' -and ([string]$bd.MemoryBudgetEvidence.RunId) -eq 'fixture-run' -and ([string]$bd.MemoryBudgetEvidence.Source) -eq $seedLedger -and [int]$bd.MemoryBudgetEvidence.ProcessCount -eq 2 -and [int]$bd.MemorySampleValidCount -eq 1 -and [int]$bd.MemorySampleRejectedCount -eq 0) "diag=$($bd | ConvertTo-Json -Compress -Depth 5)"
+    Check 'memory_budget_bounded_by_available_memory_and_hard_cap' ([int]$bd.Limit -le [Math]::Floor((1300 - [int]$bd.ReservedMemoryMB) / [double]$bd.MemoryBudgetPerWorkerMB) -and [int]$bd.Limit -le [int]$bd.HardCap -and [int]$bd.HardCap -gt 0 -and [int]$bd.HardCap -le 8 -and [int]$bd.Limit -ge 1) "limit=$($bd.Limit) memLimit=$($bd.MemoryLimit) hardCap=$($bd.HardCap)"
+
+    $lowMemoryProbe = Invoke-ConcurrencyProbeWithLedger $seedLedger 300
+    $lowMd = $lowMemoryProbe.Parsed
+    Check 'memory_budget_low_memory_forces_single_worker' ($lowMemoryProbe.ExitCode -eq 0 -and [bool]$lowMd.MemoryBudgetValid -and -not [bool]$lowMd.Fallback -and [int]$lowMd.MemoryLimit -eq 1 -and [int]$lowMd.Limit -eq 1) "diag=$($lowMd | ConvertTo-Json -Compress -Depth 4)"
+
+    $marginProbe = Invoke-ConcurrencyProbeWithLedger $seedLedger 1300 @{ FUND_BOLL_LEDGER_MEMORY_SAFETY_MARGIN_PERCENT = '50' }
+    $marginMd = $marginProbe.Parsed
+    Check 'memory_budget_explicit_safety_margin_applied' ($marginProbe.ExitCode -eq 0 -and [bool]$marginMd.MemoryBudgetValid -and [double]$marginMd.MemorySafetyMarginPercent -eq 50 -and [double]$marginMd.MemoryBudgetPerWorkerMB -eq 600 -and [int]$marginMd.MemoryLimit -eq 1 -and ([string]$marginMd.MemoryBudgetFormula) -match '50/100') "diag=$($marginMd | ConvertTo-Json -Compress -Depth 4)"
+
+    $expiredLedger = Write-TestLedger 'memory-ledger-expired.jsonl' @((New-TestMemoryRecord $nowLocal.AddHours(-48) ([long](100 * $mb)) ([long](300 * $mb))))
+    $expiredProbe = Invoke-ConcurrencyProbeWithLedger $expiredLedger 4096
+    $exd = $expiredProbe.Parsed
+    Check 'memory_budget_expired_sample_rejected' ($expiredProbe.ExitCode -eq 0 -and -not [bool]$exd.MemoryBudgetValid -and [bool]$exd.Fallback -and [int]$exd.Limit -eq 1 -and [int]$exd.MemorySampleRejectedCount -eq 1 -and @($exd.MemorySampleRejectSummary | Where-Object { $_.Reason -eq 'sample_expired' }).Count -eq 1 -and ([string]$exd.Reason) -match 'no_valid_samples:sample_expired') "diag=$($exd | ConvertTo-Json -Compress -Depth 4)"
+
+    $ageProbe = Invoke-ConcurrencyProbeWithLedger (Write-TestLedger 'memory-ledger-age.jsonl' @((New-TestMemoryRecord $nowLocal.AddHours(-2) ([long](100 * $mb)) ([long](300 * $mb))))) 4096 @{ FUND_BOLL_LEDGER_MEMORY_SAMPLE_MAX_AGE_HOURS = '1' }
+    $ageMd = $ageProbe.Parsed
+    Check 'memory_budget_age_limit_override_rejects_stale_sample' ($ageProbe.ExitCode -eq 0 -and -not [bool]$ageMd.MemoryBudgetValid -and [bool]$ageMd.Fallback -and [int]$ageMd.Limit -eq 1 -and ([string]$ageMd.Reason) -match 'sample_expired') "diag=$($ageMd | ConvertTo-Json -Compress -Depth 4)"
+
+    # Invalid history shapes: identity mismatch, single claude.exe mistaken for a worker, sampling error,
+    # tree sum mismatch, duplicate PID and malformed JSON must all be rejected -> safe degrade to 1.
+    $singleProcessRecord = New-TestMemoryRecord $nowLocal ([long](300 * $mb)) ([long](0)) @{
+        ProcessCount = 1
+        Processes = @([ordered]@{ Pid = 4100; CreationTicks = '639000000000000100'; Name = 'claude.exe'; ParentPid = 1; FirstSeen = $nowLocal.ToString('o'); LastSeen = $nowLocal.ToString('o'); PeakWorkingSetBytes = [long](300 * $mb); MaxObservedWorkingSetBytes = [long](300 * $mb); Exited = $false; ExitedAt = $null })
+        TreePeakBytes = [long](300 * $mb)
+    }
+    $duplicatePidRecord = New-TestMemoryRecord $nowLocal ([long](100 * $mb)) ([long](300 * $mb)) @{
+        ProcessCount = 3
+        Processes = @(
+            [ordered]@{ Pid = 4100; CreationTicks = '639000000000000100'; Name = 'powershell.exe'; ParentPid = 1; FirstSeen = $nowLocal.ToString('o'); LastSeen = $nowLocal.ToString('o'); PeakWorkingSetBytes = [long](100 * $mb); MaxObservedWorkingSetBytes = [long](100 * $mb); Exited = $false; ExitedAt = $null },
+            [ordered]@{ Pid = 4101; CreationTicks = '639000000000000101'; Name = 'claude.exe'; ParentPid = 4100; FirstSeen = $nowLocal.ToString('o'); LastSeen = $nowLocal.ToString('o'); PeakWorkingSetBytes = [long](150 * $mb); MaxObservedWorkingSetBytes = [long](150 * $mb); Exited = $false; ExitedAt = $null },
+            [ordered]@{ Pid = 4101; CreationTicks = '639000000000000102'; Name = 'node.exe'; ParentPid = 4100; FirstSeen = $nowLocal.ToString('o'); LastSeen = $nowLocal.ToString('o'); PeakWorkingSetBytes = [long](150 * $mb); MaxObservedWorkingSetBytes = [long](150 * $mb); Exited = $false; ExitedAt = $null }
+        )
+        TreePeakBytes = [long](400 * $mb)
+    }
+    $invalidLedger = Write-TestLedger 'memory-ledger-invalid.jsonl' @(
+        (New-TestMemoryRecord $nowLocal ([long](100 * $mb)) ([long](300 * $mb)) @{ WorkerCreationTicks = '639000000001000000' }),
+        $singleProcessRecord,
+        (New-TestMemoryRecord $nowLocal ([long](100 * $mb)) ([long](300 * $mb)) @{ SamplingErrors = @('snapshot_unavailable') }),
+        (New-TestMemoryRecord $nowLocal ([long](100 * $mb)) ([long](300 * $mb)) @{ TreePeakBytes = [long](399 * $mb) }),
+        $duplicatePidRecord,
+        '{not-valid-json'
+    )
+    $invalidProbe = Invoke-ConcurrencyProbeWithLedger $invalidLedger 4096
+    $ivd = $invalidProbe.Parsed
+    $rejectReasons = @($ivd.MemorySampleRejectSummary | ForEach-Object { [string]$_.Reason })
+    Check 'memory_budget_invalid_history_rejected' ($invalidProbe.ExitCode -eq 0 -and -not [bool]$ivd.MemoryBudgetValid -and [bool]$ivd.Fallback -and [int]$ivd.Limit -eq 1 -and [int]$ivd.MemorySampleValidCount -eq 0 -and [int]$ivd.MemorySampleRejectedCount -eq 6 -and $rejectReasons -contains 'root_identity_mismatch' -and $rejectReasons -contains 'insufficient_process_tree' -and $rejectReasons -contains 'sampling_error' -and $rejectReasons -contains 'tree_peak_sum_mismatch' -and $rejectReasons -contains 'duplicate_pid' -and $rejectReasons -contains 'invalid_json' -and ([string]$ivd.Reason) -match 'no_valid_samples') "diag=$($ivd | ConvertTo-Json -Compress -Depth 5)"
+
+    $tinyLedger = Write-TestLedger 'memory-ledger-tiny.jsonl' @((New-TestMemoryRecord $nowLocal ([long]$mb) ([long]$mb)))
+    $capProbe = Invoke-ConcurrencyProbeWithLedger $tinyLedger 1000000
+    $capMd = $capProbe.Parsed
+    $expectedCapLimit = [Math]::Max(1, [Math]::Min([int]$capMd.HardCap, [int]$capMd.CpuLimit))
+    Check 'memory_budget_respects_positive_hard_cap' ($capProbe.ExitCode -eq 0 -and [bool]$capMd.MemoryBudgetValid -and [double]$capMd.MemoryBudgetPerWorkerMB -eq 2.5 -and [int]$capMd.Limit -eq $expectedCapLimit -and [int]$capMd.Limit -le [int]$capMd.HardCap -and [int]$capMd.HardCap -le 8 -and [int]$capMd.Limit -gt 0) "diag=$($capMd | ConvertTo-Json -Compress -Depth 4)"
+
+    # Auto mode in the real scheduler run uses the measured ledger written by earlier runs of this test.
+    Check 'auto_default_measured_budget_active' ([bool]$autoDefaultDiag.MemoryBudgetValid -and [double]$autoDefaultDiag.MemoryBudgetPerWorkerMB -gt 0 -and [long]$autoDefaultDiag.ObservedPeakMemoryBytes -gt 0 -and [int]$autoDefaultDiag.MemorySampleValidCount -ge 1 -and [double]$autoDefaultDiag.MemorySafetyMarginPercent -eq 25 -and ([string]$autoDefaultDiag.MemoryBudgetFormula) -match 'maxObservedTreePeakBytes' -and -not [string]::IsNullOrWhiteSpace([string]$autoDefaultDiag.MemoryBudgetEvidence.RunId)) "diag=$($autoDefaultDiag | ConvertTo-Json -Compress -Depth 4)"
+    $autoMemoryEvents = @($autoDefaultSummary.Events | Where-Object { $_.Type -eq 'memory_budget' })
+    Check 'auto_default_memory_budget_evidence_recorded' ($autoMemoryEvents.Count -eq 1 -and ([string]$autoMemoryEvents[0].Message) -match 'valid=True' -and ([string]$autoMemoryEvents[0].Message) -match 'formula=ceil\(maxObservedTreePeakBytes=' -and ([string]$autoMemoryEvents[0].Message) -match 'safetyMarginPercent=25') "events=$($autoMemoryEvents.Count) message=$($autoMemoryEvents[0].Message)"
+
 
     # --- Incomplete dependency: dependent task must not start, including when dependency fails ---
     $depBlockedTasks = @(

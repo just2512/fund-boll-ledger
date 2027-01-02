@@ -14,7 +14,9 @@ param(
     [int]$DefaultMaxAttempts = 3,
     [double]$RetryBaseDelaySeconds = 2,
     [double]$RetryMaxDelaySeconds = 30,
-    [double]$TotalTimeoutSeconds = 1800
+    [double]$TotalTimeoutSeconds = 1800,
+    [switch]$ConcurrencyProbe,
+    [string]$MemorySamplingProbeFile = ''
 )
 
 $ErrorActionPreference = 'Continue'
@@ -61,7 +63,7 @@ function Normalize-RepoPath([string]$Path) {
 
 function Get-ProcessSnapshot {
     try {
-        return @(Get-CimInstance -ClassName Win32_Process -Property ProcessId, ParentProcessId, CreationDate -ErrorAction Stop)
+        return @(Get-CimInstance -ClassName Win32_Process -Property ProcessId, ParentProcessId, CreationDate, Name, WorkingSetSize, PeakWorkingSetSize -ErrorAction Stop)
     } catch {
         return $null
     }
@@ -71,7 +73,9 @@ function ConvertTo-ProcessCreationTicks([object]$Value) {
     if ($null -eq $Value) { return $null }
     try {
         if ($Value -is [datetime]) { return ([datetime]$Value).ToUniversalTime().Ticks.ToString() }
-        return ([Management.ManagementDateTimeConverter]::ToDateTime([string]$Value)).ToUniversalTime().Ticks.ToString()
+        $text = [string]$Value
+        if ($text -match '^\d{17,20}$') { return $text }
+        return ([Management.ManagementDateTimeConverter]::ToDateTime($text)).ToUniversalTime().Ticks.ToString()
     } catch { return $null }
 }
 
@@ -81,6 +85,678 @@ function Test-ProcessCreationMatch([string]$Expected, [string]$Actual) {
     $actualLong = [long]0
     if (![long]::TryParse($Expected, [ref]$expectedLong) -or ![long]::TryParse($Actual, [ref]$actualLong)) { return $true }
     return ([Math]::Abs($expectedLong - $actualLong) -le 10000)
+}
+
+# Strict identity check: both creation timestamps are required and must agree within 10 ms.
+function Test-ProcessIdentityEqual([string]$Expected, [string]$Actual) {
+    if ([string]::IsNullOrWhiteSpace($Expected) -or [string]::IsNullOrWhiteSpace($Actual)) { return $false }
+    $expectedLong = [long]0
+    $actualLong = [long]0
+    if (![long]::TryParse($Expected, [ref]$expectedLong) -or ![long]::TryParse($Actual, [ref]$actualLong)) { return $false }
+    return ([Math]::Abs($expectedLong - $actualLong) -le 10000)
+}
+
+# --- Worker process-tree memory sampling and measured per-worker budget ---
+# Win32_Process.WorkingSetSize is bytes; Win32_Process.PeakWorkingSetSize is KB (verified against
+# Get-Process.PeakWorkingSet64), so peak bytes = PeakWorkingSetSize * 1024.
+$script:memorySampleSchemaVersion = 1
+$script:defaultMemorySampleMaxAgeHours = 24.0
+$script:defaultMemorySafetyMarginPercent = 25.0
+$script:defaultReservedMemoryMB = 256
+$script:memorySamplesWritten = 0
+
+function Get-MemorySamplesPath {
+    if ($env:FUND_BOLL_LEDGER_MEMORY_SAMPLES_PATH) { return [string]$env:FUND_BOLL_LEDGER_MEMORY_SAMPLES_PATH }
+    return (Join-Path $dataRoot 'parallel-delivery\memory-samples.jsonl')
+}
+
+function Get-MemorySampleMaxAgeHours {
+    $raw = [string]$env:FUND_BOLL_LEDGER_MEMORY_SAMPLE_MAX_AGE_HOURS
+    $parsed = 0.0
+    if ($raw -and [double]::TryParse($raw, [System.Globalization.NumberStyles]::Float, [System.Globalization.CultureInfo]::InvariantCulture, [ref]$parsed) -and $parsed -gt 0) { return $parsed }
+    return $script:defaultMemorySampleMaxAgeHours
+}
+
+function Get-MemorySafetyMarginPercent {
+    $raw = [string]$env:FUND_BOLL_LEDGER_MEMORY_SAFETY_MARGIN_PERCENT
+    $parsed = 0.0
+    if ($raw -and [double]::TryParse($raw, [System.Globalization.NumberStyles]::Float, [System.Globalization.CultureInfo]::InvariantCulture, [ref]$parsed) -and $parsed -ge 0 -and $parsed -le 1000) { return $parsed }
+    return $script:defaultMemorySafetyMarginPercent
+}
+
+function New-WorkerMemoryState {
+    param([int]$WorkerPid, [string]$WorkerCreationTicks)
+    return [pscustomobject]@{
+        WorkerPid = $WorkerPid
+        WorkerCreationTicks = [string]$WorkerCreationTicks
+        Processes = @{}
+        SampleCount = 0
+        TreePeakBytes = [long]0
+        TreeWorkingSetPeakBytes = [long]0
+        SamplingErrors = New-Object System.Collections.ArrayList
+        IdentityMismatches = New-Object System.Collections.ArrayList
+        DuplicateExcludedPids = New-Object System.Collections.ArrayList
+        FirstSampleAt = $null
+        LastSampleAt = $null
+        StartedAt = (Get-Date).ToString('o')
+        EndedAt = $null
+    }
+}
+
+function Add-MemorySamplingMessage {
+    param([object]$State, [string]$Field, [string]$Message)
+    if ($null -eq $State -or [string]::IsNullOrWhiteSpace($Message)) { return $false }
+    $list = $State.$Field
+    if ($null -eq $list) { return $false }
+    if (!@($list).Contains($Message)) { [void]$list.Add($Message); return $true }
+    return $false
+}
+
+# One snapshot frame attributed across all running workers. Each process PID is claimed by at most
+# one worker per frame (global ClaimedPids) so two workers can never double-count a shared process.
+# Process peaks are retained after exit; identity is checked against WorkerCreationTicks and tracked
+# descendants so a reused PID is never attributed to the wrong worker.
+function Invoke-WorkerMemorySampleFrame {
+    param(
+        [object[]]$Workers,
+        [object[]]$Snapshot,
+        [string]$SampleTime,
+        [hashtable]$ClaimedPids = $null
+    )
+    $outcome = [ordered]@{
+        ObservedWorkers = 0
+        ObservedProcesses = 0
+        Errors = @()
+        IdentityMismatches = @()
+        DuplicateExcluded = @()
+    }
+    if ($null -eq $ClaimedPids) { $ClaimedPids = @{} }
+    if ($null -eq $Snapshot) {
+        foreach ($worker in @($Workers)) {
+            if ($null -eq $worker.MemoryState) { continue }
+            Add-MemorySamplingMessage $worker.MemoryState 'SamplingErrors' 'snapshot_unavailable'
+            $outcome.Errors += ("$($worker.Id):snapshot_unavailable")
+        }
+        return $outcome
+    }
+    $byId = @{}
+    $children = @{}
+    foreach ($proc in @($Snapshot)) {
+        $procId = 0
+        if (![int]::TryParse([string]$proc.ProcessId, [ref]$procId) -or $procId -le 0) { continue }
+        $byId[$procId] = $proc
+        $parentId = 0
+        [void][int]::TryParse([string]$proc.ParentProcessId, [ref]$parentId)
+        if (!$children.ContainsKey($parentId)) { $children[$parentId] = New-Object System.Collections.ArrayList }
+        [void]$children[$parentId].Add($procId)
+    }
+    foreach ($worker in @($Workers)) {
+        $state = $worker.MemoryState
+        if ($null -eq $state) { continue }
+        $workerPid = [int]$worker.WorkerPid
+        if ($workerPid -le 0) {
+            Add-MemorySamplingMessage $state 'SamplingErrors' 'invalid_worker_pid'
+            $outcome.Errors += "$($worker.Id):invalid_worker_pid"
+            continue
+        }
+        $rootProc = $byId[$workerPid]
+        $mismatchFound = $false
+        if ($null -ne $rootProc) {
+            $rootTicks = [string](ConvertTo-ProcessCreationTicks $rootProc.CreationDate)
+            $expectedRoot = [string]$worker.WorkerCreationTicks
+            if ([string]::IsNullOrWhiteSpace($expectedRoot) -and ![string]::IsNullOrWhiteSpace($rootTicks)) {
+                $worker.WorkerCreationTicks = $rootTicks
+                $state.WorkerCreationTicks = $rootTicks
+                $expectedRoot = $rootTicks
+            }
+            if ([string]::IsNullOrWhiteSpace($expectedRoot) -or !(Test-ProcessIdentityEqual $expectedRoot $rootTicks)) {
+                $msg = "root_identity_mismatch:expected=${expectedRoot}:actual=${rootTicks}"
+                if (Add-MemorySamplingMessage $state 'IdentityMismatches' $msg) { $outcome.IdentityMismatches += "$($worker.Id):$msg" }
+                $mismatchFound = $true
+            }
+        }
+        $liveKeys = @{}
+        $queue = New-Object System.Collections.Generic.Queue[int]
+        $queued = @{}
+        $tracked = $worker.TrackedDescendants
+        if ($null -eq $tracked) { $tracked = @{} }
+        if (!$mismatchFound) {
+            if ($null -ne $rootProc) { $queued[$workerPid] = $true; $queue.Enqueue($workerPid) }
+            foreach ($key in @($tracked.Keys)) {
+                $pidValue = 0
+                if (![int]::TryParse([string]$key, [ref]$pidValue) -or $pidValue -le 0) { continue }
+                $liveProc = $byId[$pidValue]
+                if ($null -eq $liveProc) { continue }
+                $trackedTicks = [string]$tracked[$key]
+                $liveTicks = [string](ConvertTo-ProcessCreationTicks $liveProc.CreationDate)
+                if (!(Test-ProcessIdentityEqual $trackedTicks $liveTicks)) {
+                    $msg = "descendant_identity_mismatch:pid=${pidValue}:expected=${trackedTicks}:actual=${liveTicks}"
+                    if (Add-MemorySamplingMessage $state 'IdentityMismatches' $msg) { $outcome.IdentityMismatches += "$($worker.Id):$msg" }
+                    continue
+                }
+                if (!$queued.ContainsKey($pidValue)) { $queued[$pidValue] = $true; $queue.Enqueue($pidValue) }
+            }
+        }
+        $observedThisFrame = 0
+        [long]$frameWorkingSum = 0
+        while ($queue.Count -gt 0) {
+            $curPid = $queue.Dequeue()
+            $curProc = $byId[$curPid]
+            if ($null -eq $curProc) { continue }
+            $curTicks = [string](ConvertTo-ProcessCreationTicks $curProc.CreationDate)
+            if ([string]::IsNullOrWhiteSpace($curTicks)) {
+                Add-MemorySamplingMessage $state 'SamplingErrors' "missing_process_identity:pid=$curPid"
+                $outcome.Errors += "$($worker.Id):missing_process_identity:pid=$curPid"
+                continue
+            }
+            if ($curPid -ne $workerPid -and $tracked.ContainsKey($curPid)) {
+                $expectedTicks = [string]$tracked[$curPid]
+                if (!(Test-ProcessIdentityEqual $expectedTicks $curTicks)) {
+                    $msg = "descendant_identity_mismatch:pid=${curPid}:expected=${expectedTicks}:actual=${curTicks}"
+                    if (Add-MemorySamplingMessage $state 'IdentityMismatches' $msg) { $outcome.IdentityMismatches += "$($worker.Id):$msg" }
+                    continue
+                }
+            }
+            if ($ClaimedPids.ContainsKey($curPid)) {
+                $owner = [string]$ClaimedPids[$curPid]
+                if ($owner -ne [string]$worker.Id) {
+                    $msg = "duplicate_excluded:pid=${curPid}:owner=${owner}"
+                    if (Add-MemorySamplingMessage $state 'DuplicateExcludedPids' $msg) { $outcome.DuplicateExcluded += "$($worker.Id):$msg" }
+                }
+                continue
+            }
+            $ClaimedPids[$curPid] = [string]$worker.Id
+            [long]$working = 0
+            [long]$peak = 0
+            try { $working = [long]$curProc.WorkingSetSize } catch { $working = 0 }
+            try {
+                if ($null -ne $curProc.PSObject.Properties['PeakWorkingSetBytes'] -and $null -ne $curProc.PeakWorkingSetBytes) {
+                    $peak = [long]$curProc.PeakWorkingSetBytes
+                } else {
+                    [long]$peakKb = 0
+                    if ($null -ne $curProc.PeakWorkingSetSize) { $peakKb = [long]$curProc.PeakWorkingSetSize }
+                    $peak = $peakKb * 1024
+                }
+            } catch { $peak = 0 }
+            if ($working -lt 0) { $working = 0 }
+            if ($peak -lt $working) { $peak = $working }
+            $name = [string]$curProc.Name
+            $key = "$curPid|$curTicks"
+            $entry = $state.Processes[$key]
+            if ($null -eq $entry) {
+                $entry = [pscustomobject]@{
+                    Pid = $curPid
+                    CreationTicks = $curTicks
+                    Name = $name
+                    ParentPid = 0
+                    FirstSeen = $SampleTime
+                    LastSeen = $SampleTime
+                    PeakWorkingSetBytes = $peak
+                    MaxObservedWorkingSetBytes = $working
+                    Exited = $false
+                    ExitedAt = $null
+                }
+                try { $entry.ParentPid = [int]$curProc.ParentProcessId } catch { $entry.ParentPid = 0 }
+                $state.Processes[$key] = $entry
+            } else {
+                $entry.Name = $name
+                $entry.LastSeen = $SampleTime
+                if ($peak -gt $entry.PeakWorkingSetBytes) { $entry.PeakWorkingSetBytes = $peak }
+                if ($working -gt $entry.MaxObservedWorkingSetBytes) { $entry.MaxObservedWorkingSetBytes = $working }
+                $entry.Exited = $false
+                $entry.ExitedAt = $null
+            }
+            $liveKeys[$key] = $true
+            $observedThisFrame += 1
+            $frameWorkingSum += $working
+            $outcome.ObservedProcesses += 1
+            if ($children.ContainsKey($curPid)) {
+                foreach ($childId in @($children[$curPid])) {
+                    if (!$queued.ContainsKey($childId)) { $queued[$childId] = $true; $queue.Enqueue([int]$childId) }
+                }
+            }
+        }
+        foreach ($key in @($state.Processes.Keys)) {
+            if (!$liveKeys.ContainsKey($key)) {
+                $entry = $state.Processes[$key]
+                if (!$entry.Exited) { $entry.Exited = $true; $entry.ExitedAt = $SampleTime }
+            }
+        }
+        if ($observedThisFrame -gt 0 -and !$mismatchFound) {
+            $state.SampleCount += 1
+            if ($null -eq $state.FirstSampleAt) { $state.FirstSampleAt = $SampleTime }
+            $state.LastSampleAt = $SampleTime
+            $outcome.ObservedWorkers += 1
+        }
+        [long]$treePeak = 0
+        foreach ($key in @($state.Processes.Keys)) { $treePeak += [long]$state.Processes[$key].PeakWorkingSetBytes }
+        if ($treePeak -gt $state.TreePeakBytes) { $state.TreePeakBytes = $treePeak }
+        if ($frameWorkingSum -gt $state.TreeWorkingSetPeakBytes) { $state.TreeWorkingSetPeakBytes = $frameWorkingSum }
+    }
+    return $outcome
+}
+
+function Get-WorkerMemoryRecord {
+    param([object]$Worker, [string]$RunId, [string]$RecordedAt)
+    $state = $Worker.MemoryState
+    if ($null -eq $state) { return $null }
+    $processes = @()
+    foreach ($entry in @($state.Processes.Values | Sort-Object Pid, CreationTicks)) {
+        $processes += [ordered]@{
+            Pid = [int]$entry.Pid
+            CreationTicks = [string]$entry.CreationTicks
+            Name = [string]$entry.Name
+            ParentPid = [int]$entry.ParentPid
+            FirstSeen = [string]$entry.FirstSeen
+            LastSeen = [string]$entry.LastSeen
+            PeakWorkingSetBytes = [long]$entry.PeakWorkingSetBytes
+            MaxObservedWorkingSetBytes = [long]$entry.MaxObservedWorkingSetBytes
+            Exited = [bool]$entry.Exited
+            ExitedAt = $entry.ExitedAt
+        }
+    }
+    [long]$treePeak = 0
+    foreach ($proc in $processes) { $treePeak += [long]$proc.PeakWorkingSetBytes }
+    $claudeCount = @($processes | Where-Object { ([string]$_.Name) -match '(?i)^claude(\.exe)?$' }).Count
+    $rootPresent = @($processes | Where-Object { [int]$_.Pid -eq [int]$state.WorkerPid -and (Test-ProcessIdentityEqual ([string]$state.WorkerCreationTicks) ([string]$_.CreationTicks)) }).Count -gt 0
+    return [ordered]@{
+        SchemaVersion = [int]$script:memorySampleSchemaVersion
+        RecordedAt = [string]$RecordedAt
+        RunId = [string]$RunId
+        TaskId = [string]$Worker.Id
+        Attempt = [int]$Worker.Attempts
+        WorkerPid = [int]$state.WorkerPid
+        WorkerCreationTicks = [string]$state.WorkerCreationTicks
+        StartedAt = [string]$state.StartedAt
+        EndedAt = [string]$state.EndedAt
+        FirstSampleAt = $state.FirstSampleAt
+        LastSampleAt = $state.LastSampleAt
+        SampleCount = [int]$state.SampleCount
+        ProcessCount = @($processes).Count
+        RootProcessPresent = [bool]$rootPresent
+        ClaudeProcessCount = [int]$claudeCount
+        TreePeakBytes = [long]$treePeak
+        TreePeakMB = [Math]::Round(($treePeak / 1MB), 3)
+        TreeWorkingSetPeakBytes = [long]$state.TreeWorkingSetPeakBytes
+        SamplingErrors = @($state.SamplingErrors)
+        IdentityMismatches = @($state.IdentityMismatches)
+        DuplicateExcludedPids = @($state.DuplicateExcludedPids)
+        Processes = $processes
+    }
+}
+
+# A history record is usable as budget evidence only when it is fresh, identifies a full worker
+# tree (wrapper root + descendants, never a lone claude.exe), has verifiable process identities,
+# no sampling/identity failures, and its declared tree peak equals the sum of process peaks.
+function Test-MemorySampleValidity {
+    param([object]$Record, [datetime]$Now, [double]$MaxAgeHours = 24)
+    if ($null -eq $Record) { return [pscustomobject]@{ Valid = $false; Reason = 'null_record'; TreePeakBytes = [long]0 } }
+    $recordedAtText = [string]$Record.RecordedAt
+    if ([string]::IsNullOrWhiteSpace($recordedAtText)) { return [pscustomobject]@{ Valid = $false; Reason = 'missing_recorded_at'; TreePeakBytes = [long]0 } }
+    try { $recordedAt = [datetimeoffset]::Parse($recordedAtText).UtcDateTime } catch { return [pscustomobject]@{ Valid = $false; Reason = 'invalid_recorded_at'; TreePeakBytes = [long]0 } }
+    $ageHours = ($Now.ToUniversalTime() - $recordedAt).TotalHours
+    if ($MaxAgeHours -gt 0 -and $ageHours -gt $MaxAgeHours) {
+        return [pscustomobject]@{ Valid = $false; Reason = "sample_expired:ageHours=$([Math]::Round($ageHours, 2))"; TreePeakBytes = [long]0 }
+    }
+    if ($ageHours -lt -0.1) { return [pscustomobject]@{ Valid = $false; Reason = 'sample_timestamp_in_future'; TreePeakBytes = [long]0 } }
+    $workerPid = 0
+    if (![int]::TryParse([string]$Record.WorkerPid, [ref]$workerPid) -or $workerPid -le 0) { return [pscustomobject]@{ Valid = $false; Reason = 'invalid_worker_pid'; TreePeakBytes = [long]0 } }
+    $workerTicks = [string]$Record.WorkerCreationTicks
+    if ([string]::IsNullOrWhiteSpace($workerTicks) -or $workerTicks -notmatch '^\d{17,20}$') { return [pscustomobject]@{ Valid = $false; Reason = 'missing_worker_identity'; TreePeakBytes = [long]0 } }
+    $samplingErrors = @($Record.SamplingErrors | Where-Object { [string]$_ })
+    if ($samplingErrors.Count -gt 0) { return [pscustomobject]@{ Valid = $false; Reason = ('sampling_error:' + [string]$samplingErrors[0]); TreePeakBytes = [long]0 } }
+    $mismatches = @($Record.IdentityMismatches | Where-Object { [string]$_ })
+    if ($mismatches.Count -gt 0) { return [pscustomobject]@{ Valid = $false; Reason = ('identity_mismatch:' + [string]$mismatches[0]); TreePeakBytes = [long]0 } }
+    $processes = @($Record.Processes)
+    if ($processes.Count -lt 2) { return [pscustomobject]@{ Valid = $false; Reason = 'insufficient_process_tree'; TreePeakBytes = [long]0 } }
+    if ([int]$Record.ProcessCount -ne $processes.Count) { return [pscustomobject]@{ Valid = $false; Reason = 'process_count_mismatch'; TreePeakBytes = [long]0 } }
+    $seenKeys = @{}
+    $seenPids = @{}
+    [long]$sumPeak = 0
+    $rootFound = $false
+    $nonRootFound = $false
+    foreach ($proc in $processes) {
+        $procPid = 0
+        if (![int]::TryParse([string]$proc.Pid, [ref]$procPid) -or $procPid -le 0) { return [pscustomobject]@{ Valid = $false; Reason = 'invalid_process_pid'; TreePeakBytes = [long]0 } }
+        $procTicks = [string]$proc.CreationTicks
+        if ([string]::IsNullOrWhiteSpace($procTicks) -or $procTicks -notmatch '^\d{17,20}$') { return [pscustomobject]@{ Valid = $false; Reason = 'missing_process_identity'; TreePeakBytes = [long]0 } }
+        $key = "$procPid|$procTicks"
+        if ($seenKeys.ContainsKey($key)) { return [pscustomobject]@{ Valid = $false; Reason = "duplicate_process:pid=$procPid"; TreePeakBytes = [long]0 } }
+        $seenKeys[$key] = $true
+        if ($seenPids.ContainsKey($procPid)) { return [pscustomobject]@{ Valid = $false; Reason = "duplicate_pid:pid=$procPid"; TreePeakBytes = [long]0 } }
+        $seenPids[$procPid] = $true
+        [long]$peak = 0
+        if (![long]::TryParse([string]$proc.PeakWorkingSetBytes, [ref]$peak) -or $peak -le 0) { return [pscustomobject]@{ Valid = $false; Reason = "invalid_process_peak:pid=$procPid"; TreePeakBytes = [long]0 } }
+        $sumPeak += $peak
+        if ($procPid -eq $workerPid) {
+            if (!(Test-ProcessIdentityEqual $workerTicks $procTicks)) { return [pscustomobject]@{ Valid = $false; Reason = "root_identity_mismatch:pid=$workerPid"; TreePeakBytes = [long]0 } }
+            $rootFound = $true
+        } else {
+            $nonRootFound = $true
+        }
+    }
+    if (!$rootFound) { return [pscustomobject]@{ Valid = $false; Reason = 'root_process_missing'; TreePeakBytes = [long]0 } }
+    if (!$nonRootFound) { return [pscustomobject]@{ Valid = $false; Reason = 'insufficient_process_tree'; TreePeakBytes = [long]0 } }
+    [long]$treePeak = 0
+    if (![long]::TryParse([string]$Record.TreePeakBytes, [ref]$treePeak) -or $treePeak -le 0) { return [pscustomobject]@{ Valid = $false; Reason = 'invalid_tree_peak'; TreePeakBytes = [long]0 } }
+    if ($treePeak -ne $sumPeak) { return [pscustomobject]@{ Valid = $false; Reason = "tree_peak_sum_mismatch:declared=${treePeak}:sum=${sumPeak}"; TreePeakBytes = [long]0 } }
+    return [pscustomobject]@{ Valid = $true; Reason = ''; TreePeakBytes = $treePeak }
+}
+
+function Get-MemoryBudgetFromLedger {
+    param([string]$LedgerPath, [datetime]$Now, [double]$MaxAgeHours = 24, [double]$SafetyMarginPercent = 25)
+    $budget = [ordered]@{
+        Ok = $false
+        Reason = ''
+        LedgerPath = [string]$LedgerPath
+        MaxSampleAgeHours = $MaxAgeHours
+        SafetyMarginPercent = $SafetyMarginPercent
+        TotalRecords = 0
+        ValidRecords = 0
+        RejectedRecords = 0
+        RejectionSummary = @()
+        ObservedPeakBytes = [long]0
+        ObservedPeakMB = 0.0
+        BudgetPerWorkerMB = 0.0
+        BudgetPerWorkerBytes = [long]0
+        Evidence = $null
+        Formula = ''
+    }
+    if ([string]::IsNullOrWhiteSpace($LedgerPath) -or !(Test-Path -LiteralPath $LedgerPath)) {
+        $budget.Reason = 'ledger_missing'
+        return [pscustomobject]$budget
+    }
+    $lines = @()
+    try { $lines = @([IO.File]::ReadAllLines($LedgerPath, [Text.Encoding]::UTF8)) } catch {
+        $budget.Reason = 'ledger_unreadable:' + $_.Exception.Message
+        return [pscustomobject]$budget
+    }
+    $reasons = @{}
+    $lineNumber = 0
+    [long]$bestPeak = 0
+    $bestRecord = $null
+    $bestLine = 0
+    foreach ($line in $lines) {
+        $lineNumber += 1
+        if ([string]::IsNullOrWhiteSpace($line)) { continue }
+        $budget.TotalRecords += 1
+        $record = $null
+        try { $record = $line | ConvertFrom-Json } catch {
+            $budget.RejectedRecords += 1
+            if (!$reasons.ContainsKey('invalid_json')) { $reasons['invalid_json'] = 0 }
+            $reasons['invalid_json'] += 1
+            continue
+        }
+        $validity = Test-MemorySampleValidity $record $Now $MaxAgeHours
+        if (!$validity.Valid) {
+            $budget.RejectedRecords += 1
+            $reasonKey = ([string]$validity.Reason) -replace ':.*$', ''
+            if (!$reasons.ContainsKey($reasonKey)) { $reasons[$reasonKey] = 0 }
+            $reasons[$reasonKey] += 1
+            continue
+        }
+        $budget.ValidRecords += 1
+        [long]$peak = $validity.TreePeakBytes
+        if ($peak -gt $bestPeak) {
+            $bestPeak = $peak
+            $bestRecord = $record
+            $bestLine = $lineNumber
+        }
+    }
+    $budget.RejectionSummary = @($reasons.Keys | Sort-Object | ForEach-Object { [ordered]@{ Reason = [string]$_; Count = [int]$reasons[$_] } })
+    if ($budget.ValidRecords -eq 0) {
+        $summaryReasons = @($budget.RejectionSummary | ForEach-Object { "$($_.Reason)=$($_.Count)" }) -join ','
+        $budget.Reason = if ($summaryReasons) { 'no_valid_samples:' + $summaryReasons } else { 'no_valid_samples' }
+        return [pscustomobject]$budget
+    }
+    $marginMultiplier = 1.0 + ($SafetyMarginPercent / 100.0)
+    [long]$budgetBytes = [long][Math]::Ceiling([double]$bestPeak * $marginMultiplier)
+    $budgetMB = [Math]::Ceiling(($budgetBytes / 1MB) * 10.0) / 10.0
+    $budget.Ok = $true
+    $budget.ObservedPeakBytes = $bestPeak
+    $budget.ObservedPeakMB = [Math]::Round(($bestPeak / 1MB), 3)
+    $budget.BudgetPerWorkerBytes = $budgetBytes
+    $budget.BudgetPerWorkerMB = [Math]::Round($budgetMB, 1)
+    $budget.Reason = ''
+    $budget.Formula = "ceil(maxObservedTreePeakBytes=$bestPeak * (1 + $SafetyMarginPercent/100)) = $budgetBytes bytes = $([Math]::Round($budgetMB, 1)) MB"
+    $budget.Evidence = [ordered]@{
+        Source = [string]$LedgerPath
+        Line = [int]$bestLine
+        RecordedAt = [string]$bestRecord.RecordedAt
+        RunId = [string]$bestRecord.RunId
+        TaskId = [string]$bestRecord.TaskId
+        Attempt = [int]$bestRecord.Attempt
+        WorkerPid = [int]$bestRecord.WorkerPid
+        WorkerCreationTicks = [string]$bestRecord.WorkerCreationTicks
+        ProcessCount = [int]$bestRecord.ProcessCount
+        ClaudeProcessCount = [int]$bestRecord.ClaudeProcessCount
+        TreePeakBytes = $bestPeak
+        ValidSampleCount = [int]$budget.ValidRecords
+        RejectedSampleCount = [int]$budget.RejectedRecords
+    }
+    return [pscustomobject]$budget
+}
+
+function Complete-WorkerMemoryObservation {
+    param([object]$Worker, [string]$EndedAt)
+    $state = $Worker.MemoryState
+    if ($null -eq $state) { return $null }
+    $state.EndedAt = $EndedAt
+    foreach ($entry in @($state.Processes.Values)) {
+        if (!$entry.Exited) { $entry.Exited = $true; $entry.ExitedAt = $EndedAt }
+    }
+    if ([int]$state.SampleCount -le 0 -or $state.Processes.Count -eq 0) {
+        Add-SchedulerEvent 'memory_sample_unavailable' ([string]$Worker.Id) ("attempt=$($Worker.Attempts) pid=$($state.WorkerPid) samples=$($state.SampleCount) errors=" + (@($state.SamplingErrors) -join ';'))
+        return $null
+    }
+    $record = Get-WorkerMemoryRecord $Worker $runId $EndedAt
+    if ($null -eq $record) { return $null }
+    $structural = Test-MemorySampleValidity $record (Get-Date) 0
+    if (!$structural.Valid) {
+        Add-SchedulerEvent 'memory_sample_discarded' ([string]$Worker.Id) ("attempt=$($Worker.Attempts) pid=$($state.WorkerPid) samples=$($state.SampleCount) processes=$($record.ProcessCount) treePeakBytes=$($record.TreePeakBytes) reason=$($structural.Reason)")
+        return $null
+    }
+    $ledgerPath = Get-MemorySamplesPath
+    $ledgerDir = Split-Path -Path $ledgerPath -Parent
+    $writeOk = $false
+    $writeError = ''
+    try {
+        if ($ledgerDir -and !(Test-Path -LiteralPath $ledgerDir)) { New-Item -ItemType Directory -Force -Path $ledgerDir -ErrorAction Stop | Out-Null }
+        $ledgerLock = Enter-ExecutionFileLock ($ledgerPath + '.lock') 10
+        if ($null -eq $ledgerLock) {
+            $writeError = 'ledger_lock_timeout'
+        } else {
+            try {
+                [IO.File]::AppendAllText($ledgerPath, (($record | ConvertTo-Json -Depth 8 -Compress) + "`n"), (New-Object System.Text.UTF8Encoding($false)))
+                $writeOk = $true
+                $script:memorySamplesWritten += 1
+            } finally {
+                try { $ledgerLock.Dispose() } catch { }
+            }
+        }
+    } catch {
+        $writeError = $_.Exception.Message
+    }
+    if ($writeOk) {
+        Add-SchedulerEvent 'memory_sample_recorded' ([string]$Worker.Id) ("attempt=$($Worker.Attempts) pid=$($state.WorkerPid) samples=$($state.SampleCount) processes=$($record.ProcessCount) claudeProcesses=$($record.ClaudeProcessCount) exitedProcesses=$(@($record.Processes | Where-Object { $_.Exited }).Count) treePeakBytes=$($record.TreePeakBytes) treePeakMB=$($record.TreePeakMB) ledger=$ledgerPath")
+    } else {
+        Add-SchedulerEvent 'memory_sample_write_failed' ([string]$Worker.Id) ("attempt=$($Worker.Attempts) reason=$writeError")
+    }
+    return $record
+}
+
+function Get-AutoConcurrencyLimit {
+    $cpuCount = 0
+    $availableMemoryMB = 0.0
+    $cpuLimit = 1
+    $memoryLimit = 1
+    $hardCap = 8
+    $reservedMemoryMB = [int]$script:defaultReservedMemoryMB
+    $memoryBudgetValid = $false
+    $memoryBudget = $null
+    $memoryBudgetReason = ''
+    $maxAgeHours = $script:defaultMemorySampleMaxAgeHours
+    $marginPercent = $script:defaultMemorySafetyMarginPercent
+    $ledgerPath = ''
+    try {
+        if ($env:FUND_BOLL_LEDGER_FORCE_RESOURCE_PROBE_FAILURE) { throw 'forced resource probe failure' }
+        $cpuCount = [Environment]::ProcessorCount
+        if ($cpuCount -lt 1) { throw "invalid processor count: $cpuCount" }
+        $memoryOverrideRaw = [string]$env:FUND_BOLL_LEDGER_AVAILABLE_MEMORY_MB_OVERRIDE
+        $memoryOverride = 0.0
+        if ($memoryOverrideRaw -and [double]::TryParse($memoryOverrideRaw, [System.Globalization.NumberStyles]::Float, [System.Globalization.CultureInfo]::InvariantCulture, [ref]$memoryOverride) -and $memoryOverride -gt 0) {
+            $availableMemoryMB = $memoryOverride
+        }
+        if ($availableMemoryMB -le 0) {
+            $memory = $null
+            try {
+                $memory = Get-CimInstance -ClassName Win32_PerfFormattedData_PerfOS_Memory -ErrorAction Stop | Select-Object -First 1
+            } catch { $memory = $null }
+            if ($null -ne $memory -and $null -ne $memory.PSObject.Properties['AvailableMBytes']) {
+                $availableMemoryMB = [double]$memory.AvailableMBytes
+            }
+        }
+        if ($availableMemoryMB -le 0) {
+            $os = Get-CimInstance -ClassName Win32_OperatingSystem -Property FreePhysicalMemory, TotalVisibleMemorySize -ErrorAction Stop | Select-Object -First 1
+            if ($null -eq $os) { throw 'operating system memory unavailable' }
+            $availableMemoryMB = [double]$os.FreePhysicalMemory / 1024.0
+        }
+        if ($availableMemoryMB -le 0) { throw "invalid available memory: $availableMemoryMB" }
+        $cpuLimit = [Math]::Max(1, [Math]::Min($hardCap, $cpuCount - 1))
+        $ledgerPath = Get-MemorySamplesPath
+        $maxAgeHours = Get-MemorySampleMaxAgeHours
+        $marginPercent = Get-MemorySafetyMarginPercent
+        $memoryBudget = Get-MemoryBudgetFromLedger $ledgerPath (Get-Date) $maxAgeHours $marginPercent
+        if ($null -ne $memoryBudget -and $memoryBudget.Ok -and $memoryBudget.BudgetPerWorkerMB -gt 0) {
+            $memoryBudgetValid = $true
+            $usableMemoryMB = $availableMemoryMB - $reservedMemoryMB
+            if ($usableMemoryMB -lt 0) { $usableMemoryMB = 0.0 }
+            $memoryLimit = [Math]::Max(1, [Math]::Floor($usableMemoryMB / $memoryBudget.BudgetPerWorkerMB))
+        } else {
+            # Without a valid measured sample, degrade to one worker rather than assuming a fixed per-worker budget.
+            $memoryLimit = 1
+            $memoryBudgetReason = 'memory_budget_unavailable:' + [string]$memoryBudget.Reason
+        }
+        $limit = [Math]::Max(1, [Math]::Min($hardCap, [Math]::Min($cpuLimit, $memoryLimit)))
+        return [pscustomobject]@{
+            Ok = $true
+            Limit = [int]$limit
+            CpuCount = [int]$cpuCount
+            CpuLimit = [int]$cpuLimit
+            AvailableMemoryMB = [Math]::Round($availableMemoryMB, 1)
+            MemoryLimit = [int]$memoryLimit
+            HardCap = [int]$hardCap
+            ReservedMemoryMB = [int]$reservedMemoryMB
+            Fallback = [bool](!$memoryBudgetValid)
+            MemoryBudgetValid = [bool]$memoryBudgetValid
+            MemoryBudgetPerWorkerMB = $(if ($null -ne $memoryBudget) { [double]$memoryBudget.BudgetPerWorkerMB } else { 0.0 })
+            ObservedPeakMemoryBytes = $(if ($null -ne $memoryBudget) { [long]$memoryBudget.ObservedPeakBytes } else { [long]0 })
+            ObservedPeakMemoryMB = $(if ($null -ne $memoryBudget) { [double]$memoryBudget.ObservedPeakMB } else { 0.0 })
+            MemorySafetyMarginPercent = [double]$marginPercent
+            MemorySampleMaxAgeHours = [double]$maxAgeHours
+            MemorySampleLedger = [string]$ledgerPath
+            MemorySampleValidCount = $(if ($null -ne $memoryBudget) { [int]$memoryBudget.ValidRecords } else { 0 })
+            MemorySampleRejectedCount = $(if ($null -ne $memoryBudget) { [int]$memoryBudget.RejectedRecords } else { 0 })
+            MemorySampleRejectSummary = @($memoryBudget.RejectionSummary)
+            MemoryBudgetEvidence = $memoryBudget.Evidence
+            MemoryBudgetFormula = $(if ($memoryBudgetValid) { [string]$memoryBudget.Formula } else { '' })
+            Reason = $(if ($memoryBudgetValid) { '' } else { $memoryBudgetReason })
+        }
+    } catch {
+        # Detection failure must never fall back to unbounded concurrency.
+        return [pscustomobject]@{
+            Ok = $false
+            Limit = 1
+            CpuCount = [int]$cpuCount
+            CpuLimit = [int]$cpuLimit
+            AvailableMemoryMB = [Math]::Round($availableMemoryMB, 1)
+            MemoryLimit = 1
+            HardCap = [int]$hardCap
+            ReservedMemoryMB = [int]$reservedMemoryMB
+            Fallback = $true
+            MemoryBudgetValid = $false
+            MemoryBudgetPerWorkerMB = 0.0
+            ObservedPeakMemoryBytes = [long]0
+            ObservedPeakMemoryMB = 0.0
+            MemorySafetyMarginPercent = 0.0
+            MemorySampleMaxAgeHours = 0.0
+            MemorySampleLedger = ''
+            MemorySampleValidCount = 0
+            MemorySampleRejectedCount = 0
+            MemorySampleRejectSummary = @()
+            MemoryBudgetEvidence = $null
+            MemoryBudgetFormula = ''
+            Reason = $_.Exception.Message
+        }
+    }
+}
+
+function Invoke-MemorySamplingProbe {
+    param([string]$ProbeFile)
+    if (!(Test-Path -LiteralPath $ProbeFile)) { throw "memory sampling probe file not found: $ProbeFile" }
+    $spec = [IO.File]::ReadAllText($ProbeFile, [Text.Encoding]::UTF8) | ConvertFrom-Json
+    $workers = @()
+    foreach ($workerSpec in @($spec.Workers)) {
+        $worker = [pscustomobject]@{
+            Id = [string]$workerSpec.TaskId
+            Attempts = [int]$workerSpec.Attempt
+            WorkerPid = [int]$workerSpec.WorkerPid
+            WorkerCreationTicks = [string]$workerSpec.WorkerCreationTicks
+            TrackedDescendants = @{}
+            MemoryState = $null
+        }
+        if ($workerSpec.PSObject.Properties['TrackedDescendants'] -and $null -ne $workerSpec.TrackedDescendants) {
+            foreach ($prop in $workerSpec.TrackedDescendants.PSObject.Properties) {
+                $trackedPid = 0
+                if ([int]::TryParse([string]$prop.Name, [ref]$trackedPid) -and $trackedPid -gt 0) { $worker.TrackedDescendants[$trackedPid] = [string]$prop.Value }
+            }
+        }
+        $worker.MemoryState = New-WorkerMemoryState $worker.WorkerPid $worker.WorkerCreationTicks
+        $workers += $worker
+    }
+    $framesOut = @()
+    foreach ($frame in @($spec.Frames)) {
+        $sampleTime = [string]$frame.Time
+        $snapshot = $null
+        $snapshotAvailable = $true
+        if ($frame.PSObject.Properties['SnapshotAvailable'] -and $frame.SnapshotAvailable -eq $false) { $snapshotAvailable = $false }
+        elseif ($null -eq $frame.Snapshot) { $snapshotAvailable = $false }
+        else { $snapshot = @($frame.Snapshot) }
+        $outcome = Invoke-WorkerMemorySampleFrame $workers $(if ($snapshotAvailable) { $snapshot } else { $null }) $sampleTime
+        $framesOut += [ordered]@{
+            Time = $sampleTime
+            SnapshotAvailable = [bool]$snapshotAvailable
+            ObservedWorkers = [int]$outcome.ObservedWorkers
+            ObservedProcesses = [int]$outcome.ObservedProcesses
+            Errors = @($outcome.Errors)
+            IdentityMismatches = @($outcome.IdentityMismatches)
+            DuplicateExcluded = @($outcome.DuplicateExcluded)
+        }
+    }
+    $endedAt = [string]$spec.EndedAt
+    if (!$endedAt) { $endedAt = (Get-Date).ToString('o') }
+    $workerResults = @()
+    foreach ($worker in $workers) {
+        $record = Get-WorkerMemoryRecord $worker $runId $endedAt
+        $structural = if ($null -ne $record) { Test-MemorySampleValidity $record (Get-Date) 0 } else { [pscustomobject]@{ Valid = $false; Reason = 'no_record'; TreePeakBytes = [long]0 } }
+        $completed = Complete-WorkerMemoryObservation $worker $endedAt
+        $workerResults += [ordered]@{
+            TaskId = [string]$worker.Id
+            SampleCount = [int]$worker.MemoryState.SampleCount
+            SamplingErrors = @($worker.MemoryState.SamplingErrors)
+            IdentityMismatches = @($worker.MemoryState.IdentityMismatches)
+            DuplicateExcludedPids = @($worker.MemoryState.DuplicateExcludedPids)
+            TreePeakBytes = [long]$worker.MemoryState.TreePeakBytes
+            Record = $record
+            StructuralValidity = $structural
+            Written = ($null -ne $completed)
+        }
+    }
+    return [ordered]@{
+        LedgerPath = (Get-MemorySamplesPath)
+        Workers = $workerResults
+        Frames = $framesOut
+    }
 }
 
 # Walk a single Win32_Process snapshot from the given roots plus still-alive recorded intermediaries.
@@ -629,10 +1305,23 @@ function Add-SchedulerEvent([string]$Type, [string]$TaskId, [string]$Message) {
         TaskId = $TaskId
         Message = $Message
     }
-    $null = $events.Add($entry)
+    if ($null -ne $events) { $null = $events.Add($entry) }
     try {
-        [IO.File]::AppendAllText($schedulerLog, ($entry.Time + ' ' + $Type + ' ' + $TaskId + ' ' + $Message + "`r`n"), (New-Object System.Text.UTF8Encoding($false)))
+        if ($schedulerLog) {
+            [IO.File]::AppendAllText($schedulerLog, ($entry.Time + ' ' + $Type + ' ' + $TaskId + ' ' + $Message + "`r`n"), (New-Object System.Text.UTF8Encoding($false)))
+        }
     } catch { }
+}
+
+if ($ConcurrencyProbe) {
+    $probeResult = Get-AutoConcurrencyLimit
+    Write-Output ($probeResult | ConvertTo-Json -Depth 10)
+    exit 0
+}
+if ($MemorySamplingProbeFile) {
+    $probeResult = Invoke-MemorySamplingProbe -ProbeFile $MemorySamplingProbeFile
+    Write-Output ($probeResult | ConvertTo-Json -Depth 12)
+    exit 0
 }
 
 function Fail-Task([object]$Task, [string]$Reason) {
@@ -802,6 +1491,9 @@ foreach ($inputTask in $taskInputs) {
         CurrentAttempt = $null
         AttemptHistory = @()
         TrackedDescendants = @{}
+        WorkerCreationTicks = ''
+        MemoryState = $null
+        MemoryRecord = $null
     }
     $null = $tasks.Add($task)
 }
@@ -1217,6 +1909,15 @@ function Start-WorkerAttempt([object]$Task) {
     }
     $workerPid = $null
     try { $workerPid = [int]$capture.Process.Id } catch { $workerPid = $null }
+    $workerCreationTicks = ''
+    try {
+        if ($null -ne $capture.Process -and $null -ne $capture.Process.StartTime) {
+            $workerCreationTicks = $capture.Process.StartTime.ToUniversalTime().Ticks.ToString()
+        }
+    } catch { $workerCreationTicks = '' }
+    $Task.WorkerCreationTicks = $workerCreationTicks
+    $Task.MemoryState = New-WorkerMemoryState ([int]$workerPid) $workerCreationTicks
+    $Task.MemoryRecord = $null
     $attemptRecord = [pscustomobject][ordered]@{
         Attempt = $Task.Attempts
         Pid = $workerPid
@@ -1414,9 +2115,47 @@ function Complete-WorkerAttempt([object]$Task) {
     }
     $Task.ManifestStatus = $manifestStatus
     $Task.ClaudePid = $claudePid
+    # Capture one last lightweight frame for lingering tracked descendants, before reaping them.
+    # Uses Get-Process only (no slow WMI snapshot) so worker completion stays responsive.
+    try {
+        if ($null -ne $Task.MemoryState) {
+            $finalSnapshot = @()
+            foreach ($trackedKey in @($Task.TrackedDescendants.Keys)) {
+                $trackedPid = 0
+                if (![int]::TryParse([string]$trackedKey, [ref]$trackedPid) -or $trackedPid -le 0) { continue }
+                $gp = $null
+                try { $gp = Get-Process -Id $trackedPid -ErrorAction Stop } catch { $gp = $null }
+                if ($null -eq $gp) { continue }
+                $liveTicks = ''
+                [long]$working = 0
+                [long]$peak = 0
+                try { $liveTicks = $gp.StartTime.ToUniversalTime().Ticks.ToString() } catch { $liveTicks = '' }
+                try { $working = [long]$gp.WorkingSet64 } catch { $working = 0 }
+                try { $peak = [long]$gp.PeakWorkingSet64 } catch { $peak = 0 }
+                $finalSnapshot += [pscustomobject]@{
+                    ProcessId = $trackedPid
+                    ParentProcessId = 0
+                    CreationDate = $liveTicks
+                    Name = [string]$gp.ProcessName
+                    WorkingSetSize = $working
+                    PeakWorkingSetBytes = $peak
+                }
+            }
+            $null = Invoke-WorkerMemorySampleFrame @($Task) $finalSnapshot (Get-Date).ToString('o')
+        }
+    } catch {
+        Add-SchedulerEvent 'memory_sample_failed' $Task.Id ("attempt=$($Task.Attempts) phase=completion reason=" + $_.Exception.Message)
+    }
     # Reap descendants before draining the redirected streams: a lingering child can hold the
     # inherited stdout/stderr pipe open and would otherwise block ReadToEnd indefinitely.
     $reap = Stop-OrphanedWorkerProcesses $Task $workerPid
+    $memoryRecord = $null
+    try {
+        $memoryRecord = Complete-WorkerMemoryObservation $Task (Get-Date).ToString('o')
+    } catch {
+        Add-SchedulerEvent 'memory_sample_failed' $Task.Id ("attempt=$($Task.Attempts) phase=record reason=" + $_.Exception.Message)
+    }
+    $Task.MemoryRecord = $memoryRecord
     try {
         $exitCode = [int]$capture.Process.ExitCode
         $stdout = ''
@@ -1468,6 +2207,10 @@ function Complete-WorkerAttempt([object]$Task) {
         $attempt.OrphanedPids = @($reap.Killed)
         $attempt.OrphanedPidsRemaining = @($reap.Remaining)
         $attempt.Outcome = 'worker_ok'
+        if ($null -ne $memoryRecord) {
+            $attempt | Add-Member -NotePropertyName MemoryTreePeakBytes -NotePropertyValue ([long]$memoryRecord.TreePeakBytes) -Force
+            $attempt | Add-Member -NotePropertyName MemoryProcessCount -NotePropertyValue ([int]$memoryRecord.ProcessCount) -Force
+        }
     }
     Add-SchedulerEvent 'worker_exit' $Task.Id ("attempt=$($Task.Attempts) pid=$workerPid claudePid=$claudePid exit=$($Task.WorkerExitCode) manifest=$manifestStatus head=$head changed=$($changed.Count) production=$($productionFiles.Count) dirty=$($dirtyLines.Count) orphansKilled=$(@($reap.Killed).Count) orphansRemaining=$(@($reap.Remaining).Count) durationSeconds=$durationSeconds")
 
@@ -1598,61 +2341,6 @@ function Get-StartableTaskCount {
     return $count
 }
 
-function Get-AutoConcurrencyLimit {
-    $cpuCount = 0
-    $availableMemoryMB = 0.0
-    $cpuLimit = 1
-    $memoryLimit = 1
-    $hardCap = 8
-    $reservedMemoryMB = 256
-    $memoryPerWorkerMB = 256
-    try {
-        if ($env:FUND_BOLL_LEDGER_FORCE_RESOURCE_PROBE_FAILURE) { throw 'forced resource probe failure' }
-        $cpuCount = [Environment]::ProcessorCount
-        if ($cpuCount -lt 1) { throw "invalid processor count: $cpuCount" }
-        $memory = $null
-        try {
-            $memory = Get-CimInstance -ClassName Win32_PerfFormattedData_PerfOS_Memory -ErrorAction Stop | Select-Object -First 1
-        } catch { $memory = $null }
-        if ($null -ne $memory -and $null -ne $memory.PSObject.Properties['AvailableMBytes']) {
-            $availableMemoryMB = [double]$memory.AvailableMBytes
-        }
-        if ($availableMemoryMB -le 0) {
-            $os = Get-CimInstance -ClassName Win32_OperatingSystem -Property FreePhysicalMemory, TotalVisibleMemorySize -ErrorAction Stop | Select-Object -First 1
-            if ($null -eq $os) { throw 'operating system memory unavailable' }
-            $availableMemoryMB = [double]$os.FreePhysicalMemory / 1024.0
-        }
-        if ($availableMemoryMB -le 0) { throw "invalid available memory: $availableMemoryMB" }
-        $cpuLimit = [Math]::Max(1, [Math]::Min($hardCap, $cpuCount - 1))
-        $memoryLimit = [Math]::Max(1, [Math]::Floor(($availableMemoryMB - $reservedMemoryMB) / $memoryPerWorkerMB))
-        $limit = [Math]::Max(1, [Math]::Min($hardCap, [Math]::Min($cpuLimit, $memoryLimit)))
-        return [pscustomobject]@{
-            Ok = $true
-            Limit = [int]$limit
-            CpuCount = [int]$cpuCount
-            CpuLimit = [int]$cpuLimit
-            AvailableMemoryMB = [Math]::Round($availableMemoryMB, 1)
-            MemoryLimit = [int]$memoryLimit
-            HardCap = [int]$hardCap
-            Fallback = $false
-            Reason = ''
-        }
-    } catch {
-        # Detection failure must never fall back to unbounded concurrency.
-        return [pscustomobject]@{
-            Ok = $false
-            Limit = 1
-            CpuCount = [int]$cpuCount
-            CpuLimit = [int]$cpuLimit
-            AvailableMemoryMB = [Math]::Round($availableMemoryMB, 1)
-            MemoryLimit = [int]$memoryLimit
-            HardCap = [int]$hardCap
-            Fallback = $true
-            Reason = $_.Exception.Message
-        }
-    }
-}
-
 $script:concurrencyDiagnostics = [ordered]@{
     Mode = $(if ($MaxConcurrency -eq 0) { 'auto' } else { 'capped' })
     RequestedMaxConcurrency = $MaxConcurrency
@@ -1665,6 +2353,19 @@ $script:concurrencyDiagnostics = [ordered]@{
     AvailableMemoryMB = 0
     MemoryLimit = 0
     HardCap = 0
+    ReservedMemoryMB = 0
+    MemoryBudgetValid = $false
+    MemoryBudgetPerWorkerMB = 0
+    ObservedPeakMemoryBytes = 0
+    ObservedPeakMemoryMB = 0
+    MemorySafetyMarginPercent = 0
+    MemorySampleMaxAgeHours = 0
+    MemorySampleLedger = ''
+    MemorySampleValidCount = 0
+    MemorySampleRejectedCount = 0
+    MemorySampleRejectSummary = @()
+    MemoryBudgetEvidence = $null
+    MemoryBudgetFormula = ''
     InitialReadyTaskCount = 0
     Reason = ''
 }
@@ -1679,14 +2380,32 @@ if ($MaxConcurrency -eq 0) {
     $script:concurrencyDiagnostics.AvailableMemoryMB = $autoProbe.AvailableMemoryMB
     $script:concurrencyDiagnostics.MemoryLimit = [int]$autoProbe.MemoryLimit
     $script:concurrencyDiagnostics.HardCap = [int]$autoProbe.HardCap
+    $script:concurrencyDiagnostics.ReservedMemoryMB = [int]$autoProbe.ReservedMemoryMB
+    $script:concurrencyDiagnostics.MemoryBudgetValid = [bool]$autoProbe.MemoryBudgetValid
+    $script:concurrencyDiagnostics.MemoryBudgetPerWorkerMB = [double]$autoProbe.MemoryBudgetPerWorkerMB
+    $script:concurrencyDiagnostics.ObservedPeakMemoryBytes = [long]$autoProbe.ObservedPeakMemoryBytes
+    $script:concurrencyDiagnostics.ObservedPeakMemoryMB = [double]$autoProbe.ObservedPeakMemoryMB
+    $script:concurrencyDiagnostics.MemorySafetyMarginPercent = [double]$autoProbe.MemorySafetyMarginPercent
+    $script:concurrencyDiagnostics.MemorySampleMaxAgeHours = [double]$autoProbe.MemorySampleMaxAgeHours
+    $script:concurrencyDiagnostics.MemorySampleLedger = [string]$autoProbe.MemorySampleLedger
+    $script:concurrencyDiagnostics.MemorySampleValidCount = [int]$autoProbe.MemorySampleValidCount
+    $script:concurrencyDiagnostics.MemorySampleRejectedCount = [int]$autoProbe.MemorySampleRejectedCount
+    $script:concurrencyDiagnostics.MemorySampleRejectSummary = @($autoProbe.MemorySampleRejectSummary)
+    $script:concurrencyDiagnostics.MemoryBudgetEvidence = $autoProbe.MemoryBudgetEvidence
+    $script:concurrencyDiagnostics.MemoryBudgetFormula = [string]$autoProbe.MemoryBudgetFormula
     $script:concurrencyDiagnostics.InitialReadyTaskCount = [int](Get-StartableTaskCount)
     $script:concurrencyDiagnostics.Reason = [string]$autoProbe.Reason
+    if ($autoProbe.MemoryBudgetValid) {
+        Add-SchedulerEvent 'memory_budget' '' ("valid=True ledger=$($autoProbe.MemorySampleLedger) validSamples=$($autoProbe.MemorySampleValidCount) rejectedSamples=$($autoProbe.MemorySampleRejectedCount) observedPeakBytes=$($autoProbe.ObservedPeakMemoryBytes) observedPeakMB=$($autoProbe.ObservedPeakMemoryMB) safetyMarginPercent=$($autoProbe.MemorySafetyMarginPercent) budgetPerWorkerMB=$($autoProbe.MemoryBudgetPerWorkerMB) availableMB=$($autoProbe.AvailableMemoryMB) reservedMB=$($autoProbe.ReservedMemoryMB) memoryLimit=$($autoProbe.MemoryLimit) formula=$($autoProbe.MemoryBudgetFormula)")
+    } else {
+        Add-SchedulerEvent 'memory_budget' '' ("valid=False ledger=$($autoProbe.MemorySampleLedger) validSamples=$($autoProbe.MemorySampleValidCount) rejectedSamples=$($autoProbe.MemorySampleRejectedCount) reason=$($autoProbe.Reason)")
+    }
 } else {
     $script:effectiveConcurrencyLimit = [int]$MaxConcurrency
     $script:concurrencyDiagnostics.Reason = 'capped_by_request'
 }
 $script:concurrencyDiagnostics.EffectiveLimit = [int]$script:effectiveConcurrencyLimit
-Add-SchedulerEvent 'concurrency_limit' '' ("mode=$($script:concurrencyDiagnostics.Mode) requested=$MaxConcurrency effective=$($script:effectiveConcurrencyLimit) resourceLimit=$($script:concurrencyDiagnostics.ResourceLimit) probeOk=$($script:concurrencyDiagnostics.ResourceProbeOk) fallback=$($script:concurrencyDiagnostics.Fallback) cpu=$($script:concurrencyDiagnostics.CpuCount) cpuLimit=$($script:concurrencyDiagnostics.CpuLimit) availableMemoryMB=$($script:concurrencyDiagnostics.AvailableMemoryMB) memoryLimit=$($script:concurrencyDiagnostics.MemoryLimit) hardCap=$($script:concurrencyDiagnostics.HardCap) readyTasks=$($script:concurrencyDiagnostics.InitialReadyTaskCount) reason=$($script:concurrencyDiagnostics.Reason)")
+Add-SchedulerEvent 'concurrency_limit' '' ("mode=$($script:concurrencyDiagnostics.Mode) requested=$MaxConcurrency effective=$($script:effectiveConcurrencyLimit) resourceLimit=$($script:concurrencyDiagnostics.ResourceLimit) probeOk=$($script:concurrencyDiagnostics.ResourceProbeOk) fallback=$($script:concurrencyDiagnostics.Fallback) cpu=$($script:concurrencyDiagnostics.CpuCount) cpuLimit=$($script:concurrencyDiagnostics.CpuLimit) availableMemoryMB=$($script:concurrencyDiagnostics.AvailableMemoryMB) memoryLimit=$($script:concurrencyDiagnostics.MemoryLimit) memoryBudgetValid=$($script:concurrencyDiagnostics.MemoryBudgetValid) memoryBudgetPerWorkerMB=$($script:concurrencyDiagnostics.MemoryBudgetPerWorkerMB) observedPeakMemoryBytes=$($script:concurrencyDiagnostics.ObservedPeakMemoryBytes) safetyMarginPercent=$($script:concurrencyDiagnostics.MemorySafetyMarginPercent) memorySamples=$($script:concurrencyDiagnostics.MemorySampleValidCount) hardCap=$($script:concurrencyDiagnostics.HardCap) readyTasks=$($script:concurrencyDiagnostics.InitialReadyTaskCount) reason=$($script:concurrencyDiagnostics.Reason)")
 
 function Test-CanStartMoreWorkers {
     $limit = [int]$script:effectiveConcurrencyLimit
@@ -1744,6 +2463,8 @@ function Start-ResumedVerification([object]$Task) {
 }
 
 $script:nextDescendantScanAt = Get-Date
+$script:nextMemoryFailureLogAt = [datetime]::MinValue
+$script:loggedMemorySamplingMessages = @{}
 function Update-TrackedWorkerDescendants {
     $running = @($tasks | Where-Object { $_.Status -eq 'Running' -and $_.WorkerPid })
     if ($running.Count -eq 0) { return }
@@ -1751,7 +2472,15 @@ function Update-TrackedWorkerDescendants {
     if ($now -lt $script:nextDescendantScanAt) { return }
     $script:nextDescendantScanAt = $now.AddMilliseconds(500)
     $snapshot = Get-ProcessSnapshot
-    if ($null -eq $snapshot) { return }
+    $sampleTime = $now.ToString('o')
+    if ($null -eq $snapshot) {
+        $null = Invoke-WorkerMemorySampleFrame $running $null $sampleTime
+        if ($now -ge $script:nextMemoryFailureLogAt) {
+            $script:nextMemoryFailureLogAt = $now.AddSeconds(5)
+            Add-SchedulerEvent 'memory_sample_failed' '' ("phase=scan reason=snapshot_unavailable workers=" + (@($running | ForEach-Object { $_.Id }) -join ','))
+        }
+        return
+    }
     foreach ($task in $running) {
         try {
             $found = Get-DescendantMap $snapshot @([int]$task.WorkerPid) $task.TrackedDescendants
@@ -1759,6 +2488,30 @@ function Update-TrackedWorkerDescendants {
                 if (!$task.TrackedDescendants.ContainsKey([int]$key)) { $task.TrackedDescendants[[int]$key] = [string]$found[$key] }
             }
         } catch { }
+    }
+    $memoryWorkers = @($running | Where-Object { $null -ne $_.MemoryState })
+    if ($memoryWorkers.Count -eq 0) { return }
+    $frame = Invoke-WorkerMemorySampleFrame $memoryWorkers $snapshot $sampleTime
+    foreach ($message in @($frame.IdentityMismatches)) {
+        $logKey = 'identity:' + $message
+        if (!$script:loggedMemorySamplingMessages.ContainsKey($logKey)) {
+            $script:loggedMemorySamplingMessages[$logKey] = $true
+            Add-SchedulerEvent 'memory_identity_mismatch' '' $message
+        }
+    }
+    foreach ($message in @($frame.DuplicateExcluded)) {
+        $logKey = 'duplicate:' + $message
+        if (!$script:loggedMemorySamplingMessages.ContainsKey($logKey)) {
+            $script:loggedMemorySamplingMessages[$logKey] = $true
+            Add-SchedulerEvent 'memory_duplicate_excluded' '' $message
+        }
+    }
+    foreach ($message in @($frame.Errors)) {
+        $logKey = 'error:' + $message
+        if (!$script:loggedMemorySamplingMessages.ContainsKey($logKey)) {
+            $script:loggedMemorySamplingMessages[$logKey] = $true
+            Add-SchedulerEvent 'memory_sample_failed' '' ("phase=scan " + $message)
+        }
     }
 }
 
