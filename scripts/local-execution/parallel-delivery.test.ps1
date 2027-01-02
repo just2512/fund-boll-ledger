@@ -215,14 +215,58 @@ $traceFile = Join-Path $traceDir 'trace.log'
 function Trace([string]$Message) {
     [IO.File]::AppendAllText($traceFile, ((Get-Date).ToString('o') + "`t$taskId`t$attempt`t$Message`r`n"), (New-Object System.Text.UTF8Encoding($false)))
 }
-function Commit-File([string]$RelativePath, [string]$Content) {
+function Commit-File([string]$RelativePath, [string]$Content, [string]$FixedDate = '') {
     $full = Join-Path (Get-Location).Path $RelativePath
     $parent = Split-Path -Path $full -Parent
     if (!(Test-Path -LiteralPath $parent)) { New-Item -ItemType Directory -Force -Path $parent | Out-Null }
     [IO.File]::WriteAllText($full, $Content, (New-Object System.Text.UTF8Encoding($false)))
     & git add -- $RelativePath | Out-Null
-    & git -c user.email=fake-worker@example.invalid -c user.name='Fake Worker' commit -m "feat: $taskId" | Out-Null
-    if ($LASTEXITCODE -ne 0) { Write-Output "FAKE_COMMIT_FAILED $taskId"; exit 5 }
+    $oldAuthorDate = $env:GIT_AUTHOR_DATE
+    $oldCommitterDate = $env:GIT_COMMITTER_DATE
+    try {
+        if ($FixedDate) {
+            $env:GIT_AUTHOR_DATE = $FixedDate
+            $env:GIT_COMMITTER_DATE = $FixedDate
+        }
+        & git -c user.email=fake-worker@example.invalid -c user.name='Fake Worker' commit -m "feat: $taskId" | Out-Null
+        $commitExit = $LASTEXITCODE
+    } finally {
+        $env:GIT_AUTHOR_DATE = $oldAuthorDate
+        $env:GIT_COMMITTER_DATE = $oldCommitterDate
+    }
+    if ($commitExit -ne 0) { Write-Output "FAKE_COMMIT_FAILED $taskId"; exit 5 }
+}
+if ($taskId -eq 'cache-task') {
+    Trace 'START'
+    Commit-File 'src/cache-task-production.ts' "export const cache = 1;`n" '2027-01-01T00:00:00 +0000'
+    Trace 'END'
+    exit 0
+}
+if ($taskId -eq 'repair-task') {
+    Trace "START_ATTEMPT_$attempt"
+    if ($attempt -eq 1) { Commit-File 'src/repair-task-production.ts' "export const fixed = false;`n" }
+    else { Commit-File 'src/repair-task-production.ts' "export const fixed = true;`n" }
+    Trace "END_ATTEMPT_$attempt"
+    exit 0
+}
+if ($taskId -eq 'ci-repair-task') {
+    Trace 'START'
+    Commit-File 'src/ci-repair-task-production.ts' "export const ciRepair = true;`n"
+    Trace 'END'
+    exit 0
+}
+if ($taskId -in @('dyn-1', 'dyn-2', 'dyn-3', 'dyn-4', 'dyn-dep')) {
+    Trace 'START'
+    if ($taskId -eq 'dyn-dep') { Start-Sleep -Milliseconds 100 } else { Start-Sleep -Milliseconds 1500 }
+    Commit-File ("src/" + $taskId + "-production.ts") ("export const value = '$taskId';`n")
+    Trace 'END'
+    exit 0
+}
+if ($taskId -eq 'cycle-ok') {
+    Trace 'START'
+    Commit-File 'src/cycle-ok-production.ts' "export const cycleOk = true;`n"
+    Trace 'END'
+    exit 0
 }
 $fastCommitTasks = @('ci-task', 'queued-ci', 'dep-ok', 'race-a', 'race-b', 'reuse-ok', 'after-fail-ok')
 $slowCommitTasks = @('ok-a', 'ok-b', 'ok-c', 'slow-blocker', 'tail-ok')
@@ -907,6 +951,174 @@ class FakeGitShim {
     $timeoutCargo = Join-Path $dataRoot ('cargo-target\' + (Get-BranchStorageSlug 'worker/timeout-slow'))
     Check 'timeout_scene_preserved' ((Test-Path -LiteralPath ([string]$tSlow.Worktree)) -and (Test-GitRef 'worker/timeout-slow') -and (Test-Path -LiteralPath $timeoutJobManifest) -and (Test-Path -LiteralPath $timeoutCargo)) "worktree=$($tSlow.Worktree) jobStatus=$timeoutManifestStatus cargo=$timeoutCargo"
     Check 'timeout_pending_no_worktree' (!(Test-Path -LiteralPath ([string]$tPending.Worktree)) -and !(Test-GitRef 'worker/timeout-pending')) 'pending task timed out before any worktree or branch creation'
+
+    # --- Dynamic dependency graph: default concurrency comes from ready tasks, not a fixed worker count ---
+    $dynTasks = @(
+        [ordered]@{ id = 'dyn-1'; title = 'Dyn 1'; branch = 'worker/dyn-1'; plannedFiles = @('src/dyn-1-production.ts'); prompt = 'Create src/dyn-1-production.ts and commit it.'; maxAttempts = 1 },
+        [ordered]@{ id = 'dyn-2'; title = 'Dyn 2'; branch = 'worker/dyn-2'; plannedFiles = @('src/dyn-2-production.ts'); prompt = 'Create src/dyn-2-production.ts and commit it.'; maxAttempts = 1 },
+        [ordered]@{ id = 'dyn-3'; title = 'Dyn 3'; branch = 'worker/dyn-3'; plannedFiles = @('src/dyn-3-production.ts'); prompt = 'Create src/dyn-3-production.ts and commit it.'; maxAttempts = 1 },
+        [ordered]@{ id = 'dyn-4'; title = 'Dyn 4'; branch = 'worker/dyn-4'; plannedFiles = @('src/dyn-4-production.ts'); prompt = 'Create src/dyn-4-production.ts and commit it.'; maxAttempts = 1 },
+        [ordered]@{ id = 'dyn-dep'; title = 'Dyn Dep'; branch = 'worker/dyn-dep'; dependsOn = @('dyn-1'); plannedFiles = @('src/dyn-dep-production.ts'); prompt = 'Create src/dyn-dep-production.ts and commit it.'; maxAttempts = 1 }
+    )
+    $dynRun = Invoke-SchedulerRun -Name 'dynamic-dependency-graph' -Tasks $dynTasks -ExtraArgs @(
+        '-DefaultMaxAttempts', '1',
+        '-TotalTimeoutSeconds', '60'
+    )
+    $dynSummary = $dynRun.Summary
+    $dynEvents = @($dynSummary.Events)
+    $dyn1PassIndex = -1
+    $dynDepStartIndex = -1
+    for ($i = 0; $i -lt $dynEvents.Count; $i++) {
+        if ($dyn1PassIndex -lt 0 -and $dynEvents[$i].Type -eq 'task_pass' -and $dynEvents[$i].TaskId -eq 'dyn-1') { $dyn1PassIndex = $i }
+        if ($dynDepStartIndex -lt 0 -and $dynEvents[$i].Type -eq 'worker_start' -and $dynEvents[$i].TaskId -eq 'dyn-dep') { $dynDepStartIndex = $i }
+    }
+    Check 'dynamic_default_policy' ([int]$dynSummary.MaxConcurrency -eq 0 -and [string]$dynSummary.ConcurrencyPolicy -eq 'dependency_graph') "maxConcurrency=$($dynSummary.MaxConcurrency) policy=$($dynSummary.ConcurrencyPolicy)"
+    Check 'dynamic_graph_audit' ([int]$dynSummary.DependencyGraph.NodeCount -eq 5 -and [int]$dynSummary.DependencyGraph.EdgeCount -eq 1 -and @($dynSummary.DependencyGraph.CycleNodes).Count -eq 0 -and @($dynSummary.DependencyGraph.TopologicalOrder).Count -eq 5) "graph=$($dynSummary.DependencyGraph | ConvertTo-Json -Depth 4 -Compress)"
+    Check 'dynamic_all_pass' (@($dynRun.Summary.Tasks | Where-Object { $_.Status -ne 'Pass' }).Count -eq 0) "statuses=$((@($dynRun.Summary.Tasks | ForEach-Object { "$($_.Id):$($_.Status):$($_.Error)" })) -join ';')"
+    Check 'dynamic_peak_equals_ready_tasks' ([int]$dynSummary.Concurrency.MaxConcurrentWorkers -ge 4) "max=$($dynSummary.Concurrency.MaxConcurrentWorkers) intervals=$($dynSummary.Concurrency.WorkerAttemptIntervals)"
+    Check 'dynamic_dependency_starts_after_pass' ($dyn1PassIndex -ge 0 -and $dynDepStartIndex -gt $dyn1PassIndex) "dyn1Pass=$dyn1PassIndex dynDepStart=$dynDepStartIndex"
+
+    # --- Dependency cycle rejection: fail fast, launch no cycle worker, keep independent tasks running ---
+    $cycleWtA = Join-Path $wtRoot 'parallel-cycle-a'
+    $cycleTasks = @(
+        [ordered]@{ id = 'cycle-a'; title = 'Cycle A'; branch = 'worker/cycle-a'; worktree = $cycleWtA; dependsOn = @('cycle-b'); plannedFiles = @('src/cycle-a-production.ts'); prompt = 'Cycle A.'; maxAttempts = 1 },
+        [ordered]@{ id = 'cycle-b'; title = 'Cycle B'; branch = 'worker/cycle-b'; dependsOn = @('cycle-a'); plannedFiles = @('src/cycle-b-production.ts'); prompt = 'Cycle B.'; maxAttempts = 1 },
+        [ordered]@{ id = 'cycle-child'; title = 'Cycle Child'; branch = 'worker/cycle-child'; dependsOn = @('cycle-a'); plannedFiles = @('src/cycle-child-production.ts'); prompt = 'Cycle child.'; maxAttempts = 1 },
+        [ordered]@{ id = 'cycle-ok'; title = 'Cycle OK'; branch = 'worker/cycle-ok'; plannedFiles = @('src/cycle-ok-production.ts'); prompt = 'Create src/cycle-ok-production.ts and commit it.'; maxAttempts = 1 }
+    )
+    $cycleTraceBefore = @(Get-TraceLines).Count
+    $cycleRun = Invoke-SchedulerRun -Name 'dependency-cycle' -Tasks $cycleTasks -ExtraArgs @(
+        '-DefaultMaxAttempts', '1',
+        '-TotalTimeoutSeconds', '30'
+    )
+    $cycleA = $cycleRun.ById['cycle-a']
+    $cycleB = $cycleRun.ById['cycle-b']
+    $cycleChild = $cycleRun.ById['cycle-child']
+    $cycleOk = $cycleRun.ById['cycle-ok']
+    $cycleNewTrace = @(Get-TraceLines | Select-Object -Skip $cycleTraceBefore)
+    $cycleTraceHits = @($cycleNewTrace | Where-Object { $_ -match "`t(cycle-a|cycle-b|cycle-child)`t" }).Count
+    $cycleEvents = @($cycleRun.Summary.Events | Where-Object { $_.Type -eq 'dependency_cycle_rejected' })
+    Check 'cycle_rejected_fast' ($cycleRun.ExitCode -eq 1 -and $cycleRun.Elapsed -lt 25 -and $cycleEvents.Count -eq 1) "exit=$($cycleRun.ExitCode) elapsed=$($cycleRun.Elapsed) events=$($cycleEvents.Count)"
+    Check 'cycle_nodes_marked' ($cycleA.Status -eq 'Fail' -and $cycleB.Status -eq 'Fail' -and ([string]$cycleA.Error) -match '^dependency_cycle:' -and ([string]$cycleB.Error) -match '^dependency_cycle:' -and @($cycleRun.Summary.DependencyGraph.CycleNodes).Count -eq 2) "a=$($cycleA.Status):$($cycleA.Error) b=$($cycleB.Status):$($cycleB.Error) cycles=$(@($cycleRun.Summary.DependencyGraph.CycleNodes) -join ',')"
+    Check 'cycle_dependent_failed' ($cycleChild.Status -eq 'Fail' -and ([string]$cycleChild.Error) -eq 'dependency_failed:cycle-a' -and $cycleChild.Attempts -eq 0) "child=$($cycleChild.Status):$($cycleChild.Error) attempts=$($cycleChild.Attempts)"
+    Check 'cycle_no_worker_or_worktree' ($cycleA.Attempts -eq 0 -and $cycleB.Attempts -eq 0 -and $cycleTraceHits -eq 0 -and !(Test-Path -LiteralPath $cycleWtA) -and !(Test-GitRef 'worker/cycle-a')) "attempts=$($cycleA.Attempts)/$($cycleB.Attempts) trace=$cycleTraceHits"
+    Check 'cycle_independent_task_pass' ($cycleOk.Status -eq 'Pass' -and @($cycleOk.ProductionFiles) -contains 'src/cycle-ok-production.ts') "cycle-ok=$($cycleOk.Status):$($cycleOk.Error)"
+
+    # --- Verification result cache: exact commit + command plan + dependency fingerprint reuse, input change invalidates ---
+    $cacheBuildCmd = @'
+Add-Content -LiteralPath (Join-Path $env:PARALLEL_TEST_DIR 'cache-build.count') -Value 'x'
+Start-Sleep -Milliseconds 200
+exit 0
+'@
+    $cacheTestCmd = @'
+Add-Content -LiteralPath (Join-Path $env:PARALLEL_TEST_DIR 'cache-test.count') -Value 'x'
+Start-Sleep -Milliseconds 200
+exit 0
+'@
+    $cacheCiCmd = @'
+Add-Content -LiteralPath (Join-Path $env:PARALLEL_TEST_DIR 'cache-ci.count') -Value 'x'
+Start-Sleep -Milliseconds 200
+exit 0
+'@
+    $cacheTestInvalidatedCmd = @'
+Add-Content -LiteralPath (Join-Path $env:PARALLEL_TEST_DIR 'cache-test-invalidated.count') -Value 'x'
+Start-Sleep -Milliseconds 200
+exit 0
+'@
+    function New-CacheTask([string]$Suffix, [string]$TestCommandText) {
+        return [ordered]@{
+            id = 'cache-task'
+            title = 'Cache Task ' + $Suffix
+            branch = 'worker/cache-task-' + $Suffix
+            worktree = (Join-Path $wtRoot ('parallel-cache-task-' + $Suffix))
+            plannedFiles = @('src/cache-task-production.ts')
+            prompt = 'Create src/cache-task-production.ts and commit it.'
+            buildCommand = $cacheBuildCmd
+            testCommand = $TestCommandText
+            ciWaitCommand = $cacheCiCmd
+            maxAttempts = 1
+        }
+    }
+    $cacheRun1 = Invoke-SchedulerRun -Name 'verify-cache-seed' -Tasks @((New-CacheTask '1' $cacheTestCmd)) -ExtraArgs @(
+        '-DefaultMaxAttempts', '1',
+        '-TotalTimeoutSeconds', '60'
+    )
+    $cacheTask1 = $cacheRun1.ById['cache-task']
+    $cacheCommit1 = [string]$cacheTask1.CommitSha
+    $cacheBuildLines1 = @(Get-Content -LiteralPath (Join-Path $baseDir 'cache-build.count') -ErrorAction SilentlyContinue).Count
+    $cacheTestLines1 = @(Get-Content -LiteralPath (Join-Path $baseDir 'cache-test.count') -ErrorAction SilentlyContinue).Count
+    $cacheCiLines1 = @(Get-Content -LiteralPath (Join-Path $baseDir 'cache-ci.count') -ErrorAction SilentlyContinue).Count
+    Check 'cache_seed_pass' ($cacheTask1.Status -eq 'Pass' -and $cacheCommit1.Length -eq 40 -and $cacheTask1.BuildExitCode -eq 0 -and $cacheTask1.TestExitCode -eq 0 -and $cacheTask1.CiExitCode -eq 0 -and !$cacheTask1.BuildCacheHit -and !$cacheTask1.TestCacheHit -and !$cacheTask1.CiCacheHit) "status=$($cacheTask1.Status) error=$($cacheTask1.Error) commit=$cacheCommit1"
+    Check 'cache_seed_ran_once' ($cacheBuildLines1 -eq 1 -and $cacheTestLines1 -eq 1 -and $cacheCiLines1 -eq 1 -and [int]$cacheRun1.Summary.VerifyCache.Lookups -ge 3 -and [int]$cacheRun1.Summary.VerifyCache.Writes -ge 3) "build=$cacheBuildLines1 test=$cacheTestLines1 ci=$cacheCiLines1 cache=$($cacheRun1.Summary.VerifyCache | ConvertTo-Json -Compress)"
+    $cacheRun2 = Invoke-SchedulerRun -Name 'verify-cache-hit' -Tasks @((New-CacheTask '2' $cacheTestCmd)) -ExtraArgs @(
+        '-DefaultMaxAttempts', '1',
+        '-TotalTimeoutSeconds', '60'
+    )
+    $cacheTask2 = $cacheRun2.ById['cache-task']
+    $cacheBuildLines2 = @(Get-Content -LiteralPath (Join-Path $baseDir 'cache-build.count') -ErrorAction SilentlyContinue).Count
+    $cacheTestLines2 = @(Get-Content -LiteralPath (Join-Path $baseDir 'cache-test.count') -ErrorAction SilentlyContinue).Count
+    $cacheCiLines2 = @(Get-Content -LiteralPath (Join-Path $baseDir 'cache-ci.count') -ErrorAction SilentlyContinue).Count
+    $cacheHitEvents2 = @($cacheRun2.Summary.Events | Where-Object { $_.Type -eq 'verify_cache_hit' }).Count
+    $cacheVerifyStarts2 = @($cacheRun2.Summary.Events | Where-Object { $_.Type -eq 'verify_start' }).Count
+    Check 'cache_hit_same_exact_commit' ($cacheTask2.Status -eq 'Pass' -and [string]$cacheTask2.CommitSha -eq $cacheCommit1 -and $cacheTask2.BuildCacheHit -and $cacheTask2.TestCacheHit -and $cacheTask2.CiCacheHit -and $cacheTask2.BuildExitCode -eq 0 -and $cacheTask2.TestExitCode -eq 0 -and $cacheTask2.CiExitCode -eq 0) "status=$($cacheTask2.Status) commit=$($cacheTask2.CommitSha) expected=$cacheCommit1 hits=$($cacheTask2.BuildCacheHit)/$($cacheTask2.TestCacheHit)/$($cacheTask2.CiCacheHit)"
+    Check 'cache_hit_skips_commands' ($cacheBuildLines2 -eq 1 -and $cacheTestLines2 -eq 1 -and $cacheCiLines2 -eq 1 -and $cacheHitEvents2 -eq 3 -and $cacheVerifyStarts2 -eq 0 -and [int]$cacheRun2.Summary.VerifyCache.Hits -ge 3 -and [int]$cacheRun2.Summary.VerifyCache.Writes -eq 0) "build=$cacheBuildLines2 test=$cacheTestLines2 ci=$cacheCiLines2 hits=$cacheHitEvents2 starts=$cacheVerifyStarts2 cache=$($cacheRun2.Summary.VerifyCache | ConvertTo-Json -Compress)"
+    $cacheRun3 = Invoke-SchedulerRun -Name 'verify-cache-invalidated' -Tasks @((New-CacheTask '3' $cacheTestInvalidatedCmd)) -ExtraArgs @(
+        '-DefaultMaxAttempts', '1',
+        '-TotalTimeoutSeconds', '60'
+    )
+    $cacheTask3 = $cacheRun3.ById['cache-task']
+    $cacheBuildLines3 = @(Get-Content -LiteralPath (Join-Path $baseDir 'cache-build.count') -ErrorAction SilentlyContinue).Count
+    $cacheCiLines3 = @(Get-Content -LiteralPath (Join-Path $baseDir 'cache-ci.count') -ErrorAction SilentlyContinue).Count
+    $cacheInvalidatedLines = @(Get-Content -LiteralPath (Join-Path $baseDir 'cache-test-invalidated.count') -ErrorAction SilentlyContinue).Count
+    Check 'cache_input_change_invalidates' ($cacheTask3.Status -eq 'Pass' -and [string]$cacheTask3.CommitSha -eq $cacheCommit1 -and !$cacheTask3.BuildCacheHit -and !$cacheTask3.TestCacheHit -and !$cacheTask3.CiCacheHit -and $cacheBuildLines3 -eq 2 -and $cacheCiLines3 -eq 2 -and $cacheInvalidatedLines -eq 1) "status=$($cacheTask3.Status) commit=$($cacheTask3.CommitSha) hits=$($cacheTask3.BuildCacheHit)/$($cacheTask3.TestCacheHit)/$($cacheTask3.CiCacheHit) build=$cacheBuildLines3 ci=$cacheCiLines3 invalidated=$cacheInvalidatedLines"
+
+    # --- Failure classification and targeted repair: test failure returns to worker; CI failure retries only CI node ---
+    $repairRun = Invoke-SchedulerRun -Name 'repair-test-failure' -Tasks @(
+        [ordered]@{ id = 'repair-task'; title = 'Repair Task'; branch = 'worker/repair-task'; plannedFiles = @('src/repair-task-production.ts'); prompt = 'Create src/repair-task-production.ts and fix test failure with a new production commit.'; testCommand = "if (!(Select-String -LiteralPath 'src/repair-task-production.ts' -Pattern 'fixed = true' -Quiet)) { exit 7 }; exit 0"; maxAttempts = 2; retryBaseDelaySeconds = 0.2 }
+    ) -ExtraArgs @(
+        '-DefaultMaxAttempts', '2',
+        '-RetryBaseDelaySeconds', '0.2',
+        '-RetryMaxDelaySeconds', '1',
+        '-TotalTimeoutSeconds', '60'
+    )
+    $repairTask = $repairRun.ById['repair-task']
+    $repairAttempts = @($repairTask.AttemptHistory)
+    $repairPromptDir = Join-Path (Split-Path -Path $repairRun.SummaryPath -Parent) 'prompts'
+    $repairPrompt2 = Join-Path $repairPromptDir 'task-repair-task-attempt-2.md'
+    $repairPromptText = ''
+    if (Test-Path -LiteralPath $repairPrompt2) { $repairPromptText = [IO.File]::ReadAllText($repairPrompt2, [Text.Encoding]::UTF8) }
+    Check 'repair_test_pass_second_attempt' ($repairTask.Status -eq 'Pass' -and $repairTask.Attempts -eq 2 -and $repairTask.TestExitCode -eq 0 -and @($repairTask.RepairRecords).Count -eq 1 -and [string]$repairTask.RepairRecords[0].Node -eq 'worker' -and [string]$repairTask.RepairRecords[0].Stage -eq 'test' -and [int]$repairTask.RepairRecords[0].ExitCode -eq 7) "status=$($repairTask.Status) attempts=$($repairTask.Attempts) error=$($repairTask.Error) repairs=$(@($repairTask.RepairRecords).Count)"
+    Check 'repair_new_production_commit' ($repairAttempts.Count -eq 2 -and ([string]$repairAttempts[0].CommitSha).Length -eq 40 -and ([string]$repairAttempts[1].CommitSha).Length -eq 40 -and [string]$repairAttempts[0].CommitSha -ne [string]$repairAttempts[1].CommitSha -and [string]$repairAttempts[0].Outcome -eq 'repair' -and [string]$repairAttempts[1].Outcome -eq 'pass') "attempts=$($repairAttempts | ConvertTo-Json -Depth 3 -Compress)"
+    Check 'repair_prompt_has_context' ($repairPromptText -match 'Repair context' -and $repairPromptText -match 'FailureClass: test_failed' -and $repairPromptText -match 'RepairNode: worker') "prompt=$repairPrompt2 exists=$(Test-Path -LiteralPath $repairPrompt2) text=$($repairPromptText.Substring([Math]::Max(0, $repairPromptText.Length - 500)))"
+
+    $ciRepairTestCmd = @'
+Add-Content -LiteralPath (Join-Path $env:PARALLEL_TEST_DIR 'ci-repair-test.count') -Value 'x'
+exit 0
+'@
+    $ciRepairCiCmd = @'
+$counter = Join-Path $env:PARALLEL_TEST_DIR 'ci-repair-ci.count'
+$count = 0
+if (Test-Path -LiteralPath $counter) { $count = @(Get-Content -LiteralPath $counter).Count }
+Add-Content -LiteralPath $counter -Value 'x'
+if ($count -lt 1) { exit 5 }
+exit 0
+'@
+    $ciRepairRun = Invoke-SchedulerRun -Name 'repair-ci-failure' -Tasks @(
+        [ordered]@{ id = 'ci-repair-task'; title = 'CI Repair Task'; branch = 'worker/ci-repair-task'; plannedFiles = @('src/ci-repair-task-production.ts'); prompt = 'Create src/ci-repair-task-production.ts and commit it.'; testCommand = $ciRepairTestCmd; ciWaitCommand = $ciRepairCiCmd; maxAttempts = 2; retryBaseDelaySeconds = 0.2 }
+    ) -ExtraArgs @(
+        '-DefaultMaxAttempts', '2',
+        '-RetryBaseDelaySeconds', '0.2',
+        '-RetryMaxDelaySeconds', '1',
+        '-TotalTimeoutSeconds', '60'
+    )
+    $ciRepairTask = $ciRepairRun.ById['ci-repair-task']
+    $ciRepairEvents = @($ciRepairRun.Summary.Events)
+    $ciRepairWorkerStarts = @($ciRepairEvents | Where-Object { $_.Type -eq 'worker_start' -and $_.TaskId -eq 'ci-repair-task' }).Count
+    $ciRepairCiStarts = @($ciRepairEvents | Where-Object { $_.Type -eq 'verify_start' -and $_.TaskId -eq 'ci-repair-task' -and ([string]$_.Message) -match 'kind=ciwait' }).Count
+    $ciRepairTestLines = @(Get-Content -LiteralPath (Join-Path $baseDir 'ci-repair-test.count') -ErrorAction SilentlyContinue).Count
+    $ciRepairCiLines = @(Get-Content -LiteralPath (Join-Path $baseDir 'ci-repair-ci.count') -ErrorAction SilentlyContinue).Count
+    Check 'ci_repair_pass_without_worker_rerun' ($ciRepairTask.Status -eq 'Pass' -and $ciRepairTask.Attempts -eq 1 -and $ciRepairTask.CiAttempts -eq 2 -and $ciRepairTask.TestExitCode -eq 0 -and $ciRepairTask.CiExitCode -eq 0 -and @($ciRepairTask.RepairRecords).Count -eq 1 -and [string]$ciRepairTask.RepairRecords[0].Node -eq 'ci' -and [string]$ciRepairTask.RepairRecords[0].Stage -eq 'ciwait' -and [int]$ciRepairTask.RepairRecords[0].ExitCode -eq 5) "status=$($ciRepairTask.Status) attempts=$($ciRepairTask.Attempts) ciAttempts=$($ciRepairTask.CiAttempts) error=$($ciRepairTask.Error)"
+    Check 'ci_repair_targeted_ci_only' ($ciRepairWorkerStarts -eq 1 -and $ciRepairCiStarts -eq 2 -and $ciRepairTestLines -eq 1 -and $ciRepairCiLines -eq 2) "workerStarts=$ciRepairWorkerStarts ciStarts=$ciRepairCiStarts test=$ciRepairTestLines ci=$ciRepairCiLines"
 
     $result = [ordered]@{
         test = 'parallel-delivery-scheduler'

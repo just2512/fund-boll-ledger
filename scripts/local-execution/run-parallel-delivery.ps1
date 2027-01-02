@@ -10,7 +10,7 @@ param(
     [string]$GhExecutable = '',
     [double]$PrQueryTimeoutSeconds = 30,
     [switch]$AllowUnknownOpenPr,
-    [int]$MaxConcurrency = 3,
+    [int]$MaxConcurrency = 0,
     [int]$DefaultMaxAttempts = 3,
     [double]$RetryBaseDelaySeconds = 2,
     [double]$RetryMaxDelaySeconds = 30,
@@ -20,7 +20,7 @@ param(
 $ErrorActionPreference = 'Continue'
 $startTaskPath = Join-Path $PSScriptRoot 'start-task.ps1'
 if (!(Test-Path -LiteralPath $startTaskPath)) { throw "start-task.ps1 missing: $startTaskPath" }
-if ($MaxConcurrency -lt 1) { throw 'MaxConcurrency must be >= 1' }
+if ($MaxConcurrency -lt 0) { throw 'MaxConcurrency must be >= 0 (0 = dynamic dependency-graph concurrency)' }
 if ($TotalTimeoutSeconds -le 0) { throw 'TotalTimeoutSeconds must be > 0' }
 if ($PrQueryTimeoutSeconds -le 0) { throw 'PrQueryTimeoutSeconds must be > 0' }
 if ($RepoSlug -and $RepoSlug -notmatch '^[A-Za-z0-9._-]+/[A-Za-z0-9._-]+$') { throw "Invalid RepoSlug: $RepoSlug" }
@@ -235,6 +235,112 @@ function Enter-ExecutionFileLock([string]$LockPath, [double]$TimeoutSeconds) {
             if ((Get-Date) -ge $lockDeadline) { return $null }
             Start-Sleep -Milliseconds 50
         }
+    }
+}
+
+function Get-TextSha256([string]$Text) {
+    $sha = [Security.Cryptography.SHA256]::Create()
+    try {
+        $bytes = [Text.Encoding]::UTF8.GetBytes([string]$Text)
+        return (($sha.ComputeHash($bytes) | ForEach-Object { $_.ToString('x2') }) -join '')
+    } finally {
+        $sha.Dispose()
+    }
+}
+
+function Get-VerificationPlanDigest([object]$Task) {
+    $plan = @(
+        'build=' + ([string]$Task.BuildCommand).Trim(),
+        'test=' + ([string]$Task.TestCommand).Trim(),
+        'ci=' + ([string]$Task.CiWaitCommand).Trim()
+    ) -join "`n"
+    return Get-TextSha256 $plan
+}
+
+function Get-DependencyFingerprint([object]$Task) {
+    $parts = New-Object System.Collections.ArrayList
+    foreach ($depId in @($Task.DependsOn | Sort-Object)) {
+        $dep = $script:taskById[$depId]
+        if ($null -eq $dep) { [void]$parts.Add([string]$depId + ':missing'); continue }
+        [void]$parts.Add([string]$depId + ':' + [string]$dep.CommitSha + ':' + (Get-VerificationPlanDigest $dep))
+    }
+    return ((@($parts)) -join ';')
+}
+
+function Get-VerificationCacheKey([object]$Task, [string]$Kind, [string]$CommandText) {
+    $material = @(
+        'schema=1',
+        'repo=' + $script:repoRoot,
+        'kind=' + $Kind,
+        'commit=' + [string]$Task.CommitSha,
+        'command=' + (Get-TextSha256 ([string]$CommandText).Trim()),
+        'plan=' + (Get-VerificationPlanDigest $Task),
+        'dependencies=' + (Get-DependencyFingerprint $Task)
+    ) -join "`n"
+    return Get-TextSha256 $material
+}
+
+function Get-VerificationCacheLookup([object]$Task, [string]$Kind, [string]$CommandText) {
+    if (!$Task.CommitSha -or [string]::IsNullOrWhiteSpace($CommandText)) {
+        return [pscustomobject]@{ Hit = $false; Key = ''; Record = $null }
+    }
+    $key = Get-VerificationCacheKey $Task $Kind $CommandText
+    $script:verifyCacheStats.Lookups += 1
+    $cachePath = Join-Path $script:verifyCacheDir ($key + '.json')
+    if (!(Test-Path -LiteralPath $cachePath)) {
+        $script:verifyCacheStats.Misses += 1
+        return [pscustomobject]@{ Hit = $false; Key = $key; Record = $null }
+    }
+    try {
+        $record = [IO.File]::ReadAllText($cachePath, [Text.Encoding]::UTF8) | ConvertFrom-Json
+    } catch {
+        $script:verifyCacheStats.Misses += 1
+        return [pscustomobject]@{ Hit = $false; Key = $key; Record = $null }
+    }
+    if ($null -ne $record -and [string]$record.Key -eq $key -and [int]$record.ExitCode -eq 0 -and [string]$record.Kind -eq $Kind -and [string]$record.CommitSha -eq [string]$Task.CommitSha) {
+        $script:verifyCacheStats.Hits += 1
+        return [pscustomobject]@{ Hit = $true; Key = $key; Record = $record }
+    }
+    $script:verifyCacheStats.Misses += 1
+    return [pscustomobject]@{ Hit = $false; Key = $key; Record = $null }
+}
+
+function Save-VerificationCacheRecord([object]$Task, [string]$Kind, [string]$CommandText, [int]$ExitCode) {
+    if ($ExitCode -ne 0 -or !$Task.CommitSha -or [string]::IsNullOrWhiteSpace($CommandText)) { return }
+    $key = Get-VerificationCacheKey $Task $Kind $CommandText
+    try {
+        if (!(Test-Path -LiteralPath $script:verifyCacheDir)) {
+            New-Item -ItemType Directory -Force -Path $script:verifyCacheDir -ErrorAction Stop | Out-Null
+        }
+        $lock = Enter-ExecutionFileLock $script:verifyCacheLockPath 15
+        if ($null -eq $lock) {
+            Add-SchedulerEvent 'verify_cache_write_skipped' $Task.Id ("kind=$Kind reason=cache_lock_timeout")
+            return
+        }
+        try {
+            $tmpPath = Join-Path $script:verifyCacheDir ($key + '.tmp.' + $PID + '.' + [guid]::NewGuid().ToString('N').Substring(0, 8))
+            $record = [ordered]@{
+                SchemaVersion = 1
+                Key = $key
+                Kind = $Kind
+                Repo = $script:repoRoot
+                CommitSha = $Task.CommitSha
+                CommandSha256 = (Get-TextSha256 ([string]$CommandText).Trim())
+                PlanDigest = (Get-VerificationPlanDigest $Task)
+                DependencyFingerprint = (Get-DependencyFingerprint $Task)
+                ExitCode = 0
+                VerifiedAt = (Get-Date).ToString('o')
+                TaskId = $Task.Id
+                Branch = $Task.Branch
+            }
+            Write-JsonFile $tmpPath $record
+            Move-Item -LiteralPath $tmpPath -Destination (Join-Path $script:verifyCacheDir ($key + '.json')) -Force -ErrorAction Stop
+            $script:verifyCacheStats.Writes += 1
+        } finally {
+            $lock.Dispose()
+        }
+    } catch {
+        Add-SchedulerEvent 'verify_cache_write_failed' $Task.Id ("kind=$Kind error=" + $_.Exception.Message)
     }
 }
 
@@ -495,6 +601,11 @@ $repoRoot = (Resolve-Path -LiteralPath $Repo).Path.TrimEnd('\')
 $wtRoot = (Resolve-Path -LiteralPath $WorktreeRoot).Path.TrimEnd('\')
 $dataRoot = (Resolve-Path -LiteralPath $DataRoot).Path.TrimEnd('\')
 $worktreeInitLockPath = Join-Path $dataRoot 'worktree-init.lock'
+$script:repoRoot = $repoRoot
+$script:verifyCacheDir = Join-Path $dataRoot 'parallel-delivery\cache\verify'
+$script:verifyCacheLockPath = Join-Path $dataRoot 'parallel-delivery\cache\verify.lock'
+$script:verifyCacheStats = [ordered]@{ Lookups = 0; Hits = 0; Misses = 0; Writes = 0 }
+$script:taskById = @{}
 
 $mainSha = ((& git -C $repoRoot rev-parse main 2>$null) -join '').Trim()
 $originMainSha = ((& git -C $repoRoot rev-parse origin/main 2>$null) -join '').Trim()
@@ -602,6 +713,7 @@ foreach ($inputTask in $taskInputs) {
         BaseSha = [string](Get-TaskValue $inputTask @('baseSha', 'BaseSha') $mainSha)
         PlannedFiles = $plannedFiles
         DependsOn = $dependsOn
+        BuildCommand = [string](Get-TaskValue $inputTask @('buildCommand', 'BuildCommand') '')
         TestCommand = [string](Get-TaskValue $inputTask @('testCommand', 'TestCommand') '')
         CiWaitCommand = [string](Get-TaskValue $inputTask @('ciWaitCommand', 'CiWaitCommand') '')
         AllowDirty = [bool](Get-TaskValue $inputTask @('allowDirty', 'AllowDirty') $false)
@@ -619,8 +731,21 @@ foreach ($inputTask in $taskInputs) {
         DirtyFiles = @()
         WorkerExitCode = $null
         ManifestStatus = $null
+        BuildExitCode = $null
         TestExitCode = $null
         CiExitCode = $null
+        BuildCacheHit = $false
+        TestCacheHit = $false
+        CiCacheHit = $false
+        BuildVerifiedSha = $null
+        TestVerifiedSha = $null
+        CiVerifiedSha = $null
+        AttemptStartHead = $null
+        CiAttempts = 0
+        FailureClass = ''
+        RepairNode = ''
+        LastRepairContext = $null
+        RepairRecords = @()
         Error = ''
         BaseHead = $null
         WorktreeReady = $false
@@ -641,6 +766,12 @@ foreach ($inputTask in $taskInputs) {
     }
     $null = $tasks.Add($task)
 }
+
+$taskById = @{}
+foreach ($task in $tasks) {
+    if ($task.Id -and !$taskById.ContainsKey($task.Id)) { $taskById[$task.Id] = $task }
+}
+$script:taskById = $taskById
 
 foreach ($task in $tasks) {
     if (!$task.Id -or $task.Id -notmatch '^[A-Za-z0-9._-]+$') {
@@ -770,7 +901,82 @@ if ($openPrQuery.Applicable -and $openPrQuery.Status -ne 'ok') {
         Add-SchedulerEvent 'open_pr_block' '' ("status=$($openPrQuery.Status) reason=$($openPrQuery.Reason) blocked=" + @($tasks | Where-Object { ([string]$_.Error) -like 'open_pr_query_unknown:*' }).Count)
     }
 }
-Add-SchedulerEvent 'queue_loaded' '' ("tasks=" + $tasks.Count + " valid=" + @($tasks | Where-Object { $_.Status -eq 'Pending' }).Count)
+$graphTasks = @($tasks | Where-Object { $_.Status -eq 'Pending' })
+$graphTaskIds = @{}
+foreach ($graphTask in $graphTasks) { $graphTaskIds[$graphTask.Id] = $true }
+$graphIndegree = @{}
+$graphDependents = @{}
+$graphEdgeCount = 0
+foreach ($graphTask in $graphTasks) {
+    $graphIndegree[$graphTask.Id] = 0
+    $graphDependents[$graphTask.Id] = New-Object System.Collections.ArrayList
+}
+foreach ($graphTask in $graphTasks) {
+    foreach ($depId in $graphTask.DependsOn) {
+        if ($graphTaskIds.ContainsKey([string]$depId)) {
+            $graphIndegree[$graphTask.Id] += 1
+            $graphEdgeCount += 1
+            $null = $graphDependents[[string]$depId].Add($graphTask.Id)
+        }
+    }
+}
+$graphQueue = New-Object System.Collections.Generic.Queue[string]
+foreach ($graphTask in $graphTasks) {
+    if ($graphIndegree[$graphTask.Id] -eq 0) { $graphQueue.Enqueue([string]$graphTask.Id) }
+}
+$topologicalOrder = New-Object System.Collections.ArrayList
+while ($graphQueue.Count -gt 0) {
+    $currentId = $graphQueue.Dequeue()
+    [void]$topologicalOrder.Add($currentId)
+    foreach ($childId in @($graphDependents[$currentId])) {
+        $graphIndegree[$childId] -= 1
+        if ($graphIndegree[$childId] -eq 0) { $graphQueue.Enqueue([string]$childId) }
+    }
+}
+$cycleNodes = @()
+$remainingCycleCandidates = @($graphTasks | Where-Object { $graphIndegree[$_.Id] -gt 0 } | ForEach-Object { [string]$_.Id })
+if ($remainingCycleCandidates.Count -gt 0) {
+    $remainingSet = @{}
+    foreach ($remainingId in $remainingCycleCandidates) { $remainingSet[$remainingId] = $true }
+    $cycleSet = @{}
+    foreach ($candidateId in $remainingCycleCandidates) {
+        $stack = New-Object System.Collections.Generic.Stack[string]
+        foreach ($depId in $taskById[$candidateId].DependsOn) {
+            if ($remainingSet.ContainsKey([string]$depId)) { $stack.Push([string]$depId) }
+        }
+        $visited = @{}
+        while ($stack.Count -gt 0) {
+            $currentId = $stack.Pop()
+            if ($currentId -eq $candidateId) { $cycleSet[$candidateId] = $true; break }
+            if ($visited.ContainsKey($currentId)) { continue }
+            $visited[$currentId] = $true
+            foreach ($nextDepId in $taskById[$currentId].DependsOn) {
+                if ($remainingSet.ContainsKey([string]$nextDepId)) { $stack.Push([string]$nextDepId) }
+            }
+        }
+    }
+    $cycleNodes = @($cycleSet.Keys | Sort-Object)
+    if ($cycleNodes.Count -eq 0) { $cycleNodes = @($remainingCycleCandidates | Sort-Object) }
+}
+if ($cycleNodes.Count -gt 0) {
+    $cycleMessage = 'dependency_cycle:' + (@($cycleNodes | Sort-Object) -join ',')
+    foreach ($cycleId in $cycleNodes) {
+        $cycleTask = $taskById[$cycleId]
+        if ($cycleTask -and $cycleTask.Status -eq 'Pending') {
+            $cycleTask.ValidationError = $cycleMessage
+            Fail-Task $cycleTask $cycleMessage
+        }
+    }
+    Add-SchedulerEvent 'dependency_cycle_rejected' '' ("tasks=" + (@($cycleNodes | Sort-Object) -join ','))
+}
+$dependencyGraph = [ordered]@{
+    Policy = $(if ($MaxConcurrency -eq 0) { 'dependency_graph' } else { 'capped' })
+    NodeCount = @($graphTasks).Count
+    EdgeCount = $graphEdgeCount
+    TopologicalOrder = @($topologicalOrder)
+    CycleNodes = @($cycleNodes | Sort-Object)
+}
+Add-SchedulerEvent 'queue_loaded' '' ("tasks=" + $tasks.Count + " valid=" + @($tasks | Where-Object { $_.Status -eq 'Pending' }).Count + " graphNodes=" + $dependencyGraph.NodeCount + " graphEdges=" + $dependencyGraph.EdgeCount + " cycleNodes=" + @($dependencyGraph.CycleNodes).Count + " policy=" + $dependencyGraph.Policy)
 
 $deadline = (Get-Date).AddSeconds($TotalTimeoutSeconds)
 # Reservation marker: protects every scheduled worktree/branch from concurrent finish-task recycling
@@ -849,12 +1055,29 @@ function Start-WorkerAttempt([object]$Task) {
         }
     }
     $Task.Attempts += 1
+    $Task.AttemptStartHead = ((& git -C $Task.Worktree rev-parse --verify HEAD 2>$null) -join '').Trim()
+    if (!$Task.AttemptStartHead) { Fail-Task $Task 'attempt_head_unresolved'; return }
     $safeId = ($Task.Id -replace '[^A-Za-z0-9._-]', '_')
     if ($safeId.Length -gt 48) { $safeId = $safeId.Substring(0, 48) }
     $jobId = "pd-$safeId-$runShort-a$($Task.Attempts)"
     if ($jobId.Length -gt 100) { $jobId = $jobId.Substring(0, 100) }
     $promptFile = Join-Path $promptDir ("task-$safeId-attempt-$($Task.Attempts).md")
     $metaFile = $promptFile + '.json'
+    $repairBlockText = ''
+    if ($isRetry -and $null -ne $Task.LastRepairContext) {
+        $repairBlockText = @(
+            '',
+            '',
+            'Repair context (failure classified; return to the repair node without rerunning unrelated completed stages):',
+            ('FailureClass: ' + [string]$Task.LastRepairContext.FailureClass),
+            ('RepairNode: ' + [string]$Task.LastRepairContext.RepairNode),
+            ('FailedStage: ' + [string]$Task.LastRepairContext.Stage),
+            ('ExitCode: ' + [string]$Task.LastRepairContext.ExitCode),
+            ('Log: ' + [string]$Task.LastRepairContext.LogPath),
+            ('Existing commit: ' + [string]$Task.CommitSha),
+            'Make the minimal fix in the assigned worktree, create a new production-code commit, and report verification.'
+        ) -join "`r`n"
+    }
     $promptText = @(
         "Worker task: $($Task.Title)",
         "TaskId: $($Task.Id)",
@@ -871,6 +1094,7 @@ function Start-WorkerAttempt([object]$Task) {
         'Task instructions:',
         $Task.Prompt
     ) -join "`r`n"
+    $promptText += $repairBlockText
     [IO.File]::WriteAllText($promptFile, $promptText, (New-Object System.Text.UTF8Encoding($false)))
     Write-JsonFile $metaFile ([ordered]@{
         TaskId = $Task.Id
@@ -967,17 +1191,129 @@ function Start-Verification([object]$Task, [string]$Kind, [string]$CommandText) 
     }
     $Task.Status = 'Verifying'
     if ($Task.CurrentAttempt) { $Task.CurrentAttempt.Outcome = 'verifying' }
+    if ($Kind -eq 'ciwait') { $Task.CiAttempts += 1 }
     Add-SchedulerEvent 'verify_start' $Task.Id ("kind=$Kind attempt=$($Task.Attempts)")
+}
+
+function Get-RetryDelaySeconds([object]$Task, [int]$CompletedAttempts) {
+    $delay = $Task.RetryBaseDelaySeconds * [Math]::Pow(2, [Math]::Max(0, $CompletedAttempts - 1))
+    if ($delay -gt $RetryMaxDelaySeconds) { $delay = $RetryMaxDelaySeconds }
+    if ($delay -lt 0) { $delay = 0 }
+    return $delay
 }
 
 function Finish-TaskPass([object]$Task) {
     if ($Task.Status -in @('Pass', 'Fail')) { return }
     $Task.Status = 'Pass'
+    $Task.RepairNode = ''
+    $Task.FailureClass = ''
     $Task.EndedAt = (Get-Date).ToString('o')
-    if ($Task.CurrentAttempt -and $Task.CurrentAttempt.Outcome -in @('running', 'worker_ok', 'verifying')) {
+    if ($Task.CurrentAttempt -and $Task.CurrentAttempt.Outcome -in @('running', 'worker_ok', 'verifying', 'repair')) {
         $Task.CurrentAttempt.Outcome = 'pass'
     }
     Add-SchedulerEvent 'task_pass' $Task.Id ("commit=$($Task.CommitSha) changed=$($Task.ChangedFiles.Count)")
+}
+
+function Handle-VerificationFailure([object]$Task, [string]$Kind, [int]$ExitCode, [string]$LogPath) {
+    if ($Kind -eq 'ciwait') {
+        $Task.CiExitCode = $ExitCode
+        $Task.FailureClass = 'ci_wait_failed'
+        $Task.RepairNode = 'ci'
+        if ($Task.CiAttempts -lt $Task.MaxAttempts) {
+            $delay = Get-RetryDelaySeconds $Task $Task.CiAttempts
+            $nextRetryAt = (Get-Date).AddSeconds($delay)
+            $repairRecord = [ordered]@{
+                Attempt = $Task.Attempts
+                Node = 'ci'
+                Stage = 'ciwait'
+                ExitCode = $ExitCode
+                DelaySeconds = $delay
+                Reason = 'ci_wait_failed'
+                NextRetryAt = $nextRetryAt.ToString('o')
+                Log = $LogPath
+            }
+            $Task.RepairRecords += [pscustomobject]$repairRecord
+            $Task.LastRepairContext = [pscustomobject]@{ FailureClass = 'ci_wait_failed'; RepairNode = 'ci'; Stage = 'ciwait'; ExitCode = $ExitCode; LogPath = $LogPath }
+            $Task.NextRetryAt = $nextRetryAt
+            $Task.Status = 'Retrying'
+            if ($Task.CurrentAttempt) { $Task.CurrentAttempt.Outcome = 'repair'; $Task.CurrentAttempt.Error = "repair_scheduled:ci_wait_failed:exit=$ExitCode" }
+            Add-SchedulerEvent 'repair_scheduled' $Task.Id ("node=ci stage=ciwait ciAttempt=$($Task.CiAttempts) delay=$delay exit=$ExitCode")
+            return
+        }
+        Fail-Task $Task "ci_wait_failed:exit=$ExitCode"
+        return
+    }
+    $failureClass = if ($Kind -eq 'build') { 'build_failed' } else { 'test_failed' }
+    if ($Kind -eq 'build') { $Task.BuildExitCode = $ExitCode } else { $Task.TestExitCode = $ExitCode }
+    $Task.FailureClass = $failureClass
+    $Task.RepairNode = 'worker'
+    if ($Task.Attempts -lt $Task.MaxAttempts) {
+        $delay = Get-RetryDelaySeconds $Task $Task.Attempts
+        $nextRetryAt = (Get-Date).AddSeconds($delay)
+        $repairRecord = [ordered]@{
+            Attempt = $Task.Attempts
+            Node = 'worker'
+            Stage = $Kind
+            ExitCode = $ExitCode
+            DelaySeconds = $delay
+            Reason = $failureClass
+            NextRetryAt = $nextRetryAt.ToString('o')
+            Log = $LogPath
+        }
+        $Task.RepairRecords += [pscustomobject]$repairRecord
+        $Task.LastRepairContext = [pscustomobject]@{ FailureClass = $failureClass; RepairNode = 'worker'; Stage = $Kind; ExitCode = $ExitCode; LogPath = $LogPath }
+        $Task.NextRetryAt = $nextRetryAt
+        $Task.Status = 'Retrying'
+        if ($Task.CurrentAttempt) { $Task.CurrentAttempt.Outcome = 'repair'; $Task.CurrentAttempt.Error = "repair_scheduled:${failureClass}:exit=$ExitCode" }
+        Add-SchedulerEvent 'repair_scheduled' $Task.Id ("node=worker stage=$Kind attempt=$($Task.Attempts) delay=$delay exit=$ExitCode")
+        return
+    }
+    Fail-Task $Task "${failureClass}:exit=$ExitCode"
+}
+
+function Advance-VerificationStage([object]$Task) {
+    if ($Task.Status -in @('Pass', 'Fail')) { return }
+    $commitSha = [string]$Task.CommitSha
+    if ($Task.BuildCommand -and $Task.BuildVerifiedSha -ne $commitSha) {
+        $lookup = Get-VerificationCacheLookup $Task 'build' $Task.BuildCommand
+        if ($lookup.Hit) {
+            $Task.BuildExitCode = 0
+            $Task.BuildCacheHit = $true
+            $Task.BuildVerifiedSha = $commitSha
+            Add-SchedulerEvent 'verify_cache_hit' $Task.Id ("kind=build commit=$commitSha key=$($lookup.Key)")
+            Advance-VerificationStage $Task
+            return
+        }
+        Start-Verification $Task 'build' $Task.BuildCommand
+        return
+    }
+    if ($Task.TestCommand -and $Task.TestVerifiedSha -ne $commitSha) {
+        $lookup = Get-VerificationCacheLookup $Task 'test' $Task.TestCommand
+        if ($lookup.Hit) {
+            $Task.TestExitCode = 0
+            $Task.TestCacheHit = $true
+            $Task.TestVerifiedSha = $commitSha
+            Add-SchedulerEvent 'verify_cache_hit' $Task.Id ("kind=test commit=$commitSha key=$($lookup.Key)")
+            Advance-VerificationStage $Task
+            return
+        }
+        Start-Verification $Task 'test' $Task.TestCommand
+        return
+    }
+    if ($Task.CiWaitCommand -and $Task.CiVerifiedSha -ne $commitSha) {
+        $lookup = Get-VerificationCacheLookup $Task 'ciwait' $Task.CiWaitCommand
+        if ($lookup.Hit) {
+            $Task.CiExitCode = 0
+            $Task.CiCacheHit = $true
+            $Task.CiVerifiedSha = $commitSha
+            Add-SchedulerEvent 'verify_cache_hit' $Task.Id ("kind=ciwait commit=$commitSha key=$($lookup.Key)")
+            Finish-TaskPass $Task
+            return
+        }
+        Start-Verification $Task 'ciwait' $Task.CiWaitCommand
+        return
+    }
+    Finish-TaskPass $Task
 }
 
 function Complete-WorkerAttempt([object]$Task) {
@@ -1030,12 +1366,19 @@ function Complete-WorkerAttempt([object]$Task) {
     if ($head -and $head -ne $Task.BaseHead) {
         $changed = @(& git -C $Task.Worktree diff --name-only ($Task.BaseHead + '..HEAD') 2>$null | Where-Object { $_ } | ForEach-Object { Normalize-RepoPath ([string]$_) })
     }
+    $attemptStartHead = [string]$Task.AttemptStartHead
+    $attemptChanged = @()
+    if ($head -and $attemptStartHead -and $head -ne $attemptStartHead) {
+        $attemptChanged = @(& git -C $Task.Worktree diff --name-only ($attemptStartHead + '..HEAD') 2>$null | Where-Object { $_ } | ForEach-Object { Normalize-RepoPath ([string]$_) })
+    }
+    $attemptProductionFiles = @($attemptChanged | Where-Object { Test-ProductionChangedFile $_ })
     $dirtyLines = @(& git -C $Task.Worktree status --porcelain 2>$null | Where-Object { $_ } | ForEach-Object { [string]$_ })
     $productionFiles = @($changed | Where-Object { Test-ProductionChangedFile $_ })
     $Task.ChangedFiles = $changed
     $Task.ProductionFiles = $productionFiles
     $Task.DirtyFiles = $dirtyLines
     $newCommit = [bool]($head -and $head -ne $Task.BaseHead)
+    $attemptNewCommit = [bool]($head -and $attemptStartHead -and $head -ne $attemptStartHead)
     if ($newCommit) { $Task.CommitSha = $head }
     $durationSeconds = $null
     $attempt = $Task.CurrentAttempt
@@ -1047,8 +1390,8 @@ function Complete-WorkerAttempt([object]$Task) {
         $attempt.ExitCode = $Task.WorkerExitCode
         $attempt.ManifestStatus = $manifestStatus
         $attempt.ClaudePid = $claudePid
-        $attempt.CommitSha = if ($newCommit) { $head } else { $null }
-        $attempt.ChangedFiles = @($changed).Count
+        $attempt.CommitSha = if ($attemptNewCommit) { $head } else { $null }
+        $attempt.ChangedFiles = @($attemptChanged).Count
         $attempt.DirtyFiles = @($dirtyLines).Count
         $attempt.OrphanedPids = @($reap.Killed)
         $attempt.OrphanedPidsRemaining = @($reap.Remaining)
@@ -1057,12 +1400,10 @@ function Complete-WorkerAttempt([object]$Task) {
     Add-SchedulerEvent 'worker_exit' $Task.Id ("attempt=$($Task.Attempts) pid=$workerPid claudePid=$claudePid exit=$($Task.WorkerExitCode) manifest=$manifestStatus head=$head changed=$($changed.Count) production=$($productionFiles.Count) dirty=$($dirtyLines.Count) orphansKilled=$(@($reap.Killed).Count) orphansRemaining=$(@($reap.Remaining).Count) durationSeconds=$durationSeconds")
 
     $claudeFailureText = Get-ClaudeFailureText $result.StdOut $result.StdErr
-    $attemptFailed = ($Task.WorkerExitCode -ne 0) -or ($manifestStatus -and $manifestStatus -notin @('finished')) -or !$newCommit -or ($productionFiles.Count -eq 0) -or ($dirtyLines.Count -gt 0)
+    $attemptFailed = ($Task.WorkerExitCode -ne 0) -or ($manifestStatus -and $manifestStatus -notin @('finished')) -or !$attemptNewCommit -or ($attemptProductionFiles.Count -eq 0) -or ($dirtyLines.Count -gt 0)
     $retryable = ($Task.WorkerExitCode -ne 0 -or ($manifestStatus -and $manifestStatus -notin @('finished'))) -and (Test-RetryableText $claudeFailureText)
-    if ($attemptFailed -and $retryable -and !$newCommit -and ($dirtyLines.Count -eq 0) -and $Task.Attempts -lt $Task.MaxAttempts) {
-        $delay = $Task.RetryBaseDelaySeconds * [Math]::Pow(2, $Task.Attempts - 1)
-        if ($delay -gt $RetryMaxDelaySeconds) { $delay = $RetryMaxDelaySeconds }
-        if ($delay -lt 0) { $delay = 0 }
+    if ($attemptFailed -and $retryable -and !$attemptNewCommit -and ($dirtyLines.Count -eq 0) -and $Task.Attempts -lt $Task.MaxAttempts) {
+        $delay = Get-RetryDelaySeconds $Task $Task.Attempts
         $retryRecord = [ordered]@{
             Attempt = $Task.Attempts
             ExitCode = $Task.WorkerExitCode
@@ -1072,6 +1413,9 @@ function Complete-WorkerAttempt([object]$Task) {
             NextRetryAt = (Get-Date).AddSeconds($delay).ToString('o')
         }
         $Task.Retries += [pscustomobject]$retryRecord
+        $Task.FailureClass = 'transient_api'
+        $Task.RepairNode = 'worker'
+        $Task.LastRepairContext = [pscustomobject]@{ FailureClass = 'transient_api'; RepairNode = 'worker'; Stage = 'worker'; ExitCode = $Task.WorkerExitCode; LogPath = $Task.WorkerLog }
         $Task.NextRetryAt = (Get-Date).AddSeconds($delay)
         if ($attempt) {
             $attempt.Outcome = 'retry'
@@ -1083,25 +1427,35 @@ function Complete-WorkerAttempt([object]$Task) {
     }
     if ($attemptFailed) {
         if ($dirtyLines.Count -gt 0) {
+            $Task.FailureClass = 'dirty_worktree'
             Fail-Task $Task ('uncommitted_changes:' + ($dirtyLines -join ';'))
         } elseif ($Task.WorkerExitCode -ne 0 -or ($manifestStatus -and $manifestStatus -notin @('finished'))) {
+            $Task.FailureClass = 'worker_failed'
             Fail-Task $Task ("worker_failed:exit=$($Task.WorkerExitCode);manifest=$manifestStatus")
-        } elseif (!$newCommit) {
+        } elseif (!$attemptNewCommit) {
+            $Task.FailureClass = 'missing_production_commit'
             Fail-Task $Task 'no_production_commit:no_new_commit'
-        } elseif ($productionFiles.Count -eq 0) {
-            Fail-Task $Task ('no_production_commit:changed=' + ($changed -join ','))
+        } elseif ($attemptProductionFiles.Count -eq 0) {
+            $Task.FailureClass = 'missing_production_commit'
+            Fail-Task $Task ('no_production_commit:changed=' + ($attemptChanged -join ','))
         } else {
+            $Task.FailureClass = 'dirty_worktree'
             Fail-Task $Task ('uncommitted_changes:' + ($dirtyLines -join ';'))
         }
         return
     }
-    if ($Task.TestCommand) {
-        Start-Verification $Task 'test' $Task.TestCommand
-    } elseif ($Task.CiWaitCommand) {
-        Start-Verification $Task 'ciwait' $Task.CiWaitCommand
-    } else {
-        Finish-TaskPass $Task
-    }
+    $Task.LastRepairContext = $null
+    $Task.BuildExitCode = $null
+    $Task.TestExitCode = $null
+    $Task.CiExitCode = $null
+    $Task.BuildCacheHit = $false
+    $Task.TestCacheHit = $false
+    $Task.CiCacheHit = $false
+    $Task.BuildVerifiedSha = $null
+    $Task.TestVerifiedSha = $null
+    $Task.CiVerifiedSha = $null
+    $Task.CiAttempts = 0
+    Advance-VerificationStage $Task
 }
 
 function Poll-Verification([object]$Task) {
@@ -1118,23 +1472,41 @@ function Poll-Verification([object]$Task) {
         $exitCode = 1
     }
     $kind = $verify.Kind
+    $logPath = [string]$verify.OutPath
     $Task.VerifyState = $null
+    if ($kind -eq 'build') {
+        $Task.BuildExitCode = $exitCode
+        Add-SchedulerEvent 'verify_exit' $Task.Id ("kind=build exit=$exitCode")
+        if ($exitCode -ne 0) { Handle-VerificationFailure $Task 'build' $exitCode $logPath; return }
+        Save-VerificationCacheRecord $Task 'build' $Task.BuildCommand $exitCode
+        $Task.BuildVerifiedSha = [string]$Task.CommitSha
+        Advance-VerificationStage $Task
+        return
+    }
     if ($kind -eq 'test') {
         $Task.TestExitCode = $exitCode
         Add-SchedulerEvent 'verify_exit' $Task.Id ("kind=test exit=$exitCode")
-        if ($exitCode -ne 0) { Fail-Task $Task "test_failed:exit=$exitCode"; return }
-        if ($Task.CiWaitCommand) { Start-Verification $Task 'ciwait' $Task.CiWaitCommand; return }
-        Finish-TaskPass $Task
+        if ($exitCode -ne 0) { Handle-VerificationFailure $Task 'test' $exitCode $logPath; return }
+        Save-VerificationCacheRecord $Task 'test' $Task.TestCommand $exitCode
+        $Task.TestVerifiedSha = [string]$Task.CommitSha
+        Advance-VerificationStage $Task
         return
     }
     $Task.CiExitCode = $exitCode
     Add-SchedulerEvent 'verify_exit' $Task.Id ("kind=ciwait exit=$exitCode")
-    if ($exitCode -ne 0) { Fail-Task $Task "ci_wait_failed:exit=$exitCode"; return }
+    if ($exitCode -ne 0) { Handle-VerificationFailure $Task 'ciwait' $exitCode $logPath; return }
+    Save-VerificationCacheRecord $Task 'ciwait' $Task.CiWaitCommand $exitCode
+    $Task.CiVerifiedSha = [string]$Task.CommitSha
     Finish-TaskPass $Task
 }
 
 function Get-RunningWorkerCount {
     return @($tasks | Where-Object { $_.Status -eq 'Running' }).Count
+}
+
+function Test-CanStartMoreWorkers {
+    if ($MaxConcurrency -le 0) { return $true }
+    return ((Get-RunningWorkerCount) -lt $MaxConcurrency)
 }
 
 $script:nextDescendantScanAt = Get-Date
@@ -1162,7 +1534,7 @@ function Step-Dependencies {
         $blockedFail = $null
         $waiting = $false
         foreach ($depId in $task.DependsOn) {
-            $dep = $tasks | Where-Object { $_.Id -eq $depId } | Select-Object -First 1
+            $dep = $taskById[[string]$depId]
             if (!$dep) { $blockedFail = "dependency_missing:$depId"; break }
             if ($dep.Status -eq 'Fail') { $blockedFail = "dependency_failed:$depId"; break }
             if ($dep.Status -ne 'Pass') { $waiting = $true }
@@ -1216,8 +1588,17 @@ try {
         Step-Dependencies
         foreach ($task in $tasks) {
             if ($task.Status -eq 'Retrying' -and $task.NextRetryAt -and (Get-Date) -ge $task.NextRetryAt) {
-                if ((Get-RunningWorkerCount) -lt $MaxConcurrency) {
-                    Add-SchedulerEvent 'retry_start' $task.Id ("attempt=" + ($task.Attempts + 1))
+                if ($task.RepairNode -eq 'ci' -and $task.CiWaitCommand) {
+                    try {
+                        Add-SchedulerEvent 'repair_start' $task.Id ("node=ci stage=ciwait ciAttempt=" + ($task.CiAttempts + 1))
+                        Start-Verification $task 'ciwait' $task.CiWaitCommand
+                    } catch {
+                        $taskError = $_.Exception.Message
+                        Add-SchedulerEvent 'task_start_exception' $task.Id $taskError
+                        Fail-Task $task ("ci_repair_exception:" + $taskError)
+                    }
+                } elseif (Test-CanStartMoreWorkers) {
+                    Add-SchedulerEvent 'retry_start' $task.Id ("attempt=" + ($task.Attempts + 1) + " node=worker")
                     try {
                         Start-WorkerAttempt $task
                     } catch {
@@ -1236,12 +1617,12 @@ try {
         $dispatched = $true
         while ($dispatched) {
             $dispatched = $false
-            if ((Get-RunningWorkerCount) -ge $MaxConcurrency) { break }
+            if (!(Test-CanStartMoreWorkers)) { break }
             foreach ($task in $tasks) {
                 if ($task.Status -ne 'Pending') { continue }
                 $depsOk = $true
                 foreach ($depId in $task.DependsOn) {
-                    $dep = $tasks | Where-Object { $_.Id -eq $depId } | Select-Object -First 1
+                    $dep = $taskById[[string]$depId]
                     if (!$dep -or $dep.Status -ne 'Pass') { $depsOk = $false; break }
                 }
                 if (!$depsOk) { continue }
@@ -1349,6 +1730,15 @@ $summary = [ordered]@{
     MainSha = $mainSha
     TasksPath = $TasksPath
     MaxConcurrency = $MaxConcurrency
+    ConcurrencyPolicy = $dependencyGraph.Policy
+    DependencyGraph = $dependencyGraph
+    VerifyCache = [ordered]@{
+        Directory = $script:verifyCacheDir
+        Lookups = $script:verifyCacheStats.Lookups
+        Hits = $script:verifyCacheStats.Hits
+        Misses = $script:verifyCacheStats.Misses
+        Writes = $script:verifyCacheStats.Writes
+    }
     OpenPrQuery = $openPrQuery
     AllowUnknownOpenPr = [bool]$AllowUnknownOpenPr
     AllPass = $allPass
@@ -1370,8 +1760,16 @@ $summary = [ordered]@{
             DirtyFiles = @($_.DirtyFiles)
             WorkerExitCode = $_.WorkerExitCode
             ManifestStatus = $_.ManifestStatus
+            BuildExitCode = $_.BuildExitCode
             TestExitCode = $_.TestExitCode
             CiExitCode = $_.CiExitCode
+            BuildCacheHit = [bool]$_.BuildCacheHit
+            TestCacheHit = [bool]$_.TestCacheHit
+            CiCacheHit = [bool]$_.CiCacheHit
+            CiAttempts = [int]$_.CiAttempts
+            FailureClass = [string]$_.FailureClass
+            RepairNode = [string]$_.RepairNode
+            RepairRecords = @($_.RepairRecords)
             Retries = @($_.Retries)
             Error = $_.Error
             StartedAt = $_.StartedAt
