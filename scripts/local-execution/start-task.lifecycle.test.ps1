@@ -152,6 +152,14 @@ try {
         $logPath = Join-Path $dataRoot ('jobs\' + $successJob + '\logs\command.log')
         Assert-True (Test-Path -LiteralPath $logPath) 'expected command.log exists'
         Assert-True (((Get-Content -LiteralPath $logPath -Raw).Trim()) -eq 'batch22-success') 'expected command log content'
+        Assert-True ($null -eq (Get-Prop $successManifest 'ParallelContext')) 'normal single-task manifest must not carry ParallelContext'
+        $successCDrive = Get-Prop $successManifest 'CDriveGuard'
+        $successComparisonStatus = [string](Get-Prop (Get-Prop $successCDrive 'Comparison') 'Status')
+        Assert-True ($null -ne (Get-Prop $successCDrive 'Before') -and $null -ne (Get-Prop $successCDrive 'After') -and $successComparisonStatus -in @('unchanged', 'changed', 'unknown')) "normal single-task mode must keep full C: guard before/after comparison (status=$successComparisonStatus)"
+        $successFetch = Get-Prop $successManifest 'GitFetch'
+        Assert-True ($null -ne $successFetch -and $successFetch.Deferred -ne $true -and $successFetch.Skipped -ne $true) 'normal single-task mode must keep git fetch origin/main'
+        $successBranchCleanup = Get-Prop $successManifest 'BranchCleanup'
+        Assert-True (@((Get-Prop $successBranchCleanup 'AllLocalBranches')).Count -gt 0) 'normal single-task mode must keep full branch cleanup audit'
         Add-CaseResult 'command_success' $true $successDetails
     } catch {
         Add-CaseResult 'command_success' $false $successDetails $_.Exception.Message
@@ -363,6 +371,49 @@ exit 4
             try { & $dirty.Cleanup $otherWt } catch { }
             if (Test-Path -LiteralPath $markerPath) { Remove-Item -LiteralPath $markerPath -Force -ErrorAction SilentlyContinue }
         }
+    }
+
+    # 7) Invalid scheduler batch context (MainSha mismatch) => reject, fall back to full C: guard scan.
+    $badContextPath = Join-Path $dataRoot 'invalid-execution-context.json'
+    $badMainSha = $script:mainSha.Substring(0, 39) + $(if ($script:mainSha[39] -eq '0') { '1' } else { '0' })
+    $badContext = [ordered]@{
+        contextVersion = 1
+        runId = 'batch22-bad-context-run'
+        Repo = $repoDir
+        MainSha = $badMainSha
+        CreatedAt = (Get-Date).ToString('o')
+        SchedulerPid = $PID
+    }
+    [IO.File]::WriteAllText($badContextPath, (($badContext | ConvertTo-Json) + "`r`n"), (New-Object System.Text.UTF8Encoding($false)))
+    $fallbackJob = 'batch22-context-fallback'
+    $fallback = Invoke-StartTaskCase $fallbackJob 'echo batch22-context-fallback' @{
+        FUND_BOLL_LEDGER_PARALLEL_CONTEXT = $badContextPath
+        FUND_BOLL_LEDGER_PARALLEL_RUN_ID = 'batch22-bad-context-run'
+    }
+    $fallbackManifest = Get-Manifest $fallbackJob
+    $fallbackContext = Get-Prop $fallbackManifest 'ParallelContext'
+    $fallbackCDrive = Get-Prop $fallbackManifest 'CDriveGuard'
+    $fallbackDetails = [ordered]@{
+        exitCode = $fallback.ExitCode
+        status = [string](Get-Prop $fallbackManifest 'Status')
+        parallelContext = $fallbackContext
+        cDriveGuardBaselineCaptured = ($null -ne (Get-Prop $fallbackCDrive 'Before'))
+        writeScopeWarnings = @(Get-Prop $fallbackManifest 'WriteScopeWarnings')
+        output = $fallback.Output
+    }
+    try {
+        Assert-True ($fallback.ExitCode -eq 0) "expected exit 0 on fallback scan, got $($fallback.ExitCode); output=$($fallback.Output)"
+        Assert-True ([string]$fallbackDetails.status -eq 'finished') "expected finished status, got $($fallbackDetails.status)"
+        Assert-True ($null -ne $fallbackContext -and $fallbackContext.Accepted -eq $false -and $fallbackContext.CDriveGuardDeferred -eq $false) "expected rejected ParallelContext record, got $($fallbackContext | ConvertTo-Json -Compress)"
+        Assert-True (([string]$fallbackContext.Reason) -match 'MainSha mismatch') "expected MainSha mismatch reason, got $($fallbackContext.Reason)"
+        Assert-True ($fallbackDetails.cDriveGuardBaselineCaptured) 'fallback must capture the full C: guard baseline (Before snapshot)'
+        Assert-True ($null -ne (Get-Prop $fallbackCDrive 'After') -and [string](Get-Prop (Get-Prop $fallbackCDrive 'Comparison') 'Status') -in @('unchanged', 'changed', 'unknown')) 'fallback must keep full C: guard after/compare'
+        Assert-True (@($fallbackDetails.writeScopeWarnings | Where-Object { $_ -match 'Parallel context rejected' }).Count -eq 1) "expected Parallel context rejected warning, got $($fallbackDetails.writeScopeWarnings -join '; ')"
+        $fallbackFetch = Get-Prop $fallbackManifest 'GitFetch'
+        Assert-True ($null -ne $fallbackFetch -and $fallbackFetch.Deferred -ne $true -and $fallbackFetch.Skipped -ne $true) 'rejected context must not enable deferred finish mode'
+        Add-CaseResult 'parallel_context_invalid_fallback' $true $fallbackDetails
+    } catch {
+        Add-CaseResult 'parallel_context_invalid_fallback' $false $fallbackDetails $_.Exception.Message
     }
 
     $lockFree = $false

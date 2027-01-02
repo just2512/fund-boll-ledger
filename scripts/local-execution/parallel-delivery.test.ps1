@@ -626,6 +626,49 @@ switch ($mode) {
         Check ("asset_preserved_" + ($id -replace '[^A-Za-z0-9]', '_')) $ok ("asset missing: " + ($details -join '; '))
     }
 
+    # --- Scheduler batch context reuse: shared execution context, batch C: guard, deferred worker audits ---
+    $mainRunDir = Split-Path -Path $mainRun.SummaryPath -Parent
+    $executionContextPath = Join-Path $mainRunDir 'execution-context.json'
+    $executionContextObj = $null
+    if (Test-Path -LiteralPath $executionContextPath) { $executionContextObj = [IO.File]::ReadAllText($executionContextPath, [Text.Encoding]::UTF8) | ConvertFrom-Json }
+    $executionContextOk = $false
+    if ($null -ne $executionContextObj) {
+        $executionContextOk = ([int]$executionContextObj.contextVersion -eq 1) -and ([string]$executionContextObj.runId -eq [string]$summary.RunId) -and (([string]$executionContextObj.Repo).TrimEnd('\') -ieq $repoDir.TrimEnd('\')) -and ([string]$executionContextObj.MainSha -eq $mainSha) -and (-not [string]::IsNullOrWhiteSpace([string]$executionContextObj.CreatedAt)) -and ([int]$executionContextObj.SchedulerPid -gt 0)
+    }
+    Check 'execution_context_file_in_run_dir' ($null -ne $executionContextObj -and $executionContextOk) "path=$executionContextPath context=$($executionContextObj | ConvertTo-Json -Compress)"
+    $schedulerCDrive = Get-Prop $summary 'CDriveGuard'
+    $schedulerCDriveComparison = Get-Prop $schedulerCDrive 'Comparison'
+    $schedulerCDriveStatus = [string](Get-Prop $schedulerCDriveComparison 'Status')
+    Check 'scheduler_summary_cdrive_guard' ($null -ne $schedulerCDrive -and $null -ne (Get-Prop $schedulerCDrive 'Before') -and $null -ne (Get-Prop $schedulerCDrive 'After') -and $null -ne $schedulerCDriveComparison -and $schedulerCDriveStatus -in @('unchanged', 'changed', 'unknown')) "status=$schedulerCDriveStatus guard=$($schedulerCDrive | ConvertTo-Json -Depth 2 -Compress)"
+
+    $okAParallelContext = Get-Prop $okAManifest 'ParallelContext'
+    $okACDriveGuard = Get-Prop $okAManifest 'CDriveGuard'
+    $okAComparison = Get-Prop $okACDriveGuard 'Comparison'
+    Check 'worker_manifest_parallel_context' ($null -ne $okAParallelContext -and ([string]$okAParallelContext.RunId) -eq [string]$summary.RunId -and ([string]$okAParallelContext.SharedContextFile) -ieq $executionContextPath -and $okAParallelContext.CDriveGuardDeferred -eq $true) "parallelContext=$($okAParallelContext | ConvertTo-Json -Compress)"
+    Check 'worker_manifest_cdrive_deferred' ($null -ne $okACDriveGuard -and ([string]$okACDriveGuard.Status) -eq 'deferred' -and $okACDriveGuard.Deferred -eq $true -and $null -eq (Get-Prop $okACDriveGuard 'Before') -and $null -eq (Get-Prop $okACDriveGuard 'After') -and ([string]$okAComparison.Status) -eq 'deferred_to_scheduler_batch_audit') "cDriveGuard=$($okACDriveGuard | ConvertTo-Json -Depth 3 -Compress)"
+    $okAFetch = Get-Prop $okAManifest 'GitFetch'
+    $okAOpenPr = Get-Prop $okAManifest 'OpenPrQuery'
+    $okAClosedPr = Get-Prop $okAManifest 'ClosedPrQuery'
+    $okADeferredRemoteOk = ($null -ne $okAFetch) -and ($okAFetch.Skipped -eq $true) -and ($okAFetch.Deferred -eq $true) -and (-not [bool]$okAFetch.FetchOk) -and
+        ($null -ne $okAOpenPr) -and ($okAOpenPr.Skipped -eq $true) -and ($okAOpenPr.Deferred -eq $true) -and (-not [bool]$okAOpenPr.Ok) -and (([string]$okAOpenPr.Reason) -match 'deferred_to_scheduler_batch_audit') -and
+        ($null -ne $okAClosedPr) -and ($okAClosedPr.Skipped -eq $true) -and ($okAClosedPr.Deferred -eq $true) -and (-not [bool]$okAClosedPr.Ok) -and (([string]$okAClosedPr.Reason) -match 'deferred_to_scheduler_batch_audit')
+    Check 'worker_finish_deferred_remote_queries' $okADeferredRemoteOk "fetch=$($okAFetch | ConvertTo-Json -Compress) open=$($okAOpenPr | ConvertTo-Json -Compress) closed=$($okAClosedPr | ConvertTo-Json -Compress)"
+    $okABranchCleanup = Get-Prop $okAManifest 'BranchCleanup'
+    $okAWorktreeCleanup = Get-Prop $okAManifest 'WorktreeCleanup'
+    $okADeferredCleanupOk = (@((Get-Prop $okABranchCleanup 'AllLocalBranches')).Count -eq 0) -and (@((Get-Prop $okABranchCleanup 'Deleted')).Count -eq 0) -and
+        (@((Get-Prop $okAWorktreeCleanup 'AllCandidates')).Count -eq 0) -and (@((Get-Prop $okAWorktreeCleanup 'Deleted')).Count -eq 0) -and
+        (@((Get-Prop $okAManifest 'WorktreesAfter')).Count -eq 0)
+    Check 'worker_finish_deferred_global_cleanup' $okADeferredCleanupOk "branchCleanup=$($okABranchCleanup | ConvertTo-Json -Depth 2 -Compress) worktreeCleanup=$($okAWorktreeCleanup | ConvertTo-Json -Depth 2 -Compress) worktreesAfter=$(@((Get-Prop $okAManifest 'WorktreesAfter')).Count)"
+    $okACleanup = Get-Prop $okAManifest 'Cleanup'
+    $okACargoTarget = Get-Prop $okACleanup 'CargoTarget'
+    $okACleanupErrors = @((Get-Prop $okACleanup 'Errors'))
+    Check 'worker_finish_deferred_status_and_cleanup' (([string]$okAManifest.Status) -eq 'finished' -and ([string](Get-Prop $okACargoTarget 'Status')) -eq 'kept' -and $okACleanupErrors.Count -eq 0) "status=$($okAManifest.Status) cargoTarget=$(Get-Prop $okACargoTarget 'Status') errors=$($okACleanupErrors.Count)"
+    $ghMainCalls = @()
+    if (Test-Path -LiteralPath $ghTraceFile) { $ghMainCalls = @(Get-Content -LiteralPath $ghTraceFile | Where-Object { $_.Trim() }) }
+    $ghMainOpenCalls = @($ghMainCalls | Where-Object { $_ -match '--state open' }).Count
+    $ghMainClosedCalls = @($ghMainCalls | Where-Object { $_ -match '--state closed' }).Count
+    Check 'scheduler_mode_no_duplicate_gh_queries' ($ghMainOpenCalls -eq 1 -and $ghMainClosedCalls -eq 0) "open=$ghMainOpenCalls closed=$ghMainClosedCalls total=$($ghMainCalls.Count)"
+
     # --- New-worktree initialization race coverage ---
     # A fake git shim reproduces the Batch 28 window: `git worktree add` registers the new
     # worktree before checkout completes, so a concurrent `git status` in that worktree reports every
@@ -785,6 +828,8 @@ class FakeGitShim {
         }
         if ($addEndIdx -ge 0 -and $i -gt $addEndIdx -and $line -match 'worktree list --porcelain') { $scanListAfterEnd++ }
     }
+    $raceFetchCalls = @($raceTraceLines | Where-Object { $_ -match 'fetch --quiet origin main' }).Count
+    Check 'scheduler_mode_no_duplicate_fetch' ($raceFetchCalls -eq 0) "git fetch --quiet origin main calls=$raceFetchCalls"
     $raceTraceAll = @(Get-TraceLines)
     $raceAStart = @($raceTraceAll | Where-Object { $_ -match "`trace-a`t1`tSTART$" } | Select-Object -First 1)
     $raceAStartAfterInitEnd = $false

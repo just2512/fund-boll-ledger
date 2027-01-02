@@ -18,6 +18,7 @@ param(
 )
 
 $ErrorActionPreference = 'Continue'
+. (Join-Path $PSScriptRoot 'storage-guard.ps1')
 $startTaskPath = Join-Path $PSScriptRoot 'start-task.ps1'
 if (!(Test-Path -LiteralPath $startTaskPath)) { throw "start-task.ps1 missing: $startTaskPath" }
 if ($MaxConcurrency -lt 0) { throw 'MaxConcurrency must be >= 0 (0 = dynamic dependency-graph concurrency)' }
@@ -650,6 +651,41 @@ function Fail-Task([object]$Task, [string]$Reason) {
 
 Add-SchedulerEvent 'scheduler_start' '' "runId=$runId main=$mainSha tasks=$TasksPath"
 
+# Shared scheduler batch context: workers started by this scheduler validate this file and
+# defer their per-worker C: guard baseline scan and batch-wide audits to the scheduler.
+$executionContextVersion = 1
+$executionContextPath = Join-Path $runDir 'execution-context.json'
+$executionContextWritten = $false
+$executionContextError = ''
+try {
+    $executionContextTmp = $executionContextPath + '.tmp'
+    Write-JsonFile $executionContextTmp ([ordered]@{
+        contextVersion = $executionContextVersion
+        runId = $runId
+        Repo = $repoRoot
+        MainSha = $mainSha
+        CreatedAt = (Get-Date).ToString('o')
+        SchedulerPid = $PID
+    })
+    Move-Item -LiteralPath $executionContextTmp -Destination $executionContextPath -Force -ErrorAction Stop
+    $executionContextWritten = $true
+    Add-SchedulerEvent 'execution_context_written' '' ("path=$executionContextPath runId=$runId main=$mainSha pid=$PID")
+} catch {
+    $executionContextError = $_.Exception.Message
+    Add-SchedulerEvent 'execution_context_write_failed' '' $executionContextError
+}
+
+# Capture the C: guard baseline once per batch (before any worker starts) instead of once per worker.
+$cDriveBefore = $null
+$cDriveBeforeError = ''
+try {
+    $cDriveBefore = Get-CDriveGuardSnapshot
+    Add-SchedulerEvent 'c_drive_guard_before' '' ("status=$($cDriveBefore.Status) capturedAt=$($cDriveBefore.CapturedAt)")
+} catch {
+    $cDriveBeforeError = $_.Exception.Message
+    Add-SchedulerEvent 'c_drive_guard_before_failed' '' $cDriveBeforeError
+}
+
 $script:powershellExe = Join-Path $env:SystemRoot 'System32\WindowsPowerShell\v1.0\powershell.exe'
 $prQueryLimit = 200
 $repoSlug = ''
@@ -1110,7 +1146,15 @@ function Start-WorkerAttempt([object]$Task) {
     $launcherPath = Join-Path $promptDir ("launch-$safeId-a$($Task.Attempts).ps1")
     $allowDirtyNow = [bool]$Task.AllowDirty
     $plannedLiteral = @($Task.PlannedFiles | ForEach-Object { ConvertTo-PsSingleQuoted $_ }) -join ', '
-    $launcherLines = @(
+    # Process-scoped env vars for the scheduler-started start-task child only (never user/global env).
+    $contextEnvLines = @()
+    if ($executionContextWritten) {
+        $contextEnvLines = @(
+            ('$env:FUND_BOLL_LEDGER_PARALLEL_CONTEXT = ' + (ConvertTo-PsSingleQuoted $executionContextPath)),
+            ('$env:FUND_BOLL_LEDGER_PARALLEL_RUN_ID = ' + (ConvertTo-PsSingleQuoted $runId))
+        )
+    }
+    $launcherHead = @(
         ('$startTask = ' + (ConvertTo-PsSingleQuoted $startTaskPath)),
         '$argMap = @{',
         ('  Task = ' + (ConvertTo-PsSingleQuoted ("Parallel:" + $Task.Id))),
@@ -1125,11 +1169,14 @@ function Start-WorkerAttempt([object]$Task) {
         ('  AllowDirty = $' + $allowDirtyNow.ToString().ToLowerInvariant()),
         '  PreserveWorktreeOnFinish = $true',
         '}',
-        $(if ($ClaudeExecutable) { ('  $argMap.ClaudeCommand = ' + (ConvertTo-PsSingleQuoted $ClaudeExecutable)) } else { '# default claude command' }),
+        $(if ($ClaudeExecutable) { ('  $argMap.ClaudeCommand = ' + (ConvertTo-PsSingleQuoted $ClaudeExecutable)) } else { '# default claude command' })
+    )
+    $launcherTail = @(
         '& $startTask @argMap',
         '$code = if ($null -eq $LASTEXITCODE) { 0 } else { [int]$LASTEXITCODE }',
         'exit $code'
     )
+    $launcherLines = @($launcherHead) + @($contextEnvLines) + @($launcherTail)
     [IO.File]::WriteAllText($launcherPath, ($launcherLines -join "`r`n") + "`r`n", (New-Object System.Text.UTF8Encoding($false)))
     $workerLog = Join-Path $logDir ("worker-$safeId-a$($Task.Attempts).out.log")
     $workerErrLog = Join-Path $logDir ("worker-$safeId-a$($Task.Attempts).err.log")
@@ -1669,6 +1716,47 @@ try {
 if ($reservationPath -and (Test-Path -LiteralPath $reservationPath)) {
     try { Remove-Item -LiteralPath $reservationPath -Force -ErrorAction Stop } catch { Add-SchedulerEvent 'reservation_cleanup_failed' '' $_.Exception.Message }
 }
+
+# Capture the C: guard after state once per batch and compare with the batch baseline.
+$cDriveAfter = $null
+$cDriveAfterError = ''
+$cDriveComparison = $null
+try {
+    $cDriveAfter = Get-CDriveGuardSnapshot
+    Add-SchedulerEvent 'c_drive_guard_after' '' ("status=$($cDriveAfter.Status) capturedAt=$($cDriveAfter.CapturedAt)")
+} catch {
+    $cDriveAfterError = $_.Exception.Message
+    Add-SchedulerEvent 'c_drive_guard_after_failed' '' $cDriveAfterError
+}
+if ($cDriveAfterError) {
+    $cDriveComparison = [pscustomobject][ordered]@{
+        Status = 'unknown'
+        ChangedPaths = @()
+        UnreadablePaths = @()
+        Reason = "C: guard after snapshot failed: $cDriveAfterError"
+    }
+} else {
+    try {
+        $cDriveComparison = Compare-CDriveGuardSnapshots -Before $cDriveBefore -After $cDriveAfter
+        if ($cDriveBeforeError -and $null -eq $cDriveBefore -and $null -ne $cDriveAfter) {
+            $cDriveComparison = [pscustomobject][ordered]@{
+                Status = 'unknown'
+                ChangedPaths = @()
+                UnreadablePaths = @($cDriveComparison.UnreadablePaths)
+                Reason = "C: guard baseline snapshot failed: $cDriveBeforeError"
+            }
+        }
+    } catch {
+        $cDriveComparison = [pscustomobject][ordered]@{
+            Status = 'unknown'
+            ChangedPaths = @()
+            UnreadablePaths = @()
+            Reason = "C: guard comparison failed: $($_.Exception.Message)"
+        }
+    }
+}
+Add-SchedulerEvent 'c_drive_guard_compare' '' ("status=$($cDriveComparison.Status) changed=$( @($cDriveComparison.ChangedPaths).Count ) unreadable=$( @($cDriveComparison.UnreadablePaths).Count )")
+
 function Get-ConcurrencyEvidence([object[]]$AllTasks) {
     $intervals = New-Object System.Collections.ArrayList
     foreach ($task in $AllTasks) {
@@ -1741,6 +1829,23 @@ $summary = [ordered]@{
     }
     OpenPrQuery = $openPrQuery
     AllowUnknownOpenPr = [bool]$AllowUnknownOpenPr
+    ExecutionContext = [ordered]@{
+        ContextVersion = $executionContextVersion
+        RunId = $runId
+        Path = $executionContextPath
+        Written = [bool]$executionContextWritten
+        Error = $executionContextError
+    }
+    CDriveGuard = [ordered]@{
+        Scope = 'scheduler_batch'
+        BaselineCapturedAt = $(if ($null -ne $cDriveBefore) { $cDriveBefore.CapturedAt } else { $null })
+        AfterCapturedAt = $(if ($null -ne $cDriveAfter) { $cDriveAfter.CapturedAt } else { $null })
+        Before = $cDriveBefore
+        After = $cDriveAfter
+        Comparison = $cDriveComparison
+        BaselineError = $cDriveBeforeError
+        AfterError = $cDriveAfterError
+    }
     AllPass = $allPass
     Concurrency = (Get-ConcurrencyEvidence @($tasks))
     Tasks = @($tasks | ForEach-Object {

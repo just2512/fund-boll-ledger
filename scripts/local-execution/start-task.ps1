@@ -198,6 +198,59 @@ function Resolve-VerifiedAndroidSdk([string]$ExplicitPath) {
     }
 }
 
+# Validate a scheduler-provided shared batch execution context. Accepted only when every binding
+# matches the current repo/main; any missing field or mismatch rejects the context so the caller
+# falls back to the original full C: guard scan.
+function Resolve-ParallelExecutionContext([string]$ContextPathEnv, [string]$RunIdEnv, [string]$RepoRoot, [string]$MainSha) {
+    $result = [ordered]@{
+        Accepted = $false
+        Reason = ''
+        ContextVersion = $null
+        RunId = ''
+        SharedContextFile = [string]$ContextPathEnv
+        Repo = ''
+        MainSha = ''
+        CreatedAt = $null
+        SchedulerPid = $null
+    }
+    if ([string]::IsNullOrWhiteSpace($ContextPathEnv)) { $result.Reason = 'missing FUND_BOLL_LEDGER_PARALLEL_CONTEXT'; return [pscustomobject]$result }
+    if ([string]::IsNullOrWhiteSpace($RunIdEnv)) { $result.Reason = 'missing FUND_BOLL_LEDGER_PARALLEL_RUN_ID'; return [pscustomobject]$result }
+    if (![IO.Path]::IsPathRooted($ContextPathEnv)) { $result.Reason = "context path is not absolute: $ContextPathEnv"; return [pscustomobject]$result }
+    $fullPath = ''
+    try { $fullPath = [IO.Path]::GetFullPath($ContextPathEnv) } catch { $result.Reason = "context path invalid: $($_.Exception.Message)"; return [pscustomobject]$result }
+    $result.SharedContextFile = $fullPath
+    if ([IO.Path]::GetPathRoot($fullPath) -ne 'D:\') { $result.Reason = "context path must be on D: $fullPath"; return [pscustomobject]$result }
+    if (!(Test-Path -LiteralPath $fullPath -PathType Leaf)) { $result.Reason = "context file missing: $fullPath"; return [pscustomobject]$result }
+    $context = $null
+    try { $context = [IO.File]::ReadAllText($fullPath, [Text.Encoding]::UTF8) | ConvertFrom-Json } catch { $result.Reason = "context JSON unreadable: $($_.Exception.Message)"; return [pscustomobject]$result }
+    if ($null -eq $context -or $context -isnot [pscustomobject]) { $result.Reason = 'context JSON is not an object'; return [pscustomobject]$result }
+    $missing = @()
+    foreach ($field in @('contextVersion', 'runId', 'Repo', 'MainSha', 'CreatedAt', 'SchedulerPid')) {
+        $prop = $context.PSObject.Properties[$field]
+        if (!$prop -or $null -eq $prop.Value -or [string]::IsNullOrWhiteSpace([string]$prop.Value)) { $missing += $field }
+    }
+    if ($missing.Count -gt 0) { $result.Reason = "context missing fields: $($missing -join ',')"; return [pscustomobject]$result }
+    $result.ContextVersion = $context.contextVersion
+    $result.RunId = [string]$context.runId
+    $result.Repo = [string]$context.Repo
+    $result.MainSha = [string]$context.MainSha
+    $result.CreatedAt = $context.CreatedAt
+    $result.SchedulerPid = $context.SchedulerPid
+    if ([string]$context.contextVersion -ne '1') { $result.Reason = "contextVersion mismatch: $($context.contextVersion)"; return [pscustomobject]$result }
+    if ([string]$context.runId -ne $RunIdEnv) { $result.Reason = "runId mismatch: context=$($context.runId) env=$RunIdEnv"; return [pscustomobject]$result }
+    $contextRepoFull = [string]$context.Repo
+    try { $contextRepoFull = [IO.Path]::GetFullPath([string]$context.Repo).TrimEnd('\') } catch { $contextRepoFull = [string]$context.Repo }
+    if ($contextRepoFull -ine $RepoRoot) { $result.Reason = "repo mismatch: context=$contextRepoFull current=$RepoRoot"; return [pscustomobject]$result }
+    if ([string]$context.MainSha -ne $MainSha) { $result.Reason = "MainSha mismatch: context=$($context.MainSha) current=$MainSha"; return [pscustomobject]$result }
+    $schedulerPidValue = 0
+    if (![int]::TryParse([string]$context.SchedulerPid, [ref]$schedulerPidValue) -or $schedulerPidValue -le 0) { $result.Reason = "invalid SchedulerPid: $($context.SchedulerPid)"; return [pscustomobject]$result }
+    $createdAtValid = $false
+    try { $null = [datetimeoffset]::Parse([string]$context.CreatedAt); $createdAtValid = $true } catch { $createdAtValid = $false }
+    if (!$createdAtValid) { $result.Reason = "invalid CreatedAt: $($context.CreatedAt)"; return [pscustomobject]$result }
+    $result.Accepted = $true
+    return [pscustomobject]$result
+}
+
 foreach ($pair in @(@($Repo, 'Repo'), @($WorktreeRoot, 'WorktreeRoot'), @($DataRoot, 'DataRoot'))) {
     if (!(Test-Path -LiteralPath $pair[0])) { throw "$($pair[1]) does not exist: $($pair[0])" }
     Assert-OnD ((Resolve-Path -LiteralPath $pair[0]).Path) $pair[1]
@@ -415,12 +468,60 @@ if ($claudeConfigDir) {
         $writeScopeWarnings += "CLAUDE_CONFIG_DIR points outside D: $normalizedClaudeConfig (shared Claude config is excluded from any zero-write-C claim)"
     }
 }
+# Scheduler batch context reuse: only when the scheduler-provided process env vars are present.
+# Verified context => skip this worker's C: guard baseline scan and record an explicit deferred
+# marker; missing/invalid context => original full baseline scan path, never a silent bad reuse.
+$parallelContextRecord = $null
+$cDriveGuardDeferred = $false
+$parallelContextEnvPath = [Environment]::GetEnvironmentVariable('FUND_BOLL_LEDGER_PARALLEL_CONTEXT', 'Process')
+$parallelContextEnvRunId = [Environment]::GetEnvironmentVariable('FUND_BOLL_LEDGER_PARALLEL_RUN_ID', 'Process')
+if (![string]::IsNullOrWhiteSpace($parallelContextEnvPath) -or ![string]::IsNullOrWhiteSpace($parallelContextEnvRunId)) {
+    $parallelContextResolution = Resolve-ParallelExecutionContext -ContextPathEnv ([string]$parallelContextEnvPath) -RunIdEnv ([string]$parallelContextEnvRunId) -RepoRoot $repoRoot -MainSha $mainSha
+    if ($parallelContextResolution.Accepted) {
+        $cDriveGuardDeferred = $true
+        $parallelContextRecord = [ordered]@{
+            Accepted = $true
+            ContextVersion = 1
+            RunId = $parallelContextResolution.RunId
+            SharedContextFile = $parallelContextResolution.SharedContextFile
+            Repo = $parallelContextResolution.Repo
+            MainSha = $parallelContextResolution.MainSha
+            CreatedAt = $parallelContextResolution.CreatedAt
+            SchedulerPid = $parallelContextResolution.SchedulerPid
+            CDriveGuardDeferred = $true
+            CDriveGuardDeferredReason = 'deferred_to_scheduler_batch_audit: verified scheduler batch context; C: guard baseline/after captured once by run-parallel-delivery.ps1'
+        }
+    } else {
+        $parallelContextRecord = [ordered]@{
+            Accepted = $false
+            ContextVersion = $parallelContextResolution.ContextVersion
+            RunId = $parallelContextResolution.RunId
+            SharedContextFile = $parallelContextResolution.SharedContextFile
+            CDriveGuardDeferred = $false
+            Reason = $parallelContextResolution.Reason
+        }
+        $writeScopeWarnings += "Parallel context rejected; fell back to full C: guard scan: $($parallelContextResolution.Reason)"
+    }
+}
+
 $cDriveBaseline = $null
-try { $cDriveBaseline = Get-CDriveGuardSnapshot } catch {
-    $writeScopeWarnings += "C: drive baseline snapshot failed: $($_.Exception.Message)"
+if (!$cDriveGuardDeferred) {
+    try { $cDriveBaseline = Get-CDriveGuardSnapshot } catch {
+        $writeScopeWarnings += "C: drive baseline snapshot failed: $($_.Exception.Message)"
+    }
 }
 $cDriveBaselineCapturedAt = $null
 if ($null -ne $cDriveBaseline) { $cDriveBaselineCapturedAt = $cDriveBaseline.CapturedAt }
+$cDriveGuardManifest = [ordered]@{
+    BaselineCapturedAt = $cDriveBaselineCapturedAt
+    Before = $cDriveBaseline
+}
+if ($cDriveGuardDeferred) {
+    $cDriveGuardManifest['Status'] = 'deferred'
+    $cDriveGuardManifest['Deferred'] = $true
+    $cDriveGuardManifest['DeferredReason'] = 'deferred_to_scheduler_batch_audit: scheduler batch context captured the batch-level C: guard baseline/after'
+    $cDriveGuardManifest['Scope'] = 'scheduler_batch'
+}
 
 $createdJobDir = $false
 $createdJobDirPath = ''
@@ -518,12 +619,10 @@ try {
         }
         WriteScopeEnv = @($writeScopeAudit)
         WriteScopeWarnings = @($writeScopeWarnings)
-        CDriveGuard = [ordered]@{
-            BaselineCapturedAt = $cDriveBaselineCapturedAt
-            Before = $cDriveBaseline
-        }
+        CDriveGuard = $cDriveGuardManifest
         WriteScopeNote = 'Known project temp/build/cache paths are directed to D; shared C tool caches (Tauri NSIS, shared Claude config, global CLI installs) are retained and excluded from any zero-write-C claim.'
     }
+    if ($null -ne $parallelContextRecord) { $manifest['ParallelContext'] = $parallelContextRecord }
     Write-JsonFile $manifestPath $manifest
 
     foreach ($created in @($cargoTarget, $androidUser, $gradleHome)) {
@@ -593,6 +692,8 @@ Write-Host "Task: $Task"
 Write-Host "Worktree: $worktree"
 Write-Host "Branch: $branch @ $headSha"
 Write-Host "Main: $mainSha"
+if ($cDriveGuardDeferred) { Write-Host "Parallel context: deferred C: guard (runId=$($parallelContextRecord.RunId))" }
+elseif ($null -ne $parallelContextRecord) { Write-Host "Parallel context: rejected, full C: guard scan used ($($parallelContextRecord.Reason))" }
 Write-Host "Temp: $($env:TEMP)"
 Write-Host "Cargo target: $($env:CARGO_TARGET_DIR)"
 

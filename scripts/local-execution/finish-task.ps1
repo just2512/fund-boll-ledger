@@ -629,6 +629,20 @@ $manifestPath = Join-Path $jobDir 'manifest.json'
 if (!(Test-Path -LiteralPath $manifestPath)) { throw "Manifest not found: $manifestPath" }
 $manifest = [IO.File]::ReadAllText($manifestPath) | ConvertFrom-Json
 
+# Scheduler batch context deferred mode: active only when the manifest explicitly carries a
+# ParallelContext with CDriveGuardDeferred=true AND PreserveWorktreeOnFinish=true. Batch-wide
+# audits (fetch, PR queries, historical cleanup, after C: guard) then belong to the scheduler.
+$parallelContext = $null
+$deferredMode = $false
+if ($manifest.PSObject.Properties['ParallelContext'] -and $null -ne $manifest.ParallelContext) {
+    $parallelContext = $manifest.ParallelContext
+    $pcDeferred = $false
+    if ($parallelContext.PSObject.Properties['CDriveGuardDeferred']) { $pcDeferred = ($parallelContext.CDriveGuardDeferred -eq $true) }
+    $preserveOnFinish = $false
+    if ($manifest.PSObject.Properties['PreserveWorktreeOnFinish']) { $preserveOnFinish = ($manifest.PreserveWorktreeOnFinish -eq $true) }
+    $deferredMode = [bool]($pcDeferred -and $preserveOnFinish)
+}
+
 $worktree = [string]$manifest.Worktree
 if (!(Test-Path -LiteralPath $worktree)) { throw "Manifest worktree missing: $worktree" }
 $worktree = (Resolve-Path -LiteralPath $worktree).Path.TrimEnd('\')
@@ -827,44 +841,60 @@ if (Test-Path -LiteralPath $reservationRoot) {
 }
 
 # 2) Resolve origin/main and open PR state early (needed by safe Cargo target lifecycle).
+# In scheduler deferred mode these batch-wide remote reads are skipped and recorded as deferred.
 $remoteUrl = (@(& git -C $repoRoot remote get-url origin 2>$null) -join '').Trim()
 $repoSlug = ''
 if ($remoteUrl -match 'github\.com[:/](.+?)(?:\.git)?$') { $repoSlug = $Matches[1] }
-$ghCommand = Get-Command gh -ErrorAction SilentlyContinue
-$ghPath = if ($ghCommand) { $ghCommand.Source } else { '' }
 $originMainBefore = ''
 $beforeOutput = @(& git -C $repoRoot rev-parse --verify origin/main 2>$null)
 if ($LASTEXITCODE -eq 0 -and $beforeOutput.Count -gt 0) { $originMainBefore = ($beforeOutput | Select-Object -First 1).Trim() }
-$fetchResult = Invoke-GitFetchOriginMain $repoRoot $FetchTimeoutSeconds
 $originMainOk = $false
 $originMainSha = ''
-if ($fetchResult.Ok) {
-    $afterOutput = @(& git -C $repoRoot rev-parse --verify origin/main 2>$null)
-    if ($LASTEXITCODE -eq 0 -and $afterOutput.Count -gt 0) {
-        $originMainSha = ($afterOutput | Select-Object -First 1).Trim()
-        $originMainOk = [bool]$originMainSha
-    }
-}
-$gitFetchRecord = [ordered]@{
-    FetchOk = [bool]$fetchResult.Ok
-    OriginMainBefore = $originMainBefore
-    OriginMainSha = $originMainSha
-    Message = $fetchResult.Message
-}
-if ($originMainOk) {
-    $prSet = Get-OpenPrSet $repoSlug $ghPath $GhTimeoutSeconds
-} else {
-    $prSet = [pscustomobject]@{ Ok = $false; Branches = @{}; Reason = 'skipped: origin/main unavailable' }
-}
-if ($originMainOk) {
-    $closedPrSet = Get-ClosedUnmergedPrSet $repoSlug $ghPath $GhTimeoutSeconds
-} else {
-    $closedPrSet = [pscustomobject]@{ Ok = $false; Branches = @{}; Reason = 'skipped: origin/main unavailable' }
-}
 $abandonedBranches = @{}
-if ($originMainOk -and $prSet.Ok -and $closedPrSet.Ok) {
-    foreach ($abandonedName in @($closedPrSet.Branches.Keys)) {
-        if (!$prSet.Branches.ContainsKey($abandonedName)) { $abandonedBranches[$abandonedName] = $true }
+if ($deferredMode) {
+    $gitFetchRecord = [ordered]@{
+        FetchOk = $false
+        OriginMainBefore = $originMainBefore
+        OriginMainSha = ''
+        Message = 'deferred_to_scheduler_batch_audit'
+        Status = 'deferred_to_scheduler_batch_audit'
+        Deferred = $true
+        Skipped = $true
+        Reason = 'parallel context deferred mode: batch-wide origin/main fetch is deferred to the scheduler batch audit'
+    }
+    $prSet = [pscustomobject]@{ Ok = $false; Branches = @{}; Reason = 'deferred_to_scheduler_batch_audit'; Deferred = $true; Skipped = $true }
+    $closedPrSet = [pscustomobject]@{ Ok = $false; Branches = @{}; Reason = 'deferred_to_scheduler_batch_audit'; Deferred = $true; Skipped = $true }
+} else {
+    $ghCommand = Get-Command gh -ErrorAction SilentlyContinue
+    $ghPath = if ($ghCommand) { $ghCommand.Source } else { '' }
+    $fetchResult = Invoke-GitFetchOriginMain $repoRoot $FetchTimeoutSeconds
+    if ($fetchResult.Ok) {
+        $afterOutput = @(& git -C $repoRoot rev-parse --verify origin/main 2>$null)
+        if ($LASTEXITCODE -eq 0 -and $afterOutput.Count -gt 0) {
+            $originMainSha = ($afterOutput | Select-Object -First 1).Trim()
+            $originMainOk = [bool]$originMainSha
+        }
+    }
+    $gitFetchRecord = [ordered]@{
+        FetchOk = [bool]$fetchResult.Ok
+        OriginMainBefore = $originMainBefore
+        OriginMainSha = $originMainSha
+        Message = $fetchResult.Message
+    }
+    if ($originMainOk) {
+        $prSet = Get-OpenPrSet $repoSlug $ghPath $GhTimeoutSeconds
+    } else {
+        $prSet = [pscustomobject]@{ Ok = $false; Branches = @{}; Reason = 'skipped: origin/main unavailable' }
+    }
+    if ($originMainOk) {
+        $closedPrSet = Get-ClosedUnmergedPrSet $repoSlug $ghPath $GhTimeoutSeconds
+    } else {
+        $closedPrSet = [pscustomobject]@{ Ok = $false; Branches = @{}; Reason = 'skipped: origin/main unavailable' }
+    }
+    if ($originMainOk -and $prSet.Ok -and $closedPrSet.Ok) {
+        foreach ($abandonedName in @($closedPrSet.Branches.Keys)) {
+            if (!$prSet.Branches.ContainsKey($abandonedName)) { $abandonedBranches[$abandonedName] = $true }
+        }
     }
 }
 
@@ -1041,6 +1071,8 @@ if (!$recordedCargoTarget) {
 }
 
 # 5) Safely recycle historical worktrees. Never force remove, reset, or clean.
+# Scheduler deferred mode skips this batch-wide historical cleanup/audit (scheduler owns it).
+if (!$deferredMode) {
 foreach ($wt in @(Parse-Worktrees $repoRoot)) {
     $wtPath = [string]$wt.path
     $entry = [ordered]@{ Path = $wtPath; Branch = [string]$wt.branch; Head = [string]$wt.head; Status = 'keep'; Reason = '' }
@@ -1453,7 +1485,9 @@ foreach ($rawBranch in $allLocalBranches) {
 }
 
 # 5) Audit state after cleanup and build KEEP/UNKNOWN lists.
+}
 $worktreesAfter = @()
+if (!$deferredMode) {
 foreach ($wt in @(Parse-Worktrees $repoRoot)) {
     $exists = Test-Path -LiteralPath $wt.path
     $dirty = $null
@@ -1462,6 +1496,7 @@ foreach ($wt in @(Parse-Worktrees $repoRoot)) {
         path = $wt.path; branch = $wt.branch; head = $wt.head; exists = $exists; changedEntries = $dirty
     }
     if ($exists) { $keepList += "worktree: $($wt.path) [$($wt.branch)]" } else { $unknownList += "worktree path missing: $($wt.path)" }
+}
 }
 foreach ($protected in $ProtectedBranches) { $keepList += "protected branch: $protected" }
 foreach ($prefix in $ProtectedPrefixes) { $keepList += "protected branch prefix: $prefix" }
@@ -1491,27 +1526,38 @@ foreach ($skip in $skippedBranches) { $unknownList += "branch skip: $skip" }
 
 # Real C: file system boundary evidence: compare the start-task baseline with the state after the job.
 # This is a known-path snapshot, not a whole-disk zero-write proof; unreadable paths stay UNKNOWN.
+# Scheduler deferred mode skips the per-worker after scan; the scheduler captures the batch after/before.
 $cDriveAfter = $null
 $cDriveComparison = $null
 $cDriveBaselineCapturedAt = $null
-if ($null -ne $cDriveBefore) { $cDriveBaselineCapturedAt = $cDriveBefore.CapturedAt }
-try {
-    $cDriveAfter = Get-CDriveGuardSnapshot
-    $cDriveComparison = Compare-CDriveGuardSnapshots -Before $cDriveBefore -After $cDriveAfter
-} catch {
+if ($deferredMode) {
     $cDriveComparison = [pscustomobject][ordered]@{
-        Status = 'unknown'
+        Status = 'deferred_to_scheduler_batch_audit'
         ChangedPaths = @()
         UnreadablePaths = @()
-        Reason = "C: guard snapshot failed: $($_.Exception.Message)"
+        Deferred = $true
+        Reason = 'deferred_to_scheduler_batch_audit: parallel context deferred mode; scheduler captures batch-level C: guard before/after'
     }
-}
-if ($cDriveComparison.Status -eq 'unchanged') {
-    $keepList += "c-drive guard: $($cDriveComparison.Reason) ($(@($cDriveAfter.Paths).Count) known C: paths)"
-} elseif ($cDriveComparison.Status -eq 'changed') {
-    $unknownList += "c-drive guard CHANGED (UNKNOWN): $($cDriveComparison.ChangedPaths -join '; ')"
 } else {
-    $unknownList += "c-drive guard UNKNOWN: $($cDriveComparison.Reason) $($cDriveComparison.UnreadablePaths -join '; ')"
+    if ($null -ne $cDriveBefore) { $cDriveBaselineCapturedAt = $cDriveBefore.CapturedAt }
+    try {
+        $cDriveAfter = Get-CDriveGuardSnapshot
+        $cDriveComparison = Compare-CDriveGuardSnapshots -Before $cDriveBefore -After $cDriveAfter
+    } catch {
+        $cDriveComparison = [pscustomobject][ordered]@{
+            Status = 'unknown'
+            ChangedPaths = @()
+            UnreadablePaths = @()
+            Reason = "C: guard snapshot failed: $($_.Exception.Message)"
+        }
+    }
+    if ($cDriveComparison.Status -eq 'unchanged') {
+        $keepList += "c-drive guard: $($cDriveComparison.Reason) ($(@($cDriveAfter.Paths).Count) known C: paths)"
+    } elseif ($cDriveComparison.Status -eq 'changed') {
+        $unknownList += "c-drive guard CHANGED (UNKNOWN): $($cDriveComparison.ChangedPaths -join '; ')"
+    } else {
+        $unknownList += "c-drive guard UNKNOWN: $($cDriveComparison.Reason) $($cDriveComparison.UnreadablePaths -join '; ')"
+    }
 }
 if ($manifest.PSObject.Properties['WriteScopeWarnings']) {
     foreach ($writeWarning in @($manifest.WriteScopeWarnings)) {
@@ -1538,22 +1584,39 @@ $manifest | Add-Member -NotePropertyName BranchAtEnd -NotePropertyValue $branch 
 $manifest | Add-Member -NotePropertyName ChangedFilesAtEnd -NotePropertyValue @($statusLines) -Force
 $manifest | Add-Member -NotePropertyName Result -NotePropertyValue $resultValue -Force
 $manifest | Add-Member -NotePropertyName GitFetch -NotePropertyValue $gitFetchRecord -Force
-$manifest | Add-Member -NotePropertyName OpenPrQuery -NotePropertyValue ([ordered]@{
+$openPrRecord = [ordered]@{
     Ok = [bool]$prSet.Ok
     Count = @($prSet.Branches.Keys).Count
     Reason = $prSet.Reason
-}) -Force
-$manifest | Add-Member -NotePropertyName ClosedPrQuery -NotePropertyValue ([ordered]@{
+}
+$closedPrRecord = [ordered]@{
     Ok = [bool]$closedPrSet.Ok
     UnmergedClosedCount = @($closedPrSet.Branches.Keys).Count
     Reason = $closedPrSet.Reason
-}) -Force
-$manifest | Add-Member -NotePropertyName CDriveGuard -NotePropertyValue ([ordered]@{
+}
+if ($deferredMode) {
+    $openPrRecord['Status'] = 'deferred_to_scheduler_batch_audit'
+    $openPrRecord['Deferred'] = $true
+    $openPrRecord['Skipped'] = $true
+    $closedPrRecord['Status'] = 'deferred_to_scheduler_batch_audit'
+    $closedPrRecord['Deferred'] = $true
+    $closedPrRecord['Skipped'] = $true
+}
+$manifest | Add-Member -NotePropertyName OpenPrQuery -NotePropertyValue $openPrRecord -Force
+$manifest | Add-Member -NotePropertyName ClosedPrQuery -NotePropertyValue $closedPrRecord -Force
+$cDriveGuardRecord = [ordered]@{
     BaselineCapturedAt = $cDriveBaselineCapturedAt
     Before = $cDriveBefore
     After = $cDriveAfter
     Comparison = $cDriveComparison
-}) -Force
+}
+if ($deferredMode) {
+    $cDriveGuardRecord['Status'] = 'deferred'
+    $cDriveGuardRecord['Deferred'] = $true
+    $cDriveGuardRecord['DeferredReason'] = 'deferred_to_scheduler_batch_audit: parallel context deferred mode; scheduler captures batch-level C: guard before/after'
+    $cDriveGuardRecord['Scope'] = 'scheduler_batch'
+}
+$manifest | Add-Member -NotePropertyName CDriveGuard -NotePropertyValue $cDriveGuardRecord -Force
 $manifest | Add-Member -NotePropertyName Cleanup -NotePropertyValue ([ordered]@{
     JobTemp = $expectedTemp
     CleanBuildOutputs = [bool]$CleanBuildOutputs
@@ -1561,19 +1624,42 @@ $manifest | Add-Member -NotePropertyName Cleanup -NotePropertyValue ([ordered]@{
     HistoricalTargets = @($historicalCargoTargetCleanups)
     Errors = @($cleanupErrors)
 }) -Force
-$manifest | Add-Member -NotePropertyName BranchCleanup -NotePropertyValue ([ordered]@{
+$branchCleanupRecord = [ordered]@{
     Deleted = @($deletedBranches)
     Skipped = @($skippedBranches)
     Protected = @($ProtectedBranches)
     ProtectedPrefixes = @($ProtectedPrefixes)
     AllLocalBranches = @($branchAudit)
     Abandoned = @($abandonedBranchAudit)
-}) -Force
-$manifest | Add-Member -NotePropertyName WorktreeCleanup -NotePropertyValue ([ordered]@{
+}
+$worktreeCleanupRecord = [ordered]@{
     Deleted = @($deletedWorktrees)
     AllCandidates = @($worktreeCleanup)
-}) -Force
+}
+if ($deferredMode) {
+    $branchCleanupRecord['Status'] = 'deferred_to_scheduler_batch_audit'
+    $branchCleanupRecord['Deferred'] = $true
+    $branchCleanupRecord['Reason'] = 'parallel context deferred mode: historical branch cleanup audit skipped for this worker; no branches deleted'
+    $worktreeCleanupRecord['Status'] = 'deferred_to_scheduler_batch_audit'
+    $worktreeCleanupRecord['Deferred'] = $true
+    $worktreeCleanupRecord['Reason'] = 'parallel context deferred mode: historical worktree cleanup audit skipped for this worker; no worktrees deleted'
+}
+$manifest | Add-Member -NotePropertyName BranchCleanup -NotePropertyValue $branchCleanupRecord -Force
+$manifest | Add-Member -NotePropertyName WorktreeCleanup -NotePropertyValue $worktreeCleanupRecord -Force
 $manifest | Add-Member -NotePropertyName WorktreesAfter -NotePropertyValue @($worktreesAfter) -Force
+if ($deferredMode) {
+    $parallelContextRunId = ''
+    $parallelContextFile = ''
+    if ($parallelContext.PSObject.Properties['RunId']) { $parallelContextRunId = [string]$parallelContext.RunId }
+    if ($parallelContext.PSObject.Properties['SharedContextFile']) { $parallelContextFile = [string]$parallelContext.SharedContextFile }
+    $manifest | Add-Member -NotePropertyName DeferredAudit -NotePropertyValue ([ordered]@{
+        Mode = 'parallel_context_deferred'
+        Reason = 'PreserveWorktreeOnFinish parallel batch: batch-wide audits deferred to scheduler; per-job temp/build/cargo protections still executed'
+        RunId = $parallelContextRunId
+        SharedContextFile = $parallelContextFile
+        Skipped = @('GitFetchOriginMain', 'OpenPrQuery', 'ClosedPrQuery', 'HistoricalWorktreeCleanup', 'HistoricalBranchCleanup', 'WorktreesAfter', 'CDriveGuardAfter')
+    }) -Force
+}
 $manifest | Add-Member -NotePropertyName Lists -NotePropertyValue ([ordered]@{
     KEEP = @($keepList)
     DELETE = @($deleteList)
