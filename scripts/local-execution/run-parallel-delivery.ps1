@@ -754,6 +754,9 @@ foreach ($inputTask in $taskInputs) {
         CiWaitCommand = [string](Get-TaskValue $inputTask @('ciWaitCommand', 'CiWaitCommand') '')
         AllowDirty = [bool](Get-TaskValue $inputTask @('allowDirty', 'AllowDirty') $false)
         ReuseExistingWorktree = [bool](Get-TaskValue $inputTask @('reuseExistingWorktree', 'ReuseExistingWorktree') $false)
+        ResumeVerificationOnly = [bool](Get-TaskValue $inputTask @('resumeVerificationOnly', 'ResumeVerificationOnly') $false)
+        ResumeCommitSha = ([string](Get-TaskValue $inputTask @('resumeCommitSha', 'ResumeCommitSha') '')).Trim().ToLowerInvariant()
+        ResumedVerification = $false
         AllowExistingOpenPr = [bool](Get-TaskValue $inputTask @('allowExistingOpenPr', 'AllowExistingOpenPr') $false)
         MaxAttempts = $taskMaxAttempts
         RetryBaseDelaySeconds = $taskRetryBase
@@ -821,10 +824,27 @@ foreach ($task in $tasks) {
         continue
     }
     $idSeen[$task.Id] = $true
-    if (!$task.Prompt.Trim()) {
+    if (!$task.ResumeVerificationOnly -and !$task.Prompt.Trim()) {
         $task.ValidationError = 'missing_prompt'
         Fail-Task $task $task.ValidationError
         continue
+    }
+    if ($task.ResumeVerificationOnly) {
+        if (!$task.ReuseExistingWorktree) {
+            $task.ValidationError = 'resume_verification_requires_reuseExistingWorktree'
+            Fail-Task $task $task.ValidationError
+            continue
+        }
+        if ($task.ResumeCommitSha -notmatch '^[0-9a-f]{40}$') {
+            $task.ValidationError = 'resume_verification_invalid_commit_sha'
+            Fail-Task $task $task.ValidationError
+            continue
+        }
+        if (!$task.BuildCommand -and !$task.TestCommand -and !$task.CiWaitCommand) {
+            $task.ValidationError = 'resume_verification_requires_command'
+            Fail-Task $task $task.ValidationError
+            continue
+        }
     }
     $fullWt = ''
     try { $fullWt = [IO.Path]::GetFullPath($task.Worktree).TrimEnd('\') } catch { }
@@ -1294,6 +1314,10 @@ function Handle-VerificationFailure([object]$Task, [string]$Kind, [int]$ExitCode
     if ($Kind -eq 'build') { $Task.BuildExitCode = $ExitCode } else { $Task.TestExitCode = $ExitCode }
     $Task.FailureClass = $failureClass
     $Task.RepairNode = 'worker'
+    if ($Task.ResumeVerificationOnly) {
+        Fail-Task $Task "${failureClass}:exit=$ExitCode"
+        return
+    }
     if ($Task.Attempts -lt $Task.MaxAttempts) {
         $delay = Get-RetryDelaySeconds $Task $Task.Attempts
         $nextRetryAt = (Get-Date).AddSeconds($delay)
@@ -1556,6 +1580,52 @@ function Test-CanStartMoreWorkers {
     return ((Get-RunningWorkerCount) -lt $MaxConcurrency)
 }
 
+# Resume only the verification node for an existing exact commit/worktree after a Worker already
+# produced its production commit. This never launches a Worker and never replays unrelated stages.
+function Start-ResumedVerification([object]$Task) {
+    if ($Task.Status -ne 'Pending') { return }
+    if (!$Task.ReuseExistingWorktree -or !$Task.ResumeVerificationOnly) { Fail-Task $Task 'resume_invalid_task'; return }
+    if (!(Test-Path -LiteralPath $Task.Worktree) -or !(Test-Path -LiteralPath $Task.Worktree -PathType Container)) { Fail-Task $Task 'reuse_worktree_missing'; return }
+    $curBranch = ((& git -C $Task.Worktree branch --show-current 2>$null) -join '').Trim()
+    if ($curBranch -ne $Task.Branch) { Fail-Task $Task "reuse_worktree_branch_mismatch:$curBranch"; return }
+    $dirtyCheck = @(& git -C $Task.Worktree status --porcelain 2>$null | Where-Object { [string]$_ })
+    if ($dirtyCheck.Count -gt 0) { Fail-Task $Task ('reuse_worktree_dirty:' + (($dirtyCheck | Select-Object -First 5) -join '; ')); return }
+    $baseSha = [string]$Task.BaseSha
+    $exists = @(& git -C $repoRoot cat-file -e ($baseSha + '^{commit}') 2>$null)
+    if ($LASTEXITCODE -ne 0) { Fail-Task $Task "base_sha_invalid:$baseSha"; return }
+    $headSha = ((& git -C $Task.Worktree rev-parse --verify HEAD 2>$null) -join '').Trim()
+    if ($headSha -ne $Task.ResumeCommitSha) { Fail-Task $Task "resume_commit_mismatch:head=$headSha expected=$($Task.ResumeCommitSha)"; return }
+    $changed = @()
+    if ($headSha -ne $baseSha) {
+        $null = & git -C $Task.Worktree merge-base --is-ancestor $baseSha $headSha 2>$null
+        if ($LASTEXITCODE -ne 0) { Fail-Task $Task "resume_base_not_ancestor:base=$baseSha commit=$headSha"; return }
+        $changed = @(& git -C $Task.Worktree diff --name-only ($baseSha + '..HEAD') 2>$null | Where-Object { $_ } | ForEach-Object { Normalize-RepoPath ([string]$_) })
+    }
+    $productionFiles = @($changed | Where-Object { Test-ProductionChangedFile $_ })
+    if ($changed.Count -eq 0 -or $productionFiles.Count -eq 0) { Fail-Task $Task ('no_production_commit:changed=' + ($changed -join ',')); return }
+    $Task.BaseHead = $baseSha
+    $Task.CommitSha = $headSha
+    $Task.ChangedFiles = $changed
+    $Task.ProductionFiles = $productionFiles
+    $Task.DirtyFiles = @()
+    $Task.WorkerExitCode = 0
+    $Task.ManifestStatus = 'resumed'
+    $Task.ResumedVerification = $true
+    $Task.EndedAt = $null
+    $Task.BuildExitCode = $null
+    $Task.TestExitCode = $null
+    $Task.CiExitCode = $null
+    $Task.BuildCacheHit = $false
+    $Task.TestCacheHit = $false
+    $Task.CiCacheHit = $false
+    $Task.BuildVerifiedSha = $null
+    $Task.TestVerifiedSha = $null
+    $Task.CiVerifiedSha = $null
+    $Task.CiAttempts = 0
+    Add-SchedulerEvent 'resume_verification_start' $Task.Id ("commit=$headSha base=$baseSha worktree=$($Task.Worktree) changed=$($changed.Count) production=$($productionFiles.Count)")
+    Advance-VerificationStage $Task
+}
+
 $script:nextDescendantScanAt = Get-Date
 function Update-TrackedWorkerDescendants {
     $running = @($tasks | Where-Object { $_.Status -eq 'Running' -and $_.WorkerPid })
@@ -1673,6 +1743,17 @@ try {
                     if (!$dep -or $dep.Status -ne 'Pass') { $depsOk = $false; break }
                 }
                 if (!$depsOk) { continue }
+                if ($task.ResumeVerificationOnly) {
+                    try {
+                        Start-ResumedVerification $task
+                    } catch {
+                        $taskError = $_.Exception.Message
+                        Add-SchedulerEvent 'task_start_exception' $task.Id $taskError
+                        Fail-Task $task ("resume_verification_exception:" + $taskError)
+                    }
+                    $dispatched = $true
+                    break
+                }
                 try {
                     Start-WorkerAttempt $task
                 } catch {
@@ -1875,6 +1956,8 @@ $summary = [ordered]@{
             FailureClass = [string]$_.FailureClass
             RepairNode = [string]$_.RepairNode
             RepairRecords = @($_.RepairRecords)
+            ResumedVerification = [bool]$_.ResumedVerification
+            ResumeCommitSha = [string]$_.ResumeCommitSha
             Retries = @($_.Retries)
             Error = $_.Error
             StartedAt = $_.StartedAt

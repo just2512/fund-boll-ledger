@@ -1165,6 +1165,65 @@ exit 0
     Check 'ci_repair_pass_without_worker_rerun' ($ciRepairTask.Status -eq 'Pass' -and $ciRepairTask.Attempts -eq 1 -and $ciRepairTask.CiAttempts -eq 2 -and $ciRepairTask.TestExitCode -eq 0 -and $ciRepairTask.CiExitCode -eq 0 -and @($ciRepairTask.RepairRecords).Count -eq 1 -and [string]$ciRepairTask.RepairRecords[0].Node -eq 'ci' -and [string]$ciRepairTask.RepairRecords[0].Stage -eq 'ciwait' -and [int]$ciRepairTask.RepairRecords[0].ExitCode -eq 5) "status=$($ciRepairTask.Status) attempts=$($ciRepairTask.Attempts) ciAttempts=$($ciRepairTask.CiAttempts) error=$($ciRepairTask.Error)"
     Check 'ci_repair_targeted_ci_only' ($ciRepairWorkerStarts -eq 1 -and $ciRepairCiStarts -eq 2 -and $ciRepairTestLines -eq 1 -and $ciRepairCiLines -eq 2) "workerStarts=$ciRepairWorkerStarts ciStarts=$ciRepairCiStarts test=$ciRepairTestLines ci=$ciRepairCiLines"
 
+    # --- Resume verification only for an existing exact production commit (no Worker relaunch) ---
+    $resumeWt = Join-Path $wtRoot 'parallel-resume-ok'
+    Invoke-Checked 'git' @('-C', $repoDir, 'worktree', 'add', '-b', 'worker/resume-ok', $resumeWt, $mainSha) | Out-Null
+    [IO.File]::WriteAllText((Join-Path $resumeWt 'src\resume-ok-production.ts'), "export const resume = true;`n", (New-Object System.Text.UTF8Encoding($false)))
+    Invoke-Checked 'git' @('-C', $resumeWt, 'add', 'src/resume-ok-production.ts') | Out-Null
+    Invoke-Checked 'git' @('-C', $resumeWt, '-c', 'user.email=resume-test@example.invalid', '-c', 'user.name=Resume Test', 'commit', '-m', 'feat: resume production commit') | Out-Null
+    $resumeCommit = (Invoke-Checked 'git' @('-C', $resumeWt, 'rev-parse', 'HEAD')).Trim()
+    $resumeTestCmd = @'
+Add-Content -LiteralPath (Join-Path $env:PARALLEL_TEST_DIR 'resume-verify.count') -Value 'x'
+exit 0
+'@
+    $resumeTraceBefore = @(Get-TraceLines).Count
+    $resumeTaskDef = [ordered]@{
+        id = 'resume-ok'
+        title = 'Resume Verification'
+        branch = 'worker/resume-ok'
+        worktree = $resumeWt
+        baseSha = $mainSha
+        reuseExistingWorktree = $true
+        resumeVerificationOnly = $true
+        resumeCommitSha = $resumeCommit
+        plannedFiles = @('src/resume-ok-production.ts')
+        prompt = ''
+        testCommand = $resumeTestCmd
+        maxAttempts = 1
+    }
+    $resumeRun = Invoke-SchedulerRun -Name 'resume-verification' -Tasks @($resumeTaskDef) -ExtraArgs @(
+        '-DefaultMaxAttempts', '1',
+        '-TotalTimeoutSeconds', '60'
+    )
+    $resumeTask = $resumeRun.ById['resume-ok']
+    $resumeEvents = @($resumeRun.Summary.Events)
+    $resumeNewTrace = @(Get-TraceLines | Select-Object -Skip $resumeTraceBefore)
+    $resumeTraceHits = @($resumeNewTrace | Where-Object { $_ -match "`tresume-ok`t" }).Count
+    $resumeMarkerLines = @(Get-Content -LiteralPath (Join-Path $baseDir 'resume-verify.count') -ErrorAction SilentlyContinue).Count
+    Check 'resume_verification_pass' ($resumeTask.Status -eq 'Pass' -and $resumeTask.Attempts -eq 0 -and $resumeTask.ResumedVerification -and [string]$resumeTask.CommitSha -eq $resumeCommit -and $resumeTask.TestExitCode -eq 0 -and @($resumeTask.ProductionFiles) -contains 'src/resume-ok-production.ts') "status=$($resumeTask.Status) attempts=$($resumeTask.Attempts) resumed=$($resumeTask.ResumedVerification) commit=$($resumeTask.CommitSha) test=$($resumeTask.TestExitCode) error=$($resumeTask.Error)"
+    Check 'resume_verification_no_worker' ($resumeTraceHits -eq 0 -and @($resumeEvents | Where-Object { $_.Type -eq 'worker_start' -and $_.TaskId -eq 'resume-ok' }).Count -eq 0 -and @($resumeEvents | Where-Object { $_.Type -eq 'resume_verification_start' -and $_.TaskId -eq 'resume-ok' }).Count -eq 1 -and $resumeMarkerLines -eq 1) "trace=$resumeTraceHits marker=$resumeMarkerLines events=$(@($resumeEvents | Where-Object { $_.Type -eq 'resume_verification_start' }).Count)"
+    $resumeTask2Def = [ordered]@{
+        id = 'resume-ok-cached'
+        title = 'Resume Verification Cached'
+        branch = 'worker/resume-ok'
+        worktree = $resumeWt
+        baseSha = $mainSha
+        reuseExistingWorktree = $true
+        resumeVerificationOnly = $true
+        resumeCommitSha = $resumeCommit
+        plannedFiles = @('src/resume-ok-production.ts')
+        prompt = ''
+        testCommand = $resumeTestCmd
+        maxAttempts = 1
+    }
+    $resumeRun2 = Invoke-SchedulerRun -Name 'resume-verification-cache-hit' -Tasks @($resumeTask2Def) -ExtraArgs @(
+        '-DefaultMaxAttempts', '1',
+        '-TotalTimeoutSeconds', '60'
+    )
+    $resumeTask2 = $resumeRun2.ById['resume-ok-cached']
+    $resumeMarkerLines2 = @(Get-Content -LiteralPath (Join-Path $baseDir 'resume-verify.count') -ErrorAction SilentlyContinue).Count
+    Check 'resume_verification_cache_hit' ($resumeTask2.Status -eq 'Pass' -and $resumeTask2.ResumedVerification -and [string]$resumeTask2.CommitSha -eq $resumeCommit -and $resumeTask2.TestCacheHit -and $resumeTask2.TestExitCode -eq 0 -and $resumeMarkerLines2 -eq 1) "status=$($resumeTask2.Status) cacheHit=$($resumeTask2.TestCacheHit) marker=$resumeMarkerLines2 error=$($resumeTask2.Error)"
+
     $result = [ordered]@{
         test = 'parallel-delivery-scheduler'
         passed = ($script:failures.Count -eq 0)
